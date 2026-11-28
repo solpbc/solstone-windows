@@ -170,6 +170,12 @@ fn observer_relay_credential(
     }
 }
 
+fn observer_relay_only_credential(pin: Vec<u8>, relay_origin: String, token: String) -> Credential {
+    let mut credential = observer_relay_credential(pin, 9, relay_origin, token);
+    credential.endpoints.clear();
+    credential
+}
+
 fn temp_pairing_path(name: &str) -> PathBuf {
     let unique = TEMP_COUNTER.fetch_add(1, Ordering::SeqCst);
     std::env::temp_dir().join(format!("plw-{name}-{}-{unique}.json", std::process::id()))
@@ -1733,7 +1739,7 @@ async fn relay_client_with_response(
     let (origin, server) = spawn_response_relay(acceptor, status, body, None, 4096).await;
     let token = mint_jwt(epoch_secs(), epoch_secs() + 10_000);
     let client = ObserverClient::new(
-        observer_relay_credential(pin, 9, origin, token),
+        observer_relay_only_credential(pin, origin, token),
         Arc::new(std::sync::atomic::AtomicBool::new(true)),
     )
     .unwrap();
@@ -2673,9 +2679,8 @@ async fn relay_proactive_refresh_before_first_dial() {
     let fresh_token = mint_jwt(now, now + 10_000);
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::FreshOnly, fresh_token.clone()).await;
-    let client = relay_client(observer_relay_credential(
+    let client = relay_client(observer_relay_only_credential(
         pin,
-        9,
         relay.origin.clone(),
         old_token.clone(),
     ));
@@ -2699,9 +2704,8 @@ async fn relay_unauthorized_refreshes_and_redials_once() {
     let fresh_token = mint_jwt(now, now + 20_000);
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::FreshOnly, fresh_token.clone()).await;
-    let client = relay_client(observer_relay_credential(
+    let client = relay_client(observer_relay_only_credential(
         pin,
-        9,
         relay.origin.clone(),
         old_token,
     ));
@@ -2823,9 +2827,8 @@ async fn relay_unauthorized_persists_after_refresh_is_terminal_no_storm() {
     let fresh_token = mint_jwt(now, now + 20_000);
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::AlwaysUnauthorized, fresh_token).await;
-    let client = relay_client(observer_relay_credential(
+    let client = relay_client(observer_relay_only_credential(
         pin,
-        9,
         relay.origin.clone(),
         old_token,
     ));
@@ -2849,7 +2852,7 @@ async fn relay_refresh_persists_token_for_restart() {
     let fresh_token = mint_jwt(now, now + 20_000);
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::FreshOnly, fresh_token.clone()).await;
-    let credential = observer_relay_credential(pin, 9, relay.origin.clone(), old_token);
+    let credential = observer_relay_only_credential(pin, relay.origin.clone(), old_token);
     let path = temp_pairing_path("refresh");
     PairedState {
         credential: Some(credential.clone()),
@@ -3140,9 +3143,8 @@ async fn relay_refresh_single_flight_across_concurrent_sends() {
         .store(true, Ordering::SeqCst);
     let observer = OperationObserver::new();
     let client = Arc::new(
-        relay_client(observer_relay_credential(
+        relay_client(observer_relay_only_credential(
             pin,
-            9,
             relay.origin.clone(),
             old_token.clone(),
         ))
@@ -3202,9 +3204,8 @@ async fn relay_unpaid_is_terminal_bounded() {
     let now = epoch_secs();
     let token = mint_jwt(now, now + 10_000);
     let relay = spawn_combined_relay(acceptor, CombinedWsMode::Close(4402), token.clone()).await;
-    let client = relay_client(observer_relay_credential(
+    let client = relay_client(observer_relay_only_credential(
         pin,
-        9,
         relay.origin.clone(),
         token,
     ));
@@ -3227,9 +3228,8 @@ async fn relay_reasons_map_verbatim_and_redacted() {
         let now = epoch_secs();
         let token = mint_jwt(now, now + 10_000);
         let relay = spawn_combined_relay(acceptor, mode, token.clone()).await;
-        let client = relay_client(observer_relay_credential(
+        let client = relay_client(observer_relay_only_credential(
             pin,
-            9,
             relay.origin.clone(),
             token.clone(),
         ));
@@ -3252,9 +3252,8 @@ async fn test_relay_adapter_get_clients_self_and_get_relay_access() {
     let now = epoch_secs();
     let token = mint_jwt(now, now + 10_000);
     let relay = spawn_combined_relay(acceptor, CombinedWsMode::AcceptAny, token.clone()).await;
-    let client = relay_client(observer_relay_credential(
+    let client = relay_client(observer_relay_only_credential(
         pin,
-        9,
         relay.origin.clone(),
         token.clone(),
     ));
@@ -3275,9 +3274,8 @@ async fn relay_adapter_stops_post_connect_response_at_64_kib() {
     let token = mint_jwt(now, now + 10_000);
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::OversizeResponse, token.clone()).await;
-    let client = relay_client(observer_relay_credential(
+    let client = relay_client(observer_relay_only_credential(
         pin,
-        9,
         relay.origin.clone(),
         token,
     ));

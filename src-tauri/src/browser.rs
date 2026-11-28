@@ -561,4 +561,24 @@ mod imp {
             pl_transport_win::civil::segment_key_string_local(start_secs, offset, len_secs)
         }
     }
+
+    #[cfg(test)]
+    mod tests {
+        use super::DEVELOPMENT;
+
+        #[test]
+        fn development_host_flag_matches_feature_and_registration_split() {
+            assert_eq!(DEVELOPMENT, cfg!(feature = "browser-dev-host"));
+            let exe = r"C:\test\solstone-windows-app.exe";
+            let wanted = browser_host::registration::wanted(exe, DEVELOPMENT);
+            let unwanted = browser_host::registration::unwanted(exe, DEVELOPMENT);
+            if DEVELOPMENT {
+                assert_eq!(wanted.len(), 6);
+                assert!(unwanted.is_empty());
+            } else {
+                assert_eq!(wanted.len(), 3);
+                assert_eq!(unwanted.len(), 3);
+            }
+        }
+    }
 }

@@ -68,23 +68,23 @@ for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Mi
 if not defined VSINSTALL ( echo ERROR: VS Build Tools with VC.Tools.x86.x64 not found & exit /b 1 )
 call "%VSINSTALL%\VC\Auxiliary\Build\vcvarsall.bat" x64 >nul || ( echo ERROR: vcvarsall failed & exit /b 1 )
 
-:: Build + test the library/platform crates (incl. the windows-rs tier) natively.
-echo === cargo build --locked (workspace, minus app) ===
-cargo build --locked --workspace --exclude solstone-windows-app || exit /b 1
+:: Test the library/platform crates (incl. the windows-rs tier) natively.
+:: Production default-feature compilation of every workspace crate is verified by
+:: the custom-protocol app build and xtask invocations below.
 echo === cargo test --locked (workspace, minus app) ===
 cargo test --locked --workspace --exclude solstone-windows-app --features pl-transport-win/awaiting-hold,pl-transport-win/transport-tests -- --skip transparency || exit /b 1
 
 :: The Tauri app crate embeds ui/dist at compile time, so the webview bundle is
-:: built first. --features custom-protocol makes the binary serve that embedded
-:: bundle rather than the Vite devUrl, matching what the package builds.
+:: built first. Testing and building with --features custom-protocol matches what
+:: the package builds and avoids compiling Tauri twice.
 echo === npm ci --offline (ui) ===
 call npm --prefix ui ci --offline || exit /b 1
 echo === npm run build (ui -^> ui/dist) ===
 call npm --prefix ui run build || exit /b 1
-echo === cargo test --locked -p solstone-windows-app ===
-cargo test --locked -p solstone-windows-app || exit /b 1
-echo === cargo test --locked -p solstone-windows-app --features browser-dev-host ===
-cargo test --locked -p solstone-windows-app --features browser-dev-host || exit /b 1
+echo === cargo test --locked -p solstone-windows-app --features custom-protocol ===
+cargo test --locked -p solstone-windows-app --features custom-protocol || exit /b 1
+echo === cargo test --locked -p solstone-windows-app --features custom-protocol,browser-dev-host ===
+cargo test --locked -p solstone-windows-app --features custom-protocol,browser-dev-host browser::imp::tests:: || exit /b 1
 echo === cargo build --locked -p solstone-windows-app --features custom-protocol ===
 cargo build --locked -p solstone-windows-app --features custom-protocol || exit /b 1
 echo === cargo xtask contract --locked --check ===

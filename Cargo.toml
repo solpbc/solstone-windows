@@ -119,3 +119,12 @@ journal-window = { path = "crates/journal-window" }
 # solstone-browser (see vendor/native-browser/VENDORED.md). Outside the
 # workspace members so its upstream formatting and lints are not re-judged here.
 native-browser-frame = { path = "vendor/native-browser/crates/native-browser-frame" }
+
+# Mark derivation runs Argon2id (64 MiB) in tests; optimizing only the KDF and
+# its Blake2b primitive keeps debug/test runs responsive without weakening the
+# real derivation or altering release builds.
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
