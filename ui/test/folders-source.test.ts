@@ -6,6 +6,7 @@ import "./setup";
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { t } from "../src/i18n";
 import { automationContract } from "../src/lib/contract";
 import * as app from "../src/main";
 import {
@@ -387,6 +388,26 @@ describe("the folders page, detail view, and tile", () => {
     expect(confirm.disabled).toBe(false);
     confirm.click();
     expect(invokeMock).toHaveBeenCalledWith("folders_action", { request: { op: "confirm", id: unpaired.id, span: "thirty_days" } });
+  });
+
+  it("says the journal needs an update, not that it is offline, when it answers without listing folders", () => {
+    const settingUp = makeFolder({ mode: "setting_up" });
+    const facetCard = (): string =>
+      Array.from(pane().querySelectorAll(".desk-folder-card")).find((card) =>
+        card.textContent?.includes(t("windows.folders.facetheading")),
+      )?.textContent ?? "";
+
+    renderDesk(makeDoc({ facets: [], facets_state: "offline", journal_lists: false, folders: [settingUp] }), {
+      selected: settingUp.id,
+    });
+    expect(facetCard()).toContain(t("windows.folders.journalupdate"));
+    expect(facetCard()).not.toContain(t("windows.folders.facetoffline"));
+
+    renderDesk(makeDoc({ facets: [], facets_state: "offline", journal_lists: null, folders: [settingUp] }), {
+      selected: settingUp.id,
+    });
+    expect(facetCard()).toContain(t("windows.folders.facetoffline"));
+    expect(facetCard()).not.toContain(t("windows.folders.journalupdate"));
   });
 
   it("exposes pause, resume, turn off, turn on, and inline remove confirmation", async () => {

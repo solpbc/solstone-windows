@@ -9558,7 +9558,12 @@ function renderFolderDetail(
   if (doc.facets_state === "unpaired") {
     facetCard.append(screenshotsLine(t("windows.folders.facetunpaired")));
   } else if (doc.facets_state === "offline" && doc.facets.length === 0) {
-    facetCard.append(screenshotsLine(t("windows.folders.facetoffline")));
+    // A journal that answers but doesn't list folders is too old for them, not offline.
+    facetCard.append(
+      screenshotsLine(
+        t(doc.journal_lists === false ? "windows.folders.journalupdate" : "windows.folders.facetoffline"),
+      ),
+    );
   } else {
     const select = document.createElement("select");
     select.className = "desk-folder-select";
