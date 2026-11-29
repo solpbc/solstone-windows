@@ -4,6 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- when your journal is too old for folders, choosing a facet for a folder now says it is waiting for a journal update, instead of saying it couldn't load facets from your journal.
+
 ## [2.0.62] - 2026-11-28
 
 ### Added
