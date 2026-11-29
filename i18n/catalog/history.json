@@ -2228,6 +2228,18 @@
       "selector": null
     },
     {
+      "id": "windows.folders.facetjournalupdate",
+      "resource": "m77696e646f77732e666f6c646572732e66616365746a6f75726e616c757064617465",
+      "namespace": "windows.folders",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.folders.facetnone",
       "resource": "m77696e646f77732e666f6c646572732e66616365746e6f6e65",
       "namespace": "windows.folders",

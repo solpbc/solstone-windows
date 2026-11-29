@@ -1664,6 +1664,8 @@ windows.folders.facethelpactive = new segments from this folder go into { $facet
 
 windows.folders.facetunpaired = connect a journal to choose a facet.
 
+windows.folders.facetjournalupdate = update your journal to choose a facet.
+
 windows.folders.facetoffline = couldn't load facets from your journal.
 
 windows.folders.preview = preview

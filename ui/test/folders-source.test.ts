@@ -400,14 +400,14 @@ describe("the folders page, detail view, and tile", () => {
     renderDesk(makeDoc({ facets: [], facets_state: "offline", journal_lists: false, folders: [settingUp] }), {
       selected: settingUp.id,
     });
-    expect(facetCard()).toContain(t("windows.folders.journalupdate"));
+    expect(facetCard()).toContain(t("windows.folders.facetjournalupdate"));
     expect(facetCard()).not.toContain(t("windows.folders.facetoffline"));
 
     renderDesk(makeDoc({ facets: [], facets_state: "offline", journal_lists: null, folders: [settingUp] }), {
       selected: settingUp.id,
     });
     expect(facetCard()).toContain(t("windows.folders.facetoffline"));
-    expect(facetCard()).not.toContain(t("windows.folders.journalupdate"));
+    expect(facetCard()).not.toContain(t("windows.folders.facetjournalupdate"));
   });
 
   it("exposes pause, resume, turn off, turn on, and inline remove confirmation", async () => {

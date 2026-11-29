@@ -8,7 +8,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
-- when your journal is too old for folders, choosing a facet for a folder now says it is waiting for a journal update, instead of saying it couldn't load facets from your journal.
+- when your journal is too old for folders, choosing a facet for a folder now asks you to update your journal first, instead of saying it couldn't load facets from your journal.
 
 ## [2.0.62] - 2026-11-28
 

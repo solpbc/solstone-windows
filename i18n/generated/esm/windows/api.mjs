@@ -937,6 +937,12 @@ const MESSAGES = {
       { name: "facet", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.folders.facetjournalupdate": {
+    resourceKey: "m77696e646f77732e666f6c646572732e66616365746a6f75726e616c757064617465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.folders.facetnone": {
     resourceKey: "m77696e646f77732e666f6c646572732e66616365746e6f6e65",
     formatIntent: "text",

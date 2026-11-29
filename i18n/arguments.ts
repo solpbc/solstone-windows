@@ -377,6 +377,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.folders.facetjournalupdate": [],
   "windows.folders.facetnone": [],
   "windows.folders.facetoffline": [],
   "windows.folders.facetunpaired": [],

@@ -9561,7 +9561,7 @@ function renderFolderDetail(
     // A journal that answers but doesn't list folders is too old for them, not offline.
     facetCard.append(
       screenshotsLine(
-        t(doc.journal_lists === false ? "windows.folders.journalupdate" : "windows.folders.facetoffline"),
+        t(doc.journal_lists === false ? "windows.folders.facetjournalupdate" : "windows.folders.facetoffline"),
       ),
     );
   } else {
