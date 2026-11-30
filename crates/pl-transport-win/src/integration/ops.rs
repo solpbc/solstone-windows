@@ -322,7 +322,7 @@ pub async fn pair(
                 Some(Failure::transport(
                     Phase::Pair,
                     &error,
-                    "the relay pairing ceremony failed; regenerate the link on the journal and retry",
+                    "the pairing ceremony failed; regenerate the link on the journal and retry",
                 )),
                 evidence,
             );
