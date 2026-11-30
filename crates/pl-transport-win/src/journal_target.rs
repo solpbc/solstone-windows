@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 use std::{io, path::Path};
 
 const FILE: &str = "journal-target.json";
-const MAX_BYTES: usize = 1024;
+// A held join path can reach about three times the longest space ref.
+const MAX_BYTES: usize = 8 * 1024;
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -28,7 +29,7 @@ pub fn read(root: &Path) -> io::Result<Pending> {
     if pending
         .target
         .as_deref()
-        .is_some_and(|t| !observer_model::journal_target::valid_target(t))
+        .is_some_and(|t| !observer_model::journal_target::valid_held(t))
     {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -55,7 +56,7 @@ fn update(root: &Path, change: impl FnOnce(&mut Pending)) -> io::Result<()> {
 
 /// `None` requests the invalid-link notice without replacing a held valid link.
 pub fn store(root: &Path, target: Option<&str>) -> io::Result<()> {
-    if target.is_some_and(|t| !observer_model::journal_target::valid_target(t)) {
+    if target.is_some_and(|t| !observer_model::journal_target::valid_held(t)) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "invalid journal target",
@@ -108,6 +109,23 @@ mod tests {
         assert_eq!(read(root).unwrap().target.as_deref(), Some("Bb"));
         clear_used(root, "Bb").unwrap();
         assert!(read(root).unwrap().target.is_none());
+
+        let space = format!(
+            "at:space/did:web:{}/app.solstone.memory.shared/3lbtb5mvqxk2c",
+            "a".repeat(1990)
+        );
+        let observer_model::journal_target::Ingress::Join(join) =
+            observer_model::journal_target::classify(&format!(
+                "solstone://social/join?space={space}"
+            ))
+        else {
+            panic!("valid invite refused");
+        };
+        store(root, Some(&join)).unwrap();
+        assert_eq!(read(root).unwrap().target.as_deref(), Some(join.as_str()));
+        clear_used(root, &join).unwrap();
+        assert!(read(root).unwrap().target.is_none());
+        assert!(store(root, Some("/app/experiences/?join=x")).is_err());
     }
 
     #[test]

@@ -275,8 +275,9 @@ fn main() -> ExitCode {
         match observer_model::journal_target::classify(arg) {
             observer_model::journal_target::Ingress::Other => {}
             ingress => {
-                let target = match ingress {
-                    observer_model::journal_target::Ingress::Target(target) => Some(target),
+                let target = match &ingress {
+                    observer_model::journal_target::Ingress::Target(target) => Some(*target),
+                    observer_model::journal_target::Ingress::Join(path) => Some(path.as_str()),
                     _ => None,
                 };
                 if pl_transport_win::journal_target::store(&data_root, target).is_err() {

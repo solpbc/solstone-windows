@@ -391,6 +391,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn space_invite_waits_for_pairing_then_navigates_to_the_join_screen() {
+        let state = test_app_state(None);
+        let root = state.sync_config.state_path.parent().unwrap();
+        let surface = FakeJournalSurface::new();
+        surface.focus_returns.store(true, Ordering::SeqCst);
+        let encoded = "at%3Aspace%2Fdid%3Aplc%3Aabcdefghijklmnopqrstuvwx%2Fapp.solstone.memory.shared%2F3lbtb5mvqxk2c";
+        let observer_model::journal_target::Ingress::Join(join) =
+            observer_model::journal_target::classify(&format!(
+                "solstone://social/join?space={encoded}"
+            ))
+        else {
+            panic!("valid invite refused");
+        };
+        pl_transport_win::journal_target::store(root, Some(&join)).unwrap();
+        state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::NotPaired;
+        assert!(crate::windows::open_journal(&state, &surface, None)
+            .await
+            .is_ok());
+        assert!(surface.paths.lock().unwrap().is_empty());
+        state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::Paired;
+        assert!(crate::windows::open_journal(&state, &surface, None)
+            .await
+            .is_ok());
+        assert_eq!(
+            *surface.paths.lock().unwrap(),
+            [format!("/app/experiences/?join={encoded}")]
+        );
+        assert!(pl_transport_win::journal_target::read(root)
+            .unwrap()
+            .target
+            .is_none());
+    }
+
+    #[tokio::test]
     async fn open_journal_retry_uses_the_target_retained_after_navigation_failure() {
         let state = test_app_state(None);
         state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::Paired;

@@ -435,9 +435,7 @@ pub async fn open_journal_at_silent<S: JournalSurface>(
 fn navigate_journal(window: &WebviewWindow, path: &str) -> tauri::Result<()> {
     let mut url = window.url()?;
     // Only a ready authenticated journal window reaches this function.
-    url.set_path(path);
-    url.set_query(None);
-    url.set_fragment(None);
+    observer_model::journal_target::set_journal_path(&mut url, path);
     window.navigate(url)
 }
 
@@ -471,7 +469,7 @@ async fn open_journal_inner<S: JournalSurface>(
             let target_path = pending
                 .target
                 .as_deref()
-                .map(observer_model::journal_target::path)
+                .map(observer_model::journal_target::held_path)
                 .or_else(|| page.map(str::to_owned));
 
             if surface.focus_journal_if_present(target_path.as_deref()).map_err(|_| OpenJournalError::OpenFailed)? {
