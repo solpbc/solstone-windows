@@ -773,8 +773,9 @@ fn release_cloud_download_win(
 ) -> bool {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{
+        ERROR_ACCESS_DENIED, ERROR_CLOUD_FILE_ACCESS_DENIED,
         ERROR_CLOUD_FILE_CONNECTED_PROVIDER_ONLY, ERROR_CLOUD_FILE_DEHYDRATION_DISALLOWED,
-        ERROR_CLOUD_FILE_NOT_SUPPORTED, HANDLE,
+        ERROR_CLOUD_FILE_NOT_SUPPORTED, ERROR_CLOUD_FILE_PROVIDER_NOT_RUNNING, HANDLE,
     };
     use windows::Win32::Storage::CloudFilters::{
         CfDehydratePlaceholder, CfOpenFileWithOplock, CfSetPinState, CF_DEHYDRATE_FLAG_BACKGROUND,
@@ -897,7 +898,10 @@ fn release_cloud_download_win(
         Err(err)
             if err.code() == ERROR_CLOUD_FILE_DEHYDRATION_DISALLOWED.to_hresult()
                 || err.code() == ERROR_CLOUD_FILE_NOT_SUPPORTED.to_hresult()
-                || err.code() == ERROR_CLOUD_FILE_CONNECTED_PROVIDER_ONLY.to_hresult() =>
+                || err.code() == ERROR_CLOUD_FILE_CONNECTED_PROVIDER_ONLY.to_hresult()
+                || err.code() == ERROR_CLOUD_FILE_PROVIDER_NOT_RUNNING.to_hresult()
+                || err.code() == ERROR_CLOUD_FILE_ACCESS_DENIED.to_hresult()
+                || err.code() == ERROR_ACCESS_DENIED.to_hresult() =>
         {
             // Sync root policy disallows direct dehydration (e.g. OneDrive without
             // AUTO_DEHYDRATION_ALLOWED). Only when the owner has made NO pin choice
@@ -1052,14 +1056,24 @@ mod win_tests {
 
     struct TestSyncRoot {
         root_path: PathBuf,
-        conn_key: CF_CONNECTION_KEY,
+        conn_key: Option<CF_CONNECTION_KEY>,
         state_ptr: *mut Arc<Mutex<MockCloudState>>,
+    }
+
+    impl TestSyncRoot {
+        fn disconnect(&mut self) {
+            if let Some(key) = self.conn_key.take() {
+                unsafe {
+                    let _ = CfDisconnectSyncRoot(key);
+                }
+            }
+        }
     }
 
     impl Drop for TestSyncRoot {
         fn drop(&mut self) {
+            self.disconnect();
             unsafe {
-                let _ = CfDisconnectSyncRoot(self.conn_key);
                 let wide = wide_null(&self.root_path);
                 let _ = CfUnregisterSyncRoot(PCWSTR(wide.as_ptr()));
                 if !self.state_ptr.is_null() {
@@ -1290,7 +1304,7 @@ mod win_tests {
                 },
             },
             Population: CF_POPULATION_POLICY {
-                Primary: CF_POPULATION_POLICY_PARTIAL,
+                Primary: CF_POPULATION_POLICY_FULL,
                 Modifier: CF_POPULATION_POLICY_MODIFIER_NONE,
             },
             InSync: CF_INSYNC_POLICY_TRACK_FILE_LAST_WRITE_TIME,
@@ -1344,7 +1358,7 @@ mod win_tests {
         };
         TestSyncRoot {
             root_path: root_path.to_path_buf(),
-            conn_key,
+            conn_key: Some(conn_key),
             state_ptr,
         }
     }
@@ -1542,14 +1556,12 @@ mod win_tests {
             files["data.bin"].len() as i64,
             ticks,
         );
-        create_dir_placeholder(&sync_dir, "sub", "dir:sub", ticks);
 
         let root = folders_source::classify::normalize_path(&sync_dir);
         let wf = WindowsFolders;
 
         // 1. Sync root detection.
         assert!(wf.is_cloud_folder(&root));
-        assert!(wf.is_cloud_folder(&root.join("sub")));
         assert!(!wf.is_cloud_folder(&outside_dir));
 
         // 2. Hydrate local.pdf & pinned.pdf up front, and pin pinned.pdf.
@@ -1736,6 +1748,8 @@ mod win_tests {
         //    - dehydrating delivered `local.pdf` emits ZERO Removed events!
         state.lock().unwrap().fetch_data_calls.clear();
         state.lock().unwrap().fetch_placeholder_calls.clear();
+        create_dir_placeholder(&sync_dir, "sub", "dir:sub", ticks);
+        assert!(wf.is_cloud_folder(&root.join("sub")));
         let engine_state = temp.path().join("engine-state");
         let mut engine = folders_source::Engine::open(engine_state, Arc::new(WindowsFolders));
         let id = engine.begin_setup(&root, None).unwrap();
@@ -1822,9 +1836,11 @@ mod win_tests {
             file_time_ticks: ticks,
         }));
 
-        // Register WITHOUT AUTO_DEHYDRATION_ALLOWED so CfDehydratePlaceholder fails
-        // with ERROR_CLOUD_FILE_DEHYDRATION_DISALLOWED and triggers CfSetPinState(UNPINNED).
-        let _guard = setup_sync_root(&sync_dir, state, false, 0x1112_1314_1516_1718);
+        // Register WITHOUT AUTO_DEHYDRATION_ALLOWED and disconnect the provider
+        // before release so this caller is no longer the connected sync provider:
+        // CfDehydratePlaceholder refuses direct dehydration and release falls back
+        // to CfSetPinState(CF_PIN_STATE_UNPINNED).
+        let mut guard = setup_sync_root(&sync_dir, state, false, 0x1112_1314_1516_1718);
         create_file_placeholder(
             &sync_dir,
             "note.md",
@@ -1840,6 +1856,7 @@ mod win_tests {
             wf.fetch_from_cloud(&root, &note_path, Duration::from_secs(5)),
             CloudFetchOutcome::Downloaded
         );
+        guard.disconnect();
         let mtime_ns = fs::symlink_metadata(&note_path)
             .unwrap()
             .modified()
