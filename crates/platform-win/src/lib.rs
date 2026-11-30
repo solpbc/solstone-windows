@@ -48,7 +48,6 @@ pub mod file_picker;
 #[allow(unsafe_code)]
 pub mod folder_picker;
 /// Windows platform hooks for the folder source (Cloud Files API, Zone.Identifier ADS, WIC conversion, NTFS file IDs).
-#[allow(unsafe_code)]
 pub mod folders;
 #[allow(unsafe_code)]
 pub mod local_offset;

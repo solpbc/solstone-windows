@@ -334,6 +334,20 @@ pub enum CloudFetchOutcome {
     Failed,
 }
 
+/// Outcome of attempting to release an app-downloaded local copy of a cloud file.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CloudReleaseOutcome {
+    /// The local copy was dehydrated (or was already online-only, or handed to
+    /// the running sync provider when policy disallows direct dehydration).
+    Released,
+    /// Temporary refusal (file is open in another app, oplock busy, provider
+    /// temporarily unavailable, or timed out); retry on a later pass.
+    Busy,
+    /// Permanent or safety refusal (modified size/mtime, pinned file or parent
+    /// folder, not in sync, non-cloud file, or access denied); keep local copy.
+    KeepLocal,
+}
+
 /// Preview counts and range summary shown before confirmation.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct PreviewSummary {

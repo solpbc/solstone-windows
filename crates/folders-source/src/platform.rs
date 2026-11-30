@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use std::{fs, io};
 
 use crate::stamp::Stamp;
-use crate::types::{CloudDownloadPauseReason, CloudFetchOutcome, FileKind};
+use crate::types::{CloudDownloadPauseReason, CloudFetchOutcome, CloudReleaseOutcome, FileKind};
 use crate::zone_identifier::ZoneIdentifier;
 
 /// Converted image bytes ready to attach as a companion upload part.
@@ -181,15 +181,17 @@ pub trait FolderPlatform: Send + Sync + 'static {
 
     /// Release the local copy of a file that THIS app previously downloaded,
     /// only if its size and modification time are still `(expected_size,
-    /// expected_mtime_ns)` and the owner has not pinned or modified it.
+    /// expected_mtime_ns)` and neither the file nor an ancestor folder is pinned
+    /// or modified. Returns a tri-state outcome distinguishing temporary busy
+    /// refusals (retry later) from permanent safety refusals (keep local).
     fn release_cloud_download(
         &self,
         _root: &Path,
         _path: &Path,
         _expected_size: u64,
         _expected_mtime_ns: i128,
-    ) -> bool {
-        false
+    ) -> CloudReleaseOutcome {
+        CloudReleaseOutcome::KeepLocal
     }
 
     /// Convert a `convert_to_png_on_device` image (HEIC/HEIF/TIFF/GIF/BMP)

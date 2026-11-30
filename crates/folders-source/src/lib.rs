@@ -23,20 +23,21 @@ pub mod zone_identifier;
 
 pub use engine::{
     CLOUD_CHECK_BUDGET, CLOUD_FAILURE_BACKOFF_MS, CLOUD_FILE_SET_ASIDE_MS,
-    CLOUD_MAX_FILES_PER_CHECK, CLOUD_PER_FILE_TIMEOUT, DeliveryOutcome, Engine, IntakeHook,
-    MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS, OverlapContext, PendingEvent, SegmentDelivery,
-    StagedContentFile, stage_delivery,
+    CLOUD_MAX_FILES_PER_CHECK, CLOUD_PER_FILE_TIMEOUT, CLOUD_RELEASE_MAX_PER_PASS,
+    CLOUD_RELEASE_MAX_RETRIES, CLOUD_RELEASE_RETRY_MS, CloudReleaseJob, DeliveryOutcome, Engine,
+    IntakeHook, MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS, OverlapContext, PendingEvent,
+    SegmentDelivery, StagedContentFile, stage_delivery,
 };
 pub use platform::{ConvertedImage, FolderPlatform};
 pub use screenshots_source::Span;
 pub use solstone_folder_sync::worker::{BoxFuture, Capability, Journal};
 pub use stamp::{Stamp, Window};
 pub use types::{
-    ActivityVerb, BackfillEstimate, CloudDownloadPauseReason, CloudFetchOutcome, DeliveryMode,
-    EstimateItem, FacetOption, FacetsAvailability, FileKind, FolderActionRequest, FolderAttention,
-    FolderDeclaration, FolderDeclaredState, FolderKinds, FolderMode, FolderSummary,
-    FoldersDocument, OverlapTarget, PathCheckResult, PlatformMetadata, PreviewSummary,
-    SupportedList,
+    ActivityVerb, BackfillEstimate, CloudDownloadPauseReason, CloudFetchOutcome,
+    CloudReleaseOutcome, DeliveryMode, EstimateItem, FacetOption, FacetsAvailability, FileKind,
+    FolderActionRequest, FolderAttention, FolderDeclaration, FolderDeclaredState, FolderKinds,
+    FolderMode, FolderSummary, FoldersDocument, OverlapTarget, PathCheckResult, PlatformMetadata,
+    PreviewSummary, SupportedList,
 };
 pub use wire::{
     CAPABILITY, FolderDeliveryReply, FolderTransport, SOURCE, outcome_for, parse_estimate,
@@ -96,6 +97,7 @@ mod tests {
         fetch_failures: Mutex<BTreeSet<PathBuf>>,
         already_local_on_fetch: Mutex<BTreeSet<PathBuf>>,
         reparse_errors: Mutex<BTreeSet<PathBuf>>,
+        busy_releases: Mutex<BTreeSet<PathBuf>>,
         fetched_paths: Mutex<Vec<PathBuf>>,
         released_paths: Mutex<Vec<PathBuf>>,
     }
@@ -115,9 +117,20 @@ mod tests {
                 fetch_failures: Mutex::new(BTreeSet::new()),
                 already_local_on_fetch: Mutex::new(BTreeSet::new()),
                 reparse_errors: Mutex::new(BTreeSet::new()),
+                busy_releases: Mutex::new(BTreeSet::new()),
                 fetched_paths: Mutex::new(Vec::new()),
                 released_paths: Mutex::new(Vec::new()),
             })
+        }
+
+        fn set_busy_release(&self, path: &Path, busy: bool) {
+            let key = classify::normalize_path(path);
+            let mut guard = self.busy_releases.lock().unwrap();
+            if busy {
+                guard.insert(key);
+            } else {
+                guard.remove(&key);
+            }
         }
 
         fn set_reparse_error(&self, path: &Path, fail: bool) {
@@ -283,9 +296,13 @@ mod tests {
             path: &Path,
             expected_size: u64,
             expected_mtime_ns: i128,
-        ) -> bool {
+        ) -> CloudReleaseOutcome {
+            let key = classify::normalize_path(path);
+            if self.busy_releases.lock().unwrap().contains(&key) {
+                return CloudReleaseOutcome::Busy;
+            }
             let Ok(meta) = fs::symlink_metadata(path) else {
-                return false;
+                return CloudReleaseOutcome::KeepLocal;
             };
             let mtime_ns = meta
                 .modified()
@@ -296,12 +313,11 @@ mod tests {
                 })
                 .unwrap_or(0);
             if meta.len() != expected_size || mtime_ns != expected_mtime_ns {
-                return false;
+                return CloudReleaseOutcome::KeepLocal;
             }
-            let key = classify::normalize_path(path);
             self.placeholders.lock().unwrap().insert(key.clone());
             self.released_paths.lock().unwrap().push(key);
-            true
+            CloudReleaseOutcome::Released
         }
 
         fn is_screenshot(&self, _root: &Path, path: &Path, _ext: Option<&str>) -> bool {
@@ -1414,6 +1430,8 @@ mod tests {
         while let Some(delivery) = engine.next_delivery(false) {
             engine.record_outcome(&delivery, DeliveryOutcome::Delivered);
         }
+        // Releases are queued off-lock; flush them now.
+        engine.flush_cloud_releases();
 
         let released: Vec<String> = platform
             .take_released()
@@ -1466,8 +1484,9 @@ mod tests {
         engine.set_downloads_from_cloud(&id, true);
         engine.confirm_folder(&id, Span::All).unwrap();
 
-        // Scan 1: fetches config.json to inspect transcript layout, classifies as Ignore, releases immediately.
+        // Scan 1: fetches config.json to inspect transcript layout, classifies as Ignore, queues release.
         engine.scan_all();
+        engine.flush_cloud_releases();
         assert_eq!(platform.take_fetched().len(), 1);
         assert_eq!(platform.take_released().len(), 1);
         assert!(engine.next_delivery(false).is_none());
@@ -1519,11 +1538,111 @@ mod tests {
             "owner-opened file must not be marked fetched_from_cloud"
         );
         engine.record_outcome(&del, DeliveryOutcome::Delivered);
+        engine.flush_cloud_releases();
         assert!(
             platform.take_released().is_empty(),
             "owner-opened file must never be released due to stale cloud_requested state"
         );
         assert!(!platform.is_cloud_placeholder(&doc, &fs::symlink_metadata(&doc).unwrap()));
+    }
+
+    #[test]
+    fn busy_release_retries_later_while_keep_local_clears_ownership() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let busy_doc = root.join("reading.pdf");
+        let edited_doc = root.join("edited.pdf");
+        write_settled(&busy_doc, b"%PDF-1.7\nreading\n");
+        write_settled(&edited_doc, b"%PDF-1.7\nedited\n");
+        platform.set_placeholder(&busy_doc, true);
+        platform.set_placeholder(&edited_doc, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.scan_all();
+
+        // Owner has `reading.pdf` open when journal acknowledges, and edits `edited.pdf`.
+        platform.set_busy_release(&busy_doc, true);
+        platform.advance_ms(60_000);
+        write_settled(&edited_doc, b"%PDF-1.7\nedited longer by owner\n");
+
+        while let Some(del) = engine.next_delivery(false) {
+            engine.record_outcome(&del, DeliveryOutcome::Delivered);
+        }
+
+        // First off-lock release pass: `reading.pdf` is Busy (kept queued for retry),
+        // `edited.pdf` returns KeepLocal (ownership cleared, removed from queue).
+        engine.flush_cloud_releases();
+        assert!(platform.take_released().is_empty());
+        assert!(engine.folders()[0].files["reading.pdf"].fetched_from_cloud);
+        assert!(!engine.folders()[0].files["edited.pdf"].fetched_from_cloud);
+        assert_eq!(engine.folders()[0].pending_cloud_releases.len(), 1);
+        assert_eq!(
+            engine.folders()[0].pending_cloud_releases[0].rel_path,
+            "reading.pdf"
+        );
+
+        // Before retry backoff elapses, nothing is due yet.
+        assert!(engine.take_due_cloud_releases(16).is_empty());
+
+        // Owner closes `reading.pdf`; once backoff elapses, it releases cleanly.
+        platform.set_busy_release(&busy_doc, false);
+        platform.advance_ms(CLOUD_RELEASE_RETRY_MS + 1_000);
+        engine.flush_cloud_releases();
+        assert_eq!(platform.take_released().len(), 1);
+        assert!(engine.folders()[0].pending_cloud_releases.is_empty());
+        assert!(!engine.folders()[0].files["reading.pdf"].fetched_from_cloud);
+        assert!(
+            platform.is_cloud_placeholder(&busy_doc, &fs::symlink_metadata(&busy_doc).unwrap())
+        );
+        assert!(
+            !platform
+                .is_cloud_placeholder(&edited_doc, &fs::symlink_metadata(&edited_doc).unwrap())
+        );
+    }
+
+    #[test]
+    fn unpopulated_cloud_dir_is_deferred_while_paused_without_false_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let sub = root.join("nested");
+        let doc = sub.join("report.pdf");
+        write_settled(&doc, b"%PDF-1.7\nnested\n");
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        let del = engine.next_delivery(false).expect("initial delivery");
+        engine.record_outcome(&del, DeliveryOutcome::Delivered);
+
+        // Mark `nested/` as an unpopulated cloud placeholder dir while metered.
+        platform.set_placeholder(&sub, true);
+        platform.set_pause_reason(CloudDownloadPauseReason::MeteredNetwork);
+        engine.scan_all();
+        platform.advance_ms(6 * 60 * 1_000);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0].pending.is_empty(),
+            "deferring an unpopulated cloud placeholder folder while metered must never emit Removed"
+        );
     }
 
     #[test]

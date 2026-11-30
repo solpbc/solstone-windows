@@ -32,11 +32,11 @@ use crate::note_diff::net_line_diff;
 use crate::platform::FolderPlatform;
 use crate::stamp::{Stamp, Window};
 use crate::types::{
-    ActivityVerb, BackfillEstimate, CloudDownloadPauseReason, CloudFetchOutcome, DeliveryMode,
-    EstimateItem, FacetOption, FacetsAvailability, FileKind, FolderAttention, FolderDeclaration,
-    FolderDeclaredState, FolderKinds, FolderMode, FolderSummary, FoldersDocument,
-    MAX_CONTENT_BYTES, OverlapTarget, PathCheckResult, PlatformMetadata, PreviewSummary,
-    SupportedList, TEXT_SAMPLE_LIMIT,
+    ActivityVerb, BackfillEstimate, CloudDownloadPauseReason, CloudFetchOutcome,
+    CloudReleaseOutcome, DeliveryMode, EstimateItem, FacetOption, FacetsAvailability, FileKind,
+    FolderAttention, FolderDeclaration, FolderDeclaredState, FolderKinds, FolderMode,
+    FolderSummary, FoldersDocument, MAX_CONTENT_BYTES, OverlapTarget, PathCheckResult,
+    PlatformMetadata, PreviewSummary, SupportedList, TEXT_SAMPLE_LIMIT,
 };
 use crate::zone_identifier::{extension_lower, guess_mime, origin_domain, system_time_ms};
 
@@ -54,6 +54,13 @@ pub const CLOUD_PER_FILE_TIMEOUT: Duration = Duration::from_secs(30);
 pub const CLOUD_FAILURE_BACKOFF_MS: i64 = 2 * 60 * 1_000;
 /// Set-aside duration for one failing cloud file so it cannot stall the rest.
 pub const CLOUD_FILE_SET_ASIDE_MS: i64 = 30 * 60 * 1_000;
+/// Retry cooldown when a cloud-downloaded file cannot be released yet because
+/// another process holds it open or the sync provider is busy.
+pub const CLOUD_RELEASE_RETRY_MS: i64 = 5 * 60 * 1_000;
+/// Maximum transient-busy release retries before leaving the local copy alone.
+pub const CLOUD_RELEASE_MAX_RETRIES: u32 = 24;
+/// Maximum queued cloud releases processed in one off-lock worker pass.
+pub const CLOUD_RELEASE_MAX_PER_PASS: usize = 16;
 
 const RETRY_MS: [i64; 4] = [30_000, 120_000, 600_000, 1_800_000];
 /// Maximum companion content files per protocol-v3 folder segment upload
@@ -147,6 +154,30 @@ pub struct CloudRequestedFile {
     pub mtime_ns: i128,
 }
 
+/// One app-downloaded cloud file queued for off-lock release after the engine
+/// no longer needs its local copy.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct PendingCloudRelease {
+    pub rel_path: String,
+    pub size_bytes: u64,
+    pub mtime_ns: i128,
+    #[serde(default)]
+    pub retry_after_ms: i64,
+    #[serde(default)]
+    pub attempts: u32,
+}
+
+/// One off-lock cloud release job handed from `Engine` to the worker.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CloudReleaseJob {
+    pub folder_id: String,
+    pub root: PathBuf,
+    pub rel_path: String,
+    pub abs_path: PathBuf,
+    pub expected_size: u64,
+    pub expected_mtime_ns: i128,
+}
+
 /// Durable record for one configured folder.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct FolderRecord {
@@ -177,6 +208,9 @@ pub struct FolderRecord {
     /// into `files` (persisted so crashes never orphan local copies).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cloud_requested: Vec<CloudRequestedFile>,
+    /// App-downloaded files ready to be released off the engine lock.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pending_cloud_releases: Vec<PendingCloudRelease>,
     #[serde(default)]
     pub files: BTreeMap<String, TrackedFile>,
     #[serde(default)]
@@ -415,17 +449,15 @@ impl Engine {
             });
             for rel in dropped_for_release {
                 if !folder.pending.iter().any(|p| p.rel_path == rel)
-                    && let Some(tracked) = folder.files.get_mut(&rel)
+                    && let Some(tracked) = folder.files.get(&rel)
                     && tracked.fetched_from_cloud
                 {
-                    let abs = join_rel_path(&folder_root, &rel);
-                    let _ = self.platform.release_cloud_download(
-                        &folder_root,
-                        &abs,
+                    queue_cloud_release(
+                        &mut folder.pending_cloud_releases,
+                        rel,
                         tracked.size_bytes,
                         tracked.mtime_ns,
                     );
-                    tracked.fetched_from_cloud = false;
                 }
             }
             for rel in defer_to_cloud {
@@ -569,6 +601,7 @@ impl Engine {
             folder_seen: true,
             downloads_from_cloud: false,
             cloud_requested: Vec::new(),
+            pending_cloud_releases: Vec::new(),
             files: BTreeMap::new(),
             pending: Vec::new(),
             backfill_total: 0,
@@ -609,6 +642,7 @@ impl Engine {
         folder.attention = None;
         folder.preview = None;
         folder.cloud_requested.clear();
+        folder.pending_cloud_releases.clear();
         folder.is_cloud_folder = is_cloud_folder;
         let _ = self.save();
         Ok(())
@@ -620,7 +654,6 @@ impl Engine {
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
-        let folder_root = folder.path.clone();
         let mut dropped_paths: Vec<String> = Vec::new();
         folder.pending.retain_mut(|event| {
             if kinds.enabled_for(event.kind) {
@@ -647,21 +680,19 @@ impl Engine {
                 tracked.pending_revision_hash = None;
             }
         }
-        // Release any app-downloaded local copies that were dropped from pending
-        // because the owner disabled their kind and `other`.
+        // Queue off-lock release for any app-downloaded local copies that were
+        // dropped from pending because the owner disabled their kind and `other`.
         for rel in dropped_paths {
             if !folder.pending.iter().any(|p| p.rel_path == rel)
-                && let Some(tracked) = folder.files.get_mut(&rel)
+                && let Some(tracked) = folder.files.get(&rel)
                 && tracked.fetched_from_cloud
             {
-                let abs = join_rel_path(&folder_root, &rel);
-                let _ = self.platform.release_cloud_download(
-                    &folder_root,
-                    &abs,
+                queue_cloud_release(
+                    &mut folder.pending_cloud_releases,
+                    rel,
                     tracked.size_bytes,
                     tracked.mtime_ns,
                 );
-                tracked.fetched_from_cloud = false;
             }
         }
         // Reconsider previously ignored (e.g. inspected ambiguous cloud) files
@@ -734,7 +765,7 @@ impl Engine {
 
         let stamp = self.platform.now_stamp();
         let from_ms = span_start_ms(span, stamp, |seconds| self.platform.offset_s_at(seconds));
-        let walk = match walk_folder(&root, &*self.platform) {
+        let walk = match walk_folder(&root, &*self.platform, true) {
             Ok(w) => w,
             Err(_) => {
                 let summary = PreviewSummary {
@@ -921,7 +952,8 @@ impl Engine {
         let from_ms = span_start_ms(span, stamp, |seconds| self.platform.offset_s_at(seconds));
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
-        let walk = walk_folder(&root, &*self.platform).map_err(|_| "unreadable".to_owned())?;
+        let walk =
+            walk_folder(&root, &*self.platform, true).map_err(|_| "unreadable".to_owned())?;
         let is_cloud_folder = self.platform.is_cloud_folder(&root) || walk.saw_cloud_entries;
 
         let folder = &mut self.ledger.folders[idx];
@@ -1157,6 +1189,7 @@ impl Engine {
         folder.held_paused = false;
         folder.pending.clear();
         folder.cloud_requested.clear();
+        folder.pending_cloud_releases.clear();
         for tracked in folder.files.values_mut() {
             tracked.pending_revision_save_ms = None;
             tracked.pending_revision_hash = None;
@@ -1215,6 +1248,7 @@ impl Engine {
             folder.cloud_waiting = 0;
             folder.cloud_waiting_bytes = 0;
             folder.cloud_pause_reason = CloudDownloadPauseReason::None;
+            folder.pending_cloud_releases.clear();
             for tracked in folder.files.values_mut() {
                 tracked.delivered_to_journal = false;
                 tracked.last_sent_hash = None;
@@ -1240,12 +1274,12 @@ impl Engine {
         stop: Option<&AtomicBool>,
     ) {
         let now_ms = self.platform.now_ms();
-        let any_cloud_enabled = self
+        let any_cloud_folder = self
             .ledger
             .folders
             .iter()
-            .any(|f| f.mode == FolderMode::On && f.downloads_from_cloud);
-        let platform_pause = if any_cloud_enabled {
+            .any(|f| f.mode == FolderMode::On && (f.downloads_from_cloud || f.is_cloud_folder));
+        let platform_pause = if any_cloud_folder {
             self.platform.cloud_download_pause_reason()
         } else {
             CloudDownloadPauseReason::None
@@ -1295,7 +1329,14 @@ impl Engine {
     ) -> (bool, usize) {
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
-        let walk = match walk_folder(&root, &*self.platform) {
+        let allow_cloud_dir_list = self.ledger.folders[idx].mode == FolderMode::On
+            && !matches!(
+                pause_reason,
+                CloudDownloadPauseReason::MeteredNetwork
+                    | CloudDownloadPauseReason::Offline
+                    | CloudDownloadPauseReason::SystemSuspending
+            );
+        let walk = match walk_folder(&root, &*self.platform, allow_cloud_dir_list) {
             Ok(w) => {
                 self.ledger.folders[idx].attention = None;
                 self.ledger.folders[idx].folder_seen = true;
@@ -1328,13 +1369,31 @@ impl Engine {
             // recorded as seen so dehydrating a file never emits a false Removed.
             seen_paths.insert(file.rel_path.clone());
             if file.is_placeholder {
-                // Once a file is dehydrated on disk, drop any stale request entry
-                // so a later owner open/edit can never inherit release ownership.
+                // Once a file is dehydrated on disk, drop any stale request or
+                // pending-release entry so a later owner open/edit can never
+                // inherit release ownership.
                 let before_req = self.ledger.folders[idx].cloud_requested.len();
                 self.ledger.folders[idx]
                     .cloud_requested
                     .retain(|r| r.rel_path != file.rel_path);
-                if self.ledger.folders[idx].cloud_requested.len() != before_req {
+                let before_rel = self.ledger.folders[idx].pending_cloud_releases.len();
+                self.ledger.folders[idx]
+                    .pending_cloud_releases
+                    .retain(|r| r.rel_path != file.rel_path);
+                if self.ledger.folders[idx].cloud_requested.len() != before_req
+                    || self.ledger.folders[idx].pending_cloud_releases.len() != before_rel
+                {
+                    changed = true;
+                }
+            } else {
+                // If an app-downloaded file waiting for release was modified on disk,
+                // it now belongs to the owner — drop it from pending releases.
+                let before_rel = self.ledger.folders[idx].pending_cloud_releases.len();
+                self.ledger.folders[idx].pending_cloud_releases.retain(|r| {
+                    !(r.rel_path == file.rel_path
+                        && (r.size_bytes != file.size_bytes || r.mtime_ns != file.mtime_ns))
+                });
+                if self.ledger.folders[idx].pending_cloud_releases.len() != before_rel {
                     changed = true;
                 }
             }
@@ -1753,7 +1812,8 @@ impl Engine {
             if delivery == DeliveryMode::Ignore {
                 if arrived_from_cloud {
                     // Remember this inspected cloud file so we do not re-download
-                    // it on every scan, and release our local copy right away.
+                    // it on every scan, and queue off-lock release of our local copy.
+                    let rel_for_release = file.rel_path.clone();
                     self.ledger.folders[idx].files.insert(
                         file.rel_path.clone(),
                         TrackedFile {
@@ -1770,12 +1830,12 @@ impl Engine {
                             last_note_text: None,
                             pending_revision_save_ms: None,
                             pending_revision_hash: None,
-                            fetched_from_cloud: false,
+                            fetched_from_cloud: true,
                         },
                     );
-                    let _ = self.platform.release_cloud_download(
-                        &root,
-                        &file.abs_path,
+                    queue_cloud_release(
+                        &mut self.ledger.folders[idx].pending_cloud_releases,
+                        rel_for_release,
                         file.size_bytes,
                         file.mtime_ns,
                     );
@@ -1998,11 +2058,11 @@ impl Engine {
                         tracked.mtime_ns = file.mtime_ns;
                         tracked.kind = kind;
                         tracked.delivery = DeliveryMode::Ignore;
-                        tracked.fetched_from_cloud = false;
+                        tracked.fetched_from_cloud = true;
                     }
-                    let _ = self.platform.release_cloud_download(
-                        &root,
-                        &file.abs_path,
+                    queue_cloud_release(
+                        &mut self.ledger.folders[idx].pending_cloud_releases,
+                        file.rel_path.clone(),
                         file.size_bytes,
                         file.mtime_ns,
                     );
@@ -2038,10 +2098,9 @@ impl Engine {
 
             if new_hash.is_some() && new_hash == tracked.content_hash {
                 if arrived_from_cloud {
-                    tracked.fetched_from_cloud = false;
-                    let _ = self.platform.release_cloud_download(
-                        &root,
-                        &file.abs_path,
+                    queue_cloud_release(
+                        &mut self.ledger.folders[idx].pending_cloud_releases,
+                        file.rel_path.clone(),
                         file.size_bytes,
                         file.mtime_ns,
                     );
@@ -2067,10 +2126,9 @@ impl Engine {
                             (Some(baseline), Some(after)) => {
                                 if net_line_diff(baseline, after).is_none() {
                                     if arrived_from_cloud {
-                                        tracked.fetched_from_cloud = false;
-                                        let _ = self.platform.release_cloud_download(
-                                            &root,
-                                            &file.abs_path,
+                                        queue_cloud_release(
+                                            &mut self.ledger.folders[idx].pending_cloud_releases,
+                                            file.rel_path.clone(),
                                             file.size_bytes,
                                             file.mtime_ns,
                                         );
@@ -2120,10 +2178,9 @@ impl Engine {
                         tracked.pending_revision_save_ms = None;
                         tracked.pending_revision_hash = None;
                         if arrived_from_cloud {
-                            tracked.fetched_from_cloud = false;
-                            let _ = self.platform.release_cloud_download(
-                                &root,
-                                &file.abs_path,
+                            queue_cloud_release(
+                                &mut self.ledger.folders[idx].pending_cloud_releases,
+                                file.rel_path.clone(),
                                 file.size_bytes,
                                 file.mtime_ns,
                             );
@@ -2192,10 +2249,9 @@ impl Engine {
                 }
                 _ => {
                     if arrived_from_cloud {
-                        tracked.fetched_from_cloud = false;
-                        let _ = self.platform.release_cloud_download(
-                            &root,
-                            &file.abs_path,
+                        queue_cloud_release(
+                            &mut self.ledger.folders[idx].pending_cloud_releases,
+                            file.rel_path.clone(),
                             file.size_bytes,
                             file.mtime_ns,
                         );
@@ -2575,9 +2631,9 @@ impl Engine {
                 }
                 folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
                 folder.pending.extend(fallback_events);
-                // Release local copies that THIS app downloaded once the journal
-                // has acknowledged them and no pending event or revision waits.
-                let folder_root = folder.path.clone();
+                // Queue off-lock release for local copies that THIS app downloaded
+                // once the journal has acknowledged them and no pending event or
+                // revision waits.
                 let mut seen_release: BTreeSet<&str> = BTreeSet::new();
                 let to_release: Vec<(String, u64, i128)> = delivery
                     .events
@@ -2599,16 +2655,12 @@ impl Engine {
                     })
                     .collect();
                 for (rel_path, size_bytes, mtime_ns) in to_release {
-                    let abs_path = join_rel_path(&folder_root, &rel_path);
-                    let _ = self.platform.release_cloud_download(
-                        &folder_root,
-                        &abs_path,
+                    queue_cloud_release(
+                        &mut folder.pending_cloud_releases,
+                        rel_path,
                         size_bytes,
                         mtime_ns,
                     );
-                    if let Some(tracked) = folder.files.get_mut(&rel_path) {
-                        tracked.fetched_from_cloud = false;
-                    }
                 }
                 if completed_backfill > 0 {
                     folder.backfill_done = folder.backfill_done.saturating_add(completed_backfill);
@@ -2642,46 +2694,40 @@ impl Engine {
                         folder.fallback_to_details.saturating_add(converted);
                 } else {
                     folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
-                    let folder_root = folder.path.clone();
                     let mut seen_rel: BTreeSet<&str> = BTreeSet::new();
                     for ev in &delivery.events {
                         if seen_rel.insert(ev.rel_path.as_str())
                             && !folder.pending.iter().any(|p| p.rel_path == ev.rel_path)
-                            && let Some(tracked) = folder.files.get_mut(&ev.rel_path)
+                            && let Some(tracked) = folder.files.get(&ev.rel_path)
                             && tracked.fetched_from_cloud
                             && tracked.pending_revision_save_ms.is_none()
                         {
-                            let abs = join_rel_path(&folder_root, &ev.rel_path);
-                            let _ = self.platform.release_cloud_download(
-                                &folder_root,
-                                &abs,
+                            queue_cloud_release(
+                                &mut folder.pending_cloud_releases,
+                                ev.rel_path.clone(),
                                 tracked.size_bytes,
                                 tracked.mtime_ns,
                             );
-                            tracked.fetched_from_cloud = false;
                         }
                     }
                 }
             }
             DeliveryOutcome::InvalidPermanent => {
                 folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
-                let folder_root = folder.path.clone();
                 let mut seen_rel: BTreeSet<&str> = BTreeSet::new();
                 for ev in &delivery.events {
                     if seen_rel.insert(ev.rel_path.as_str())
                         && !folder.pending.iter().any(|p| p.rel_path == ev.rel_path)
-                        && let Some(tracked) = folder.files.get_mut(&ev.rel_path)
+                        && let Some(tracked) = folder.files.get(&ev.rel_path)
                         && tracked.fetched_from_cloud
                         && tracked.pending_revision_save_ms.is_none()
                     {
-                        let abs = join_rel_path(&folder_root, &ev.rel_path);
-                        let _ = self.platform.release_cloud_download(
-                            &folder_root,
-                            &abs,
+                        queue_cloud_release(
+                            &mut folder.pending_cloud_releases,
+                            ev.rel_path.clone(),
                             tracked.size_bytes,
                             tracked.mtime_ns,
                         );
-                        tracked.fetched_from_cloud = false;
                     }
                 }
             }
@@ -2696,6 +2742,120 @@ impl Engine {
             }
         }
         let _ = self.save();
+    }
+
+    /// Return up to `max` due cloud release jobs for the worker to execute
+    /// off the engine lock.
+    #[must_use]
+    pub fn take_due_cloud_releases(&self, max: usize) -> Vec<CloudReleaseJob> {
+        let now_ms = self.platform.now_ms();
+        let mut jobs = Vec::new();
+        for folder in &self.ledger.folders {
+            for item in &folder.pending_cloud_releases {
+                if jobs.len() >= max {
+                    return jobs;
+                }
+                if item.retry_after_ms > now_ms {
+                    continue;
+                }
+                if folder.pending.iter().any(|p| p.rel_path == item.rel_path) {
+                    continue;
+                }
+                jobs.push(CloudReleaseJob {
+                    folder_id: folder.id.clone(),
+                    root: folder.path.clone(),
+                    rel_path: item.rel_path.clone(),
+                    abs_path: join_rel_path(&folder.path, &item.rel_path),
+                    expected_size: item.size_bytes,
+                    expected_mtime_ns: item.mtime_ns,
+                });
+            }
+        }
+        jobs
+    }
+
+    /// Apply the tri-state result of one off-lock cloud release attempt.
+    /// `Busy` keeps the release queued with a retry cooldown; `Released` and
+    /// `KeepLocal` drop it and clear `fetched_from_cloud`.
+    pub fn finish_cloud_release(&mut self, job: &CloudReleaseJob, outcome: CloudReleaseOutcome) {
+        let now_ms = self.platform.now_ms();
+        let Some(folder) = self
+            .ledger
+            .folders
+            .iter_mut()
+            .find(|f| f.id == job.folder_id)
+        else {
+            return;
+        };
+        let mut changed = false;
+        match outcome {
+            CloudReleaseOutcome::Released | CloudReleaseOutcome::KeepLocal => {
+                let before = folder.pending_cloud_releases.len();
+                folder.pending_cloud_releases.retain(|r| {
+                    !(r.rel_path == job.rel_path
+                        && r.size_bytes == job.expected_size
+                        && r.mtime_ns == job.expected_mtime_ns)
+                });
+                if folder.pending_cloud_releases.len() != before {
+                    changed = true;
+                }
+                if let Some(tracked) = folder.files.get_mut(&job.rel_path)
+                    && tracked.fetched_from_cloud
+                    && tracked.size_bytes == job.expected_size
+                    && tracked.mtime_ns == job.expected_mtime_ns
+                {
+                    tracked.fetched_from_cloud = false;
+                    changed = true;
+                }
+            }
+            CloudReleaseOutcome::Busy => {
+                let mut exhausted = false;
+                if let Some(item) = folder.pending_cloud_releases.iter_mut().find(|r| {
+                    r.rel_path == job.rel_path
+                        && r.size_bytes == job.expected_size
+                        && r.mtime_ns == job.expected_mtime_ns
+                }) {
+                    item.attempts = item.attempts.saturating_add(1);
+                    if item.attempts >= CLOUD_RELEASE_MAX_RETRIES {
+                        exhausted = true;
+                    } else {
+                        item.retry_after_ms = now_ms.saturating_add(CLOUD_RELEASE_RETRY_MS);
+                    }
+                    changed = true;
+                }
+                if exhausted {
+                    folder.pending_cloud_releases.retain(|r| {
+                        !(r.rel_path == job.rel_path
+                            && r.size_bytes == job.expected_size
+                            && r.mtime_ns == job.expected_mtime_ns)
+                    });
+                    if let Some(tracked) = folder.files.get_mut(&job.rel_path)
+                        && tracked.size_bytes == job.expected_size
+                        && tracked.mtime_ns == job.expected_mtime_ns
+                    {
+                        tracked.fetched_from_cloud = false;
+                    }
+                }
+            }
+        }
+        if changed {
+            let _ = self.save();
+        }
+    }
+
+    /// Synchronously run all currently due cloud releases (for tests and
+    /// non-async callers; the background worker executes them off-lock).
+    pub fn flush_cloud_releases(&mut self) {
+        let jobs = self.take_due_cloud_releases(usize::MAX);
+        for job in jobs {
+            let outcome = self.platform.release_cloud_download(
+                &job.root,
+                &job.abs_path,
+                job.expected_size,
+                job.expected_mtime_ns,
+            );
+            self.finish_cloud_release(&job, outcome);
+        }
     }
 
     /// Build the IPC / UI status snapshot.
@@ -3052,6 +3212,22 @@ fn take_cloud_requested(
     matched
 }
 
+fn queue_cloud_release(
+    queue: &mut Vec<PendingCloudRelease>,
+    rel_path: String,
+    size_bytes: u64,
+    mtime_ns: i128,
+) {
+    queue.retain(|r| r.rel_path != rel_path);
+    queue.push(PendingCloudRelease {
+        rel_path,
+        size_bytes,
+        mtime_ns,
+        retry_after_ms: 0,
+        attempts: 0,
+    });
+}
+
 fn collect_metadata_no_ads(path: &Path, fs_meta: &fs::Metadata) -> PlatformMetadata {
     let modified_ms = fs_meta.modified().map(system_time_ms).unwrap_or(0);
     let created_ms = fs_meta.created().ok().map(system_time_ms);
@@ -3166,7 +3342,11 @@ fn event_id_for(folder_id: &str, rel_path: &str, verb: ActivityVerb, event_ms: i
 /// hydrating file contents or reading ADS metadata on them, descending into
 /// placeholder folders, skipping partial downloads / junk / hidden-system
 /// entries, and confining symlinks/junctions inside `canonical_root`.
-fn walk_folder(root: &Path, platform: &dyn FolderPlatform) -> Result<WalkOutcome, ListingError> {
+fn walk_folder(
+    root: &Path,
+    platform: &dyn FolderPlatform,
+    allow_cloud_dir_list: bool,
+) -> Result<WalkOutcome, ListingError> {
     if !root.exists() {
         return Err(ListingError::Missing);
     }
@@ -3253,8 +3433,14 @@ fn walk_folder(root: &Path, platform: &dyn FolderPlatform) -> Result<WalkOutcome
                 return Ok(());
             }
             // Check directory type BEFORE placeholder handling so cloud-only
-            // folders are walked (metadata-only) rather than skipped.
+            // folders are walked (metadata-only) rather than skipped. While
+            // paused, metered, offline, or suspending, defer unpopulated cloud
+            // folders without marking their contents removed.
             if meta.is_dir() {
+                if is_placeholder && !allow_cloud_dir_list {
+                    out.complete = false;
+                    return Ok(());
+                }
                 match fs::canonicalize(&abs_path) {
                     Ok(canon_raw) => {
                         let canon_clean = strip_verbatim_prefix(&canon_raw);

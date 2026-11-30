@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use solstone_folder_sync::worker::{
     self as folder_worker, CapabilityCache, CheckSchedule, Event, Wake,
@@ -17,16 +17,17 @@ use solstone_folder_sync::worker::{
 use source_counters::SharedCounters;
 use tokio::sync::{mpsc, oneshot, watch};
 
-use crate::engine::{DeliveryOutcome, Engine, OverlapContext};
+use crate::engine::{CLOUD_RELEASE_MAX_PER_PASS, DeliveryOutcome, Engine, OverlapContext};
 use crate::platform::FolderPlatform;
 use crate::types::{
-    CloudDownloadPauseReason, FacetOption, FacetsAvailability, FolderActionRequest,
-    FolderDeclaration, FolderMode, FoldersDocument, PathCheckResult,
+    CloudDownloadPauseReason, CloudReleaseOutcome, FacetOption, FacetsAvailability,
+    FolderActionRequest, FolderDeclaration, FolderMode, FoldersDocument, PathCheckResult,
 };
 use crate::wire::FolderTransport;
 
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(60);
+const CLOUD_RELEASE_PASS_BUDGET: Duration = Duration::from_secs(10);
 
 /// Callback returning whether whole-computer capture pause is currently active.
 pub type Paused = Arc<dyn Fn() -> bool + Send + Sync>;
@@ -229,6 +230,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
     };
 
     let fut = async move {
+        let release_platform = Arc::clone(&platform);
         let opened = tokio::task::spawn_blocking(move || {
             let mut engine = Engine::open(state_dir, platform);
             if let Some(c) = counters {
@@ -245,6 +247,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
         };
         run_loop(
             engine,
+            release_platform,
             transport,
             published,
             changes_tx,
@@ -264,6 +267,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
 #[allow(clippy::too_many_arguments)]
 async fn run_loop<T: FolderTransport>(
     engine: Engine,
+    platform: Arc<dyn FolderPlatform>,
     transport: Arc<T>,
     published: Arc<Mutex<Published>>,
     changes_tx: watch::Sender<u64>,
@@ -341,6 +345,7 @@ async fn run_loop<T: FolderTransport>(
                 eng.scan_all_with_options(allow_cloud_fetch, extra_pause, Some(&stop_flag));
             })
             .await;
+            drain_due_cloud_releases(&mut state, &platform, &stop_cloud, &commands).await;
             if listed {
                 // Offer queued owner actions a turn between uploads, including commands
                 // arriving while the previous receipt is being published.
@@ -380,6 +385,7 @@ async fn run_loop<T: FolderTransport>(
                     if held {
                         break;
                     }
+                    drain_due_cloud_releases(&mut state, &platform, &stop_cloud, &commands).await;
                     let _ = publish_snapshot(
                         &mut state,
                         &published,
@@ -491,6 +497,49 @@ async fn run_loop<T: FolderTransport>(
                 let _ = reply.send(snap);
             }
         }
+    }
+}
+
+/// Execute due cloud-file releases OFF the engine lock, bounded by item count
+/// and wall-clock budget, yielding immediately if an owner command arrives or
+/// cloud work is cooperatively stopped.
+async fn drain_due_cloud_releases(
+    state: &mut Option<Engine>,
+    platform: &Arc<dyn FolderPlatform>,
+    stop_cloud: &Arc<AtomicBool>,
+    commands: &mpsc::Receiver<Command>,
+) {
+    let started = Instant::now();
+    for _ in 0..CLOUD_RELEASE_MAX_PER_PASS {
+        if started.elapsed() >= CLOUD_RELEASE_PASS_BUDGET
+            || stop_cloud.load(Ordering::Acquire)
+            || commands.is_closed()
+            || !commands.is_empty()
+        {
+            break;
+        }
+        let next = folder_worker::with_state(state, |eng| eng.take_due_cloud_releases(1))
+            .await
+            .ok()
+            .flatten()
+            .and_then(|mut jobs| jobs.pop());
+        let Some(job) = next else {
+            break;
+        };
+        let plat = Arc::clone(platform);
+        let root = job.root.clone();
+        let abs = job.abs_path.clone();
+        let expected_size = job.expected_size;
+        let expected_mtime_ns = job.expected_mtime_ns;
+        let outcome = tokio::task::spawn_blocking(move || {
+            plat.release_cloud_download(&root, &abs, expected_size, expected_mtime_ns)
+        })
+        .await
+        .unwrap_or(CloudReleaseOutcome::Busy);
+        let _ = folder_worker::with_state(state, move |eng| {
+            eng.finish_cloud_release(&job, outcome);
+        })
+        .await;
     }
 }
 

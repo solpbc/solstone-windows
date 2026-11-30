@@ -135,13 +135,21 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         name: "dir_file_ids",
         owner: None,
     },
-    // Folder source Win32 seams: handle-verified open_file, Cloud Files API
-    // (CfApi) sync-root / placeholder queries, overlapped hydration with
-    // CancelIoEx timeout, and oplock-guarded release of app-downloaded copies.
+    // Folder source Win32 seams: handle-verified open_file helpers, Cloud Files
+    // API (CfApi) sync-root / placeholder / ancestor-pin queries, bounded
+    // overlapped hydration with CancelIoEx timeout, and oplock-guarded release.
     ApprovedNode {
-        path: "crates/platform-win/src/lib.rs",
-        kind: ApprovedKind::ModDecl,
-        name: "folders",
+        path: "crates/platform-win/src/folders.rs",
+        kind: ApprovedKind::Mod,
+        name: "cfapi",
+        owner: None,
+    },
+    // Native Windows Cloud Files sync-root test harness (CfRegisterSyncRoot /
+    // CfConnectSyncRoot callbacks and placeholder creation) under cfg(test).
+    ApprovedNode {
+        path: "crates/platform-win/src/folders.rs",
+        kind: ApprovedKind::Mod,
+        name: "win_tests",
         owner: None,
     },
     // The native folder dialog behind choosing an Obsidian vault.
