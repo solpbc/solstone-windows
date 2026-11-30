@@ -12,12 +12,17 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
-- when the solstone app starts, desktop activity no longer briefly shows as needing attention, and the tray no longer flashes an error, while the app finishes getting ready.
-- while a folder is sending files to your journal, its progress updates as each group of files arrives.
-- pairing directly with your journal after the pairing window has closed now tells you the window closed, instead of saying this PC isn't on a network or that pairing didn't go through.
 - files in a cloud-backed folder like OneDrive are no longer reported to your journal as removed from the folder when their local copy is freed up on this PC, and subfolders whose file list hasn't loaded from the cloud yet are no longer skipped.
 - already-downloaded files inside a cloud-backed folder like OneDrive can now be read into your journal instead of being turned away as unavailable locally.
 - online-only files whose type or size brings in names and details only now reach your journal without downloading their contents.
+
+## [2.0.64] - 2026-11-30
+
+### Fixed
+
+- when the solstone app starts, desktop activity no longer briefly shows as needing attention, and the tray no longer flashes an error, while the app finishes getting ready.
+- while a folder's files are going into your journal, its progress updates as each group of files arrives, and pausing the folder takes effect after the files already on their way, instead of after everything waiting has gone in.
+- pairing directly with your journal after the pairing window has closed now tells you the window closed, instead of saying this PC isn't on a network or that pairing didn't go through.
 
 ## [2.0.63] - 2026-11-29
 
