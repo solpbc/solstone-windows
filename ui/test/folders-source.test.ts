@@ -444,15 +444,12 @@ describe("the folders page, detail view, and tile", () => {
     expect(invokeMock).toHaveBeenCalledWith("folders_action", { request: { op: "remove", id: offFolder.id } });
   });
 
-  it("shows collapsed Windows OneDrive note, attention controls without duplicates, and partial error counts", () => {
+  it("shows attention controls without duplicates, partial error counts, and hides cloud controls on local folders", () => {
     const missing = makeFolder({ mode: "on", attention: "missing" });
     renderDesk(makeDoc({ folders: [missing] }), { selected: missing.id });
     expect(document.querySelectorAll(`[data-automation-id="${ids["settings.sources.folders.repoint"]}"]`)).toHaveLength(1);
     expect(document.querySelectorAll(`[data-automation-id="${ids["settings.sources.folders.tryAgain"]}"]`)).toHaveLength(1);
-
-    const more = pane().querySelector("details");
-    expect(more).not.toBeNull();
-    expect(more?.open).toBe(false);
+    expect(byId(ids["settings.sources.folders.cloudToggle"])).toBeNull();
 
     const degraded = makeFolder({ mode: "on", cant_read: 2, fallback_to_details: 1 });
     renderDesk(makeDoc({ folders: [degraded] }), { selected: degraded.id });
@@ -460,6 +457,125 @@ describe("the folders page, detail view, and tile", () => {
     expect(pane().querySelectorAll(".desk-reason")).toHaveLength(2);
     byId(ids["settings.sources.folders.tryAgain"])?.click();
     expect(invokeMock).toHaveBeenCalledWith("folders_action", { request: { op: "retry", id: degraded.id } });
+  });
+
+  it("shows online-only preview counts, requires confirmation before enabling cloud downloads, and turns off immediately", async () => {
+    const cloudSetup = makeFolder({
+      mode: "setting_up",
+      is_cloud_folder: true,
+      downloads_from_cloud: false,
+      preview: {
+        span: "thirty_days",
+        total_items: 1,
+        content_items: 0,
+        metadata_only_items: 1,
+        content_bytes: 0,
+        cloud_items: 3,
+        cloud_bytes: 12 * 1024 * 1024,
+        oldest_ms: Date.UTC(2026, 10, 10),
+        newest_ms: Date.UTC(2026, 10, 27),
+        estimate: { segments: 1, days: 1, thoughts: 0, from_journal: true },
+        failed: false,
+      },
+    });
+    renderDesk(makeDoc({ folders: [cloudSetup] }), { selected: cloudSetup.id });
+
+    // Preview shows online-only count and size when off.
+    const previewCloud = byId(ids["settings.sources.folders.previewCloud"]);
+    expect(previewCloud?.textContent).toContain("3 more files are online-only");
+    expect(previewCloud?.textContent).toContain("12");
+
+    // Clicking the toggle shows an inline confirmation with size and does NOT invoke yet.
+    const toggle = byId(ids["settings.sources.folders.cloudToggle"]) as HTMLInputElement;
+    expect(toggle).not.toBeNull();
+    expect(toggle.checked).toBe(false);
+    invokeMock.mockClear();
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(invokeMock).not.toHaveBeenCalled();
+
+    const confirmBox = byId(ids["settings.sources.folders.cloudConfirm"]);
+    expect(confirmBox).not.toBeNull();
+    expect(confirmBox?.textContent).toContain("download online-only files?");
+    expect(confirmBox?.textContent).toContain("about ");
+    expect(confirmBox?.textContent).toContain("your journal");
+
+    // Confirming invokes set_downloads_from_cloud(true) and refreshes preview.
+    const cloudEnabled = makeFolder({
+      ...cloudSetup,
+      downloads_from_cloud: true,
+    });
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "folders_action" ? makeDoc({ folders: [cloudEnabled] }) : null),
+    );
+    const acceptBtn = Array.from(confirmBox!.querySelectorAll("button")).find(
+      (b) => b.textContent === "download online-only files",
+    );
+    expect(acceptBtn).not.toBeUndefined();
+    acceptBtn!.click();
+    await flush();
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "set_downloads_from_cloud", id: cloudSetup.id, enabled: true },
+    });
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "preview", id: cloudSetup.id, span: "thirty_days" },
+    });
+
+    // Turning OFF is immediate with no confirmation.
+    renderDesk(makeDoc({ folders: [cloudEnabled] }), { selected: cloudEnabled.id });
+    const onPreview = byId(ids["settings.sources.folders.previewCloud"]);
+    expect(onPreview?.textContent).toContain("3 of these download to this PC first");
+    const toggleOn = byId(ids["settings.sources.folders.cloudToggle"]) as HTMLInputElement;
+    expect(toggleOn.checked).toBe(true);
+    invokeMock.mockClear();
+    invokeMock.mockImplementation((cmd: string) =>
+      Promise.resolve(cmd === "folders_action" ? makeDoc({ folders: [cloudSetup] }) : null),
+    );
+    toggleOn.checked = false;
+    toggleOn.dispatchEvent(new Event("change", { bubbles: true }));
+    await flush();
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "set_downloads_from_cloud", id: cloudSetup.id, enabled: false },
+    });
+    expect(byId(ids["settings.sources.folders.cloudConfirm"])).toBeNull();
+    invokeMock.mockResolvedValue(null);
+
+    // Steady-state status messages show waiting-off and pause reasons clearly.
+    const activeOff = makeFolder({
+      mode: "on",
+      is_cloud_folder: true,
+      downloads_from_cloud: false,
+      cloud_waiting: 4,
+      cloud_waiting_bytes: 2 * 1024 * 1024,
+    });
+    renderDesk(makeDoc({ folders: [activeOff] }), { selected: activeOff.id });
+    expect(byId(ids["settings.sources.folders.cloudStatus"])?.textContent).toContain(
+      "4 files are online-only, so they can't come in yet.",
+    );
+
+    const activeMetered = makeFolder({
+      mode: "on",
+      is_cloud_folder: true,
+      downloads_from_cloud: true,
+      cloud_waiting: 2,
+      cloud_pause_reason: "metered_network",
+    });
+    renderDesk(makeDoc({ folders: [activeMetered] }), { selected: activeMetered.id });
+    expect(byId(ids["settings.sources.folders.cloudStatus"])?.textContent).toContain(
+      "downloads pause on a metered connection.",
+    );
+
+    const activeBattery = makeFolder({
+      mode: "on",
+      is_cloud_folder: true,
+      downloads_from_cloud: true,
+      cloud_waiting: 1,
+      cloud_pause_reason: "battery_saver",
+    });
+    renderDesk(makeDoc({ folders: [activeBattery] }), { selected: activeBattery.id });
+    expect(byId(ids["settings.sources.folders.cloudStatus"])?.textContent).toContain(
+      "downloads pause while battery saver is on.",
+    );
   });
 
   it("lets an owner using only folders pause from home and polls only while folders exist", async () => {
@@ -502,6 +618,10 @@ describe("the folders page, detail view, and tile", () => {
   it("uses no forbidden owner words across list and detail views", () => {
     const busy = makeFolder({
       mode: "setting_up",
+      is_cloud_folder: true,
+      downloads_from_cloud: false,
+      cloud_waiting: 2,
+      cloud_waiting_bytes: 2048,
       cant_read: 1,
       fallback_to_details: 1,
       preview: {
@@ -510,6 +630,8 @@ describe("the folders page, detail view, and tile", () => {
         content_items: 4,
         metadata_only_items: 1,
         content_bytes: 4096,
+        cloud_items: 2,
+        cloud_bytes: 2048,
         oldest_ms: Date.UTC(2026, 10, 10),
         newest_ms: Date.UTC(2026, 10, 27),
         estimate: { segments: 2, days: 2, thoughts: 4, from_journal: true },
@@ -517,6 +639,9 @@ describe("the folders page, detail view, and tile", () => {
       },
     });
     renderDesk(makeDoc({ folders: [busy] }), { selected: busy.id });
+    const toggle = byId(ids["settings.sources.folders.cloudToggle"]) as HTMLInputElement;
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event("change", { bubbles: true }));
     const words = (document.body.textContent ?? "").toLowerCase();
     for (const word of ["capture", "record", "watch", "monitor", "track", "collect", "observer"]) {
       expect(words.includes(word), word).toBe(false);

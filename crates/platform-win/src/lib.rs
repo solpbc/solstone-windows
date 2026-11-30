@@ -47,7 +47,8 @@ pub mod file_picker;
 /// The native folder picker.
 #[allow(unsafe_code)]
 pub mod folder_picker;
-/// Windows platform hooks for the folder source (Zone.Identifier ADS, WIC conversion, NTFS file IDs).
+/// Windows platform hooks for the folder source (Cloud Files API, Zone.Identifier ADS, WIC conversion, NTFS file IDs).
+#[allow(unsafe_code)]
 pub mod folders;
 #[allow(unsafe_code)]
 pub mod local_offset;
@@ -528,6 +529,12 @@ pub fn on_mains_power() -> bool {
     true
 }
 
+/// Whether Windows Battery Saver / Energy Saver is currently active.
+#[cfg(not(windows))]
+pub fn battery_saver_on() -> bool {
+    false
+}
+
 /// Whether this PC runs on mains power. Only a reading of "on battery" says
 /// no: a desktop with no battery, or a status Windows cannot report, is mains.
 #[cfg(windows)]
@@ -540,6 +547,21 @@ pub fn on_mains_power() -> bool {
     match unsafe { GetSystemPowerStatus(&mut status) } {
         Ok(()) => status.ACLineStatus != 0,
         Err(_) => true,
+    }
+}
+
+/// Whether Windows Battery Saver / Energy Saver is currently active
+/// (`SYSTEM_POWER_STATUS.SystemStatusFlag != 0`).
+#[cfg(windows)]
+#[allow(unsafe_code)]
+pub fn battery_saver_on() -> bool {
+    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+
+    let mut status = SYSTEM_POWER_STATUS::default();
+    // SAFETY: `status` is a valid, writable SYSTEM_POWER_STATUS for the call.
+    match unsafe { GetSystemPowerStatus(&mut status) } {
+        Ok(()) => status.SystemStatusFlag != 0,
+        Err(_) => false,
     }
 }
 

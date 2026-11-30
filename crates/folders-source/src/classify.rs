@@ -327,6 +327,112 @@ pub fn classify_file(
     (file_kind, delivery)
 }
 
+/// Decide from name, extension, and size alone — without reading a single byte —
+/// whether an online-only cloud file could classify as `DeliveryMode::Content`
+/// under the owner's `kinds` and the journal's `supported` list.
+///
+/// Files for which this returns `false` (details-only types, over-limit files,
+/// disabled kinds) must NEVER be downloaded.
+#[must_use]
+pub fn could_be_content(
+    extension: Option<&str>,
+    size_bytes: u64,
+    is_screenshot_by_name: bool,
+    kinds: FolderKinds,
+    supported: &SupportedList,
+) -> bool {
+    if size_bytes > supported.max_content_bytes {
+        return false;
+    }
+    let ext = extension.map(str::to_ascii_lowercase);
+    let ext_str = ext.as_deref().unwrap_or("");
+
+    let is_image = supported.accepted_image_extensions.contains(ext_str)
+        || supported.convertible_image_extensions.contains(ext_str);
+    if is_image {
+        if is_screenshot_by_name {
+            return kinds.screenshots;
+        }
+        // Outside the Screenshots folder, a PNG may carry an Xbox Game Bar marker
+        // readable only after hydration; all other image types are definitively photos.
+        if ext_str == "png" {
+            return kinds.screenshots || kinds.photos;
+        }
+        return kinds.photos;
+    }
+
+    if supported.transcript_extensions.contains(ext_str) && matches!(ext_str, "vtt" | "srt") {
+        return kinds.transcripts;
+    }
+
+    if supported.transcript_extensions.contains(ext_str) && kinds.transcripts {
+        return true;
+    }
+
+    if supported.note_extensions.contains(ext_str) {
+        if size_bytes > supported.max_note_bytes {
+            return kinds.documents;
+        }
+        if kinds.notes {
+            return true;
+        }
+        if kinds.documents {
+            let min_words = supported
+                .note_structured_words
+                .min(supported.note_long_words);
+            let min_bytes = (min_words.saturating_mul(2).saturating_sub(1)) as u64;
+            return size_bytes >= min_bytes;
+        }
+        return false;
+    }
+
+    if supported.document_extensions.contains(ext_str) {
+        return kinds.documents;
+    }
+
+    false
+}
+
+/// Best-effort preview kind for an online-only cloud file that `could_be_content`
+/// accepted, without reading its bytes.
+#[must_use]
+pub fn expected_cloud_kind(
+    extension: Option<&str>,
+    size_bytes: u64,
+    is_screenshot_by_name: bool,
+    supported: &SupportedList,
+) -> FileKind {
+    let ext = extension.map(str::to_ascii_lowercase);
+    let ext_str = ext.as_deref().unwrap_or("");
+
+    let is_image = supported.accepted_image_extensions.contains(ext_str)
+        || supported.convertible_image_extensions.contains(ext_str);
+    if is_image {
+        return if is_screenshot_by_name {
+            FileKind::Screenshot
+        } else {
+            FileKind::Photo
+        };
+    }
+    if supported.transcript_extensions.contains(ext_str) && matches!(ext_str, "vtt" | "srt") {
+        return FileKind::Transcript;
+    }
+    if supported.note_extensions.contains(ext_str) {
+        return if size_bytes > supported.max_note_bytes {
+            FileKind::Document
+        } else {
+            FileKind::Note
+        };
+    }
+    if supported.document_extensions.contains(ext_str) {
+        return FileKind::Document;
+    }
+    if supported.transcript_extensions.contains(ext_str) {
+        return FileKind::Transcript;
+    }
+    FileKind::Other
+}
+
 /// Overlap check against Obsidian, screenshots, and already-added folders.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum OverlapOutcome {
@@ -645,5 +751,127 @@ mod tests {
         let canon_root = std::fs::canonicalize(&root).unwrap();
         assert!(!symlink_stays_inside(&canon_root, &esc_link));
         assert!(symlink_stays_inside(&canon_root, &ok_link));
+    }
+
+    #[test]
+    fn could_be_content_filters_details_only_over_limit_and_disabled_kinds_without_reading() {
+        let supported = SupportedList::default();
+        let all = FolderKinds::default();
+
+        // Details-only types and over-limit files are never downloaded.
+        assert!(!could_be_content(Some("bin"), 128, false, all, &supported));
+        assert!(!could_be_content(Some("exe"), 1024, false, all, &supported));
+        assert!(!could_be_content(
+            Some("docx"),
+            2048,
+            false,
+            all,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("pdf"),
+            supported.max_content_bytes + 1,
+            false,
+            all,
+            &supported
+        ));
+
+        // Content-eligible kinds match owner switches.
+        assert!(could_be_content(Some("pdf"), 1024, false, all, &supported));
+        assert!(could_be_content(Some("md"), 64, false, all, &supported));
+        assert!(could_be_content(Some("vtt"), 64, false, all, &supported));
+        assert!(could_be_content(Some("jpg"), 1024, false, all, &supported));
+
+        let no_docs = FolderKinds {
+            documents: false,
+            ..all
+        };
+        assert!(!could_be_content(
+            Some("pdf"),
+            1024,
+            false,
+            no_docs,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("md"),
+            supported.max_note_bytes + 1,
+            false,
+            no_docs,
+            &supported
+        ));
+
+        // PNG outside Screenshots could carry a Game Bar marker; JPG cannot.
+        let shots_only = FolderKinds {
+            notes: false,
+            documents: false,
+            transcripts: false,
+            screenshots: true,
+            photos: false,
+            other: false,
+        };
+        assert!(could_be_content(
+            Some("png"),
+            1024,
+            false,
+            shots_only,
+            &supported
+        ));
+        assert!(!could_be_content(
+            Some("jpg"),
+            1024,
+            false,
+            shots_only,
+            &supported
+        ));
+        assert!(could_be_content(
+            Some("jpg"),
+            1024,
+            true,
+            shots_only,
+            &supported
+        ));
+
+        // Tiny .md cannot promote to Document when notes is off and only documents is on.
+        let docs_only = FolderKinds {
+            notes: false,
+            documents: true,
+            transcripts: false,
+            screenshots: false,
+            photos: false,
+            other: false,
+        };
+        assert!(!could_be_content(
+            Some("md"),
+            200,
+            false,
+            docs_only,
+            &supported
+        ));
+        assert!(could_be_content(
+            Some("md"),
+            20_000,
+            false,
+            docs_only,
+            &supported
+        ));
+
+        // Expected preview kinds stay consistent without reading bytes.
+        assert_eq!(
+            expected_cloud_kind(Some("md"), 100, false, &supported),
+            FileKind::Note
+        );
+        assert_eq!(
+            expected_cloud_kind(Some("md"), supported.max_note_bytes + 1, false, &supported),
+            FileKind::Document
+        );
+        assert_eq!(
+            expected_cloud_kind(Some("png"), 100, true, &supported),
+            FileKind::Screenshot
+        );
+        assert_eq!(
+            expected_cloud_kind(Some("png"), 100, false, &supported),
+            FileKind::Photo
+        );
     }
 }

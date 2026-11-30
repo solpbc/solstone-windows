@@ -1,0 +1,16 @@
+{
+  "description": "Windows app folder source cloud downloads: windows.folders.cloud.heading",
+  "context": "Windows app folders source settings pane, setup preview, and folder detail page for cloud-backed folders.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "d0d8e36cd79a0138edbe50c619bdaa163c0b6ad18416d0d457aa0b884f9fe0a2",
+  "risk": "routine",
+  "auto_merge": true
+}

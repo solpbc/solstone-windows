@@ -1,0 +1,16 @@
+{
+  "description": "Windows app folder source cloud downloads: windows.folders.cloud.pausedbatteryone",
+  "context": "Windows app folders source settings pane, setup preview, and folder detail page for cloud-backed folders.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "28e46c544a3508f6482b8fad98da0636ad475572739794e5d0928c4a585b865e",
+  "risk": "routine",
+  "auto_merge": true
+}

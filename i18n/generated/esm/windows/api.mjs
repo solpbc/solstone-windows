@@ -839,6 +839,150 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.folders.cloud.confirmaction": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d616374696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.confirmbody": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.confirmsize": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d73697a65",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.confirmtitle": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.downloadingmany": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676d616e79",
+    formatIntent: "text",
+    arguments: [
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.downloadingone": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.heading": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.offnote": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e6f66666e6f7465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.onnote": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e6f6e6e6f7465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.pausedbatterymany": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796d616e79",
+    formatIntent: "text",
+    arguments: [
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.pausedbatteryone": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.pausedmeteredmany": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646d616e79",
+    formatIntent: "text",
+    arguments: [
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.pausedmeteredone": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.pausedofflinemany": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656d616e79",
+    formatIntent: "text",
+    arguments: [
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.pausedofflineone": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.previewoffmany": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666d616e79",
+    formatIntent: "text",
+    arguments: [
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.previewoffone": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666f6e65",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.previewonmany": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6d616e79",
+    formatIntent: "text",
+    arguments: [
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.previewonone": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6f6e65",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.toggle": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e746f67676c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.cloud.waitingoffmany": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666d616e79",
+    formatIntent: "text",
+    arguments: [
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.cloud.waitingoffone": {
+    resourceKey: "m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.folders.estdaysmany": {
     resourceKey: "m77696e646f77732e666f6c646572732e657374646179736d616e79",
     formatIntent: "text",
@@ -1097,12 +1241,6 @@ const MESSAGES = {
       { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.folders.moreabout": {
-    resourceKey: "m77696e646f77732e666f6c646572732e6d6f726561626f7574",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
   "windows.folders.needattentionmany": {
     resourceKey: "m77696e646f77732e666f6c646572732e6e656564617474656e74696f6e6d616e79",
     formatIntent: "text",
@@ -1124,12 +1262,6 @@ const MESSAGES = {
   },
   "windows.folders.off": {
     resourceKey: "m77696e646f77732e666f6c646572732e6f6666",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
-  "windows.folders.onedrivenote": {
-    resourceKey: "m77696e646f77732e666f6c646572732e6f6e6564726976656e6f7465",
     formatIntent: "text",
     arguments: [
     ],

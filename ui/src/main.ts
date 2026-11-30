@@ -1074,6 +1074,7 @@ let folderSpan: FolderSpanName = "thirty_days";
 let folderBringingOlder = false;
 let folderPendingCheck: PathCheckResultValue | null = null;
 let folderConfirmRemoveId: string | null = null;
+let folderConfirmCloudId: string | null = null;
 let folderPreviewLoadingId: string | null = null;
 
 interface ImportReceipt {
@@ -9014,6 +9015,7 @@ async function refreshFoldersStatus(): Promise<void> {
           selectedFolderId = null;
           folderBringingOlder = false;
           folderConfirmRemoveId = null;
+          folderConfirmCloudId = null;
         }
         if (changed) {
           countersFor = null;
@@ -9214,6 +9216,21 @@ function renderFolderPreviewCard(
     card.append(screenshotsLine(metaPart));
   }
 
+  const cloudItems = preview.cloud_items ?? 0;
+  if (cloudItems > 0) {
+    const cloudSize = formatTransferSize(preview.cloud_bytes ?? 0);
+    const cloudMsg = folder.downloads_from_cloud
+      ? cloudItems === 1
+        ? t("windows.folders.cloud.previewonone", { size: cloudSize })
+        : t("windows.folders.cloud.previewonmany", { count: number(cloudItems), size: cloudSize })
+      : cloudItems === 1
+        ? t("windows.folders.cloud.previewoffone", { size: cloudSize })
+        : t("windows.folders.cloud.previewoffmany", { count: number(cloudItems), size: cloudSize });
+    const cloudLine = screenshotsLine(cloudMsg);
+    automation(cloudLine, ids["settings.sources.folders.previewCloud"]);
+    card.append(cloudLine);
+  }
+
   const estBox = document.createElement("div");
   estBox.className = "desk-folder-est";
   if (!doc.paired) {
@@ -9386,6 +9403,7 @@ function renderFolderDetail(
     selectedFolderId = null;
     folderBringingOlder = false;
     folderConfirmRemoveId = null;
+    folderConfirmCloudId = null;
     requestRerender();
   };
   body.append(back);
@@ -9560,6 +9578,132 @@ function renderFolderDetail(
     kindsCard.append(screenshotsLine(t("windows.folders.kindsgoingforward")));
   }
   body.append(kindsCard);
+
+  // Cloud-backed folder downloads switch (off by default, confirmation before enabling).
+  const cloudWaiting = folder.cloud_waiting ?? 0;
+  const previewCloudItems = folder.preview?.cloud_items ?? 0;
+  const showCloudCard =
+    Boolean(folder.is_cloud_folder) ||
+    Boolean(folder.downloads_from_cloud) ||
+    cloudWaiting > 0 ||
+    previewCloudItems > 0;
+  if (showCloudCard) {
+    const cloudCard = document.createElement("section");
+    cloudCard.className = "desk-folder-card";
+    cloudCard.append(text("h3", t("windows.folders.cloud.heading")));
+
+    const toggleRow = document.createElement("label");
+    toggleRow.className = "desk-folder-kind";
+    const toggleInput = document.createElement("input");
+    toggleInput.type = "checkbox";
+    automation(toggleInput, ids["settings.sources.folders.cloudToggle"]);
+    toggleInput.checked = Boolean(folder.downloads_from_cloud);
+    toggleInput.disabled = foldersBusy;
+    toggleInput.onchange = () => {
+      if (toggleInput.checked) {
+        // Hold off enabling until the owner confirms the plain explanation.
+        toggleInput.checked = false;
+        folderConfirmCloudId = folder.id;
+        requestRerender();
+        return;
+      }
+      folderConfirmCloudId = null;
+      void applyFoldersAction({
+        op: "set_downloads_from_cloud",
+        id: folder.id,
+        enabled: false,
+      }).then(() => {
+        if (folder.mode === "setting_up" || folderBringingOlder) {
+          void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
+        }
+      });
+    };
+    toggleRow.append(toggleInput, text("span", t("windows.folders.cloud.toggle")));
+    cloudCard.append(toggleRow);
+
+    if (folderConfirmCloudId === folder.id && !folder.downloads_from_cloud) {
+      const confirmBox = document.createElement("div");
+      confirmBox.className = "desk-folder-est";
+      automation(confirmBox, ids["settings.sources.folders.cloudConfirm"]);
+      const confirmTitle = text("p", t("windows.folders.cloud.confirmtitle"));
+      confirmTitle.className = "desk-folder-est-label";
+      confirmBox.append(confirmTitle, screenshotsLine(t("windows.folders.cloud.confirmbody")));
+      const approxBytes =
+        folder.mode === "setting_up" || folderBringingOlder
+          ? (folder.preview?.cloud_bytes ?? folder.cloud_waiting_bytes ?? 0)
+          : (folder.cloud_waiting_bytes ?? folder.preview?.cloud_bytes ?? 0);
+      if (approxBytes > 0) {
+        confirmBox.append(
+          screenshotsLine(
+            t("windows.folders.cloud.confirmsize", { size: formatTransferSize(approxBytes) }),
+          ),
+        );
+      }
+      const actions = document.createElement("div");
+      actions.className = "desk-actions";
+      const acceptBtn = deskAction(t("windows.folders.cloud.confirmaction"), () => {
+        folderConfirmCloudId = null;
+        void applyFoldersAction({
+          op: "set_downloads_from_cloud",
+          id: folder.id,
+          enabled: true,
+        }).then(() => {
+          if (folder.mode === "setting_up" || folderBringingOlder) {
+            void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
+          }
+        });
+      });
+      const cancelBtn = deskAction(t("windows.import.cancelaction"), () => {
+        folderConfirmCloudId = null;
+        requestRerender();
+      });
+      acceptBtn.disabled = foldersBusy;
+      cancelBtn.disabled = foldersBusy;
+      actions.append(acceptBtn, cancelBtn);
+      confirmBox.append(actions);
+      cloudCard.append(confirmBox);
+    }
+
+    if (folder.mode !== "setting_up" && cloudWaiting > 0) {
+      let statusMsg: string;
+      if (!folder.downloads_from_cloud) {
+        statusMsg =
+          cloudWaiting === 1
+            ? t("windows.folders.cloud.waitingoffone")
+            : t("windows.folders.cloud.waitingoffmany", { count: number(cloudWaiting) });
+      } else if (folder.cloud_pause_reason === "metered_network") {
+        statusMsg =
+          cloudWaiting === 1
+            ? t("windows.folders.cloud.pausedmeteredone")
+            : t("windows.folders.cloud.pausedmeteredmany", { count: number(cloudWaiting) });
+      } else if (folder.cloud_pause_reason === "battery_saver") {
+        statusMsg =
+          cloudWaiting === 1
+            ? t("windows.folders.cloud.pausedbatteryone")
+            : t("windows.folders.cloud.pausedbatterymany", { count: number(cloudWaiting) });
+      } else if (folder.cloud_pause_reason === "offline") {
+        statusMsg =
+          cloudWaiting === 1
+            ? t("windows.folders.cloud.pausedofflineone")
+            : t("windows.folders.cloud.pausedofflinemany", { count: number(cloudWaiting) });
+      } else {
+        statusMsg =
+          cloudWaiting === 1
+            ? t("windows.folders.cloud.downloadingone")
+            : t("windows.folders.cloud.downloadingmany", { count: number(cloudWaiting) });
+      }
+      const statusEl = deskReason(statusMsg);
+      automation(statusEl, ids["settings.sources.folders.cloudStatus"]);
+      cloudCard.append(statusEl);
+    }
+
+    cloudCard.append(
+      screenshotsLine(
+        t(folder.downloads_from_cloud ? "windows.folders.cloud.onnote" : "windows.folders.cloud.offnote"),
+      ),
+    );
+    body.append(cloudCard);
+  }
 
   // Optional facet selector.
   const facetCard = document.createElement("section");
@@ -9740,14 +9884,6 @@ function renderFolderDetail(
         : t("windows.folders.fallbackmany", { count: number(folder.fallback_to_details) });
     body.append(deskReason(msg));
   }
-
-  // Collapsed Windows-specific OneDrive note (W1).
-  const more = document.createElement("details");
-  more.className = "desk-more";
-  const summary = document.createElement("summary");
-  summary.textContent = t("windows.folders.moreabout");
-  more.append(summary, screenshotsLine(t("windows.folders.onedrivenote")));
-  body.append(more);
 
   // Quiet remove folder footer with inline confirmation.
   const footer = document.createElement("div");

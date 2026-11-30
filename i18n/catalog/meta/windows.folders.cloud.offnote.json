@@ -1,0 +1,16 @@
+{
+  "description": "Windows app folder source cloud downloads: windows.folders.cloud.offnote",
+  "context": "Windows app folders source settings pane, setup preview, and folder detail page for cloud-backed folders.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 320,
+  "source_revision": "6adbe0103d72e95975347d6ed1ba76d8d9b7e3b0e04e4581f5e98261023823b8",
+  "risk": "routine",
+  "auto_merge": true
+}

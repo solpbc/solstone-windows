@@ -1,0 +1,16 @@
+{
+  "description": "Windows app folder source cloud downloads: windows.folders.cloud.waitingoffone",
+  "context": "Windows app folders source settings pane, setup preview, and folder detail page for cloud-backed folders.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 180,
+  "source_revision": "e0eb0b2f35f5c2a47e24eaae0d8c7a5ca31b9bdd51c0cd8c52a9379a42eae8ec",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -135,12 +135,14 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         name: "dir_file_ids",
         owner: None,
     },
-    // Validate the final path on the same handle used for content and alternate streams.
+    // Folder source Win32 seams: handle-verified open_file, Cloud Files API
+    // (CfApi) sync-root / placeholder queries, overlapped hydration with
+    // CancelIoEx timeout, and oplock-guarded release of app-downloaded copies.
     ApprovedNode {
-        path: "crates/platform-win/src/folders.rs",
-        kind: ApprovedKind::ImplMethod,
-        name: "open_file",
-        owner: Some("WindowsFolders"),
+        path: "crates/platform-win/src/lib.rs",
+        kind: ApprovedKind::ModDecl,
+        name: "folders",
+        owner: None,
     },
     // The native folder dialog behind choosing an Obsidian vault.
     ApprovedNode {
@@ -184,6 +186,14 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         path: "crates/platform-win/src/lib.rs",
         kind: ApprovedKind::Fn,
         name: "on_mains_power",
+        owner: None,
+    },
+    // One read-only power-status call into a stack struct; pauses automatic
+    // cloud-folder downloads while Windows Battery Saver / Energy Saver is on.
+    ApprovedNode {
+        path: "crates/platform-win/src/lib.rs",
+        kind: ApprovedKind::Fn,
+        name: "battery_saver_on",
         owner: None,
     },
     // One subscription to the connectivity hint, kept for the process; the

@@ -142,6 +142,10 @@ pub mod settings {
     pub const SOURCES_FOLDERS_OVERLAP: &str = "settings.sources.folders.overlap";
     pub const SOURCES_FOLDERS_TRY_AGAIN: &str = "settings.sources.folders.tryAgain";
     pub const SOURCES_FOLDERS_REPOINT: &str = "settings.sources.folders.repoint";
+    pub const SOURCES_FOLDERS_CLOUD_TOGGLE: &str = "settings.sources.folders.cloudToggle";
+    pub const SOURCES_FOLDERS_CLOUD_CONFIRM: &str = "settings.sources.folders.cloudConfirm";
+    pub const SOURCES_FOLDERS_CLOUD_STATUS: &str = "settings.sources.folders.cloudStatus";
+    pub const SOURCES_FOLDERS_PREVIEW_CLOUD: &str = "settings.sources.folders.previewCloud";
 
     pub const SETUP_STEP: &str = "settings.setup.step";
     pub const SETUP_NEXT: &str = "settings.setup.next";
@@ -494,6 +498,22 @@ fn automation_ids() -> BTreeMap<&'static str, &'static str> {
         (
             "settings.sources.folders.repoint",
             settings::SOURCES_FOLDERS_REPOINT,
+        ),
+        (
+            "settings.sources.folders.cloudToggle",
+            settings::SOURCES_FOLDERS_CLOUD_TOGGLE,
+        ),
+        (
+            "settings.sources.folders.cloudConfirm",
+            settings::SOURCES_FOLDERS_CLOUD_CONFIRM,
+        ),
+        (
+            "settings.sources.folders.cloudStatus",
+            settings::SOURCES_FOLDERS_CLOUD_STATUS,
+        ),
+        (
+            "settings.sources.folders.previewCloud",
+            settings::SOURCES_FOLDERS_PREVIEW_CLOUD,
         ),
         ("settings.pairing.state", settings::PAIRING_STATE),
         ("settings.pairing.input", settings::PAIRING_INPUT),

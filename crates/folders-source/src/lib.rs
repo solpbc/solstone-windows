@@ -22,18 +22,21 @@ pub mod worker;
 pub mod zone_identifier;
 
 pub use engine::{
-    DeliveryOutcome, Engine, IntakeHook, MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS,
-    OverlapContext, PendingEvent, SegmentDelivery, StagedContentFile, stage_delivery,
+    CLOUD_CHECK_BUDGET, CLOUD_FAILURE_BACKOFF_MS, CLOUD_FILE_SET_ASIDE_MS,
+    CLOUD_MAX_FILES_PER_CHECK, CLOUD_PER_FILE_TIMEOUT, DeliveryOutcome, Engine, IntakeHook,
+    MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS, OverlapContext, PendingEvent, SegmentDelivery,
+    StagedContentFile, stage_delivery,
 };
 pub use platform::{ConvertedImage, FolderPlatform};
 pub use screenshots_source::Span;
 pub use solstone_folder_sync::worker::{BoxFuture, Capability, Journal};
 pub use stamp::{Stamp, Window};
 pub use types::{
-    ActivityVerb, BackfillEstimate, DeliveryMode, EstimateItem, FacetOption, FacetsAvailability,
-    FileKind, FolderActionRequest, FolderAttention, FolderDeclaration, FolderDeclaredState,
-    FolderKinds, FolderMode, FolderSummary, FoldersDocument, OverlapTarget, PathCheckResult,
-    PlatformMetadata, PreviewSummary, SupportedList,
+    ActivityVerb, BackfillEstimate, CloudDownloadPauseReason, CloudFetchOutcome, DeliveryMode,
+    EstimateItem, FacetOption, FacetsAvailability, FileKind, FolderActionRequest, FolderAttention,
+    FolderDeclaration, FolderDeclaredState, FolderKinds, FolderMode, FolderSummary,
+    FoldersDocument, OverlapTarget, PathCheckResult, PlatformMetadata, PreviewSummary,
+    SupportedList,
 };
 pub use wire::{
     CAPABILITY, FolderDeliveryReply, FolderTransport, SOURCE, outcome_for, parse_estimate,
@@ -73,7 +76,7 @@ pub fn start<T: FolderTransport>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
+    use std::collections::{BTreeSet, HashMap};
     use std::ffi::OsString;
     use std::fs;
     use std::path::Path;
@@ -87,6 +90,13 @@ mod tests {
         zones: Mutex<HashMap<PathBuf, ZoneIdentifier>>,
         file_ids: Mutex<HashMap<String, String>>,
         converted: Mutex<Vec<FileKind>>,
+        placeholders: Mutex<BTreeSet<PathBuf>>,
+        cloud_folders: Mutex<BTreeSet<PathBuf>>,
+        pause_reason: Mutex<CloudDownloadPauseReason>,
+        fetch_failures: Mutex<BTreeSet<PathBuf>>,
+        already_local_on_fetch: Mutex<BTreeSet<PathBuf>>,
+        fetched_paths: Mutex<Vec<PathBuf>>,
+        released_paths: Mutex<Vec<PathBuf>>,
     }
 
     impl FakePlatform {
@@ -98,7 +108,61 @@ mod tests {
                 zones: Mutex::new(HashMap::new()),
                 file_ids: Mutex::new(HashMap::new()),
                 converted: Mutex::new(Vec::new()),
+                placeholders: Mutex::new(BTreeSet::new()),
+                cloud_folders: Mutex::new(BTreeSet::new()),
+                pause_reason: Mutex::new(CloudDownloadPauseReason::None),
+                fetch_failures: Mutex::new(BTreeSet::new()),
+                already_local_on_fetch: Mutex::new(BTreeSet::new()),
+                fetched_paths: Mutex::new(Vec::new()),
+                released_paths: Mutex::new(Vec::new()),
             })
+        }
+
+        fn set_placeholder(&self, path: &Path, online_only: bool) {
+            let key = classify::normalize_path(path);
+            let mut guard = self.placeholders.lock().unwrap();
+            if online_only {
+                guard.insert(key);
+            } else {
+                guard.remove(&key);
+            }
+        }
+
+        fn set_cloud_folder(&self, path: &Path, is_cloud: bool) {
+            let key = classify::normalize_path(path);
+            let mut guard = self.cloud_folders.lock().unwrap();
+            if is_cloud {
+                guard.insert(key);
+            } else {
+                guard.remove(&key);
+            }
+        }
+
+        fn set_pause_reason(&self, reason: CloudDownloadPauseReason) {
+            *self.pause_reason.lock().unwrap() = reason;
+        }
+
+        fn set_fetch_failure(&self, path: &Path, fail: bool) {
+            let key = classify::normalize_path(path);
+            let mut guard = self.fetch_failures.lock().unwrap();
+            if fail {
+                guard.insert(key);
+            } else {
+                guard.remove(&key);
+            }
+        }
+
+        fn set_already_local_on_fetch(&self, path: &Path) {
+            let key = classify::normalize_path(path);
+            self.already_local_on_fetch.lock().unwrap().insert(key);
+        }
+
+        fn take_fetched(&self) -> Vec<PathBuf> {
+            std::mem::take(&mut *self.fetched_paths.lock().unwrap())
+        }
+
+        fn take_released(&self) -> Vec<PathBuf> {
+            std::mem::take(&mut *self.released_paths.lock().unwrap())
         }
 
         fn advance_ms(&self, delta: i64) {
@@ -143,6 +207,77 @@ mod tests {
         fn read_zone_identifier(&self, _root: &Path, path: &Path) -> Option<ZoneIdentifier> {
             let key = classify::normalize_path(path);
             self.zones.lock().unwrap().get(&key).cloned()
+        }
+
+        fn open_file(&self, root: &Path, path: &Path) -> std::io::Result<fs::File> {
+            let key = classify::normalize_path(path);
+            if self.placeholders.lock().unwrap().contains(&key) {
+                return Err(std::io::Error::other("file is not available locally"));
+            }
+            let resolved = fs::canonicalize(path)?;
+            if !classify::strip_verbatim_prefix(&resolved).starts_with(root) {
+                return Err(std::io::Error::other("outside selected folder"));
+            }
+            solstone_folder_sync::files::open_local(&resolved)
+        }
+
+        fn is_cloud_placeholder(&self, path: &Path, _meta: &fs::Metadata) -> bool {
+            let key = classify::normalize_path(path);
+            self.placeholders.lock().unwrap().contains(&key)
+        }
+
+        fn is_cloud_folder(&self, path: &Path) -> bool {
+            let key = classify::normalize_path(path);
+            self.cloud_folders.lock().unwrap().contains(&key)
+        }
+
+        fn cloud_download_pause_reason(&self) -> CloudDownloadPauseReason {
+            *self.pause_reason.lock().unwrap()
+        }
+
+        fn fetch_from_cloud(
+            &self,
+            _root: &Path,
+            path: &Path,
+            _timeout: std::time::Duration,
+        ) -> CloudFetchOutcome {
+            let key = classify::normalize_path(path);
+            self.fetched_paths.lock().unwrap().push(key.clone());
+            if self.fetch_failures.lock().unwrap().contains(&key) {
+                return CloudFetchOutcome::Failed;
+            }
+            let was_placeholder = self.placeholders.lock().unwrap().remove(&key);
+            if !was_placeholder || self.already_local_on_fetch.lock().unwrap().contains(&key) {
+                return CloudFetchOutcome::AlreadyLocal;
+            }
+            CloudFetchOutcome::Downloaded
+        }
+
+        fn release_cloud_download(
+            &self,
+            _root: &Path,
+            path: &Path,
+            expected_size: u64,
+            expected_mtime_ns: i128,
+        ) -> bool {
+            let Ok(meta) = fs::symlink_metadata(path) else {
+                return false;
+            };
+            let mtime_ns = meta
+                .modified()
+                .ok()
+                .map(|t| match t.duration_since(std::time::UNIX_EPOCH) {
+                    Ok(d) => d.as_nanos() as i128,
+                    Err(e) => -(e.duration().as_nanos() as i128),
+                })
+                .unwrap_or(0);
+            if meta.len() != expected_size || mtime_ns != expected_mtime_ns {
+                return false;
+            }
+            let key = classify::normalize_path(path);
+            self.placeholders.lock().unwrap().insert(key.clone());
+            self.released_paths.lock().unwrap().push(key);
+            true
         }
 
         fn is_screenshot(&self, _root: &Path, path: &Path, _ext: Option<&str>) -> bool {
@@ -862,5 +997,460 @@ mod tests {
         assert!(stage_delivery(&delivery, &*platform).is_err());
         engine.scan_all();
         assert!(engine.next_delivery(false).is_none());
+    }
+
+    #[test]
+    fn dehydrated_file_and_placeholder_folder_never_emit_false_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        write_settled(&root.join("report.pdf"), b"%PDF-1.7\nhello\n");
+        write_settled(
+            &root.join("sub").join("notes.md"),
+            b"# nested\nstill here\n",
+        );
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        while let Some(delivery) = engine.next_delivery(false) {
+            engine.record_outcome(&delivery, DeliveryOutcome::Delivered);
+        }
+        assert!(engine.folders()[0].files["report.pdf"].delivered_to_journal);
+        assert!(engine.folders()[0].files["sub/notes.md"].delivered_to_journal);
+
+        // OneDrive frees up space on report.pdf and marks sub/ as a cloud placeholder folder.
+        platform.set_placeholder(&root.join("report.pdf"), true);
+        platform.set_placeholder(&root.join("sub"), true);
+        platform.advance_ms(600_000);
+        engine.scan_all();
+        platform.advance_ms(600_000);
+
+        assert!(
+            engine.folders()[0].pending.is_empty(),
+            "dehydrating a file or folder must never emit Removed: {:?}",
+            engine.folders()[0].pending
+        );
+        assert!(engine.next_delivery(false).is_none());
+        assert!(engine.folders()[0].files.contains_key("report.pdf"));
+        assert!(engine.folders()[0].files.contains_key("sub/notes.md"));
+    }
+
+    #[test]
+    fn cloud_off_never_downloads_and_delivers_details_only_from_metadata() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+        platform.set_cloud_folder(&root, true);
+
+        let pdf = root.join("deck.pdf");
+        let note = root.join("sub").join("memo.md");
+        let bin = root.join("data.bin");
+        write_settled(&pdf, b"%PDF-1.7\n1234567890\n");
+        write_settled(&note, b"# hello\nworld\n");
+        write_settled(&bin, b"binary payload never read");
+        platform.set_placeholder(&pdf, true);
+        platform.set_placeholder(&root.join("sub"), true);
+        platform.set_placeholder(&note, true);
+        platform.set_placeholder(&bin, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        assert!(!engine.folders()[0].downloads_from_cloud);
+        assert!(engine.folders()[0].is_cloud_folder);
+
+        // Preview with downloads OFF: counts cloud_items separately, includes only details-only data.bin.
+        let (preview, _) = engine.preview_folder_with_items(&id, Span::All).unwrap();
+        assert_eq!(preview.cloud_items, 2);
+        assert_eq!(preview.cloud_bytes, 20 + 14);
+        assert_eq!(preview.total_items, 1);
+        assert_eq!(preview.metadata_only_items, 1);
+        assert_eq!(preview.content_items, 0);
+        assert!(platform.take_fetched().is_empty());
+
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.scan_all();
+        assert!(platform.take_fetched().is_empty());
+        assert_eq!(engine.folders()[0].cloud_waiting, 2);
+        assert_eq!(engine.folders()[0].cloud_waiting_bytes, 34);
+
+        // Details-only online-only file delivers from metadata with ZERO download.
+        let delivery = engine.next_delivery(false).unwrap();
+        assert_eq!(delivery.events.len(), 1);
+        assert_eq!(delivery.events[0].rel_path, "data.bin");
+        assert_eq!(delivery.events[0].delivery, DeliveryMode::MetadataOnly);
+        assert!(delivery.content_files.is_empty());
+        let (_meta, parts) = stage_delivery(&delivery, &*platform).unwrap();
+        assert_eq!(parts.len(), 1);
+        engine.record_outcome(&delivery, DeliveryOutcome::Delivered);
+        assert!(platform.take_fetched().is_empty());
+        assert!(platform.take_released().is_empty());
+    }
+
+    #[test]
+    fn cloud_on_downloads_only_eligible_content_skipping_details_out_of_range_over_limit_and_disabled()
+     {
+        use std::time::{Duration, UNIX_EPOCH};
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let now_secs: u64 = 1_790_000_000;
+        let platform = FakePlatform::new((now_secs as i64) * 1_000, 0, dir.path().to_owned());
+        platform.set_cloud_folder(&root, true);
+
+        let set_mtime = |p: &Path, secs: u64| {
+            fs::File::options()
+                .write(true)
+                .open(p)
+                .unwrap()
+                .set_modified(UNIX_EPOCH + Duration::from_secs(secs))
+                .unwrap();
+        };
+
+        let in_range_secs = now_secs - 3_600;
+        let old_secs = now_secs - 90 * 86_400; // older than 30 days
+
+        let note = root.join("note.md");
+        let doc = root.join("doc.pdf");
+        let nested = root.join("sub").join("inner.pdf");
+        let bin = root.join("details.bin");
+        let old = root.join("old.pdf");
+        let huge = root.join("huge.pdf");
+        let photo = root.join("disabled.jpg");
+
+        write_settled(&note, b"# recent note");
+        write_settled(&doc, b"%PDF-1.7\nok");
+        write_settled(&nested, b"%PDF-1.7\nnested");
+        write_settled(&bin, b"details only");
+        write_settled(&old, b"%PDF-1.7\nold");
+        write_settled(&huge, &[b'X'; 200]);
+        write_settled(&photo, b"JPEGDATA");
+
+        for (p, t) in [
+            (&note, in_range_secs),
+            (&doc, in_range_secs - 60),
+            (&nested, in_range_secs - 120),
+            (&bin, in_range_secs),
+            (&old, old_secs),
+            (&huge, in_range_secs),
+            (&photo, in_range_secs),
+        ] {
+            set_mtime(p, t);
+            platform.set_placeholder(p, true);
+        }
+        platform.set_placeholder(&root.join("sub"), true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let rules = SupportedList {
+            max_content_bytes: 100,
+            ..SupportedList::default()
+        };
+        engine.set_supported_list(rules);
+
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                photos: false,
+                ..FolderKinds::default()
+            },
+        );
+        engine.set_downloads_from_cloud(&id, true);
+
+        let (preview, _) = engine
+            .preview_folder_with_items(&id, Span::ThirtyDays)
+            .unwrap();
+        assert_eq!(preview.cloud_items, 3);
+        assert_eq!(preview.content_items, 3);
+        // details.bin + huge.pdf (> 100B) + disabled.jpg (photos off, other on) -> 3 metadata-only
+        assert_eq!(preview.metadata_only_items, 3);
+        assert_eq!(preview.total_items, 6);
+
+        engine.confirm_folder(&id, Span::ThirtyDays).unwrap();
+        assert!(platform.take_fetched().is_empty());
+
+        engine.scan_all();
+        let fetched: BTreeSet<String> = platform
+            .take_fetched()
+            .into_iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            fetched,
+            BTreeSet::from([
+                "doc.pdf".to_owned(),
+                "inner.pdf".to_owned(),
+                "note.md".to_owned(),
+            ])
+        );
+        assert_eq!(engine.folders()[0].cloud_waiting, 0);
+    }
+
+    #[test]
+    fn cloud_downloads_respect_budget_newest_first_and_ruled_out_passes() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let now_secs: u64 = 1_790_000_000;
+        let platform = FakePlatform::new((now_secs as i64) * 1_000, 0, dir.path().to_owned());
+        platform.set_cloud_folder(&root, true);
+
+        for i in 1..=20u64 {
+            let p = root.join(format!("doc-{i:02}.pdf"));
+            write_settled(&p, format!("%PDF-1.7\nitem {i}").as_bytes());
+            fs::File::options()
+                .write(true)
+                .open(&p)
+                .unwrap()
+                .set_modified(UNIX_EPOCH + Duration::from_secs(now_secs - 10_000 + i * 60))
+                .unwrap();
+            platform.set_placeholder(&p, true);
+        }
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        // 1. Ruled-out passes must never download.
+        engine.pause_folder(&id);
+        engine.scan_all();
+        assert!(platform.take_fetched().is_empty());
+        engine.resume_folder(&id);
+
+        // Whole-computer pause (allow_cloud_fetch = false)
+        engine.scan_all_with_options(false, CloudDownloadPauseReason::None, None);
+        assert!(platform.take_fetched().is_empty());
+
+        for reason in [
+            CloudDownloadPauseReason::BatterySaver,
+            CloudDownloadPauseReason::MeteredNetwork,
+            CloudDownloadPauseReason::SystemSuspending,
+            CloudDownloadPauseReason::Offline,
+        ] {
+            platform.set_pause_reason(reason);
+            engine.scan_all();
+            assert!(
+                platform.take_fetched().is_empty(),
+                "must not download during {reason:?}"
+            );
+            assert_eq!(engine.folders()[0].cloud_pause_reason, reason);
+        }
+        platform.set_pause_reason(CloudDownloadPauseReason::None);
+
+        // 2. Bounded per-check budget: max 16 newest first.
+        engine.scan_all();
+        let first_batch: Vec<String> = platform
+            .take_fetched()
+            .into_iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(first_batch.len(), CLOUD_MAX_FILES_PER_CHECK);
+        assert_eq!(first_batch[0], "doc-20.pdf");
+        assert_eq!(first_batch[15], "doc-05.pdf");
+        assert_eq!(engine.folders()[0].cloud_waiting, 4);
+
+        // Next check brings in the remaining 4 oldest.
+        engine.scan_all();
+        let second_batch: Vec<String> = platform
+            .take_fetched()
+            .into_iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            second_batch,
+            vec!["doc-04.pdf", "doc-03.pdf", "doc-02.pdf", "doc-01.pdf"]
+        );
+        assert_eq!(engine.folders()[0].cloud_waiting, 0);
+    }
+
+    #[test]
+    fn cloud_failing_file_is_set_aside_with_backoff_and_rest_still_come() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let now_secs: u64 = 1_790_000_000;
+        let platform = FakePlatform::new((now_secs as i64) * 1_000, 0, dir.path().to_owned());
+
+        let broken = root.join("broken.pdf");
+        let good1 = root.join("good1.pdf");
+        let good2 = root.join("good2.pdf");
+        for (p, age) in [(&broken, 100u64), (&good1, 200u64), (&good2, 300u64)] {
+            write_settled(p, b"%PDF-1.7\nbody");
+            fs::File::options()
+                .write(true)
+                .open(p)
+                .unwrap()
+                .set_modified(UNIX_EPOCH + Duration::from_secs(now_secs - age))
+                .unwrap();
+            platform.set_placeholder(p, true);
+        }
+        platform.set_fetch_failure(&broken, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        // Pass 1: broken.pdf (newest) fails -> set aside 30m, backoff 2m.
+        engine.scan_all();
+        assert_eq!(platform.take_fetched().len(), 1);
+        assert_eq!(engine.folders()[0].cloud_waiting, 3);
+
+        // Pass 2: 1 minute later (still inside 2-minute backoff) -> zero attempts.
+        platform.advance_ms(60_000);
+        engine.scan_all();
+        assert!(platform.take_fetched().is_empty());
+
+        // Pass 3: 2 more minutes later (past 2m backoff, inside 30m set-aside) -> good1 & good2 come in!
+        platform.advance_ms(120_000);
+        engine.scan_all();
+        let fetched: Vec<String> = platform
+            .take_fetched()
+            .into_iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(fetched, vec!["good1.pdf", "good2.pdf"]);
+        assert_eq!(engine.folders()[0].cloud_waiting, 1);
+
+        // Pass 4: 30 minutes later, broken.pdf recovers and comes in.
+        platform.set_fetch_failure(&broken, false);
+        platform.advance_ms(CLOUD_FILE_SET_ASIDE_MS + 1_000);
+        engine.scan_all();
+        let retry: Vec<String> = platform
+            .take_fetched()
+            .into_iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(retry, vec!["broken.pdf"]);
+        assert_eq!(engine.folders()[0].cloud_waiting, 0);
+    }
+
+    #[test]
+    fn cloud_releases_only_what_this_app_downloaded_after_ack_and_only_if_unchanged() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let local = root.join("already-local.pdf");
+        let fetched = root.join("from-cloud.pdf");
+        let owner_opened = root.join("owner-hydrated.pdf");
+        let edited = root.join("edited-before-ack.pdf");
+        write_settled(&local, b"%PDF-1.7\nlocal");
+        write_settled(&fetched, b"%PDF-1.7\ncloud");
+        write_settled(&owner_opened, b"%PDF-1.7\nowner");
+        write_settled(&edited, b"%PDF-1.7\nedited");
+
+        platform.set_placeholder(&fetched, true);
+        platform.set_placeholder(&owner_opened, true);
+        platform.set_already_local_on_fetch(&owner_opened);
+        platform.set_placeholder(&edited, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.scan_all();
+
+        // Turn off downloads right after fetching: already-downloaded copies
+        // MUST still release once acknowledged!
+        engine.set_downloads_from_cloud(&id, false);
+
+        // Before delivery & on Hold: nothing released.
+        assert!(platform.take_released().is_empty());
+        let d_hold = engine.next_delivery(false).unwrap();
+        engine.record_outcome(&d_hold, DeliveryOutcome::Hold);
+        assert!(platform.take_released().is_empty());
+
+        // Owner edits `edited-before-ack.pdf` on disk before journal acknowledges.
+        platform.advance_ms(60_000);
+        write_settled(&edited, b"%PDF-1.7\nedited by owner locally now longer");
+
+        while let Some(delivery) = engine.next_delivery(false) {
+            engine.record_outcome(&delivery, DeliveryOutcome::Delivered);
+        }
+
+        let released: Vec<String> = platform
+            .take_released()
+            .into_iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(released, vec!["from-cloud.pdf"]);
+        assert!(platform.is_cloud_placeholder(&fetched, &fs::symlink_metadata(&fetched).unwrap()));
+        assert!(!platform.is_cloud_placeholder(&local, &fs::symlink_metadata(&local).unwrap()));
+        assert!(
+            !platform
+                .is_cloud_placeholder(&owner_opened, &fs::symlink_metadata(&owner_opened).unwrap())
+        );
+        assert!(!platform.is_cloud_placeholder(&edited, &fs::symlink_metadata(&edited).unwrap()));
+    }
+
+    #[test]
+    fn ambiguous_ignored_cloud_file_releases_immediately_and_never_redownloads() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let config = root.join("config.json");
+        write_settled(&config, br#"{"port":8080}"#);
+        platform.set_placeholder(&config, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let mut rules = SupportedList::default();
+        rules.transcript_extensions.insert("json".into());
+        engine.set_supported_list(rules);
+
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_kinds(
+            &id,
+            FolderKinds {
+                notes: false,
+                documents: false,
+                transcripts: true,
+                screenshots: false,
+                photos: false,
+                other: false,
+            },
+        );
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        // Scan 1: fetches config.json to inspect transcript layout, classifies as Ignore, releases immediately.
+        engine.scan_all();
+        assert_eq!(platform.take_fetched().len(), 1);
+        assert_eq!(platform.take_released().len(), 1);
+        assert!(engine.next_delivery(false).is_none());
+
+        // Scan 2: remembered in ledger as Ignore -> zero re-downloads!
+        engine.scan_all();
+        assert!(platform.take_fetched().is_empty());
+        assert_eq!(engine.folders()[0].cloud_waiting, 0);
     }
 }

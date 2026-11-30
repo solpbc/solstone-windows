@@ -1451,6 +1451,7 @@ pub fn run(
                                 }
                                 platform_win::SystemNotification::Suspending => {
                                     crate::import::on_system_suspending();
+                                    crate::folders::on_system_suspending();
                                     export_manager.pause_for_sleep();
                                     Some(EngineCommand::Pause {
                                         reason: PauseReason::SystemSuspending,
@@ -1459,6 +1460,7 @@ pub fn run(
                                 }
                                 platform_win::SystemNotification::ResumedAutomatic => {
                                     crate::import::on_system_resumed();
+                                    crate::folders::on_system_resumed();
                                     None
                                 }
                                 // Ends the lock/suspend pause only; an owner's
@@ -1466,6 +1468,7 @@ pub fn run(
                                 platform_win::SystemNotification::SessionUnlocked
                                 | platform_win::SystemNotification::Resumed => {
                                     crate::import::on_system_resumed();
+                                    crate::folders::on_system_resumed();
                                     if platform_win::is_session_eligible() {
                                         Some(EngineCommand::SystemResume)
                                     } else {

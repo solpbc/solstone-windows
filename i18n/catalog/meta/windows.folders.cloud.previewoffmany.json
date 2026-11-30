@@ -1,0 +1,25 @@
+{
+  "description": "Windows app folder source cloud downloads: windows.folders.cloud.previewoffmany",
+  "context": "Windows app folders source settings pane, setup preview, and folder detail page for cloud-backed folders.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "string"
+    },
+    {
+      "name": "size",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 240,
+  "source_revision": "f6f444ed0768f2355b9b8fd117033bbfed89ea6b5d8b0c09e06d5d8b38259566",
+  "risk": "routine",
+  "auto_merge": true
+}

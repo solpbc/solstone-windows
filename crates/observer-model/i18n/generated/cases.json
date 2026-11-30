@@ -4175,6 +4175,758 @@
     {
       "bundle": "windows",
       "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.confirmaction\u0004m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d616374696f6e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d616374696f6e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.confirmaction",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d616374696f6e",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "download online-only files",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "download online-only files",
+      "message_id": "windows.folders.cloud.confirmaction",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.confirmaction\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d616374696f6e",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.confirmbody\u0004m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d626f6479",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d626f6479_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.confirmbody",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d626f6479",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "turning this on downloads files whose contents can come in so they can go into your journal. once your journal has a file, the solstone app asks windows to free up the copy it downloaded if unchanged. files you already had or chose to keep on this PC stay put, and downloads pause on metered connections and while battery saver is on.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "turning this on downloads files whose contents can come in so they can go into your journal. once your journal has a file, the solstone app asks windows to free up the copy it downloaded if unchanged. files you already had or chose to keep on this PC stay put, and downloads pause on metered connections and while battery saver is on.",
+      "message_id": "windows.folders.cloud.confirmbody",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.confirmbody\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d626f6479",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.confirmsize\u0004m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d73697a65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d73697a65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.confirmsize",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d73697a65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "about ⁨sample⁩ to download.",
+      "folder": null,
+      "inputs": {
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "about ⁨sample⁩ to download.",
+      "message_id": "windows.folders.cloud.confirmsize",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.confirmsize\", &[(\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d73697a65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.confirmtitle\u0004m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d7469746c65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d7469746c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.confirmtitle",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d7469746c65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "download online-only files?",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "download online-only files?",
+      "message_id": "windows.folders.cloud.confirmtitle",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.confirmtitle\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d7469746c65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.downloadingmany\u0004m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676d616e79",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676d616e79_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.downloadingmany",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676d616e79",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ online-only files waiting to download.",
+      "folder": null,
+      "inputs": {
+        "count": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ online-only files waiting to download.",
+      "message_id": "windows.folders.cloud.downloadingmany",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.downloadingmany\", &[(\"count\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676d616e79",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.downloadingone\u0004m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676f6e65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676f6e65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.downloadingone",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676f6e65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "1 online-only file waiting to download.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "1 online-only file waiting to download.",
+      "message_id": "windows.folders.cloud.downloadingone",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.downloadingone\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676f6e65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.heading\u0004m77696e646f77732e666f6c646572732e636c6f75642e68656164696e67",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e68656164696e67_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.heading",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e68656164696e67",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "online-only files",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "online-only files",
+      "message_id": "windows.folders.cloud.heading",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.heading\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e68656164696e67",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.offnote\u0004m77696e646f77732e666f6c646572732e636c6f75642e6f66666e6f7465",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e6f66666e6f7465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.offnote",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e6f66666e6f7465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "online-only files stay in the cloud until you open them on this PC or turn this on. files that come in as details only by type or size still come in without downloading.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "online-only files stay in the cloud until you open them on this PC or turn this on. files that come in as details only by type or size still come in without downloading.",
+      "message_id": "windows.folders.cloud.offnote",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.offnote\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e6f66666e6f7465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.onnote\u0004m77696e646f77732e666f6c646572732e636c6f75642e6f6e6e6f7465",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e6f6e6e6f7465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.onnote",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e6f6e6e6f7465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "only files whose contents can come in are downloaded. once your journal has a file, the solstone app asks windows to free up the copy it downloaded if unchanged. downloads pause on metered connections and while battery saver is on.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "only files whose contents can come in are downloaded. once your journal has a file, the solstone app asks windows to free up the copy it downloaded if unchanged. downloads pause on metered connections and while battery saver is on.",
+      "message_id": "windows.folders.cloud.onnote",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.onnote\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e6f6e6e6f7465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.pausedbatterymany\u0004m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796d616e79",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796d616e79_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.pausedbatterymany",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796d616e79",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ online-only files are waiting. downloads pause while battery saver is on.",
+      "folder": null,
+      "inputs": {
+        "count": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ online-only files are waiting. downloads pause while battery saver is on.",
+      "message_id": "windows.folders.cloud.pausedbatterymany",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.pausedbatterymany\", &[(\"count\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796d616e79",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.pausedbatteryone\u0004m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796f6e65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796f6e65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.pausedbatteryone",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796f6e65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "1 online-only file is waiting. downloads pause while battery saver is on.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "1 online-only file is waiting. downloads pause while battery saver is on.",
+      "message_id": "windows.folders.cloud.pausedbatteryone",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.pausedbatteryone\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796f6e65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.pausedmeteredmany\u0004m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646d616e79",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646d616e79_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.pausedmeteredmany",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646d616e79",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ online-only files are waiting. downloads pause on a metered connection.",
+      "folder": null,
+      "inputs": {
+        "count": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ online-only files are waiting. downloads pause on a metered connection.",
+      "message_id": "windows.folders.cloud.pausedmeteredmany",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.pausedmeteredmany\", &[(\"count\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646d616e79",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.pausedmeteredone\u0004m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646f6e65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646f6e65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.pausedmeteredone",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646f6e65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "1 online-only file is waiting. downloads pause on a metered connection.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "1 online-only file is waiting. downloads pause on a metered connection.",
+      "message_id": "windows.folders.cloud.pausedmeteredone",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.pausedmeteredone\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646f6e65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.pausedofflinemany\u0004m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656d616e79",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656d616e79_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.pausedofflinemany",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656d616e79",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ online-only files are waiting until this PC is online and connected to your journal.",
+      "folder": null,
+      "inputs": {
+        "count": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ online-only files are waiting until this PC is online and connected to your journal.",
+      "message_id": "windows.folders.cloud.pausedofflinemany",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.pausedofflinemany\", &[(\"count\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656d616e79",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.pausedofflineone\u0004m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656f6e65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656f6e65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.pausedofflineone",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656f6e65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "1 online-only file is waiting until this PC is online and connected to your journal.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "1 online-only file is waiting until this PC is online and connected to your journal.",
+      "message_id": "windows.folders.cloud.pausedofflineone",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.pausedofflineone\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656f6e65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.previewoffmany\u0004m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666d616e79",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666d616e79_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.previewoffmany",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666d616e79",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ more files are online-only (⁨sample⁩) and won't come in unless you open them on this PC or allow downloads.",
+      "folder": null,
+      "inputs": {
+        "count": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ more files are online-only (⁨sample⁩) and won't come in unless you open them on this PC or allow downloads.",
+      "message_id": "windows.folders.cloud.previewoffmany",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.previewoffmany\", &[(\"count\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666d616e79",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.previewoffone\u0004m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666f6e65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666f6e65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.previewoffone",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666f6e65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "1 more file is online-only (⁨sample⁩) and won't come in unless you open it on this PC or allow downloads.",
+      "folder": null,
+      "inputs": {
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "1 more file is online-only (⁨sample⁩) and won't come in unless you open it on this PC or allow downloads.",
+      "message_id": "windows.folders.cloud.previewoffone",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.previewoffone\", &[(\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666f6e65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.previewonmany\u0004m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6d616e79",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6d616e79_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.previewonmany",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6d616e79",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ of these download to this PC first (⁨sample⁩).",
+      "folder": null,
+      "inputs": {
+        "count": "sample",
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ of these download to this PC first (⁨sample⁩).",
+      "message_id": "windows.folders.cloud.previewonmany",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.previewonmany\", &[(\"count\", Value::String(\"sample\")), (\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6d616e79",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "size",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.previewonone\u0004m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6f6e65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6f6e65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.previewonone",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6f6e65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "1 of these downloads to this PC first (⁨sample⁩).",
+      "folder": null,
+      "inputs": {
+        "size": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "1 of these downloads to this PC first (⁨sample⁩).",
+      "message_id": "windows.folders.cloud.previewonone",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.previewonone\", &[(\"size\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6f6e65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.toggle\u0004m77696e646f77732e666f6c646572732e636c6f75642e746f67676c65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e746f67676c65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.toggle",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e746f67676c65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "download online-only files",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "download online-only files",
+      "message_id": "windows.folders.cloud.toggle",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.toggle\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e746f67676c65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "count",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.waitingoffmany\u0004m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666d616e79",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666d616e79_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.waitingoffmany",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666d616e79",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩ files are online-only, so they can't come in yet.",
+      "folder": null,
+      "inputs": {
+        "count": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩ files are online-only, so they can't come in yet.",
+      "message_id": "windows.folders.cloud.waitingoffmany",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.waitingoffmany\", &[(\"count\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666d616e79",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.cloud.waitingoffone\u0004m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666f6e65",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666f6e65_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.cloud.waitingoffone",
+        "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666f6e65",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "1 file is online-only, so it can't come in yet.",
+      "folder": null,
+      "inputs": {},
+      "locale": "en-US",
+      "logical_expected": "1 file is online-only, so it can't come in yet.",
+      "message_id": "windows.folders.cloud.waitingoffone",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.cloud.waitingoffone\", &[])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666f6e65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -5497,36 +6249,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.moreabout\u0004m77696e646f77732e666f6c646572732e6d6f726561626f7574",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6d6f726561626f7574_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "windows.folders.moreabout",
-        "resource_key": "m77696e646f77732e666f6c646572732e6d6f726561626f7574",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "more about this",
-      "folder": null,
-      "inputs": {},
-      "locale": "en-US",
-      "logical_expected": "more about this",
-      "message_id": "windows.folders.moreabout",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"en-US\", \"windows.folders.moreabout\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6d6f726561626f7574",
-      "target": "rust"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [
           {
             "name": "count",
@@ -5650,36 +6372,6 @@
       "own_reader_call": "render(\"en-US\", \"windows.folders.off\", &[])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f6666",
-      "target": "rust"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, MessageId, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.onedrivenote\u0004m77696e646f77732e666f6c646572732e6f6e6564726976656e6f7465",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f6e6564726976656e6f7465_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "windows.folders.onedrivenote",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f6e6564726976656e6f7465",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "resource-golden",
-      "expected": "files stored only in OneDrive stay online until you open them on this PC.",
-      "folder": null,
-      "inputs": {},
-      "locale": "en-US",
-      "logical_expected": "files stored only in OneDrive stay online until you open them on this PC.",
-      "message_id": "windows.folders.onedrivenote",
-      "own_reader": "rust-api",
-      "own_reader_call": "render(\"en-US\", \"windows.folders.onedrivenote\", &[])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f6e6564726976656e6f7465",
       "target": "rust"
     },
     {

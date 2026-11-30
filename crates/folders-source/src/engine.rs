@@ -14,28 +14,29 @@ use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use observer_pl::ingest::{FilePart, FolderMeta};
 use screenshots_source::Span;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use solstone_folder_sync::files::{
-    ListingError, is_placeholder, settled, sha256_hex, visit_directory,
-};
+use solstone_folder_sync::files::{ListingError, settled, sha256_hex, visit_directory};
 
 use crate::classify::{
-    OverlapOutcome, classify_file, detect_overlap, folder_label, folder_name, is_junk_entry,
-    is_partial_download, join_rel_path, normalize_path, paths_equal, strip_verbatim_prefix,
-    symlink_stays_inside,
+    OverlapOutcome, classify_file, could_be_content, detect_overlap, expected_cloud_kind,
+    folder_label, folder_name, is_junk_entry, is_partial_download, join_rel_path, normalize_path,
+    paths_equal, strip_verbatim_prefix, symlink_stays_inside,
 };
 use crate::note_diff::net_line_diff;
 use crate::platform::FolderPlatform;
 use crate::stamp::{Stamp, Window};
 use crate::types::{
-    ActivityVerb, BackfillEstimate, DeliveryMode, EstimateItem, FacetOption, FacetsAvailability,
-    FileKind, FolderAttention, FolderDeclaration, FolderDeclaredState, FolderKinds, FolderMode,
-    FolderSummary, FoldersDocument, MAX_CONTENT_BYTES, OverlapTarget, PathCheckResult,
-    PlatformMetadata, PreviewSummary, SupportedList,
+    ActivityVerb, BackfillEstimate, CloudDownloadPauseReason, CloudFetchOutcome, DeliveryMode,
+    EstimateItem, FacetOption, FacetsAvailability, FileKind, FolderAttention, FolderDeclaration,
+    FolderDeclaredState, FolderKinds, FolderMode, FolderSummary, FoldersDocument,
+    MAX_CONTENT_BYTES, OverlapTarget, PathCheckResult, PlatformMetadata, PreviewSummary,
+    SupportedList,
 };
 use crate::zone_identifier::{extension_lower, guess_mime, origin_domain, system_time_ms};
 
@@ -43,6 +44,17 @@ const LEDGER_FILE: &str = "ledger.json";
 const LEDGER_VERSION: u32 = 1;
 const SETTLE_MS: i64 = 2_000;
 const TEXT_SAMPLE_LIMIT: u64 = 32 * 1024 * 1024;
+
+/// Maximum online-only cloud files downloaded in one check pass.
+pub const CLOUD_MAX_FILES_PER_CHECK: usize = 16;
+/// Wall-clock budget across all cloud downloads in one check pass.
+pub const CLOUD_CHECK_BUDGET: Duration = Duration::from_secs(20);
+/// Per-file timeout when asking the cloud sync provider to download a file.
+pub const CLOUD_PER_FILE_TIMEOUT: Duration = Duration::from_secs(30);
+/// Backoff after a failed cloud download before retrying other files.
+pub const CLOUD_FAILURE_BACKOFF_MS: i64 = 2 * 60 * 1_000;
+/// Set-aside duration for one failing cloud file so it cannot stall the rest.
+pub const CLOUD_FILE_SET_ASIDE_MS: i64 = 30 * 60 * 1_000;
 
 const RETRY_MS: [i64; 4] = [30_000, 120_000, 600_000, 1_800_000];
 /// Maximum companion content files per protocol-v3 folder segment upload
@@ -121,6 +133,10 @@ pub struct TrackedFile {
     pub pending_revision_save_ms: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pending_revision_hash: Option<String>,
+    /// True only when THIS app triggered the cloud download for this file's
+    /// local copy, so it may be released once the journal acknowledges it.
+    #[serde(default)]
+    pub fetched_from_cloud: bool,
 }
 
 /// Durable record for one configured folder.
@@ -145,6 +161,14 @@ pub struct FolderRecord {
     pub span_from_ms: Option<i64>,
     #[serde(default)]
     pub folder_seen: bool,
+    /// Owner's opt-in to download online-only cloud files from this folder.
+    /// Off by default.
+    #[serde(default)]
+    pub downloads_from_cloud: bool,
+    /// Relative paths whose cloud download this app triggered and has not yet
+    /// absorbed into `files` (persisted so crashes never orphan local copies).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cloud_requested: Vec<String>,
     #[serde(default)]
     pub files: BTreeMap<String, TrackedFile>,
     #[serde(default)]
@@ -167,6 +191,14 @@ pub struct FolderRecord {
     pub cant_read: u64,
     #[serde(skip)]
     pub preview: Option<PreviewSummary>,
+    #[serde(skip)]
+    pub is_cloud_folder: bool,
+    #[serde(skip)]
+    pub cloud_waiting: u64,
+    #[serde(skip)]
+    pub cloud_waiting_bytes: u64,
+    #[serde(skip)]
+    pub cloud_pause_reason: CloudDownloadPauseReason,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
@@ -240,12 +272,14 @@ struct WalkedFile {
     mtime_ns: i128,
     metadata: PlatformMetadata,
     is_screenshot: bool,
+    is_placeholder: bool,
 }
 
 struct WalkOutcome {
     files: Vec<WalkedFile>,
     unreadable: u64,
     complete: bool,
+    saw_cloud_entries: bool,
 }
 
 pub struct Engine {
@@ -254,20 +288,27 @@ pub struct Engine {
     ledger: Ledger,
     supported: SupportedList,
     intake_hook: Option<IntakeHook>,
+    cloud_fetch_paused_until_ms: i64,
+    cloud_file_set_aside: HashMap<(String, String), i64>,
 }
 
 impl Engine {
     pub fn open(state_dir: PathBuf, platform: Arc<dyn FolderPlatform>) -> Self {
-        let ledger = load_ledger(&state_dir).unwrap_or_else(|| Ledger {
+        let mut ledger = load_ledger(&state_dir).unwrap_or_else(|| Ledger {
             v: LEDGER_VERSION,
             folders: Vec::new(),
         });
+        for folder in &mut ledger.folders {
+            folder.is_cloud_folder = platform.is_cloud_folder(&folder.path);
+        }
         Self {
             state_dir,
             platform,
             ledger,
             supported: SupportedList::default(),
             intake_hook: None,
+            cloud_fetch_paused_until_ms: 0,
+            cloud_file_set_aside: HashMap::new(),
         }
     }
 
@@ -281,17 +322,18 @@ impl Engine {
         }
         // Entries confirmed offline must obey the negotiated kinds before upload.
         for folder in &mut self.ledger.folders {
+            let mut defer_to_cloud = Vec::new();
             folder.pending.retain_mut(|ev| {
                 if matches!(ev.verb, ActivityVerb::Renamed | ActivityVerb::Removed)
                     || ev.content_refused
                 {
                     return true;
                 }
+                let path = join_rel_path(&folder.path, &ev.rel_path);
                 let ext = ev.metadata.extension.as_deref();
                 let sample = if needs_text_sample(ext, &supported)
                     && ev.metadata.size_bytes <= supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
                 {
-                    let path = join_rel_path(&folder.path, &ev.rel_path);
                     self.platform
                         .read_file(
                             &folder.path,
@@ -321,6 +363,14 @@ impl Engine {
                 } else {
                     delivery
                 };
+                // If an online-only file was queued as MetadataOnly offline and the
+                // negotiated rules now want Content, defer it back to the cloud path.
+                if delivery == DeliveryMode::Content
+                    && !self.platform.path_present(&folder.path, &path, true)
+                {
+                    defer_to_cloud.push(ev.rel_path.clone());
+                    return false;
+                }
                 if kind != ev.kind || delivery != DeliveryMode::Content {
                     ev.note_payload = None;
                     ev.note_is_diff = false;
@@ -332,6 +382,20 @@ impl Engine {
                     tracked.delivery = delivery;
                 }
                 delivery != DeliveryMode::Ignore
+            });
+            for rel in defer_to_cloud {
+                if folder
+                    .files
+                    .get(&rel)
+                    .is_some_and(|t| !t.delivered_to_journal)
+                {
+                    folder.files.remove(&rel);
+                }
+            }
+            folder.files.retain(|_, t| {
+                !(t.delivery == DeliveryMode::Ignore
+                    && !t.delivered_to_journal
+                    && !t.excluded_before_span)
             });
         }
         self.supported = supported;
@@ -444,6 +508,7 @@ impl Engine {
         let name = folder_name(&canonical);
         let id = make_folder_id(&name, &canonical);
         let label = folder_label(&canonical, &self.platform.home_dir());
+        let is_cloud_folder = self.platform.is_cloud_folder(&canonical);
         let record = FolderRecord {
             id: id.clone(),
             path: canonical,
@@ -457,6 +522,8 @@ impl Engine {
             overlap,
             span_from_ms: None,
             folder_seen: true,
+            downloads_from_cloud: false,
+            cloud_requested: Vec::new(),
             files: BTreeMap::new(),
             pending: Vec::new(),
             backfill_total: 0,
@@ -468,6 +535,10 @@ impl Engine {
             last_checked_ms: None,
             cant_read: 0,
             preview: None,
+            is_cloud_folder,
+            cloud_waiting: 0,
+            cloud_waiting_bytes: 0,
+            cloud_pause_reason: CloudDownloadPauseReason::None,
         };
         self.ledger.folders.push(record);
         let _ = self.save();
@@ -482,6 +553,7 @@ impl Engine {
         let canonical = normalize_path(new_path);
         let name = folder_name(&canonical);
         let label = folder_label(&canonical, &self.platform.home_dir());
+        let is_cloud_folder = self.platform.is_cloud_folder(&canonical);
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return Err("not_found".into());
         };
@@ -491,6 +563,7 @@ impl Engine {
         folder.folder_seen = true;
         folder.attention = None;
         folder.preview = None;
+        folder.is_cloud_folder = is_cloud_folder;
         let _ = self.save();
         Ok(())
     }
@@ -525,6 +598,13 @@ impl Engine {
                 tracked.pending_revision_hash = None;
             }
         }
+        // Reconsider previously ignored (e.g. inspected ambiguous cloud) files
+        // if newly enabled kinds could now admit them.
+        folder.files.retain(|_, t| {
+            !(t.delivery == DeliveryMode::Ignore
+                && !t.delivered_to_journal
+                && !t.excluded_before_span)
+        });
         folder.kinds = kinds;
         folder.preview = None;
         let _ = self.save();
@@ -537,6 +617,26 @@ impl Engine {
             return false;
         };
         folder.facet = facet;
+        let _ = self.save();
+        true
+    }
+
+    /// Turn downloading online-only cloud files on or off for one folder.
+    /// Turning off is immediate while preserving release tracking for files
+    /// this app already downloaded.
+    pub fn set_downloads_from_cloud(&mut self, folder_id: &str, enabled: bool) -> bool {
+        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+            return false;
+        };
+        folder.downloads_from_cloud = enabled;
+        folder.preview = None;
+        if enabled {
+            self.cloud_fetch_paused_until_ms = 0;
+            self.cloud_file_set_aside
+                .retain(|(fid, _), _| fid != folder_id);
+        } else {
+            folder.cloud_pause_reason = CloudDownloadPauseReason::None;
+        }
         let _ = self.save();
         true
     }
@@ -558,6 +658,7 @@ impl Engine {
         let idx = self.ledger.folders.iter().position(|f| f.id == folder_id)?;
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
+        let downloads_from_cloud = self.ledger.folders[idx].downloads_from_cloud;
         let already_delivered: BTreeSet<String> = self.ledger.folders[idx]
             .files
             .iter()
@@ -579,6 +680,8 @@ impl Engine {
                 return Some((summary, Vec::new()));
             }
         };
+        self.ledger.folders[idx].is_cloud_folder =
+            self.platform.is_cloud_folder(&root) || walk.saw_cloud_entries;
 
         let mut summary = PreviewSummary {
             span: Some(span),
@@ -599,28 +702,66 @@ impl Engine {
             if already_delivered.contains(&file.rel_path) {
                 continue;
             }
-            let note_bytes =
-                if needs_text_sample(file.metadata.extension.as_deref(), &self.supported)
-                    && file.size_bytes <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
-                {
-                    self.platform
-                        .read_file(
-                            &root,
-                            &file.abs_path,
-                            self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
-                        )
-                        .ok()
+            let (kind, delivery, note_bytes) = if file.is_placeholder {
+                if could_be_content(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    kinds,
+                    &self.supported,
+                ) {
+                    summary.cloud_items += 1;
+                    summary.cloud_bytes = summary.cloud_bytes.saturating_add(file.size_bytes);
+                    if !downloads_from_cloud {
+                        continue;
+                    }
+                    (
+                        expected_cloud_kind(
+                            file.metadata.extension.as_deref(),
+                            file.size_bytes,
+                            file.is_screenshot,
+                            &self.supported,
+                        ),
+                        DeliveryMode::Content,
+                        None,
+                    )
                 } else {
-                    None
-                };
-            let (kind, delivery) = classify_file(
-                file.metadata.extension.as_deref(),
-                file.size_bytes,
-                file.is_screenshot,
-                note_bytes.as_deref(),
-                kinds,
-                &self.supported,
-            );
+                    let (k, d) = classify_file(
+                        file.metadata.extension.as_deref(),
+                        file.size_bytes,
+                        file.is_screenshot,
+                        None,
+                        kinds,
+                        &self.supported,
+                    );
+                    (k, d, None)
+                }
+            } else {
+                let sample =
+                    if needs_text_sample(file.metadata.extension.as_deref(), &self.supported)
+                        && file.size_bytes
+                            <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
+                    {
+                        self.platform
+                            .read_file(
+                                &root,
+                                &file.abs_path,
+                                self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
+                            )
+                            .ok()
+                    } else {
+                        None
+                    };
+                let (k, d) = classify_file(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    sample.as_deref(),
+                    kinds,
+                    &self.supported,
+                );
+                (k, d, sample)
+            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -715,6 +856,7 @@ impl Engine {
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
         let walk = walk_folder(&root, &*self.platform).map_err(|_| "unreadable".to_owned())?;
+        let is_cloud_folder = self.platform.is_cloud_folder(&root) || walk.saw_cloud_entries;
 
         let folder = &mut self.ledger.folders[idx];
         folder.mode = if folder.held_paused {
@@ -725,6 +867,7 @@ impl Engine {
         folder.held_paused = false;
         folder.returning = true;
         folder.folder_seen = true;
+        folder.is_cloud_folder = is_cloud_folder;
         folder.attention = None;
         folder.last_checked_ms = Some(stamp.ms);
         folder.cant_read = walk.unreadable;
@@ -739,6 +882,8 @@ impl Engine {
             .map(|ev| ev.rel_path.clone())
             .collect();
         let mut queued_now = 0u64;
+        let mut cloud_waiting = 0u64;
+        let mut cloud_waiting_bytes = 0u64;
         for file in walk.files {
             if held.contains(&file.rel_path) {
                 continue;
@@ -765,33 +910,68 @@ impl Engine {
                         last_note_text: None,
                         pending_revision_save_ms: None,
                         pending_revision_hash: None,
+                        fetched_from_cloud: false,
                     },
                 );
                 continue;
             }
 
-            let note_bytes =
-                if needs_text_sample(file.metadata.extension.as_deref(), &self.supported)
-                    && file.size_bytes <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
-                {
-                    self.platform
-                        .read_file(
-                            &root,
-                            &file.abs_path,
-                            self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
-                        )
-                        .ok()
-                } else {
-                    None
-                };
-            let (kind, delivery) = classify_file(
-                file.metadata.extension.as_deref(),
-                file.size_bytes,
-                file.is_screenshot,
-                note_bytes.as_deref(),
-                kinds,
-                &self.supported,
-            );
+            let (kind, delivery, note_bytes) = if file.is_placeholder {
+                if could_be_content(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    kinds,
+                    &self.supported,
+                ) {
+                    // Remove any prior excluded_before_span record (e.g. when bringing
+                    // in older files) so the upcoming scan picks it up for download.
+                    if folder
+                        .files
+                        .get(&file.rel_path)
+                        .is_some_and(|t| t.excluded_before_span)
+                    {
+                        folder.files.remove(&file.rel_path);
+                    }
+                    cloud_waiting += 1;
+                    cloud_waiting_bytes = cloud_waiting_bytes.saturating_add(file.size_bytes);
+                    continue;
+                }
+                let (k, d) = classify_file(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    None,
+                    kinds,
+                    &self.supported,
+                );
+                (k, d, None)
+            } else {
+                let sample =
+                    if needs_text_sample(file.metadata.extension.as_deref(), &self.supported)
+                        && file.size_bytes
+                            <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
+                    {
+                        self.platform
+                            .read_file(
+                                &root,
+                                &file.abs_path,
+                                self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
+                            )
+                            .ok()
+                    } else {
+                        None
+                    };
+                let (k, d) = classify_file(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    sample.as_deref(),
+                    kinds,
+                    &self.supported,
+                );
+                (k, d, sample)
+            };
             if delivery == DeliveryMode::Ignore {
                 continue;
             }
@@ -863,11 +1043,14 @@ impl Engine {
                     last_note_text: None,
                     pending_revision_save_ms: None,
                     pending_revision_hash: None,
+                    fetched_from_cloud: false,
                 },
             );
             queued_now += 1;
         }
 
+        folder.cloud_waiting = cloud_waiting;
+        folder.cloud_waiting_bytes = cloud_waiting_bytes;
         if queued_now > 0 {
             folder.backfill_total = folder
                 .backfill_done
@@ -913,13 +1096,18 @@ impl Engine {
         folder.mode = FolderMode::Off;
         folder.held_paused = false;
         folder.pending.clear();
+        folder.cloud_requested.clear();
         for tracked in folder.files.values_mut() {
             tracked.pending_revision_save_ms = None;
             tracked.pending_revision_hash = None;
+            tracked.fetched_from_cloud = false;
         }
         folder.backfill_total = 0;
         folder.backfill_done = 0;
         folder.attention = None;
+        folder.cloud_waiting = 0;
+        folder.cloud_waiting_bytes = 0;
+        folder.cloud_pause_reason = CloudDownloadPauseReason::None;
         let _ = self.save();
         true
     }
@@ -964,6 +1152,9 @@ impl Engine {
             }
             folder.span_from_ms = None;
             folder.preview = None;
+            folder.cloud_waiting = 0;
+            folder.cloud_waiting_bytes = 0;
+            folder.cloud_pause_reason = CloudDownloadPauseReason::None;
             for tracked in folder.files.values_mut() {
                 tracked.delivered_to_journal = false;
                 tracked.last_sent_hash = None;
@@ -975,15 +1166,43 @@ impl Engine {
     /// Scan every `On` and `Paused` folder on disk, reconciling additions,
     /// edits, renames, one-hour document revisions, and delete-before-send.
     /// `Paused` folders STILL scan so changes are never skipped — only delivery
-    /// waits until resume.
+    /// and cloud downloads wait until resume.
     pub fn scan_all(&mut self) {
+        self.scan_all_with_options(true, CloudDownloadPauseReason::None, None);
+    }
+
+    /// Like `scan_all`, letting the worker pass computer-pause / offline gates
+    /// and a cooperative cancellation flag for bounded cloud downloads.
+    pub fn scan_all_with_options(
+        &mut self,
+        allow_cloud_fetch: bool,
+        extra_pause_reason: CloudDownloadPauseReason,
+        stop: Option<&AtomicBool>,
+    ) {
         let now_ms = self.platform.now_ms();
+        let platform_pause = self.platform.cloud_download_pause_reason();
+        let pause_reason = if platform_pause != CloudDownloadPauseReason::None {
+            platform_pause
+        } else {
+            extra_pause_reason
+        };
+        let can_fetch_globally =
+            allow_cloud_fetch && pause_reason == CloudDownloadPauseReason::None;
         let mut dirty = false;
 
         for idx in 0..self.ledger.folders.len() {
             let mode = self.ledger.folders[idx].mode;
             if matches!(mode, FolderMode::On | FolderMode::Paused) {
-                dirty |= self.scan_one(idx, now_ms);
+                let folder_can_fetch = can_fetch_globally && mode == FolderMode::On;
+                let (changed, hydrated) =
+                    self.scan_one(idx, now_ms, folder_can_fetch, pause_reason, stop);
+                dirty |= changed;
+                if hydrated > 0 {
+                    let follow_ms = self.platform.now_ms();
+                    let (follow_changed, _) =
+                        self.scan_one(idx, follow_ms, false, pause_reason, stop);
+                    dirty |= follow_changed;
+                }
             }
             if matches!(
                 mode,
@@ -997,13 +1216,22 @@ impl Engine {
         }
     }
 
-    fn scan_one(&mut self, idx: usize, now_ms: i64) -> bool {
+    fn scan_one(
+        &mut self,
+        idx: usize,
+        now_ms: i64,
+        allow_cloud_fetch: bool,
+        pause_reason: CloudDownloadPauseReason,
+        stop: Option<&AtomicBool>,
+    ) -> (bool, usize) {
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
         let walk = match walk_folder(&root, &*self.platform) {
             Ok(w) => {
                 self.ledger.folders[idx].attention = None;
                 self.ledger.folders[idx].folder_seen = true;
+                self.ledger.folders[idx].is_cloud_folder =
+                    self.platform.is_cloud_folder(&root) || w.saw_cloud_entries;
                 self.ledger.folders[idx].last_checked_ms = Some(now_ms);
                 self.ledger.folders[idx].cant_read = w.unreadable;
                 w
@@ -1011,12 +1239,12 @@ impl Engine {
             Err(ListingError::Missing) => {
                 self.ledger.folders[idx].attention = Some(FolderAttention::Missing);
                 self.ledger.folders[idx].last_checked_ms = Some(now_ms);
-                return false;
+                return (false, 0);
             }
             Err(ListingError::Incomplete(_)) => {
                 self.ledger.folders[idx].attention = Some(FolderAttention::Unreadable);
                 self.ledger.folders[idx].last_checked_ms = Some(now_ms);
-                return false;
+                return (false, 0);
             }
         };
 
@@ -1026,13 +1254,20 @@ impl Engine {
         let mut modified_candidates: Vec<WalkedFile> = Vec::new();
 
         for file in walk.files {
+            // Every present entry — local OR online-only cloud placeholder — is
+            // recorded as seen so dehydrating a file never emits a false Removed.
             seen_paths.insert(file.rel_path.clone());
             if !settled(now_ms, file.metadata.modified_ms, SETTLE_MS) {
                 continue;
             }
-            match self.ledger.folders[idx].files.get(&file.rel_path) {
+            match self.ledger.folders[idx].files.get_mut(&file.rel_path) {
                 None => new_candidates.push(file),
                 Some(tracked) => {
+                    if file.is_placeholder && tracked.fetched_from_cloud {
+                        // Already dehydrated on disk; no longer needs release.
+                        tracked.fetched_from_cloud = false;
+                        changed = true;
+                    }
                     if tracked.size_bytes != file.size_bytes || tracked.mtime_ns != file.mtime_ns {
                         modified_candidates.push(file);
                     }
@@ -1045,6 +1280,13 @@ impl Engine {
         // in Downloads) are skipped individually and must never suppress rename
         // or delete-before-send reconciliation for the rest of the folder.
         let disappeared_paths: Vec<String> = if walk.complete {
+            let before_req = self.ledger.folders[idx].cloud_requested.len();
+            self.ledger.folders[idx]
+                .cloud_requested
+                .retain(|rel| seen_paths.contains(rel));
+            if self.ledger.folders[idx].cloud_requested.len() != before_req {
+                changed = true;
+            }
             self.ledger.folders[idx]
                 .files
                 .keys()
@@ -1083,8 +1325,9 @@ impl Engine {
                     }
                 }
             }
-            // 2. Content hash match (when size matches and old had a content hash)
+            // 2. Content hash match (local files only — never read a cloud placeholder)
             if matched_old.is_none()
+                && !cand.is_placeholder
                 && disappeared_sizes.contains(&cand.size_bytes)
                 && let Ok(cand_hash) = self
                     .platform
@@ -1111,6 +1354,11 @@ impl Engine {
 
             if let Some(old_rel) = matched_old {
                 matched_disappeared.insert(old_rel.clone());
+                for req in &mut self.ledger.folders[idx].cloud_requested {
+                    if *req == old_rel {
+                        *req = cand.rel_path.clone();
+                    }
+                }
                 if let Some(mut old_tracked) = self.ledger.folders[idx].files.remove(&old_rel) {
                     let was_delivered = old_tracked.delivered_to_journal;
                     let folder_id = self.ledger.folders[idx].id.clone();
@@ -1163,7 +1411,7 @@ impl Engine {
         }
 
         // Delete-before-send & removed events on unmatched disappeared paths
-        // (runs ONLY when `walk.complete && walk.deferred_partials == 0`).
+        // (runs ONLY when `walk.complete`).
         if walk.complete {
             let folder_id = self.ledger.folders[idx].id.clone();
             for old_rel in disappeared_paths {
@@ -1219,9 +1467,109 @@ impl Engine {
             }
         }
 
-        // Newly appeared files.
+        let mut cloud_candidates: Vec<WalkedFile> = Vec::new();
+        let span_from_ms = self.ledger.folders[idx].span_from_ms;
         let folder_id = self.ledger.folders[idx].id.clone();
+
+        // Newly appeared files.
         for file in remaining_new {
+            if file.is_placeholder {
+                if span_from_ms.is_some_and(|from| file.metadata.modified_ms < from) {
+                    self.ledger.folders[idx].files.insert(
+                        file.rel_path.clone(),
+                        TrackedFile {
+                            rel_path: file.rel_path,
+                            file_id: file.file_id,
+                            size_bytes: file.size_bytes,
+                            mtime_ns: file.mtime_ns,
+                            content_hash: None,
+                            kind: FileKind::Other,
+                            delivery: DeliveryMode::Ignore,
+                            delivered_to_journal: false,
+                            excluded_before_span: true,
+                            last_sent_hash: None,
+                            last_note_text: None,
+                            pending_revision_save_ms: None,
+                            pending_revision_hash: None,
+                            fetched_from_cloud: false,
+                        },
+                    );
+                    changed = true;
+                    continue;
+                }
+                if could_be_content(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    kinds,
+                    &self.supported,
+                ) {
+                    cloud_candidates.push(file);
+                    continue;
+                }
+                let (kind, delivery) = classify_file(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    None,
+                    kinds,
+                    &self.supported,
+                );
+                if delivery == DeliveryMode::Ignore {
+                    continue;
+                }
+                let ev_ms = file.metadata.modified_ms.min(now_ms);
+                let ev_stamp = self.platform.stamp_at(ev_ms);
+                let event_id = event_id_for(&folder_id, &file.rel_path, ActivityVerb::Added, ev_ms);
+                self.ledger.folders[idx].pending.push(PendingEvent {
+                    id: event_id,
+                    rel_path: file.rel_path.clone(),
+                    previous_path: None,
+                    verb: ActivityVerb::Added,
+                    kind,
+                    delivery,
+                    event_ms: ev_ms,
+                    observed_ms: now_ms,
+                    offset_s: ev_stamp.offset_s,
+                    window: ev_stamp.window(),
+                    window_end_ms: ev_stamp.window_end_ms(),
+                    metadata: file.metadata,
+                    content_hash: None,
+                    note_payload: None,
+                    note_is_diff: false,
+                    is_revision: false,
+                    backfill: false,
+                    retry_at_ms: None,
+                    content_refused: false,
+                    tries: 0,
+                });
+                self.ledger.folders[idx].files.insert(
+                    file.rel_path.clone(),
+                    TrackedFile {
+                        rel_path: file.rel_path,
+                        file_id: file.file_id,
+                        size_bytes: file.size_bytes,
+                        mtime_ns: file.mtime_ns,
+                        content_hash: None,
+                        kind,
+                        delivery,
+                        delivered_to_journal: false,
+                        excluded_before_span: false,
+                        last_sent_hash: None,
+                        last_note_text: None,
+                        pending_revision_save_ms: None,
+                        pending_revision_hash: None,
+                        fetched_from_cloud: false,
+                    },
+                );
+                changed = true;
+                continue;
+            }
+
+            let arrived_from_cloud = take_cloud_requested(
+                &mut self.ledger.folders[idx].cloud_requested,
+                &file.rel_path,
+            );
             let note_bytes =
                 if needs_text_sample(file.metadata.extension.as_deref(), &self.supported)
                     && file.size_bytes <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
@@ -1245,6 +1593,36 @@ impl Engine {
                 &self.supported,
             );
             if delivery == DeliveryMode::Ignore {
+                if arrived_from_cloud {
+                    // Remember this inspected cloud file so we do not re-download
+                    // it on every scan, and release our local copy right away.
+                    self.ledger.folders[idx].files.insert(
+                        file.rel_path.clone(),
+                        TrackedFile {
+                            rel_path: file.rel_path,
+                            file_id: file.file_id,
+                            size_bytes: file.size_bytes,
+                            mtime_ns: file.mtime_ns,
+                            content_hash: None,
+                            kind,
+                            delivery: DeliveryMode::Ignore,
+                            delivered_to_journal: false,
+                            excluded_before_span: false,
+                            last_sent_hash: None,
+                            last_note_text: None,
+                            pending_revision_save_ms: None,
+                            pending_revision_hash: None,
+                            fetched_from_cloud: false,
+                        },
+                    );
+                    let _ = self.platform.release_cloud_download(
+                        &root,
+                        &file.abs_path,
+                        file.size_bytes,
+                        file.mtime_ns,
+                    );
+                    changed = true;
+                }
                 continue;
             }
             let content_hash = if delivery == DeliveryMode::Content {
@@ -1269,7 +1647,15 @@ impl Engine {
             };
             let ev_ms = file.metadata.modified_ms.min(now_ms);
             let ev_stamp = self.platform.stamp_at(ev_ms);
+            let window_end_ms = ev_stamp.window_end_ms();
             let event_id = event_id_for(&folder_id, &file.rel_path, ActivityVerb::Added, ev_ms);
+            let is_backfill = arrived_from_cloud
+                && window_end_ms <= now_ms
+                && self.ledger.folders[idx].backfill_total > 0;
+            if is_backfill {
+                self.ledger.folders[idx].backfill_total =
+                    self.ledger.folders[idx].backfill_total.saturating_add(1);
+            }
 
             self.ledger.folders[idx].pending.push(PendingEvent {
                 id: event_id,
@@ -1282,13 +1668,13 @@ impl Engine {
                 observed_ms: now_ms,
                 offset_s: ev_stamp.offset_s,
                 window: ev_stamp.window(),
-                window_end_ms: ev_stamp.window_end_ms(),
+                window_end_ms,
                 metadata: file.metadata,
                 content_hash: content_hash.clone(),
                 note_payload: note_text,
                 note_is_diff: false,
                 is_revision: false,
-                backfill: false,
+                backfill: is_backfill,
                 retry_at_ms: None,
                 content_refused: false,
                 tries: 0,
@@ -1309,6 +1695,7 @@ impl Engine {
                     last_note_text: None,
                     pending_revision_save_ms: None,
                     pending_revision_hash: None,
+                    fetched_from_cloud: arrived_from_cloud,
                 },
             );
             changed = true;
@@ -1317,6 +1704,76 @@ impl Engine {
         // Modified files: note edits coalesce in the 5-minute window; already-delivered
         // documents/transcripts enter the one-hour revision cool-down.
         for file in modified_candidates {
+            if file.is_placeholder {
+                if could_be_content(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    kinds,
+                    &self.supported,
+                ) {
+                    // Keep prior size/mtime in ledger until hydrated so the next
+                    // scan after download still processes the change.
+                    cloud_candidates.push(file);
+                    continue;
+                }
+                let (kind, delivery) = classify_file(
+                    file.metadata.extension.as_deref(),
+                    file.size_bytes,
+                    file.is_screenshot,
+                    None,
+                    kinds,
+                    &self.supported,
+                );
+                let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) else {
+                    continue;
+                };
+                tracked.file_id = file.file_id;
+                tracked.size_bytes = file.size_bytes;
+                tracked.mtime_ns = file.mtime_ns;
+                tracked.kind = kind;
+                tracked.delivery = delivery;
+                tracked.excluded_before_span = false;
+                tracked.fetched_from_cloud = false;
+                if delivery == DeliveryMode::MetadataOnly {
+                    let ev_ms = file.metadata.modified_ms.min(now_ms);
+                    let ev_stamp = self.platform.stamp_at(ev_ms);
+                    let ev_window = ev_stamp.window();
+                    let ev_window_end = ev_stamp.window_end_ms();
+                    self.ledger.folders[idx]
+                        .pending
+                        .retain(|ev| !(ev.rel_path == file.rel_path && ev.window == ev_window));
+                    self.ledger.folders[idx].pending.push(PendingEvent {
+                        id: event_id_for(&folder_id, &file.rel_path, ActivityVerb::Edited, ev_ms),
+                        rel_path: file.rel_path.clone(),
+                        previous_path: None,
+                        verb: ActivityVerb::Edited,
+                        kind,
+                        delivery: DeliveryMode::MetadataOnly,
+                        event_ms: ev_ms,
+                        observed_ms: now_ms,
+                        offset_s: ev_stamp.offset_s,
+                        window: ev_window,
+                        window_end_ms: ev_window_end,
+                        metadata: file.metadata,
+                        content_hash: None,
+                        note_payload: None,
+                        note_is_diff: false,
+                        is_revision: false,
+                        backfill: false,
+                        retry_at_ms: None,
+                        content_refused: false,
+                        tries: 0,
+                    });
+                }
+                changed = true;
+                continue;
+            }
+
+            let arrived_from_cloud = take_cloud_requested(
+                &mut self.ledger.folders[idx].cloud_requested,
+                &file.rel_path,
+            );
             let note_bytes =
                 if needs_text_sample(file.metadata.extension.as_deref(), &self.supported)
                     && file.size_bytes <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
@@ -1340,6 +1797,23 @@ impl Engine {
                 &self.supported,
             );
             if delivery == DeliveryMode::Ignore {
+                if arrived_from_cloud {
+                    if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) {
+                        tracked.file_id = file.file_id;
+                        tracked.size_bytes = file.size_bytes;
+                        tracked.mtime_ns = file.mtime_ns;
+                        tracked.kind = kind;
+                        tracked.delivery = DeliveryMode::Ignore;
+                        tracked.fetched_from_cloud = false;
+                    }
+                    let _ = self.platform.release_cloud_download(
+                        &root,
+                        &file.abs_path,
+                        file.size_bytes,
+                        file.mtime_ns,
+                    );
+                    changed = true;
+                }
                 continue;
             }
             let new_hash = if delivery == DeliveryMode::Content {
@@ -1364,8 +1838,21 @@ impl Engine {
             tracked.kind = kind;
             tracked.delivery = delivery;
             tracked.excluded_before_span = false;
+            // Local edits belong to the owner; only freshly cloud-fetched updates
+            // remain owned for release by this app.
+            tracked.fetched_from_cloud = arrived_from_cloud;
 
             if new_hash.is_some() && new_hash == tracked.content_hash {
+                if arrived_from_cloud {
+                    tracked.fetched_from_cloud = false;
+                    let _ = self.platform.release_cloud_download(
+                        &root,
+                        &file.abs_path,
+                        file.size_bytes,
+                        file.mtime_ns,
+                    );
+                    changed = true;
+                }
                 continue;
             }
             tracked.content_hash = new_hash.clone();
@@ -1385,6 +1872,15 @@ impl Engine {
                         match (tracked.last_note_text.as_deref(), current_text.as_deref()) {
                             (Some(baseline), Some(after)) => {
                                 if net_line_diff(baseline, after).is_none() {
+                                    if arrived_from_cloud {
+                                        tracked.fetched_from_cloud = false;
+                                        let _ = self.platform.release_cloud_download(
+                                            &root,
+                                            &file.abs_path,
+                                            file.size_bytes,
+                                            file.mtime_ns,
+                                        );
+                                    }
                                     self.ledger.folders[idx].pending.retain(|ev| {
                                         !(ev.rel_path == file.rel_path && ev.window == ev_window)
                                     });
@@ -1429,6 +1925,15 @@ impl Engine {
                     if new_hash.as_deref() == tracked.last_sent_hash.as_deref() {
                         tracked.pending_revision_save_ms = None;
                         tracked.pending_revision_hash = None;
+                        if arrived_from_cloud {
+                            tracked.fetched_from_cloud = false;
+                            let _ = self.platform.release_cloud_download(
+                                &root,
+                                &file.abs_path,
+                                file.size_bytes,
+                                file.mtime_ns,
+                            );
+                        }
                     } else {
                         tracked.pending_revision_save_ms = Some(ev_ms);
                         tracked.pending_revision_hash = new_hash;
@@ -1491,11 +1996,118 @@ impl Engine {
                     });
                     changed = true;
                 }
-                _ => {}
+                _ => {
+                    if arrived_from_cloud {
+                        tracked.fetched_from_cloud = false;
+                        let _ = self.platform.release_cloud_download(
+                            &root,
+                            &file.abs_path,
+                            file.size_bytes,
+                            file.mtime_ns,
+                        );
+                        changed = true;
+                    }
+                }
             }
         }
 
-        changed
+        let cloud_waiting = cloud_candidates.len() as u64;
+        let cloud_waiting_bytes = cloud_candidates
+            .iter()
+            .map(|f| f.size_bytes)
+            .fold(0u64, u64::saturating_add);
+        let downloads_enabled = self.ledger.folders[idx].downloads_from_cloud;
+        let folder_mode = self.ledger.folders[idx].mode;
+        self.ledger.folders[idx].cloud_waiting = cloud_waiting;
+        self.ledger.folders[idx].cloud_waiting_bytes = cloud_waiting_bytes;
+        self.ledger.folders[idx].cloud_pause_reason =
+            if downloads_enabled && cloud_waiting > 0 && folder_mode == FolderMode::On {
+                pause_reason
+            } else {
+                CloudDownloadPauseReason::None
+            };
+
+        let mut hydrated = 0usize;
+        if allow_cloud_fetch
+            && downloads_enabled
+            && folder_mode == FolderMode::On
+            && !cloud_candidates.is_empty()
+        {
+            self.cloud_file_set_aside.retain(|_, until| *until > now_ms);
+            if now_ms >= self.cloud_fetch_paused_until_ms {
+                cloud_candidates.sort_by(|a, b| {
+                    b.metadata
+                        .modified_ms
+                        .cmp(&a.metadata.modified_ms)
+                        .then_with(|| a.rel_path.cmp(&b.rel_path))
+                });
+                let batch_start = Instant::now();
+                for cand in cloud_candidates {
+                    if hydrated >= CLOUD_MAX_FILES_PER_CHECK
+                        || batch_start.elapsed() >= CLOUD_CHECK_BUDGET
+                    {
+                        break;
+                    }
+                    if stop.is_some_and(|flag| flag.load(Ordering::Acquire)) {
+                        break;
+                    }
+                    if hydrated > 0 {
+                        let mid_pause = self.platform.cloud_download_pause_reason();
+                        if mid_pause != CloudDownloadPauseReason::None {
+                            self.ledger.folders[idx].cloud_pause_reason = mid_pause;
+                            break;
+                        }
+                    }
+                    if self
+                        .cloud_file_set_aside
+                        .get(&(folder_id.clone(), cand.rel_path.clone()))
+                        .is_some_and(|&until| until > now_ms)
+                    {
+                        continue;
+                    }
+                    if self.ledger.folders[idx].pending.iter().any(|ev| {
+                        ev.rel_path == cand.rel_path && ev.delivery == DeliveryMode::Content
+                    }) {
+                        continue;
+                    }
+                    match self.platform.fetch_from_cloud(
+                        &root,
+                        &cand.abs_path,
+                        CLOUD_PER_FILE_TIMEOUT,
+                    ) {
+                        CloudFetchOutcome::Downloaded => {
+                            if !self.ledger.folders[idx]
+                                .cloud_requested
+                                .contains(&cand.rel_path)
+                            {
+                                self.ledger.folders[idx].cloud_requested.push(cand.rel_path);
+                                // Persist immediately so a crash mid-batch never
+                                // loses release ownership for this downloaded copy.
+                                let _ = self.save();
+                            }
+                            hydrated += 1;
+                            changed = true;
+                        }
+                        CloudFetchOutcome::AlreadyLocal => {
+                            // Never claim release ownership of an already-local file.
+                            hydrated += 1;
+                        }
+                        CloudFetchOutcome::Failed => {
+                            let fail_ms = self.platform.now_ms();
+                            self.cloud_file_set_aside.insert(
+                                (folder_id.clone(), cand.rel_path),
+                                fail_ms.saturating_add(CLOUD_FILE_SET_ASIDE_MS),
+                            );
+                            self.cloud_fetch_paused_until_ms =
+                                fail_ms.saturating_add(CLOUD_FAILURE_BACKOFF_MS);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        (changed, hydrated)
     }
 
     fn enqueue_due_revisions(&mut self, idx: usize, now_ms: i64) -> bool {
@@ -1619,9 +2231,13 @@ impl Engine {
             }
             let disk_path = join_rel_path(&folder.path, &ev.rel_path);
             // Only a complete scan may infer a removal. Skip a stale event here
-            // when its path can no longer be opened, including during first setup.
+            // when its path is no longer present (or not local for content).
             if ev.verb != ActivityVerb::Removed
-                && self.platform.open_file(&folder.path, &disk_path).is_err()
+                && !self.platform.path_present(
+                    &folder.path,
+                    &disk_path,
+                    ev.delivery == DeliveryMode::Content,
+                )
             {
                 continue;
             }
@@ -1747,6 +2363,37 @@ impl Engine {
                 }
                 folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
                 folder.pending.extend(fallback_events);
+                // Release local copies that THIS app downloaded once the journal
+                // has acknowledged them and no pending event or revision waits.
+                let folder_root = folder.path.clone();
+                let to_release: Vec<(String, u64, i128)> = delivery
+                    .events
+                    .iter()
+                    .filter_map(|ev| {
+                        let tracked = folder.files.get(&ev.rel_path)?;
+                        if tracked.delivered_to_journal
+                            && tracked.fetched_from_cloud
+                            && tracked.pending_revision_save_ms.is_none()
+                            && !folder.pending.iter().any(|p| p.rel_path == ev.rel_path)
+                        {
+                            Some((ev.rel_path.clone(), tracked.size_bytes, tracked.mtime_ns))
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                for (rel_path, size_bytes, mtime_ns) in to_release {
+                    let abs_path = join_rel_path(&folder_root, &rel_path);
+                    let _ = self.platform.release_cloud_download(
+                        &folder_root,
+                        &abs_path,
+                        size_bytes,
+                        mtime_ns,
+                    );
+                    if let Some(tracked) = folder.files.get_mut(&rel_path) {
+                        tracked.fetched_from_cloud = false;
+                    }
+                }
                 if completed_backfill > 0 {
                     folder.backfill_done = folder.backfill_done.saturating_add(completed_backfill);
                     let remaining_backfill = folder.pending.iter().any(|ev| ev.backfill);
@@ -1839,6 +2486,14 @@ impl Engine {
                     fallback_to_details: f.fallback_to_details,
                     journal_lists,
                     paused_by_computer: computer_paused && f.mode == FolderMode::On,
+                    is_cloud_folder: f.is_cloud_folder
+                        || f.downloads_from_cloud
+                        || f.cloud_waiting > 0
+                        || f.preview.as_ref().is_some_and(|p| p.cloud_items > 0),
+                    downloads_from_cloud: f.downloads_from_cloud,
+                    cloud_waiting: f.cloud_waiting,
+                    cloud_waiting_bytes: f.cloud_waiting_bytes,
+                    cloud_pause_reason: f.cloud_pause_reason,
                 }
             })
             .collect();
@@ -1971,7 +2626,12 @@ pub fn stage_delivery(
     for ev in &delivery.events {
         if ev.delivery != DeliveryMode::Content && ev.verb != ActivityVerb::Removed {
             let path = join_rel_path(&delivery.folder_root, &ev.rel_path);
-            platform.open_file(&delivery.folder_root, &path)?;
+            if !platform.path_present(&delivery.folder_root, &path, false) {
+                return Err(io::Error::new(
+                    io::ErrorKind::NotFound,
+                    "file is no longer present",
+                ));
+            }
         }
         let observed_ms = if ev.observed_ms != 0 {
             ev.observed_ms
@@ -2125,31 +2785,46 @@ fn load_ledger(state_dir: &Path) -> Option<Ledger> {
         .filter(|l| l.v == LEDGER_VERSION)
 }
 
-fn collect_metadata(
-    root: &Path,
-    path: &Path,
-    fs_meta: &fs::Metadata,
-    platform: &dyn FolderPlatform,
-) -> PlatformMetadata {
+fn take_cloud_requested(requested: &mut Vec<String>, rel_path: &str) -> bool {
+    let before = requested.len();
+    requested.retain(|p| p != rel_path);
+    requested.len() != before
+}
+
+fn collect_metadata_no_ads(path: &Path, fs_meta: &fs::Metadata) -> PlatformMetadata {
     let modified_ms = fs_meta.modified().map(system_time_ms).unwrap_or(0);
     let created_ms = fs_meta.created().ok().map(system_time_ms);
     let extension = extension_lower(path);
     let mime = guess_mime(extension.as_deref());
-    let zone = platform
-        .read_zone_identifier(root, path)
-        .unwrap_or_default();
-    let origin_dom = zone.origin_url.as_deref().and_then(origin_domain);
     PlatformMetadata {
         size_bytes: fs_meta.len(),
         modified_ms,
         created_ms,
         extension,
         mime,
-        origin_url: zone.origin_url,
-        referrer_url: zone.referrer_url,
-        origin_domain: origin_dom,
-        zone_id: zone.zone_id,
+        origin_url: None,
+        referrer_url: None,
+        origin_domain: None,
+        zone_id: None,
     }
+}
+
+fn collect_metadata(
+    root: &Path,
+    path: &Path,
+    fs_meta: &fs::Metadata,
+    platform: &dyn FolderPlatform,
+) -> PlatformMetadata {
+    let mut meta = collect_metadata_no_ads(path, fs_meta);
+    let zone = platform
+        .read_zone_identifier(root, path)
+        .unwrap_or_default();
+    let origin_dom = zone.origin_url.as_deref().and_then(origin_domain);
+    meta.origin_url = zone.origin_url;
+    meta.referrer_url = zone.referrer_url;
+    meta.origin_domain = origin_dom;
+    meta.zone_id = zone.zone_id;
+    meta
 }
 
 fn needs_text_sample(ext: Option<&str>, supported: &SupportedList) -> bool {
@@ -2226,8 +2901,9 @@ fn event_id_for(folder_id: &str, rel_path: &str, verb: ActivityVerb, event_ms: i
     sha256_hex(raw.as_bytes())
 }
 
-/// Recursively walk `root`, skipping cloud placeholders BEFORE opening files or
-/// reading ADS metadata, skipping partial downloads / junk / hidden-system
+/// Recursively walk `root`, including online-only cloud placeholders without
+/// hydrating file contents or reading ADS metadata on them, descending into
+/// placeholder folders, skipping partial downloads / junk / hidden-system
 /// entries, and confining symlinks/junctions inside `canonical_root`.
 fn walk_folder(root: &Path, platform: &dyn FolderPlatform) -> Result<WalkOutcome, ListingError> {
     if !root.exists() {
@@ -2251,6 +2927,7 @@ fn walk_folder(root: &Path, platform: &dyn FolderPlatform) -> Result<WalkOutcome
         files: Vec::new(),
         unreadable: 0,
         complete: true,
+        saw_cloud_entries: false,
     };
     let mut stack: Vec<(PathBuf, String)> = vec![(canonical_raw.clone(), String::new())];
     let mut visited_dirs: BTreeSet<PathBuf> = BTreeSet::new();
@@ -2275,27 +2952,26 @@ fn walk_folder(root: &Path, platform: &dyn FolderPlatform) -> Result<WalkOutcome
                 out.complete = false;
                 return Ok(());
             };
-            // Check OneDrive / cloud-files placeholders BEFORE following links,
-            // calling fs::metadata, or reading Zone.Identifier ADS so a
-            // cloud-only file is never hydrated.
-            if is_placeholder(&sym_meta) {
-                return Ok(());
-            }
             if platform.is_hidden_or_system(&sym_meta) {
                 return Ok(());
             }
-            if (sym_meta.file_type().is_symlink() || platform.is_reparse_point(&sym_meta))
-                && !symlink_stays_inside(&canonical_root, &abs_path)
-            {
+            let is_link = platform.is_symlink_or_non_cloud_reparse(&abs_path, &sym_meta);
+            if is_link && !symlink_stays_inside(&canonical_root, &abs_path) {
                 return Ok(());
             }
-            let Ok(meta) = fs::metadata(&abs_path) else {
-                out.unreadable += 1;
-                out.complete = false;
-                return Ok(());
+            let meta = if is_link {
+                let Ok(target_meta) = fs::metadata(&abs_path) else {
+                    out.unreadable += 1;
+                    out.complete = false;
+                    return Ok(());
+                };
+                target_meta
+            } else {
+                sym_meta
             };
-            if is_placeholder(&meta) {
-                return Ok(());
+            let is_placeholder = platform.is_cloud_placeholder(&abs_path, &meta);
+            if is_placeholder {
+                out.saw_cloud_entries = true;
             }
             let rel_path = if prefix.is_empty() {
                 name.to_owned()
@@ -2308,13 +2984,21 @@ fn walk_folder(root: &Path, platform: &dyn FolderPlatform) -> Result<WalkOutcome
             {
                 return Ok(());
             }
+            // Check directory type BEFORE placeholder handling so cloud-only
+            // folders are walked (metadata-only) rather than skipped.
             if meta.is_dir() {
-                if let Ok(canon_raw) = fs::canonicalize(&abs_path) {
-                    let canon_clean = strip_verbatim_prefix(&canon_raw);
-                    if crate::classify::path_starts_with_ci(&canon_clean, &canonical_root)
-                        && visited_dirs.insert(canon_clean)
-                    {
-                        stack.push((canon_raw, rel_path));
+                match fs::canonicalize(&abs_path) {
+                    Ok(canon_raw) => {
+                        let canon_clean = strip_verbatim_prefix(&canon_raw);
+                        if crate::classify::path_starts_with_ci(&canon_clean, &canonical_root)
+                            && visited_dirs.insert(canon_clean)
+                        {
+                            stack.push((canon_raw, rel_path));
+                        }
+                    }
+                    Err(_) => {
+                        out.unreadable += 1;
+                        out.complete = false;
                     }
                 }
                 return Ok(());
@@ -2322,9 +3006,17 @@ fn walk_folder(root: &Path, platform: &dyn FolderPlatform) -> Result<WalkOutcome
             if !meta.is_file() {
                 return Ok(());
             }
-            let platform_meta = collect_metadata(root, &abs_path, &meta, platform);
-            let is_screenshot =
-                platform.is_screenshot(root, &abs_path, platform_meta.extension.as_deref());
+            let (platform_meta, is_screenshot) = if is_placeholder {
+                // Never read Zone.Identifier ADS or file bytes on an online-only file.
+                (
+                    collect_metadata_no_ads(&abs_path, &meta),
+                    platform.is_screenshot_by_name(&abs_path),
+                )
+            } else {
+                let pm = collect_metadata(root, &abs_path, &meta, platform);
+                let shot = platform.is_screenshot(root, &abs_path, pm.extension.as_deref());
+                (pm, shot)
+            };
             let mtime_ns = meta
                 .modified()
                 .ok()
@@ -2342,6 +3034,7 @@ fn walk_folder(root: &Path, platform: &dyn FolderPlatform) -> Result<WalkOutcome
                 mtime_ns,
                 metadata: platform_meta,
                 is_screenshot,
+                is_placeholder,
             });
             Ok(())
         });

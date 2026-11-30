@@ -3780,6 +3780,160 @@
       "locales": []
     },
     {
+      "id": "windows.folders.cloud.confirmaction",
+      "source": "0a28fc82057204331d305dcd8eb30bab47d3872af0717a83ecdf1a7a71e83bc6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.confirmbody",
+      "source": "e625821783f285021466e390020f925bff7fc0141db5c35cc58cc64311990c5e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.confirmsize",
+      "source": "cfe45b75978704bff1a0edb5c8738a9637a92c93710f31439f8077dd42791457",
+      "contract": "68fb0a44f8054f4a4d3821122aeac00f447eaee6a65b20851adc59131f0ac506",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.confirmtitle",
+      "source": "b610e2f60ceb27ca31fd8e5365b2564f663db2756915a2f87ce272f56e6d0f86",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.downloadingmany",
+      "source": "7b5f985f06bba07641eb025527d1145805d532bf0115d29d931626bef5a507bb",
+      "contract": "19e7d110b0675a598f9a9e24dfeb3bbb9e32c316ba52b9871ff2708989a5ef3e",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.downloadingone",
+      "source": "ee9217e81eff893645d640d1ee0c0e4b547b4ca28991710471606d7c3edf840d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.heading",
+      "source": "d0d8e36cd79a0138edbe50c619bdaa163c0b6ad18416d0d457aa0b884f9fe0a2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.offnote",
+      "source": "6adbe0103d72e95975347d6ed1ba76d8d9b7e3b0e04e4581f5e98261023823b8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.onnote",
+      "source": "2cc4975430641fee8ed93d1d0bb4a3733e460435aea908c8662a5ad570ce255b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.pausedbatterymany",
+      "source": "f4ae426ef9b91909013f7c8934492411f747deee795dbfc4ee1895fcaf8d1657",
+      "contract": "19e7d110b0675a598f9a9e24dfeb3bbb9e32c316ba52b9871ff2708989a5ef3e",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.pausedbatteryone",
+      "source": "28e46c544a3508f6482b8fad98da0636ad475572739794e5d0928c4a585b865e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.pausedmeteredmany",
+      "source": "257cab90d7302952af916c864553dbeba580ae522ecd0a0176db8e731010addb",
+      "contract": "19e7d110b0675a598f9a9e24dfeb3bbb9e32c316ba52b9871ff2708989a5ef3e",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.pausedmeteredone",
+      "source": "5ce68a4f9b06eaefe6a5d91cd4ec85cbd9ddbb57c72d73d3b351e44d57f530fb",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.pausedofflinemany",
+      "source": "6484062eb4a28cfe9c5f56c12841ea7096005a893f1bc3844569c07c5142acaa",
+      "contract": "19e7d110b0675a598f9a9e24dfeb3bbb9e32c316ba52b9871ff2708989a5ef3e",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.pausedofflineone",
+      "source": "539b0b98f53bc722fad2bc84dd4612682470e5fb476258946d3786e975cd0b6c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.previewoffmany",
+      "source": "f6f444ed0768f2355b9b8fd117033bbfed89ea6b5d8b0c09e06d5d8b38259566",
+      "contract": "5d7c86f0ec9489e022c68be391598c34e3633f65d8bb9e8c7fc27d714135ac52",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.previewoffone",
+      "source": "79f8d1614cec85acace826908b426b0d7ba71ba2e58df75fe6cffefdec2c2dd7",
+      "contract": "68fb0a44f8054f4a4d3821122aeac00f447eaee6a65b20851adc59131f0ac506",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.previewonmany",
+      "source": "790bcd61d572a00d068e877afe755ca37ca28b6286b5f465913a21276cc5cdd1",
+      "contract": "5d7c86f0ec9489e022c68be391598c34e3633f65d8bb9e8c7fc27d714135ac52",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.previewonone",
+      "source": "c121934f41aa45631822ac7045d85bd978e0e0f5af26719f0e8e033921d0616e",
+      "contract": "68fb0a44f8054f4a4d3821122aeac00f447eaee6a65b20851adc59131f0ac506",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.toggle",
+      "source": "0a28fc82057204331d305dcd8eb30bab47d3872af0717a83ecdf1a7a71e83bc6",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.waitingoffmany",
+      "source": "440700012ecf8a81d5210de7ce3a5af75b717ee708332a3d589dc3390ee4a853",
+      "contract": "19e7d110b0675a598f9a9e24dfeb3bbb9e32c316ba52b9871ff2708989a5ef3e",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.folders.cloud.waitingoffone",
+      "source": "e0eb0b2f35f5c2a47e24eaae0d8c7a5ca31b9bdd51c0cd8c52a9379a42eae8ec",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.folders.estdaysmany",
       "source": "11e9cb2ab3beac80123cc246ce4ca86fa67aa5cf723ec5305084a7be664c1831",
       "contract": "19e7d110b0675a598f9a9e24dfeb3bbb9e32c316ba52b9871ff2708989a5ef3e",
@@ -4067,13 +4221,6 @@
       "locales": []
     },
     {
-      "id": "windows.folders.moreabout",
-      "source": "24c6e4ff9857c89f18ecbed162b4315834301e65f00ca1b1fb9eeaa4e375b924",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
       "id": "windows.folders.needattentionmany",
       "source": "f3fcf49426dfd222c775bf3b0b927105b49605bc45a4e4222caa1216ca32573d",
       "contract": "19e7d110b0675a598f9a9e24dfeb3bbb9e32c316ba52b9871ff2708989a5ef3e",
@@ -4097,13 +4244,6 @@
     {
       "id": "windows.folders.off",
       "source": "8d571eb57a284d71577655eaa3aad8fd74ffef13b8fac9128427a391d6744a47",
-      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
-      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
-      "locales": []
-    },
-    {
-      "id": "windows.folders.onedrivenote",
-      "source": "676640ee8c9586af4ed83b26941559109f5ca01c35c632f030fca244260277bf",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

@@ -7,7 +7,7 @@
 //! tray and shared-sources publisher.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -20,8 +20,8 @@ use tokio::sync::{mpsc, oneshot, watch};
 use crate::engine::{DeliveryOutcome, Engine, OverlapContext};
 use crate::platform::FolderPlatform;
 use crate::types::{
-    FacetOption, FacetsAvailability, FolderActionRequest, FolderDeclaration, FolderMode,
-    FoldersDocument, PathCheckResult,
+    CloudDownloadPauseReason, FacetOption, FacetsAvailability, FolderActionRequest,
+    FolderDeclaration, FolderMode, FoldersDocument, PathCheckResult,
 };
 use crate::wire::FolderTransport;
 
@@ -64,6 +64,7 @@ struct HandleInner {
     changes: watch::Receiver<u64>,
     generation: Arc<AtomicU64>,
     wake: Arc<Wake>,
+    stop_cloud: Arc<AtomicBool>,
 }
 
 impl FoldersHandle {
@@ -148,6 +149,8 @@ impl FoldersHandle {
         let Some(ref inner) = self.inner else {
             return self.document();
         };
+        // Yield any in-progress cloud download batch so owner actions feel immediate.
+        inner.stop_cloud.store(true, Ordering::Release);
         let (tx, rx) = oneshot::channel();
         if inner
             .commands
@@ -166,6 +169,7 @@ impl FoldersHandle {
         let Some(ref inner) = self.inner else {
             return;
         };
+        inner.stop_cloud.store(true, Ordering::Release);
         inner.generation.fetch_add(1, Ordering::AcqRel);
         inner.wake.restart();
     }
@@ -173,6 +177,14 @@ impl FoldersHandle {
     /// Nudge the worker immediately (e.g. when whole-computer pause toggles).
     pub fn wake(&self) {
         if let Some(ref inner) = self.inner {
+            inner.wake.nudge();
+        }
+    }
+
+    /// Cooperatively stop any in-progress cloud download batch (e.g. system sleep).
+    pub fn cancel_cloud_downloads(&self) {
+        if let Some(ref inner) = self.inner {
+            inner.stop_cloud.store(true, Ordering::Release);
             inner.wake.nudge();
         }
     }
@@ -203,6 +215,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
     let (changes_tx, changes_rx) = watch::channel(0u64);
     let generation = Arc::new(AtomicU64::new(0));
     let wake = Arc::new(Wake::default());
+    let stop_cloud = Arc::new(AtomicBool::new(false));
 
     let handle = FoldersHandle {
         inner: Some(Arc::new(HandleInner {
@@ -211,6 +224,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
             changes: changes_rx,
             generation: Arc::clone(&generation),
             wake: Arc::clone(&wake),
+            stop_cloud: Arc::clone(&stop_cloud),
         })),
     };
 
@@ -237,6 +251,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
             cmd_rx,
             generation,
             wake,
+            stop_cloud,
             paused,
             overlap_provider,
         )
@@ -255,6 +270,7 @@ async fn run_loop<T: FolderTransport>(
     mut commands: mpsc::Receiver<Command>,
     generation: Arc<AtomicU64>,
     wake: Arc<Wake>,
+    stop_cloud: Arc<AtomicBool>,
     paused: Paused,
     overlap_provider: OverlapProvider,
 ) {
@@ -308,7 +324,20 @@ async fn run_loop<T: FolderTransport>(
                     supported_check.defer(CAPABILITY_RETRY);
                 }
             }
-            let _ = folder_worker::with_state(&mut state, |eng| eng.scan_all()).await;
+            let paused_now = paused();
+            let offline_now = transport.is_offline();
+            let allow_cloud_fetch = !paused_now && listed && !offline_now;
+            let extra_pause = if offline_now {
+                CloudDownloadPauseReason::Offline
+            } else {
+                CloudDownloadPauseReason::None
+            };
+            stop_cloud.store(false, Ordering::Release);
+            let stop_flag = Arc::clone(&stop_cloud);
+            let _ = folder_worker::with_state(&mut state, move |eng| {
+                eng.scan_all_with_options(allow_cloud_fetch, extra_pause, Some(&stop_flag));
+            })
+            .await;
             if listed {
                 // Offer queued owner actions a turn between uploads, including commands
                 // arriving while the previous receipt is being published.
@@ -476,6 +505,9 @@ fn apply_action(engine: &mut Engine, req: FolderActionRequest) {
         FolderActionRequest::SetFacet { id, facet } => {
             engine.set_facet(&id, facet);
         }
+        FolderActionRequest::SetDownloadsFromCloud { id, enabled } => {
+            engine.set_downloads_from_cloud(&id, enabled);
+        }
         FolderActionRequest::Confirm { id, span } => {
             let _ = engine.confirm_folder(&id, span);
         }
@@ -495,7 +527,7 @@ fn apply_action(engine: &mut Engine, req: FolderActionRequest) {
             engine.remove_folder(&id);
         }
         FolderActionRequest::Retry { .. } => {
-            engine.scan_all();
+            engine.scan_all_with_options(false, CloudDownloadPauseReason::None, None);
         }
         FolderActionRequest::Preview { .. } | FolderActionRequest::RefreshFacets => {}
     }

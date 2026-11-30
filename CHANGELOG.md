@@ -6,11 +6,18 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- on a cloud-backed folder such as OneDrive, you can now turn on "download online-only files" to bring files whose contents aren't on this PC into your journal. it starts off by default and only downloads file types whose contents can come in, for the dates you chose, within the size limit. once your journal has a file, the solstone app asks windows to free up the local copy it downloaded if unchanged, without changing files you already had or chose to keep on this PC. downloads pause while a folder or this PC is paused, on a metered connection, with battery saver on, while this PC or your journal is offline, or during sleep.
+
 ### Fixed
 
 - when the solstone app starts, desktop activity no longer briefly shows as needing attention, and the tray no longer flashes an error, while the app finishes getting ready.
 - while a folder is sending files to your journal, its progress updates as each group of files arrives.
 - pairing directly with your journal after the pairing window has closed now tells you the window closed, instead of saying this PC isn't on a network or that pairing didn't go through.
+- files in a cloud-backed folder like OneDrive are no longer reported to your journal as removed from the folder when their local copy is freed up on this PC, and subfolders whose file list hasn't loaded from the cloud yet are no longer skipped.
+- already-downloaded files inside a cloud-backed folder like OneDrive can now be read into your journal instead of being turned away as unavailable locally.
+- online-only files whose type or size brings in names and details only now reach your journal without downloading their contents.
 
 ## [2.0.63] - 2026-11-29
 

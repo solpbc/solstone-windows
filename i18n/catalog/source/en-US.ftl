@@ -1592,8 +1592,6 @@ windows.folders.otheron = with other files on, kinds you turned off and files ov
 
 windows.folders.otheroff = only the kinds you chose come in. if your journal can't read one of those files, it still gets the file's details.
 
-windows.folders.onedrivenote = files stored only in OneDrive stay online until you open them on this PC.
-
 windows.folders.needattentionmany = { $count } folders need attention
 
 windows.folders.alreadyadded = { $folder } is already added.
@@ -1754,8 +1752,6 @@ windows.folders.pauselabel = pause syncing
 
 windows.folders.resumelabel = resume syncing
 
-windows.folders.moreabout = more about this
-
 windows.folders.folderlabel = folder
 
 windows.folders.spanthirty = the last 30 days
@@ -1769,3 +1765,47 @@ windows.folders.spanall = all of it
 windows.folders.spannothing = nothing from before today
 
 windows.folders.frombefore = from before today
+
+windows.folders.cloud.heading = online-only files
+
+windows.folders.cloud.toggle = download online-only files
+
+windows.folders.cloud.previewoffone = 1 more file is online-only ({ $size }) and won't come in unless you open it on this PC or allow downloads.
+
+windows.folders.cloud.previewoffmany = { $count } more files are online-only ({ $size }) and won't come in unless you open them on this PC or allow downloads.
+
+windows.folders.cloud.previewonone = 1 of these downloads to this PC first ({ $size }).
+
+windows.folders.cloud.previewonmany = { $count } of these download to this PC first ({ $size }).
+
+windows.folders.cloud.waitingoffone = 1 file is online-only, so it can't come in yet.
+
+windows.folders.cloud.waitingoffmany = { $count } files are online-only, so they can't come in yet.
+
+windows.folders.cloud.downloadingone = 1 online-only file waiting to download.
+
+windows.folders.cloud.downloadingmany = { $count } online-only files waiting to download.
+
+windows.folders.cloud.pausedmeteredone = 1 online-only file is waiting. downloads pause on a metered connection.
+
+windows.folders.cloud.pausedmeteredmany = { $count } online-only files are waiting. downloads pause on a metered connection.
+
+windows.folders.cloud.pausedbatteryone = 1 online-only file is waiting. downloads pause while battery saver is on.
+
+windows.folders.cloud.pausedbatterymany = { $count } online-only files are waiting. downloads pause while battery saver is on.
+
+windows.folders.cloud.pausedofflineone = 1 online-only file is waiting until this PC is online and connected to your journal.
+
+windows.folders.cloud.pausedofflinemany = { $count } online-only files are waiting until this PC is online and connected to your journal.
+
+windows.folders.cloud.offnote = online-only files stay in the cloud until you open them on this PC or turn this on. files that come in as details only by type or size still come in without downloading.
+
+windows.folders.cloud.onnote = only files whose contents can come in are downloaded. once your journal has a file, the solstone app asks windows to free up the copy it downloaded if unchanged. downloads pause on metered connections and while battery saver is on.
+
+windows.folders.cloud.confirmtitle = download online-only files?
+
+windows.folders.cloud.confirmbody = turning this on downloads files whose contents can come in so they can go into your journal. once your journal has a file, the solstone app asks windows to free up the copy it downloaded if unchanged. files you already had or chose to keep on this PC stay put, and downloads pause on metered connections and while battery saver is on.
+
+windows.folders.cloud.confirmsize = about { $size } to download.
+
+windows.folders.cloud.confirmaction = download online-only files

@@ -271,6 +271,50 @@ m77696e646f77732e666f6c646572732e636865636b696e67666f6c646572 = checking this fo
 
 m77696e646f77732e666f6c646572732e63686f6f736561746c656173746f6e65 = choose at least one kind to bring in.
 
+m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d616374696f6e = download online-only files
+
+m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d626f6479 = turning this on downloads files whose contents can come in so they can go into your journal. once your journal has a file, the solstone app asks windows to free up the copy it downloaded if unchanged. files you already had or chose to keep on this PC stay put, and downloads pause on metered connections and while battery saver is on.
+
+m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d73697a65 = about { $size } to download.
+
+m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d7469746c65 = download online-only files?
+
+m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676d616e79 = { $count } online-only files waiting to download.
+
+m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676f6e65 = 1 online-only file waiting to download.
+
+m77696e646f77732e666f6c646572732e636c6f75642e68656164696e67 = online-only files
+
+m77696e646f77732e666f6c646572732e636c6f75642e6f66666e6f7465 = online-only files stay in the cloud until you open them on this PC or turn this on. files that come in as details only by type or size still come in without downloading.
+
+m77696e646f77732e666f6c646572732e636c6f75642e6f6e6e6f7465 = only files whose contents can come in are downloaded. once your journal has a file, the solstone app asks windows to free up the copy it downloaded if unchanged. downloads pause on metered connections and while battery saver is on.
+
+m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796d616e79 = { $count } online-only files are waiting. downloads pause while battery saver is on.
+
+m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796f6e65 = 1 online-only file is waiting. downloads pause while battery saver is on.
+
+m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646d616e79 = { $count } online-only files are waiting. downloads pause on a metered connection.
+
+m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646f6e65 = 1 online-only file is waiting. downloads pause on a metered connection.
+
+m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656d616e79 = { $count } online-only files are waiting until this PC is online and connected to your journal.
+
+m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656f6e65 = 1 online-only file is waiting until this PC is online and connected to your journal.
+
+m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666d616e79 = { $count } more files are online-only ({ $size }) and won't come in unless you open them on this PC or allow downloads.
+
+m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666f6e65 = 1 more file is online-only ({ $size }) and won't come in unless you open it on this PC or allow downloads.
+
+m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6d616e79 = { $count } of these download to this PC first ({ $size }).
+
+m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6f6e65 = 1 of these downloads to this PC first ({ $size }).
+
+m77696e646f77732e666f6c646572732e636c6f75642e746f67676c65 = download online-only files
+
+m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666d616e79 = { $count } files are online-only, so they can't come in yet.
+
+m77696e646f77732e666f6c646572732e636c6f75642e77616974696e676f66666f6e65 = 1 file is online-only, so it can't come in yet.
+
 m77696e646f77732e666f6c646572732e657374646179736d616e79 = { $count } days
 
 m77696e646f77732e666f6c646572732e657374646179736f6e65 = 1 day
@@ -353,8 +397,6 @@ m77696e646f77732e666f6c646572732e6d616e79 = { $count } folders
 
 m77696e646f77732e666f6c646572732e6d697373696e67 = { $folder } isn't on this PC anymore.
 
-m77696e646f77732e666f6c646572732e6d6f726561626f7574 = more about this
-
 m77696e646f77732e666f6c646572732e6e656564617474656e74696f6e6d616e79 = { $count } folders need attention
 
 m77696e646f77732e666f6c646572732e6e6f726570656174 = items already in your journal aren't brought in again.
@@ -362,8 +404,6 @@ m77696e646f77732e666f6c646572732e6e6f726570656174 = items already in your journa
 m77696e646f77732e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = nothing from this folder comes in until you confirm.
 
 m77696e646f77732e666f6c646572732e6f6666 = this folder is off. what's already in your journal stays.
-
-m77696e646f77732e666f6c646572732e6f6e6564726976656e6f7465 = files stored only in OneDrive stay online until you open them on this PC.
 
 m77696e646f77732e666f6c646572732e6f6e65696e74726f = while this is on, the solstone app takes in changes from { $folder } and adds them to your journal in five-minute segments.
 

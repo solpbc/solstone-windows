@@ -1,0 +1,16 @@
+{
+  "description": "Windows app folder source cloud downloads: windows.folders.cloud.pausedmeteredone",
+  "context": "Windows app folders source settings pane, setup preview, and folder detail page for cloud-backed folders.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "5ce68a4f9b06eaefe6a5d91cd4ec85cbd9ddbb57c72d73d3b351e44d57f530fb",
+  "risk": "routine",
+  "auto_merge": true
+}

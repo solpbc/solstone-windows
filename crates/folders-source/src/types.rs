@@ -309,6 +309,29 @@ pub struct BackfillEstimate {
     pub from_journal: bool,
 }
 
+/// Why automatic cloud downloads are currently paused for a folder.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CloudDownloadPauseReason {
+    #[default]
+    None,
+    MeteredNetwork,
+    BatterySaver,
+    SystemSuspending,
+    Offline,
+}
+
+/// Outcome of attempting to download one online-only cloud file onto this PC.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CloudFetchOutcome {
+    /// This app triggered the download and the file is now available locally.
+    Downloaded,
+    /// The file was already local before this app requested it (do not release).
+    AlreadyLocal,
+    /// Download failed, timed out, or was cancelled.
+    Failed,
+}
+
 /// Preview counts and range summary shown before confirmation.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct PreviewSummary {
@@ -325,6 +348,10 @@ pub struct PreviewSummary {
     pub screenshots: u64,
     pub photos: u64,
     pub other: u64,
+    #[serde(default)]
+    pub cloud_items: u64,
+    #[serde(default)]
+    pub cloud_bytes: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub oldest_ms: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -430,6 +457,16 @@ pub struct FolderSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub journal_lists: Option<bool>,
     pub paused_by_computer: bool,
+    #[serde(default)]
+    pub is_cloud_folder: bool,
+    #[serde(default)]
+    pub downloads_from_cloud: bool,
+    #[serde(default)]
+    pub cloud_waiting: u64,
+    #[serde(default)]
+    pub cloud_waiting_bytes: u64,
+    #[serde(default)]
+    pub cloud_pause_reason: CloudDownloadPauseReason,
 }
 
 /// Complete folders source document returned over IPC to the settings window.
@@ -471,6 +508,10 @@ pub enum FolderActionRequest {
     SetFacet {
         id: String,
         facet: Option<FacetOption>,
+    },
+    SetDownloadsFromCloud {
+        id: String,
+        enabled: bool,
     },
     Preview {
         id: String,

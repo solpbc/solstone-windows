@@ -372,6 +372,9 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
         counters,
     );
     let _ = HANDLE.set(handle);
+    platform_win::on_network_available(Arc::new(|| {
+        crate::folders::wake();
+    }));
     tauri::async_runtime::spawn(work);
 }
 
@@ -391,6 +394,21 @@ pub fn wake() {
     if let Some(h) = handle() {
         h.wake();
     }
+}
+
+/// Windows is about to sleep/suspend: stop any in-progress cloud download batch
+/// and prevent new cloud downloads until resume.
+pub fn on_system_suspending() {
+    platform_win::folders::set_system_suspending(true);
+    if let Some(h) = handle() {
+        h.cancel_cloud_downloads();
+    }
+}
+
+/// Windows resumed from sleep/suspend: clear the suspend gate and wake the worker.
+pub fn on_system_resumed() {
+    platform_win::folders::set_system_suspending(false);
+    wake();
 }
 
 /// Monotonic change receiver for the tray and shared-sources publisher.

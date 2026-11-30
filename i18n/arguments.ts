@@ -324,6 +324,86 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.folders.cantreadone": [],
   "windows.folders.checkingfolder": [],
   "windows.folders.chooseatleastone": [],
+  "windows.folders.cloud.confirmaction": [],
+  "windows.folders.cloud.confirmbody": [],
+  "windows.folders.cloud.confirmsize": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.confirmtitle": [],
+  "windows.folders.cloud.downloadingmany": [
+    [
+      "count",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.downloadingone": [],
+  "windows.folders.cloud.heading": [],
+  "windows.folders.cloud.offnote": [],
+  "windows.folders.cloud.onnote": [],
+  "windows.folders.cloud.pausedbatterymany": [
+    [
+      "count",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.pausedbatteryone": [],
+  "windows.folders.cloud.pausedmeteredmany": [
+    [
+      "count",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.pausedmeteredone": [],
+  "windows.folders.cloud.pausedofflinemany": [
+    [
+      "count",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.pausedofflineone": [],
+  "windows.folders.cloud.previewoffmany": [
+    [
+      "count",
+      "string"
+    ],
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.previewoffone": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.previewonmany": [
+    [
+      "count",
+      "string"
+    ],
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.previewonone": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.toggle": [],
+  "windows.folders.cloud.waitingoffmany": [
+    [
+      "count",
+      "string"
+    ]
+  ],
+  "windows.folders.cloud.waitingoffone": [],
   "windows.folders.estdaysmany": [
     [
       "count",
@@ -423,7 +503,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
-  "windows.folders.moreabout": [],
   "windows.folders.needattentionmany": [
     [
       "count",
@@ -433,7 +512,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.folders.norepeat": [],
   "windows.folders.nothinguntilconfirm": [],
   "windows.folders.off": [],
-  "windows.folders.onedrivenote": [],
   "windows.folders.oneintro": [
     [
       "folder",

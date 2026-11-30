@@ -351,6 +351,13 @@ export type BackfillEstimateValue = {
   from_journal: boolean;
 };
 
+export type CloudDownloadPauseReasonName =
+  | "none"
+  | "metered_network"
+  | "battery_saver"
+  | "system_suspending"
+  | "offline";
+
 export type PreviewSummaryValue = {
   span: FolderSpanName | null;
   total_items: number;
@@ -363,6 +370,8 @@ export type PreviewSummaryValue = {
   screenshots: number;
   photos: number;
   other: number;
+  cloud_items?: number;
+  cloud_bytes?: number;
   first_date?: string | null;
   oldest_ms?: number | null;
   newest_ms?: number | null;
@@ -392,6 +401,11 @@ export type FolderSummaryValue = {
   fallback_to_details: number;
   journal_lists?: boolean | null;
   paused_by_computer: boolean;
+  is_cloud_folder?: boolean;
+  downloads_from_cloud?: boolean;
+  cloud_waiting?: number;
+  cloud_waiting_bytes?: number;
+  cloud_pause_reason?: CloudDownloadPauseReasonName;
 };
 
 export type FoldersDocumentValue = {
