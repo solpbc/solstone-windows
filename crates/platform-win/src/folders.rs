@@ -655,8 +655,7 @@ fn fetch_from_cloud_win(root: &Path, path: &Path, timeout: Duration) -> CloudFet
     use windows::Win32::Storage::CloudFilters::{CfHydratePlaceholder, CF_HYDRATE_FLAG_NONE};
     use windows::Win32::Storage::FileSystem::{
         CreateFileW, FILE_FLAG_OPEN_NO_RECALL, FILE_FLAG_OPEN_REPARSE_POINT, FILE_FLAG_OVERLAPPED,
-        FILE_READ_ATTRIBUTES, FILE_READ_DATA, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-        OPEN_EXISTING,
+        FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
     };
     use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
     use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
@@ -678,13 +677,15 @@ fn fetch_from_cloud_win(root: &Path, path: &Path, timeout: Duration) -> CloudFet
     }
 
     let wide = wide_null(path);
-    // SAFETY: `wide` is NUL-terminated; `FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_OPEN_NO_RECALL | FILE_FLAG_OVERLAPPED`
-    // opens the placeholder itself without following symlinks or triggering implicit hydration
-    // so `CfHydratePlaceholder` can be timed out cleanly.
+    // SAFETY: `wide` is NUL-terminated. Open with `FILE_READ_ATTRIBUTES` only
+    // (never `FILE_READ_DATA`): on `CF_HYDRATION_POLICY_FULL` sync roots, opening
+    // with `FILE_READ_DATA` triggers synchronous hydration inside `CreateFileW`
+    // before `CfHydratePlaceholder` can run overlapped with our timeout. Per Win32
+    // docs, `CfHydratePlaceholder` accepts an attribute-only handle.
     let Ok(raw) = (unsafe {
         CreateFileW(
             PCWSTR(wide.as_ptr()),
-            (FILE_READ_DATA | FILE_READ_ATTRIBUTES).0,
+            FILE_READ_ATTRIBUTES.0,
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
             None,
             OPEN_EXISTING,
