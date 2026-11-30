@@ -396,13 +396,19 @@ pub fn wake() {
     }
 }
 
+/// Cooperatively stop any in-progress cloud download batch (for example, on
+/// whole-computer pause or system suspend).
+pub fn cancel_cloud_downloads() {
+    if let Some(h) = handle() {
+        h.cancel_cloud_downloads();
+    }
+}
+
 /// Windows is about to sleep/suspend: stop any in-progress cloud download batch
 /// and prevent new cloud downloads until resume.
 pub fn on_system_suspending() {
     platform_win::folders::set_system_suspending(true);
-    if let Some(h) = handle() {
-        h.cancel_cloud_downloads();
-    }
+    cancel_cloud_downloads();
 }
 
 /// Windows resumed from sleep/suspend: clear the suspend gate and wake the worker.

@@ -36,14 +36,13 @@ use crate::types::{
     EstimateItem, FacetOption, FacetsAvailability, FileKind, FolderAttention, FolderDeclaration,
     FolderDeclaredState, FolderKinds, FolderMode, FolderSummary, FoldersDocument,
     MAX_CONTENT_BYTES, OverlapTarget, PathCheckResult, PlatformMetadata, PreviewSummary,
-    SupportedList,
+    SupportedList, TEXT_SAMPLE_LIMIT,
 };
 use crate::zone_identifier::{extension_lower, guess_mime, origin_domain, system_time_ms};
 
 const LEDGER_FILE: &str = "ledger.json";
 const LEDGER_VERSION: u32 = 1;
 const SETTLE_MS: i64 = 2_000;
-const TEXT_SAMPLE_LIMIT: u64 = 32 * 1024 * 1024;
 
 /// Maximum online-only cloud files downloaded in one check pass.
 pub const CLOUD_MAX_FILES_PER_CHECK: usize = 16;
@@ -139,6 +138,15 @@ pub struct TrackedFile {
     pub fetched_from_cloud: bool,
 }
 
+/// One cloud file whose download THIS app triggered, pinned to its exact
+/// size and modification time so a later owner open/edit never inherits release ownership.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct CloudRequestedFile {
+    pub rel_path: String,
+    pub size_bytes: u64,
+    pub mtime_ns: i128,
+}
+
 /// Durable record for one configured folder.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct FolderRecord {
@@ -165,10 +173,10 @@ pub struct FolderRecord {
     /// Off by default.
     #[serde(default)]
     pub downloads_from_cloud: bool,
-    /// Relative paths whose cloud download this app triggered and has not yet
-    /// absorbed into `files` (persisted so crashes never orphan local copies).
+    /// Files whose cloud download this app triggered and has not yet absorbed
+    /// into `files` (persisted so crashes never orphan local copies).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub cloud_requested: Vec<String>,
+    pub cloud_requested: Vec<CloudRequestedFile>,
     #[serde(default)]
     pub files: BTreeMap<String, TrackedFile>,
     #[serde(default)]
@@ -322,21 +330,43 @@ impl Engine {
         }
         // Entries confirmed offline must obey the negotiated kinds before upload.
         for folder in &mut self.ledger.folders {
+            let folder_root = folder.path.clone();
             let mut defer_to_cloud = Vec::new();
+            let mut dropped_for_release: Vec<String> = Vec::new();
             folder.pending.retain_mut(|ev| {
                 if matches!(ev.verb, ActivityVerb::Renamed | ActivityVerb::Removed)
                     || ev.content_refused
                 {
                     return true;
                 }
-                let path = join_rel_path(&folder.path, &ev.rel_path);
+                let path = join_rel_path(&folder_root, &ev.rel_path);
                 let ext = ev.metadata.extension.as_deref();
-                let sample = if needs_text_sample(ext, &supported)
+                let is_local = self.platform.path_present(&folder_root, &path, true);
+                if !is_local {
+                    // Online-only placeholder queued offline as MetadataOnly: if the
+                    // negotiated rules now make it content-eligible (including newly
+                    // negotiated document or transcript extensions), defer it to cloud.
+                    if ev.delivery == DeliveryMode::MetadataOnly
+                        && ev.kind == FileKind::Other
+                        && could_be_content(
+                            ext,
+                            ev.metadata.size_bytes,
+                            ev.kind == FileKind::Screenshot,
+                            folder.kinds,
+                            &supported,
+                        )
+                    {
+                        defer_to_cloud.push(ev.rel_path.clone());
+                        return false;
+                    }
+                }
+                let sample = if is_local
+                    && needs_text_sample(ext, &supported)
                     && ev.metadata.size_bytes <= supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
                 {
                     self.platform
                         .read_file(
-                            &folder.path,
+                            &folder_root,
                             &path,
                             supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
                         )
@@ -363,11 +393,7 @@ impl Engine {
                 } else {
                     delivery
                 };
-                // If an online-only file was queued as MetadataOnly offline and the
-                // negotiated rules now want Content, defer it back to the cloud path.
-                if delivery == DeliveryMode::Content
-                    && !self.platform.path_present(&folder.path, &path, true)
-                {
+                if delivery == DeliveryMode::Content && !is_local {
                     defer_to_cloud.push(ev.rel_path.clone());
                     return false;
                 }
@@ -381,8 +407,27 @@ impl Engine {
                     tracked.kind = kind;
                     tracked.delivery = delivery;
                 }
-                delivery != DeliveryMode::Ignore
+                if delivery == DeliveryMode::Ignore {
+                    dropped_for_release.push(ev.rel_path.clone());
+                    return false;
+                }
+                true
             });
+            for rel in dropped_for_release {
+                if !folder.pending.iter().any(|p| p.rel_path == rel)
+                    && let Some(tracked) = folder.files.get_mut(&rel)
+                    && tracked.fetched_from_cloud
+                {
+                    let abs = join_rel_path(&folder_root, &rel);
+                    let _ = self.platform.release_cloud_download(
+                        &folder_root,
+                        &abs,
+                        tracked.size_bytes,
+                        tracked.mtime_ns,
+                    );
+                    tracked.fetched_from_cloud = false;
+                }
+            }
             for rel in defer_to_cloud {
                 if folder
                     .files
@@ -563,6 +608,7 @@ impl Engine {
         folder.folder_seen = true;
         folder.attention = None;
         folder.preview = None;
+        folder.cloud_requested.clear();
         folder.is_cloud_folder = is_cloud_folder;
         let _ = self.save();
         Ok(())
@@ -574,11 +620,14 @@ impl Engine {
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
+        let folder_root = folder.path.clone();
+        let mut dropped_paths: Vec<String> = Vec::new();
         folder.pending.retain_mut(|event| {
             if kinds.enabled_for(event.kind) {
                 return true;
             }
             if !kinds.other {
+                dropped_paths.push(event.rel_path.clone());
                 return false;
             }
             event.delivery = DeliveryMode::MetadataOnly;
@@ -596,6 +645,23 @@ impl Engine {
                 };
                 tracked.pending_revision_save_ms = None;
                 tracked.pending_revision_hash = None;
+            }
+        }
+        // Release any app-downloaded local copies that were dropped from pending
+        // because the owner disabled their kind and `other`.
+        for rel in dropped_paths {
+            if !folder.pending.iter().any(|p| p.rel_path == rel)
+                && let Some(tracked) = folder.files.get_mut(&rel)
+                && tracked.fetched_from_cloud
+            {
+                let abs = join_rel_path(&folder_root, &rel);
+                let _ = self.platform.release_cloud_download(
+                    &folder_root,
+                    &abs,
+                    tracked.size_bytes,
+                    tracked.mtime_ns,
+                );
+                tracked.fetched_from_cloud = false;
             }
         }
         // Reconsider previously ignored (e.g. inspected ambiguous cloud) files
@@ -924,15 +990,9 @@ impl Engine {
                     kinds,
                     &self.supported,
                 ) {
-                    // Remove any prior excluded_before_span record (e.g. when bringing
-                    // in older files) so the upcoming scan picks it up for download.
-                    if folder
-                        .files
-                        .get(&file.rel_path)
-                        .is_some_and(|t| t.excluded_before_span)
-                    {
-                        folder.files.remove(&file.rel_path);
-                    }
+                    // Remove any prior non-delivered ledger entry (from excluded_before_span
+                    // or a restart_setup re-pairing) so the upcoming scan picks it up for download.
+                    folder.files.remove(&file.rel_path);
                     cloud_waiting += 1;
                     cloud_waiting_bytes = cloud_waiting_bytes.saturating_add(file.size_bytes);
                     continue;
@@ -1180,7 +1240,16 @@ impl Engine {
         stop: Option<&AtomicBool>,
     ) {
         let now_ms = self.platform.now_ms();
-        let platform_pause = self.platform.cloud_download_pause_reason();
+        let any_cloud_enabled = self
+            .ledger
+            .folders
+            .iter()
+            .any(|f| f.mode == FolderMode::On && f.downloads_from_cloud);
+        let platform_pause = if any_cloud_enabled {
+            self.platform.cloud_download_pause_reason()
+        } else {
+            CloudDownloadPauseReason::None
+        };
         let pause_reason = if platform_pause != CloudDownloadPauseReason::None {
             platform_pause
         } else {
@@ -1252,14 +1321,31 @@ impl Engine {
         let mut seen_paths: BTreeSet<String> = BTreeSet::new();
         let mut new_candidates: Vec<WalkedFile> = Vec::new();
         let mut modified_candidates: Vec<WalkedFile> = Vec::new();
+        let mut re_dehydrated_cloud: Vec<WalkedFile> = Vec::new();
 
         for file in walk.files {
             // Every present entry — local OR online-only cloud placeholder — is
             // recorded as seen so dehydrating a file never emits a false Removed.
             seen_paths.insert(file.rel_path.clone());
+            if file.is_placeholder {
+                // Once a file is dehydrated on disk, drop any stale request entry
+                // so a later owner open/edit can never inherit release ownership.
+                let before_req = self.ledger.folders[idx].cloud_requested.len();
+                self.ledger.folders[idx]
+                    .cloud_requested
+                    .retain(|r| r.rel_path != file.rel_path);
+                if self.ledger.folders[idx].cloud_requested.len() != before_req {
+                    changed = true;
+                }
+            }
             if !settled(now_ms, file.metadata.modified_ms, SETTLE_MS) {
                 continue;
             }
+            let has_pending_content = file.is_placeholder
+                && self.ledger.folders[idx]
+                    .pending
+                    .iter()
+                    .any(|ev| ev.rel_path == file.rel_path && ev.delivery == DeliveryMode::Content);
             match self.ledger.folders[idx].files.get_mut(&file.rel_path) {
                 None => new_candidates.push(file),
                 Some(tracked) => {
@@ -1267,6 +1353,63 @@ impl Engine {
                         // Already dehydrated on disk; no longer needs release.
                         tracked.fetched_from_cloud = false;
                         changed = true;
+                    }
+                    // If a queued Content file or pending revision got dehydrated on
+                    // disk before delivery, unwedge the queue and re-evaluate as a
+                    // cloud candidate instead of stalling waiting/progress forever.
+                    if file.is_placeholder
+                        && (has_pending_content || tracked.pending_revision_save_ms.is_some())
+                    {
+                        let delivered = tracked.delivered_to_journal;
+                        tracked.pending_revision_save_ms = None;
+                        tracked.pending_revision_hash = None;
+                        if has_pending_content {
+                            let dropped_backfill = self.ledger.folders[idx]
+                                .pending
+                                .iter()
+                                .filter(|ev| {
+                                    ev.rel_path == file.rel_path
+                                        && ev.delivery == DeliveryMode::Content
+                                        && ev.backfill
+                                })
+                                .count() as u64;
+                            self.ledger.folders[idx].pending.retain(|ev| {
+                                !(ev.rel_path == file.rel_path
+                                    && ev.delivery == DeliveryMode::Content)
+                            });
+                            if dropped_backfill > 0 {
+                                self.ledger.folders[idx].backfill_total = self.ledger.folders[idx]
+                                    .backfill_total
+                                    .saturating_sub(dropped_backfill);
+                                if !self.ledger.folders[idx]
+                                    .pending
+                                    .iter()
+                                    .any(|ev| ev.backfill)
+                                {
+                                    self.ledger.folders[idx].backfill_total = 0;
+                                    self.ledger.folders[idx].backfill_done = 0;
+                                }
+                            }
+                        }
+                        if !delivered {
+                            self.ledger.folders[idx].files.remove(&file.rel_path);
+                        } else if let Some(t) =
+                            self.ledger.folders[idx].files.get_mut(&file.rel_path)
+                        {
+                            // Keep delivered_to_journal=true while forcing re-ingest once hydrated.
+                            t.mtime_ns = t.mtime_ns.wrapping_sub(1);
+                        }
+                        if could_be_content(
+                            file.metadata.extension.as_deref(),
+                            file.size_bytes,
+                            file.is_screenshot,
+                            kinds,
+                            &self.supported,
+                        ) {
+                            re_dehydrated_cloud.push(file);
+                        }
+                        changed = true;
+                        continue;
                     }
                     if tracked.size_bytes != file.size_bytes || tracked.mtime_ns != file.mtime_ns {
                         modified_candidates.push(file);
@@ -1283,7 +1426,7 @@ impl Engine {
             let before_req = self.ledger.folders[idx].cloud_requested.len();
             self.ledger.folders[idx]
                 .cloud_requested
-                .retain(|rel| seen_paths.contains(rel));
+                .retain(|req| seen_paths.contains(&req.rel_path));
             if self.ledger.folders[idx].cloud_requested.len() != before_req {
                 changed = true;
             }
@@ -1355,8 +1498,8 @@ impl Engine {
             if let Some(old_rel) = matched_old {
                 matched_disappeared.insert(old_rel.clone());
                 for req in &mut self.ledger.folders[idx].cloud_requested {
-                    if *req == old_rel {
-                        *req = cand.rel_path.clone();
+                    if req.rel_path == old_rel {
+                        req.rel_path = cand.rel_path.clone();
                     }
                 }
                 if let Some(mut old_tracked) = self.ledger.folders[idx].files.remove(&old_rel) {
@@ -1467,7 +1610,7 @@ impl Engine {
             }
         }
 
-        let mut cloud_candidates: Vec<WalkedFile> = Vec::new();
+        let mut cloud_candidates: Vec<WalkedFile> = re_dehydrated_cloud;
         let span_from_ms = self.ledger.folders[idx].span_from_ms;
         let folder_id = self.ledger.folders[idx].id.clone();
 
@@ -1569,18 +1712,33 @@ impl Engine {
             let arrived_from_cloud = take_cloud_requested(
                 &mut self.ledger.folders[idx].cloud_requested,
                 &file.rel_path,
+                file.size_bytes,
+                file.mtime_ns,
             );
             let note_bytes =
                 if needs_text_sample(file.metadata.extension.as_deref(), &self.supported)
                     && file.size_bytes <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
                 {
-                    self.platform
-                        .read_file(
-                            &root,
-                            &file.abs_path,
-                            self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
-                        )
-                        .ok()
+                    match self.platform.read_file(
+                        &root,
+                        &file.abs_path,
+                        self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
+                    ) {
+                        Ok(bytes) => Some(bytes),
+                        Err(_) if arrived_from_cloud => {
+                            // Brief lock right after cloud download: keep release
+                            // ownership and retry on the next scan instead of misclassifying.
+                            self.ledger.folders[idx]
+                                .cloud_requested
+                                .push(CloudRequestedFile {
+                                    rel_path: file.rel_path,
+                                    size_bytes: file.size_bytes,
+                                    mtime_ns: file.mtime_ns,
+                                });
+                            continue;
+                        }
+                        Err(_) => None,
+                    }
                 } else {
                     None
                 };
@@ -1704,7 +1862,28 @@ impl Engine {
         // Modified files: note edits coalesce in the 5-minute window; already-delivered
         // documents/transcripts enter the one-hour revision cool-down.
         for file in modified_candidates {
+            // Keep out-of-range excluded files excluded if a cloud metadata touch
+            // leaves them older than span_from_ms.
+            if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path)
+                && tracked.excluded_before_span
+                && span_from_ms.is_some_and(|from| file.metadata.modified_ms < from)
+            {
+                tracked.size_bytes = file.size_bytes;
+                tracked.mtime_ns = file.mtime_ns;
+                changed = true;
+                continue;
+            }
             if file.is_placeholder {
+                // One-shot delivered photos/screenshots do not emit revisions on mtime drift.
+                if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path)
+                    && tracked.delivered_to_journal
+                    && matches!(tracked.kind, FileKind::Photo | FileKind::Screenshot)
+                {
+                    tracked.size_bytes = file.size_bytes;
+                    tracked.mtime_ns = file.mtime_ns;
+                    changed = true;
+                    continue;
+                }
                 if could_be_content(
                     file.metadata.extension.as_deref(),
                     file.size_bytes,
@@ -1773,18 +1952,33 @@ impl Engine {
             let arrived_from_cloud = take_cloud_requested(
                 &mut self.ledger.folders[idx].cloud_requested,
                 &file.rel_path,
+                file.size_bytes,
+                file.mtime_ns,
             );
             let note_bytes =
                 if needs_text_sample(file.metadata.extension.as_deref(), &self.supported)
                     && file.size_bytes <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
                 {
-                    self.platform
-                        .read_file(
-                            &root,
-                            &file.abs_path,
-                            self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
-                        )
-                        .ok()
+                    match self.platform.read_file(
+                        &root,
+                        &file.abs_path,
+                        self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
+                    ) {
+                        Ok(bytes) => Some(bytes),
+                        Err(_) if arrived_from_cloud => {
+                            // Brief lock right after cloud download: keep release
+                            // ownership and retry on the next scan instead of misclassifying.
+                            self.ledger.folders[idx]
+                                .cloud_requested
+                                .push(CloudRequestedFile {
+                                    rel_path: file.rel_path,
+                                    size_bytes: file.size_bytes,
+                                    mtime_ns: file.mtime_ns,
+                                });
+                            continue;
+                        }
+                        Err(_) => None,
+                    }
                 } else {
                     None
                 };
@@ -2076,15 +2270,33 @@ impl Engine {
                         CLOUD_PER_FILE_TIMEOUT,
                     ) {
                         CloudFetchOutcome::Downloaded => {
-                            if !self.ledger.folders[idx]
+                            let (req_size, req_mtime_ns) = fs::symlink_metadata(&cand.abs_path)
+                                .ok()
+                                .map(|m| {
+                                    let mt = m
+                                        .modified()
+                                        .ok()
+                                        .map(|t| match t.duration_since(std::time::UNIX_EPOCH) {
+                                            Ok(d) => d.as_nanos() as i128,
+                                            Err(e) => -(e.duration().as_nanos() as i128),
+                                        })
+                                        .unwrap_or(cand.mtime_ns);
+                                    (m.len(), mt)
+                                })
+                                .unwrap_or((cand.size_bytes, cand.mtime_ns));
+                            self.ledger.folders[idx]
                                 .cloud_requested
-                                .contains(&cand.rel_path)
-                            {
-                                self.ledger.folders[idx].cloud_requested.push(cand.rel_path);
-                                // Persist immediately so a crash mid-batch never
-                                // loses release ownership for this downloaded copy.
-                                let _ = self.save();
-                            }
+                                .retain(|r| r.rel_path != cand.rel_path);
+                            self.ledger.folders[idx]
+                                .cloud_requested
+                                .push(CloudRequestedFile {
+                                    rel_path: cand.rel_path,
+                                    size_bytes: req_size,
+                                    mtime_ns: req_mtime_ns,
+                                });
+                            // Persist immediately so a crash mid-batch never
+                            // loses release ownership for this downloaded copy.
+                            let _ = self.save();
                             hydrated += 1;
                             changed = true;
                         }
@@ -2366,10 +2578,14 @@ impl Engine {
                 // Release local copies that THIS app downloaded once the journal
                 // has acknowledged them and no pending event or revision waits.
                 let folder_root = folder.path.clone();
+                let mut seen_release: BTreeSet<&str> = BTreeSet::new();
                 let to_release: Vec<(String, u64, i128)> = delivery
                     .events
                     .iter()
                     .filter_map(|ev| {
+                        if !seen_release.insert(ev.rel_path.as_str()) {
+                            return None;
+                        }
                         let tracked = folder.files.get(&ev.rel_path)?;
                         if tracked.delivered_to_journal
                             && tracked.fetched_from_cloud
@@ -2426,10 +2642,48 @@ impl Engine {
                         folder.fallback_to_details.saturating_add(converted);
                 } else {
                     folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
+                    let folder_root = folder.path.clone();
+                    let mut seen_rel: BTreeSet<&str> = BTreeSet::new();
+                    for ev in &delivery.events {
+                        if seen_rel.insert(ev.rel_path.as_str())
+                            && !folder.pending.iter().any(|p| p.rel_path == ev.rel_path)
+                            && let Some(tracked) = folder.files.get_mut(&ev.rel_path)
+                            && tracked.fetched_from_cloud
+                            && tracked.pending_revision_save_ms.is_none()
+                        {
+                            let abs = join_rel_path(&folder_root, &ev.rel_path);
+                            let _ = self.platform.release_cloud_download(
+                                &folder_root,
+                                &abs,
+                                tracked.size_bytes,
+                                tracked.mtime_ns,
+                            );
+                            tracked.fetched_from_cloud = false;
+                        }
+                    }
                 }
             }
             DeliveryOutcome::InvalidPermanent => {
                 folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
+                let folder_root = folder.path.clone();
+                let mut seen_rel: BTreeSet<&str> = BTreeSet::new();
+                for ev in &delivery.events {
+                    if seen_rel.insert(ev.rel_path.as_str())
+                        && !folder.pending.iter().any(|p| p.rel_path == ev.rel_path)
+                        && let Some(tracked) = folder.files.get_mut(&ev.rel_path)
+                        && tracked.fetched_from_cloud
+                        && tracked.pending_revision_save_ms.is_none()
+                    {
+                        let abs = join_rel_path(&folder_root, &ev.rel_path);
+                        let _ = self.platform.release_cloud_download(
+                            &folder_root,
+                            &abs,
+                            tracked.size_bytes,
+                            tracked.mtime_ns,
+                        );
+                        tracked.fetched_from_cloud = false;
+                    }
+                }
             }
             DeliveryOutcome::Hold => {
                 for ev in &mut folder.pending {
@@ -2785,10 +3039,17 @@ fn load_ledger(state_dir: &Path) -> Option<Ledger> {
         .filter(|l| l.v == LEDGER_VERSION)
 }
 
-fn take_cloud_requested(requested: &mut Vec<String>, rel_path: &str) -> bool {
-    let before = requested.len();
-    requested.retain(|p| p != rel_path);
-    requested.len() != before
+fn take_cloud_requested(
+    requested: &mut Vec<CloudRequestedFile>,
+    rel_path: &str,
+    size_bytes: u64,
+    mtime_ns: i128,
+) -> bool {
+    let matched = requested
+        .iter()
+        .any(|r| r.rel_path == rel_path && r.size_bytes == size_bytes && r.mtime_ns == mtime_ns);
+    requested.retain(|r| r.rel_path != rel_path);
+    matched
 }
 
 fn collect_metadata_no_ads(path: &Path, fs_meta: &fs::Metadata) -> PlatformMetadata {
@@ -2955,7 +3216,14 @@ fn walk_folder(root: &Path, platform: &dyn FolderPlatform) -> Result<WalkOutcome
             if platform.is_hidden_or_system(&sym_meta) {
                 return Ok(());
             }
-            let is_link = platform.is_symlink_or_non_cloud_reparse(&abs_path, &sym_meta);
+            let is_link = match platform.is_symlink_or_non_cloud_reparse(&abs_path, &sym_meta) {
+                Ok(v) => v,
+                Err(_) => {
+                    out.unreadable += 1;
+                    out.complete = false;
+                    return Ok(());
+                }
+            };
             if is_link && !symlink_stays_inside(&canonical_root, &abs_path) {
                 return Ok(());
             }

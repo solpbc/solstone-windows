@@ -97,9 +97,14 @@ pub trait FolderPlatform: Send + Sync + 'static {
 
     /// Whether a directory entry is a symlink, NTFS junction, or non-cloud reparse point
     /// whose target must be confined inside the selected folder root. Cloud Files
-    /// placeholders are NOT symlinks and return `false`.
-    fn is_symlink_or_non_cloud_reparse(&self, _path: &Path, sym_meta: &fs::Metadata) -> bool {
-        sym_meta.file_type().is_symlink() || self.is_reparse_point(sym_meta)
+    /// placeholders are NOT symlinks and return `Ok(false)`. Returns `Err` on I/O
+    /// failures so callers mark the walk incomplete instead of dropping entries.
+    fn is_symlink_or_non_cloud_reparse(
+        &self,
+        _path: &Path,
+        sym_meta: &fs::Metadata,
+    ) -> io::Result<bool> {
+        Ok(sym_meta.file_type().is_symlink() || self.is_reparse_point(sym_meta))
     }
 
     /// Whether a file or folder entry is an online-only cloud placeholder.
@@ -128,9 +133,13 @@ pub trait FolderPlatform: Send + Sync + 'static {
             return false;
         }
         let canonical_root = crate::classify::normalize_path(root);
-        if self.is_symlink_or_non_cloud_reparse(path, &sym_meta) {
-            return crate::classify::symlink_stays_inside(&canonical_root, path)
-                && fs::metadata(path).is_ok_and(|m| m.is_file());
+        match self.is_symlink_or_non_cloud_reparse(path, &sym_meta) {
+            Ok(true) => {
+                return crate::classify::symlink_stays_inside(&canonical_root, path)
+                    && fs::metadata(path).is_ok_and(|m| m.is_file());
+            }
+            Err(_) => return false,
+            Ok(false) => {}
         }
         crate::classify::path_starts_with_ci(
             &crate::classify::strip_verbatim_prefix(path),

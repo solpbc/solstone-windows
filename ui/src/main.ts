@@ -9065,6 +9065,7 @@ async function openFolderDetail(id: string): Promise<void> {
   selectedFolderId = id;
   folderPendingCheck = null;
   folderConfirmRemoveId = null;
+  folderConfirmCloudId = null;
   folderBringingOlder = false;
   requestRerender();
   const folder = latestFolders?.folders.find((f) => f.id === id);
@@ -9665,7 +9666,7 @@ function renderFolderDetail(
     }
 
     if (folder.mode !== "setting_up" && cloudWaiting > 0) {
-      let statusMsg: string;
+      let statusMsg: string | null = null;
       if (!folder.downloads_from_cloud) {
         statusMsg =
           cloudWaiting === 1
@@ -9686,15 +9687,22 @@ function renderFolderDetail(
           cloudWaiting === 1
             ? t("windows.folders.cloud.pausedofflineone")
             : t("windows.folders.cloud.pausedofflinemany", { count: number(cloudWaiting) });
-      } else {
+      } else if (
+        folder.mode === "on" &&
+        !folder.paused_by_computer &&
+        doc.journal_lists !== false &&
+        folder.cloud_pause_reason !== "system_suspending"
+      ) {
         statusMsg =
           cloudWaiting === 1
             ? t("windows.folders.cloud.downloadingone")
             : t("windows.folders.cloud.downloadingmany", { count: number(cloudWaiting) });
       }
-      const statusEl = deskReason(statusMsg);
-      automation(statusEl, ids["settings.sources.folders.cloudStatus"]);
-      cloudCard.append(statusEl);
+      if (statusMsg) {
+        const statusEl = deskReason(statusMsg);
+        automation(statusEl, ids["settings.sources.folders.cloudStatus"]);
+        cloudCard.append(statusEl);
+      }
     }
 
     cloudCard.append(
@@ -10290,6 +10298,7 @@ export const __test__ = {
     folderBringingOlder = false;
     folderPendingCheck = null;
     folderConfirmRemoveId = null;
+    folderConfirmCloudId = null;
     folderPreviewLoadingId = null;
   },
   selectFolder(id: string | null) {
@@ -10392,6 +10401,7 @@ export const __test__ = {
     folderBringingOlder = false;
     folderPendingCheck = null;
     folderConfirmRemoveId = null;
+    folderConfirmCloudId = null;
     folderPreviewLoadingId = null;
     latestImport = null;
     importActionError = null;

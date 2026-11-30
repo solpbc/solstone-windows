@@ -34,6 +34,8 @@ const FILE_ATTRIBUTE_OFFLINE: u32 = 0x1000;
 #[cfg(windows)]
 const FILE_ATTRIBUTE_RECALL_ON_OPEN: u32 = 0x0004_0000;
 #[cfg(windows)]
+const FILE_ATTRIBUTE_PINNED: u32 = 0x0008_0000;
+#[cfg(windows)]
 const FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
 #[cfg(windows)]
 const MAX_ZONE_ID_BYTES: u64 = 16 * 1024;
@@ -91,8 +93,20 @@ impl FolderPlatform for WindowsFolders {
             FILE_SHARE_READ, FILE_SHARE_WRITE,
         };
 
+        // Pre-check on an attribute-only reparse handle before opening for read
+        // so hidden/system files, non-cloud reparse points, and dehydrated cloud
+        // placeholders are rejected without requesting a data open.
+        let pre_tag = query_attribute_tag(path)?;
+        if is_hidden_or_system_attrs(pre_tag.FileAttributes)
+            || (pre_tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0
+                && !is_cloud_reparse_tag(pre_tag.ReparseTag))
+            || is_dehydrated_placeholder(pre_tag.FileAttributes, pre_tag.ReparseTag)
+        {
+            return Err(io::Error::other("file is not available locally"));
+        }
+
         // Open without recalling cloud data and without following symlinks/junctions.
-        // Validate attributes, reparse tag, placeholder hydration state, and final
+        // Re-validate attributes, reparse tag, placeholder hydration state, and final
         // path on this exact handle before returning it for reading.
         let file = fs::OpenOptions::new()
             .read(true)
@@ -159,22 +173,23 @@ impl FolderPlatform for WindowsFolders {
         }
     }
 
-    fn is_symlink_or_non_cloud_reparse(&self, path: &Path, sym_meta: &fs::Metadata) -> bool {
+    fn is_symlink_or_non_cloud_reparse(
+        &self,
+        path: &Path,
+        sym_meta: &fs::Metadata,
+    ) -> std::io::Result<bool> {
         #[cfg(windows)]
         {
             use std::os::windows::fs::MetadataExt;
             if sym_meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0 {
-                return false;
+                return Ok(false);
             }
-            match query_attribute_tag(path) {
-                Ok(info) => !is_cloud_reparse_tag(info.ReparseTag),
-                Err(_) => true,
-            }
+            query_attribute_tag(path).map(|info| !is_cloud_reparse_tag(info.ReparseTag))
         }
         #[cfg(not(windows))]
         {
             let _ = path;
-            sym_meta.file_type().is_symlink() || self.is_reparse_point(sym_meta)
+            Ok(sym_meta.file_type().is_symlink() || self.is_reparse_point(sym_meta))
         }
     }
 
@@ -353,7 +368,8 @@ fn is_cloud_reparse_tag(tag: u32) -> bool {
 #[cfg(windows)]
 fn is_dehydrated_placeholder(attrs: u32, reparse_tag: u32) -> bool {
     use windows::Win32::Storage::CloudFilters::{
-        CfGetPlaceholderStateFromAttributeTag, CF_PLACEHOLDER_STATE_PARTIAL,
+        CfGetPlaceholderStateFromAttributeTag, CF_PLACEHOLDER_STATE_INVALID,
+        CF_PLACEHOLDER_STATE_PARTIAL, CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK,
     };
     if attrs_are_online_only(attrs) {
         return true;
@@ -361,9 +377,22 @@ fn is_dehydrated_placeholder(attrs: u32, reparse_tag: u32) -> bool {
     if attrs & FILE_ATTRIBUTE_REPARSE_POINT != 0 && is_cloud_reparse_tag(reparse_tag) {
         // SAFETY: pure attribute/tag bit inspection inside cldapi.dll.
         let state = unsafe { CfGetPlaceholderStateFromAttributeTag(attrs, reparse_tag) };
-        return (state.0 & CF_PLACEHOLDER_STATE_PARTIAL.0) != 0;
+        return state != CF_PLACEHOLDER_STATE_INVALID
+            && (state.0
+                & (CF_PLACEHOLDER_STATE_PARTIAL.0 | CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK.0))
+                != 0;
     }
     false
+}
+
+#[cfg(windows)]
+fn is_pin_safe_to_release(
+    attrs: u32,
+    pin_state: windows::Win32::Storage::CloudFilters::CF_PIN_STATE,
+) -> bool {
+    use windows::Win32::Storage::CloudFilters::{CF_PIN_STATE_UNPINNED, CF_PIN_STATE_UNSPECIFIED};
+    attrs & FILE_ATTRIBUTE_PINNED == 0
+        && matches!(pin_state, CF_PIN_STATE_UNSPECIFIED | CF_PIN_STATE_UNPINNED)
 }
 
 #[cfg(windows)]
@@ -402,6 +431,59 @@ impl Drop for ProtectedHandle {
             }
         }
     }
+}
+
+/// Scoped reference on a [`ProtectedHandle`] via `CfReferenceProtectedHandle`
+/// / `CfReleaseProtectedHandle` so the underlying Win32 handle cannot be closed
+/// asynchronously on an oplock break while Win32 calls are using it.
+#[cfg(windows)]
+struct ProtectedHandleRef(windows::Win32::Foundation::HANDLE);
+
+#[cfg(windows)]
+impl ProtectedHandleRef {
+    fn acquire(protected: &ProtectedHandle) -> Option<Self> {
+        // SAFETY: `protected.0` is a live protected handle from `CfOpenFileWithOplock`.
+        if unsafe { windows::Win32::Storage::CloudFilters::CfReferenceProtectedHandle(protected.0) }
+            .as_bool()
+        {
+            Some(Self(protected.0))
+        } else {
+            None
+        }
+    }
+
+    fn win32_handle(&self) -> windows::Win32::Foundation::HANDLE {
+        // SAFETY: we hold an active reference via `CfReferenceProtectedHandle`.
+        unsafe {
+            windows::Win32::Storage::CloudFilters::CfGetWin32HandleFromProtectedHandle(self.0)
+        }
+    }
+}
+
+#[cfg(windows)]
+impl Drop for ProtectedHandleRef {
+    fn drop(&mut self) {
+        // SAFETY: paired with `CfReferenceProtectedHandle` in `acquire`.
+        unsafe {
+            windows::Win32::Storage::CloudFilters::CfReleaseProtectedHandle(self.0);
+        }
+    }
+}
+
+#[cfg(windows)]
+fn handle_matches_expected_path(
+    handle: windows::Win32::Foundation::HANDLE,
+    root: &Path,
+    expected_path: &Path,
+) -> bool {
+    let Ok(resolved) = final_path_by_handle(handle) else {
+        return false;
+    };
+    let resolved_clean = folders_source::classify::strip_verbatim_prefix(&resolved);
+    let root_clean = folders_source::classify::strip_verbatim_prefix(root);
+    let expected_clean = folders_source::classify::strip_verbatim_prefix(expected_path);
+    path_starts_with_ci(&resolved_clean, &root_clean)
+        && folders_source::classify::paths_equal(&resolved_clean, &expected_clean)
 }
 
 #[cfg(windows)]
@@ -505,31 +587,32 @@ fn query_placeholder_standard_info(
     handle: windows::Win32::Foundation::HANDLE,
 ) -> Option<windows::Win32::Storage::CloudFilters::CF_PLACEHOLDER_STANDARD_INFO> {
     use std::ffi::c_void;
-    use std::mem::size_of;
+    use std::mem::{offset_of, size_of};
     use windows::Win32::Storage::CloudFilters::{
         CfGetPlaceholderInfo, CF_PLACEHOLDER_INFO_STANDARD, CF_PLACEHOLDER_STANDARD_INFO,
     };
-    let mut buf = vec![0u8; PLACEHOLDER_INFO_BUF_BYTES];
+    // Use `u64` backing so the buffer is 8-byte aligned for `CF_PLACEHOLDER_STANDARD_INFO`.
+    let mut buf = vec![0u64; PLACEHOLDER_INFO_BUF_BYTES / size_of::<u64>()];
+    let buf_bytes = buf.len() * size_of::<u64>();
     let mut returned = 0u32;
-    // SAFETY: `buf` is writable for `buf.len()` bytes and large enough for the header + FileIdentity.
+    // SAFETY: `buf` is writable for `buf_bytes` bytes and 8-byte aligned.
     let res = unsafe {
         CfGetPlaceholderInfo(
             handle,
             CF_PLACEHOLDER_INFO_STANDARD,
             buf.as_mut_ptr().cast::<c_void>(),
-            buf.len() as u32,
+            buf_bytes as u32,
             Some(&mut returned),
         )
     };
-    if res.is_err() || (returned as usize) < size_of::<CF_PLACEHOLDER_STANDARD_INFO>() {
+    if res.is_err() || (returned as usize) < offset_of!(CF_PLACEHOLDER_STANDARD_INFO, FileIdentity)
+    {
         return None;
     }
-    // SAFETY: buffer has at least `size_of::<CF_PLACEHOLDER_STANDARD_INFO>()` initialized bytes.
-    let info = unsafe {
-        buf.as_ptr()
-            .cast::<CF_PLACEHOLDER_STANDARD_INFO>()
-            .read_unaligned()
-    };
+    // SAFETY: `buf` is 8-byte aligned, zero-initialized, larger than
+    // `CF_PLACEHOLDER_STANDARD_INFO`, and `CfGetPlaceholderInfo` wrote every
+    // fixed field up through `FileIdentityLength`.
+    let info = unsafe { buf.as_ptr().cast::<CF_PLACEHOLDER_STANDARD_INFO>().read() };
     Some(info)
 }
 
@@ -571,8 +654,9 @@ fn fetch_from_cloud_win(root: &Path, path: &Path, timeout: Duration) -> CloudFet
     use windows::Win32::Foundation::{ERROR_IO_PENDING, HANDLE, WAIT_OBJECT_0};
     use windows::Win32::Storage::CloudFilters::{CfHydratePlaceholder, CF_HYDRATE_FLAG_NONE};
     use windows::Win32::Storage::FileSystem::{
-        CreateFileW, FILE_FLAG_OPEN_NO_RECALL, FILE_FLAG_OVERLAPPED, FILE_READ_ATTRIBUTES,
-        FILE_READ_DATA, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+        CreateFileW, FILE_FLAG_OPEN_NO_RECALL, FILE_FLAG_OPEN_REPARSE_POINT, FILE_FLAG_OVERLAPPED,
+        FILE_READ_ATTRIBUTES, FILE_READ_DATA, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+        OPEN_EXISTING,
     };
     use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
     use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
@@ -594,8 +678,9 @@ fn fetch_from_cloud_win(root: &Path, path: &Path, timeout: Duration) -> CloudFet
     }
 
     let wide = wide_null(path);
-    // SAFETY: `wide` is NUL-terminated; `FILE_FLAG_OPEN_NO_RECALL | FILE_FLAG_OVERLAPPED`
-    // opens the placeholder without implicit hydration so `CfHydratePlaceholder` can be timed out.
+    // SAFETY: `wide` is NUL-terminated; `FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_OPEN_NO_RECALL | FILE_FLAG_OVERLAPPED`
+    // opens the placeholder itself without following symlinks or triggering implicit hydration
+    // so `CfHydratePlaceholder` can be timed out cleanly.
     let Ok(raw) = (unsafe {
         CreateFileW(
             PCWSTR(wide.as_ptr()),
@@ -603,7 +688,7 @@ fn fetch_from_cloud_win(root: &Path, path: &Path, timeout: Duration) -> CloudFet
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
             None,
             OPEN_EXISTING,
-            FILE_FLAG_OVERLAPPED | FILE_FLAG_OPEN_NO_RECALL,
+            FILE_FLAG_OVERLAPPED | FILE_FLAG_OPEN_NO_RECALL | FILE_FLAG_OPEN_REPARSE_POINT,
             HANDLE::default(),
         )
     }) else {
@@ -611,13 +696,7 @@ fn fetch_from_cloud_win(root: &Path, path: &Path, timeout: Duration) -> CloudFet
     };
     let handle = OwnedHandle(raw);
 
-    let Ok(resolved) = final_path_by_handle(handle.0) else {
-        return CloudFetchOutcome::Failed;
-    };
-    if !path_starts_with_ci(
-        &folders_source::classify::strip_verbatim_prefix(&resolved),
-        &folders_source::classify::strip_verbatim_prefix(root),
-    ) {
+    if !handle_matches_expected_path(handle.0, root, path) {
         return CloudFetchOutcome::Failed;
     }
 
@@ -651,7 +730,7 @@ fn fetch_from_cloud_win(root: &Path, path: &Path, timeout: Duration) -> CloudFet
     let hydrated_ok = match call {
         Ok(()) => true,
         Err(err) if err.code() == ERROR_IO_PENDING.to_hresult() => {
-            let timeout_ms = u32::try_from(timeout.as_millis()).unwrap_or(u32::MAX - 1);
+            let timeout_ms = timeout.as_millis().min(u128::from(u32::MAX - 1)) as u32;
             // SAFETY: `event` is a valid event handle.
             let wait = unsafe { WaitForSingleObject(event.0, timeout_ms) };
             let mut transferred = 0u32;
@@ -661,12 +740,13 @@ fn fetch_from_cloud_win(root: &Path, path: &Path, timeout: Duration) -> CloudFet
                     .is_ok()
             } else {
                 // Timeout: cancel and wait for kernel completion before dropping `overlapped`.
+                // Inspect `GetOverlappedResult` so hydration that completed right at the
+                // deadline is still reported as `Downloaded` and tracked for later release.
                 // SAFETY: `handle` and `overlapped` remain alive until `GetOverlappedResult` returns.
                 unsafe {
                     let _ = CancelIoEx(handle.0, Some(&overlapped));
-                    let _ = GetOverlappedResult(handle.0, &overlapped, &mut transferred, true);
+                    GetOverlappedResult(handle.0, &overlapped, &mut transferred, true).is_ok()
                 }
-                false
             }
         }
         Err(_) => false,
@@ -696,9 +776,8 @@ fn release_cloud_download_win(
         ERROR_CLOUD_FILE_NOT_SUPPORTED, HANDLE,
     };
     use windows::Win32::Storage::CloudFilters::{
-        CfDehydratePlaceholder, CfGetWin32HandleFromProtectedHandle, CfOpenFileWithOplock,
-        CfSetPinState, CF_DEHYDRATE_FLAG_BACKGROUND, CF_IN_SYNC_STATE_IN_SYNC,
-        CF_OPEN_FILE_FLAG_EXCLUSIVE, CF_PIN_STATE_PINNED, CF_PIN_STATE_UNPINNED,
+        CfDehydratePlaceholder, CfOpenFileWithOplock, CfSetPinState, CF_DEHYDRATE_FLAG_BACKGROUND,
+        CF_IN_SYNC_STATE_IN_SYNC, CF_OPEN_FILE_FLAG_EXCLUSIVE, CF_PIN_STATE_UNPINNED,
         CF_PIN_STATE_UNSPECIFIED, CF_SET_PIN_FLAG_NONE,
     };
     use windows::Win32::Storage::FileSystem::{
@@ -726,13 +805,7 @@ fn release_cloud_download_win(
             return false;
         };
         let guard = OwnedHandle(raw);
-        let Ok(resolved) = final_path_by_handle(guard.0) else {
-            return false;
-        };
-        if !path_starts_with_ci(
-            &folders_source::classify::strip_verbatim_prefix(&resolved),
-            &folders_source::classify::strip_verbatim_prefix(root),
-        ) {
+        if !handle_matches_expected_path(guard.0, root, path) {
             return false;
         }
         let Ok(tag_info) = handle_attribute_tag(guard.0) else {
@@ -756,7 +829,7 @@ fn release_cloud_download_win(
         let Some(pinfo) = query_placeholder_standard_info(guard.0) else {
             return false;
         };
-        if pinfo.PinState == CF_PIN_STATE_PINNED
+        if !is_pin_safe_to_release(tag_info.FileAttributes, pinfo.PinState)
             || pinfo.InSyncState != CF_IN_SYNC_STATE_IN_SYNC
             || pinfo.ModifiedDataSize != 0
             || pinfo.OnDiskDataSize <= 0
@@ -774,21 +847,29 @@ fn release_cloud_download_win(
         return false;
     };
     let protected = ProtectedHandle(prot_raw);
-    // SAFETY: `protected` is a live protected handle.
-    let win32_handle = unsafe { CfGetWin32HandleFromProtectedHandle(protected.0) };
+    let Some(protected_ref) = ProtectedHandleRef::acquire(&protected) else {
+        return false;
+    };
+    let win32_handle = protected_ref.win32_handle();
     if win32_handle.is_invalid() {
         return false;
     }
 
     // Re-verify invariants under the exclusive oplock.
-    let Ok(resolved) = final_path_by_handle(win32_handle) else {
+    if !handle_matches_expected_path(win32_handle, root, path) {
+        return false;
+    }
+    let Ok(oplock_tag) = handle_attribute_tag(win32_handle) else {
         return false;
     };
-    if !path_starts_with_ci(
-        &folders_source::classify::strip_verbatim_prefix(&resolved),
-        &folders_source::classify::strip_verbatim_prefix(root),
-    ) {
+    if is_hidden_or_system_attrs(oplock_tag.FileAttributes)
+        || oplock_tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT == 0
+        || !is_cloud_reparse_tag(oplock_tag.ReparseTag)
+    {
         return false;
+    }
+    if is_dehydrated_placeholder(oplock_tag.FileAttributes, oplock_tag.ReparseTag) {
+        return true;
     }
     let Some((size, mtime_ns)) = handle_size_and_mtime_ns(win32_handle) else {
         return false;
@@ -799,7 +880,7 @@ fn release_cloud_download_win(
     let Some(pinfo) = query_placeholder_standard_info(win32_handle) else {
         return false;
     };
-    if pinfo.PinState == CF_PIN_STATE_PINNED
+    if !is_pin_safe_to_release(oplock_tag.FileAttributes, pinfo.PinState)
         || pinfo.InSyncState != CF_IN_SYNC_STATE_IN_SYNC
         || pinfo.ModifiedDataSize != 0
     {
@@ -807,7 +888,7 @@ fn release_cloud_download_win(
     }
 
     // Try direct background dehydration first (zero change to OneDrive pin state).
-    // SAFETY: `win32_handle` is valid under the exclusive oplock.
+    // SAFETY: `win32_handle` is referenced via `ProtectedHandleRef` under the exclusive oplock.
     let dehydrate =
         unsafe { CfDehydratePlaceholder(win32_handle, 0, -1, CF_DEHYDRATE_FLAG_BACKGROUND, None) };
     match dehydrate {
@@ -823,6 +904,7 @@ fn release_cloud_download_win(
             if pinfo.PinState != CF_PIN_STATE_UNSPECIFIED {
                 return false;
             }
+            drop(protected_ref);
             drop(protected);
             // SAFETY: attribute-only write handle, never hydrates.
             let Ok(raw) = (unsafe {
@@ -839,6 +921,21 @@ fn release_cloud_download_win(
                 return false;
             };
             let guard = OwnedHandle(raw);
+            if !handle_matches_expected_path(guard.0, root, path) {
+                return false;
+            }
+            let Ok(re_tag) = handle_attribute_tag(guard.0) else {
+                return false;
+            };
+            if is_hidden_or_system_attrs(re_tag.FileAttributes)
+                || re_tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT == 0
+                || !is_cloud_reparse_tag(re_tag.ReparseTag)
+            {
+                return false;
+            }
+            if is_dehydrated_placeholder(re_tag.FileAttributes, re_tag.ReparseTag) {
+                return true;
+            }
             let Some((re_size, re_mtime)) = handle_size_and_mtime_ns(guard.0) else {
                 return false;
             };
@@ -848,7 +945,8 @@ fn release_cloud_download_win(
             let Some(re_info) = query_placeholder_standard_info(guard.0) else {
                 return false;
             };
-            if re_info.PinState != CF_PIN_STATE_UNSPECIFIED
+            if re_tag.FileAttributes & FILE_ATTRIBUTE_PINNED != 0
+                || re_info.PinState != CF_PIN_STATE_UNSPECIFIED
                 || re_info.InSyncState != CF_IN_SYNC_STATE_IN_SYNC
                 || re_info.ModifiedDataSize != 0
             {
@@ -1431,7 +1529,9 @@ mod win_tests {
 
         // 3. Hydrated cloud placeholder is NOT treated as symlink or placeholder, and open_file SUCCEEDS!
         let local_meta = fs::symlink_metadata(root.join("local.pdf")).unwrap();
-        assert!(!wf.is_symlink_or_non_cloud_reparse(&root.join("local.pdf"), &local_meta));
+        assert!(!wf
+            .is_symlink_or_non_cloud_reparse(&root.join("local.pdf"), &local_meta)
+            .unwrap());
         assert!(!wf.is_cloud_placeholder(&root.join("local.pdf"), &local_meta));
         assert_eq!(
             wf.read_file(&root, &root.join("local.pdf"), 1024).unwrap(),
@@ -1446,7 +1546,9 @@ mod win_tests {
 
         // 4. Dehydrated placeholder is detected and refused by open_file with ZERO FETCH_DATA calls.
         let doc_meta = fs::symlink_metadata(root.join("doc.pdf")).unwrap();
-        assert!(!wf.is_symlink_or_non_cloud_reparse(&root.join("doc.pdf"), &doc_meta));
+        assert!(!wf
+            .is_symlink_or_non_cloud_reparse(&root.join("doc.pdf"), &doc_meta)
+            .unwrap());
         assert!(wf.is_cloud_placeholder(&root.join("doc.pdf"), &doc_meta));
         assert!(wf.open_file(&root, &root.join("doc.pdf")).is_err());
         assert!(state.lock().unwrap().fetch_data_calls.is_empty());
@@ -1509,6 +1611,38 @@ mod win_tests {
             &fs::symlink_metadata(root.join("pinned.pdf")).unwrap()
         ));
         assert_eq!(get_pin(&root.join("pinned.pdf")), CF_PIN_STATE_PINNED);
+
+        // Inherited and excluded pin states MUST NOT be released:
+        set_pin(&root.join("doc.pdf"), CF_PIN_STATE_EXCLUDED);
+        assert!(!wf.release_cloud_download(
+            &root,
+            &root.join("doc.pdf"),
+            files["doc.pdf"].len() as u64,
+            doc_mtime_ns
+        ));
+        set_pin(&root.join("doc.pdf"), CF_PIN_STATE_INHERIT);
+        assert!(!wf.release_cloud_download(
+            &root,
+            &root.join("doc.pdf"),
+            files["doc.pdf"].len() as u64,
+            doc_mtime_ns
+        ));
+        set_pin(&root.join("doc.pdf"), CF_PIN_STATE_UNSPECIFIED);
+
+        // Open reader handle (owner viewing the file) prevents exclusive oplock release:
+        {
+            let _owner_reader = fs::File::open(root.join("doc.pdf")).unwrap();
+            assert!(!wf.release_cloud_download(
+                &root,
+                &root.join("doc.pdf"),
+                files["doc.pdf"].len() as u64,
+                doc_mtime_ns
+            ));
+            assert!(!wf.is_cloud_placeholder(
+                &root.join("doc.pdf"),
+                &fs::symlink_metadata(root.join("doc.pdf")).unwrap()
+            ));
+        }
 
         // Unchanged doc.pdf releases cleanly back to online-only placeholder:
         assert!(wf.release_cloud_download(

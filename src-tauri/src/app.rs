@@ -1317,7 +1317,11 @@ pub fn run(
                         previous_pairing = Some(dump.sync.pairing.phase);
                         previous_link = link;
                         if previous.as_ref().is_some_and(|prev| prev.pause != dump.pause) {
-                            crate::folders::wake();
+                            if dump.pause.is_some() {
+                                crate::folders::cancel_cloud_downloads();
+                            } else {
+                                crate::folders::wake();
+                            }
                         }
                         let changed = previous
                             .as_ref()

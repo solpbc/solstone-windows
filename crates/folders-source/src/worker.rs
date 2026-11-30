@@ -326,13 +326,16 @@ async fn run_loop<T: FolderTransport>(
             }
             let paused_now = paused();
             let offline_now = transport.is_offline();
-            let allow_cloud_fetch = !paused_now && listed && !offline_now;
+            let has_pending_cmd = !commands.is_empty();
+            let allow_cloud_fetch = !paused_now && listed && !offline_now && !has_pending_cmd;
             let extra_pause = if offline_now {
                 CloudDownloadPauseReason::Offline
             } else {
                 CloudDownloadPauseReason::None
             };
-            stop_cloud.store(false, Ordering::Release);
+            if !has_pending_cmd {
+                stop_cloud.store(false, Ordering::Release);
+            }
             let stop_flag = Arc::clone(&stop_cloud);
             let _ = folder_worker::with_state(&mut state, move |eng| {
                 eng.scan_all_with_options(allow_cloud_fetch, extra_pause, Some(&stop_flag));

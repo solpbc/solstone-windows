@@ -95,6 +95,7 @@ mod tests {
         pause_reason: Mutex<CloudDownloadPauseReason>,
         fetch_failures: Mutex<BTreeSet<PathBuf>>,
         already_local_on_fetch: Mutex<BTreeSet<PathBuf>>,
+        reparse_errors: Mutex<BTreeSet<PathBuf>>,
         fetched_paths: Mutex<Vec<PathBuf>>,
         released_paths: Mutex<Vec<PathBuf>>,
     }
@@ -113,9 +114,20 @@ mod tests {
                 pause_reason: Mutex::new(CloudDownloadPauseReason::None),
                 fetch_failures: Mutex::new(BTreeSet::new()),
                 already_local_on_fetch: Mutex::new(BTreeSet::new()),
+                reparse_errors: Mutex::new(BTreeSet::new()),
                 fetched_paths: Mutex::new(Vec::new()),
                 released_paths: Mutex::new(Vec::new()),
             })
+        }
+
+        fn set_reparse_error(&self, path: &Path, fail: bool) {
+            let key = classify::normalize_path(path);
+            let mut guard = self.reparse_errors.lock().unwrap();
+            if fail {
+                guard.insert(key);
+            } else {
+                guard.remove(&key);
+            }
         }
 
         fn set_placeholder(&self, path: &Path, online_only: bool) {
@@ -219,6 +231,18 @@ mod tests {
                 return Err(std::io::Error::other("outside selected folder"));
             }
             solstone_folder_sync::files::open_local(&resolved)
+        }
+
+        fn is_symlink_or_non_cloud_reparse(
+            &self,
+            path: &Path,
+            sym_meta: &fs::Metadata,
+        ) -> std::io::Result<bool> {
+            let key = classify::normalize_path(path);
+            if self.reparse_errors.lock().unwrap().contains(&key) {
+                return Err(std::io::Error::other("transient reparse tag query error"));
+            }
+            Ok(sym_meta.file_type().is_symlink() || self.is_reparse_point(sym_meta))
         }
 
         fn is_cloud_placeholder(&self, path: &Path, _meta: &fs::Metadata) -> bool {
@@ -1451,6 +1475,195 @@ mod tests {
         // Scan 2: remembered in ledger as Ignore -> zero re-downloads!
         engine.scan_all();
         assert!(platform.take_fetched().is_empty());
+        assert_eq!(engine.folders()[0].cloud_waiting, 0);
+    }
+
+    #[test]
+    fn stale_cloud_requested_after_redehydration_never_releases_owner_opened_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let doc = root.join("plan.pdf");
+        write_settled(&doc, b"%PDF-1.7\noriginal\n");
+        platform.set_placeholder(&doc, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        // App downloads plan.pdf, queues it, then before delivery the OS dehydrates
+        // it and the owner turns the switch off, then opens it themselves locally.
+        engine.scan_all();
+        assert_eq!(platform.take_fetched().len(), 1);
+        platform.set_placeholder(&doc, true);
+        engine.set_downloads_from_cloud(&id, false);
+        engine.scan_all();
+        assert!(engine.folders()[0].pending.is_empty());
+
+        // Owner later opens plan.pdf locally (hydrated by owner, NOT the app).
+        platform.set_placeholder(&doc, false);
+        engine.scan_all();
+        let del = engine
+            .next_delivery(false)
+            .expect("owner-opened doc queues");
+        assert!(
+            !engine.folders()[0].files["plan.pdf"].fetched_from_cloud,
+            "owner-opened file must not be marked fetched_from_cloud"
+        );
+        engine.record_outcome(&del, DeliveryOutcome::Delivered);
+        assert!(
+            platform.take_released().is_empty(),
+            "owner-opened file must never be released due to stale cloud_requested state"
+        );
+        assert!(!platform.is_cloud_placeholder(&doc, &fs::symlink_metadata(&doc).unwrap()));
+    }
+
+    #[test]
+    fn transient_reparse_query_error_marks_walk_incomplete_without_false_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let doc = root.join("report.pdf");
+        write_settled(&doc, b"%PDF-1.7\nreport\n");
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        let del = engine.next_delivery(false).expect("initial delivery");
+        engine.record_outcome(&del, DeliveryOutcome::Delivered);
+
+        // Transient error querying reparse tag must treat walk as incomplete, not deleted.
+        platform.set_reparse_error(&doc, true);
+        engine.scan_all();
+        platform.advance_ms(6 * 60 * 1_000);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0].pending.is_empty(),
+            "transient reparse-tag query failure must never emit Removed"
+        );
+    }
+
+    #[test]
+    fn dehydrated_pending_content_file_unwedges_instead_of_stalling() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let doc = root.join("queued.pdf");
+        write_settled(&doc, b"%PDF-1.7\nqueued\n");
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        assert_eq!(engine.folders()[0].pending.len(), 1);
+
+        // Before delivery completes, OneDrive frees up space on queued.pdf.
+        platform.set_placeholder(&doc, true);
+        engine.scan_all();
+        assert!(
+            engine.folders()[0].pending.is_empty(),
+            "dehydrated queued Content event must un-wedge back to cloud_waiting"
+        );
+        assert_eq!(engine.folders()[0].cloud_waiting, 1);
+
+        // Turning cloud downloads ON recovers and delivers it cleanly.
+        engine.set_downloads_from_cloud(&id, true);
+        engine.scan_all();
+        assert_eq!(platform.take_fetched().len(), 1);
+        let del = engine.next_delivery(false).expect("recovered delivery");
+        assert_eq!(del.events[0].rel_path, "queued.pdf");
+        assert!(engine.folders()[0].files["queued.pdf"].fetched_from_cloud);
+    }
+
+    #[test]
+    fn restart_setup_readmits_previously_delivered_online_only_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let doc = root.join("older.pdf");
+        write_settled(&doc, b"%PDF-1.7\nolder\n");
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        let del = engine.next_delivery(false).expect("initial delivery");
+        engine.record_outcome(&del, DeliveryOutcome::Delivered);
+
+        // OneDrive later frees up space on older.pdf, then the owner restarts setup.
+        platform.set_placeholder(&doc, true);
+        engine.restart_setup();
+        let id2 = engine.begin_setup(&root, None).unwrap();
+        let preview = engine.preview_folder(&id2, Span::All).unwrap();
+        assert_eq!(preview.cloud_items, 1);
+        engine.confirm_folder(&id2, Span::All).unwrap();
+        assert_eq!(engine.folders()[0].cloud_waiting, 1);
+
+        // Turning downloads ON brings older.pdf back in cleanly.
+        engine.set_downloads_from_cloud(&id2, true);
+        engine.scan_all();
+        assert_eq!(platform.take_fetched().len(), 1);
+    }
+
+    #[test]
+    fn out_of_range_modified_cloud_placeholder_stays_excluded() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64;
+        // Set platform clock 2 years ahead of file mtime so Span::ThirtyDays excludes the file.
+        let platform = FakePlatform::new(now_ms + 730 * 86_400_000, 0, dir.path().to_owned());
+
+        let old_doc = root.join("ancient.pdf");
+        write_settled(&old_doc, b"%PDF-1.7\nold\n");
+        platform.set_placeholder(&old_doc, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::ThirtyDays).unwrap();
+        engine.scan_all();
+        assert!(platform.take_fetched().is_empty());
+        assert_eq!(engine.folders()[0].cloud_waiting, 0);
+
+        // Rewrite with slightly larger size while mtime is still far before span_from_ms.
+        write_settled(&old_doc, b"%PDF-1.7\nold-still-ancient\n");
+        platform.set_placeholder(&old_doc, true);
+        engine.scan_all();
+        assert!(
+            platform.take_fetched().is_empty(),
+            "modified cloud placeholder still before span_from_ms must never download"
+        );
         assert_eq!(engine.folders()[0].cloud_waiting, 0);
     }
 }

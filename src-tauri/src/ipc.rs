@@ -35,7 +35,7 @@ pub fn pause(
             duration_secs,
         })
         .map_err(|error| error.to_string())?;
-    crate::folders::wake();
+    crate::folders::cancel_cloud_downloads();
     Ok(())
 }
 

@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 
 /// Maximum bytes of a file whose content is eligible for device ingest.
 pub const MAX_CONTENT_BYTES: u64 = 64 * 1024 * 1024;
+/// Maximum bytes of a text/transcript file sampled on device for classification.
+pub const TEXT_SAMPLE_LIMIT: u64 = 32 * 1024 * 1024;
 /// Maximum bytes of a note eligible for edit tracking.
 pub const MAX_NOTE_BYTES: u64 = 4 * 1024 * 1024;
 /// Quiet wait (1 hour) before a saved revision of an already-sent document or

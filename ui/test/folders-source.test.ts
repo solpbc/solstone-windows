@@ -576,6 +576,16 @@ describe("the folders page, detail view, and tile", () => {
     expect(byId(ids["settings.sources.folders.cloudStatus"])?.textContent).toContain(
       "downloads pause while battery saver is on.",
     );
+
+    // Paused folder suppresses active "waiting to download" copy.
+    const pausedCloud = makeFolder({
+      mode: "paused",
+      is_cloud_folder: true,
+      downloads_from_cloud: true,
+      cloud_waiting: 3,
+    });
+    renderDesk(makeDoc({ folders: [pausedCloud] }), { selected: pausedCloud.id });
+    expect(byId(ids["settings.sources.folders.cloudStatus"])).toBeNull();
   });
 
   it("lets an owner using only folders pause from home and polls only while folders exist", async () => {

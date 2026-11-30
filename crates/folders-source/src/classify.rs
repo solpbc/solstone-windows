@@ -7,7 +7,9 @@
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
-use super::types::{DeliveryMode, FileKind, FolderKinds, OverlapTarget, SupportedList};
+use super::types::{
+    DeliveryMode, FileKind, FolderKinds, OverlapTarget, SupportedList, TEXT_SAMPLE_LIMIT,
+};
 
 const PARTIAL_SUFFIXES: [&str; 6] = [
     ".crdownload",
@@ -365,7 +367,10 @@ pub fn could_be_content(
         return kinds.transcripts;
     }
 
-    if supported.transcript_extensions.contains(ext_str) && kinds.transcripts {
+    if supported.transcript_extensions.contains(ext_str)
+        && kinds.transcripts
+        && size_bytes <= supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
+    {
         return true;
     }
 
