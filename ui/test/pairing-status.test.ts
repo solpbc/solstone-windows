@@ -107,6 +107,8 @@ describe("failed pairing status sentences", () => {
     const cases = [
       { detail: "pair_link", expected: PAIR_LINK },
       { detail: "relay_pair_window_closed", expected: WINDOW_CLOSED },
+      { detail: "pair_window_closed", expected: WINDOW_CLOSED },
+      { detail: "http_410", expected: WINDOW_CLOSED },
       { detail: "io", expected: NO_NETWORK },
       { detail: "relay_unpaid", expected: PRIVATE_NETWORK_UNAVAILABLE },
       { detail: "http_403", expected: GENERIC },

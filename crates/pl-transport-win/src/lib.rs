@@ -208,6 +208,8 @@ pub enum TransportError {
     PairLink(String),
     #[error("pairing failed: {0}")]
     Pairing(String),
+    #[error("pairing window closed")]
+    PairWindowClosed,
     #[error("ingest request invalid: {0}")]
     Ingest(String),
     #[error("server rejected request: HTTP {status} {body}")]
@@ -251,6 +253,7 @@ pub fn transport_error_code(err: &TransportError) -> String {
         TransportError::Json(_) => "json".to_string(),
         TransportError::PairLink(_) => "pair_link".to_string(),
         TransportError::Pairing(_) => "pairing".to_string(),
+        TransportError::PairWindowClosed => "pair_window_closed".to_string(),
         TransportError::Ingest(_) => "ingest".to_string(),
         TransportError::Rejected { status, body: _ } => format!("http_{status}"),
         TransportError::Relay(r) => match r {
@@ -303,6 +306,7 @@ mod tests {
             (TransportError::Json(json_error), "json"),
             (TransportError::PairLink("token=abc".into()), "pair_link"),
             (TransportError::Pairing("sha256:abc".into()), "pairing"),
+            (TransportError::PairWindowClosed, "pair_window_closed"),
             (
                 TransportError::Ingest("duplicate filename".into()),
                 "ingest",

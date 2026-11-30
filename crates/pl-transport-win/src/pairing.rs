@@ -218,6 +218,7 @@ pub(crate) fn map_shared_error(err: spl_transport::TransportError) -> TransportE
         spl_transport::TransportError::Json(e) => TransportError::Json(e),
         spl_transport::TransportError::PairLink(e) => TransportError::PairLink(e),
         spl_transport::TransportError::Pairing(e) => TransportError::Pairing(e),
+        spl_transport::TransportError::PairWindowClosed => TransportError::PairWindowClosed,
         spl_transport::TransportError::Rejected { status, body } => {
             TransportError::Rejected { status, body }
         }
@@ -353,6 +354,7 @@ mod tests {
             | TransportError::Json(_)
             | TransportError::PairLink(_)
             | TransportError::Pairing(_)
+            | TransportError::PairWindowClosed
             | TransportError::Ingest(_)
             | TransportError::Rejected { .. }
             | TransportError::RelayControlRejected { .. }
@@ -428,6 +430,11 @@ mod tests {
             (
                 spl_transport::TransportError::Pairing("secret-material".into()),
                 "pairing",
+                false,
+            ),
+            (
+                spl_transport::TransportError::PairWindowClosed,
+                "pair_window_closed",
                 false,
             ),
             (

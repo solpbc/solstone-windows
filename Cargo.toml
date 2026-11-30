@@ -63,8 +63,8 @@ claxon = "0.4"
 # Composition / shell deps.
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "time", "macros"] }
 anyhow = "1"
-spl-core = { git = "https://github.com/solpbc/spl-rust", rev = "2b43d7fb105af5a7c04f195f275adf24420fe1ea" }
-spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "2b43d7fb105af5a7c04f195f275adf24420fe1ea" }
+spl-core = { git = "https://github.com/solpbc/spl-rust", rev = "24ca8c6d1e644d41c40d46c45280abc42a23693a" }
+spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "24ca8c6d1e644d41c40d46c45280abc42a23693a" }
 
 # Wave-2 transport deps (framed-mTLS observer client). rustls with the ring
 # provider (no cmake/NASM toolchain needed; builds on the Linux dev host and the

@@ -215,6 +215,7 @@ fn transport_error_is_retryable(error: &TransportError) -> bool {
         | TransportError::Json(_)
         | TransportError::PairLink(_)
         | TransportError::Pairing(_)
+        | TransportError::PairWindowClosed
         | TransportError::Ingest(_)
         | TransportError::Rejected { .. }
         | TransportError::RelayControlRejected { .. }

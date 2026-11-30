@@ -1860,6 +1860,8 @@ function failedPairingLabel(detail: string | null | undefined): string {
     case "pair_link":
       return t("windows.ui.thatpairinglinkisntonethe");
     case "relay_pair_window_closed":
+    case "pair_window_closed":
+    case "http_410":
       return t("windows.ui.thepairingwindowclosedgetanew");
     case "io":
       return t("windows.ui.thisdeviceisntonanetwork");

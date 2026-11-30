@@ -3407,6 +3407,7 @@ mod tests {
             (TransportError::Json(json_error), false),
             (TransportError::PairLink("token=abc".into()), false),
             (TransportError::Pairing("sha256:abc".into()), false),
+            (TransportError::PairWindowClosed, false),
             (TransportError::Ingest("duplicate filename".into()), false),
             (
                 TransportError::Rejected {
