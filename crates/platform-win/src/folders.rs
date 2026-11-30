@@ -992,8 +992,8 @@ mod win_tests {
     use std::ffi::c_void;
     use std::io::Write;
     use std::sync::{Arc, Mutex};
-    use windows::core::{GUID, NTSTATUS, PCWSTR};
-    use windows::Win32::Foundation::HANDLE;
+    use windows::core::{GUID, PCWSTR};
+    use windows::Win32::Foundation::{HANDLE, NTSTATUS};
     use windows::Win32::Storage::CloudFilters::*;
     use windows::Win32::Storage::FileSystem::{
         CreateFileW, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL, FILE_BASIC_INFO,
