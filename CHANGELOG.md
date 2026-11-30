@@ -8,6 +8,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- when the solstone app starts, desktop activity no longer briefly shows as needing attention, and the tray no longer flashes an error, while the app finishes getting ready.
 - while a folder is sending files to your journal, its progress updates as each group of files arrives.
 
 ## [2.0.63] - 2026-11-29
