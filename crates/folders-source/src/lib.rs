@@ -1612,6 +1612,50 @@ mod tests {
     }
 
     #[test]
+    fn turning_folder_off_still_releases_a_busy_download_later() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let doc = root.join("reading.pdf");
+        write_settled(&doc, b"%PDF-1.7\nreading\n");
+        platform.set_placeholder(&doc, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.scan_all();
+        assert_eq!(platform.take_fetched().len(), 1);
+
+        // The journal has the file, but the owner has it open, so release is Busy.
+        platform.set_busy_release(&doc, true);
+        while let Some(del) = engine.next_delivery(false) {
+            engine.record_outcome(&del, DeliveryOutcome::Delivered);
+        }
+        engine.flush_cloud_releases();
+        assert!(platform.take_released().is_empty());
+        assert_eq!(engine.folders()[0].pending_cloud_releases.len(), 1);
+
+        // Turning the folder off must not strand the copy this app downloaded.
+        assert!(engine.turn_off_folder(&id));
+        assert_eq!(engine.folders()[0].pending_cloud_releases.len(), 1);
+
+        platform.set_busy_release(&doc, false);
+        platform.advance_ms(CLOUD_RELEASE_RETRY_MS + 1_000);
+        engine.flush_cloud_releases();
+        assert_eq!(platform.take_released().len(), 1);
+        assert!(engine.folders()[0].pending_cloud_releases.is_empty());
+        assert!(platform.is_cloud_placeholder(&doc, &fs::symlink_metadata(&doc).unwrap()));
+    }
+
+    #[test]
     fn unpopulated_cloud_dir_is_deferred_while_paused_without_false_removed() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("OneDrive");

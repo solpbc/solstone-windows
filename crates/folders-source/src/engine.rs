@@ -1189,7 +1189,9 @@ impl Engine {
         folder.held_paused = false;
         folder.pending.clear();
         folder.cloud_requested.clear();
-        folder.pending_cloud_releases.clear();
+        // Keep `pending_cloud_releases`: the journal already has those files, so
+        // the copies this app downloaded are still freed up after the folder is
+        // turned off. Each release re-checks size, mtime and pins on disk first.
         for tracked in folder.files.values_mut() {
             tracked.pending_revision_save_ms = None;
             tracked.pending_revision_hash = None;
