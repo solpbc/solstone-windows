@@ -19,9 +19,7 @@ use observer_model::desktop_activity::{
     ActivityState, DesktopActivityProbeEvent, DesktopActivitySource, DesktopActivityUrlRequest,
     DesktopActivityUrlResult,
 };
-#[cfg(windows)]
-use observer_model::ErrorReason;
-use observer_model::{SourceError, SourceState};
+use observer_model::{ErrorReason, SourceError, SourceState};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -93,6 +91,30 @@ fn session_activity() -> SessionActivity {
         };
         classify_session_activity(conn_state == WTSActive, locked)
     }
+}
+
+/// What the probe reads before it may run its hooks, or `None` when it may.
+/// Until the app's notification pump has registered, the source has not
+/// started yet: it reads inactive and the engine starts it again on its next
+/// tick. A stuck hook thread, a session that is not active and unlocked, and a
+/// pump that registered degraded are faults.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn readiness_state(
+    thread_stuck: bool,
+    session_eligible: bool,
+    pump_ready: bool,
+    pump_degraded: bool,
+) -> Option<SourceState> {
+    if thread_stuck || !session_eligible || pump_degraded {
+        return Some(SourceState::Faulted {
+            reason: ErrorReason::Unknown,
+            detail: String::new(),
+        });
+    }
+    if !pump_ready {
+        return Some(SourceState::Inactive);
+    }
+    None
 }
 
 /// Eligibility for foreground work requires a confirmed active, unlocked session.
@@ -1440,12 +1462,13 @@ impl DesktopActivitySource for DesktopActivityProbe {
             if self.hook_thread.is_none() {
                 self.thread_stuck = false;
             }
-            if self.thread_stuck || !is_session_eligible() || is_pump_degraded() || !is_pump_ready()
-            {
-                self.state = SourceState::Faulted {
-                    reason: ErrorReason::Unknown,
-                    detail: String::new(),
-                };
+            if let Some(state) = readiness_state(
+                self.thread_stuck,
+                is_session_eligible(),
+                is_pump_ready(),
+                is_pump_degraded(),
+            ) {
+                self.state = state;
                 return Ok(());
             }
 
@@ -1635,11 +1658,13 @@ impl DesktopActivitySource for DesktopActivityProbe {
 
     fn state(&self) -> SourceState {
         #[cfg(windows)]
-        if !is_session_eligible() || !is_pump_ready() || is_pump_degraded() {
-            return SourceState::Faulted {
-                reason: ErrorReason::Unknown,
-                detail: String::new(),
-            };
+        if let Some(state) = readiness_state(
+            self.thread_stuck,
+            is_session_eligible(),
+            is_pump_ready(),
+            is_pump_degraded(),
+        ) {
+            return state;
         }
         self.state.clone()
     }
@@ -1808,6 +1833,31 @@ mod tests {
                 .is_none());
             assert!(probe.take_foreground_refresh(true));
             assert!(!probe.was_ineligible);
+        }
+    }
+
+    #[test]
+    fn before_the_pump_registers_activity_reads_inactive_not_faulted() {
+        // Launch, pump not registered yet: not started, not failed.
+        assert_eq!(
+            readiness_state(false, true, false, false),
+            Some(SourceState::Inactive)
+        );
+        // Registered: the probe may start.
+        assert_eq!(readiness_state(false, true, true, false), None);
+        // Real faults stay faults, registered or not.
+        for (stuck, eligible, ready, degraded) in [
+            (true, true, true, false),
+            (false, false, true, false),
+            (false, true, true, true),
+            (true, true, false, false),
+            (false, false, false, false),
+            (false, true, false, true),
+        ] {
+            assert!(matches!(
+                readiness_state(stuck, eligible, ready, degraded),
+                Some(SourceState::Faulted { .. })
+            ));
         }
     }
 

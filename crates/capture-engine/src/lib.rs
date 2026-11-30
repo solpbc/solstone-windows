@@ -5292,6 +5292,48 @@ mod tests {
         }
 
         #[test]
+        fn activity_not_ready_at_launch_reads_inactive_then_comes_up() {
+            let (sources, handles) = fake_sources(
+                SourceState::Active,
+                SourceState::Inactive,
+                SourceState::Inactive,
+            );
+            let mut recovery = FakeRecoveryFs::default();
+            let (mut engine, _) = CaptureEngine::new(
+                sources,
+                EngineConfig::default(),
+                &mut recovery,
+                FakeSegmentFs::default(),
+                Box::new(FakeClock::new(0)),
+            )
+            .unwrap();
+            let mut config = observer_model::setup::SetupConfig::fresh();
+            config.screen = true;
+            engine.set_source_choices(config.to_snapshot());
+
+            // The source starts but is not ready yet: it reads inactive, and the
+            // app is observing, not in error.
+            engine.start();
+            let activity = |engine: &CaptureEngine<FakeSegmentFs>| {
+                engine
+                    .health_dump()
+                    .sources
+                    .into_iter()
+                    .find(|source| source.kind == SourceKind::DesktopActivity)
+                    .map(|source| source.state)
+            };
+            assert_eq!(activity(&engine), Some(SourceState::Inactive));
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+
+            // Once ready, the next tick starts it again and it comes up.
+            handles.desktop_activity.make_live();
+            engine.pump();
+            assert!(handles.desktop_activity.starts() >= 2);
+            assert_eq!(activity(&engine), Some(SourceState::Active));
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+        }
+
+        #[test]
         fn activity_turns_off_and_on_with_screen() {
             let (mut engine, handles) =
                 screen_engine(FakeClock::new(0), FakeSegmentFs::default(), false);
