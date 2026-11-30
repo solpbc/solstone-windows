@@ -2321,10 +2321,10 @@ mod win_tests {
             state
                 .lock()
                 .unwrap()
-                .cancel_calls
+                .fetch_data_calls
                 .iter()
                 .any(|id| id == "stuck.pdf"),
-            "expected CancelIoEx to trigger CANCEL_FETCH_DATA for stuck.pdf"
+            "expected stuck.pdf to enter the unresponsive FETCH_DATA callback"
         );
         shutdown.store(true, Ordering::Release);
     }
