@@ -12,6 +12,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- when a pairing link lists several addresses, pairing now starts trying the next address much sooner if an earlier one doesn't answer, and gives up much sooner if none of them answer.
 - files in a cloud-backed folder like OneDrive are no longer reported to your journal as removed from the folder when their local copy is freed up on this PC, and subfolders whose file list hasn't loaded from the cloud yet are no longer skipped.
 - already-downloaded files inside a cloud-backed folder like OneDrive can now be read into your journal instead of being turned away as unavailable locally.
 - online-only files whose type or size brings in names and details only now reach your journal without downloading their contents.
