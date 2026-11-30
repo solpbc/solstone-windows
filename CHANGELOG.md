@@ -4,12 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.64] - 2026-11-30
 
 ### Fixed
 
 - when the solstone app starts, desktop activity no longer briefly shows as needing attention, and the tray no longer flashes an error, while the app finishes getting ready.
-- while a folder is sending files to your journal, its progress updates as each group of files arrives.
+- while a folder's files are going into your journal, its progress updates as each group of files arrives, and pausing the folder takes effect after the files already on their way, instead of after everything waiting has gone in.
 - pairing directly with your journal after the pairing window has closed now tells you the window closed, instead of saying this PC isn't on a network or that pairing didn't go through.
 
 ## [2.0.63] - 2026-11-29
