@@ -183,6 +183,110 @@ mod tests {
         fs::write(path, bytes).unwrap();
     }
 
+    /// Let the test acknowledge one segment at a time while the worker owns its engine.
+    struct GatedJournal(tokio::sync::mpsc::UnboundedSender<tokio::sync::oneshot::Sender<()>>);
+
+    impl Journal for GatedJournal {
+        type Upload = SegmentDelivery;
+        type Reply = Option<DeliveryOutcome>;
+
+        fn capability(&self) -> BoxFuture<'_, Capability> {
+            Box::pin(async { Capability::Supported })
+        }
+        fn pairing_unchanged(&self) -> BoxFuture<'_, bool> {
+            Box::pin(async { true })
+        }
+        fn deliver<'a>(&'a self, _: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
+            Box::pin(async move {
+                let (ack, wait) = tokio::sync::oneshot::channel();
+                self.0.send(ack).ok()?;
+                wait.await.ok()?;
+                Some(DeliveryOutcome::Delivered)
+            })
+        }
+    }
+
+    impl FolderTransport for GatedJournal {
+        fn is_paired(&self) -> bool {
+            true
+        }
+        fn is_offline(&self) -> bool {
+            false
+        }
+        fn fetch_facets(&self) -> BoxFuture<'_, (FacetsAvailability, Vec<FacetOption>)> {
+            Box::pin(async { (FacetsAvailability::Offline, vec![]) })
+        }
+        fn fetch_supported(&self) -> BoxFuture<'_, Option<SupportedList>> {
+            Box::pin(async { Some(SupportedList::default()) })
+        }
+        fn fetch_estimate(
+            &self,
+            _: String,
+            _: Vec<EstimateItem>,
+        ) -> BoxFuture<'_, Option<BackfillEstimate>> {
+            Box::pin(async { None })
+        }
+    }
+
+    #[tokio::test]
+    async fn publishes_each_photo_segment_and_services_pause_before_draining_backfill() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let temp = tempfile::tempdir().unwrap();
+        let state = temp.path().join("state");
+        let home = temp.path().join("home");
+        let folder = home.join("pictures");
+        let platform = FakePlatform::new(1_790_000_000_000, 0, home);
+        let mut engine = Engine::open(state.clone(), platform.clone());
+        for i in 1..=3 {
+            let path = folder.join(format!("{i}.jpg"));
+            write_settled(&path, b"photo");
+            fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_modified(UNIX_EPOCH + Duration::from_secs(1_789_000_000 + 600 * i))
+                .unwrap();
+        }
+        let id = engine.begin_setup(&folder, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        drop(engine);
+
+        let (tx, mut uploads) = tokio::sync::mpsc::unbounded_channel();
+        let (handle, worker) = start(
+            state,
+            platform,
+            Arc::new(GatedJournal(tx)),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let task = tokio::spawn(worker);
+        tokio::time::timeout(Duration::from_secs(15), async {
+            uploads.recv().await.unwrap().send(()).unwrap();
+            let second = uploads.recv().await.unwrap();
+            assert_eq!(handle.document().folders[0].progress, Some([1, 3]));
+            let pause = handle.action(FolderActionRequest::Pause { id: id.clone() });
+            tokio::pin!(pause);
+            // Queue pause deterministically while the second upload awaits its receipt.
+            tokio::select! { biased; _ = &mut pause => panic!("upload still in flight"), () = async {} => {} }
+            second.send(()).unwrap();
+            let paused = pause.await;
+            assert_eq!(paused.folders[0].mode, FolderMode::Paused);
+            assert_eq!(paused.folders[0].progress, Some([2, 3]));
+            let resumed = handle.action(FolderActionRequest::Resume { id }).await;
+            assert_eq!(resumed.folders[0].mode, FolderMode::On);
+            let last = uploads.recv().await.unwrap();
+            let mut changes = handle.state_changes();
+            last.send(()).unwrap();
+            while handle.document().folders[0].waiting != 0 {
+                changes.changed().await.unwrap();
+            }
+            assert_eq!(handle.document().folders[0].items_taken_in, 3);
+        }).await.expect("worker must publish progress, pause and finish after resume");
+        drop(handle);
+        task.await.unwrap();
+    }
+
     #[test]
     fn scenario_1_setup_preview_mixed_folder_zone_id_and_wic_staging() {
         let root_tmp = tempfile::tempdir().unwrap();

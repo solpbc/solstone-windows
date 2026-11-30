@@ -484,6 +484,21 @@ describe("the folders page, detail view, and tile", () => {
     expect(invokeMock).toHaveBeenCalledWith("folders_status");
   });
 
+  it("reads the latest folder receipt when it changes during an outstanding status read", async () => {
+    let resolve!: (value: Doc) => void;
+    const pending = new Promise<Doc>((done) => { resolve = done; });
+    invokeMock.mockClear();
+    invokeMock.mockImplementationOnce(() => pending);
+    const first = app.__test__.refreshFoldersStatus();
+    await app.__test__.refreshFoldersStatus();
+    await app.__test__.refreshFoldersStatus();
+    const doc = makeDoc({ folders: [makeFolder()] });
+    invokeMock.mockResolvedValueOnce(doc);
+    resolve(doc);
+    await first;
+    expect(invokeMock.mock.calls.filter(([op]) => op === "folders_status")).toHaveLength(2);
+  });
+
   it("uses no forbidden owner words across list and detail views", () => {
     const busy = makeFolder({
       mode: "setting_up",

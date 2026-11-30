@@ -1388,7 +1388,9 @@ pub fn run(
                                     }
                                     None => std::future::pending::<()>().await,
                                 }
-                            } => {}
+                            } => {
+                                let _ = app.emit_to("settings", "folders://changed", ());
+                            }
                             _ = async {
                                 match obsidian_on.as_mut() {
                                     Some(on) => {

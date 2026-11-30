@@ -1068,6 +1068,7 @@ let screenshotsSpan: ScreenshotsSpan = "thirty_days";
 let latestFolders: FoldersDocumentValue | null = null;
 let foldersBusy = false;
 let foldersFetching = false;
+let foldersRefreshPending = false;
 let selectedFolderId: string | null = null;
 let folderSpan: FolderSpanName = "thirty_days";
 let folderBringingOlder = false;
@@ -8994,23 +8995,30 @@ function shortDateForMs(ms: number): string {
 }
 
 async function refreshFoldersStatus(): Promise<void> {
-  if (foldersFetching) return;
+  if (foldersFetching) {
+    foldersRefreshPending = true;
+    return;
+  }
   foldersFetching = true;
   try {
-    const doc = await invoke<FoldersDocumentValue | null>("folders_status").catch(() => null);
-    if (doc) {
-      const changed = JSON.stringify(doc) !== JSON.stringify(latestFolders);
-      latestFolders = doc;
-      if (selectedFolderId && !doc.folders.some((f) => f.id === selectedFolderId)) {
-        selectedFolderId = null;
-        folderBringingOlder = false;
-        folderConfirmRemoveId = null;
+    do {
+      foldersRefreshPending = false;
+      const previous = latestFolders;
+      const doc = await invoke<FoldersDocumentValue | null>("folders_status").catch(() => null);
+      if (doc && previous === latestFolders) {
+        const changed = JSON.stringify(doc) !== JSON.stringify(latestFolders);
+        latestFolders = doc;
+        if (selectedFolderId && !doc.folders.some((f) => f.id === selectedFolderId)) {
+          selectedFolderId = null;
+          folderBringingOlder = false;
+          folderConfirmRemoveId = null;
+        }
+        if (changed) {
+          countersFor = null;
+          requestRerender();
+        }
       }
-      if (changed) {
-        countersFor = null;
-        requestRerender();
-      }
-    }
+    } while (foldersRefreshPending);
   } finally {
     foldersFetching = false;
   }
@@ -10005,6 +10013,9 @@ export function start(): void {
     void refreshMigrationState();
     requestRerender();
   });
+  void listen("folders://changed", () => {
+    if (document.visibilityState !== "hidden") void refreshFoldersStatus();
+  });
   void listen<ImportDocument>("import://changed", (event) => {
     latestImport = event.payload;
     countersFor = null;
@@ -10237,6 +10248,7 @@ export const __test__ = {
     latestFolders = null;
     foldersBusy = false;
     foldersFetching = false;
+    foldersRefreshPending = false;
     selectedFolderId = null;
     folderSpan = "thirty_days";
     folderBringingOlder = false;

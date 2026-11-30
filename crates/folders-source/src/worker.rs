@@ -310,7 +310,9 @@ async fn run_loop<T: FolderTransport>(
             }
             let _ = folder_worker::with_state(&mut state, |eng| eng.scan_all()).await;
             if listed {
-                while !wake.restart_pending() {
+                // Offer queued owner actions a turn between uploads, including commands
+                // arriving while the previous receipt is being published.
+                while !wake.restart_pending() && !commands.is_closed() && commands.is_empty() {
                     let paused_now = paused();
                     let gen_before = generation.load(Ordering::Acquire);
                     let next = folder_worker::with_state(&mut state, move |eng| {
@@ -323,6 +325,13 @@ async fn run_loop<T: FolderTransport>(
                     let Some(delivery) = next else {
                         break;
                     };
+                    if generation.load(Ordering::Acquire) != gen_before
+                        || paused()
+                        || !commands.is_empty()
+                        || commands.is_closed()
+                    {
+                        break;
+                    }
                     let reply = folder_worker::deliver(&*transport, &delivery, None)
                         .await
                         .flatten();
@@ -339,6 +348,18 @@ async fn run_loop<T: FolderTransport>(
                     if held {
                         break;
                     }
+                    let _ = publish_snapshot(
+                        &mut state,
+                        &published,
+                        &changes_tx,
+                        &mut rev,
+                        &facets,
+                        facets_state,
+                        paused_now,
+                        &*transport,
+                        cap_cache.listed(),
+                    )
+                    .await;
                 }
             }
             schedule.defer(LOOK_EVERY);
