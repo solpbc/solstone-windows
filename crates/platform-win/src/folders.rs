@@ -994,12 +994,13 @@ mod win_tests {
     use std::io::Write;
     use std::sync::{Arc, Mutex};
     use windows::core::{GUID, PCWSTR};
-    use windows::Win32::Foundation::{HANDLE, NTSTATUS};
+    use windows::Win32::Foundation::{HANDLE, NTSTATUS, STATUS_CLOUD_FILE_DEHYDRATION_DISALLOWED};
     use windows::Win32::Storage::CloudFilters::*;
     use windows::Win32::Storage::FileSystem::{
         CreateFileW, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL, FILE_BASIC_INFO,
-        FILE_FLAG_OPEN_NO_RECALL, FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES,
-        FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES, OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_NO_RECALL, FILE_FLAG_OPEN_REPARSE_POINT,
+        FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+        FILE_WRITE_ATTRIBUTES, OPEN_EXISTING,
     };
 
     #[test]
@@ -1230,6 +1231,33 @@ mod win_tests {
         }
     }
 
+    unsafe extern "system" fn on_notify_dehydrate_disallow(
+        callback_info: *const CF_CALLBACK_INFO,
+        _callback_params: *const CF_CALLBACK_PARAMETERS,
+    ) {
+        let info = &*callback_info;
+        let op_info = CF_OPERATION_INFO {
+            StructSize: std::mem::size_of::<CF_OPERATION_INFO>() as u32,
+            Type: CF_OPERATION_TYPE_ACK_DEHYDRATE,
+            ConnectionKey: info.ConnectionKey,
+            TransferKey: info.TransferKey,
+            CorrelationVector: std::ptr::null(),
+            SyncStatus: std::ptr::null(),
+            RequestKey: info.RequestKey,
+        };
+        let mut op_params = CF_OPERATION_PARAMETERS::default();
+        op_params.ParamSize = (std::mem::offset_of!(CF_OPERATION_PARAMETERS, Anonymous)
+            + std::mem::size_of::<CF_OPERATION_PARAMETERS_0_1>())
+            as u32;
+        op_params.Anonymous.AckDehydrate = CF_OPERATION_PARAMETERS_0_1 {
+            Flags: CF_OPERATION_ACK_DEHYDRATE_FLAG_NONE,
+            CompletionStatus: STATUS_CLOUD_FILE_DEHYDRATION_DISALLOWED,
+            FileIdentity: info.FileIdentity,
+            FileIdentityLength: info.FileIdentityLength,
+        };
+        let _ = CfExecute(&op_info, &mut op_params);
+    }
+
     fn setup_sync_root(
         root_path: &Path,
         state: Arc<Mutex<MockCloudState>>,
@@ -1281,7 +1309,7 @@ mod win_tests {
 
         let state_box = Box::new(state);
         let state_ptr = Box::into_raw(state_box);
-        let callbacks = [
+        let mut callbacks = vec![
             CF_CALLBACK_REGISTRATION {
                 Type: CF_CALLBACK_TYPE_FETCH_DATA,
                 Callback: Some(on_fetch_data),
@@ -1294,11 +1322,17 @@ mod win_tests {
                 Type: CF_CALLBACK_TYPE_FETCH_PLACEHOLDERS,
                 Callback: Some(on_fetch_placeholders),
             },
-            CF_CALLBACK_REGISTRATION {
-                Type: CF_CALLBACK_TYPE_NONE,
-                Callback: None,
-            },
         ];
+        if !allow_auto_dehydration {
+            callbacks.push(CF_CALLBACK_REGISTRATION {
+                Type: CF_CALLBACK_TYPE_NOTIFY_DEHYDRATE,
+                Callback: Some(on_notify_dehydrate_disallow),
+            });
+        }
+        callbacks.push(CF_CALLBACK_REGISTRATION {
+            Type: CF_CALLBACK_TYPE_NONE,
+            Callback: None,
+        });
         let conn_key = unsafe {
             CfConnectSyncRoot(
                 PCWSTR(wide_root.as_ptr()),
@@ -1400,7 +1434,9 @@ mod win_tests {
                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                 None,
                 OPEN_EXISTING,
-                FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_OPEN_NO_RECALL,
+                FILE_FLAG_BACKUP_SEMANTICS
+                    | FILE_FLAG_OPEN_REPARSE_POINT
+                    | FILE_FLAG_OPEN_NO_RECALL,
                 HANDLE::default(),
             )
         }
@@ -1613,7 +1649,7 @@ mod win_tests {
         ));
         assert_eq!(get_pin(&root.join("pinned.pdf")), CF_PIN_STATE_PINNED);
 
-        // Inherited and excluded pin states MUST NOT be released:
+        // Excluded pin state MUST NOT be released:
         set_pin(&root.join("doc.pdf"), CF_PIN_STATE_EXCLUDED);
         assert!(!wf.release_cloud_download(
             &root,
@@ -1621,14 +1657,51 @@ mod win_tests {
             files["doc.pdf"].len() as u64,
             doc_mtime_ns
         ));
-        set_pin(&root.join("doc.pdf"), CF_PIN_STATE_INHERIT);
-        assert!(!wf.release_cloud_download(
-            &root,
-            &root.join("doc.pdf"),
-            files["doc.pdf"].len() as u64,
-            doc_mtime_ns
-        ));
         set_pin(&root.join("doc.pdf"), CF_PIN_STATE_UNSPECIFIED);
+
+        // Inherited pin from a pinned parent folder MUST NOT be released:
+        {
+            let pinned_dir = root.join("pinned_parent");
+            create_dir_placeholder(&sync_dir, "pinned_parent", "dir:pinned_parent", ticks);
+            set_pin(&pinned_dir, CF_PIN_STATE_PINNED);
+            let inherited_bytes = b"%PDF-1.7\ninherited pin\n".to_vec();
+            state.lock().unwrap().files.insert(
+                "pinned_parent/inherited.pdf".into(),
+                inherited_bytes.clone(),
+            );
+            create_file_placeholder(
+                &pinned_dir,
+                "inherited.pdf",
+                "pinned_parent/inherited.pdf",
+                inherited_bytes.len() as i64,
+                ticks,
+            );
+            let inherited_path = pinned_dir.join("inherited.pdf");
+            assert_eq!(
+                wf.fetch_from_cloud(&root, &inherited_path, Duration::from_secs(5)),
+                CloudFetchOutcome::Downloaded
+            );
+            set_pin(&inherited_path, CF_PIN_STATE_INHERIT);
+            let inherited_mtime_ns = fs::symlink_metadata(&inherited_path)
+                .unwrap()
+                .modified()
+                .unwrap()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos() as i128;
+            assert!(!wf.release_cloud_download(
+                &root,
+                &inherited_path,
+                inherited_bytes.len() as u64,
+                inherited_mtime_ns
+            ));
+            assert!(!wf.is_cloud_placeholder(
+                &inherited_path,
+                &fs::symlink_metadata(&inherited_path).unwrap()
+            ));
+            let _ = fs::remove_file(&inherited_path);
+            let _ = fs::remove_dir(&pinned_dir);
+        }
 
         // Open reader handle (owner viewing the file) prevents exclusive oplock release:
         {
