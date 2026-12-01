@@ -243,12 +243,286 @@ windows.exclusions.activityredacted = { $count ->
        *[other] { $display } Bildschirmbilder in dieser Sitzung aus deinem Journal herausgehalten · { $more } weitere sind mit einem geschwärzten ausgeschlossenen Fenster in deinem Journal angekommen
     }
 
+windows.export.savingfromjournal = Kopie aus deinem Journal wird gespeichert.
+
+windows.folders.addfolder = Ordner hinzufügen
+
+windows.folders.addfolderplus = + Ordner hinzufügen
+
+windows.folders.allfolders = alle Ordner
+
+windows.folders.alreadyadded = { $folder } wurde bereits hinzugefügt.
+
+windows.folders.back = Ordner
+
+windows.folders.backfillstatus = ältere Tage werden nach den neueren verarbeitet. Den Fortschritt siehst du unter Status in deinem Journal.
+
+windows.folders.bringinmany = { $count } Elemente übernehmen
+
+windows.folders.bringinolder = ältere Dateien übernehmen
+
+windows.folders.bringinone = 1 Element übernehmen
+
+windows.folders.cantreadmany = { $count } Dateien konnten nicht gelesen werden.
+
+windows.folders.cantreadone = 1 Datei konnte nicht gelesen werden.
+
+windows.folders.checkingfolder = dieser Ordner wird geprüft …
+
+windows.folders.chooseatleastone = wähle mindestens einen Typ zur Übernahme aus.
+
+windows.folders.cloud.confirmaction = nur online verfügbare Dateien herunterladen
+
+windows.folders.cloud.confirmbody = wenn du das einschaltest, werden Dateien heruntergeladen, deren Inhalte übernommen und deinem Journal hinzugefügt werden können. Sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Dateien, die du bereits auf diesem PC hattest oder dort behalten wolltest, bleiben erhalten. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
+
+windows.folders.cloud.confirmsize = Download von etwa { $size }.
+
+windows.folders.cloud.confirmtitle = nur online verfügbare Dateien herunterladen?
+
+windows.folders.cloud.downloadingmany = { $count } nur online verfügbare Dateien warten auf den Download.
+
+windows.folders.cloud.downloadingone = 1 nur online verfügbare Datei wartet auf den Download.
+
+windows.folders.cloud.heading = nur online verfügbare Dateien
+
+windows.folders.cloud.offnote = nur online verfügbare Dateien bleiben in der Cloud, bis du sie auf diesem PC öffnest oder diese Option einschaltest. Werden aufgrund von Typ oder Größe nur die Details übernommen, geht das weiterhin ohne Download.
+
+windows.folders.cloud.onnote = es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
+
+windows.folders.cloud.pausedbatterymany = { $count } nur online verfügbare Dateien warten. Downloads pausieren, solange der Energiesparmodus eingeschaltet ist.
+
+windows.folders.cloud.pausedbatteryone = 1 nur online verfügbare Datei wartet. Downloads pausieren, solange der Energiesparmodus eingeschaltet ist.
+
+windows.folders.cloud.pausedmeteredmany = { $count } nur online verfügbare Dateien warten. Bei einer getakteten Verbindung pausieren Downloads.
+
+windows.folders.cloud.pausedmeteredone = 1 nur online verfügbare Datei wartet. Bei einer getakteten Verbindung pausieren Downloads.
+
+windows.folders.cloud.pausedofflinemany = { $count } nur online verfügbare Dateien warten, bis dieser PC online und mit deinem Journal verbunden ist.
+
+windows.folders.cloud.pausedofflineone = 1 nur online verfügbare Datei wartet, bis dieser PC online und mit deinem Journal verbunden ist.
+
+windows.folders.cloud.previewoffmany = { $count } weitere Dateien sind nur online verfügbar ({ $size }). Sie werden erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
+
+windows.folders.cloud.previewoffone = 1 weitere Datei ist nur online verfügbar ({ $size }). Sie wird erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
+
+windows.folders.cloud.previewonmany = { $count } davon werden zuerst auf diesen PC heruntergeladen ({ $size }).
+
+windows.folders.cloud.previewonone = 1 davon wird zuerst auf diesen PC heruntergeladen ({ $size }).
+
+windows.folders.cloud.toggle = nur online verfügbare Dateien herunterladen
+
+windows.folders.cloud.waitingoffmany = { $count } Dateien sind nur online verfügbar und können deshalb noch nicht übernommen werden.
+
+windows.folders.cloud.waitingoffone = 1 Datei ist nur online verfügbar und kann deshalb noch nicht übernommen werden.
+
+windows.folders.estdaysmany = { $count } Tage
+
+windows.folders.estdaysone = 1 Tag
+
+windows.folders.estgloss = Dateien, die innerhalb von 5 Minuten bearbeitet wurden, teilen sich ein Segment. Dateien, von denen nur Details übernommen werden, brauchen keine Gedanken.
+
+windows.folders.estheading = geschätzter Aufwand in deinem Journal
+
+windows.folders.estoffline = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem PC.
+
+windows.folders.estsegmentsmany = ~{ $count } Segmente
+
+windows.folders.estsegmentsone = ~1 Segment
+
+windows.folders.estthoughtsmany = ~{ $count } Gedanken
+
+windows.folders.estthoughtsone = ~1 Gedanke
+
+windows.folders.estunpaired = verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem PC.
+
+windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+windows.folders.facetheading = Facette (optional)
+
+windows.folders.facethelpactive = neue Segmente aus diesem Ordner werden { $facet } zugeordnet.
+
+windows.folders.facethelpnone = wähle eine Facette, die künftig den Segmenten aus diesem Ordner zugeordnet wird.
+
+windows.folders.facethelpsetup = übernommene Segmente aus diesem Ordner werden { $facet } zugeordnet.
+
+windows.folders.facetjournalupdate = aktualisiere dein Journal, um eine Facette zu wählen.
+
+windows.folders.facetnone = keine
+
+windows.folders.facetoffline = Facetten aus deinem Journal konnten nicht geladen werden.
+
+windows.folders.facetunpaired = verbinde ein Journal, um eine Facette zu wählen.
+
+windows.folders.fallbackmany = die Inhalte von { $count } Dateien konnten nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+
+windows.folders.fallbackone = der Inhalt von 1 Datei konnte nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+
+windows.folders.finishsetup = schließe die Einrichtung von { $folder } ab.
+
+windows.folders.folderlabel = Ordner
+
+windows.folders.frombefore = von vor heute
+
+windows.folders.intro = wenn die Quelle eingeschaltet ist, nimmt die solstone-App Änderungen aus den gewählten Ordnern entgegen und fügt sie deinem Journal in Fünf-Minuten-Segmenten hinzu.
+
+windows.folders.journalupdate = wartet auf eine Aktualisierung des Journals. Änderungen warten auf diesem PC.
+
+windows.folders.kind.documents = Dokumente
+
+windows.folders.kind.documents.desc = Dateien wie PDFs und längere Textdokumente. Änderungen werden übernommen, wenn sich der Inhalt des Dokuments eine Stunde lang nicht geändert hat.
+
+windows.folders.kind.notes = Notizen
+
+windows.folders.kind.notes.desc = Markdown- und Textnotizen. Änderungen werden übernommen, während du sie bearbeitest.
+
+windows.folders.kind.other = andere Dateien (nur Namen und Details)
+
+windows.folders.kind.other.desc = Installationsprogramme, Audio- und Videodateien und andere Dateien. Übernommen werden nur Namen, Größen und Dateidetails. Die Dateiinhalte bleiben außen vor.
+
+windows.folders.kind.photos = Fotos
+
+windows.folders.kind.photos.desc = Fotos und andere Bilder.
+
+windows.folders.kind.screenshots = Bildschirmfotos
+
+windows.folders.kind.screenshots.desc = Bildschirmfotos in diesem Ordner.
+
+windows.folders.kind.transcripts = Transkripte
+
+windows.folders.kind.transcripts.desc = Untertitel und gespeicherte Transkripte.
+
+windows.folders.kindsgoingforward = Änderungen an dieser Auswahl gelten ab jetzt. Was schon in deinem Journal ist, bleibt dort.
+
+windows.folders.many = { $count } Ordner
+
+windows.folders.missing = { $folder } ist nicht mehr auf diesem PC.
+
+windows.folders.needattentionmany = { $count } Ordner brauchen Aufmerksamkeit
+
+windows.folders.norepeat = Elemente, die schon in deinem Journal sind, werden nicht erneut übernommen.
+
+windows.folders.nothinguntilconfirm = aus diesem Ordner wird erst etwas übernommen, wenn du bestätigst.
+
+windows.folders.off = dieser Ordner ist ausgeschaltet. Was schon in deinem Journal ist, bleibt dort.
+
+windows.folders.oneintro = wenn die Quelle eingeschaltet ist, nimmt die solstone-App Änderungen aus { $folder } entgegen und fügt sie deinem Journal in Fünf-Minuten-Segmenten hinzu.
+
+windows.folders.openfolder = { $folder } öffnen
+
+windows.folders.otheroff = nur die gewählten Typen werden übernommen. Wenn dein Journal eine dieser Dateien nicht lesen kann, erhält es trotzdem ihre Details.
+
+windows.folders.otheron = wenn die Option "andere Dateien" eingeschaltet ist, werden Dateien der ausgeschalteten Typen und Dateien über 64 MB nur mit Namen und Details übernommen.
+
+windows.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. Du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
+
+windows.folders.overlapchoose = anderen Ordner wählen
+
+windows.folders.overlapfact = überschneidet sich mit { $other }.
+
+windows.folders.overlapfolder = deinem Ordner { $name }
+
+windows.folders.overlapheading = dieser Ordner überschneidet sich mit { $other }.
+
+windows.folders.overlapobsidian = deinem Obsidian-Vault ({ $name })
+
+windows.folders.overlapoverride = diesen Ordner trotzdem verwenden
+
+windows.folders.overlapscreenshots = deinem Ordner für Bildschirmfotos ({ $name })
+
+windows.folders.pageprogress = { $done } von { $total } Elementen in deinem Journal
+
+windows.folders.pausedcomputer = Änderungen warten auf diesem PC.
+
+windows.folders.pausedfolder = du hast den Abgleich für diesen Ordner pausiert. Änderungen warten auf diesem PC, bis du den Abgleich fortsetzt.
+
+windows.folders.pauselabel = Abgleich pausieren
+
+windows.folders.pickertitle = Ordner wählen
+
+windows.folders.preview = Vorschau
+
+windows.folders.previewboth = { $content } · { $meta }
+
+windows.folders.previewcontentone = 1 Datei mit Inhalt ({ $size })
+
+windows.folders.previewcontentonly = { $content } Dateien mit Inhalt ({ $size })
+
+windows.folders.previewcount = { $count } Elemente
+
+windows.folders.previewcountone = 1 Element
+
+windows.folders.previewfailed = dieser Ordner konnte nicht gelesen werden, um seinen Inhalt zu zählen.
+
+windows.folders.previewmetaone = 1 andere Datei (nur Details)
+
+windows.folders.previewmetaonly = { $meta } andere Dateien (nur Details)
+
+windows.folders.previewspan = { $count } Elemente · { $start } bis { $end }
+
+windows.folders.previewspanone = 1 Element · { $start } bis { $end }
+
+windows.folders.previewzero = 0 vorhandene Elemente ausgewählt
+
+windows.folders.refused = die solstone-App kann diesen Ordner nicht öffnen. Wähle einen anderen Ordner.
+
+windows.folders.remove = Ordner entfernen
+
+windows.folders.removebody = aus diesem Ordner gelangt nichts mehr in dein Journal. Was schon in deinem Journal ist, bleibt dort, und in { $folder } ändert sich nichts.
+
+windows.folders.removeheading = { $folder } aus der solstone-App entfernen?
+
+windows.folders.resumelabel = Abgleich fortsetzen
+
+windows.folders.scopenote = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. Versteckte Dateien werden übersprungen.
+
+windows.folders.spanall = alles
+
+windows.folders.spannothing = nichts von vor heute
+
+windows.folders.spansixmonths = die letzten 6 Monate
+
+windows.folders.spanthirty = die letzten 30 Tage
+
+windows.folders.spanyear = das letzte Jahr
+
+windows.folders.split = { $on } an · { $paused } pausiert
+
+windows.folders.startfromtoday = ab heute beginnen
+
+windows.folders.stays = was schon in deinem Journal ist, bleibt dort, wenn du eine Datei aus dem Ordner löschst, pausierst oder die Quelle ausschaltest.
+
+windows.folders.tileprogress = { $folder } · { $done } von { $total } in deinem Journal
+
+windows.folders.tiletitle = Ordner
+
+windows.folders.two = { $first }, { $second }
+
+windows.folders.unpaired = Änderungen warten auf diesem PC, bis du ein Journal verbindest.
+
+windows.folders.unreadable = { $folder } kann nicht gelesen werden.
+
+windows.folders.waiting = { $count } auf den Abgleich wartend
+
+windows.folders.whatcomesin = was übernommen wird
+
 windows.health.attentioncount = { $count ->
         [one] { $display } braucht Aufmerksamkeit
        *[other] { $display } brauchen Aufmerksamkeit
     }
 
 windows.import.allhistory = der gesamte Importverlauf in deinem Journal
+
+windows.import.cancelaction = abbrechen
+
+windows.import.cancelactiona11y = { $name } abbrechen
+
+windows.import.errorchecksum = die Datei ist nicht unversehrt angekommen. Versuche, sie erneut zu senden.
+
+windows.import.errorexpired = dieser unvollständige Import ist in deinem Journal nicht mehr offen. Versuchs erneut, um von vorn zu beginnen.
+
+windows.import.errornospace = am Speicherort deines Journals ist für diese Datei zu wenig Platz oder es warten dort zu viele unvollständige Importe. Gib Speicherplatz frei oder schließe andere Importe ab. Versuchs dann erneut.
+
+windows.import.errorunreadable = die wartende Kopie auf diesem PC konnte nicht mehr gelesen werden. Entferne sie und wähle die Datei erneut aus.
 
 windows.import.expiredword = abgelaufen
 
@@ -276,6 +550,12 @@ windows.import.reviewdetailbody = in deinem Journal gespeichert. prüfe innerhal
 
 windows.import.reviewexpired = die wartende Kopie in deinem Journal ist abgelaufen. dieses Gerät hält die Datei noch.
 
+windows.import.rowchecking = die vollständige Datei wird geprüft
+
+windows.import.rowpaused = bei { $sent } von { $total } pausiert. Sobald es möglich ist, geht es hier weiter.
+
+windows.import.rowprogress = { $sent } von { $total } ({ $percent } %)
+
 windows.import.rowsending = wird an dein Journal gesendet…
 
 windows.import.sectionreview = wartet auf deine Prüfung
@@ -297,7 +577,13 @@ windows.import.statusreviewsub = öffne den Import, um zu prüfen und zu starten
 
 windows.import.tilea11y = Import, { $state }. { $sub }.
 
+windows.import.tilechecking = Datei wird geprüft
+
 windows.import.tilereadycount = { $display } bereit in deinem Journal
+
+windows.import.tilesendingbytes = { $sent } von { $total }
+
+windows.import.tilesendingbytesmore = { $sent } von { $total } · { $display } weitere ausstehend
 
 windows.import.tilesendingcount = { $count ->
         [one] { $display } Datei
