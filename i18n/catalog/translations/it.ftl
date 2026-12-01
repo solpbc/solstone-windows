@@ -1462,3 +1462,289 @@ windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = il tuo diario ha s
 windows.ui.yourshortcut = la tua scorciatoia
 
 windows.ui.yousaidthismarkdoesntmatch = hai detto che questa marca non corrisponde a quella che il tuo diario mostra, quindi questo PC non è abbinato. potresti aver incollato il link sbagliato, o qualcosa non va. incolla un link nuovo dal tuo diario, oppure scrivi a support@solstone.app e ti aiutiamo.
+
+windows.import.tilesendingbytes = { $sent } su { $total }
+
+windows.import.tilesendingbytesmore = { $sent } su { $total } · { $display } ancora in attesa
+
+windows.import.tilechecking = controllo del file
+
+windows.import.rowprogress = { $sent } su { $total } ({ $percent }%)
+
+windows.import.rowchecking = controllo del file completo
+
+windows.import.rowpaused = in pausa a { $sent } su { $total }. riprenderà da qui appena possibile.
+
+windows.import.cancelaction = annulla
+
+windows.import.cancelactiona11y = annulla { $name }
+
+windows.import.errornospace = non c'è spazio per questo file dove tieni il diario, oppure ci sono troppe importazioni incomplete in attesa. libera spazio o completa le altre importazioni, poi riprova.
+
+windows.import.errorchecksum = il file non è arrivato integro. prova a inviarlo di nuovo.
+
+windows.import.errorexpired = questa importazione incompleta non è più aperta nel tuo diario. riprova per ricominciare.
+
+windows.import.errorunreadable = non è più possibile leggere la copia in attesa su questo PC. rimuovila e scegli di nuovo il file.
+
+windows.export.savingfromjournal = salvataggio di una copia dal tuo diario.
+
+windows.folders.tiletitle = cartelle
+
+windows.folders.addfolder = aggiungi una cartella
+
+windows.folders.addfolderplus = + aggiungi una cartella
+
+windows.folders.pickertitle = scegli una cartella
+
+windows.folders.intro = mentre questa fonte è attiva, l'app di solstone prende le modifiche dalle cartelle che scegli e le aggiunge al tuo diario in segmenti di cinque minuti.
+
+windows.folders.oneintro = mentre è attiva, l'app di solstone prende le modifiche da { $folder } e le aggiunge al tuo diario in segmenti di cinque minuti.
+
+windows.folders.two = { $first }, { $second }
+
+windows.folders.many = { $count } cartelle
+
+windows.folders.split = { $on } attive · { $paused } in pausa
+
+windows.folders.tileprogress = { $folder } · { $done } su { $total } nel tuo diario
+
+windows.folders.pageprogress = { $done } elementi su { $total } nel tuo diario
+
+windows.folders.waiting = { $count } in attesa di sincronizzazione
+
+windows.folders.unpaired = le modifiche restano in attesa su questo PC finché non connetti un diario.
+
+windows.folders.journalupdate = in attesa di un aggiornamento del diario. le modifiche restano in attesa su questo PC.
+
+windows.folders.finishsetup = completa la configurazione di { $folder }.
+
+windows.folders.pausedfolder = hai messo in pausa la sincronizzazione di questa cartella. le modifiche restano in attesa su questo PC finché non riprendi.
+
+windows.folders.pausedcomputer = le modifiche restano in attesa su questo PC.
+
+windows.folders.off = questa cartella è disattiva. quello che è già nel tuo diario resta.
+
+windows.folders.stays = quello che è già nel tuo diario resta se elimini un file dalla cartella, metti in pausa o disattivi questa fonte.
+
+windows.folders.otheron = se attivi gli altri file, dei tipi disattivati e dei file oltre 64 MB arrivano solo nome e dettagli.
+
+windows.folders.otheroff = arrivano solo i tipi che hai scelto. se il tuo diario non riesce a leggere uno di questi file, ne riceve comunque i dettagli.
+
+windows.folders.needattentionmany = { $count } cartelle richiedono attenzione
+
+windows.folders.alreadyadded = { $folder } è già tra le cartelle aggiunte.
+
+windows.folders.openfolder = apri { $folder }
+
+windows.folders.remove = rimuovi cartella
+
+windows.folders.removeheading = vuoi rimuovere { $folder } dall'app di solstone?
+
+windows.folders.removebody = da questa cartella non arriverà più niente nel tuo diario. quello che c'è già nel tuo diario resta e in { $folder } non cambia niente.
+
+windows.folders.overlapheading = questa cartella si sovrappone a { $other }.
+
+windows.folders.overlapbody = i file presenti in entrambe le cartelle potrebbero arrivare due volte nel tuo diario. scegli un'altra cartella o usa comunque questa.
+
+windows.folders.overlapchoose = scegli un'altra cartella
+
+windows.folders.overlapoverride = usa comunque questa cartella
+
+windows.folders.overlapfact = si sovrappone a { $other }.
+
+windows.folders.overlapobsidian = il tuo vault di Obsidian ({ $name })
+
+windows.folders.overlapscreenshots = la tua cartella degli screenshot ({ $name })
+
+windows.folders.overlapfolder = la tua cartella { $name }
+
+windows.folders.whatcomesin = cosa arriva
+
+windows.folders.kind.notes = note
+
+windows.folders.kind.notes.desc = note markdown e di testo. le modifiche arrivano mentre le fai.
+
+windows.folders.kind.documents = documenti
+
+windows.folders.kind.documents.desc = file come PDF e documenti di testo più lunghi. le revisioni arrivano dopo un'ora senza modifiche al contenuto del documento.
+
+windows.folders.kind.transcripts = trascrizioni
+
+windows.folders.kind.transcripts.desc = sottotitoli e trascrizioni salvate.
+
+windows.folders.kind.screenshots = screenshot
+
+windows.folders.kind.screenshots.desc = screenshot salvati in questa cartella.
+
+windows.folders.kind.photos = foto
+
+windows.folders.kind.photos.desc = foto e altre immagini.
+
+windows.folders.kind.other = altri file (solo nomi e dettagli)
+
+windows.folders.kind.other.desc = programmi di installazione, audio, video e altri file. arrivano solo nomi, dimensioni e dettagli, mai il contenuto dei file.
+
+windows.folders.chooseatleastone = scegli almeno un tipo da importare.
+
+windows.folders.kindsgoingforward = le modifiche ai tipi valgono da ora in poi. quello che è già nel tuo diario resta.
+
+windows.folders.facetheading = faccetta (facoltativa)
+
+windows.folders.facetnone = nessuna
+
+windows.folders.facethelpnone = scegli una faccetta da associare ai futuri segmenti di questa cartella.
+
+windows.folders.facethelpsetup = i segmenti importati da questa cartella vanno in { $facet }.
+
+windows.folders.facethelpactive = i nuovi segmenti di questa cartella vanno in { $facet }.
+
+windows.folders.facetunpaired = connetti un diario per scegliere una faccetta.
+
+windows.folders.facetjournalupdate = aggiorna il tuo diario per scegliere una faccetta.
+
+windows.folders.facetoffline = impossibile caricare le faccette dal tuo diario.
+
+windows.folders.preview = anteprima
+
+windows.folders.checkingfolder = controllo della cartella…
+
+windows.folders.previewspanone = 1 elemento · da { $start } a { $end }
+
+windows.folders.previewspan = { $count } elementi · da { $start } a { $end }
+
+windows.folders.previewcountone = 1 elemento
+
+windows.folders.previewcount = { $count } elementi
+
+windows.folders.previewzero = 0 elementi esistenti selezionati
+
+windows.folders.previewboth = { $content } · { $meta }
+
+windows.folders.previewcontentone = 1 file con contenuto ({ $size })
+
+windows.folders.previewcontentonly = { $content } file con contenuto ({ $size })
+
+windows.folders.previewmetaone = 1 altro file (solo dettagli)
+
+windows.folders.previewmetaonly = { $meta } altri file (solo dettagli)
+
+windows.folders.estheading = stima del lavoro nel tuo diario
+
+windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+windows.folders.estsegmentsone = ~1 segmento
+
+windows.folders.estsegmentsmany = ~{ $count } segmenti
+
+windows.folders.estdaysone = 1 giorno
+
+windows.folders.estdaysmany = { $count } giorni
+
+windows.folders.estthoughtsone = ~1 ragionamento
+
+windows.folders.estthoughtsmany = ~{ $count } ragionamenti
+
+windows.folders.estgloss = i file modificati entro 5 minuti condividono un segmento. i file di cui arrivano solo i dettagli non richiedono ragionamenti.
+
+windows.folders.estunpaired = connetti un diario per vedere una stima. puoi comunque confermare e i file resteranno in attesa su questo PC.
+
+windows.folders.estoffline = la stima non è disponibile mentre il tuo diario è non in linea. puoi comunque confermare e i file resteranno in attesa su questo PC.
+
+windows.folders.scopenote = include le sottocartelle. i download in corso aspettano di finire e i file nascosti vengono ignorati.
+
+windows.folders.nothinguntilconfirm = da questa cartella non arriva niente finché non confermi.
+
+windows.folders.norepeat = gli elementi già nel tuo diario non vengono importati di nuovo.
+
+windows.folders.bringinone = importa 1 elemento
+
+windows.folders.bringinmany = importa { $count } elementi
+
+windows.folders.startfromtoday = inizia da oggi
+
+windows.folders.previewfailed = impossibile leggere questa cartella per contare gli elementi.
+
+windows.folders.bringinolder = importa i file meno recenti
+
+windows.folders.backfillstatus = i giorni meno recenti vengono elaborati dopo quelli recenti. segui l'avanzamento nello stato del tuo diario.
+
+windows.folders.missing = { $folder } non è più su questo PC.
+
+windows.folders.unreadable = impossibile leggere { $folder }.
+
+windows.folders.cantreadone = impossibile leggere 1 file.
+
+windows.folders.cantreadmany = impossibile leggere { $count } file.
+
+windows.folders.fallbackone = impossibile aggiungere il contenuto di 1 file. sono arrivati solo i suoi dettagli.
+
+windows.folders.fallbackmany = impossibile aggiungere il contenuto di { $count } file. sono arrivati solo i loro dettagli.
+
+windows.folders.refused = l'app di solstone non può aprire questa cartella. scegline un'altra.
+
+windows.folders.allfolders = tutte le cartelle
+
+windows.folders.back = cartelle
+
+windows.folders.pauselabel = metti in pausa la sincronizzazione
+
+windows.folders.resumelabel = riprendi la sincronizzazione
+
+windows.folders.folderlabel = cartella
+
+windows.folders.spanthirty = gli ultimi 30 giorni
+
+windows.folders.spansixmonths = gli ultimi 6 mesi
+
+windows.folders.spanyear = l'ultimo anno
+
+windows.folders.spanall = tutto
+
+windows.folders.spannothing = niente da prima di oggi
+
+windows.folders.frombefore = da prima di oggi
+
+windows.folders.cloud.heading = file disponibili solo in linea
+
+windows.folders.cloud.toggle = scarica i file disponibili solo in linea
+
+windows.folders.cloud.previewoffone = 1 altro file è disponibile solo in linea ({ $size }) e non arriverà finché non lo apri su questo PC o consenti i download.
+
+windows.folders.cloud.previewoffmany = altri { $count } file sono disponibili solo in linea ({ $size }) e non arriveranno finché non li apri su questo PC o consenti i download.
+
+windows.folders.cloud.previewonone = prima se ne scarica 1 su questo PC ({ $size }).
+
+windows.folders.cloud.previewonmany = prima se ne scaricano { $count } su questo PC ({ $size }).
+
+windows.folders.cloud.waitingoffone = 1 file è disponibile solo in linea e non può ancora arrivare.
+
+windows.folders.cloud.waitingoffmany = { $count } file sono disponibili solo in linea e non possono ancora arrivare.
+
+windows.folders.cloud.downloadingone = 1 file disponibile solo in linea in attesa di essere scaricato.
+
+windows.folders.cloud.downloadingmany = { $count } file disponibili solo in linea in attesa di essere scaricati.
+
+windows.folders.cloud.pausedmeteredone = 1 file disponibile solo in linea è in attesa. i download sono in pausa su una connessione a consumo.
+
+windows.folders.cloud.pausedmeteredmany = { $count } file disponibili solo in linea sono in attesa. i download sono in pausa su una connessione a consumo.
+
+windows.folders.cloud.pausedbatteryone = 1 file disponibile solo in linea è in attesa. i download sono in pausa mentre è attivo il risparmio batteria.
+
+windows.folders.cloud.pausedbatterymany = { $count } file disponibili solo in linea sono in attesa. i download sono in pausa mentre è attivo il risparmio batteria.
+
+windows.folders.cloud.pausedofflineone = 1 file disponibile solo in linea attende che questo PC sia in linea e connesso al tuo diario.
+
+windows.folders.cloud.pausedofflinemany = { $count } file disponibili solo in linea attendono che questo PC sia in linea e connesso al tuo diario.
+
+windows.folders.cloud.offnote = i file disponibili solo in linea restano nel cloud finché non li apri su questo PC o attivi questa opzione. se per tipo o dimensione di un file arrivano solo i dettagli, questi arrivano comunque senza scaricarlo.
+
+windows.folders.cloud.onnote = vengono scaricati solo i file il cui contenuto può arrivare. quando un file è nel tuo diario, l'app di solstone chiede a windows di liberare lo spazio della copia scaricata se è invariata. i download sono in pausa sulle connessioni a consumo e mentre è attivo il risparmio batteria.
+
+windows.folders.cloud.confirmtitle = vuoi scaricare i file disponibili solo in linea?
+
+windows.folders.cloud.confirmbody = attivando questa opzione, scarichi i file il cui contenuto può arrivare nel tuo diario. quando un file è nel diario, l'app di solstone chiede a windows di liberare lo spazio della copia scaricata se è invariata. i file che avevi già o che hai scelto di tenere su questo PC restano. i download sono in pausa sulle connessioni a consumo e mentre è attivo il risparmio batteria.
+
+windows.folders.cloud.confirmsize = circa { $size } da scaricare.
+
+windows.folders.cloud.confirmaction = scarica i file disponibili solo in linea
