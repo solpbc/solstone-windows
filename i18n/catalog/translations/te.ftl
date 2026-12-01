@@ -47,7 +47,7 @@ windows.desktop.shared.about.opensourcelocalfirst = ఓపెన్ సోర్
 
 windows.desktop.shared.about.pendingsettingstab = జర్నల్
 
-windows.desktop.shared.about.setupwelcomebody1 = మీరు పంచుకునేదాన్ని solstone యాప్ స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+windows.desktop.shared.about.setupwelcomebody1 = solstone యాప్ మీరు పంచుకున్నదాన్ని స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
 windows.desktop.shared.about.textcontent = కాపీ చేయండి
 
@@ -93,7 +93,7 @@ windows.desktop.shared.copy.journalmarkconfirmbutton = అవును, ఇద�
 
 windows.desktop.shared.copy.journalmarkconfirmquestion = ఇది మీ జర్నల్‌తో సరిపోతుందా?
 
-windows.desktop.shared.copy.journalmarkmismatchbutton = అది సరిపోదు
+windows.desktop.shared.copy.journalmarkmismatchbutton = అది సరిపోలడం లేదు
 
 windows.desktop.shared.copy.journalmarkunverifiedcancelbutton = పెయిరింగ్ రద్దు చేయండి
 
@@ -103,7 +103,7 @@ windows.desktop.shared.copy.journalmarkunverifiedtitle = ధృవీకరి�
 
 windows.desktop.shared.copy.keepboth = రెండూ ఉంచండి
 
-windows.desktop.shared.copy.listunavailablebody = మీ జర్నల్‌లోని పరికరాలను లోడ్ చేయడం సాధ్యం కాలేదు. మీ జర్నల్‌తో కనెక్ట్ అయినప్పుడు మళ్లీ ప్రయత్నించండి.
+windows.desktop.shared.copy.listunavailablebody = మీ జర్నల్‌లోని పరికరాలను లోడ్ చేయలేకపోయింది. జర్నల్‌కు కనెక్ట్ చేయగలిగినప్పుడు మళ్ళీ ప్రయత్నించండి.
 
 windows.desktop.shared.copy.listunavailabletitle = పరికరాలు అందుబాటులో లేవు
 
@@ -119,7 +119,7 @@ windows.desktop.shared.copy.replaceconfirmtitlefallback = ఎంచుకున�
 
 windows.desktop.shared.copy.replacedevice = పరికరాన్ని భర్తీ చేయండి
 
-windows.desktop.shared.copy.replaceofferbody = రెండింటినీ ఉంచవచ్చు లేదా ఈ పరికరం దేని స్థానంలో రావాలో ఎంచుకోవచ్చు.
+windows.desktop.shared.copy.replaceofferbody = రెండింటినీ ఉంచవచ్చు. లేదా, ఈ పరికరం దేని స్థానంలో రావాలో ఎంచుకోండి.
 
 windows.desktop.shared.copy.replaceoffertitle = ఇది మీ పరికరాల్లో ఒకదాన్ని భర్తీ చేస్తోందా?
 
@@ -211,7 +211,7 @@ windows.desktop.shared.updates.automaticupdates = స్వయంచాలక �
 
 windows.desktop.shared.updates.checkforupdatesautomatically = అప్‌డేట్‌ల కోసం స్వయంచాలకంగా సరిచూడండి
 
-windows.desktop.shared.updates.checknow = ఇప్పుడే సరిచూడండి
+windows.desktop.shared.updates.checknow = ఇప్పుడు సరిచూడండి
 
 windows.desktop.shared.updates.dismiss = వదిలివేయండి
 
@@ -254,7 +254,7 @@ windows.import.expiredword = గడువు అయింది
 
 windows.import.holdoffline = మీ జర్నల్ మళ్ళీ కనెక్ట్ అవ్వడానికి వేచి ఉంది.
 
-windows.import.intro = మీరు ఇక్కడ ఎంచుకునే లేదా ఈ విండోపై డ్రాప్ చేసే ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏమిటో మీ జర్నల్ తేల్చుతుంది.
+windows.import.intro = మీరు ఇక్కడ ఎంచుకునే లేదా ఈ విండోపైకి లాగి వదిలే ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
 windows.import.morehelper = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, ఇంపోర్ట్ చరిత్ర
 
@@ -264,7 +264,7 @@ windows.import.recenta11y = { $name }, మీ జర్నల్‌లో, { $re
 
 windows.import.recentmeta = మీ జర్నల్‌లో · { $relative }
 
-windows.import.removereadybody = దీంతో ఈ పరికరంలోని కాపీ తొలగుతుంది. మీ జర్నల్‌లో వేచి ఉన్న కాపీని మీరు వదిలే వరకు లేదా దాని గడువు తీరే వరకు అది అక్కడే ఉంటుంది.
+windows.import.removereadybody = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో వేచి ఉన్న కాపీని మీరు వదిలే వరకు లేదా దాని గడువు అయ్యే వరకు అది అక్కడే ఉంటుంది.
 
 windows.import.reviewaction = మీ జర్నల్‌లో సమీక్షించండి
 
@@ -284,7 +284,7 @@ windows.import.sendagainaction = సమీక్షకు మళ్ళీ పం
 
 windows.import.sendagainactiona11y = సమీక్షకు { $name } మళ్ళీ పంపండి
 
-windows.import.statusattentionheadline = ఈ ఇంపోర్ట్‌లపై మీరు దృష్టి పెట్టాలి
+windows.import.statusattentionheadline = ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
 
 windows.import.statusattentionsub = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
 
@@ -312,7 +312,7 @@ windows.logs.availablelogsareshownbelowcheckthe = అందుబాటులో
 
 windows.logs.copysaved = కాపీ సేవ్ అయింది.
 
-windows.logs.couldntreadthelogfilestry = లాగ్ ఫైళ్లను చదవడం సాధ్యం కాలేదు. మళ్లీ ప్రయత్నించండి.
+windows.logs.couldntreadthelogfilestry = లాగ్ ఫైళ్లను చదవడం సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
 windows.logs.nologfilesareavailableyettry = ఇంకా లాగ్ ఫైల్‌లు అందుబాటులో లేవు. యాప్ వాడిన తర్వాత మళ్ళీ ప్రయత్నించండి.
 
@@ -334,9 +334,9 @@ windows.notice.everythingsavedonthispcisgoing = ఈ PC‌లో సేవ్ అ
 
 windows.notice.everythingyouturnedonisgoinginto = మీరు ఆన్ చేసినదంతా మళ్ళీ మీ జర్నల్‌లోకి వెళ్తోంది.
 
-windows.notice.intakeisrunningagain = తీసుకోలు మళ్ళీ నడుస్తోంది
+windows.notice.intakeisrunningagain = స్వీకరణ మళ్ళీ నడుస్తోంది
 
-windows.notice.intakeranintoaproblem = తీసుకోలులో సమస్య వచ్చింది
+windows.notice.intakeranintoaproblem = స్వీకరణలో సమస్య వచ్చింది
 
 windows.notice.itsgoingintoyourjournalagain = అది మళ్ళీ మీ జర్నల్‌లోకి వెళ్తోంది.
 
@@ -501,9 +501,9 @@ windows.tray.unknownjournalseenthroughtherelay = రిలే ద్వారా
 
 windows.tray.updateavailable = అప్‌డేట్ అందుబాటులో ఉంది
 
-windows.tray.updatecheckfailed = అప్‌డేట్‌ల కోసం సరిచూడడం సాధ్యం కాలేదు
+windows.tray.updatecheckfailed = అప్‌డేట్‌లు సరిచూడలేకపోయింది
 
-windows.tray.updateready = అప్‌డేట్ సిద్ధం · మూసి మళ్ళీ తెరిచినప్పుడు ఇన్‌స్టాల్ అవుతుంది
+windows.tray.updateready = అప్‌డేట్ సిద్ధం · యాప్‌ను మూసి మళ్ళీ తెరిచినప్పుడు ఇన్‌స్టాల్ అవుతుంది
 
 windows.ui.accesswasdenied = యాక్సెస్ నిరాకరించబడింది.
 
@@ -529,7 +529,7 @@ windows.ui.addthesolstoneextension = solstone ఎక్స్‌టెన్ష�
 
 windows.ui.addto = { $value } కు చేర్చండి
 
-windows.ui.aglobalshortcuttopauseandresume = ఎక్కడి నుండైనా తీసుకోలును పాజ్ చేసి కొనసాగించడానికి ఒక గ్లోబల్ షార్ట్‌కట్.
+windows.ui.aglobalshortcuttopauseandresume = ఎక్కడి నుండైనా స్వీకరణను పాజ్ చేసి కొనసాగించడానికి ఒక గ్లోబల్ షార్ట్‌కట్.
 
 windows.ui.allcaughtup = తాజాగా ఉంది
 
@@ -636,7 +636,7 @@ windows.ui.choosefiles = ఫైల్‌లు ఎంచుకోండి…
 
 windows.ui.choosefolder = ఒక ఫోల్డర్‌ను ఎంచుకోండి
 
-windows.ui.choosehowfarbacktostartthenbringthemin = ఎంత వెనక్కి మొదలు పెట్టాలో ఎంచుకుని, వాటిని తీసుకురండి.
+windows.ui.choosehowfarbacktostartthenbringthemin = ఏ తేదీ నుంచి మొదలుపెట్టాలో ఎంచుకుని, స్క్రీన్‌షాట్‌లను చేర్చండి.
 
 windows.ui.choosethefolderyourscreenshotssaveto = మీ స్క్రీన్‌షాట్‌లు సేవ్ అయ్యే ఫోల్డర్ ఎంచుకోండి
 
@@ -745,7 +745,7 @@ windows.ui.delivered = { $value } చేరవేయబడింది
 
 windows.ui.deliveredpending = { $value } చేరవేయబడింది · { $value2 } వేచి ఉంది
 
-windows.ui.desktopactivity = స్క్రీన్ కార్యకలాపం
+windows.ui.desktopactivity = డెస్క్‌టాప్ కార్యకలాపం
 
 windows.ui.devicechoice = పరికర ఎంపిక
 
@@ -757,7 +757,7 @@ windows.ui.dontstartatlogin = లాగిన్ అయినప్పుడు 
 
 windows.ui.downloaddeferredconnectionstatusunknown = డౌన్‌లోడ్ వాయిదా పడింది: కనెక్షన్ స్థితి తెలియదు
 
-windows.ui.downloaddeferredmeteredconnection = డేటా వినియోగాన్ని కొలిచే కనెక్షన్‌లో డౌన్‌లోడ్ వాయిదా పడింది
+windows.ui.downloaddeferredmeteredconnection = డేటా వినియోగాన్ని లెక్కించే కనెక్షన్‌లో డౌన్‌లోడ్ వాయిదా పడింది
 
 windows.ui.downloaddeferredwhileroaming = రోమింగ్‌లో ఉన్నందున డౌన్‌లోడ్ వాయిదా పడింది
 
@@ -803,7 +803,7 @@ windows.ui.foundjournalpc = ఈ PC‌లో మీ జర్నల్ దొర�
 
 windows.ui.from = { $value } నుండి
 
-windows.ui.frombeforetoday = ఈ రోజుకు ముందు నుండి
+windows.ui.frombeforetoday = నేటికి ముందు
 
 windows.ui.gettingready = సిద్ధమవుతోంది…
 
@@ -999,7 +999,7 @@ windows.ui.nothingyetxec5a8da6 = ఇంకా ఏమీ లేదు.
 
 windows.ui.notonthiscomputer = ఈ కంప్యూటర్‌లో కాదు
 
-windows.ui.notreachingyourjournalrightnow = ప్రస్తుతానికి మీ జర్నల్‌తో కనెక్ట్ కాలేదు
+windows.ui.notreachingyourjournalrightnow = ప్రస్తుతం మీ జర్నల్‌కు కనెక్ట్ కావడం లేదు
 
 windows.ui.notreported = నివేదించబడలేదు
 
@@ -1015,7 +1015,7 @@ windows.ui.offline = ఆఫ్‌లైన్
 
 windows.ui.offlinearg0waiting = ఆఫ్‌లైన్ · { $arg0 } వేచి ఉంది
 
-windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = solstone యాప్ స్క్రీన్‌షాట్‌గా గుర్తించగలిగినవి మాత్రమే మీ జర్నల్‌లోకి వస్తాయి.
+windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = స్క్రీన్‌షాట్‌లుగా గుర్తించిన వాటినే solstone యాప్ స్వీకరిస్తుంది.
 
 windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = మీరు అనుమతించిన సైట్‌లలో solstone ఎక్స్‌టెన్షన్ పేజీ వచనాన్ని, సుమారు లేఅవుట్‌ను స్వీకరిస్తుంది, అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
@@ -1107,7 +1107,7 @@ windows.ui.removearg0 = { $arg0 } తీసివేయాలా?
 
 windows.ui.removex7e5608ab = తీసివేయండి
 
-windows.ui.restartintake = తీసుకోలు రీస్టార్ట్ చేయండి
+windows.ui.restartintake = స్వీకరణ రీస్టార్ట్ చేయండి
 
 windows.ui.retrying = { $value } మళ్ళీ ప్రయత్నిస్తోంది
 
@@ -1129,7 +1129,7 @@ windows.ui.screenshots = స్క్రీన్‌షాట్‌లు
 
 windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ చేరవు.
 
-windows.ui.screenshotsyoutakewhileitspauseddontcomein = పాజ్‌లో ఉన్నప్పుడు మీరు తీసే స్క్రీన్‌షాట్‌లు జర్నల్‌కు చేరవు.
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = పాజ్‌లో ఉన్నప్పుడు మీరు తీసే స్క్రీన్‌షాట్‌లను యాప్ స్వీకరించదు.
 
 windows.ui.segmentsthathavenotreachedyourjournal = మీ జర్నల్‌కు ఇంకా చేరని సెగ్మెంట్‌లు ఎప్పుడూ తొలగించబడవు.
 
@@ -1171,9 +1171,9 @@ windows.ui.solstoneappcantreadvault = solstone యాప్ ఈ వాల్ట�
 
 windows.ui.solstoneappcouldntsaveits = solstone యాప్ ఈ వాల్ట్‌తో ఎంత వరకు పని చేసిందో సేవ్ చేయలేకపోయింది. ఈ కంప్యూటర్‌లో ఖాళీ చోటు ఉందో సరిచూడండి.
 
-windows.ui.solstoneappdidntfindvault = solstone యాప్‌కు ఈ కంప్యూటర్‌లో వాల్ట్ దొరకలేదు. దాని ఫోల్డర్‌ను ఎంచుకోండి.
+windows.ui.solstoneappdidntfindvault = solstone యాప్‌కు ఈ కంప్యూటర్‌లో వాల్ట్ దొరకలేదు. బదులుగా దాని ఫోల్డర్‌ను ఎంచుకోండి.
 
-windows.ui.solstoneapptakesnotesonevault = solstone యాప్ ఈ కంప్యూటర్‌లోని ఒక వాల్ట్ నోట్‌లను స్వీకరిస్తుంది. అన్నీ మీ జర్నల్‌లోకి వెళ్తాయి, తర్వాత ఒక్కోటి మారినప్పుడు. మీ వాల్ట్ ఉన్నట్టే ఉంటుంది.
+windows.ui.solstoneapptakesnotesonevault = solstone యాప్ ఈ కంప్యూటర్‌లోని ఒక వాల్ట్ నుంచి నోట్‌లను స్వీకరిస్తుంది. మొదట అన్నీ, తర్వాత మారిన నోట్‌లూ మీ జర్నల్‌లోకి వెళ్తాయి. మీ వాల్ట్ ఉన్నట్టే ఉంటుంది.
 
 windows.ui.solstonearg0installsthenexttimethesolstoneappsta = solstone యాప్ తర్వాత స్టార్ట్ అయినప్పుడు solstone { $arg0 } ఇన్‌స్టాల్ అవుతుంది, windows లో సైన్ ఇన్ చేసినప్పుడు కూడా
 
@@ -1191,7 +1191,7 @@ windows.ui.somethingansweredpcthroughrelayisn = రిలే ద్వారా 
 
 windows.ui.somethingotherthanyourjournalansweredcompare = మీ జర్నల్ బదులు ఏదో సమాధానం ఇచ్చింది
 
-windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = మీరు చేర్చేది సేవ్ అయిపోలేదు. మళ్ళీ చేర్చండి.
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = మీరు చేర్చుతున్నది పూర్తిగా సేవ్ కాలేదు. మళ్ళీ చేర్చండి.
 
 windows.ui.sourcesetupisunfinished = మూల సెటప్ పూర్తి కాలేదు
 
@@ -1305,7 +1305,7 @@ windows.ui.thisreadsthewindowtitleandmatches = ఈ ఎంపిక విండ�
 
 windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది, కాబట్టి అది మీ జర్నల్‌కు చేరదు.
 
-windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్ తన దగ్గర ఇప్పటికే ఉన్న కాపీని ఇంకా చేర్చుకోవచ్చు.
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్ తన దగ్గర ఇప్పటికే ఉన్న కాపీని ఇంకా ఇంపోర్ట్ చేయవచ్చు.
 
 windows.ui.thissetuplinkcouldnotbeused = ఈ సెటప్ లింక్ వాడలేకపోయింది. కొత్త లింక్ కోసం మీ జర్నల్‌కు వెళ్ళండి, లేదా పెయిరింగ్ లింక్ ఇక్కడ పేస్ట్ చేయండి.
 
@@ -1325,7 +1325,7 @@ windows.ui.trynowarg0 = ఇప్పుడు ప్రయత్నించం�
 
 windows.ui.tryopeningthelinkagain = లింక్ మళ్ళీ తెరవండి.
 
-windows.ui.turningoffstopsbringingchangeswhat = దీన్ని ఆఫ్ చేస్తే మార్పులు రావడం ఆగుతుంది. మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అక్కడే ఉంటుంది. వేచి ఉన్నది మీరు మళ్ళీ ఆన్ చేసే వరకు ఈ కంప్యూటర్‌లోనే ఉంటుంది.
+windows.ui.turningoffstopsbringingchangeswhat = దీన్ని ఆఫ్ చేయడం మార్పులు తీసుకురావడం ఆపుతుంది. మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అక్కడే ఉంటుంది, వేచి ఉన్నది మీరు మళ్ళీ ఆన్ చేసే వరకు ఈ కంప్యూటర్‌లో ఉంటుంది.
 
 windows.ui.turnitonanytime = ఎప్పుడైనా ఆన్ చేయండి.
 
@@ -1371,13 +1371,13 @@ windows.ui.waitingforyoutoconfirmyourjournalsmark = మీ జర్నల్ �
 
 windows.ui.waitingjournalupdate = జర్నల్ అప్‌డేట్ కోసం వేచి ఉంది
 
-windows.ui.waitingreachjournal = మీ జర్నల్‌కు చేరడానికి వేచి ఉంది
+windows.ui.waitingreachjournal = మీ జర్నల్‌కు కనెక్ట్ కావడానికి వేచి ఉంది
 
 windows.ui.waitingsync = { $value } సింక్ కోసం వేచి ఉంది
 
-windows.ui.waitingtogotoyourjournal = మీ జర్నల్‌కు పంపడానికి వేచి ఉంది
+windows.ui.waitingtogotoyourjournal = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
 
-windows.ui.waitingtogotoyourjournalx5d789db5 = మీ జర్నల్‌కు పంపడానికి వేచి ఉంది.
+windows.ui.waitingtogotoyourjournalx5d789db5 = మీ జర్నల్‌లోకి వెళ్ళడానికి వేచి ఉంది.
 
 windows.ui.waitingtosync = సింక్ కోసం వేచి ఉంది
 
@@ -1411,7 +1411,7 @@ windows.ui.youcanturneachsourceonor = మూలాల్లో ఒక్కో �
 
 windows.ui.youchoosewhichsourcesareon = ఏ మూలాలు ఆన్‌లో ఉండాలో మీరు ఎంచుకుంటారు.
 
-windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = ఒక్క స్క్రీన్‌షాట్ కూడా చేరకముందే అవి ఎన్ని ఉన్నాయో చూస్తారు.
+windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = స్క్రీన్‌షాట్‌లు చేరకముందే అవి ఎన్ని ఉన్నాయో మీరు చూస్తారు.
 
 windows.ui.your = మీ
 
@@ -1423,7 +1423,7 @@ windows.ui.yourjournalcouldntacceptthis = మీ జర్నల్ దీన్
 
 windows.ui.yourjournaldoesntsupportthismove = మీ జర్నల్ ఈ తరలింపుకు ఇంకా మద్దతు ఇవ్వదు. పంపడానికి వేచి ఉన్నది ఈ PC‌లో ఉంటుంది. మీ జర్నల్ అప్‌డేట్ చేసి, మళ్ళీ ప్రయత్నించండి.
 
-windows.ui.yourjournalneedsanewlink = మీ జర్నల్‌కు కొత్త లింక్ అవసరం
+windows.ui.yourjournalneedsanewlink = మీ జర్నల్‌కు కొత్త లింక్ కావాలి
 
 windows.ui.yourjournalnotsetupyet = మీ జర్నల్, ఇంకా సెటప్ కాలేదు
 
