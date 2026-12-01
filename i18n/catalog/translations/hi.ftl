@@ -1,0 +1,1726 @@
+windows.about.app = Windows ऐप
+
+windows.about.dayago = { $count ->
+        [one] { $count } दिन पहले
+       *[other] { $count } दिन पहले
+    }
+
+windows.about.hourago = { $count ->
+        [one] { $count } घंटे पहले
+       *[other] { $count } घंटे पहले
+    }
+
+windows.about.journal = जर्नल
+
+windows.about.justnow = अभी-अभी
+
+windows.about.lastseen = { $line } · आखिरी बार दिखा { $age }
+
+windows.about.line0 = { $label } { $version }
+
+windows.about.line1 = { $label } { $version } ({ $build })
+
+windows.about.line2 = { $label } { $version } · { $platform }
+
+windows.about.line3 = { $label } { $version } ({ $build }) · { $platform }
+
+windows.about.line4 = { $label } { $version } · { $arch }
+
+windows.about.line5 = { $label } { $version } ({ $build }) · { $arch }
+
+windows.about.line6 = { $label } { $version } · { $platform } · { $arch }
+
+windows.about.line7 = { $label } { $version } ({ $build }) · { $platform } · { $arch }
+
+windows.about.minuteago = { $count ->
+        [one] { $count } मिनट पहले
+       *[other] { $count } मिनट पहले
+    }
+
+windows.about.unknown = जर्नल अज्ञात
+
+windows.browser.discarded = हटा दिया गया
+
+windows.desktop.shared.about.journalunknown = जर्नल अज्ञात
+
+windows.desktop.shared.about.opensourcelocalfirst = ओपन सोर्स, मुख्य रूप से डिवाइस पर काम करने वाला।
+
+windows.desktop.shared.about.pendingsettingstab = जर्नल
+
+windows.desktop.shared.about.setupwelcomebody1 = solstone ऐप वही सामग्री लेता है जो आप उसके साथ साझा करते हैं। यह सब आपके जर्नल में जाता है।
+
+windows.desktop.shared.about.textcontent = कॉपी करें
+
+windows.desktop.shared.about.textcontent2 = कॉपी नहीं हो सकी। टेक्स्ट चुनें और कॉपी करें।
+
+windows.desktop.shared.app.aboutsolstone = solstone के बारे में
+
+windows.desktop.shared.app.emptytext = अभी कोई नहीं
+
+windows.desktop.shared.app.frontendorigin = सेटिंग्स
+
+windows.desktop.shared.app.justnow = अभी-अभी
+
+windows.desktop.shared.app.microphonemodeoff = बंद
+
+windows.desktop.shared.app.notpaired = जोड़ी नहीं बनी है
+
+windows.desktop.shared.app.offlinetitle = आपके जर्नल से संपर्क नहीं हो पा रहा
+
+windows.desktop.shared.app.settingsdiagnosticson = चालू
+
+windows.desktop.shared.app.sourcestitle = डेटा स्रोत
+
+windows.desktop.shared.copy.audiosourcesystem = सिस्टम ऑडियो
+
+windows.desktop.shared.copy.checkagain = फिर जाँचें
+
+windows.desktop.shared.copy.choosedevice = डिवाइस चुनें
+
+windows.desktop.shared.copy.decidingtitle = आपकी पसंद सहेजी जा रही है
+
+windows.desktop.shared.copy.decisionrefusedbody = आपका जर्नल यह विकल्प लागू नहीं कर सका। आपका मौजूदा कनेक्शन अब भी काम करता है।
+
+windows.desktop.shared.copy.decisionrefusedtitle = इस विकल्प पर ध्यान देने की ज़रूरत है
+
+windows.desktop.shared.copy.decisionunknownbody = आपके जर्नल ने अभी नतीजे की पुष्टि नहीं की है।
+
+windows.desktop.shared.copy.decisionunknowntitle = आपकी पसंद की जाँच जारी है
+
+windows.desktop.shared.copy.deferchoice = अभी नहीं
+
+windows.desktop.shared.copy.journalmarkconfirmbutton = हाँ, यह मेरा जर्नल है
+
+windows.desktop.shared.copy.journalmarkconfirmquestion = क्या यह आपके जर्नल से मेल खाता है?
+
+windows.desktop.shared.copy.journalmarkmismatchbutton = यह मेल नहीं खाता
+
+windows.desktop.shared.copy.journalmarkunverifiedcancelbutton = जोड़ी बनाना रद्द करें
+
+windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton = फिर भी जारी रखें
+
+windows.desktop.shared.copy.journalmarkunverifiedtitle = सत्यापन नहीं हो सका
+
+windows.desktop.shared.copy.keepboth = दोनों रखें
+
+windows.desktop.shared.copy.listunavailablebody = आपके जर्नल के डिवाइस लोड नहीं हो सके। जब आपके जर्नल से संपर्क हो सके, तब फिर कोशिश करें।
+
+windows.desktop.shared.copy.listunavailabletitle = डिवाइस उपलब्ध नहीं
+
+windows.desktop.shared.copy.offlinebody = भेजे जाने की प्रतीक्षा में रखी सामग्री इसी PC पर रहती है। जब आपके जर्नल से संपर्क हो सके, तब फिर कोशिश करें।
+
+windows.desktop.shared.copy.pickerempty = किसी और डिवाइस की जोड़ी नहीं बनी है
+
+windows.desktop.shared.copy.replaceconfirmbody = यह PC चुने गए डिवाइस का नाम और इतिहास बनाए रखेगा। उस डिवाइस की आपके जर्नल तक पहुँच खत्म हो जाएगी।
+
+windows.desktop.shared.copy.replaceconfirmtitle = क्या "{ $selecteddevicelabel }" की जगह लें?
+
+windows.desktop.shared.copy.replaceconfirmtitlefallback = क्या चुने गए डिवाइस की जगह लें?
+
+windows.desktop.shared.copy.replacedevice = डिवाइस की जगह लें
+
+windows.desktop.shared.copy.replaceofferbody = आप दोनों रख सकते हैं या वह डिवाइस चुन सकते हैं जिसकी जगह यह लेगा।
+
+windows.desktop.shared.copy.replaceoffertitle = क्या यह आपके किसी डिवाइस की जगह ले रहा है?
+
+windows.desktop.shared.copy.settingsjournalopen = जर्नल खोलें
+
+windows.desktop.shared.copy.settingslogexportsave = कॉपी सहेजें…
+
+windows.desktop.shared.copy.settingslogexporttitle = हाल के लॉग
+
+windows.desktop.shared.copy.settingstabattentiona11y = ध्यान देने की ज़रूरत है
+
+windows.desktop.shared.copy.settingstabupdatesdonea11y = solstone का सबसे नया वर्शन है
+
+windows.desktop.shared.copy.setupapplabel = solstone ऐप
+
+windows.desktop.shared.copy.setupback = वापस
+
+windows.desktop.shared.copy.setupconnectedtoyourjournal = आपके जर्नल से कनेक्शन है
+
+windows.desktop.shared.copy.setupcontinue = जारी रखें
+
+windows.desktop.shared.copy.setupjournalcardheading = आपका जर्नल
+
+windows.desktop.shared.copy.setupmicrophoneheadline = अपनी बातचीत साझा करें
+
+windows.desktop.shared.copy.setupopenyourjournal = अपना जर्नल खोलें
+
+windows.desktop.shared.copy.setupscreenframecaption = कुछ पल पहले की आपकी स्क्रीन
+
+windows.desktop.shared.copy.setupwelcomebody2 = आपका जर्नल हमेशा निजी है, सिर्फ़ आपका।
+
+windows.desktop.shared.copy.setupwindowtitle = solstone सेट अप करें
+
+windows.desktop.shared.copy.sourcesbrowserconnectednow = अभी कनेक्शन है
+
+windows.desktop.shared.copy.sourcesbrowserdiscard = प्रतीक्षा में रखे ब्राउज़र पेज हटाएँ
+
+windows.desktop.shared.copy.sourcesbrowserdiscardcommit = पेज हटाएँ
+
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = जिन ब्राउज़र पेजों को भेजना बाकी है, वे इस PC से हटा दिए जाएँगे।
+
+windows.desktop.shared.copy.sourcesbrowserheld = अभी नए ब्राउज़र पेज नहीं लिए जा रहे।
+
+windows.desktop.shared.copy.sourcesbrowserpages = ब्राउज़र पेज
+
+windows.desktop.shared.copy.storageunavailablebody = यह PC अपना सहेजा हुआ कनेक्शन नहीं पढ़ सका। भेजे जाने की प्रतीक्षा में रखी कोई सामग्री हटाई नहीं गई है।
+
+windows.desktop.shared.copy.storageunavailabletitle = सहेजा गया कनेक्शन उपलब्ध नहीं
+
+windows.desktop.shared.copy.targetmissingbody = वह डिवाइस अब आपके जर्नल की सूची में नहीं है। कोई दूसरा डिवाइस चुनें या दोनों रखें।
+
+windows.desktop.shared.copy.targetmissingtitle = डिवाइस अब उपलब्ध नहीं
+
+windows.desktop.shared.copy.technicaldetails = तकनीकी विवरण
+
+windows.desktop.shared.copy.text = { $value } · { $value2 }
+
+windows.desktop.shared.copy.tryagain = फिर कोशिश करें
+
+windows.desktop.shared.settings.add = जोड़ें
+
+windows.desktop.shared.settings.excludedapps = शामिल नहीं किए गए ऐप
+
+windows.desktop.shared.settings.gethelp = मदद पाएँ
+
+windows.desktop.shared.settings.help = मदद
+
+windows.desktop.shared.settings.reportaproblem = समस्या बताएँ
+
+windows.desktop.shared.settings.severity = ठीक है
+
+windows.desktop.shared.settings.textcontent = फिर कोशिश करें
+
+windows.desktop.shared.settings.updates = अपडेट
+
+windows.desktop.shared.settings.windowtitles = विंडो के शीर्षक
+
+windows.desktop.shared.setup.cancel = रद्द करें
+
+windows.desktop.shared.setup.pair = जोड़ी बनाएँ
+
+windows.desktop.shared.setup.startatlogin = लॉगिन पर शुरू करें
+
+windows.desktop.shared.setup.wizardpausefailure = रोकें
+
+windows.desktop.shared.setup.wizardpausefailure2 = फिर शुरू करें
+
+windows.desktop.shared.updates.automaticupdates = अपने आप अपडेट
+
+windows.desktop.shared.updates.checkforupdatesautomatically = अपने आप अपडेट ढूँढ़ें
+
+windows.desktop.shared.updates.checknow = अभी जाँचें
+
+windows.desktop.shared.updates.dismiss = बंद करें
+
+windows.desktop.shared.updates.download = डाउनलोड करें
+
+windows.desktop.shared.updates.downloadupdatesinthebackground = बैकग्राउंड में अपडेट डाउनलोड करें
+
+windows.desktop.shared.updates.everyday = हर दिन
+
+windows.desktop.shared.updates.everymonth = हर महीने
+
+windows.desktop.shared.updates.everyweek = हर हफ़्ते
+
+windows.desktop.shared.updates.howoften = कितनी बार
+
+windows.desktop.shared.updates.nevercheckedforupdates = अपडेट के लिए कभी जाँच नहीं हुई
+
+windows.desktop.shared.updates.textcontent = पूरे नोट ऑनलाइन पढ़ें
+
+windows.desktop.shared.updates.whatsnew = नया क्या है
+
+windows.exclusions.activity = { $count ->
+        [one] इस सत्र में आपके जर्नल में शामिल नहीं किए गए फ़्रेम: { $display }
+       *[other] इस सत्र में आपके जर्नल में शामिल नहीं किए गए फ़्रेम: { $display }
+    }
+
+windows.exclusions.activityredacted = { $count ->
+        [one] इस सत्र में आपके जर्नल में शामिल नहीं किए गए फ़्रेम: { $display } · { $more } और फ़्रेम आपके जर्नल तक पहुँचे, जिनमें शामिल न की गई विंडो काली कर दी गई थी
+       *[other] इस सत्र में आपके जर्नल में शामिल नहीं किए गए फ़्रेम: { $display } · { $more } और फ़्रेम आपके जर्नल तक पहुँचे, जिनमें शामिल न की गई विंडो काली कर दी गई थी
+    }
+
+windows.export.savingfromjournal = आपके जर्नल से एक कॉपी सहेजी जा रही है।
+
+windows.folders.addfolder = फ़ोल्डर जोड़ें
+
+windows.folders.addfolderplus = + फ़ोल्डर जोड़ें
+
+windows.folders.allfolders = सभी फ़ोल्डर
+
+windows.folders.alreadyadded = { $folder } पहले से जोड़ा गया है।
+
+windows.folders.back = फ़ोल्डर
+
+windows.folders.backfillstatus = हाल के दिनों के बाद पुराने दिनों की प्रोसेसिंग होती है। अपने जर्नल में "स्थिति" पर प्रगति देखें।
+
+windows.folders.bringinmany = { $count } आइटम यहाँ लाएँ
+
+windows.folders.bringinolder = पुरानी फ़ाइलें यहाँ लाएँ
+
+windows.folders.bringinone = 1 आइटम यहाँ लाएँ
+
+windows.folders.cantreadmany = { $count } फ़ाइलें पढ़ी नहीं जा सकीं।
+
+windows.folders.cantreadone = 1 फ़ाइल पढ़ी नहीं जा सकी।
+
+windows.folders.checkingfolder = इस फ़ोल्डर की जाँच जारी है…
+
+windows.folders.chooseatleastone = यहाँ लाने के लिए कम से कम एक तरह की फ़ाइल चुनें।
+
+windows.folders.cloud.confirmaction = सिर्फ़ ऑनलाइन उपलब्ध फ़ाइलें डाउनलोड करें
+
+windows.folders.cloud.confirmbody = इसे चालू करने पर ऐसी फ़ाइलें डाउनलोड होती हैं जिनकी सामग्री आपके जर्नल में जा सकती है। फ़ाइल के जर्नल में पहुँचने के बाद, अगर डाउनलोड की गई कॉपी बदली नहीं है, तो solstone ऐप Windows से उसकी जगह खाली करने को कहता है। जो फ़ाइलें आपके पास पहले से थीं या जिन्हें आपने इस PC पर रखने के लिए चुना था, वे वहीं रहती हैं। डेटा इस्तेमाल मापने वाले कनेक्शन पर और बैटरी बचत चालू होने पर डाउनलोड रुकते हैं।
+
+windows.folders.cloud.confirmsize = लगभग { $size } डाउनलोड होगा।
+
+windows.folders.cloud.confirmtitle = क्या सिर्फ़ ऑनलाइन उपलब्ध फ़ाइलें डाउनलोड करें?
+
+windows.folders.cloud.downloadingmany = सिर्फ़ ऑनलाइन उपलब्ध { $count } फ़ाइलों का डाउनलोड बाकी है।
+
+windows.folders.cloud.downloadingone = सिर्फ़ ऑनलाइन उपलब्ध 1 फ़ाइल का डाउनलोड बाकी है।
+
+windows.folders.cloud.heading = सिर्फ़ ऑनलाइन उपलब्ध फ़ाइलें
+
+windows.folders.cloud.offnote = सिर्फ़ ऑनलाइन उपलब्ध फ़ाइलें क्लाउड में रहती हैं, जब तक आप उन्हें इस PC पर खोलें या इसे चालू करें। फ़ाइल की किस्म या आकार के कारण जिनका सिर्फ़ ब्यौरा आ सकता है, उनका ब्यौरा डाउनलोड के बिना भी आता है।
+
+windows.folders.cloud.onnote = सिर्फ़ वही फ़ाइलें डाउनलोड होती हैं जिनकी सामग्री आ सकती है। फ़ाइल के आपके जर्नल में पहुँचने के बाद, अगर डाउनलोड की गई कॉपी बदली नहीं है, तो solstone ऐप Windows से उसकी जगह खाली करने को कहता है। डेटा इस्तेमाल मापने वाले कनेक्शन पर और बैटरी बचत चालू होने पर डाउनलोड रुकते हैं।
+
+windows.folders.cloud.pausedbatterymany = सिर्फ़ ऑनलाइन उपलब्ध { $count } फ़ाइलों का डाउनलोड बाकी है। बैटरी बचत चालू होने पर डाउनलोड रुकते हैं।
+
+windows.folders.cloud.pausedbatteryone = सिर्फ़ ऑनलाइन उपलब्ध 1 फ़ाइल का डाउनलोड बाकी है। बैटरी बचत चालू होने पर डाउनलोड रुकते हैं।
+
+windows.folders.cloud.pausedmeteredmany = सिर्फ़ ऑनलाइन उपलब्ध { $count } फ़ाइलों का डाउनलोड बाकी है। डेटा इस्तेमाल मापने वाले कनेक्शन पर डाउनलोड रुकते हैं।
+
+windows.folders.cloud.pausedmeteredone = सिर्फ़ ऑनलाइन उपलब्ध 1 फ़ाइल का डाउनलोड बाकी है। डेटा इस्तेमाल मापने वाले कनेक्शन पर डाउनलोड रुकते हैं।
+
+windows.folders.cloud.pausedofflinemany = सिर्फ़ ऑनलाइन उपलब्ध { $count } फ़ाइलें प्रतीक्षा में हैं। यह PC ऑनलाइन होगा और आपके जर्नल से कनेक्शन बनेगा, तभी वे आगे बढ़ेंगी।
+
+windows.folders.cloud.pausedofflineone = सिर्फ़ ऑनलाइन उपलब्ध 1 फ़ाइल प्रतीक्षा में है। यह PC ऑनलाइन होगा और आपके जर्नल से कनेक्शन बनेगा, तभी वह आगे बढ़ेगी।
+
+windows.folders.cloud.previewoffmany = { $count } और फ़ाइलें सिर्फ़ ऑनलाइन उपलब्ध हैं ({ $size })। उन्हें इस PC पर खोलने या डाउनलोड की अनुमति देने पर ही वे आ सकती हैं।
+
+windows.folders.cloud.previewoffone = 1 और फ़ाइल सिर्फ़ ऑनलाइन उपलब्ध है ({ $size })। उसे इस PC पर खोलने या डाउनलोड की अनुमति देने पर ही वह आ सकती है।
+
+windows.folders.cloud.previewonmany = इनमें से { $count } पहले इस PC पर डाउनलोड होंगी ({ $size })।
+
+windows.folders.cloud.previewonone = इनमें से 1 पहले इस PC पर डाउनलोड होगी ({ $size })।
+
+windows.folders.cloud.toggle = सिर्फ़ ऑनलाइन उपलब्ध फ़ाइलें डाउनलोड करें
+
+windows.folders.cloud.waitingoffmany = { $count } फ़ाइलें सिर्फ़ ऑनलाइन उपलब्ध हैं, इसलिए अभी नहीं आ सकतीं।
+
+windows.folders.cloud.waitingoffone = 1 फ़ाइल सिर्फ़ ऑनलाइन उपलब्ध है, इसलिए अभी नहीं आ सकती।
+
+windows.folders.estdaysmany = { $count } दिन
+
+windows.folders.estdaysone = 1 दिन
+
+windows.folders.estgloss = 5 मिनट के अंदर इस्तेमाल हुई फ़ाइलें एक ही खंड में जाती हैं। जिन फ़ाइलों का सिर्फ़ ब्यौरा आता है, उनके लिए विश्लेषण नहीं होता।
+
+windows.folders.estheading = आपके जर्नल में कितना काम होगा
+
+windows.folders.estoffline = आपका जर्नल ऑफ़लाइन है, इसलिए उसका अनुमान उपलब्ध नहीं है। फिर भी पुष्टि कर सकते हैं। फ़ाइलें इस PC पर प्रतीक्षा करेंगी।
+
+windows.folders.estsegmentsmany = ~{ $count } खंड
+
+windows.folders.estsegmentsone = ~1 खंड
+
+windows.folders.estthoughtsmany = ~{ $count } बार विश्लेषण
+
+windows.folders.estthoughtsone = ~1 बार विश्लेषण
+
+windows.folders.estunpaired = अनुमान देखने के लिए किसी जर्नल से कनेक्शन बनाएँ। फिर भी पुष्टि कर सकते हैं। फ़ाइलें इस PC पर प्रतीक्षा करेंगी।
+
+windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+windows.folders.facetheading = पहलू (ज़रूरी नहीं)
+
+windows.folders.facethelpactive = इस फ़ोल्डर के नए खंड { $facet } में जाते हैं।
+
+windows.folders.facethelpnone = कोई पहलू चुनें ताकि वह आगे से इस फ़ोल्डर के खंडों में जुड़े।
+
+windows.folders.facethelpsetup = इस फ़ोल्डर से लाए गए खंड { $facet } में जाते हैं।
+
+windows.folders.facetjournalupdate = पहलू चुनने के लिए अपना जर्नल अपडेट करें।
+
+windows.folders.facetnone = कोई नहीं
+
+windows.folders.facetoffline = आपके जर्नल से पहलू लोड नहीं हो सके।
+
+windows.folders.facetunpaired = पहलू चुनने के लिए किसी जर्नल से कनेक्शन बनाएँ।
+
+windows.folders.fallbackmany = { $count } फ़ाइलों की सामग्री नहीं जोड़ी जा सकी, इसलिए सिर्फ़ उनका ब्यौरा आया।
+
+windows.folders.fallbackone = 1 फ़ाइल की सामग्री नहीं जोड़ी जा सकी, इसलिए सिर्फ़ उसका ब्यौरा आया।
+
+windows.folders.finishsetup = { $folder } का सेटअप पूरा करें।
+
+windows.folders.folderlabel = फ़ोल्डर
+
+windows.folders.frombefore = आज से पहले की
+
+windows.folders.intro = इसके चालू होने पर solstone ऐप आपके चुने हुए फ़ोल्डरों के बदलाव लेता है और उन्हें 5 मिनट के खंडों में आपके जर्नल में जोड़ता है।
+
+windows.folders.journalupdate = जर्नल के अपडेट की प्रतीक्षा है। बदलाव इस PC पर रहते हैं।
+
+windows.folders.kind.documents = दस्तावेज़
+
+windows.folders.kind.documents.desc = PDF और लंबे टेक्स्ट दस्तावेज़ जैसी फ़ाइलें। दस्तावेज़ की सामग्री में एक घंटे तक कोई बदलाव न होने पर उसका संशोधित रूप आता है।
+
+windows.folders.kind.notes = नोट
+
+windows.folders.kind.notes.desc = Markdown और टेक्स्ट नोट। एडिट करते समय ही बदलाव आते हैं।
+
+windows.folders.kind.other = दूसरी फ़ाइलें (सिर्फ़ नाम और ब्यौरा)
+
+windows.folders.kind.other.desc = इंस्टॉलर, ऑडियो, वीडियो और दूसरी फ़ाइलें। सिर्फ़ नाम, आकार और फ़ाइलों का ब्यौरा आता है। उनकी सामग्री कभी नहीं आती।
+
+windows.folders.kind.photos = फ़ोटो
+
+windows.folders.kind.photos.desc = फ़ोटो और दूसरी इमेज।
+
+windows.folders.kind.screenshots = स्क्रीनशॉट
+
+windows.folders.kind.screenshots.desc = इस फ़ोल्डर में सहेजे गए स्क्रीनशॉट।
+
+windows.folders.kind.transcripts = बातचीत का टेक्स्ट
+
+windows.folders.kind.transcripts.desc = सबटाइटल और बातचीत का सहेजा हुआ टेक्स्ट।
+
+windows.folders.kindsgoingforward = इन किस्मों में बदलाव आगे से लागू होंगे। जो पहले से आपके जर्नल में है, वह वहीं रहेगा।
+
+windows.folders.many = { $count } फ़ोल्डर
+
+windows.folders.missing = { $folder } अब इस PC पर नहीं है।
+
+windows.folders.needattentionmany = { $count } फ़ोल्डरों पर ध्यान देने की ज़रूरत है
+
+windows.folders.norepeat = जो आइटम पहले से आपके जर्नल में हैं, वे दोबारा नहीं लाए जाते।
+
+windows.folders.nothinguntilconfirm = आपकी पुष्टि के बिना इस फ़ोल्डर से कुछ नहीं आता।
+
+windows.folders.off = यह फ़ोल्डर बंद है। जो पहले से आपके जर्नल में है, वह वहीं रहेगा।
+
+windows.folders.oneintro = इसके चालू होने पर solstone ऐप { $folder } से बदलाव लेता है और उन्हें 5 मिनट के खंडों में आपके जर्नल में जोड़ता है।
+
+windows.folders.openfolder = { $folder } खोलें
+
+windows.folders.otheroff = सिर्फ़ आपकी चुनी हुई किस्में आती हैं। अगर आपका जर्नल उनमें से कोई फ़ाइल नहीं पढ़ सकता, तो भी उसे फ़ाइल का ब्यौरा मिलता है।
+
+windows.folders.otheron = "दूसरी फ़ाइलें" चालू होने पर बंद की गई किस्मों और 64 MB से बड़ी फ़ाइलों के सिर्फ़ नाम और ब्यौरा आते हैं।
+
+windows.folders.overlapbody = दोनों जगह मौजूद फ़ाइलें आपके जर्नल में दो बार आ सकती हैं। कोई दूसरा फ़ोल्डर चुनें या इसी का इस्तेमाल करें।
+
+windows.folders.overlapchoose = दूसरा फ़ोल्डर चुनें
+
+windows.folders.overlapfact = { $other } से कुछ हिस्सा साझा है।
+
+windows.folders.overlapfolder = आपका { $name } फ़ोल्डर
+
+windows.folders.overlapheading = इस फ़ोल्डर का कुछ हिस्सा { $other } से साझा है।
+
+windows.folders.overlapobsidian = आपका Obsidian वॉल्ट ({ $name })
+
+windows.folders.overlapoverride = फिर भी यह फ़ोल्डर इस्तेमाल करें
+
+windows.folders.overlapscreenshots = आपका स्क्रीनशॉट फ़ोल्डर ({ $name })
+
+windows.folders.pageprogress = { $total } में से { $done } आइटम आपके जर्नल में
+
+windows.folders.pausedcomputer = बदलाव इस PC पर रहते हैं।
+
+windows.folders.pausedfolder = आपने इस फ़ोल्डर का सिंक रोक दिया है। फिर शुरू करने तक बदलाव इस PC पर रहते हैं।
+
+windows.folders.pauselabel = सिंक रोकें
+
+windows.folders.pickertitle = फ़ोल्डर चुनें
+
+windows.folders.preview = प्रीव्यू
+
+windows.folders.previewboth = { $content } · { $meta }
+
+windows.folders.previewcontentone = सामग्री के साथ 1 फ़ाइल ({ $size })
+
+windows.folders.previewcontentonly = सामग्री के साथ { $content } फ़ाइलें ({ $size })
+
+windows.folders.previewcount = { $count } आइटम
+
+windows.folders.previewcountone = 1 आइटम
+
+windows.folders.previewfailed = फ़ाइलों की गिनती के लिए यह फ़ोल्डर पढ़ा नहीं जा सका।
+
+windows.folders.previewmetaone = 1 दूसरी फ़ाइल (सिर्फ़ ब्यौरा)
+
+windows.folders.previewmetaonly = { $meta } दूसरी फ़ाइलें (सिर्फ़ ब्यौरा)
+
+windows.folders.previewspan = { $count } आइटम · { $start } से { $end } तक
+
+windows.folders.previewspanone = 1 आइटम · { $start } से { $end } तक
+
+windows.folders.previewzero = मौजूदा आइटम में से 0 चुने गए
+
+windows.folders.refused = solstone ऐप यह फ़ोल्डर नहीं खोल सकता। दूसरा फ़ोल्डर चुनें।
+
+windows.folders.remove = फ़ोल्डर हटाएँ
+
+windows.folders.removebody = इस फ़ोल्डर से अब कुछ भी आपके जर्नल में नहीं जाएगा। जो पहले से आपके जर्नल में है, वह वहीं रहेगा। { $folder } में कुछ नहीं बदलेगा।
+
+windows.folders.removeheading = क्या solstone ऐप से { $folder } हटाएँ?
+
+windows.folders.resumelabel = सिंक फिर शुरू करें
+
+windows.folders.scopenote = सबफ़ोल्डर शामिल हैं। अधूरे डाउनलोड पूरा होने तक प्रतीक्षा में रहते हैं। छिपी हुई फ़ाइलें छोड़ दी जाती हैं।
+
+windows.folders.spanall = सब कुछ
+
+windows.folders.spannothing = आज से पहले का कुछ नहीं
+
+windows.folders.spansixmonths = पिछले 6 महीने
+
+windows.folders.spanthirty = पिछले 30 दिन
+
+windows.folders.spanyear = पिछला साल
+
+windows.folders.split = { $on } चालू · { $paused } रुके हैं
+
+windows.folders.startfromtoday = आज से शुरू करें
+
+windows.folders.stays = अगर आप फ़ोल्डर से कोई फ़ाइल हटाएँ, इसे रोकें या बंद करें, तो जो पहले से आपके जर्नल में है, वह वहीं रहेगा।
+
+windows.folders.tileprogress = { $folder } · { $total } में से { $done } आपके जर्नल में
+
+windows.folders.tiletitle = फ़ोल्डर
+
+windows.folders.two = { $first }, { $second }
+
+windows.folders.unpaired = किसी जर्नल से कनेक्शन बनने तक बदलाव इस PC पर रहते हैं।
+
+windows.folders.unreadable = { $folder } पढ़ा नहीं जा सकता।
+
+windows.folders.waiting = { $count } सिंक होने की प्रतीक्षा में
+
+windows.folders.whatcomesin = क्या आता है
+
+windows.health.attentioncount = { $count ->
+        [one] { $display } पर ध्यान देने की ज़रूरत है
+       *[other] { $display } पर ध्यान देने की ज़रूरत है
+    }
+
+windows.import.allhistory = आपके जर्नल में इंपोर्ट का पूरा इतिहास
+
+windows.import.cancelaction = रद्द करें
+
+windows.import.cancelactiona11y = { $name } रद्द करें
+
+windows.import.errorchecksum = फ़ाइल सही-सलामत नहीं पहुँची। उसे फिर भेजने की कोशिश करें।
+
+windows.import.errorexpired = यह अधूरा इंपोर्ट अब आपके जर्नल में खुला नहीं है। शुरू से करने के लिए फिर कोशिश करें।
+
+windows.import.errornospace = जहाँ आपका जर्नल है, वहाँ इस फ़ाइल के लिए जगह कम है या बहुत से अधूरे इंपोर्ट प्रतीक्षा में हैं। जगह खाली करें या दूसरे इंपोर्ट पूरे करें, फिर कोशिश करें।
+
+windows.import.errorunreadable = इस PC पर प्रतीक्षा में रखी कॉपी अब पढ़ी नहीं जा सकी। उसे हटाएँ और फ़ाइल फिर चुनें।
+
+windows.import.expiredword = समय समाप्त
+
+windows.import.holdoffline = आपके जर्नल से फिर कनेक्शन बनने की प्रतीक्षा है।
+
+windows.import.intro = यहाँ चुनी गई या इस विंडो पर छोड़ी गई कोई भी फ़ाइल जोड़ी जाती है। आपका जर्नल पहचानता है कि वह किस तरह की है।
+
+windows.import.morehelper = आपके जर्नल में गाइड, विकल्प और इंपोर्ट का इतिहास
+
+windows.import.readytoreviewword = समीक्षा के लिए तैयार
+
+windows.import.recenta11y = { $name }, आपके जर्नल में, { $relative }। अपने जर्नल में खोलें।
+
+windows.import.recentmeta = आपके जर्नल में · { $relative }
+
+windows.import.removereadybody = इससे इस डिवाइस पर मौजूद कॉपी हटती है। आपके जर्नल में प्रतीक्षा कर रही कॉपी वहीं रहती है, जब तक आप उसे हटाएँ या उसकी समय सीमा पूरी हो जाए।
+
+windows.import.reviewaction = अपने जर्नल में समीक्षा करें
+
+windows.import.reviewactiona11y = अपने जर्नल में { $name } की समीक्षा करें
+
+windows.import.reviewdetail = आपके जर्नल में सहेजा गया। शुरू करने के लिए प्रीव्यू देखें और पुष्टि करें।
+
+windows.import.reviewdetailbody = आपके जर्नल में सहेजा गया। जर्नल प्रतीक्षा में रखी कॉपी हटाए, उससे पहले एक घंटे के अंदर समीक्षा करें।
+
+windows.import.reviewexpired = आपके जर्नल में प्रतीक्षा में रखी कॉपी की समय सीमा पूरी हो गई। इस डिवाइस पर फ़ाइल अब भी है।
+
+windows.import.rowchecking = पूरी फ़ाइल की जाँच जारी है
+
+windows.import.rowpaused = { $total } में से { $sent } पर रुका है। जारी रखना संभव होते ही यहीं से शुरू होगा।
+
+windows.import.rowprogress = { $total } में से { $sent } ({ $percent }%)
+
+windows.import.rowsending = आपके जर्नल में भेजा जा रहा है…
+
+windows.import.sectionreview = आपकी समीक्षा की प्रतीक्षा
+
+windows.import.sendagainaction = समीक्षा के लिए फिर भेजें
+
+windows.import.sendagainactiona11y = समीक्षा के लिए { $name } फिर भेजें
+
+windows.import.statusattentionheadline = इंपोर्ट पर आपका ध्यान चाहिए
+
+windows.import.statusattentionsub = वजह देखने के लिए "इंपोर्ट" खोलें।
+
+windows.import.statusreviewheadline = { $count ->
+        [one] { $display } इंपोर्ट समीक्षा के लिए तैयार
+       *[other] { $display } इंपोर्ट समीक्षा के लिए तैयार
+    }
+
+windows.import.statusreviewsub = समीक्षा करके शुरू करने के लिए "इंपोर्ट" खोलें।
+
+windows.import.tilea11y = इंपोर्ट, { $state }। { $sub }।
+
+windows.import.tilechecking = फ़ाइल की जाँच जारी है
+
+windows.import.tilereadycount = { $display } आपके जर्नल में तैयार हैं
+
+windows.import.tilesendingbytes = { $total } में से { $sent }
+
+windows.import.tilesendingbytesmore = { $total } में से { $sent } · { $display } और प्रतीक्षा में
+
+windows.import.tilesendingcount = { $count ->
+        [one] { $display } फ़ाइल
+       *[other] { $display } फ़ाइलें
+    }
+
+windows.import.tilewaitingcount = { $display } प्रतीक्षा में
+
+windows.import.tilewaitingjournal = आपके जर्नल की प्रतीक्षा
+
+windows.logs.availablelogsareshownbelowcheckthe = उपलब्ध लॉग नीचे दिए गए हैं। कॉपी सहेजने से पहले देखें कि नोट में कहीं कुछ छूटा हुआ तो नहीं बताया गया है।
+
+windows.logs.copysaved = कॉपी सहेजी गई।
+
+windows.logs.couldntreadthelogfilestry = लॉग फ़ाइलें पढ़ी नहीं जा सकीं। फिर कोशिश करें।
+
+windows.logs.nologfilesareavailableyettry = अभी कोई लॉग फ़ाइल उपलब्ध नहीं है। ऐप इस्तेमाल करने के बाद फिर कोशिश करें।
+
+windows.logs.norecentlogsareavailableyettry = अभी कोई हाल का लॉग उपलब्ध नहीं है। ऐप इस्तेमाल करने के बाद फिर कोशिश करें।
+
+windows.logs.readthelogsbelowthenchoosewhether = नीचे दिए गए लॉग पढ़ें, फिर तय करें कि कॉपी सहेजनी है या नहीं।
+
+windows.logs.textcontent = सहायता के लिए रिपोर्ट की कॉपी सहेजने से पहले solstone ऐप के हाल के लॉग पढ़ें। यहाँ से कुछ भी नहीं भेजा जाता।
+
+windows.logs.textcontent2 = हाल के लॉग पढ़ें
+
+windows.logs.textcontent3 = लॉग पढ़े जा रहे हैं…
+
+windows.logs.textcontent4 = लॉग पढ़े नहीं जा सके। फिर कोशिश करें।
+
+windows.logs.textcontent5 = कॉपी नहीं सहेजी जा सकी। दूसरे फ़ोल्डर में सहेजकर देखें।
+
+windows.notice.everythingsavedonthispcisgoing = इस PC पर सहेजी गई सारी सामग्री अब आपके जर्नल में जा रही है।
+
+windows.notice.everythingyouturnedonisgoinginto = आपने जो भी चालू किया था, उसकी सामग्री फिर आपके जर्नल में जा रही है।
+
+windows.notice.intakeisrunningagain = डेटा फिर लिया जा रहा है
+
+windows.notice.intakeranintoaproblem = डेटा लेने में दिक्कत आई
+
+windows.notice.itsgoingintoyourjournalagain = यह फिर आपके जर्नल में जा रहा है।
+
+windows.notice.solstoneisstilloneverythingissaved = solstone अब भी चालू है। सारी सामग्री इस PC पर सहेजी गई है। आपके जर्नल से फिर संपर्क होते ही यह उसमें जाएगी।
+
+windows.notice.theisback = { $value } फिर उपलब्ध है
+
+windows.notice.theneedsyourpermission = { $value } के लिए आपकी अनुमति चाहिए
+
+windows.notice.thesolstoneiconinthetaskbarsays = टास्कबार में solstone का आइकन बताता है कि क्या गड़बड़ी है।
+
+windows.notice.windowsprivacysettingsareblockingitturn = Windows की निजता सेटिंग्स इसे रोक रही हैं। डेस्कटॉप ऐप के लिए { $value } की अनुमति चालू करें, फिर इसकी सामग्री आपके जर्नल में जाएगी।
+
+windows.notice.yourjournalisbackinreach = आपके जर्नल से फिर संपर्क हो रहा है
+
+windows.notice.yourjournalisoutofreach = आपके जर्नल से संपर्क नहीं हो पा रहा
+
+windows.obsidian.chooseobsidianvault = अपना Obsidian वॉल्ट चुनें
+
+windows.obsidian.vault = वॉल्ट
+
+windows.obsidian.warning = आपके जर्नल में दूसरे डिवाइस से { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइस के बदलाव आपके जर्नल में जाएँगे।
+
+windows.obsidian.warningdate = आपके जर्नल में दूसरे डिवाइस से { $vault } नाम का वॉल्ट पहले से है। आखिरी अपडेट: { $date }। जारी रखने पर दोनों डिवाइस के बदलाव आपके जर्नल में जाएँगे।
+
+windows.obsidian.warningdevice = आपके जर्नल में { $device } से { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइस के बदलाव आपके जर्नल में जाएँगे।
+
+windows.obsidian.warningdevicedate = आपके जर्नल में { $device } से { $vault } नाम का वॉल्ट पहले से है। आखिरी अपडेट: { $date }। जारी रखने पर दोनों डिवाइस के बदलाव आपके जर्नल में जाएँगे।
+
+windows.pill.held = निशान की पुष्टि करें
+
+windows.pill.heldwaiting = निशान की पुष्टि करें · { $waiting } प्रतीक्षा में
+
+windows.pill.offline = ऑफ़लाइन
+
+windows.pill.offlinewaiting = ऑफ़लाइन · { $waiting } प्रतीक्षा में
+
+windows.pill.readytoreview = { $display } समीक्षा के लिए तैयार
+
+windows.pill.refused = फिर जोड़ी बनाएँ
+
+windows.pill.refusedwaiting = फिर जोड़ी बनाएँ · { $waiting } प्रतीक्षा में
+
+windows.pill.syncpaused = सिंक रुका हुआ है
+
+windows.pill.syncpausedwaiting = सिंक रुका हुआ है · { $waiting } प्रतीक्षा में
+
+windows.quantity.hours = { $count ->
+        [one] { $display } घंटा
+       *[other] { $display } घंटे
+    }
+
+windows.quantity.items = { $count ->
+        [one] { $display } आइटम
+       *[other] { $display } आइटम
+    }
+
+windows.quantity.minutes = { $count ->
+        [one] { $display } मिनट
+       *[other] { $display } मिनट
+    }
+
+windows.quantity.notes = { $count ->
+        [one] { $display } नोट
+       *[other] { $display } नोट
+    }
+
+windows.quantity.pages = { $count ->
+        [one] { $display } पेज
+       *[other] { $display } पेज
+    }
+
+windows.quantity.screenshots = { $count ->
+        [one] { $display } स्क्रीनशॉट
+       *[other] { $display } स्क्रीनशॉट
+    }
+
+windows.screenshots.bringcount = { $count ->
+        [one] { $display } स्क्रीनशॉट यहाँ लाएँ
+       *[other] { $display } स्क्रीनशॉट यहाँ लाएँ
+    }
+
+windows.screenshots.cantcount = { $count ->
+        [one] यहाँ नहीं आ सके स्क्रीनशॉट: { $display }। ये फ़ोल्डर में ही हैं।
+       *[other] यहाँ नहीं आ सके स्क्रीनशॉट: { $display }। ये फ़ोल्डर में ही हैं।
+    }
+
+windows.screenshots.unreadablecount = { $count ->
+        [one] पढ़े नहीं जा सके स्क्रीनशॉट: { $display }।
+       *[other] पढ़े नहीं जा सके स्क्रीनशॉट: { $display }।
+    }
+
+windows.sharedsources.also = इन पर भी चालू
+
+windows.sharedsources.labelage = { $label } · { $relative }
+
+windows.sharedsources.labelstate = { $label } · { $state }
+
+windows.sharedsources.labelstateage = { $label } · { $state } · { $relative }
+
+windows.sharedsources.many = { $count } और डिवाइस से
+
+windows.sharedsources.one = दूसरे डिवाइस से
+
+windows.sharedsources.stateage = { $state } · { $relative }
+
+windows.time.checkedday = { $count ->
+        [one] { $display } दिन पहले जाँच हुई
+       *[other] { $display } दिन पहले जाँच हुई
+    }
+
+windows.time.checkedhour = { $count ->
+        [one] { $display } घंटे पहले जाँच हुई
+       *[other] { $display } घंटे पहले जाँच हुई
+    }
+
+windows.time.checkedminute = { $count ->
+        [one] { $display } मिनट पहले जाँच हुई
+       *[other] { $display } मिनट पहले जाँच हुई
+    }
+
+windows.time.nextsave = { $minutes }:{ $seconds } में
+
+windows.time.takenhours = { $count ->
+        [one] { $display } घंटे पहले
+       *[other] { $display } घंटे पहले
+    }
+
+windows.tray.checkforupdates = अपडेट ढूँढ़ें…
+
+windows.tray.hrmin = { $count } घंटे { $count2 } मिनट
+
+windows.tray.lessthanaminute = एक मिनट से कम
+
+windows.tray.needsarestart = रीस्टार्ट करना होगा
+
+windows.tray.onbut = चालू है, लेकिन { $needs }
+
+windows.tray.onconnectedtoyourjournal = चालू है, आपके जर्नल से कनेक्शन है
+
+windows.tray.onnotconnectedtoajournal = चालू है, किसी जर्नल से कनेक्शन नहीं है
+
+windows.tray.onsavedonthispc = चालू है, इस PC पर सहेजा गया
+
+windows.tray.pausedleft = रुका हुआ, { $value } बाकी
+
+windows.tray.solstonewaitingforyoutoconfirmyour = solstone · आपके जर्नल के निशान की पुष्टि की प्रतीक्षा
+
+windows.tray.starting = शुरू हो रहा है…
+
+windows.tray.storagefaultforowner = इस PC पर सहेजा नहीं जा सकता
+
+windows.tray.text = { $tooltip } { $notice }
+
+windows.tray.theneedspermissioninwindowssettings = { $value } के लिए Windows की सेटिंग्स में अनुमति चाहिए
+
+windows.tray.thestoppedgoingintoyourjournal = { $value } से सामग्री आपके जर्नल में जाना बंद हो गई
+
+windows.tray.unknownjournalseenat = { $name } पर अज्ञात जर्नल दिखा
+
+windows.tray.unknownjournalseenthroughtherelay = रिले के ज़रिए अज्ञात जर्नल दिखा
+
+windows.tray.updateavailable = अपडेट उपलब्ध है
+
+windows.tray.updatecheckfailed = अपडेट की जाँच विफल रही
+
+windows.tray.updateready = अपडेट तैयार है · ऐप बंद करके फिर खोलने पर इंस्टॉल होगा
+
+windows.ui.accesswasdenied = पहुँच की अनुमति नहीं मिली।
+
+windows.ui.accesswasdeniedcheckwindowspermissionsfor = पहुँच की अनुमति नहीं मिली। इस डेटा स्रोत के लिए Windows की अनुमतियाँ जाँचें, फिर कोशिश करें।
+
+windows.ui.activex474d1b75 = सक्रिय:
+
+windows.ui.activex68f50a9b = { $leading }· सक्रिय
+
+windows.ui.activex96879611 = सक्रिय
+
+windows.ui.activity = गतिविधि
+
+windows.ui.activityisstillon = गतिविधि अभी भी चालू है।
+
+windows.ui.addappnameswindowtitlesandpage = ऐप के नाम, विंडो के शीर्षक, पेज के पते और यह जानकारी अपने जर्नल में जोड़ें कि आप सक्रिय हैं या निष्क्रिय, या यह PC लॉक है। स्क्रीन चालू रहने पर यह चालू रहता है और उसके साथ रुकता है। पेज के पते में साइट और पाथ होते हैं। ? या # के बाद का कुछ नहीं होता।
+
+windows.ui.addmore = और जोड़ें
+
+windows.ui.addspdfsaudioimagesandtextyouchoosehereordropont = अपने जर्नल में लाने के लिए फ़ाइलें चुनें या उन्हें इस विंडो पर छोड़ें।
+
+windows.ui.addthesolstoneextension = solstone एक्सटेंशन जोड़ें।
+
+windows.ui.addto = { $value } में जोड़ें
+
+windows.ui.aglobalshortcuttopauseandresume = कहीं से भी डेटा लेना रोकने और फिर शुरू करने का सिस्टम-भर का शॉर्टकट।
+
+windows.ui.allcaughtup = सब अद्यतित है
+
+windows.ui.allofit = सब कुछ
+
+windows.ui.allsourceson = सभी डेटा स्रोत चालू
+
+windows.ui.alouderinputforquietmicrophoneschanges = धीमी आवाज़ वाले माइक्रोफ़ोन का इनपुट तेज़ करता है। बदलाव तुरंत लागू होते हैं। आवाज़ ज़्यादा बढ़ाने पर शांत कमरे में भी पृष्ठभूमि की ज़्यादा आवाज़ आ सकती है।
+
+windows.ui.alreadyonhome = पहले से होम पर है
+
+windows.ui.anewlinkfromyourjournalcanbepastedhere = अपने जर्नल का नया लिंक यहाँ पेस्ट कर सकते हैं।
+
+windows.ui.anotherpairinglinkcouldnotbeadded = जोड़ी बनाने का दूसरा लिंक जोड़ा नहीं जा सका।
+
+windows.ui.april = अप्रैल
+
+windows.ui.arg0 = { $leading }· { $arg0 }
+
+windows.ui.arg0arg1 = { $arg0 }
+    { $arg1 }
+
+windows.ui.arg0arg1arg2 = { $arg1 } { $arg0 }, { $arg2 }
+
+windows.ui.arg0bytes = { $arg0 } बाइट
+
+windows.ui.arg0gb = { $arg0 } GB
+
+windows.ui.arg0hr = { $arg0 } घंटे
+
+windows.ui.arg0hrleft = { $arg0 } घंटे बाकी
+
+windows.ui.arg0kb = { $arg0 } KB
+
+windows.ui.arg0kbx75b11ba1 = { $arg0 } KB
+
+windows.ui.arg0mb = { $arg0 } MB
+
+windows.ui.arg0mbxff882f00 = { $arg0 } MB
+
+windows.ui.arg0min = { $arg0 } मिनट
+
+windows.ui.arg0minago = { $arg0 } मिनट पहले
+
+windows.ui.arg0minleft = { $arg0 } मिनट बाकी
+
+windows.ui.arg0needsattention = { $arg0 } पर ध्यान देने की ज़रूरत है
+
+windows.ui.arg0ofarg1inyourjournal = { $arg1 } में से { $arg0 } आपके जर्नल में
+
+windows.ui.arg0ofarg1screenshotsinyourjournal = { $arg1 } में से { $arg0 } स्क्रीनशॉट आपके जर्नल में
+
+windows.ui.arg0tb = { $arg0 } TB
+
+windows.ui.arg0x211b8ba1 = { $arg0 }%
+
+windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = अगर आप फ़ोल्डर से कोई स्क्रीनशॉट हटाते हैं, तो आपके जर्नल में पहले से मौजूद उसकी कॉपी वहीं रहती है।
+
+windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = अगर स्क्रीनशॉट सिर्फ़ क्लिपबोर्ड में कॉपी किया गया है, तो वह सहेजा नहीं जाता और इसलिए यहाँ नहीं आता।
+
+windows.ui.asegmentisa5minutelocal = खंड यानी इस डिवाइस पर रखा 5 मिनट की सामग्री का समूह। आपके जर्नल को मिलने तक वह यहीं रहता है।
+
+windows.ui.attentionneeded = ध्यान देने की ज़रूरत है
+
+windows.ui.audio = ऑडियो
+
+windows.ui.august = अगस्त
+
+windows.ui.automaticchecksareoff = अपने आप जाँच बंद है
+
+windows.ui.automaticchecksareon = अपने आप जाँच चालू है
+
+windows.ui.awindowthatclosesormovescan = बंद होने या खिसकने वाली विंडो, उसे बाहर रखने का नियम लागू होने से पहले, ज़्यादा से ज़्यादा एक फ़्रेम में दिख सकती है।
+
+windows.ui.backgrounddatauserestricted = बैकग्राउंड में डेटा इस्तेमाल की सीमा लगी है
+
+windows.ui.browsers = ब्राउज़र
+
+windows.ui.browserstateunavailable = ब्राउज़र की स्थिति उपलब्ध नहीं
+
+windows.ui.change = बदलें
+
+windows.ui.checkedjustnow = अभी-अभी जाँच हुई
+
+windows.ui.checkforupdates = अपडेट ढूँढ़ें
+
+windows.ui.checking = जाँच जारी है…
+
+windows.ui.checkingforupdates = अपडेट की जाँच जारी है…
+
+windows.ui.checkingword = जाँच जारी है…
+
+windows.ui.checkingyourjournal = आपके जर्नल की जाँच जारी है।
+
+windows.ui.chooseafolder = फ़ोल्डर चुनें।
+
+windows.ui.chooseafolderxdbec742d = फ़ोल्डर चुनें…
+
+windows.ui.chooseanapptoexclude = शामिल न करने के लिए कोई ऐप चुनें
+
+windows.ui.choosearunningapp = चल रहा कोई ऐप चुनें…
+
+windows.ui.choosefiles = फ़ाइलें चुनें…
+
+windows.ui.choosefolder = फ़ोल्डर चुनें
+
+windows.ui.choosehowfarbacktostartthenbringthemin = चुनें कि कितने पुराने आइटम से शुरू करना है, फिर उन्हें यहाँ लाएँ।
+
+windows.ui.choosethefolderyourscreenshotssaveto = वह फ़ोल्डर चुनें जहाँ आपके स्क्रीनशॉट सहेजे जाते हैं
+
+windows.ui.choosewhatstaysoutofyourjournal = चुनें कि आपके जर्नल में क्या शामिल नहीं होगा। बदलाव तुरंत लागू होते हैं।
+
+windows.ui.claimednotverified = दावा किया गया, सत्यापन नहीं हुआ
+
+windows.ui.clickthenpressyourshortcut = क्लिक करें, फिर अपने शॉर्टकट की कुंजियाँ दबाएँ
+
+windows.ui.closenavigation = नेविगेशन बंद करें
+
+windows.ui.computersound = कंप्यूटर की आवाज़
+
+windows.ui.computersoundlevel = कंप्यूटर की आवाज़ का स्तर
+
+windows.ui.confirmthemark = निशान की पुष्टि करें
+
+windows.ui.confirmthemarkarg0waiting = निशान की पुष्टि करें · { $arg0 } प्रतीक्षा में
+
+windows.ui.confirmyourjournalsmarktoopen = अपना जर्नल खोलने के लिए उसके निशान की पुष्टि करें
+
+windows.ui.connectajournal = किसी जर्नल से कनेक्शन बनाएँ
+
+windows.ui.connected = कनेक्शन है
+
+windows.ui.connectedto = { $value } से कनेक्शन है
+
+windows.ui.connecting = कनेक्शन बन रहा है…
+
+windows.ui.connectingx3d6df245 = कनेक्शन बन रहा है
+
+windows.ui.connection = कनेक्शन
+
+windows.ui.connecttoyourjournal = अपने जर्नल से कनेक्शन बनाएँ
+
+windows.ui.connectyourjournal = अपने जर्नल से कनेक्शन बनाएँ
+
+windows.ui.continuethisconnection = यह कनेक्शन जारी रखें
+
+windows.ui.copied = कॉपी हो गई
+
+windows.ui.copythefulllinkfromyourchatandopenitagain = अपनी चैट से पूरा लिंक कॉपी करें और उसे दोबारा खोलें।
+
+windows.ui.couldnotpausetryagain = रोका नहीं जा सका। फिर कोशिश करें।
+
+windows.ui.couldnotresumetryagain = फिर शुरू नहीं हो सका। फिर कोशिश करें।
+
+windows.ui.couldnotsavethischoiceitmay = यह विकल्प सहेजा नहीं जा सका। रीस्टार्ट करने पर यह बदल सकता है। फिर कोशिश करें।
+
+windows.ui.couldnotsavethisdismissaltryagain = इसे बंद करने का फ़ैसला सहेजा नहीं जा सका। फिर कोशिश करें।
+
+windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = इसे बंद करने का बदलाव सहेजा नहीं जा सका। यह अभी बंद है, लेकिन रीस्टार्ट करने पर फिर चालू हो सकता है। फिर कोशिश करें।
+
+windows.ui.couldnotsaveturningthisonitstaysofftryagain = इसे चालू करने का बदलाव सहेजा नहीं जा सका। यह बंद ही रहेगा। फिर कोशिश करें।
+
+windows.ui.couldnotsaveyoursetupprogresstry = सेटअप की प्रगति सहेजी नहीं जा सकी। फिर कोशिश करें।
+
+windows.ui.couldnotupdatestartatlogin = लॉगिन पर शुरू करने की सेटिंग बदली नहीं जा सकी
+
+windows.ui.couldntcheckforupdates = अपडेट की जाँच नहीं हो सकी
+
+windows.ui.couldntcheckforupdatessolstonewas = अपडेट की जाँच नहीं हो सकी। पहले solstone { $v } मिला था
+
+windows.ui.couldntcountyourscreenshots = आपके स्क्रीनशॉट गिने नहीं जा सके।
+
+windows.ui.couldntdownloadsolstone = solstone { $value } डाउनलोड नहीं हो सका
+
+windows.ui.couldntdownloadupdate = अपडेट डाउनलोड नहीं हो सका
+
+windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = इस PC पर "Screenshots" फ़ोल्डर नहीं मिला। वह फ़ोल्डर चुनें जहाँ आपके स्क्रीनशॉट सहेजे जाते हैं।
+
+windows.ui.couldntfinishdiscardingwhatsleft = हटाने का काम पूरा नहीं हुआ। बाकी सामग्री अब भी इस PC पर है।
+
+windows.ui.couldntinstallupdate = अपडेट इंस्टॉल नहीं हो सका
+
+windows.ui.couldntloadthesolstoneapps = अभी solstone ऐप की स्थिति लोड नहीं हो सकी।
+
+windows.ui.couldntopenthestorepagein = { $value } में स्टोर पेज नहीं खुल सका।
+
+windows.ui.couldntopenyourjournal = आपका जर्नल नहीं खुल सका।
+
+windows.ui.couldntopenyourjournaltryagain = आपका जर्नल नहीं खुल सका। फिर कोशिश करें।
+
+windows.ui.couldntreachyourjournaloveryour = आपके निजी नेटवर्क से आपके जर्नल तक नहीं पहुँच सके। उसी Wi-Fi से जुड़ें जिससे आपका जर्नल जुड़ा है। फिर अपने जर्नल से जोड़ी बनाने का नया लिंक लेकर कोशिश करें।
+
+windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = इस डिवाइस पर इंपोर्ट पढ़े नहीं जा सके। कुछ भी हटाया नहीं गया। फिर कोशिश करने के लिए solstone ऐप रीस्टार्ट करें।
+
+windows.ui.couldntreadyoursavedsourcechoices = डेटा स्रोतों के आपके सहेजे हुए विकल्प पढ़े नहीं जा सके। डेटा स्रोत बंद हैं। सेटिंग्स में अपने डेटा स्रोत फिर चुनें।
+
+windows.ui.couldntregisterthatshortcut = वह शॉर्टकट रजिस्टर नहीं हो सका
+
+windows.ui.couldntremovethistryagain = इसे हटाया नहीं जा सका। फिर कोशिश करें।
+
+windows.ui.couldntturntryagain = इसे चालू नहीं किया जा सका। फिर कोशिश करें।
+
+windows.ui.couldntverifyjournalsonothing = आपके जर्नल का सत्यापन नहीं हो सका, इसलिए कोई कनेक्शन नहीं बना। फिर कोशिश करें या जोड़ी बनाने का लिंक पेस्ट करें।
+
+windows.ui.dayago = { $count ->
+    [one] { $count } दिन पहले
+   *[other] { $count } दिन पहले
+}
+
+windows.ui.december = दिसंबर
+
+windows.ui.delivered = { $value } पहुँच गए
+
+windows.ui.deliveredpending = { $value } पहुँच गए · { $value2 } बाकी
+
+windows.ui.desktopactivity = डेस्कटॉप गतिविधि
+
+windows.ui.devicechoice = डिवाइस का चुनाव
+
+windows.ui.devicepriority = डिवाइस की प्राथमिकता
+
+windows.ui.disable = बंद करें
+
+windows.ui.dontstartatlogin = लॉगिन पर शुरू न करें
+
+windows.ui.downloaddeferredconnectionstatusunknown = डाउनलोड टाला गया: कनेक्शन की स्थिति पता नहीं
+
+windows.ui.downloaddeferredmeteredconnection = डेटा इस्तेमाल मापने वाले कनेक्शन पर डाउनलोड टाला गया
+
+windows.ui.downloaddeferredwhileroaming = रोमिंग के दौरान डाउनलोड टाला गया
+
+windows.ui.downloadingsolstone = solstone { $v } डाउनलोड हो रहा है
+
+windows.ui.downloadthelatestfromsolstoneappdownloadwindows = solstone.app/download/windows से सबसे नया वर्शन डाउनलोड करें
+
+windows.ui.edgeandfirefoxsettoenglish = Edge और Firefox की भाषा अंग्रेज़ी है
+
+windows.ui.enable = चालू करें
+
+windows.ui.enablethepauseresumeshortcut = रोकने और फिर शुरू करने का शॉर्टकट चालू करें
+
+windows.ui.errorword = त्रुटि
+
+windows.ui.esctocancel = रद्द करने के लिए Esc दबाएँ
+
+windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = { $arg0 } में सहेजी गई हर तस्वीर आती है, सिर्फ़ आपके स्क्रीनशॉट ही नहीं।
+
+windows.ui.everythingisinyourjournal = सब कुछ आपके जर्नल में है
+
+windows.ui.exclude = शामिल न करें
+
+windows.ui.exclusionactivity = शामिल न की गई सामग्री का ब्यौरा
+
+windows.ui.failedtoacquiresetuplock = सेटअप लॉक नहीं मिला
+
+windows.ui.february = फ़रवरी
+
+windows.ui.file = फ़ाइल
+
+windows.ui.files = फ़ाइलें
+
+windows.ui.finishconnecting = कनेक्शन बनाना पूरा करें
+
+windows.ui.finishconnectingtoyourjournal = अपने जर्नल से कनेक्शन बनाना पूरा करें
+
+windows.ui.finishthecurrentconnectionthentryagain = मौजूदा कनेक्शन बनाना पूरा करें, फिर कोशिश करें।
+
+windows.ui.folder = फ़ोल्डर
+
+windows.ui.foundjournalpc = इस PC पर आपका जर्नल मिल गया
+
+windows.ui.from = { $value } से
+
+windows.ui.frombeforetoday = आज से पहले की
+
+windows.ui.gettingready = तैयारी जारी है…
+
+windows.ui.gettingreadyconnectingtoyourjournal = तैयारी जारी है। आपके जर्नल से कनेक्शन बन रहा है।
+
+windows.ui.gettingthisdeviceready = यह PC तैयार हो रहा है
+
+windows.ui.globalshortcut = सिस्टम-भर का कीबोर्ड शॉर्टकट
+
+windows.ui.goesalongwithit = इसके साथ जाता है
+
+windows.ui.goodafternoon = शुभ दोपहर
+
+windows.ui.goodevening = शुभ संध्या
+
+windows.ui.goodmorning = सुप्रभात
+
+windows.ui.holdoneormoreofctrlalt = Ctrl, Alt, Shift या Win में से एक या ज़्यादा दबाकर रखें, फिर कोई कुंजी दबाएँ।
+
+windows.ui.home = होम
+
+windows.ui.homex4e7a5cec = ‹ होम
+
+windows.ui.hourago = { $count ->
+    [one] { $count } घंटे पहले
+   *[other] { $count } घंटे पहले
+}
+
+windows.ui.howoftentocheckforupdates = अपडेट कितनी बार ढूँढ़ें
+
+windows.ui.hrlefthrminleftboth = { $count } घंटे { $count2 } मिनट बाकी
+
+windows.ui.idle = निष्क्रिय
+
+windows.ui.ifyouhaventyetaddthe = अगर अभी तक नहीं जोड़ा है, तो इस PC के किसी ब्राउज़र में solstone एक्सटेंशन जोड़ें। आप जो साझा करते हैं, वह आपके जर्नल में जाता है।
+
+windows.ui.import = इंपोर्ट
+
+windows.ui.importswaitonthisdeviceuntilyouconnectajournal = किसी जर्नल से कनेक्शन बनने तक इंपोर्ट इस डिवाइस पर प्रतीक्षा करते हैं।
+
+windows.ui.importswaituntilyouconfirmyourjournalsmark = आपके जर्नल के निशान की पुष्टि होने तक इंपोर्ट प्रतीक्षा करते हैं।
+
+windows.ui.importswaituntilyourjournalisupdated = आपके जर्नल के अपडेट होने तक इंपोर्ट प्रतीक्षा करते हैं।
+
+windows.ui.inputgain = इनपुट की आवाज़ बढ़ाना
+
+windows.ui.installing = इंस्टॉल हो रहा है…
+
+windows.ui.installingsolstone = solstone { $v } इंस्टॉल हो रहा है…
+
+windows.ui.inyourjournal = आपके जर्नल में।
+
+windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = अपने जर्नल में "डिवाइस की जोड़ी बनाएँ" चुनें और लिंक यहाँ पेस्ट करें।
+
+windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = अगली बार solstone ऐप शुरू होने पर यह इंस्टॉल होगा। Windows में साइन इन करने पर ऐप शुरू हो, तब भी।
+
+windows.ui.itslargerthanyourjournaltakes = इसका आकार आपके जर्नल की सीमा से बड़ा है
+
+windows.ui.january = जनवरी
+
+windows.ui.journaldetails = जर्नल का ब्यौरा
+
+windows.ui.journallastreached = जर्नल से आखिरी संपर्क
+
+windows.ui.journalneedsupdatebeforecantake = इन नोट को लेने से पहले आपके जर्नल को अपडेट चाहिए। तब तक ये इसी कंप्यूटर पर हैं।
+
+windows.ui.journalsync = जर्नल सिंक
+
+windows.ui.journalupdateneeded = जर्नल का अपडेट ज़रूरी है
+
+windows.ui.journalversion = जर्नल का वर्शन
+
+windows.ui.july = जुलाई
+
+windows.ui.june = जून
+
+windows.ui.keeponwhilepausedorscreenis = रुका होने या स्क्रीन बंद होने पर भी चालू रखें
+
+windows.ui.keepprivatewindowsoutofyourjournal = निजी विंडो अपने जर्नल में शामिल न करें: अंग्रेज़ी पर सेट Edge और Firefox
+
+windows.ui.keptonthispc = इस PC पर रखा गया
+
+windows.ui.keptonthispcnotreachingyour = इस PC पर रखा गया। अभी आपके जर्नल तक नहीं पहुँच रहा।
+
+windows.ui.label = जोड़ी नहीं बनी है। जर्नल सिंक करने के लिए जोड़ी बनाएँ।
+
+windows.ui.lastchecked = आखिरी जाँच
+
+windows.ui.lastreached = आखिरी संपर्क
+
+windows.ui.lasttakenin = पिछली बार डेटा लिया गया
+
+windows.ui.leftout = शामिल नहीं है
+
+windows.ui.lessthanaminuteleft = एक मिनट से कम बाकी
+
+windows.ui.madebysolpbc = sol pbc ने बनाया।
+
+windows.ui.march = मार्च
+
+windows.ui.mark = निशान
+
+windows.ui.markunavailable = निशान·उपलब्ध नहीं
+
+windows.ui.markunavailablex5acbd11e = निशान · उपलब्ध नहीं
+
+windows.ui.may = मई
+
+windows.ui.microphone = माइक्रोफ़ोन
+
+windows.ui.microphonelevel = माइक्रोफ़ोन का स्तर
+
+windows.ui.microphones = माइक्रोफ़ोन
+
+windows.ui.minuteago = { $count ->
+    [one] { $count } मिनट पहले
+   *[other] { $count } मिनट पहले
+}
+
+windows.ui.moreaboutthis = इसके बारे में और जानें
+
+windows.ui.moreimports = इंपोर्ट के और विकल्प
+
+windows.ui.movedown = { $name } नीचे ले जाएँ
+
+windows.ui.moveup = { $name } ऊपर ले जाएँ
+
+windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password, Bitwarden और सेटिंग्स में सूचीबद्ध दूसरे पासवर्ड मैनेजर ऐप शामिल नहीं किए जाते। आपके ब्राउज़र के अंदर का पासवर्ड मैनेजर शामिल रहता है। आप कभी भी रोक सकते हैं।
+
+windows.ui.needsattentionword = ध्यान देने की ज़रूरत है
+
+windows.ui.needspermission = अनुमति चाहिए
+
+windows.ui.next = अगला
+
+windows.ui.nextsave = अगली बार सहेजना
+
+windows.ui.nobrowserconnectednow = अभी किसी ब्राउज़र से कनेक्शन नहीं है
+
+windows.ui.nocredentialaccess = क्रेडेंशियल तक पहुँच नहीं
+
+windows.ui.noexclusionsactive = शामिल न करने का कोई नियम सक्रिय नहीं है
+
+windows.ui.noidentitypresented = कोई पहचान नहीं दिखाई गई
+
+windows.ui.noinputdevice = कोई इनपुट डिवाइस नहीं
+
+windows.ui.nokeywordsyet = अभी कोई कीवर्ड नहीं
+
+windows.ui.nolocaljournaltoconnectto = कनेक्ट करने के लिए कोई स्थानीय जर्नल नहीं है
+
+windows.ui.nomicrophonefound = कोई माइक्रोफ़ोन नहीं मिला।
+
+windows.ui.nomicrophoneinputdevices = कोई माइक्रोफ़ोन इनपुट डिवाइस नहीं
+
+windows.ui.nomicrophoneisavailableconnectorenableoneinwindo = कोई माइक्रोफ़ोन उपलब्ध नहीं है। Windows की ध्वनि सेटिंग्स में माइक्रोफ़ोन जोड़ें या चालू करें। solstone ऐप अपने आप उसका इस्तेमाल शुरू करेगा।
+
+windows.ui.nonedisplay = कोई नहीं
+
+windows.ui.nootherappsrunning = कोई दूसरा ऐप नहीं चल रहा
+
+windows.ui.noroommorerightnownew = अभी और जगह नहीं है। जगह मिलने पर फिर से नए पेज लिए जाते हैं।
+
+windows.ui.noshortcutset = कोई शॉर्टकट सेट नहीं है
+
+windows.ui.nosoundoutputfound = कोई साउंड आउटपुट नहीं मिला।
+
+windows.ui.nosoundoutputisavailableconnectorenableoneinwind = कोई साउंड आउटपुट उपलब्ध नहीं है। Windows की ध्वनि सेटिंग्स में आउटपुट डिवाइस जोड़ें या चालू करें। solstone ऐप अपने आप उसका इस्तेमाल शुरू करेगा।
+
+windows.ui.not = नहीं
+
+windows.ui.notanswered = जवाब नहीं मिला
+
+windows.ui.notavailable = उपलब्ध नहीं
+
+windows.ui.notavailablerightnow = अभी उपलब्ध नहीं है।
+
+windows.ui.notcheckedforupdatesyet = अभी तक अपडेट की जाँच नहीं हुई
+
+windows.ui.notesjournal = { $value2 } में से { $value } नोट आपके जर्नल में
+
+windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = अभी आपके जर्नल में नहीं जा रहे हैं। वजह हर आइटम के साथ दी गई है।
+
+windows.ui.nothingexcludedyet = अभी कुछ भी शामिल होने से रोका नहीं गया है
+
+windows.ui.nothingfrombeforetoday = आज से पहले का कुछ नहीं
+
+windows.ui.nothingwassavedonthisdevice = इस डिवाइस पर कुछ भी सहेजा नहीं गया।
+
+windows.ui.nothingyet = अभी कुछ नहीं
+
+windows.ui.nothingyetxec5a8da6 = अभी कुछ नहीं।
+
+windows.ui.notonthiscomputer = इस कंप्यूटर पर नहीं
+
+windows.ui.notreachingyourjournalrightnow = अभी आपके जर्नल तक नहीं पहुँच रहा
+
+windows.ui.notreported = रिपोर्ट नहीं हुआ
+
+windows.ui.notyet = अभी तक नहीं
+
+windows.ui.nousagedataiseversentupdate = इस्तेमाल का डेटा कभी नहीं भेजा जाता। अपडेट की जाँच के लिए सिर्फ़ वर्शन मैनिफ़ेस्ट लिया जाता है।
+
+windows.ui.november = नवंबर
+
+windows.ui.october = अक्टूबर
+
+windows.ui.offline = ऑफ़लाइन
+
+windows.ui.offlinearg0waiting = ऑफ़लाइन · { $arg0 } प्रतीक्षा में
+
+windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = solstone ऐप सिर्फ़ वही तस्वीरें लेता है जिन्हें वह स्क्रीनशॉट के तौर पर पहचान सकता है।
+
+windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = आपकी अनुमति वाली साइटों से solstone एक्सटेंशन पेज का टेक्स्ट और उसके लेआउट की रूपरेखा लेता है। यह सब आपके जर्नल में जाता है।
+
+windows.ui.onthisdevice = इस डिवाइस पर
+
+windows.ui.openfolder = फ़ोल्डर खोलें
+
+windows.ui.opennavigation = नेविगेशन खोलें
+
+windows.ui.opensettings = सेटिंग्स खोलें
+
+windows.ui.opensoundsettings = ध्वनि सेटिंग्स खोलें
+
+windows.ui.openwindowssettings = Windows की सेटिंग्स खोलें
+
+windows.ui.otherfilesinarg0staywheretheyare = { $arg0 } में मौजूद दूसरी फ़ाइलें अपनी जगह पर रहती हैं।
+
+windows.ui.pageaddresses = पेज के पते
+
+windows.ui.pageaddressesedgeandchrome = पेज के पते (Edge और Chrome)
+
+windows.ui.pairagain = फिर जोड़ी बनाएँ
+
+windows.ui.pairedwith = { $value } से जोड़ी बनी है
+
+windows.ui.pairing = जोड़ी बनाना
+
+windows.ui.pairingcancellednothingthispchaskept = जोड़ी बनाना रद्द हुआ। तैयार होने पर अपने जर्नल का नया लिंक पेस्ट करें।
+
+windows.ui.pairingdidntgothroughgeta = जोड़ी नहीं बन सकी। अपने जर्नल से जोड़ी बनाने का नया लिंक लें और फिर कोशिश करें।
+
+windows.ui.pairinglinkfromyourjournal = आपके जर्नल से जोड़ी बनाने का लिंक
+
+windows.ui.pairthispctoyourjournalto = अपना जर्नल खोलने के लिए इस PC की उससे जोड़ी बनाएँ
+
+windows.ui.pairtodelivertoyourjournal = अपने जर्नल में भेजने के लिए जोड़ी बनाएँ
+
+windows.ui.pairwithyourjournalfirst = पहले अपने जर्नल से जोड़ी बनाएँ
+
+windows.ui.partvaultcantberead = इस वॉल्ट का कुछ हिस्सा पढ़ा नहीं जा सकता। इसके अंदर के फ़ोल्डरों की अनुमतियाँ जाँचें। वॉल्ट का बाकी हिस्सा आपके जर्नल में जाता रहेगा।
+
+windows.ui.paused = रुका हुआ, { $count }
+
+windows.ui.pausedarg0minleft = रुका हुआ, { $arg0 } मिनट बाकी
+
+windows.ui.pausedlessthanaminuteleft = रुका हुआ, एक मिनट से कम बाकी
+
+windows.ui.pauseduntilyouresume = आपके फिर शुरू करने तक रुका हुआ
+
+windows.ui.pausedwiththerestofthesolstone = solstone ऐप के बाकी हिस्सों के साथ रुका हुआ है। रोकने से पहले ली जा चुकी सामग्री नहीं रुकती।
+
+windows.ui.pausedword = रुका हुआ
+
+windows.ui.pausedxa7a9dc5b = रुका हुआ
+
+windows.ui.pauseresume = रोकें / फिर शुरू करें
+
+windows.ui.pausesallsources = सभी डेटा स्रोत रोकता है।
+
+windows.ui.pending = { $value } बाकी
+
+windows.ui.placeholder = अपने जर्नल से जोड़ी बनाने का लिंक पेस्ट करें
+
+windows.ui.placeholder2 = कोई कीवर्ड, जैसे बैंकिंग
+
+windows.ui.presented = दिखाया गया
+
+windows.ui.pressyourshortcut = अपने शॉर्टकट की कुंजियाँ दबाएँ…
+
+windows.ui.previewpaused = प्रीव्यू रुका हुआ है
+
+windows.ui.privacy = निजता
+
+windows.ui.privatewindows = निजी विंडो
+
+windows.ui.progresstext = { $totalsteps } में से चरण { $stepnum }
+
+windows.ui.quitsolstone = solstone बंद करें
+
+windows.ui.readytosetupword = सेटअप के लिए तैयार
+
+windows.ui.recent = हाल का
+
+windows.ui.relaunchtoinstall = इंस्टॉल करने के लिए ऐप दोबारा खोलें
+
+windows.ui.remove = { $value } हटाएँ
+
+windows.ui.removearg0 = क्या { $arg0 } हटाएँ?
+
+windows.ui.removex7e5608ab = हटाएँ
+
+windows.ui.restartintake = डेटा लेना फिर शुरू करें
+
+windows.ui.retrying = { $value } के लिए फिर कोशिश जारी है
+
+windows.ui.saveacopyofrecentlogs = हाल के लॉग की कॉपी सहेजें
+
+windows.ui.savedonthisdevicearg0 = इस डिवाइस पर सहेजा गया: { $arg0 }
+
+windows.ui.savingonthisdevicearg0ofarg1 = इस डिवाइस पर सहेजा जा रहा है: { $arg1 } में से { $arg0 }
+
+windows.ui.screen = स्क्रीन
+
+windows.ui.screenalsoaddstheappsyouuse = स्क्रीन चालू होने पर आपके इस्तेमाल किए गए ऐप की जानकारी, विंडो के शीर्षक और पेज के पते भी आपके जर्नल में जुड़ते हैं। आप इसे सेटिंग्स में बंद कर सकते हैं।
+
+windows.ui.screenarg0computersoundarg1micarg2desktopactivit = स्क्रीन: { $arg0 } · कंप्यूटर की आवाज़: { $arg1 } · माइक्रोफ़ोन: { $arg2 } · डेस्कटॉप गतिविधि: { $arg3 }
+
+windows.ui.screenpreview = स्क्रीन का प्रीव्यू
+
+windows.ui.screenshots = स्क्रीनशॉट
+
+windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = जो स्क्रीनशॉट पहले से आपके जर्नल में हैं, वे दोबारा नहीं लाए जाते।
+
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = इसके रुके होने के दौरान लिए गए स्क्रीनशॉट नहीं आते।
+
+windows.ui.segmentsthathavenotreachedyourjournal = जो खंड अभी आपके जर्नल तक नहीं पहुँचे हैं, वे कभी नहीं हटाए जाते।
+
+windows.ui.selecteddevice = चुना गया डिवाइस
+
+windows.ui.sendingtoyourjournal = आपके जर्नल में भेजा जा रहा है।
+
+windows.ui.sendingword = भेजा जा रहा है
+
+windows.ui.september = सितंबर
+
+windows.ui.set = सेट करें
+
+windows.ui.settingupword = सेटअप जारी है
+
+windows.ui.setupconnectionchanged = सेटअप का कनेक्शन बदला
+
+windows.ui.setupisbusytryagainina = सेटअप चल रहा है। थोड़ी देर में फिर कोशिश करें।
+
+windows.ui.setupprogresscouldnotbesaved = सेटअप की प्रगति सहेजी नहीं जा सकी
+
+windows.ui.setupsequenceisunavailableinthisbuild = इस बिल्ड में सेटअप के चरण उपलब्ध नहीं हैं
+
+windows.ui.setupunavailable = सेटअप उपलब्ध नहीं
+
+windows.ui.sharesoundfromthiscomputer = इस PC की आवाज़ साझा करें
+
+windows.ui.shareyourscreen = अपनी स्क्रीन साझा करें
+
+windows.ui.shortcut = कीबोर्ड शॉर्टकट
+
+windows.ui.shortcutsetbutturnedoff = शॉर्टकट सेट है, लेकिन बंद है
+
+windows.ui.skip = छोड़ें
+
+windows.ui.sofar = अब तक
+
+windows.ui.solstoneappcantreadvault = solstone ऐप यह वॉल्ट नहीं पढ़ सकता। देखें कि उसका फ़ोल्डर मौजूद है और जिस ड्राइव पर वह है, वह जुड़ी है। वॉल्ट तक पहुँच न होने के दौरान आपके जर्नल में कुछ नहीं बदलता।
+
+windows.ui.solstoneappcouldntsaveits = solstone ऐप इस वॉल्ट की प्रगति सहेज नहीं सका। देखें कि इस कंप्यूटर पर खाली जगह है।
+
+windows.ui.solstoneappdidntfindvault = solstone ऐप को इस कंप्यूटर पर कोई वॉल्ट नहीं मिला। उसकी जगह वॉल्ट का फ़ोल्डर चुनें।
+
+windows.ui.solstoneapptakesnotesonevault = solstone ऐप इस कंप्यूटर के एक वॉल्ट के नोट लेता है। सभी नोट आपके जर्नल में जाते हैं, फिर हर नोट बदलने पर जाता है। आपका वॉल्ट जैसा है वैसा ही रहता है।
+
+windows.ui.solstonearg0installsthenexttimethesolstoneappsta = अगली बार solstone ऐप शुरू होने पर solstone { $arg0 } इंस्टॉल होगा। Windows में साइन इन करने पर ऐप शुरू हो, तब भी।
+
+windows.ui.solstoneisavailable = solstone { $v } उपलब्ध है
+
+windows.ui.solstoneisreadytoinstall = solstone { $v } इंस्टॉल होने के लिए तैयार है
+
+windows.ui.solstonereadyinstall = solstone इंस्टॉल होने के लिए तैयार है
+
+windows.ui.somenotescouldntgointo = कुछ नोट आपके जर्नल में नहीं जा सके। अगली बार शुरू होने पर solstone ऐप उन्हें फिर भेजने की कोशिश करेगा।
+
+windows.ui.somethingansweredpcatisnt = इस PC को { $value } पर जवाब मिला, लेकिन उस जर्नल से नहीं जिससे इसकी जोड़ी बनी है। उस पते का इस्तेमाल अब कोई दूसरा डिवाइस कर रहा हो सकता है। अगर आपके जर्नल की पहचान रीसेट हुई है, तो वह आपका जर्नल भी हो सकता है। अगर "किससे जवाब मिला" के नीचे का निशान आपके जर्नल में अभी दिख रहे निशान से मेल खाता है, तो इस PC की फिर जोड़ी बनाएँ।
+
+windows.ui.somethingansweredpcthroughrelayisn = इस PC को रिले के ज़रिए जवाब मिला, लेकिन उस जर्नल से नहीं जिससे इसकी जोड़ी बनी है। सीधे कनेक्शन के मुकाबले इसमें कम भरोसा है।
+
+windows.ui.somethingotherthanyourjournalansweredcompare = आपके जर्नल की जगह किसी और से जवाब मिला
+
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = आप जो जोड़ रहे थे, उसमें से कुछ पूरी तरह सहेजा नहीं गया। उसे फिर जोड़ें।
+
+windows.ui.sourcesetupisunfinished = डेटा स्रोत का सेटअप अधूरा है
+
+windows.ui.startfromtoday = आज से शुरू करें
+
+windows.ui.state = स्थिति
+
+windows.ui.status = स्थिति
+
+windows.ui.storage = स्टोरेज
+
+windows.ui.storagelocation = स्टोरेज की जगह
+
+windows.ui.storeappsallappsfromthemicrosoft = स्टोर के सभी ऐप। Microsoft Store के ऐप की एक ही प्रविष्टि है। उसे शामिल न करने पर कोई भी स्टोर ऐप शामिल नहीं होगा।
+
+windows.ui.storedlocally = { $value } स्थानीय तौर पर रखा गया
+
+windows.ui.storedonthispc = इस PC पर रखा गया
+
+windows.ui.sync = सिंक
+
+windows.ui.text = { $name }। { $value2 }
+
+windows.ui.text3 = { $name }, { $name2 } · { $value3 } { $value4 }
+
+windows.ui.text6 = { $status }: { $reason }
+
+windows.ui.textcontent = जोड़ी बनाने का दूसरा लिंक आया है। उसे इस्तेमाल करें या बंद करें।
+
+windows.ui.textcontent2 = जोड़ी बन रही है…
+
+windows.ui.textcontent4 = शॉर्टकट हटाएँ
+
+windows.ui.textcontent5 = { $level }×
+
+windows.ui.textfilestxt = टेक्स्ट फ़ाइलें (*.txt)
+
+windows.ui.thatcomboisinusebyanother = यह कुंजी संयोजन किसी दूसरे ऐप में इस्तेमाल हो रहा है। दूसरा चुनें।
+
+windows.ui.thatdidnotfinish = यह पूरा नहीं हुआ
+
+windows.ui.thatfolderisntobsidianvault = वह फ़ोल्डर Obsidian वॉल्ट नहीं है, इसलिए कुछ नहीं भेजा गया।
+
+windows.ui.thatfoldersnamecant = उस फ़ोल्डर का नाम आपके जर्नल में वॉल्ट का नाम नहीं बन सकता। फ़ोल्डर का नाम बदलें और फिर कोशिश करें।
+
+windows.ui.thatpairinglinkisntonethe = solstone ऐप जोड़ी बनाने का वह लिंक नहीं पढ़ सकता। अपने जर्नल से नया लिंक लें और फिर कोशिश करें।
+
+windows.ui.thearg0folderisntonthispcanymore = { $arg0 } फ़ोल्डर अब इस PC पर नहीं है।
+
+windows.ui.thecopyisalreadygonesothisonlyclearsitfromhere = कॉपी पहले ही हट चुकी है, इसलिए इससे सिर्फ़ यहाँ की प्रविष्टि हटती है।
+
+windows.ui.thecopyonthisdeviceismissing = इस डिवाइस पर कॉपी मौजूद नहीं है
+
+windows.ui.thedownloaddidnotfinish = { $leading }· डाउनलोड पूरा नहीं हुआ
+
+windows.ui.thelast30days = पिछले 30 दिन
+
+windows.ui.thelast6months = पिछले 6 महीने
+
+windows.ui.thelastcheckforupdatesfailed = { $leading }· अपडेट की पिछली जाँच विफल रही
+
+windows.ui.thelastyear = पिछला साल
+
+windows.ui.thepairingwindowclosedgetanew = जोड़ी बनाने वाली विंडो बंद हो गई। अपने जर्नल से जोड़ी बनाने का नया लिंक लें, फिर कोशिश करें।
+
+windows.ui.thereisntenoughroomonthisdevice = इस डिवाइस पर पर्याप्त जगह नहीं है
+
+windows.ui.theserulesareactivenowbutcouldn = ये नियम अभी लागू हैं, लेकिन सहेजे नहीं जा सके। रीस्टार्ट के बाद शायद ये लागू न रहें।
+
+windows.ui.thesolstoneappusesonemicrophoneat = solstone ऐप एक बार में एक माइक्रोफ़ोन इस्तेमाल करता है। चुनें कि कौन-सा इस्तेमाल हो और उसकी आवाज़ कितनी बढ़े।
+
+windows.ui.thetopenabledmicrophoneisuseduse = सूची में ऊपर का चालू माइक्रोफ़ोन इस्तेमाल होता है। क्रम बदलने के लिए ↑ ↓ इस्तेमाल करें। कोई माइक्रोफ़ोन उपलब्ध न हो तो solstone ऐप सूची में अगले का इस्तेमाल करता है।
+
+windows.ui.theupdatecouldntbeinstalled = { $leading }· अपडेट इंस्टॉल नहीं हो सका
+
+windows.ui.thisbuildcantupdateitself = यह बिल्ड अपने आप अपडेट नहीं हो सकता
+
+windows.ui.thisconnectioncouldnotbesavedtry = यह कनेक्शन सहेजा नहीं जा सका। फिर कोशिश करें या अपने जर्नल से जोड़ी बनाने का लिंक पेस्ट करें।
+
+windows.ui.thisconnectioncouldnotfinishtryagain = यह कनेक्शन पूरा नहीं हो सका। फिर कोशिश करें या अपने जर्नल से जोड़ी बनाने का नया लिंक पेस्ट करें।
+
+windows.ui.thisconnectioncouldnotfinishtryagain2 = यह कनेक्शन पूरा नहीं हो सका। फिर कोशिश करें।
+
+windows.ui.thiscouldntbereadadditagain = इसे पढ़ा नहीं जा सका। फिर जोड़ें।
+
+windows.ui.thisdevicecantconvertthisphoto = यह डिवाइस इस फ़ोटो का फ़ॉर्मैट नहीं बदल सकता
+
+windows.ui.thisdevicecouldntopenitssaved = यह PC आपके जर्नल से अपना सहेजा हुआ कनेक्शन नहीं खोल सका। जो भेजे जाने की प्रतीक्षा में है, वह अब भी यहीं है। फिर कनेक्शन बनाने के लिए दोबारा जोड़ी बनाएँ।
+
+windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = इस डिवाइस की आपके जर्नल से जोड़ी नहीं बनी है। किसी जर्नल से कनेक्शन बनने तक इंपोर्ट यहीं प्रतीक्षा करते हैं।
+
+windows.ui.thisdeviceisntonanetwork = यह PC किसी नेटवर्क से जुड़ा नहीं है। जोड़ी बनाने के लिए सीधे आपके जर्नल तक पहुँचना ज़रूरी है। उसी Wi-Fi से जुड़ें जिससे आपका जर्नल जुड़ा है, फिर कोशिश करें। solstone ऐप ने जो भी सामग्री ली है, वह इसी PC पर है और दोबारा कनेक्शन बनने पर सिंक होगी।
+
+windows.ui.thisjournallinkisntvalid = जर्नल का यह लिंक मान्य नहीं है।
+
+windows.ui.thislinkcouldnotbedismissedtry = यह लिंक बंद नहीं किया जा सका। फिर कोशिश करें।
+
+windows.ui.thislinkcouldnotbeusedtry = यह लिंक इस्तेमाल नहीं किया जा सका। फिर कोशिश करें।
+
+windows.ui.thislistappliestoactivitytoo = यह सूची गतिविधि पर भी लागू होती है
+
+windows.ui.thisonlytakesamoment = इसमें बस कुछ पल लगते हैं
+
+windows.ui.thispc = यह PC
+
+windows.ui.thispccantconnecttoyour = यह PC अपनी सहेजी हुई जोड़ी से आपके जर्नल से कनेक्ट नहीं हो पा रहा। अपने जर्नल से जोड़ी बनाने का नया लिंक लें और फिर जोड़ी बनाएँ।
+
+windows.ui.thispccouldntworkoutyour = यह PC आपके जर्नल का निशान पता नहीं कर सका, इसलिए तुलना के लिए कुछ नहीं है। केवल तभी जारी रखें जब आपको यकीन हो कि लिंक आपके जर्नल से आया है।
+
+windows.ui.thisreadsthewindowtitleandmatches = यह सुविधा विंडो का शीर्षक पढ़कर Edge और Firefox की निजी विंडो पहचानती है। इसकी जाँच Edge 153 और Firefox 156 में की गई थी, जब दोनों की भाषा अंग्रेज़ी थी। ब्राउज़र का अपडेट या दूसरी भाषा शीर्षक बदल सकती है। ऐसे में उसकी कोई निजी विंडो आपके जर्नल तक पहुँच सकती है। Chrome 153 और Brave 153 अपने शीर्षक में निजी मोड नहीं दिखाते। दूसरे ब्राउज़र की निजी विंडो की पहचान भी नहीं होती। इसलिए इन ब्राउज़र की निजी विंडो आपके जर्नल तक पहुँचती हैं। किसी ब्राउज़र की हर विंडो को अपने जर्नल से बाहर रखने के लिए उस ब्राउज़र को नीचे "शामिल नहीं किए गए ऐप" में जोड़ें।
+
+windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = इससे इस डिवाइस की कॉपी हटती है, इसलिए वह आपके जर्नल तक नहीं पहुँचेगी।
+
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = इससे इस डिवाइस की कॉपी हटती है। आपके जर्नल के पास जो कॉपी पहले से है, उसे वह फिर भी इंपोर्ट कर सकता है।
+
+windows.ui.thissetuplinkcouldnotbeused = यह सेटअप लिंक इस्तेमाल नहीं किया जा सका। नया लिंक पाने के लिए अपने जर्नल पर लौटें या यहाँ जोड़ी बनाने का लिंक पेस्ट करें।
+
+windows.ui.thisstepcouldnotfinishtryagain = यह चरण पूरा नहीं हो सका। फिर कोशिश करें।
+
+windows.ui.thisstepcouldntfinishtryagain = यह चरण पूरा नहीं हो सका। फिर कोशिश करें।
+
+windows.ui.titlekeywords = शीर्षक के कीवर्ड
+
+windows.ui.titlekeywordtoexclude = शामिल न करने के लिए शीर्षक का कीवर्ड
+
+windows.ui.toolargebring = यहाँ लाने के लिए बहुत बड़ा है
+
+windows.ui.trynow = अभी आज़माएँ
+
+windows.ui.trynowarg0 = अभी आज़माएँ, { $arg0 }
+
+windows.ui.tryopeningthelinkagain = लिंक फिर खोलकर देखें।
+
+windows.ui.turningoffstopsbringingchangeswhat = इसे बंद करने पर बदलाव आना रुक जाते हैं। जो पहले से आपके जर्नल में है, वह वहीं रहता है। जो बदलाव प्रतीक्षा में हैं, वे इसे फिर चालू करने तक इसी कंप्यूटर पर रहते हैं।
+
+windows.ui.turnitonanytime = इसे कभी भी चालू करें।
+
+windows.ui.turnoff = बंद करें
+
+windows.ui.turnon = { $accessiblename } चालू करें
+
+windows.ui.unavailable = उपलब्ध नहीं
+
+windows.ui.unavailableword = उपलब्ध नहीं
+
+windows.ui.unknown = अज्ञात
+
+windows.ui.unknownjournals = अज्ञात जर्नल
+
+windows.ui.untiliresume = मेरे फिर शुरू करने तक
+
+windows.ui.usethislink = यह लिंक इस्तेमाल करें
+
+windows.ui.usevault = यह वॉल्ट इस्तेमाल करें
+
+windows.ui.value15minutes = 15 मिनट
+
+windows.ui.value1hour = 1 घंटा
+
+windows.ui.value30minutes = 30 मिनट
+
+windows.ui.vaults = वॉल्ट
+
+windows.ui.vaultscomputer = इस कंप्यूटर के वॉल्ट
+
+windows.ui.vaultwithnamealreadyjournal = इस नाम का वॉल्ट पहले से आपके जर्नल में है
+
+windows.ui.viewdetails = ब्यौरा देखें
+
+windows.ui.waiting = प्रतीक्षा में
+
+windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = जर्नल के अपडेट की प्रतीक्षा है। आपके स्क्रीनशॉट इसी PC पर हैं।
+
+windows.ui.waitingforyouranswer = आपके जवाब की प्रतीक्षा है
+
+windows.ui.waitingforyoutoconfirmyourjournalsmark = आपके जर्नल के निशान की पुष्टि की प्रतीक्षा
+
+windows.ui.waitingjournalupdate = जर्नल के अपडेट की प्रतीक्षा
+
+windows.ui.waitingreachjournal = आपके जर्नल तक पहुँचना बाकी है
+
+windows.ui.waitingsync = { $value } सिंक होने की प्रतीक्षा में
+
+windows.ui.waitingtogotoyourjournal = आपके जर्नल में जाने की प्रतीक्षा
+
+windows.ui.waitingtogotoyourjournalx5d789db5 = आपके जर्नल में जाने की प्रतीक्षा।
+
+windows.ui.waitingtosync = सिंक होने की प्रतीक्षा
+
+windows.ui.waitingword = प्रतीक्षा में
+
+windows.ui.whatanswered = किससे जवाब मिला
+
+windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn = इसे रोकने या बंद करने पर जो पहले से आपके जर्नल में है, वह वहीं रहता है।
+
+windows.ui.whatyousharestaysonthispc = आप जो साझा करते हैं, वह इस PC पर रहता है, जब तक यह आपके अपने डिवाइस पर मौजूद जर्नल में नहीं जाता। आपका जर्नल हमेशा निजी है, सिर्फ़ आपका।
+
+windows.ui.whatyouturnongoesintoyour = आप जो भी चालू करते हैं, उसकी सामग्री आपके जर्नल में जाती है।
+
+windows.ui.whilethisisonthesolstoneapptakesinsoundandallofi = इसके चालू होने पर solstone ऐप आवाज़ लेता है। यह सब आपके जर्नल में जाता है।
+
+windows.ui.whilethisisonthesolstoneapptakesinthescreenshots = इसके चालू होने पर solstone ऐप वे स्क्रीनशॉट लेता है जो आप इस PC पर लेते हैं। आपका जर्नल हर स्क्रीनशॉट को उसी मिनट पर रखता है जब आपने उसे लिया था।
+
+windows.ui.whilethisisonthesolstoneapptakesinwhatsonyourscr = इसके चालू होने पर solstone ऐप आपकी स्क्रीन पर जो है, उसे लेता है। यह सब आपके जर्नल में जाता है।
+
+windows.ui.windowsfromtheseappsneverreachyour = इन ऐप की विंडो आपके जर्नल तक कभी नहीं पहुँचतीं।
+
+windows.ui.windowswhosetitlecontainsawordyou = जिन विंडो के शीर्षक में आपका चुना शब्द है, वे आपके जर्नल तक कभी नहीं पहुँचतीं।
+
+windows.ui.withactivity = गतिविधि के साथ
+
+windows.ui.withcomputersound = कंप्यूटर की आवाज़ के साथ
+
+windows.ui.yesterday = बीता कल
+
+windows.ui.youcanturneachsourceonor = "डेटा स्रोत" में हर डेटा स्रोत को चालू या बंद कर सकते हैं।
+
+windows.ui.youchoosewhichsourcesareon = आप चुनते हैं कि कौन-से डेटा स्रोत चालू रहें।
+
+windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = कोई भी स्क्रीनशॉट आने से पहले उनकी संख्या दिखेगी।
+
+windows.ui.your = आपका
+
+windows.ui.yourjournal = आपका · जर्नल
+
+windows.ui.yourjournalcanttakethiskindoffile = आपका जर्नल इस तरह की फ़ाइल नहीं ले सकता
+
+windows.ui.yourjournalcouldntacceptthis = आपका जर्नल इसे स्वीकार नहीं कर सका।
+
+windows.ui.yourjournaldoesntsupportthismove = आपका जर्नल अभी इस बदलाव का समर्थन नहीं करता। जो भेजे जाने की प्रतीक्षा में है, वह इसी PC पर रहता है। अपना जर्नल अपडेट करें, फिर कोशिश करें।
+
+windows.ui.yourjournalneedsanewlink = आपके जर्नल के लिए नया लिंक चाहिए
+
+windows.ui.yourjournalnotsetupyet = आपका जर्नल, जिसका सेटअप अभी बाकी है
+
+windows.ui.yourjournalopenedbutsetupprogresscould = आपका जर्नल खुल गया, लेकिन सेटअप की प्रगति सहेजी नहीं जा सकी। फिर कोशिश करें।
+
+windows.ui.yourjournalshowsthissamemarkbeside = आपका जर्नल जोड़ी बनाने के लिंक के पास यही निशान दिखाता है। दोनों बिल्कुल एक जैसे होने चाहिए।
+
+windows.ui.yourjournalsmarkunavailablerightnow = आपके जर्नल का निशान, अभी उपलब्ध नहीं
+
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = आपके जर्नल ने इस डिवाइस से सामग्री स्वीकार करना बंद कर दिया है। दोबारा जोड़ी बनाने तक इंपोर्ट यहीं प्रतीक्षा करते हैं।
+
+windows.ui.yourshortcut = आपका कीबोर्ड शॉर्टकट
+
+windows.ui.yousaidthismarkdoesntmatch = आपने बताया कि यह निशान आपके जर्नल में दिख रहे निशान से मेल नहीं खाता। इसलिए इस PC की जोड़ी नहीं बनी है। शायद गलत लिंक पेस्ट हुआ है या कुछ गड़बड़ी है। अपने जर्नल से नया लिंक पेस्ट करें या support@solstone.app पर ईमेल करें। हम मदद करेंगे।
