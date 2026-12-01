@@ -1119,7 +1119,7 @@ windows.ui.savingonthisdevicearg0ofarg1 = wird auf diesem Gerät gespeichert: { 
 
 windows.ui.screen = Bildschirm
 
-windows.ui.screenalsoaddstheappsyouuse = der Bildschirm fügt außerdem die Apps, die du nutzt, mit Fenstertiteln und Seitenadressen deinem Journal hinzu. das kannst du in den Einstellungen ausschalten.
+windows.ui.screenalsoaddstheappsyouuse = die Bildschirmquelle fügt deinem Journal auch die Namen der Apps hinzu, die du nutzt, dazu Fenstertitel und Seitenadressen. das kannst du in den Einstellungen ausschalten.
 
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = Bildschirm: { $arg0 } · Computer-Ton: { $arg1 } · Mikrofon: { $arg2 } · Bildschirmaktivität: { $arg3 }
 
@@ -1127,9 +1127,9 @@ windows.ui.screenpreview = Bildschirmvorschau
 
 windows.ui.screenshots = Bildschirmfotos
 
-windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = Bildschirmfotos, die schon in deinem Journal sind, werden nicht erneut hereingeholt.
+windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = Bildschirmfotos, die schon in deinem Journal sind, werden nicht erneut übernommen.
 
-windows.ui.screenshotsyoutakewhileitspauseddontcomein = Bildschirmfotos, die du machst, während es pausiert ist, kommen nicht herein.
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = während der Pause aufgenommene Bildschirmfotos kommen nicht in dein Journal.
 
 windows.ui.segmentsthathavenotreachedyourjournal = Segmente, die dein Journal noch nicht erreicht haben, werden nie gelöscht.
 
@@ -1147,7 +1147,7 @@ windows.ui.settingupword = wird eingerichtet
 
 windows.ui.setupconnectionchanged = die Verbindung der Ersteinrichtung hat sich geändert
 
-windows.ui.setupisbusytryagainina = Ersteinrichtung ist beschäftigt. versuch es in einem Moment noch einmal.
+windows.ui.setupisbusytryagainina = die Einrichtung läuft gerade. versuch es gleich noch einmal.
 
 windows.ui.setupprogresscouldnotbesaved = der Fortschritt der Ersteinrichtung konnte nicht gespeichert werden
 
@@ -1169,7 +1169,7 @@ windows.ui.sofar = bisher
 
 windows.ui.solstoneappcantreadvault = die solstone-App kann diesen Tresor nicht lesen. prüfe, ob sein Ordner da ist und ob das Laufwerk, auf dem er liegt, verbunden ist. in deinem Journal ändert sich nichts, solange er außer Reichweite ist.
 
-windows.ui.solstoneappcouldntsaveits = die solstone-App konnte ihren Stand für diesen Tresor nicht speichern. prüfe, ob dieser Computer freien Speicherplatz hat.
+windows.ui.solstoneappcouldntsaveits = die solstone-App konnte den Fortschritt für diesen Tresor nicht speichern. prüfe, ob auf diesem Computer noch Speicherplatz frei ist.
 
 windows.ui.solstoneappdidntfindvault = die solstone-App hat auf diesem Computer keinen Tresor gefunden. wähl stattdessen seinen Ordner.
 
@@ -1183,15 +1183,15 @@ windows.ui.solstoneisreadytoinstall = solstone { $v } ist bereit zum Installiere
 
 windows.ui.solstonereadyinstall = solstone ist bereit zum Installieren
 
-windows.ui.somenotescouldntgointo = einige Notizen konnten nicht in dein Journal gehen. die solstone-App versucht sie erneut, wenn sie das nächste Mal startet.
+windows.ui.somenotescouldntgointo = einige Notizen konnten nicht in dein Journal übernommen werden. die solstone-App versucht es beim nächsten Start erneut.
 
 windows.ui.somethingansweredpcatisnt = etwas hat diesem PC an { $value } geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das kann ein anderes Gerät sein, das diese Adresse jetzt nutzt, oder dein Journal, falls seine Identität zurückgesetzt wurde. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple diesen PC erneut.
 
-windows.ui.somethingansweredpcthroughrelayisn = etwas hat diesem PC über das Relay geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das ist weniger gewiss als eine direkte Verbindung.
+windows.ui.somethingansweredpcthroughrelayisn = etwas hat diesem PC über das Relay geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. diese Feststellung ist weniger sicher als bei einer direkten Verbindung.
 
 windows.ui.somethingotherthanyourjournalansweredcompare = etwas hat statt deines Journals geantwortet
 
-windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = etwas, das du hinzugefügt hast, wurde nicht fertig gespeichert. füge es noch einmal hinzu.
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = etwas, das du gerade hinzufügen wolltest, konnte nicht vollständig gespeichert werden. füge es noch einmal hinzu.
 
 windows.ui.sourcesetupisunfinished = die Ersteinrichtung der Quelle ist nicht fertig
 
@@ -1205,7 +1205,7 @@ windows.ui.storage = Speicher
 
 windows.ui.storagelocation = Speicherort
 
-windows.ui.storeappsallappsfromthemicrosoft = Store-Apps (alle). Apps aus dem Microsoft Store teilen sich einen Eintrag, also schließt das Ausschließen dieses Eintrags alle aus.
+windows.ui.storeappsallappsfromthemicrosoft = Store-Apps (alle). Apps aus dem Microsoft Store haben einen gemeinsamen Eintrag. wenn du ihn ausschließt, sind alle diese Apps ausgeschlossen
 
 windows.ui.storedlocally = { $value } lokal gespeichert
 
@@ -1223,7 +1223,7 @@ windows.ui.textcontent = ein weiterer Kopplungs-Link ist angekommen: verwende ih
 
 windows.ui.textcontent2 = wird gekoppelt…
 
-windows.ui.textcontent4 = Kurzbefehl leeren
+windows.ui.textcontent4 = Tastaturkürzel entfernen
 
 windows.ui.textcontent5 = { $level }×
 
@@ -1231,7 +1231,7 @@ windows.ui.textfilestxt = Textdateien (*.txt)
 
 windows.ui.thatcomboisinusebyanother = dieses Tastaturkürzel wird von einer anderen App genutzt. wähl ein anderes.
 
-windows.ui.thatdidnotfinish = das wurde nicht fertig
+windows.ui.thatdidnotfinish = das konnte nicht abgeschlossen werden
 
 windows.ui.thatfolderisntobsidianvault = dieser Ordner ist kein Obsidian-Tresor, also wurde nichts gesendet.
 
@@ -1245,7 +1245,7 @@ windows.ui.thecopyisalreadygonesothisonlyclearsitfromhere = die Kopie ist schon 
 
 windows.ui.thecopyonthisdeviceismissing = die Kopie auf diesem Gerät fehlt
 
-windows.ui.thedownloaddidnotfinish = { $leading }· der Download wurde nicht fertig
+windows.ui.thedownloaddidnotfinish = { $leading }· der Download wurde nicht abgeschlossen
 
 windows.ui.thelast30days = die letzten 30 Tage
 
@@ -1263,7 +1263,7 @@ windows.ui.theserulesareactivenowbutcouldn = diese Regeln sind jetzt aktiv, konn
 
 windows.ui.thesolstoneappusesonemicrophoneat = die solstone-App nutzt jeweils nur ein Mikrofon. leg fest, welches, und wie stark du es verstärkst.
 
-windows.ui.thetopenabledmicrophoneisuseduse = das oberste aktivierte Mikrofon wird genutzt. nutze ↑ ↓, um die Reihenfolge festzulegen; die solstone-App fällt auf das nächste zurück, wenn eines nicht verfügbar ist.
+windows.ui.thetopenabledmicrophoneisuseduse = es wird das erste eingeschaltete Mikrofon in der Liste genutzt. ändere die Reihenfolge mit ↑ ↓. ist eines nicht verfügbar, nutzt die solstone-App das nächste.
 
 windows.ui.theupdatecouldntbeinstalled = { $leading }· die Aktualisierung konnte nicht installiert werden
 
@@ -1271,15 +1271,15 @@ windows.ui.thisbuildcantupdateitself = dieser Build kann sich nicht selbst aktua
 
 windows.ui.thisconnectioncouldnotbesavedtry = diese Verbindung konnte nicht gespeichert werden. versuch es noch einmal, oder füge einen Kopplungs-Link aus deinem Journal ein.
 
-windows.ui.thisconnectioncouldnotfinishtryagain = diese Verbindung konnte nicht fertig werden. versuch es noch einmal, oder füge einen neuen Kopplungs-Link aus deinem Journal ein.
+windows.ui.thisconnectioncouldnotfinishtryagain = die Verbindung konnte nicht hergestellt werden. versuch es noch einmal oder füge einen neuen Kopplungs-Link aus deinem Journal ein.
 
-windows.ui.thisconnectioncouldnotfinishtryagain2 = diese Verbindung konnte nicht fertig werden. versuch es noch einmal.
+windows.ui.thisconnectioncouldnotfinishtryagain2 = die Verbindung konnte nicht hergestellt werden. versuch es noch einmal.
 
 windows.ui.thiscouldntbereadadditagain = das konnte nicht gelesen werden. füge es erneut hinzu
 
 windows.ui.thisdevicecantconvertthisphoto = dieses Gerät kann dieses Foto nicht umwandeln
 
-windows.ui.thisdevicecouldntopenitssaved = dieser PC konnte seine gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was auf das Senden wartet, ist noch hier. kopple erneut, um sie wieder zu verbinden.
+windows.ui.thisdevicecouldntopenitssaved = dieser PC konnte die gespeicherte Verbindung zu deinem Journal nicht öffnen. alles, was noch gesendet werden muss, ist weiter hier. kopple den PC erneut, um die Verbindung wiederherzustellen.
 
 windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = dieses Gerät ist nicht mit deinem Journal gekoppelt. Importe warten hier, bis du dich mit einem Journal verbindest.
 
@@ -1301,17 +1301,17 @@ windows.ui.thispccantconnecttoyour = dieser PC kann mit der gespeicherten Kopplu
 
 windows.ui.thispccouldntworkoutyour = dieser PC konnte die mark deines Journals nicht ermitteln, also gibt es nichts zu vergleichen. fahr nur fort, wenn du sicher bist, dass der Link aus deinem Journal kommt.
 
-windows.ui.thisreadsthewindowtitleandmatches = das liest den Fenstertitel und erkennt private Fenster in Edge und Firefox. das wurde bei Edge 153 und Firefox 156 geprüft, jeweils auf Englisch eingestellt; eine Browser-Aktualisierung oder eine andere Sprache kann einen Titel ändern, und dann kann ein privates Fenster dort dein Journal erreichen. Chrome 153 und Brave 153 zeigen den privaten Modus nicht in ihren Titeln, und andere Browser werden nicht erkannt, also erreichen ihre privaten Fenster dein Journal. um jedes Fenster eines Browsers aus deinem Journal herauszuhalten, füge diesen Browser unten zu den ausgeschlossenen Apps hinzu.
+windows.ui.thisreadsthewindowtitleandmatches = diese Option liest den Fenstertitel und erkennt so private Fenster in Edge und Firefox. geprüft wurde das mit Edge 153 und Firefox 156, jeweils mit Englisch als Anzeigesprache. eine Browser-Aktualisierung oder eine andere Sprache kann den Titel ändern. dann kann ein privates Fenster in dein Journal gelangen. Chrome 153 und Brave 153 zeigen den privaten Modus nicht im Fenstertitel. andere Browser werden nicht erkannt. private Fenster von Chrome, Brave und den anderen Browsern gelangen deshalb in dein Journal. soll kein Fenster eines Browsers in dein Journal gelangen, füge den Browser unten zu den ausgeschlossenen Apps hinzu.
 
 windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = das entfernt die Kopie auf diesem Gerät, also erreicht sie dein Journal nicht.
 
-windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = das entfernt die Kopie auf diesem Gerät. dein Journal kann die Kopie, die es schon hat, noch hereinholen.
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = damit entfernst du die Kopie auf diesem Gerät. dein Journal kann seine vorhandene Kopie noch übernehmen.
 
 windows.ui.thissetuplinkcouldnotbeused = dieser Link zur Ersteinrichtung konnte nicht verwendet werden. kehr für einen neuen Link zu deinem Journal zurück, oder füge hier einen Kopplungs-Link ein.
 
-windows.ui.thisstepcouldnotfinishtryagain = dieser Schritt konnte nicht fertig werden. versuch es noch einmal.
+windows.ui.thisstepcouldnotfinishtryagain = dieser Schritt konnte nicht abgeschlossen werden. versuch es noch einmal.
 
-windows.ui.thisstepcouldntfinishtryagain = dieser Schritt konnte nicht fertig werden. versuch es noch einmal.
+windows.ui.thisstepcouldntfinishtryagain = dieser Schritt konnte nicht abgeschlossen werden. versuch es noch einmal.
 
 windows.ui.titlekeywords = Titel-Schlüsselwörter
 
@@ -1373,11 +1373,11 @@ windows.ui.waitingjournalupdate = wartet auf eine Aktualisierung des Journals
 
 windows.ui.waitingreachjournal = wartet darauf, dein Journal zu erreichen
 
-windows.ui.waitingsync = { $value } wartet auf den Abgleich
+windows.ui.waitingsync = { $value } warten auf den Abgleich
 
-windows.ui.waitingtogotoyourjournal = wartet darauf, in dein Journal zu gehen
+windows.ui.waitingtogotoyourjournal = wartet auf den Versand an dein Journal
 
-windows.ui.waitingtogotoyourjournalx5d789db5 = wartet darauf, in dein Journal zu gehen.
+windows.ui.waitingtogotoyourjournalx5d789db5 = wartet auf den Versand an dein Journal.
 
 windows.ui.waitingtosync = wartet auf den Abgleich
 
@@ -1387,13 +1387,13 @@ windows.ui.whatanswered = was geantwortet hat
 
 windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn = was schon in deinem Journal ist, bleibt, wenn du pausierst oder das ausschaltest.
 
-windows.ui.whatyousharestaysonthispc = was du teilst, bleibt auf diesem PC, bis es in dein Journal auf deinen eigenen Geräten geht. dein Journal ist immer privat, nur deins.
+windows.ui.whatyousharestaysonthispc = was du teilst, bleibt auf diesem PC, bis es in deinem Journal auf deinen eigenen Geräten ankommt. dein Journal ist immer privat, nur deins.
 
 windows.ui.whatyouturnongoesintoyour = was du einschaltest, geht in dein Journal.
 
 windows.ui.whilethisisonthesolstoneapptakesinsoundandallofi = solange das an ist, nimmt die solstone-App Ton entgegen, und alles davon geht in dein Journal.
 
-windows.ui.whilethisisonthesolstoneapptakesinthescreenshots = solange das an ist, nimmt die solstone-App die Bildschirmfotos entgegen, die du auf diesem PC machst, und dein Journal behält jedes in der Minute, in der du es gemacht hast.
+windows.ui.whilethisisonthesolstoneapptakesinthescreenshots = solange das an ist, nimmt die solstone-App die Bildschirmfotos entgegen, die du auf diesem PC machst. in deinem Journal bleibt jedes Bild der Minute zugeordnet, in der du es gemacht hast.
 
 windows.ui.whilethisisonthesolstoneapptakesinwhatsonyourscr = solange das an ist, nimmt die solstone-App entgegen, was auf deinem Bildschirm ist, und alles davon geht in dein Journal.
 
@@ -1411,7 +1411,7 @@ windows.ui.youcanturneachsourceonor = du kannst jede Quelle in den Quellen ein- 
 
 windows.ui.youchoosewhichsourcesareon = du wählst, welche Quellen an sind.
 
-windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = du siehst, wie viele Bildschirmfotos es gibt, bevor welche hereinkommen.
+windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = du siehst vor dem Übernehmen, wie viele Bildschirmfotos es gibt.
 
 windows.ui.your = dein
 
@@ -1421,7 +1421,7 @@ windows.ui.yourjournalcanttakethiskindoffile = dein Journal kann diese Art von D
 
 windows.ui.yourjournalcouldntacceptthis = dein Journal konnte das nicht annehmen.
 
-windows.ui.yourjournaldoesntsupportthismove = dein Journal unterstützt diesen Vorgang noch nicht. alles, was auf das Senden wartet, bleibt auf diesem PC. aktualisiere dein Journal und versuch es dann noch einmal.
+windows.ui.yourjournaldoesntsupportthismove = dein Journal unterstützt diesen Wechsel noch nicht. alles, was noch gesendet werden muss, bleibt auf diesem PC. aktualisiere dein Journal und versuch es dann noch einmal.
 
 windows.ui.yourjournalneedsanewlink = dein Journal braucht einen neuen Link
 
@@ -1437,4 +1437,4 @@ windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = dein Journal nimmt
 
 windows.ui.yourshortcut = dein Kurzbefehl
 
-windows.ui.yousaidthismarkdoesntmatch = du hast gesagt, dass diese mark nicht mit der übereinstimmt, die dein Journal zeigt, also ist dieser PC nicht gekoppelt. du hast vielleicht den falschen Link eingefügt, oder etwas stimmt nicht. füge einen frischen Link aus deinem Journal ein, oder schick eine E-Mail an support@solstone.app, und wir helfen.
+windows.ui.yousaidthismarkdoesntmatch = du hast angegeben, dass diese mark nicht mit der in deinem Journal übereinstimmt. deshalb wurde dieser PC nicht gekoppelt. vielleicht hast du den falschen Link eingefügt oder etwas stimmt nicht. füge einen neuen Link aus deinem Journal ein oder schreib an support@solstone.app. wir helfen dir.
