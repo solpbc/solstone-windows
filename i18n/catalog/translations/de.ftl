@@ -79,7 +79,7 @@ windows.desktop.shared.copy.choosedevice = Gerät wählen
 
 windows.desktop.shared.copy.decidingtitle = deine Auswahl wird gespeichert
 
-windows.desktop.shared.copy.decisionrefusedbody = dein Journal konnte diese Auswahl nicht anwenden. deine aktuelle Verbindung funktioniert weiter.
+windows.desktop.shared.copy.decisionrefusedbody = dein Journal konnte das nicht übernehmen. die Verbindung bleibt.
 
 windows.desktop.shared.copy.decisionrefusedtitle = Auswahl braucht Aufmerksamkeit
 
@@ -119,7 +119,7 @@ windows.desktop.shared.copy.replaceconfirmtitlefallback = das gewählte Gerät e
 
 windows.desktop.shared.copy.replacedevice = Gerät ersetzen
 
-windows.desktop.shared.copy.replaceofferbody = du kannst beide behalten oder wählen, welches Gerät dieser PC ersetzen soll.
+windows.desktop.shared.copy.replaceofferbody = beide behalten oder das zu ersetzende Gerät wählen
 
 windows.desktop.shared.copy.replaceoffertitle = ersetzt das eines deiner Geräte?
 
@@ -254,7 +254,7 @@ windows.import.expiredword = abgelaufen
 
 windows.import.holdoffline = wartet, bis dein Journal wieder verbunden ist.
 
-windows.import.intro = fügt jede Datei hinzu, die du hier wählst oder auf dieses Fenster ablegst. dein Journal findet heraus, was es ist.
+windows.import.intro = fügt jede Datei hinzu, die du hier wählst oder ins Fenster ziehst. dein Journal erkennt den Dateityp.
 
 windows.import.morehelper = Anleitungen, Optionen und der Importverlauf in deinem Journal
 
@@ -264,7 +264,7 @@ windows.import.recenta11y = { $name }, in deinem Journal, { $relative }. in dein
 
 windows.import.recentmeta = in deinem Journal · { $relative }
 
-windows.import.removereadybody = das entfernt die Kopie auf diesem Gerät. die Kopie in deinem Journal bleibt dort, bis du sie verwirfst oder sie abläuft.
+windows.import.removereadybody = das entfernt die Kopie auf diesem Gerät. die wartende Kopie in deinem Journal bleibt dort, bis du sie verwirfst oder sie abläuft.
 
 windows.import.reviewaction = in deinem Journal prüfen
 
@@ -354,17 +354,17 @@ windows.notice.yourjournalisbackinreach = dein Journal ist wieder erreichbar
 
 windows.notice.yourjournalisoutofreach = dein Journal ist nicht erreichbar
 
-windows.obsidian.chooseobsidianvault = deinen Obsidian-Tresor wählen
+windows.obsidian.chooseobsidianvault = deinen Obsidian-Vault wählen
 
-windows.obsidian.vault = Tresor
+windows.obsidian.vault = Vault
 
-windows.obsidian.warning = dein Journal hat bereits einen Tresor namens { $vault } von einem anderen Gerät. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+windows.obsidian.warning = dein Journal hat bereits einen Vault namens { $vault } von einem anderen Gerät. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-windows.obsidian.warningdate = dein Journal hat bereits einen Tresor namens { $vault } von einem anderen Gerät, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+windows.obsidian.warningdate = dein Journal hat bereits einen Vault namens { $vault } von einem anderen Gerät, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-windows.obsidian.warningdevice = dein Journal hat bereits einen Tresor namens { $vault } von { $device }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+windows.obsidian.warningdevice = dein Journal hat bereits einen Vault namens { $vault } von { $device }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-windows.obsidian.warningdevicedate = dein Journal hat bereits einen Tresor namens { $vault } von { $device }, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+windows.obsidian.warningdevicedate = dein Journal hat bereits einen Vault namens { $vault } von { $device }, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
 windows.pill.held = die mark bestätigen
 
@@ -497,11 +497,11 @@ windows.tray.thestoppedgoingintoyourjournal = { $value } hat aufgehört, in dein
 
 windows.tray.unknownjournalseenat = unbekanntes Journal bei { $name } gesehen
 
-windows.tray.unknownjournalseenthroughtherelay = unbekanntes Journal über das Relay gesehen
+windows.tray.unknownjournalseenthroughtherelay = unbekanntes Journal über das Relay erkannt
 
 windows.tray.updateavailable = Aktualisierung verfügbar
 
-windows.tray.updatecheckfailed = die Prüfung auf Aktualisierungen ist nicht gelungen
+windows.tray.updatecheckfailed = die Suche nach Aktualisierungen ist fehlgeschlagen
 
 windows.tray.updateready = Aktualisierung bereit · wird beim Beenden und Öffnen installiert
 
@@ -515,9 +515,9 @@ windows.ui.activex68f50a9b = { $leading }· aktiv
 
 windows.ui.activex96879611 = aktiv
 
-windows.ui.activity = Bildschirmaktivität
+windows.ui.activity = Desktop-Aktivität
 
-windows.ui.activityisstillon = Bildschirmaktivität ist noch an.
+windows.ui.activityisstillon = Desktop-Aktivität ist noch an.
 
 windows.ui.addappnameswindowtitlesandpage = füge deinem Journal App-Namen, Fenstertitel und Seitenadressen hinzu. auch ob du aktiv oder im Leerlauf bist oder dieser PC gesperrt ist, kommt in dein Journal. die Option ist an, solange die Bildschirmquelle an ist, und pausiert mit ihr. Seitenadressen enthalten die Website und den Pfad, ohne den Teil nach ? oder #.
 
@@ -745,7 +745,7 @@ windows.ui.delivered = { $value } zugestellt
 
 windows.ui.deliveredpending = { $value } zugestellt · { $value2 } ausstehend
 
-windows.ui.desktopactivity = Bildschirmaktivität
+windows.ui.desktopactivity = Desktop-Aktivität
 
 windows.ui.devicechoice = Geräteauswahl
 
@@ -815,7 +815,7 @@ windows.ui.globalshortcut = globales Tastaturkürzel
 
 windows.ui.goesalongwithit = gehört dazu
 
-windows.ui.goodafternoon = guten Nachmittag
+windows.ui.goodafternoon = guten Tag
 
 windows.ui.goodevening = guten Abend
 
@@ -931,7 +931,7 @@ windows.ui.movedown = { $name } nach unten verschieben
 
 windows.ui.moveup = { $name } nach oben verschieben
 
-windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password, Bitwarden und die anderen in den Einstellungen aufgeführten Passwortmanager-Apps bleiben außen vor. für Passwortmanager im Browser gilt der Ausschluss nicht. du kannst jederzeit pausieren.
+windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password, Bitwarden und die anderen in den Einstellungen aufgeführten Passwortmanager-Apps werden ausgelassen. für Passwortmanager im Browser gilt der Ausschluss nicht. du kannst jederzeit pausieren.
 
 windows.ui.needsattentionword = braucht Aufmerksamkeit
 
@@ -985,11 +985,11 @@ windows.ui.notcheckedforupdatesyet = noch nicht nach Aktualisierungen gesucht
 
 windows.ui.notesjournal = { $value } von { $value2 } Notizen in deinem Journal
 
-windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = gerade gehen sie nicht in dein Journal. bei jedem Import steht der Grund.
+windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = geht gerade nicht ins Journal. der Grund steht dabei.
 
 windows.ui.nothingexcludedyet = noch nichts ausgeschlossen
 
-windows.ui.nothingfrombeforetoday = nichts aus der Zeit vor heute
+windows.ui.nothingfrombeforetoday = nichts von vor heute
 
 windows.ui.nothingwassavedonthisdevice = nichts wurde auf diesem Gerät gespeichert.
 
@@ -999,7 +999,7 @@ windows.ui.nothingyetxec5a8da6 = noch nichts.
 
 windows.ui.notonthiscomputer = nicht auf diesem Computer
 
-windows.ui.notreachingyourjournalrightnow = dein Journal ist gerade nicht erreichbar
+windows.ui.notreachingyourjournalrightnow = dein Journal gerade nicht erreichbar
 
 windows.ui.notreported = nicht gemeldet
 
@@ -1015,7 +1015,7 @@ windows.ui.offline = offline
 
 windows.ui.offlinearg0waiting = offline · wartend: { $arg0 }
 
-windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = nur was die solstone-App als Bildschirmfoto erkennt, kommt in dein Journal.
+windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = es kommt nur herein, was die solstone-App als Bildschirmfoto erkennt.
 
 windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = auf den Websites, die du erlaubst, nimmt die solstone-Erweiterung den Text und das grobe Layout der Seite entgegen, und alles davon geht in dein Journal.
 
@@ -1055,7 +1055,7 @@ windows.ui.pairtodelivertoyourjournal = koppeln, um an dein Journal zu senden
 
 windows.ui.pairwithyourjournalfirst = zuerst mit deinem Journal koppeln
 
-windows.ui.partvaultcantberead = ein Teil dieses Tresors kann nicht gelesen werden. prüfe die Berechtigungen der Ordner darin. der Rest des Tresors geht weiter in dein Journal.
+windows.ui.partvaultcantberead = ein Teil des Vaults ist nicht lesbar. prüfe die Berechtigungen der Unterordner. der Rest geht weiter in dein Journal.
 
 windows.ui.paused = pausiert, { $count }
 
@@ -1121,15 +1121,15 @@ windows.ui.screen = Bildschirm
 
 windows.ui.screenalsoaddstheappsyouuse = die Bildschirmquelle fügt deinem Journal auch die Namen der Apps hinzu, die du nutzt, dazu Fenstertitel und Seitenadressen. das kannst du in den Einstellungen ausschalten.
 
-windows.ui.screenarg0computersoundarg1micarg2desktopactivit = Bildschirm: { $arg0 } · Computer-Ton: { $arg1 } · Mikrofon: { $arg2 } · Bildschirmaktivität: { $arg3 }
+windows.ui.screenarg0computersoundarg1micarg2desktopactivit = Bildschirm: { $arg0 } · Computer-Ton: { $arg1 } · Mikrofon: { $arg2 } · Desktop-Aktivität: { $arg3 }
 
 windows.ui.screenpreview = Bildschirmvorschau
 
 windows.ui.screenshots = Bildschirmfotos
 
-windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = Bildschirmfotos, die schon in deinem Journal sind, werden nicht erneut übernommen.
+windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = Bildschirmfotos im Journal werden nicht erneut übernommen.
 
-windows.ui.screenshotsyoutakewhileitspauseddontcomein = während der Pause aufgenommene Bildschirmfotos kommen nicht in dein Journal.
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = Bildschirmfotos aus der Pause kommen nicht ins Journal.
 
 windows.ui.segmentsthathavenotreachedyourjournal = Segmente, die dein Journal noch nicht erreicht haben, werden nie gelöscht.
 
@@ -1167,13 +1167,13 @@ windows.ui.skip = überspringen
 
 windows.ui.sofar = bisher
 
-windows.ui.solstoneappcantreadvault = die solstone-App kann diesen Tresor nicht lesen. prüfe, ob sein Ordner da ist und ob das Laufwerk, auf dem er liegt, verbunden ist. in deinem Journal ändert sich nichts, solange er außer Reichweite ist.
+windows.ui.solstoneappcantreadvault = die solstone-App kann diesen Vault nicht lesen. prüfe, ob sein Ordner da ist und ob das Laufwerk, auf dem er liegt, verbunden ist. in deinem Journal ändert sich nichts, solange er außer Reichweite ist.
 
-windows.ui.solstoneappcouldntsaveits = die solstone-App konnte den Fortschritt für diesen Tresor nicht speichern. prüfe, ob auf diesem Computer noch Speicherplatz frei ist.
+windows.ui.solstoneappcouldntsaveits = die solstone-App konnte den Fortschritt für diesen Vault nicht speichern. prüfe, ob auf diesem Computer noch Speicherplatz frei ist.
 
-windows.ui.solstoneappdidntfindvault = die solstone-App hat auf diesem Computer keinen Tresor gefunden. wähl stattdessen seinen Ordner.
+windows.ui.solstoneappdidntfindvault = die solstone-App hat auf diesem Computer keinen Vault gefunden. wähl stattdessen seinen Ordner.
 
-windows.ui.solstoneapptakesnotesonevault = die solstone-App nimmt die Notizen in einem Tresor auf diesem Computer entgegen. alle gehen in dein Journal, danach jede, sobald sie sich ändert. dein Tresor bleibt, wie er ist.
+windows.ui.solstoneapptakesnotesonevault = die solstone-App nimmt die Notizen in einem Vault auf diesem Computer entgegen. alle gehen in dein Journal, danach jede, sobald sie sich ändert. dein Vault bleibt, wie er ist.
 
 windows.ui.solstonearg0installsthenexttimethesolstoneappsta = solstone { $arg0 } wird installiert, wenn die solstone-App das nächste Mal startet, auch dann, wenn du dich bei Windows anmeldest
 
@@ -1191,7 +1191,7 @@ windows.ui.somethingansweredpcthroughrelayisn = etwas hat diesem PC über das Re
 
 windows.ui.somethingotherthanyourjournalansweredcompare = etwas hat statt deines Journals geantwortet
 
-windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = etwas, das du gerade hinzufügen wolltest, konnte nicht vollständig gespeichert werden. füge es noch einmal hinzu.
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = etwas wurde nicht ganz gespeichert. füge es erneut hinzu.
 
 windows.ui.sourcesetupisunfinished = die Ersteinrichtung der Quelle ist nicht fertig
 
@@ -1233,9 +1233,9 @@ windows.ui.thatcomboisinusebyanother = dieses Tastaturkürzel wird von einer and
 
 windows.ui.thatdidnotfinish = das konnte nicht abgeschlossen werden
 
-windows.ui.thatfolderisntobsidianvault = dieser Ordner ist kein Obsidian-Tresor, also wurde nichts gesendet.
+windows.ui.thatfolderisntobsidianvault = dieser Ordner ist kein Obsidian-Vault, also wurde nichts gesendet.
 
-windows.ui.thatfoldersnamecant = der Name dieses Ordners kann in deinem Journal nicht der Name eines Tresors sein. benenne den Ordner um und versuch es noch einmal.
+windows.ui.thatfoldersnamecant = der Name dieses Ordners kann in deinem Journal nicht der Name eines Vaults sein. benenne den Ordner um und versuch es noch einmal.
 
 windows.ui.thatpairinglinkisntonethe = dieser Kopplungs-Link ist keiner, den die solstone-App lesen kann. hol einen neuen Kopplungs-Link aus deinem Journal und versuch es noch einmal.
 
@@ -1345,7 +1345,7 @@ windows.ui.untiliresume = bis ich fortsetze
 
 windows.ui.usethislink = diesen Link verwenden
 
-windows.ui.usevault = diesen Tresor verwenden
+windows.ui.usevault = diesen Vault verwenden
 
 windows.ui.value15minutes = 15 Minuten
 
@@ -1353,11 +1353,11 @@ windows.ui.value1hour = 1 Stunde
 
 windows.ui.value30minutes = 30 Minuten
 
-windows.ui.vaults = Tresore
+windows.ui.vaults = Vaults
 
-windows.ui.vaultscomputer = Tresore auf diesem Computer
+windows.ui.vaultscomputer = Vaults auf diesem Computer
 
-windows.ui.vaultwithnamealreadyjournal = ein Tresor mit diesem Namen ist schon in deinem Journal
+windows.ui.vaultwithnamealreadyjournal = ein Vault mit diesem Namen ist schon in deinem Journal
 
 windows.ui.viewdetails = Details anzeigen
 
@@ -1375,9 +1375,9 @@ windows.ui.waitingreachjournal = wartet darauf, dein Journal zu erreichen
 
 windows.ui.waitingsync = { $value } warten auf den Abgleich
 
-windows.ui.waitingtogotoyourjournal = wartet auf den Versand an dein Journal
+windows.ui.waitingtogotoyourjournal = wartet auf dein Journal
 
-windows.ui.waitingtogotoyourjournalx5d789db5 = wartet auf den Versand an dein Journal.
+windows.ui.waitingtogotoyourjournalx5d789db5 = wartet auf dein Journal.
 
 windows.ui.waitingtosync = wartet auf den Abgleich
 
@@ -1433,7 +1433,7 @@ windows.ui.yourjournalshowsthissamemarkbeside = dein Journal zeigt dieselbe mark
 
 windows.ui.yourjournalsmarkunavailablerightnow = die mark deines Journals, gerade nicht verfügbar
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = dein Journal nimmt dieses Gerät nicht mehr an. Importe warten hier, bis du erneut koppelst.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = dein Journal akzeptiert das Gerät nicht mehr. Importe warten hier bis zur neuen Kopplung.
 
 windows.ui.yourshortcut = dein Kurzbefehl
 
