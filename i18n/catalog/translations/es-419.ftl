@@ -1133,7 +1133,7 @@ windows.ui.removex7e5608ab = quitar
 
 windows.ui.restartintake = reiniciar la recepción
 
-windows.ui.retrying = { $value } reintentando
+windows.ui.retrying = { $value } en reintento
 
 windows.ui.saveacopyofrecentlogs = guardar una copia de los registros recientes
 
@@ -1143,7 +1143,7 @@ windows.ui.savingonthisdevicearg0ofarg1 = guardando en este dispositivo: { $arg0
 
 windows.ui.screen = pantalla
 
-windows.ui.screenalsoaddstheappsyouuse = la pantalla también agrega a tu diario las apps que usas, con los títulos de ventana y las direcciones de página. puedes desactivar eso en configuración.
+windows.ui.screenalsoaddstheappsyouuse = al activar pantalla, también llegan a tu diario los nombres de las apps que usas, los títulos de las ventanas y las direcciones de las páginas. puedes desactivar esa opción en configuración.
 
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = pantalla: { $arg0 } · sonido de la computadora: { $arg1 } · micrófono: { $arg2 } · actividad de escritorio: { $arg3 }
 
@@ -1151,9 +1151,9 @@ windows.ui.screenpreview = vista previa de la pantalla
 
 windows.ui.screenshots = capturas de pantalla
 
-windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = las capturas de pantalla que ya están en tu diario no se vuelven a traer.
+windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = las capturas de pantalla que ya están en tu diario no se vuelven a importar.
 
-windows.ui.screenshotsyoutakewhileitspauseddontcomein = las capturas de pantalla que tomas mientras está en pausa no entran.
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = las capturas de pantalla que tomas durante la pausa no se agregan a tu diario.
 
 windows.ui.segmentsthathavenotreachedyourjournal = los segmentos que todavía no han llegado a tu diario nunca se eliminan.
 
@@ -1171,7 +1171,7 @@ windows.ui.settingupword = configurando
 
 windows.ui.setupconnectionchanged = la conexión de la configuración inicial cambió
 
-windows.ui.setupisbusytryagainina = la configuración inicial está ocupada. vuelve a intentarlo en un momento.
+windows.ui.setupisbusytryagainina = la configuración inicial está en curso. vuelve a intentarlo en un momento.
 
 windows.ui.setupprogresscouldnotbesaved = no se pudo guardar el progreso de la configuración inicial
 
@@ -1191,15 +1191,15 @@ windows.ui.skip = omitir
 
 windows.ui.sofar = hasta ahora
 
-windows.ui.solstoneappcantreadvault = la app de solstone no puede leer esta bóveda. revisa que su carpeta esté ahí y que la unidad donde está esté conectada. nada cambia en tu diario mientras está fuera de alcance.
+windows.ui.solstoneappcantreadvault = la app de solstone no puede leer esta bóveda. revisa que la carpeta siga ahí y que la unidad donde está esté conectada. mientras no se pueda acceder a la bóveda, nada cambia en tu diario.
 
-windows.ui.solstoneappcouldntsaveits = no se pudo guardar la posición de la app de solstone para esta bóveda. revisa que esta computadora tenga espacio libre.
+windows.ui.solstoneappcouldntsaveits = la app de solstone no pudo guardar su avance con esta bóveda. revisa que esta computadora tenga espacio libre.
 
 windows.ui.solstoneappdidntfindvault = la app de solstone no encontró una bóveda en esta computadora. elige su carpeta en su lugar.
 
-windows.ui.solstoneapptakesnotesonevault = la app de solstone recibe las notas de una bóveda en esta computadora. todas van a tu diario, y luego cada una cuando cambia. tu bóveda se queda como está.
+windows.ui.solstoneapptakesnotesonevault = la app de solstone recibe las notas de una bóveda en esta computadora. todas van a tu diario, y después se actualizan ahí cada vez que cambian. tu bóveda queda tal como está.
 
-windows.ui.solstonearg0installsthenexttimethesolstoneappsta = solstone { $arg0 } se instala la próxima vez que se inicie la app de solstone, incluso cuando inicias sesión en windows
+windows.ui.solstonearg0installsthenexttimethesolstoneappsta = solstone { $arg0 } se instala la próxima vez que se abra la app de solstone, incluso si se abre al iniciar sesión en windows
 
 windows.ui.solstoneisavailable = solstone { $v } está disponible
 
@@ -1207,15 +1207,15 @@ windows.ui.solstoneisreadytoinstall = solstone { $v } está listo para instalar
 
 windows.ui.solstonereadyinstall = solstone está listo para instalar
 
-windows.ui.somenotescouldntgointo = algunas notas no pudieron ir a tu diario. la app de solstone las intenta de nuevo la próxima vez que se inicia.
+windows.ui.somenotescouldntgointo = algunas notas no pudieron llegar a tu diario. la app de solstone vuelve a intentarlo la próxima vez que se abre.
 
-windows.ui.somethingansweredpcatisnt = algo respondió a esta PC en { $value }, y no es el diario con el que esta PC está vinculada. esto puede ser otro dispositivo que ahora usa esa dirección, o tu diario, si se restableció su identidad. si la marca bajo "lo que respondió" coincide con la que tu diario muestra ahora, vincula esta PC de nuevo.
+windows.ui.somethingansweredpcatisnt = algo respondió a esta PC en { $value } y no es el diario con el que está vinculada. puede ser otro dispositivo que ahora usa esa dirección, o tu diario si se restableció su identidad. si la marca en "qué respondió" coincide con la que muestra tu diario ahora, vuelve a vincular esta PC.
 
 windows.ui.somethingansweredpcthroughrelayisn = algo respondió a esta PC a través del servidor de retransmisión, y no es el diario con el que esta PC está vinculada. esto da menos certeza que una conexión directa.
 
 windows.ui.somethingotherthanyourjournalansweredcompare = algo respondió en lugar de tu diario
 
-windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = algo que estabas agregando no terminó de guardarse. agrégalo de nuevo.
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = no se terminó de guardar algo que estabas agregando. agrégalo de nuevo.
 
 windows.ui.sourcesetupisunfinished = la configuración inicial de la fuente no terminó
 
@@ -1231,7 +1231,7 @@ windows.ui.storagelocation = lugar de almacenamiento
 
 windows.ui.storeappsallappsfromthemicrosoft = apps de la tienda (todas). las apps de Microsoft Store comparten una entrada, así que excluirla las excluye a todas
 
-windows.ui.storedlocally = { $value } en almacenamiento local
+windows.ui.storedlocally = { $value } guardados localmente
 
 windows.ui.storedonthispc = guardado en esta PC
 
@@ -1243,7 +1243,7 @@ windows.ui.text3 = { $name }, { $name2 } · { $value3 } { $value4 }
 
 windows.ui.text6 = { $status }: { $reason }
 
-windows.ui.textcontent = llegó otro enlace de vinculación: úsalo u ocúltalo.
+windows.ui.textcontent = llegó otro enlace de vinculación: úsalo o descártalo.
 
 windows.ui.textcontent2 = vinculando…
 
@@ -1259,9 +1259,9 @@ windows.ui.thatdidnotfinish = eso no terminó
 
 windows.ui.thatfolderisntobsidianvault = esa carpeta no es una bóveda de Obsidian, así que no se envió nada.
 
-windows.ui.thatfoldersnamecant = el nombre de esa carpeta no puede ser el nombre de una bóveda en tu diario. cambia el nombre de la carpeta y vuelve a intentarlo.
+windows.ui.thatfoldersnamecant = no puedes usar el nombre de esa carpeta para una bóveda en tu diario. cambia el nombre de la carpeta y vuelve a intentarlo.
 
-windows.ui.thatpairinglinkisntonethe = ese enlace de vinculación no es uno que la app de solstone pueda leer. obtén un enlace de vinculación nuevo de tu diario y vuelve a intentarlo.
+windows.ui.thatpairinglinkisntonethe = la app de solstone no puede leer ese enlace de vinculación. consigue uno nuevo en tu diario y vuelve a intentarlo.
 
 windows.ui.thearg0folderisntonthispcanymore = la carpeta { $arg0 } ya no está en esta PC.
 
@@ -1283,11 +1283,11 @@ windows.ui.thepairingwindowclosedgetanew = la ventana de vinculación se cerró.
 
 windows.ui.thereisntenoughroomonthisdevice = no hay suficiente espacio en este dispositivo
 
-windows.ui.theserulesareactivenowbutcouldn = estas reglas están activas ahora, pero no se pudieron guardar, así que puede que no sobrevivan a un reinicio.
+windows.ui.theserulesareactivenowbutcouldn = estas reglas están activas, pero no se pudieron guardar. puede que ya no estén después de reiniciar.
 
-windows.ui.thesolstoneappusesonemicrophoneat = la app de solstone usa un micrófono a la vez. define cuál, y cuánto reforzarlo.
+windows.ui.thesolstoneappusesonemicrophoneat = la app de solstone usa un micrófono a la vez. elige cuál usar y cuánto amplificar su señal.
 
-windows.ui.thetopenabledmicrophoneisuseduse = se usa el micrófono activado de más arriba. usa ↑ ↓ para definir el orden; la app de solstone pasa al siguiente si uno no está disponible.
+windows.ui.thetopenabledmicrophoneisuseduse = se usa el primer micrófono activado de la lista. usa ↑ ↓ para cambiar el orden. si uno no está disponible, la app de solstone pasa al siguiente.
 
 windows.ui.theupdatecouldntbeinstalled = { $leading }· no se pudo instalar la actualización
 
@@ -1303,15 +1303,15 @@ windows.ui.thiscouldntbereadadditagain = no se pudo leer esto. agrégalo de nuev
 
 windows.ui.thisdevicecantconvertthisphoto = este dispositivo no puede convertir esta foto
 
-windows.ui.thisdevicecouldntopenitssaved = esta PC no pudo abrir su conexión guardada con tu diario. lo que espera para enviarse sigue aquí. vincula de nuevo para reconectar.
+windows.ui.thisdevicecouldntopenitssaved = esta PC no pudo abrir la conexión guardada con tu diario. todo lo que está pendiente de envío sigue aquí. vuelve a vincular esta PC para conectarla de nuevo.
 
 windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = este dispositivo no está vinculado con tu diario. las importaciones esperan aquí hasta que conectes un diario.
 
-windows.ui.thisdeviceisntonanetwork = esta PC no está en una red. la vinculación tiene que conectar directamente con tu diario, así que únete a la misma wi-fi que tu diario y vuelve a intentarlo. todo lo que la app de solstone recibió está en esta PC y se sincroniza cuando vuelvas a conectar.
+windows.ui.thisdeviceisntonanetwork = esta PC no está conectada a una red. para vincularla necesitas una conexión directa con tu diario. conéctala a la misma red wi-fi que tu diario y vuelve a intentarlo. todo lo que la app de solstone recibió sigue en esta PC y se sincroniza cuando vuelvas a conectarte.
 
 windows.ui.thisjournallinkisntvalid = este enlace del diario no es válido.
 
-windows.ui.thislinkcouldnotbedismissedtry = no se pudo ocultar este enlace. vuelve a intentarlo.
+windows.ui.thislinkcouldnotbedismissedtry = no se pudo descartar este enlace. vuelve a intentarlo.
 
 windows.ui.thislinkcouldnotbeusedtry = no se pudo usar este enlace. vuelve a intentarlo.
 
@@ -1321,15 +1321,15 @@ windows.ui.thisonlytakesamoment = esto solo toma un momento
 
 windows.ui.thispc = esta PC
 
-windows.ui.thispccantconnecttoyour = esta PC no puede conectar con tu diario con su vinculación guardada. obtén un enlace de vinculación nuevo de tu diario y vincula de nuevo.
+windows.ui.thispccantconnecttoyour = esta PC no puede conectarse a tu diario con la vinculación guardada. consigue un enlace de vinculación nuevo en tu diario y vuelve a vincular la PC.
 
 windows.ui.thispccouldntworkoutyour = esta PC no pudo determinar la marca de tu diario, así que no hay nada que comparar. continúa solo si tienes la certeza de que el enlace vino de tu diario.
 
-windows.ui.thisreadsthewindowtitleandmatches = esto lee el título de la ventana e identifica las ventanas privadas en Edge y Firefox. eso se revisó en Edge 153 y Firefox 156, cada uno configurado en inglés; una actualización del navegador u otro idioma puede cambiar un título, y entonces una ventana privada de ahí puede llegar a tu diario. Chrome 153 y Brave 153 no muestran el modo privado en sus títulos, y los otros navegadores no se identifican, así que sus ventanas privadas llegan a tu diario. para dejar fuera de tu diario todas las ventanas de un navegador, agrega ese navegador a las apps excluidas de abajo.
+windows.ui.thisreadsthewindowtitleandmatches = esta opción lee el título de la ventana para identificar las ventanas privadas de Edge y Firefox. se probó con Edge 153 y Firefox 156, ambos en inglés. una actualización del navegador o un cambio de idioma puede cambiar el título y hacer que una ventana privada llegue a tu diario. Chrome 153 y Brave 153 no indican el modo privado en los títulos. esta opción tampoco reconoce otros navegadores, así que las ventanas privadas de Chrome, Brave y los demás navegadores llegan a tu diario. para dejar fuera todas las ventanas de un navegador, agrégalo a la lista de apps excluidas de abajo.
 
 windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = esto quita la copia de este dispositivo, así que no llegará a tu diario.
 
-windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = esto quita la copia de este dispositivo. tu diario todavía puede recibir la copia que ya tiene.
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = esto quita la copia de este dispositivo. tu diario aún puede incorporar la copia que ya tiene.
 
 windows.ui.thissetuplinkcouldnotbeused = no se pudo usar este enlace de configuración inicial. vuelve a tu diario para obtener un enlace nuevo, o pega aquí un enlace de vinculación.
 
@@ -1387,7 +1387,7 @@ windows.ui.viewdetails = ver detalles
 
 windows.ui.waiting = en espera
 
-windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = en espera de una actualización del diario. tus capturas de pantalla esperan en esta PC.
+windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = en espera de una actualización del diario. tus capturas de pantalla siguen en esta PC.
 
 windows.ui.waitingforyouranswer = en espera de tu respuesta
 
@@ -1397,11 +1397,11 @@ windows.ui.waitingjournalupdate = en espera de una actualización del diario
 
 windows.ui.waitingreachjournal = en espera de conectar con tu diario
 
-windows.ui.waitingsync = { $value } en espera de sincronizar
+windows.ui.waitingsync = { $value } pendientes de sincronización
 
-windows.ui.waitingtogotoyourjournal = en espera de ir a tu diario
+windows.ui.waitingtogotoyourjournal = en espera de envío a tu diario
 
-windows.ui.waitingtogotoyourjournalx5d789db5 = en espera de ir a tu diario.
+windows.ui.waitingtogotoyourjournalx5d789db5 = en espera de envío a tu diario.
 
 windows.ui.waitingtosync = en espera de sincronizar
 
@@ -1411,7 +1411,7 @@ windows.ui.whatanswered = qué respondió
 
 windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn = lo que ya está en tu diario se queda cuando pausas o desactivas esto.
 
-windows.ui.whatyousharestaysonthispc = lo que compartes se queda en esta PC hasta que va a tu diario en tus propios dispositivos. tu diario es siempre privado, solo tuyo.
+windows.ui.whatyousharestaysonthispc = lo que compartes se queda en esta PC hasta que llega a tu diario en tus propios dispositivos. tu diario es siempre privado, solo tuyo.
 
 windows.ui.whatyouturnongoesintoyour = lo que activas va a tu diario.
 
@@ -1435,7 +1435,7 @@ windows.ui.youcanturneachsourceonor = puedes activar o desactivar cada fuente en
 
 windows.ui.youchoosewhichsourcesareon = tú eliges qué fuentes están activadas.
 
-windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = verás cuántas capturas de pantalla hay antes de que entre alguna.
+windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = verás cuántas capturas de pantalla hay antes de que se importe alguna.
 
 windows.ui.your = tu
 
@@ -1453,11 +1453,11 @@ windows.ui.yourjournalnotsetupyet = tu diario, todavía sin configurar
 
 windows.ui.yourjournalopenedbutsetupprogresscould = tu diario se abrió, pero no se pudo guardar el avance de la configuración inicial. vuelve a intentarlo.
 
-windows.ui.yourjournalshowsthissamemarkbeside = tu diario muestra esta misma marca junto al enlace de vinculación. debe coincidir, exactamente.
+windows.ui.yourjournalshowsthissamemarkbeside = tu diario muestra esta misma marca junto al enlace de vinculación. debe coincidir exactamente.
 
 windows.ui.yourjournalsmarkunavailablerightnow = la marca de tu diario, no disponible ahora
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = tu diario dejó de aceptar este dispositivo. las importaciones esperan aquí hasta que vuelvas a vincular.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = tu diario dejó de aceptar este dispositivo. las importaciones se quedan aquí hasta que vuelvas a vincularlo.
 
 windows.ui.yourshortcut = tu atajo
 
