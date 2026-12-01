@@ -110,7 +110,7 @@ windows.desktop.shared.copy.listunavailablebody = no se pudieron cargar los disp
 
 windows.desktop.shared.copy.listunavailabletitle = dispositivos no disponibles
 
-windows.desktop.shared.copy.offlinebody = lo que está en espera para enviarse se queda en esta PC. vuelve a intentarlo cuando se pueda conectar con tu diario.
+windows.desktop.shared.copy.offlinebody = lo que aún falta enviar se queda en esta PC. vuelve a intentarlo cuando se pueda conectar con tu diario.
 
 windows.desktop.shared.copy.pickerempty = no hay otros dispositivos vinculados
 
@@ -122,7 +122,7 @@ windows.desktop.shared.copy.replaceconfirmtitlefallback = ¿reemplazar el dispos
 
 windows.desktop.shared.copy.replacedevice = reemplazar dispositivo
 
-windows.desktop.shared.copy.replaceofferbody = puedes conservar ambos, o elegir un dispositivo para que este lo reemplace.
+windows.desktop.shared.copy.replaceofferbody = puedes conservar ambos o elegir qué dispositivo reemplazar con este.
 
 windows.desktop.shared.copy.replaceoffertitle = ¿esto reemplaza uno de tus dispositivos?
 
@@ -204,7 +204,7 @@ windows.desktop.shared.setup.cancel = cancelar
 
 windows.desktop.shared.setup.pair = vincular
 
-windows.desktop.shared.setup.startatlogin = iniciar al iniciar sesión
+windows.desktop.shared.setup.startatlogin = iniciar al entrar a tu sesión
 
 windows.desktop.shared.setup.wizardpausefailure = pausar
 
@@ -232,7 +232,7 @@ windows.desktop.shared.updates.howoften = con qué frecuencia
 
 windows.desktop.shared.updates.nevercheckedforupdates = nunca se buscaron actualizaciones
 
-windows.desktop.shared.updates.textcontent = leer las notas completas en línea
+windows.desktop.shared.updates.textcontent = leer todas las notas de la versión en línea
 
 windows.desktop.shared.updates.whatsnew = novedades
 
@@ -264,7 +264,7 @@ windows.import.intro = agrega cualquier archivo que elijas aquí o sueltes en es
 
 windows.import.morehelper = guías, opciones y el historial de importación en tu diario
 
-windows.import.readytoreviewword = pendiente de revisión
+windows.import.readytoreviewword = lista para revisar
 
 windows.import.recenta11y = { $name }, en tu diario, { $relative }. abrir en tu diario.
 
@@ -290,9 +290,9 @@ windows.import.sendagainaction = enviar de nuevo para revisar
 
 windows.import.sendagainactiona11y = enviar { $name } de nuevo para revisar
 
-windows.import.statusattentionheadline = las importaciones te necesitan
+windows.import.statusattentionheadline = las importaciones necesitan tu atención
 
-windows.import.statusattentionsub = abre la importación para ver por qué.
+windows.import.statusattentionsub = abre la sección de importación para ver el motivo.
 
 windows.import.statusreviewheadline = { $count ->
     [one] { $display } importación lista para revisar
@@ -300,7 +300,7 @@ windows.import.statusreviewheadline = { $count ->
    *[other] { $display } importaciones listas para revisar
 }
 
-windows.import.statusreviewsub = abre la importación para revisar y empezar.
+windows.import.statusreviewsub = abre la sección de importación para revisar y empezar.
 
 windows.import.tilea11y = importación, { $state }. { $sub }.
 
@@ -338,7 +338,7 @@ windows.logs.textcontent4 = no se pudieron leer los registros. vuelve a intentar
 
 windows.logs.textcontent5 = no se pudo guardar la copia. intenta guardarla en otra carpeta.
 
-windows.notice.everythingsavedonthispcisgoing = todo lo guardado en esta PC está yendo a tu diario ahora.
+windows.notice.everythingsavedonthispcisgoing = todo lo guardado en esta PC se está enviando a tu diario.
 
 windows.notice.everythingyouturnedonisgoinginto = todo lo que activaste está yendo a tu diario de nuevo.
 
@@ -348,19 +348,19 @@ windows.notice.intakeranintoaproblem = la recepción tuvo un problema
 
 windows.notice.itsgoingintoyourjournalagain = esto está yendo a tu diario de nuevo.
 
-windows.notice.solstoneisstilloneverythingissaved = solstone sigue activado. todo está guardado en esta PC y va a tu diario cuando el diario vuelva a estar al alcance.
+windows.notice.solstoneisstilloneverythingissaved = solstone sigue activado. todo queda guardado en esta PC y va a tu diario cuando se restablezca la conexión.
 
 windows.notice.theisback = { $value } volvió
 
 windows.notice.theneedsyourpermission = { $value } necesita tu permiso
 
-windows.notice.thesolstoneiconinthetaskbarsays = el icono de solstone en la barra de tareas dice qué está mal.
+windows.notice.thesolstoneiconinthetaskbarsays = el icono de solstone en la barra de tareas te indica qué problema hay.
 
 windows.notice.windowsprivacysettingsareblockingitturn = la configuración de privacidad de windows bloquea esto. activa el acceso a { $value } para las apps de escritorio, y esto vuelve a ir a tu diario.
 
-windows.notice.yourjournalisbackinreach = tu diario volvió a estar al alcance
+windows.notice.yourjournalisbackinreach = ya se puede conectar con tu diario
 
-windows.notice.yourjournalisoutofreach = tu diario está fuera de alcance
+windows.notice.yourjournalisoutofreach = no se puede conectar con tu diario
 
 windows.obsidian.chooseobsidianvault = elige tu bóveda de Obsidian
 
@@ -540,7 +540,7 @@ windows.ui.activity = actividad
 
 windows.ui.activityisstillon = la actividad sigue activada.
 
-windows.ui.addappnameswindowtitlesandpage = agrega a tu diario los nombres de las apps, los títulos de ventana y las direcciones de página, y si estás en actividad o en inactividad, o si esta PC está bloqueada. está activado mientras la pantalla está encendida, y se pausa con ella. las direcciones de página incluyen el sitio y la ruta, sin nada después de ? o #.
+windows.ui.addappnameswindowtitlesandpage = agrega a tu diario los nombres de las apps, los títulos de ventana y las direcciones de página, además de si hay actividad, inactividad o si esta PC está bloqueada. esta opción se activa y se pausa junto con la fuente de pantalla. las direcciones incluyen el sitio y la ruta, sin nada después de ? o #.
 
 windows.ui.addmore = agregar más
 
@@ -558,11 +558,11 @@ windows.ui.allofit = todo
 
 windows.ui.allsourceson = todas las fuentes activadas
 
-windows.ui.alouderinputforquietmicrophoneschanges = una entrada más alta para micrófonos con poco volumen. los cambios se aplican enseguida. una ganancia más fuerte puede recoger más ruido de fondo en una habitación silenciosa.
+windows.ui.alouderinputforquietmicrophoneschanges = sube el volumen de entrada de los micrófonos que suenan bajo. los cambios se aplican de inmediato. una mayor ganancia puede captar más ruido de fondo en una habitación silenciosa.
 
 windows.ui.alreadyonhome = ya en inicio
 
-windows.ui.anewlinkfromyourjournalcanbepastedhere = aquí se puede pegar un enlace nuevo de tu diario.
+windows.ui.anewlinkfromyourjournalcanbepastedhere = puedes pegar aquí un enlace nuevo de tu diario.
 
 windows.ui.anotherpairinglinkcouldnotbeadded = no se pudo agregar otro enlace de vinculación.
 
@@ -609,7 +609,7 @@ windows.ui.arg0x211b8ba1 = { $arg0 }%
 
 windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = una captura de pantalla que ya está en tu diario se queda ahí si la eliminas de la carpeta.
 
-windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = una captura de pantalla que solo se copia al portapapeles no se guarda, así que no entra.
+windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = una captura de pantalla que solo copias al portapapeles no se guarda, así que no se importa.
 
 windows.ui.asegmentisa5minutelocal = un segmento es un paquete local de 5 minutos que se queda aquí hasta que tu diario lo recibe.
 
@@ -657,7 +657,7 @@ windows.ui.choosefiles = elegir archivos…
 
 windows.ui.choosefolder = elegir una carpeta
 
-windows.ui.choosehowfarbacktostartthenbringthemin = elige qué tan atrás empezar y luego tráelas.
+windows.ui.choosehowfarbacktostartthenbringthemin = elige desde qué fecha empezar y luego trae esas capturas.
 
 windows.ui.choosethefolderyourscreenshotssaveto = elige la carpeta donde se guardan tus capturas de pantalla
 
@@ -707,15 +707,15 @@ windows.ui.couldnotresumetryagain = no se pudo reanudar. vuelve a intentarlo.
 
 windows.ui.couldnotsavethischoiceitmay = no se pudo guardar esta elección. puede cambiar después de un reinicio. vuelve a intentarlo.
 
-windows.ui.couldnotsavethisdismissaltryagain = no se pudo guardar al ocultar esto. vuelve a intentarlo.
+windows.ui.couldnotsavethisdismissaltryagain = no se pudo guardar tu decisión de descartar. vuelve a intentarlo.
 
-windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = no se pudo guardar al desactivar esto. está desactivado ahora, pero puede volver a activarse después de un reinicio. vuelve a intentarlo.
+windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = no se pudo guardar el cambio. está desactivado ahora, pero puede volver a activarse después de un reinicio. vuelve a intentarlo.
 
-windows.ui.couldnotsaveturningthisonitstaysofftryagain = no se pudo guardar al activar esto. se queda desactivado. vuelve a intentarlo.
+windows.ui.couldnotsaveturningthisonitstaysofftryagain = no se pudo guardar el cambio. sigue desactivado. vuelve a intentarlo.
 
 windows.ui.couldnotsaveyoursetupprogresstry = no se pudo guardar el avance de la configuración inicial. vuelve a intentarlo.
 
-windows.ui.couldnotupdatestartatlogin = no se pudo actualizar el inicio al iniciar sesión
+windows.ui.couldnotupdatestartatlogin = no se pudo cambiar el inicio automático
 
 windows.ui.couldntcheckforupdates = no se pudo buscar actualizaciones
 
@@ -741,7 +741,7 @@ windows.ui.couldntopenyourjournal = no se pudo abrir tu diario.
 
 windows.ui.couldntopenyourjournaltryagain = no se pudo abrir tu diario. vuelve a intentarlo.
 
-windows.ui.couldntreachyourjournaloveryour = no se pudo conectar con tu diario por tu red privada. únete a la misma wi-fi que tu diario y luego vuelve a intentarlo con un enlace de vinculación nuevo de tu diario.
+windows.ui.couldntreachyourjournaloveryour = no se pudo conectar con tu diario por tu red privada. conéctate a la misma red wi-fi que tu diario y vuelve a intentarlo con un enlace de vinculación nuevo de tu diario.
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = no se pudieron leer las importaciones en este dispositivo. no se quitó nada. reinicia la app de solstone para volver a intentarlo.
 
@@ -775,13 +775,13 @@ windows.ui.devicepriority = prioridad del dispositivo
 
 windows.ui.disable = desactivar
 
-windows.ui.dontstartatlogin = no iniciar al iniciar sesión
+windows.ui.dontstartatlogin = no iniciar al entrar a tu sesión
 
-windows.ui.downloaddeferredconnectionstatusunknown = descarga diferida: se desconoce el estado de la conexión
+windows.ui.downloaddeferredconnectionstatusunknown = descarga aplazada: se desconoce el estado de la conexión
 
-windows.ui.downloaddeferredmeteredconnection = descarga diferida en una conexión de uso medido
+windows.ui.downloaddeferredmeteredconnection = descarga aplazada por una conexión de uso medido
 
-windows.ui.downloaddeferredwhileroaming = descarga diferida durante la itinerancia
+windows.ui.downloaddeferredwhileroaming = descarga aplazada mientras estás en roaming
 
 windows.ui.downloadingsolstone = descargando solstone { $v }
 
@@ -797,7 +797,7 @@ windows.ui.errorword = error
 
 windows.ui.esctocancel = esc para cancelar
 
-windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = cada imagen guardada en { $arg0 } entra, no solo tus capturas de pantalla.
+windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = todas las imágenes guardadas en { $arg0 } van a tu diario, no solo las capturas de pantalla.
 
 windows.ui.everythingisinyourjournal = todo está en tu diario
 
@@ -843,7 +843,7 @@ windows.ui.goodevening = buenas noches
 
 windows.ui.goodmorning = buenos días
 
-windows.ui.holdoneormoreofctrlalt = mantén uno o más de Ctrl, Alt, Shift o Win y presiona una tecla.
+windows.ui.holdoneormoreofctrlalt = mantén presionadas una o más teclas entre Ctrl, Alt, Shift y Win, y presiona otra tecla.
 
 windows.ui.home = inicio
 
@@ -863,7 +863,7 @@ windows.ui.idle = reposo
 
 windows.ui.ifyouhaventyetaddthe = si todavía no lo has hecho, agrega la extensión de solstone a un navegador en esta PC. lo que compartes va a tu diario.
 
-windows.ui.import = importar
+windows.ui.import = importación
 
 windows.ui.importswaitonthisdeviceuntilyouconnectajournal = las importaciones esperan en este dispositivo hasta que conectes un diario.
 
@@ -883,7 +883,7 @@ windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = en tu diario, elig
 
 windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = se instala la próxima vez que se inicie la app de solstone, incluso cuando inicias sesión en windows
 
-windows.ui.itslargerthanyourjournaltakes = es más grande de lo que tu diario recibe
+windows.ui.itslargerthanyourjournaltakes = supera el tamaño que acepta tu diario
 
 windows.ui.january = enero
 
@@ -905,11 +905,11 @@ windows.ui.june = junio
 
 windows.ui.keeponwhilepausedorscreenis = mantener activado durante la pausa o con la pantalla apagada
 
-windows.ui.keepprivatewindowsoutofyourjournal = dejar fuera de tu diario las ventanas privadas: Edge y Firefox configurados en inglés
+windows.ui.keepprivatewindowsoutofyourjournal = dejar fuera de tu diario las ventanas privadas de Edge y Firefox configurados en inglés
 
 windows.ui.keptonthispc = conservado en esta PC
 
-windows.ui.keptonthispcnotreachingyour = se conserva en esta PC, no llega a tu diario ahora
+windows.ui.keptonthispcnotreachingyour = se queda en esta PC y por ahora no llega a tu diario
 
 windows.ui.label = sin vincular. vincula para sincronizar tu diario
 
@@ -955,7 +955,7 @@ windows.ui.movedown = bajar { $name }
 
 windows.ui.moveup = subir { $name }
 
-windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password, Bitwarden y las otras apps de administrador de contraseñas que figuran en configuración se dejan fuera, pero un administrador de contraseñas dentro de tu navegador no. puedes pausar en cualquier momento.
+windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password, Bitwarden y las demás apps para administrar contraseñas que aparecen en configuración se quedan fuera. los administradores de contraseñas integrados en el navegador quedan incluidos. puedes pausar en cualquier momento.
 
 windows.ui.needsattentionword = necesita atención
 
@@ -989,7 +989,7 @@ windows.ui.nonedisplay = ninguno
 
 windows.ui.nootherappsrunning = no hay otras apps en ejecución
 
-windows.ui.noroommorerightnownew = no hay lugar para más ahora. las páginas nuevas se vuelven a recibir cuando haya lugar.
+windows.ui.noroommorerightnownew = por ahora no hay espacio para más páginas. se volverán a recibir cuando haya espacio.
 
 windows.ui.noshortcutset = ningún atajo definido
 
@@ -1009,7 +1009,7 @@ windows.ui.notcheckedforupdatesyet = todavía no se buscaron actualizaciones
 
 windows.ui.notesjournal = { $value } de { $value2 } notas en tu diario
 
-windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = por ahora no van a tu diario. cada uno dice por qué.
+windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = por ahora no van a tu diario. cada elemento indica el motivo.
 
 windows.ui.nothingexcludedyet = todavía no se excluyó nada
 
@@ -1029,7 +1029,7 @@ windows.ui.notreported = no se informó
 
 windows.ui.notyet = todavía no
 
-windows.ui.nousagedataiseversentupdate = nunca se envían datos de uso. las búsquedas de actualizaciones solo traen el manifiesto de versiones.
+windows.ui.nousagedataiseversentupdate = nunca se envían datos de uso. al buscar actualizaciones solo se descarga el manifiesto de versiones.
 
 windows.ui.november = noviembre
 
@@ -1039,7 +1039,7 @@ windows.ui.offline = sin conexión
 
 windows.ui.offlinearg0waiting = sin conexión · { $arg0 } en espera
 
-windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = solo entra lo que la app de solstone puede reconocer como captura de pantalla.
+windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = solo va a tu diario lo que la app de solstone puede reconocer como captura de pantalla.
 
 windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = en los sitios que permites, la extensión de solstone recibe el texto y la disposición aproximada de la página, y todo va a tu diario.
 
@@ -1075,7 +1075,7 @@ windows.ui.pairinglinkfromyourjournal = enlace de vinculación de tu diario
 
 windows.ui.pairthispctoyourjournalto = vincula esta PC con tu diario para abrirlo
 
-windows.ui.pairtodelivertoyourjournal = vincular para entregar a tu diario
+windows.ui.pairtodelivertoyourjournal = vincular para enviar a tu diario
 
 windows.ui.pairwithyourjournalfirst = vincula con tu diario primero
 
@@ -1089,7 +1089,7 @@ windows.ui.pausedlessthanaminuteleft = en pausa, queda menos de un minuto
 
 windows.ui.pauseduntilyouresume = en pausa hasta que reanudes
 
-windows.ui.pausedwiththerestofthesolstone = en pausa con el resto de la app de solstone. pausar no frena lo que ya se recibió.
+windows.ui.pausedwiththerestofthesolstone = en pausa junto con el resto de la app de solstone. la pausa no detiene lo que ya se recibió.
 
 windows.ui.pausedword = en pausa
 
