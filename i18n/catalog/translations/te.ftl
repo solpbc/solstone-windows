@@ -1079,7 +1079,7 @@ windows.ui.pending = { $value } వేచి ఉంది
 
 windows.ui.placeholder = మీ జర్నల్ నుండి పెయిరింగ్ లింక్ పేస్ట్ చేయండి
 
-windows.ui.placeholder2 = ఒక కీవర్డ్, ఉదా. banking
+windows.ui.placeholder2 = కీవర్డ్, ఉదా. బ్యాంకింగ్
 
 windows.ui.presented = చూపించబడింది
 
@@ -1089,7 +1089,7 @@ windows.ui.previewpaused = ప్రివ్యూ పాజ్ అయి ఉ�
 
 windows.ui.privacy = గోప్యత
 
-windows.ui.privatewindows = అంతరంగిక విండోలు
+windows.ui.privatewindows = ప్రైవేట్ విండోలు
 
 windows.ui.progresstext = దశ { $stepnum } / { $totalsteps }
 
@@ -1099,7 +1099,7 @@ windows.ui.readytosetupword = సెటప్ చేయడానికి సి
 
 windows.ui.recent = ఇటీవలి
 
-windows.ui.relaunchtoinstall = ఇన్‌స్టాల్ చేయడానికి మళ్ళీ లాంచ్ చేయండి
+windows.ui.relaunchtoinstall = ఇన్‌స్టాల్ చేయడానికి మళ్ళీ తెరవండి
 
 windows.ui.remove = { $value } తీసివేయండి
 
@@ -1115,21 +1115,21 @@ windows.ui.saveacopyofrecentlogs = ఇటీవలి లాగ్‌ల కా�
 
 windows.ui.savedonthisdevicearg0 = ఈ పరికరంలో సేవ్ అయింది: { $arg0 }
 
-windows.ui.savingonthisdevicearg0ofarg1 = ఈ పరికరంలో సేవ్ అవుతోంది: { $arg1 } లో { $arg0 }
+windows.ui.savingonthisdevicearg0ofarg1 = ఈ పరికరంలో సేవ్ అవుతోంది: { $arg1 }లో { $arg0 }
 
 windows.ui.screen = స్క్రీన్
 
-windows.ui.screenalsoaddstheappsyouuse = స్క్రీన్ మీరు వాడే యాప్‌లను, విండో శీర్షికలు మరియు పేజీ చిరునామాలతో, మీ జర్నల్‌కు చేర్చుతుంది. దాన్ని సెట్టింగ్‌లలో ఆఫ్ చేయవచ్చు.
+windows.ui.screenalsoaddstheappsyouuse = స్క్రీన్ మూలం మీరు వాడే యాప్‌ల పేర్లు, విండో శీర్షికలు, పేజీ చిరునామాలను కూడా మీ జర్నల్‌కు చేరుస్తుంది. దాన్ని సెట్టింగ్‌లలో ఆఫ్ చేయవచ్చు.
 
-windows.ui.screenarg0computersoundarg1micarg2desktopactivit = స్క్రీన్: { $arg0 } · కంప్యూటర్ ధ్వని: { $arg1 } · మైక్రోఫోన్: { $arg2 } · డెస్క్‌టాప్ కార్యకలాపం: { $arg3 }
+windows.ui.screenarg0computersoundarg1micarg2desktopactivit = స్క్రీన్: { $arg0 } · కంప్యూటర్ ధ్వని: { $arg1 } · మైక్రోఫోన్: { $arg2 } · స్క్రీన్ కార్యకలాపం: { $arg3 }
 
 windows.ui.screenpreview = స్క్రీన్ ప్రివ్యూ
 
 windows.ui.screenshots = స్క్రీన్‌షాట్‌లు
 
-windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ తీసుకురాబడవు.
+windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ చేరవు.
 
-windows.ui.screenshotsyoutakewhileitspauseddontcomein = ఇది పాజ్ అయి ఉన్నప్పుడు మీరు తీసే స్క్రీన్‌షాట్‌లు లోపలికి రావు.
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = పాజ్‌లో ఉన్నప్పుడు మీరు తీసే స్క్రీన్‌షాట్‌లు జర్నల్‌కు చేరవు.
 
 windows.ui.segmentsthathavenotreachedyourjournal = మీ జర్నల్‌కు ఇంకా చేరని సెగ్మెంట్‌లు ఎప్పుడూ తొలగించబడవు.
 
@@ -1167,11 +1167,11 @@ windows.ui.skip = దాటవేయండి
 
 windows.ui.sofar = ఇప్పటి వరకు
 
-windows.ui.solstoneappcantreadvault = solstone యాప్ ఈ వాల్ట్ చదవలేకపోయింది. దాని ఫోల్డర్ ఉందో, అది ఉన్న డ్రైవ్ కనెక్ట్ అయి ఉందో సరిచూడండి. అది కనెక్ట్ కానంతవరకు మీ జర్నల్‌లో ఏమీ మారదు.
+windows.ui.solstoneappcantreadvault = solstone యాప్ ఈ వాల్ట్‌ను చదవలేకపోతోంది. దాని ఫోల్డర్ ఉందో, అది ఉన్న డ్రైవ్ కనెక్ట్ అయి ఉందో సరిచూడండి. వాల్ట్ అందుబాటులో లేనంతవరకు మీ జర్నల్‌లో ఏమీ మారదు.
 
-windows.ui.solstoneappcouldntsaveits = solstone యాప్ ఈ వాల్ట్ స్థానం సేవ్ చేయలేకపోయింది. ఈ కంప్యూటర్‌లో ఖాళీ చోటు ఉందో సరిచూడండి.
+windows.ui.solstoneappcouldntsaveits = solstone యాప్ ఈ వాల్ట్‌తో ఎంత వరకు పని చేసిందో సేవ్ చేయలేకపోయింది. ఈ కంప్యూటర్‌లో ఖాళీ చోటు ఉందో సరిచూడండి.
 
-windows.ui.solstoneappdidntfindvault = solstone యాప్ ఈ కంప్యూటర్‌లో వాల్ట్ దొరకలేదు. బదులుగా దాని ఫోల్డర్ ఎంచుకోండి.
+windows.ui.solstoneappdidntfindvault = solstone యాప్‌కు ఈ కంప్యూటర్‌లో వాల్ట్ దొరకలేదు. దాని ఫోల్డర్‌ను ఎంచుకోండి.
 
 windows.ui.solstoneapptakesnotesonevault = solstone యాప్ ఈ కంప్యూటర్‌లోని ఒక వాల్ట్ నోట్‌లను స్వీకరిస్తుంది. అన్నీ మీ జర్నల్‌లోకి వెళ్తాయి, తర్వాత ఒక్కోటి మారినప్పుడు. మీ వాల్ట్ ఉన్నట్టే ఉంటుంది.
 
@@ -1183,11 +1183,11 @@ windows.ui.solstoneisreadytoinstall = solstone { $v } ఇన్‌స్టా�
 
 windows.ui.solstonereadyinstall = solstone ఇన్‌స్టాల్ చేయడానికి సిద్ధంగా ఉంది
 
-windows.ui.somenotescouldntgointo = కొన్ని నోట్‌లు మీ జర్నల్‌లోకి వెళ్ళలేకపోయాయి. solstone యాప్ తర్వాత స్టార్ట్ అయినప్పుడు వాటిని మళ్ళీ ప్రయత్నిస్తుంది.
+windows.ui.somenotescouldntgointo = కొన్ని నోట్‌లు మీ జర్నల్‌కు చేరలేదు. solstone యాప్ మళ్ళీ స్టార్ట్ అయినప్పుడు మరోసారి ప్రయత్నిస్తుంది.
 
 windows.ui.somethingansweredpcatisnt = { $value } వద్ద ఈ PC‌కు ఏదో సమాధానం ఇచ్చింది, అది ఈ PC పెయిర్ అయిన జర్నల్ కాదు. అది ఆ చిరునామా వాడుతున్న ఇంకో పరికరం కావచ్చు, లేదా గుర్తింపు రీసెట్ అయి ఉంటే మీ జర్నల్ కావచ్చు. "ఏది సమాధానం ఇచ్చింది" కింద మార్క్ మీ జర్నల్ ఇప్పుడు చూపించే దానితో సరిపోతే, ఈ PC‌ను మళ్ళీ పెయిరింగ్ చేయండి.
 
-windows.ui.somethingansweredpcthroughrelayisn = రిలే ద్వారా ఈ PC‌కు ఏదో సమాధానం ఇచ్చింది, అది ఈ PC పెయిర్ అయిన జర్నల్ కాదు. ఇది నేరుగా కనెక్షన్ కంటే తక్కువ ఖచ్చితం.
+windows.ui.somethingansweredpcthroughrelayisn = రిలే ద్వారా ఈ PC‌కు ఏదో సమాధానం ఇచ్చింది. అది ఈ PC పెయిర్ అయిన జర్నల్ కాదు. నేరుగా కనెక్ట్ అయినప్పుడు ఉన్నంత నిశ్చయంగా ఇక్కడ చెప్పలేం.
 
 windows.ui.somethingotherthanyourjournalansweredcompare = మీ జర్నల్ బదులు ఏదో సమాధానం ఇచ్చింది
 
@@ -1197,15 +1197,15 @@ windows.ui.sourcesetupisunfinished = మూల సెటప్ పూర్త�
 
 windows.ui.startfromtoday = ఈ రోజు నుండి ప్రారంభించండి
 
-windows.ui.state = స్టేట్
+windows.ui.state = స్థితి
 
 windows.ui.status = స్థితి
 
 windows.ui.storage = నిల్వ
 
-windows.ui.storagelocation = నిల్వ లొకేషన్
+windows.ui.storagelocation = నిల్వ స్థానం
 
-windows.ui.storeappsallappsfromthemicrosoft = స్టోర్ యాప్‌లు (అన్నీ). Microsoft Store యాప్‌లన్నీ ఒకే ఎంట్రీ, కాబట్టి దాన్ని మినహాయిస్తే అన్నీ మినహాయించబడతాయి
+windows.ui.storeappsallappsfromthemicrosoft = స్టోర్ యాప్‌లు (అన్నీ). Microsoft Store యాప్‌లన్నింటికీ ఒకే ఎంట్రీ ఉంది. దాన్ని మినహాయిస్తే అన్నీ మినహాయించబడతాయి
 
 windows.ui.storedlocally = { $value } లోకల్‌గా నిల్వ అయింది
 
@@ -1229,13 +1229,13 @@ windows.ui.textcontent5 = { $level }×
 
 windows.ui.textfilestxt = వచన ఫైల్‌లు (*.txt)
 
-windows.ui.thatcomboisinusebyanother = ఆ కాంబోను ఇంకో యాప్ వాడుతోంది. ఇంకోటి ఎంచుకోండి.
+windows.ui.thatcomboisinusebyanother = ఆ కీ కాంబినేషన్‌ను ఇంకో యాప్ వాడుతోంది. మరొకటి ఎంచుకోండి.
 
 windows.ui.thatdidnotfinish = అది పూర్తి కాలేదు
 
 windows.ui.thatfolderisntobsidianvault = ఆ ఫోల్డర్ Obsidian వాల్ట్ కాదు, కాబట్టి ఏదీ పంపలేదు.
 
-windows.ui.thatfoldersnamecant = ఆ ఫోల్డర్ పేరు మీ జర్నల్‌లో వాల్ట్ పేరు కాదు. ఫోల్డర్ పేరు మార్చి మళ్ళీ ప్రయత్నించండి.
+windows.ui.thatfoldersnamecant = ఆ ఫోల్డర్ పేరును మీ జర్నల్‌లో వాల్ట్ పేరుగా వాడలేరు. ఫోల్డర్ పేరు మార్చి మళ్ళీ ప్రయత్నించండి.
 
 windows.ui.thatpairinglinkisntonethe = ఆ పెయిరింగ్ లింక్ solstone యాప్ చదవగలిగేది కాదు. మీ జర్నల్ నుండి కొత్త పెయిరింగ్ లింక్ తెచ్చుకుని మళ్ళీ ప్రయత్నించండి.
 
@@ -1251,7 +1251,7 @@ windows.ui.thelast30days = గత 30 రోజులు
 
 windows.ui.thelast6months = గత 6 నెలలు
 
-windows.ui.thelastcheckforupdatesfailed = { $leading }· చివరి అప్‌డేట్ సరిచూపు విఫలమైంది
+windows.ui.thelastcheckforupdatesfailed = { $leading }· చివరిసారి అప్‌డేట్‌ల కోసం సరిచూడటం సాధ్యం కాలేదు
 
 windows.ui.thelastyear = గత సంవత్సరం
 
@@ -1261,13 +1261,13 @@ windows.ui.thereisntenoughroomonthisdevice = ఈ పరికరంలో చో
 
 windows.ui.theserulesareactivenowbutcouldn = ఈ నియమాలు ఇప్పుడు యాక్టివ్‌గా ఉన్నాయి, కానీ సేవ్ కాలేదు, కాబట్టి రీస్టార్ట్ తర్వాత ఉండకపోవచ్చు.
 
-windows.ui.thesolstoneappusesonemicrophoneat = solstone యాప్ ఒక సారి ఒక మైక్రోఫోన్ వాడుతుంది. ఏది, ఎంత బూస్ట్, అని సెట్ చేయండి.
+windows.ui.thesolstoneappusesonemicrophoneat = solstone యాప్ ఒకేసారి ఒక మైక్రోఫోన్‌నే వాడుతుంది. ఏది వాడాలో, దాని ధ్వనిని ఎంత పెంచాలో ఎంచుకోండి.
 
-windows.ui.thetopenabledmicrophoneisuseduse = పైన ఎనేబుల్ అయిన మైక్రోఫోన్ వాడబడుతుంది. క్రమం సెట్ చేయడానికి ↑ ↓ వాడండి. ఒకటి అందుబాటులో లేకపోతే solstone యాప్ తర్వాతిదానికి వెళ్తుంది.
+windows.ui.thetopenabledmicrophoneisuseduse = జాబితాలో ఆన్‌లో ఉన్న మొదటి మైక్రోఫోన్‌ను వాడుతుంది. క్రమాన్ని మార్చడానికి ↑ ↓ వాడండి. ఒకటి అందుబాటులో లేకపోతే solstone యాప్ తర్వాతి మైక్రోఫోన్‌ను వాడుతుంది.
 
 windows.ui.theupdatecouldntbeinstalled = { $leading }· అప్‌డేట్ ఇన్‌స్టాల్ కాలేదు
 
-windows.ui.thisbuildcantupdateitself = ఈ బిల్డ్ తనకు తాను అప్‌డేట్ కాలేదు
+windows.ui.thisbuildcantupdateitself = ఈ బిల్డ్ తనంతట తాను అప్‌డేట్ చేసుకోవడం సాధ్యం కాదు
 
 windows.ui.thisconnectioncouldnotbesavedtry = ఈ కనెక్షన్ సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి, లేదా మీ జర్నల్ నుండి పెయిరింగ్ లింక్ పేస్ట్ చేయండి.
 
@@ -1279,7 +1279,7 @@ windows.ui.thiscouldntbereadadditagain = దీన్ని చదవలేక�
 
 windows.ui.thisdevicecantconvertthisphoto = ఈ పరికరం ఈ ఫోటోను కన్వర్ట్ చేయలేకపోయింది
 
-windows.ui.thisdevicecouldntopenitssaved = ఈ PC మీ జర్నల్‌తో సేవ్ అయిన కనెక్షన్ తెరవలేకపోయింది. పంపడానికి వేచి ఉన్నది ఇంకా ఇక్కడే ఉంది. మళ్ళీ కనెక్ట్ చేయడానికి మళ్ళీ పెయిరింగ్ చేయండి.
+windows.ui.thisdevicecouldntopenitssaved = ఈ PC మీ జర్నల్‌తో సేవ్ చేసిన కనెక్షన్‌ను తెరవలేకపోయింది. పంపాల్సినదంతా ఇంకా ఇక్కడే ఉంది. మళ్ళీ కనెక్ట్ అవడానికి ఈ PCని తిరిగి పెయిరింగ్ చేయండి.
 
 windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = ఈ పరికరం మీ జర్నల్‌తో పెయిర్ అయి లేదు. మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఇంపోర్ట్‌లు ఇక్కడ వేచి ఉంటాయి.
 
@@ -1293,7 +1293,7 @@ windows.ui.thislinkcouldnotbeusedtry = ఈ లింక్ వాడలేకప
 
 windows.ui.thislistappliestoactivitytoo = ఈ జాబితా స్క్రీన్ కార్యకలాపానికి కూడా వర్తిస్తుంది
 
-windows.ui.thisonlytakesamoment = ఇది ఒక క్షణం మాత్రమే
+windows.ui.thisonlytakesamoment = దీనికి కొద్దిసేపే పడుతుంది
 
 windows.ui.thispc = ఈ PC
 
@@ -1301,17 +1301,17 @@ windows.ui.thispccantconnecttoyour = సేవ్ అయిన పెయిర�
 
 windows.ui.thispccouldntworkoutyour = ఈ PC మీ జర్నల్ మార్క్‌ను గుర్తించలేకపోయింది, కాబట్టి పోల్చడానికి ఏమీ లేదు. లింక్ మీ జర్నల్ నుండి వచ్చిందని మీకు ఖచ్చితంగా తెలిస్తేనే కొనసాగించండి.
 
-windows.ui.thisreadsthewindowtitleandmatches = ఇది విండో శీర్షికను చదివి Edge మరియు Firefox అంతరంగిక విండోలను గుర్తిస్తుంది. అది Edge 153 మరియు Firefox 156 లో సరిచూడబడింది, రెండూ English లో ఉన్నాయి. బ్రౌజర్ అప్‌డేట్ లేదా ఇంకో భాష శీర్షికను మార్చవచ్చు, అప్పుడు అక్కడి అంతరంగిక విండో మీ జర్నల్‌కు చేరవచ్చు. Chrome 153 మరియు Brave 153 తమ శీర్షికల్లో అంతరంగిక మోడ్ చూపవు, ఇతర బ్రౌజర్‌లు గుర్తించబడవు, కాబట్టి వాటి అంతరంగిక విండోలు మీ జర్నల్‌కు చేరతాయి. ఒక బ్రౌజర్ విండోలన్నీ మీ జర్నల్‌కు రాకుండా ఉంచడానికి, ఆ బ్రౌజర్‌ను కింద మినహాయించబడిన యాప్‌లకు చేర్చండి.
+windows.ui.thisreadsthewindowtitleandmatches = ఈ ఎంపిక విండో శీర్షికను చదివి Edge, Firefox ప్రైవేట్ విండోలను గుర్తిస్తుంది. ఇంగ్లీష్‌కు సెట్ చేసిన Edge 153, Firefox 156లో దీన్ని సరిచూశారు. బ్రౌజర్ అప్‌డేట్ లేదా వేరే భాష వల్ల శీర్షిక మారవచ్చు. అప్పుడు ప్రైవేట్ విండో మీ జర్నల్‌కు చేరవచ్చు. Chrome 153, Brave 153 శీర్షికల్లో ప్రైవేట్ మోడ్ కనిపించదు. ఇతర బ్రౌజర్‌లను కూడా గుర్తించదు. అందువల్ల Chrome, Brave, ఇతర బ్రౌజర్‌ల ప్రైవేట్ విండోలు మీ జర్నల్‌కు చేరతాయి. ఒక బ్రౌజర్ విండోలన్నీ మీ జర్నల్‌కు రాకుండా ఉండాలంటే ఆ బ్రౌజర్‌ను కింద ఉన్న మినహాయించిన యాప్‌ల జాబితాకు చేర్చండి.
 
 windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది, కాబట్టి అది మీ జర్నల్‌కు చేరదు.
 
-windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో ఇప్పటికే ఉన్న కాపీని అది ఇంకా తీసుకురావచ్చు.
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్ తన దగ్గర ఇప్పటికే ఉన్న కాపీని ఇంకా చేర్చుకోవచ్చు.
 
 windows.ui.thissetuplinkcouldnotbeused = ఈ సెటప్ లింక్ వాడలేకపోయింది. కొత్త లింక్ కోసం మీ జర్నల్‌కు వెళ్ళండి, లేదా పెయిరింగ్ లింక్ ఇక్కడ పేస్ట్ చేయండి.
 
 windows.ui.thisstepcouldnotfinishtryagain = ఈ దశ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
-windows.ui.thisstepcouldntfinishtryagain = ఈ అడుగు పూర్తి కాలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+windows.ui.thisstepcouldntfinishtryagain = ఈ దశ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి.
 
 windows.ui.titlekeywords = శీర్షిక కీవర్డ్‌లు
 
@@ -1325,7 +1325,7 @@ windows.ui.trynowarg0 = ఇప్పుడు ప్రయత్నించం�
 
 windows.ui.tryopeningthelinkagain = లింక్ మళ్ళీ తెరవండి.
 
-windows.ui.turningoffstopsbringingchangeswhat = దీన్ని ఆఫ్ చేయడం మార్పులు తీసుకురావడం ఆపుతుంది. మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అక్కడే ఉంటుంది, వేచి ఉన్నది మీరు మళ్ళీ ఆన్ చేసే వరకు ఈ కంప్యూటర్‌లో ఉంటుంది.
+windows.ui.turningoffstopsbringingchangeswhat = దీన్ని ఆఫ్ చేస్తే మార్పులు రావడం ఆగుతుంది. మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అక్కడే ఉంటుంది. వేచి ఉన్నది మీరు మళ్ళీ ఆన్ చేసే వరకు ఈ కంప్యూటర్‌లోనే ఉంటుంది.
 
 windows.ui.turnitonanytime = ఎప్పుడైనా ఆన్ చేయండి.
 
@@ -1363,7 +1363,7 @@ windows.ui.viewdetails = వివరాలు చూడండి
 
 windows.ui.waiting = వేచి ఉంది
 
-windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = జర్నల్ అప్‌డేట్ కోసం వేచి ఉంది. మీ స్క్రీన్‌షాట్‌లు ఈ PC‌లో వేచి ఉన్నాయి.
+windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = జర్నల్ అప్‌డేట్ కోసం వేచి ఉంది. మీ స్క్రీన్‌షాట్‌లు ఈ PC‌లోనే ఉన్నాయి.
 
 windows.ui.waitingforyouranswer = మీ సమాధానం కోసం వేచి ఉంది
 
@@ -1375,9 +1375,9 @@ windows.ui.waitingreachjournal = మీ జర్నల్‌కు చేరడ
 
 windows.ui.waitingsync = { $value } సింక్ కోసం వేచి ఉంది
 
-windows.ui.waitingtogotoyourjournal = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది
+windows.ui.waitingtogotoyourjournal = మీ జర్నల్‌కు పంపడానికి వేచి ఉంది
 
-windows.ui.waitingtogotoyourjournalx5d789db5 = మీ జర్నల్‌లోకి వెళ్ళడానికి వేచి ఉంది.
+windows.ui.waitingtogotoyourjournalx5d789db5 = మీ జర్నల్‌కు పంపడానికి వేచి ఉంది.
 
 windows.ui.waitingtosync = సింక్ కోసం వేచి ఉంది
 
@@ -1387,13 +1387,13 @@ windows.ui.whatanswered = ఏది సమాధానం ఇచ్చింద�
 
 windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn = మీరు పాజ్ చేసినా, లేదా దీన్ని ఆఫ్ చేసినా, మీ జర్నల్‌లో ఇప్పటికే ఉన్నది అలాగే ఉంటుంది.
 
-windows.ui.whatyousharestaysonthispc = మీరు పంచుకున్నది, మీ సొంత పరికరాల్లో మీ జర్నల్‌లోకి వెళ్ళే వరకు, ఈ PC‌లో ఉంటుంది. మీ జర్నల్ ఎప్పుడూ ప్రైవేట్, మీదే.
+windows.ui.whatyousharestaysonthispc = మీరు పంచుకున్నది మీ సొంత పరికరాల్లోని జర్నల్‌కు చేరేవరకు ఈ PC‌లోనే ఉంటుంది. మీ జర్నల్ ఎప్పుడూ ప్రైవేట్, మీదే.
 
 windows.ui.whatyouturnongoesintoyour = మీరు ఆన్ చేసినది మీ జర్నల్‌లోకి వెళ్తుంది.
 
 windows.ui.whilethisisonthesolstoneapptakesinsoundandallofi = ఇది ఆన్‌లో ఉన్నంతవరకు, solstone యాప్ ధ్వనిని స్వీకరిస్తుంది, అంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
-windows.ui.whilethisisonthesolstoneapptakesinthescreenshots = ఇది ఆన్‌లో ఉన్నంతవరకు, solstone యాప్ మీరు ఈ PC‌లో తీసిన స్క్రీన్‌షాట్‌లను స్వీకరిస్తుంది, మీరు తీసిన నిమిషానికి మీ జర్నల్ ఒక్కోదాన్ని ఉంచుకుంటుంది.
+windows.ui.whilethisisonthesolstoneapptakesinthescreenshots = ఇది ఆన్‌లో ఉన్నంతవరకు solstone యాప్ మీరు ఈ PC‌లో తీసే స్క్రీన్‌షాట్‌లను స్వీకరిస్తుంది. మీరు తీసిన నిమిషం కింద మీ జర్నల్ ఒక్కో స్క్రీన్‌షాట్‌ను ఉంచుతుంది.
 
 windows.ui.whilethisisonthesolstoneapptakesinwhatsonyourscr = ఇది ఆన్‌లో ఉన్నంతవరకు, solstone యాప్ మీ స్క్రీన్‌లో ఉన్నదాన్ని స్వీకరిస్తుంది, అంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
@@ -1401,7 +1401,7 @@ windows.ui.windowsfromtheseappsneverreachyour = ఈ యాప్‌ల విం
 
 windows.ui.windowswhosetitlecontainsawordyou = మీరు ఎంచుకున్న పదం ఉన్న శీర్షిక గల విండోలు మీ జర్నల్‌కు ఎప్పుడూ చేరవు.
 
-windows.ui.withactivity = కార్యకలాపంతో
+windows.ui.withactivity = స్క్రీన్ కార్యకలాపంతో
 
 windows.ui.withcomputersound = కంప్యూటర్ ధ్వనితో
 
@@ -1411,7 +1411,7 @@ windows.ui.youcanturneachsourceonor = మూలాల్లో ఒక్కో �
 
 windows.ui.youchoosewhichsourcesareon = ఏ మూలాలు ఆన్‌లో ఉండాలో మీరు ఎంచుకుంటారు.
 
-windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = ఏవీ లోపలికి రాకముందే, స్క్రీన్‌షాట్‌లు ఎన్ని ఉన్నాయో మీరు చూస్తారు.
+windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = ఒక్క స్క్రీన్‌షాట్ కూడా చేరకముందే అవి ఎన్ని ఉన్నాయో చూస్తారు.
 
 windows.ui.your = మీ
 
@@ -1423,7 +1423,7 @@ windows.ui.yourjournalcouldntacceptthis = మీ జర్నల్ దీన్
 
 windows.ui.yourjournaldoesntsupportthismove = మీ జర్నల్ ఈ తరలింపుకు ఇంకా మద్దతు ఇవ్వదు. పంపడానికి వేచి ఉన్నది ఈ PC‌లో ఉంటుంది. మీ జర్నల్ అప్‌డేట్ చేసి, మళ్ళీ ప్రయత్నించండి.
 
-windows.ui.yourjournalneedsanewlink = మీ జర్నల్‌కు కొత్త లింక్ కావాలి
+windows.ui.yourjournalneedsanewlink = మీ జర్నల్‌కు కొత్త లింక్ అవసరం
 
 windows.ui.yourjournalnotsetupyet = మీ జర్నల్, ఇంకా సెటప్ కాలేదు
 
@@ -1437,4 +1437,4 @@ windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = మీ జర్�
 
 windows.ui.yourshortcut = మీ షార్ట్‌కట్
 
-windows.ui.yousaidthismarkdoesntmatch = మీ జర్నల్ చూపించే మార్క్‌తో ఇది సరిపోలేదని మీరు చెప్పారు, కాబట్టి ఈ PC పెయిర్ అయి లేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు, లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుండి కొత్త లింక్ పేస్ట్ చేయండి, లేదా support@solstone.app కు ఈమెయిల్ చేయండి, సహాయం చేస్తాం.
+windows.ui.yousaidthismarkdoesntmatch = మీ జర్నల్ చూపించే మార్క్‌తో ఇది సరిపోలేదని మీరు చెప్పారు. అందుకే ఈ PC పెయిర్ కాలేదు. మీరు తప్పు లింక్ పేస్ట్ చేసి ఉండవచ్చు, లేదా ఏదో సరిగా లేదు. మీ జర్నల్ నుండి కొత్త లింక్ పేస్ట్ చేయండి లేదా support@solstone.app కు ఈమెయిల్ చేయండి. మేము మీకు సహాయం చేస్తాం.
