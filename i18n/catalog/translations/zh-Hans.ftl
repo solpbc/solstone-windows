@@ -231,11 +231,11 @@ windows.desktop.shared.updates.textcontent = 在线阅读完整说明
 windows.desktop.shared.updates.whatsnew = 新功能
 
 windows.exclusions.activity = { $count ->
-    *[other] 这次会话有 { $display } 张画面未纳入你的 journal
+    *[other] 这次会话有 { $display } 张画面被排除在你的 journal 之外
 }
 
 windows.exclusions.activityredacted = { $count ->
-    *[other] 这次会话有 { $display } 张画面未纳入你的 journal · 另有 { $more } 张进入了你的 journal，其中被排除的窗口已涂黑
+    *[other] 这次会话有 { $display } 张画面被排除在你的 journal 之外 · 另有 { $more } 张进入了你的 journal，其中被排除的窗口已涂黑
 }
 
 windows.export.savingfromjournal = 正在从你的 journal 保存一份副本。
@@ -1159,7 +1159,7 @@ windows.ui.lastreached = 上次连上
 
 windows.ui.lasttakenin = 上次收下
 
-windows.ui.leftout = 未纳入
+windows.ui.leftout = 已排除
 
 windows.ui.lessthanaminuteleft = 剩余不到 1 分钟
 
