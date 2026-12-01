@@ -93,7 +93,7 @@ windows.desktop.shared.copy.journalmarkconfirmbutton = అవును, ఇద�
 
 windows.desktop.shared.copy.journalmarkconfirmquestion = ఇది మీ జర్నల్‌తో సరిపోతుందా?
 
-windows.desktop.shared.copy.journalmarkmismatchbutton = అది సరిపోలడం లేదు
+windows.desktop.shared.copy.journalmarkmismatchbutton = ఇది సరిపోలలేదు
 
 windows.desktop.shared.copy.journalmarkunverifiedcancelbutton = పెయిరింగ్ రద్దు చేయండి
 
@@ -531,7 +531,7 @@ windows.ui.addto = { $value } కు చేర్చండి
 
 windows.ui.aglobalshortcuttopauseandresume = ఎక్కడి నుండైనా స్వీకరణను పాజ్ చేసి కొనసాగించడానికి ఒక గ్లోబల్ షార్ట్‌కట్.
 
-windows.ui.allcaughtup = తాజాగా ఉంది
+windows.ui.allcaughtup = అన్నీ తాజాగా ఉన్నాయి
 
 windows.ui.allofit = అంతా
 
@@ -803,7 +803,7 @@ windows.ui.foundjournalpc = ఈ PC‌లో మీ జర్నల్ దొర�
 
 windows.ui.from = { $value } నుండి
 
-windows.ui.frombeforetoday = నేటికి ముందు
+windows.ui.frombeforetoday = ఈ రోజుకు ముందు
 
 windows.ui.gettingready = సిద్ధమవుతోంది…
 
