@@ -82,7 +82,7 @@ windows.desktop.shared.copy.choosedevice = scegli un dispositivo
 
 windows.desktop.shared.copy.decidingtitle = salvataggio della tua scelta
 
-windows.desktop.shared.copy.decisionrefusedbody = non è stato possibile applicare questa scelta al tuo diario. la tua connessione attuale funziona ancora.
+windows.desktop.shared.copy.decisionrefusedbody = il tuo diario non ha potuto applicare questa scelta. la connessione attuale funziona ancora.
 
 windows.desktop.shared.copy.decisionrefusedtitle = la scelta richiede attenzione
 
@@ -106,7 +106,7 @@ windows.desktop.shared.copy.journalmarkunverifiedtitle = non è stato possibile 
 
 windows.desktop.shared.copy.keepboth = tieni entrambi
 
-windows.desktop.shared.copy.listunavailablebody = non è stato possibile caricare i dispositivi nel tuo diario. riprova quando ci si può connettere al tuo diario.
+windows.desktop.shared.copy.listunavailablebody = non è stato possibile caricare i dispositivi nel tuo diario. riprova quando il tuo diario è raggiungibile.
 
 windows.desktop.shared.copy.listunavailabletitle = dispositivi non disponibili
 
@@ -114,7 +114,7 @@ windows.desktop.shared.copy.offlinebody = tutto ciò che è in attesa di invio r
 
 windows.desktop.shared.copy.pickerempty = nessun altro dispositivo accoppiato
 
-windows.desktop.shared.copy.replaceconfirmbody = questo PC continua il proprio nome e la propria cronologia. il dispositivo selezionato perderà l'accesso al tuo diario.
+windows.desktop.shared.copy.replaceconfirmbody = questo PC mantiene il nome e la cronologia del dispositivo che sostituisce. il dispositivo selezionato perderà l'accesso al tuo diario.
 
 windows.desktop.shared.copy.replaceconfirmtitle = sostituisci "{ $selecteddevicelabel }"?
 
@@ -122,11 +122,11 @@ windows.desktop.shared.copy.replaceconfirmtitlefallback = sostituisci il disposi
 
 windows.desktop.shared.copy.replacedevice = sostituisci il dispositivo
 
-windows.desktop.shared.copy.replaceofferbody = puoi tenere entrambi, oppure scegliere un dispositivo che questo sostituisce.
+windows.desktop.shared.copy.replaceofferbody = puoi tenere entrambi o scegliere quale dispositivo sostituire con questo.
 
 windows.desktop.shared.copy.replaceoffertitle = questo sostituisce uno dei tuoi dispositivi?
 
-windows.desktop.shared.copy.settingsjournalopen = apri journal
+windows.desktop.shared.copy.settingsjournalopen = apri il diario
 
 windows.desktop.shared.copy.settingslogexportsave = salva una copia…
 
@@ -264,7 +264,7 @@ windows.import.intro = aggiunge qualsiasi file che scegli qui o rilasci su quest
 
 windows.import.morehelper = guide, opzioni e cronologia delle importazioni nel tuo diario
 
-windows.import.readytoreviewword = pronta per rivedere
+windows.import.readytoreviewword = pronta da rivedere
 
 windows.import.recenta11y = { $name }, nel tuo diario, { $relative }. apri nel tuo diario.
 
@@ -276,7 +276,7 @@ windows.import.reviewaction = rivedi nel tuo diario
 
 windows.import.reviewactiona11y = rivedi { $name } nel tuo diario
 
-windows.import.reviewdetail = salvato nel tuo diario. mostra l'anteprima e conferma per iniziare.
+windows.import.reviewdetail = salvato nel tuo diario. apri l'anteprima e conferma per iniziare.
 
 windows.import.reviewdetailbody = salvato nel tuo diario. rivedi entro un'ora, prima che il tuo diario rimuova la copia in attesa.
 
@@ -290,9 +290,9 @@ windows.import.sendagainaction = invia di nuovo per rivedere
 
 windows.import.sendagainactiona11y = invia di nuovo { $name } per rivedere
 
-windows.import.statusattentionheadline = le importazioni hanno bisogno di te
+windows.import.statusattentionheadline = le importazioni richiedono la tua attenzione
 
-windows.import.statusattentionsub = apri l'importazione per vedere perché.
+windows.import.statusattentionsub = apri la sezione importazione per vedere il motivo.
 
 windows.import.statusreviewheadline = { $count ->
     [one] { $display } importazione pronta per rivedere
@@ -300,7 +300,7 @@ windows.import.statusreviewheadline = { $count ->
    *[other] { $display } importazioni pronte per rivedere
 }
 
-windows.import.statusreviewsub = apri l'importazione per rivedere e iniziare.
+windows.import.statusreviewsub = apri la sezione importazione per rivedere e iniziare.
 
 windows.import.tilea11y = importazione, { $state }. { $sub }.
 
@@ -316,7 +316,7 @@ windows.import.tilewaitingcount = { $display } in attesa
 
 windows.import.tilewaitingjournal = in attesa del tuo diario
 
-windows.logs.availablelogsareshownbelowcheckthe = i registri disponibili sono sotto. controlla le note per i vuoti prima di salvare una copia.
+windows.logs.availablelogsareshownbelowcheckthe = qui sotto trovi i registri disponibili. controlla nelle note se manca qualcosa prima di salvare una copia.
 
 windows.logs.copysaved = copia salvata.
 
@@ -338,9 +338,9 @@ windows.logs.textcontent4 = non è stato possibile leggere i registri. riprova.
 
 windows.logs.textcontent5 = non è stato possibile salvare la copia. prova a salvare in un'altra cartella.
 
-windows.notice.everythingsavedonthispcisgoing = tutto ciò che è salvato su questo PC sta andando nel tuo diario.
+windows.notice.everythingsavedonthispcisgoing = tutto ciò che è salvato su questo PC sta arrivando nel tuo diario.
 
-windows.notice.everythingyouturnedonisgoinginto = tutto ciò che hai attivato sta di nuovo andando nel tuo diario.
+windows.notice.everythingyouturnedonisgoinginto = tutto ciò che hai attivato sta tornando ad arrivare nel tuo diario.
 
 windows.notice.intakeisrunningagain = l'ingresso è di nuovo in esecuzione
 
@@ -354,7 +354,7 @@ windows.notice.theisback = { $value } è di nuovo disponibile
 
 windows.notice.theneedsyourpermission = { $value } ha bisogno del tuo permesso
 
-windows.notice.thesolstoneiconinthetaskbarsays = l'icona di solstone nella barra delle applicazioni dice che cosa non va.
+windows.notice.thesolstoneiconinthetaskbarsays = l'icona di solstone nella barra delle applicazioni ti indica che cosa non va.
 
 windows.notice.windowsprivacysettingsareblockingitturn = le impostazioni di privacy di windows lo bloccano. attiva l'accesso a { $value } per le app desktop, e va di nuovo nel tuo diario.
 
@@ -382,7 +382,7 @@ windows.pill.offline = non in linea
 
 windows.pill.offlinewaiting = non in linea · { $waiting } in attesa
 
-windows.pill.readytoreview = { $display } pronti per rivedere
+windows.pill.readytoreview = { $display } pronti da rivedere
 
 windows.pill.refused = accoppia di nuovo
 
@@ -435,9 +435,9 @@ windows.screenshots.bringcount = { $count ->
 }
 
 windows.screenshots.cantcount = { $count ->
-    [one] { $display } screenshot non può entrare, quindi resta nella cartella.
-    [many] { $display } di screenshot non possono entrare, quindi restano nella cartella.
-   *[other] { $display } screenshot non possono entrare, quindi restano nella cartella.
+    [one] non è possibile importare { $display } screenshot, che resta nella cartella.
+    [many] non è possibile importare { $display } di screenshot, che restano nella cartella.
+   *[other] non è possibile importare { $display } screenshot, che restano nella cartella.
 }
 
 windows.screenshots.unreadablecount = { $count ->
@@ -540,7 +540,7 @@ windows.ui.activity = attività
 
 windows.ui.activityisstillon = l'attività è ancora attiva.
 
-windows.ui.addappnameswindowtitlesandpage = aggiunge al tuo diario i nomi delle app, i titoli delle finestre e gli indirizzi delle pagine, e se il tuo stato è attivo o inattivo, o se questo PC è bloccato. è attiva mentre lo schermo è attivo, e va in pausa con lui. gli indirizzi delle pagine includono il sito e il percorso, senza niente dopo ? o #.
+windows.ui.addappnameswindowtitlesandpage = aggiungi al tuo diario i nomi delle app, i titoli delle finestre e gli indirizzi delle pagine, insieme allo stato di attività, inattività o blocco di questo PC. questa opzione resta attiva insieme alla fonte schermo e va in pausa con essa. gli indirizzi delle pagine includono il sito e il percorso, senza niente dopo ? o #.
 
 windows.ui.addmore = aggiungi altro
 
@@ -558,11 +558,11 @@ windows.ui.allofit = tutto quanto
 
 windows.ui.allsourceson = tutte le fonti attive
 
-windows.ui.alouderinputforquietmicrophoneschanges = un ingresso più forte per i microfoni bassi. le modifiche si applicano subito. un guadagno più alto può far entrare più rumore di fondo in una stanza silenziosa.
+windows.ui.alouderinputforquietmicrophoneschanges = aumenta il volume in ingresso dei microfoni a basso volume. le modifiche si applicano subito. un guadagno maggiore può far entrare più rumore di fondo in una stanza silenziosa.
 
 windows.ui.alreadyonhome = già su inizio
 
-windows.ui.anewlinkfromyourjournalcanbepastedhere = qui si può incollare un nuovo link dal tuo diario.
+windows.ui.anewlinkfromyourjournalcanbepastedhere = qui puoi incollare un nuovo link dal tuo diario.
 
 windows.ui.anotherpairinglinkcouldnotbeadded = non è stato possibile aggiungere un altro link di accoppiamento.
 
@@ -609,7 +609,7 @@ windows.ui.arg0x211b8ba1 = { $arg0 }%
 
 windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = uno screenshot già nel tuo diario resta lì se lo elimini dalla cartella.
 
-windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = uno screenshot copiato solo negli appunti non viene salvato, quindi non entra.
+windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = uno screenshot copiato solo negli appunti non viene salvato, quindi non viene importato.
 
 windows.ui.asegmentisa5minutelocal = un segmento è un pacchetto locale di 5 minuti che resta qui finché il tuo diario non lo riceve.
 
@@ -637,11 +637,11 @@ windows.ui.checkedjustnow = controllato proprio ora
 
 windows.ui.checkforupdates = cerca aggiornamenti
 
-windows.ui.checking = controllo…
+windows.ui.checking = controllo in corso…
 
 windows.ui.checkingforupdates = ricerca di aggiornamenti…
 
-windows.ui.checkingword = controllo…
+windows.ui.checkingword = controllo in corso…
 
 windows.ui.checkingyourjournal = controllo del tuo diario.
 
@@ -657,13 +657,13 @@ windows.ui.choosefiles = scegli i file…
 
 windows.ui.choosefolder = scegli una cartella
 
-windows.ui.choosehowfarbacktostartthenbringthemin = scegli da quanto indietro iniziare, poi portali.
+windows.ui.choosehowfarbacktostartthenbringthemin = scegli da quando iniziare, poi importa gli screenshot.
 
 windows.ui.choosethefolderyourscreenshotssaveto = scegli la cartella in cui si salvano i tuoi screenshot
 
 windows.ui.choosewhatstaysoutofyourjournal = scegli che cosa resta fuori dal tuo diario. le modifiche hanno effetto subito.
 
-windows.ui.claimednotverified = dichiarato, non verificato
+windows.ui.claimednotverified = identità dichiarata, non verificata
 
 windows.ui.clickthenpressyourshortcut = clicca, poi premi la tua scorciatoia
 
@@ -695,7 +695,7 @@ windows.ui.connecttoyourjournal = connettiti al tuo diario
 
 windows.ui.connectyourjournal = connetti il tuo diario
 
-windows.ui.continuethisconnection = continua questa connessione
+windows.ui.continuethisconnection = prosegui con questa connessione
 
 windows.ui.copied = copiato
 
@@ -725,7 +725,7 @@ windows.ui.couldntcountyourscreenshots = non è stato possibile contare i tuoi s
 
 windows.ui.couldntdownloadsolstone = non è stato possibile scaricare solstone { $value }
 
-windows.ui.couldntdownloadupdate = non è stato possibile scaricare l'aggiornamento
+windows.ui.couldntdownloadupdate = impossibile scaricare l'aggiornamento
 
 windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = non è stato possibile trovare una cartella Screenshot su questo PC. scegli la cartella in cui si salvano i tuoi screenshot.
 
@@ -745,7 +745,7 @@ windows.ui.couldntreachyourjournaloveryour = non è stato possibile connettersi 
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = non è stato possibile leggere le importazioni su questo dispositivo. non è stato rimosso niente. riavvia l'app di solstone per riprovare.
 
-windows.ui.couldntreadyoursavedsourcechoices = non è stato possibile leggere le tue scelte delle fonti salvate. le fonti sono disattive. scegli di nuovo le tue fonti nelle impostazioni.
+windows.ui.couldntreadyoursavedsourcechoices = non è stato possibile leggere la selezione delle fonti salvata. le fonti sono disattive. selezionale di nuovo nelle impostazioni.
 
 windows.ui.couldntregisterthatshortcut = non è stato possibile registrare quella scorciatoia
 
@@ -777,17 +777,17 @@ windows.ui.disable = disattiva
 
 windows.ui.dontstartatlogin = non avviare all'accesso
 
-windows.ui.downloaddeferredconnectionstatusunknown = scaricamento rinviato: stato della connessione sconosciuto
+windows.ui.downloaddeferredconnectionstatusunknown = download rinviato: stato della connessione sconosciuto
 
-windows.ui.downloaddeferredmeteredconnection = scaricamento rinviato su una connessione a consumo
+windows.ui.downloaddeferredmeteredconnection = download rinviato su una connessione a consumo
 
-windows.ui.downloaddeferredwhileroaming = scaricamento rinviato durante il roaming
+windows.ui.downloaddeferredwhileroaming = download rinviato durante il roaming
 
-windows.ui.downloadingsolstone = scaricamento di solstone { $v }
+windows.ui.downloadingsolstone = download di solstone { $v } in corso
 
 windows.ui.downloadthelatestfromsolstoneappdownloadwindows = scarica l'ultima versione da solstone.app/download/windows
 
-windows.ui.edgeandfirefoxsettoenglish = Edge e Firefox impostati sull'inglese
+windows.ui.edgeandfirefoxsettoenglish = Edge e Firefox impostati in inglese
 
 windows.ui.enable = attiva
 
@@ -797,7 +797,7 @@ windows.ui.errorword = errore
 
 windows.ui.esctocancel = esc per annullare
 
-windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = ogni immagine salvata in { $arg0 } entra, non solo i tuoi screenshot.
+windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = tutte le immagini salvate in { $arg0 } vanno nel tuo diario, non solo gli screenshot.
 
 windows.ui.everythingisinyourjournal = è tutto nel tuo diario
 
@@ -835,7 +835,7 @@ windows.ui.gettingthisdeviceready = preparazione di questo PC
 
 windows.ui.globalshortcut = scorciatoia globale
 
-windows.ui.goesalongwithit = va insieme
+windows.ui.goesalongwithit = va di pari passo
 
 windows.ui.goodafternoon = buon pomeriggio
 
@@ -843,7 +843,7 @@ windows.ui.goodevening = buonasera
 
 windows.ui.goodmorning = buongiorno
 
-windows.ui.holdoneormoreofctrlalt = tieni premuto uno o più tra Ctrl, Alt, Shift o Win e premi un tasto.
+windows.ui.holdoneormoreofctrlalt = tieni premuti uno o più tasti tra Ctrl, Alt, Shift e Win, poi premi un altro tasto.
 
 windows.ui.home = inizio
 
@@ -873,9 +873,9 @@ windows.ui.importswaituntilyourjournalisupdated = le importazioni restano in att
 
 windows.ui.inputgain = guadagno di ingresso
 
-windows.ui.installing = installazione…
+windows.ui.installing = installazione in corso…
 
-windows.ui.installingsolstone = installazione di solstone { $v }…
+windows.ui.installingsolstone = installazione di solstone { $v } in corso…
 
 windows.ui.inyourjournal = nel tuo diario.
 
@@ -883,7 +883,7 @@ windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = nel tuo diario, sc
 
 windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = si installa la prossima volta che l'app di solstone si avvia, anche quando accedi a windows
 
-windows.ui.itslargerthanyourjournaltakes = è più grande di quanto il tuo diario prende
+windows.ui.itslargerthanyourjournaltakes = supera la dimensione accettata dal tuo diario
 
 windows.ui.january = gennaio
 
@@ -891,7 +891,7 @@ windows.ui.journaldetails = dettagli del diario
 
 windows.ui.journallastreached = ultima connessione al diario
 
-windows.ui.journalneedsupdatebeforecantake = il tuo diario ha bisogno di un aggiornamento prima di poter prendere queste note. sono in attesa su questo computer.
+windows.ui.journalneedsupdatebeforecantake = il tuo diario deve essere aggiornato per poter ricevere queste note. sono in attesa su questo computer.
 
 windows.ui.journalsync = sincronizzazione del diario
 
@@ -905,11 +905,11 @@ windows.ui.june = giugno
 
 windows.ui.keeponwhilepausedorscreenis = tieni attivo durante la pausa o quando lo schermo è disattivo
 
-windows.ui.keepprivatewindowsoutofyourjournal = tieni le finestre private fuori dal tuo diario: Edge e Firefox impostati sull'inglese
+windows.ui.keepprivatewindowsoutofyourjournal = escludi dal tuo diario le finestre private di Edge e Firefox impostati in inglese
 
 windows.ui.keptonthispc = tenuto su questo PC
 
-windows.ui.keptonthispcnotreachingyour = tenuto su questo PC, non si connette al tuo diario in questo momento
+windows.ui.keptonthispcnotreachingyour = resta su questo PC e al momento non arriva nel tuo diario
 
 windows.ui.label = non accoppiato. accoppia per sincronizzare il tuo diario
 
@@ -955,7 +955,7 @@ windows.ui.movedown = sposta { $name } in basso
 
 windows.ui.moveup = sposta { $name } in alto
 
-windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password, Bitwarden e le altre app di gestione password elencate nelle impostazioni sono lasciate fuori, ma un gestore di password dentro il browser no. puoi mettere in pausa in qualsiasi momento.
+windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password, Bitwarden e le altre app per gestire le password elencate nelle impostazioni restano fuori. i gestori di password nel browser sono inclusi. puoi mettere in pausa in qualsiasi momento.
 
 windows.ui.needsattentionword = richiede attenzione
 
@@ -983,7 +983,7 @@ windows.ui.nomicrophonefound = nessun microfono trovato.
 
 windows.ui.nomicrophoneinputdevices = nessun dispositivo di ingresso microfono
 
-windows.ui.nomicrophoneisavailableconnectorenableoneinwindo = nessun microfono è disponibile. connetti o attivalo nelle impostazioni audio di windows. l'app di solstone inizia a usarlo da sola.
+windows.ui.nomicrophoneisavailableconnectorenableoneinwindo = nessun microfono disponibile. collegane uno o attivalo nelle impostazioni audio di windows. l'app di solstone inizia a usarlo automaticamente.
 
 windows.ui.nonedisplay = niente
 
@@ -995,7 +995,7 @@ windows.ui.noshortcutset = nessuna scorciatoia impostata
 
 windows.ui.nosoundoutputfound = nessuna uscita audio trovata.
 
-windows.ui.nosoundoutputisavailableconnectorenableoneinwind = nessuna uscita audio è disponibile. connetti o attivala nelle impostazioni audio di windows. l'app di solstone inizia a usarla da sola.
+windows.ui.nosoundoutputisavailableconnectorenableoneinwind = nessuna uscita audio disponibile. collega un dispositivo di uscita o attivalo nelle impostazioni audio di windows. l'app di solstone inizia a usarlo automaticamente.
 
 windows.ui.not = non
 
@@ -1009,11 +1009,11 @@ windows.ui.notcheckedforupdatesyet = aggiornamenti non ancora cercati
 
 windows.ui.notesjournal = { $value } di { $value2 } note nel tuo diario
 
-windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = non sta andando nel tuo diario in questo momento. ognuno dice perché.
+windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = al momento questi elementi non vanno nel tuo diario. ognuno mostra il motivo.
 
 windows.ui.nothingexcludedyet = ancora niente di escluso
 
-windows.ui.nothingfrombeforetoday = niente da prima di oggi
+windows.ui.nothingfrombeforetoday = niente di precedente a oggi
 
 windows.ui.nothingwassavedonthisdevice = non è stato salvato niente su questo dispositivo.
 
@@ -1039,7 +1039,7 @@ windows.ui.offline = non in linea
 
 windows.ui.offlinearg0waiting = non in linea · { $arg0 } in attesa
 
-windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = arriva solo ciò che l'app di solstone può riconoscere come uno screenshot.
+windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = nel tuo diario va solo ciò che l'app di solstone riconosce come screenshot.
 
 windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = sui siti che consenti, l'estensione di solstone prende il testo della pagina e la disposizione approssimativa, e tutto va nel tuo diario.
 
@@ -1075,7 +1075,7 @@ windows.ui.pairinglinkfromyourjournal = link di accoppiamento dal tuo diario
 
 windows.ui.pairthispctoyourjournalto = accoppia questo PC al tuo diario per aprirlo
 
-windows.ui.pairtodelivertoyourjournal = accoppia per consegnare al tuo diario
+windows.ui.pairtodelivertoyourjournal = accoppia per inviare al tuo diario
 
 windows.ui.pairwithyourjournalfirst = accoppia prima il tuo diario
 
@@ -1089,7 +1089,7 @@ windows.ui.pausedlessthanaminuteleft = in pausa, meno di un minuto rimasto
 
 windows.ui.pauseduntilyouresume = in pausa finché non riprendi
 
-windows.ui.pausedwiththerestofthesolstone = in pausa con il resto dell'app di solstone. la pausa non trattiene ciò che è già stato preso.
+windows.ui.pausedwiththerestofthesolstone = in pausa insieme al resto dell'app di solstone. la pausa non ferma ciò che è già entrato.
 
 windows.ui.pausedword = in pausa
 
