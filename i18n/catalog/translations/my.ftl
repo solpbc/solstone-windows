@@ -1,0 +1,1702 @@
+windows.about.app = windows အက်ပ်
+
+windows.about.dayago = { $count ->
+    *[other] လွန်ခဲ့သော { $count } ရက်က
+}
+
+windows.about.hourago = { $count ->
+    *[other] လွန်ခဲ့သော { $count } နာရီက
+}
+
+windows.about.journal = ဂျာနယ်
+
+windows.about.justnow = ခုနက
+
+windows.about.lastseen = { $line } · နောက်ဆုံးတွေ့ခဲ့သည်မှာ { $age }
+
+windows.about.line0 = { $label } { $version }
+
+windows.about.line1 = { $label } { $version } ({ $build })
+
+windows.about.line2 = { $label } { $version } · { $platform }
+
+windows.about.line3 = { $label } { $version } ({ $build }) · { $platform }
+
+windows.about.line4 = { $label } { $version } · { $arch }
+
+windows.about.line5 = { $label } { $version } ({ $build }) · { $arch }
+
+windows.about.line6 = { $label } { $version } · { $platform } · { $arch }
+
+windows.about.line7 = { $label } { $version } ({ $build }) · { $platform } · { $arch }
+
+windows.about.minuteago = { $count ->
+    *[other] လွန်ခဲ့သော { $count } မိနစ်က
+}
+
+windows.about.unknown = ဂျာနယ်ကို မသိရသေးပါ
+
+windows.browser.discarded = ပယ်ဖျက်ပြီး
+
+windows.desktop.shared.about.journalunknown = ဂျာနယ်ကို မသိရသေးပါ
+
+windows.desktop.shared.about.opensourcelocalfirst = အရင်းကုဒ် ဖွင့်ထားပြီး စက်တွင်းလုပ်ဆောင်မှုကို ဦးစားပေးသည်။
+
+windows.desktop.shared.about.pendingsettingstab = ဂျာနယ်
+
+windows.desktop.shared.about.setupwelcomebody1 = solstone အက်ပ်က မျှဝေသမျှကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ဝင်သည်။
+
+windows.desktop.shared.about.textcontent = ကူးယူ
+
+windows.desktop.shared.about.textcontent2 = ကူးယူမရပါ။ စာသားကို ရွေးပြီး ကူးယူပါ။
+
+windows.desktop.shared.app.aboutsolstone = solstone အကြောင်း
+
+windows.desktop.shared.app.emptytext = ဘာမှမရှိသေးပါ
+
+windows.desktop.shared.app.frontendorigin = ဆက်တင်များ
+
+windows.desktop.shared.app.justnow = ခုနက
+
+windows.desktop.shared.app.microphonemodeoff = ပိတ်
+
+windows.desktop.shared.app.notpaired = တွဲမချိတ်ရသေးပါ
+
+windows.desktop.shared.app.offlinetitle = သင့်ဂျာနယ်ကို ချိတ်ဆက်မရပါ
+
+windows.desktop.shared.app.settingsdiagnosticson = ဖွင့်
+
+windows.desktop.shared.app.sourcestitle = ရင်းမြစ်များ
+
+windows.desktop.shared.copy.audiosourcesystem = စနစ်အသံ
+
+windows.desktop.shared.copy.checkagain = ထပ်စစ်
+
+windows.desktop.shared.copy.choosedevice = စက် ရွေး
+
+windows.desktop.shared.copy.decidingtitle = ရွေးချယ်မှုကို သိမ်းနေသည်
+
+windows.desktop.shared.copy.decisionrefusedbody = ဂျာနယ်က ဒီရွေးချယ်မှုကို အသုံးမပြုနိုင်ပါ။ လက်ရှိ ချိတ်ဆက်မှုက အလုပ်လုပ်ဆဲ ဖြစ်သည်။
+
+windows.desktop.shared.copy.decisionrefusedtitle = ရွေးချယ်မှုကို စစ်ဆေးရန် လိုသည်
+
+windows.desktop.shared.copy.decisionunknownbody = ဂျာနယ်က ရလဒ်ကို အတည်မပြုသေးပါ။
+
+windows.desktop.shared.copy.decisionunknowntitle = ရွေးချယ်မှုကို စစ်ဆေးနေသည်
+
+windows.desktop.shared.copy.deferchoice = အခု မလုပ်သေးပါ
+
+windows.desktop.shared.copy.journalmarkconfirmbutton = ဟုတ်သည်၊ ဒီဂျာနယ်ပဲ
+
+windows.desktop.shared.copy.journalmarkconfirmquestion = ဒီအမှတ်အသားက သင့်ဂျာနယ်နှင့် ကိုက်ညီပါသလား။
+
+windows.desktop.shared.copy.journalmarkmismatchbutton = အဲဒါ မကိုက်ပါ
+
+windows.desktop.shared.copy.journalmarkunverifiedcancelbutton = တွဲချိတ်မှု ရပ်
+
+windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton = ဆက်လုပ်မည်
+
+windows.desktop.shared.copy.journalmarkunverifiedtitle = စစ်ဆေးအတည်ပြုမရပါ
+
+windows.desktop.shared.copy.keepboth = နှစ်ခုလုံး ဆက်ထား
+
+windows.desktop.shared.copy.listunavailablebody = ဂျာနယ်ထဲက စက်များကို ဖွင့်မရပါ။ သင့်ဂျာနယ်ကို ချိတ်ဆက်နိုင်သည့်အခါ ထပ်စမ်းပါ။
+
+windows.desktop.shared.copy.listunavailabletitle = စက်များ မရနိုင်ပါ
+
+windows.desktop.shared.copy.offlinebody = ပို့ရန် စောင့်နေသမျှ ဒီ PC မှာ ကျန်နေသည်။ သင့်ဂျာနယ်ကို ချိတ်ဆက်နိုင်သည့်အခါ ထပ်စမ်းပါ။
+
+windows.desktop.shared.copy.pickerempty = အခြား တွဲချိတ်ထားသည့် စက် မရှိပါ
+
+windows.desktop.shared.copy.replaceconfirmbody = ဒီ PC က အမည်နှင့် မှတ်တမ်းကို ဆက်သုံးမည်။ ရွေးထားသည့် စက်က ဂျာနယ်ကို ဝင်ရောက်အသုံးပြုခွင့် ဆုံးရှုံးမည်။
+
+windows.desktop.shared.copy.replaceconfirmtitle = "{ $selecteddevicelabel }" ကို အစားထိုးမည်လား။
+
+windows.desktop.shared.copy.replaceconfirmtitlefallback = ရွေးထားသည့် စက်ကို အစားထိုးမည်လား။
+
+windows.desktop.shared.copy.replacedevice = စက် အစားထိုး
+
+windows.desktop.shared.copy.replaceofferbody = နှစ်ခုလုံး ဆက်ထားနိုင်သည်။ သို့မဟုတ် ဒီစက်ဖြင့် အစားထိုးမည့် စက်ကို ရွေးနိုင်သည်။
+
+windows.desktop.shared.copy.replaceoffertitle = ဒီစက်က ရှိပြီးသား စက်တစ်လုံးကို အစားထိုးမှာလား။
+
+windows.desktop.shared.copy.settingsjournalopen = ဂျာနယ် ဖွင့်
+
+windows.desktop.shared.copy.settingslogexportsave = မိတ္တူ သိမ်း…
+
+windows.desktop.shared.copy.settingslogexporttitle = မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများ
+
+windows.desktop.shared.copy.settingstabattentiona11y = စစ်ဆေးရန် လိုသည်
+
+windows.desktop.shared.copy.settingstabupdatesdonea11y = solstone ကို နောက်ဆုံးဗားရှင်းအထိ အပ်ဒိတ်လုပ်ထားသည်
+
+windows.desktop.shared.copy.setupapplabel = solstone အက်ပ်
+
+windows.desktop.shared.copy.setupback = နောက်သို့
+
+windows.desktop.shared.copy.setupconnectedtoyourjournal = ဂျာနယ်နှင့် ချိတ်ဆက်ထားသည်
+
+windows.desktop.shared.copy.setupcontinue = ဆက်လုပ်
+
+windows.desktop.shared.copy.setupjournalcardheading = သင့်ဂျာနယ်
+
+windows.desktop.shared.copy.setupmicrophoneheadline = စကားဝိုင်းများ မျှဝေ
+
+windows.desktop.shared.copy.setupopenyourjournal = ဂျာနယ် ဖွင့်
+
+windows.desktop.shared.copy.setupscreenframecaption = ခုနက မျက်နှာပြင်
+
+windows.desktop.shared.copy.setupwelcomebody2 = သင့်ဂျာနယ်က အမြဲ သီးသန့်ဖြစ်ပြီး သင်တစ်ဦးတည်းပိုင်ပါတယ်။
+
+windows.desktop.shared.copy.setupwindowtitle = solstone စီစဉ်သတ်မှတ်
+
+windows.desktop.shared.copy.sourcesbrowserconnectednow = အခု ချိတ်ဆက်ထားသည်
+
+windows.desktop.shared.copy.sourcesbrowserdiscard = စောင့်နေသည့် ဘရောက်ဇာ စာမျက်နှာများ ပယ်ဖျက်
+
+windows.desktop.shared.copy.sourcesbrowserdiscardcommit = စာမျက်နှာများ ပယ်ဖျက်
+
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = ပို့ရန် စောင့်နေသေးသည့် ဘရောက်ဇာ စာမျက်နှာများကို ဒီ PC မှ ဖယ်ရှားမည်။
+
+windows.desktop.shared.copy.sourcesbrowserheld = အခု ဘရောက်ဇာ စာမျက်နှာအသစ်များကို လက်မခံပါ။
+
+windows.desktop.shared.copy.sourcesbrowserpages = ဘရောက်ဇာ စာမျက်နှာများ
+
+windows.desktop.shared.copy.storageunavailablebody = ဒီ PC က သိမ်းထားသည့် ချိတ်ဆက်မှုကို ဖတ်မရပါ။ ပို့ရန် စောင့်နေသမျှကို မဖယ်ရှားထားပါ။
+
+windows.desktop.shared.copy.storageunavailabletitle = သိမ်းထားသည့် ချိတ်ဆက်မှု မရနိုင်ပါ
+
+windows.desktop.shared.copy.targetmissingbody = အဲဒီစက်ကို ဂျာနယ်ထဲမှာ စာရင်းမပြတော့ပါ။ အခြားစက်ကို ရွေးပါ သို့မဟုတ် နှစ်ခုလုံး ဆက်ထားပါ။
+
+windows.desktop.shared.copy.targetmissingtitle = စက် မရနိုင်တော့ပါ
+
+windows.desktop.shared.copy.technicaldetails = နည်းပညာ အသေးစိတ်
+
+windows.desktop.shared.copy.text = { $value } · { $value2 }
+
+windows.desktop.shared.copy.tryagain = ထပ်စမ်းပါ
+
+windows.desktop.shared.settings.add = ထည့်
+
+windows.desktop.shared.settings.excludedapps = ချန်ထားသည့် အက်ပ်များ
+
+windows.desktop.shared.settings.gethelp = အကူအညီ ရယူ
+
+windows.desktop.shared.settings.help = အကူအညီ
+
+windows.desktop.shared.settings.reportaproblem = ပြဿနာ တင်ပြ
+
+windows.desktop.shared.settings.severity = အဆင်ပြေ
+
+windows.desktop.shared.settings.textcontent = ထပ်စမ်း
+
+windows.desktop.shared.settings.updates = အပ်ဒိတ်များ
+
+windows.desktop.shared.settings.windowtitles = ဝင်းဒိုး ခေါင်းစဉ်များ
+
+windows.desktop.shared.setup.cancel = ပယ်ဖျက်
+
+windows.desktop.shared.setup.pair = တွဲချိတ်
+
+windows.desktop.shared.setup.startatlogin = အကောင့်ဝင်ချိန် စတင်
+
+windows.desktop.shared.setup.wizardpausefailure = ခဏရပ်
+
+windows.desktop.shared.setup.wizardpausefailure2 = ဆက်လုပ်
+
+windows.desktop.shared.updates.automaticupdates = အလိုအလျောက် အပ်ဒိတ်များ
+
+windows.desktop.shared.updates.checkforupdatesautomatically = အပ်ဒိတ် ရှိမရှိ အလိုအလျောက် စစ်ဆေး
+
+windows.desktop.shared.updates.checknow = အခု စစ်ဆေးပါ
+
+windows.desktop.shared.updates.dismiss = ပိတ်
+
+windows.desktop.shared.updates.download = ဒေါင်းလုဒ်လုပ်
+
+windows.desktop.shared.updates.downloadupdatesinthebackground = နောက်ခံတွင် အပ်ဒိတ်များ ဒေါင်းလုဒ်လုပ်
+
+windows.desktop.shared.updates.everyday = နေ့တိုင်း
+
+windows.desktop.shared.updates.everymonth = လတိုင်း
+
+windows.desktop.shared.updates.everyweek = အပတ်တိုင်း
+
+windows.desktop.shared.updates.howoften = ဘယ်နှကြိမ် စစ်မလဲ
+
+windows.desktop.shared.updates.nevercheckedforupdates = အပ်ဒိတ် ရှိမရှိ တစ်ကြိမ်မျှ မစစ်ရသေးပါ
+
+windows.desktop.shared.updates.textcontent = မှတ်စုအပြည့်အစုံကို အွန်လိုင်းမှာ ဖတ်
+
+windows.desktop.shared.updates.whatsnew = အသစ်ပါဝင်သည်များ
+
+windows.exclusions.activity = { $count ->
+    *[other] ဒီအသုံးပြုချိန်အတွင်း ဖရိမ် { $display } ခုကို ဂျာနယ်ထဲ မဝင်အောင် ချန်ထားသည်
+}
+
+windows.exclusions.activityredacted = { $count ->
+    *[other] ဒီအသုံးပြုချိန်အတွင်း ဖရိမ် { $display } ခုကို ဂျာနယ်ထဲ မဝင်အောင် ချန်ထားသည် · နောက်ထပ် ဖရိမ် { $more } ခုတွင် ချန်ထားသည့် ဝင်းဒိုးကို အမည်းဖြင့် ဖုံးပြီး ဂျာနယ်ထဲ ပို့ခဲ့သည်
+}
+
+windows.export.savingfromjournal = ဂျာနယ်မှ မိတ္တူတစ်ခုကို သိမ်းနေသည်။
+
+windows.folders.addfolder = ဖိုင်တွဲ ထည့်
+
+windows.folders.addfolderplus = + ဖိုင်တွဲ ထည့်
+
+windows.folders.allfolders = ဖိုင်တွဲအားလုံး
+
+windows.folders.alreadyadded = { $folder } ကို ထည့်ပြီးသားပါ။
+
+windows.folders.back = ဖိုင်တွဲများ
+
+windows.folders.backfillstatus = ယခင်ရက်များကို မကြာသေးသည့် ရက်များပြီးမှ စီမံလုပ်ဆောင်သည်။ တိုးတက်မှုကို ဂျာနယ်၏ အခြေအနေ စာမျက်နှာမှာ ကြည့်ပါ။
+
+windows.folders.bringinmany = { $count } ခု ထည့်သွင်း
+
+windows.folders.bringinolder = ဖိုင်အဟောင်းများ ထည့်သွင်း
+
+windows.folders.bringinone = 1 ခု ထည့်သွင်း
+
+windows.folders.cantreadmany = ဖိုင် { $count } ခု ဖတ်မရပါ။
+
+windows.folders.cantreadone = ဖိုင် 1 ခု ဖတ်မရပါ။
+
+windows.folders.checkingfolder = ဒီဖိုင်တွဲကို စစ်ဆေးနေသည်…
+
+windows.folders.chooseatleastone = ထည့်သွင်းမည့် ဖိုင်အမျိုးအစား အနည်းဆုံး တစ်ခု ရွေးပါ။
+
+windows.folders.cloud.confirmaction = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များ ဒေါင်းလုဒ်လုပ်
+
+windows.folders.cloud.confirmbody = ဒါကို ဖွင့်လျှင် အကြောင်းအရာ ဝင်နိုင်သည့် ဖိုင်များကို ဂျာနယ်ထဲ ဝင်နိုင်ရန် ဒေါင်းလုဒ်လုပ်သည်။ ဂျာနယ်က ဖိုင်ကို ရရှိပြီးလျှင်၊ ဒေါင်းလုဒ်လုပ်ထားသည့် မိတ္တူ မပြောင်းရသေးပါက ထိုမိတ္တူ သုံးထားသည့် နေရာကို လွတ်ပေးရန် solstone အက်ပ်က windows ကို တောင်းဆိုသည်။ ဒီ PC မှာ ရှိပြီးသား သို့မဟုတ် ဆက်သိမ်းရန် ရွေးထားသည့် ဖိုင်များက မူလနေရာမှာ ဆက်ရှိမည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုနှင့် ဘက်ထရီချွေတာမှု ဖွင့်ထားချိန်တွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+
+windows.folders.cloud.confirmsize = ဒေါင်းလုဒ်လုပ်မည့် ပမာဏ { $size } ခန့်။
+
+windows.folders.cloud.confirmtitle = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များကို ဒေါင်းလုဒ်လုပ်မည်လား။
+
+windows.folders.cloud.downloadingmany = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် { $count } ခု ဒေါင်းလုဒ်လုပ်ရန် စောင့်နေသည်။
+
+windows.folders.cloud.downloadingone = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် 1 ခု ဒေါင်းလုဒ်လုပ်ရန် စောင့်နေသည်။
+
+windows.folders.cloud.heading = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များ
+
+windows.folders.cloud.offnote = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များကို ဒီ PC မှာ ဖွင့်သည်အထိ သို့မဟုတ် ဒါကို ဖွင့်သည်အထိ cloud ထဲမှာပဲ ထားသည်။ ဖိုင်အမျိုးအစား သို့မဟုတ် အရွယ်အစားကြောင့် အသေးစိတ်အချက်အလက်သာ ဝင်မည့် ဖိုင်များကတော့ ဒေါင်းလုဒ်မလုပ်ဘဲ ဝင်သည်။
+
+windows.folders.cloud.onnote = အကြောင်းအရာ ဝင်နိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်သည်။ ဂျာနယ်က ဖိုင်ကို ရရှိပြီးလျှင်၊ ဒေါင်းလုဒ်လုပ်ထားသည့် မိတ္တူ မပြောင်းရသေးပါက ထိုမိတ္တူ သုံးထားသည့် နေရာကို လွတ်ပေးရန် solstone အက်ပ်က windows ကို တောင်းဆိုသည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုနှင့် ဘက်ထရီချွေတာမှု ဖွင့်ထားချိန်တွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+
+windows.folders.cloud.pausedbatterymany = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် { $count } ခု စောင့်နေသည်။ ဘက်ထရီချွေတာမှု ဖွင့်ထားစဉ် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+
+windows.folders.cloud.pausedbatteryone = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် 1 ခု စောင့်နေသည်။ ဘက်ထရီချွေတာမှု ဖွင့်ထားစဉ် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+
+windows.folders.cloud.pausedmeteredmany = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် { $count } ခု စောင့်နေသည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုတွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+
+windows.folders.cloud.pausedmeteredone = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် 1 ခု စောင့်နေသည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုတွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+
+windows.folders.cloud.pausedofflinemany = ဒီ PC အွန်လိုင်းဖြစ်ပြီး ဂျာနယ်နှင့် ချိတ်ဆက်သည်အထိ အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် { $count } ခု စောင့်နေသည်။
+
+windows.folders.cloud.pausedofflineone = ဒီ PC အွန်လိုင်းဖြစ်ပြီး ဂျာနယ်နှင့် ချိတ်ဆက်သည်အထိ အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် 1 ခု စောင့်နေသည်။
+
+windows.folders.cloud.previewoffmany = နောက်ထပ် ဖိုင် { $count } ခုကို အွန်လိုင်းမှာသာ ရနိုင်သည် ({ $size })။ ဒီ PC မှာ ဖွင့်ပါ သို့မဟုတ် ဒေါင်းလုဒ်လုပ်ခွင့် ပြုမှ ဝင်လာမည်။
+
+windows.folders.cloud.previewoffone = နောက်ထပ် ဖိုင် 1 ခုကို အွန်လိုင်းမှာသာ ရနိုင်သည် ({ $size })။ ဒီ PC မှာ ဖွင့်ပါ သို့မဟုတ် ဒေါင်းလုဒ်လုပ်ခွင့် ပြုမှ ဝင်လာမည်။
+
+windows.folders.cloud.previewonmany = ဒီဖိုင်များထဲမှ { $count } ခုကို ဒီ PC သို့ အရင် ဒေါင်းလုဒ်လုပ်မည် ({ $size })။
+
+windows.folders.cloud.previewonone = ဒီဖိုင်များထဲမှ 1 ခုကို ဒီ PC သို့ အရင် ဒေါင်းလုဒ်လုပ်မည် ({ $size })။
+
+windows.folders.cloud.toggle = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များ ဒေါင်းလုဒ်လုပ်
+
+windows.folders.cloud.waitingoffmany = ဖိုင် { $count } ခုက အွန်လိုင်းမှာသာ ရှိသဖြင့် မဝင်နိုင်သေးပါ။
+
+windows.folders.cloud.waitingoffone = ဖိုင် 1 ခုက အွန်လိုင်းမှာသာ ရှိသဖြင့် မဝင်နိုင်သေးပါ။
+
+windows.folders.estdaysmany = { $count } ရက်
+
+windows.folders.estdaysone = 1 ရက်
+
+windows.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲထားသည့် ဖိုင်များကို အပိုင်းတစ်ခုတည်းမှာ ထည့်သည်။ အသေးစိတ်အချက်အလက်သာ ဝင်သည့် ဖိုင်များအတွက် စဉ်းစားမှု မလိုပါ။
+
+windows.folders.estheading = ဂျာနယ်ထဲမှာ လုပ်ဆောင်ရမည့် အလုပ် ခန့်မှန်းချက်
+
+windows.folders.estoffline = ဂျာနယ် အော့ဖ်လိုင်း ဖြစ်နေစဉ် ခန့်မှန်းချက် မရနိုင်ပါ။ အခုလည်း အတည်ပြုနိုင်ပြီး ဖိုင်များ ဒီ PC မှာ စောင့်နေမည်။
+
+windows.folders.estsegmentsmany = အပိုင်း ~{ $count } ခု
+
+windows.folders.estsegmentsone = အပိုင်း ~1 ခု
+
+windows.folders.estthoughtsmany = စဉ်းစားမှု ~{ $count } ကြိမ်
+
+windows.folders.estthoughtsone = စဉ်းစားမှု ~1 ကြိမ်
+
+windows.folders.estunpaired = ခန့်မှန်းချက်ကို ကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ အခုလည်း အတည်ပြုနိုင်ပြီး ဖိုင်များ ဒီ PC မှာ စောင့်နေမည်။
+
+windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+windows.folders.facetheading = ကဏ္ဍ (ရွေးချယ်နိုင်သည်)
+
+windows.folders.facethelpactive = ဒီဖိုင်တွဲမှ အပိုင်းအသစ်များ { $facet } ထဲ ဝင်သည်။
+
+windows.folders.facethelpnone = ကဏ္ဍတစ်ခု ရွေးပါ။ နောက်ပိုင်း ဒီဖိုင်တွဲမှ ဝင်လာသည့် အပိုင်းများကို ထိုကဏ္ဍထဲ ထည့်မည်။
+
+windows.folders.facethelpsetup = ဒီဖိုင်တွဲမှ ဝင်လာသည့် အပိုင်းများ { $facet } ထဲ ဝင်မည်။
+
+windows.folders.facetjournalupdate = ကဏ္ဍ ရွေးရန် ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပါ။
+
+windows.folders.facetnone = မရှိပါ
+
+windows.folders.facetoffline = ဂျာနယ်မှ ကဏ္ဍများကို ဖွင့်မရပါ။
+
+windows.folders.facetunpaired = ကဏ္ဍ ရွေးရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။
+
+windows.folders.fallbackmany = ဖိုင် { $count } ခု၏ အကြောင်းအရာကို ထည့်မရသဖြင့် အသေးစိတ်အချက်အလက်သာ ဝင်ခဲ့သည်။
+
+windows.folders.fallbackone = ဖိုင် 1 ခု၏ အကြောင်းအရာကို ထည့်မရသဖြင့် အသေးစိတ်အချက်အလက်သာ ဝင်ခဲ့သည်။
+
+windows.folders.finishsetup = { $folder } ကို စီစဉ်သတ်မှတ်ရန် အပြီးသတ်ပါ။
+
+windows.folders.folderlabel = ဖိုင်တွဲ
+
+windows.folders.frombefore = ဒီနေ့မတိုင်မီက
+
+windows.folders.intro = ဒါကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ရွေးထားသည့် ဖိုင်တွဲများမှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
+
+windows.folders.journalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။ ပြောင်းလဲမှုများ ဒီ PC မှာ စောင့်နေသည်။
+
+windows.folders.kind.documents = စာရွက်စာတမ်းများ
+
+windows.folders.kind.documents.desc = PDF များနှင့် ပိုရှည်သည့် စာသား စာရွက်စာတမ်းများကဲ့သို့ ဖိုင်များ။ စာရွက်စာတမ်း အကြောင်းအရာ မပြောင်းဘဲ တစ်နာရီကြာလျှင် ပြင်ဆင်ချက်များ ဝင်လာသည်။
+
+windows.folders.kind.notes = မှတ်စုများ
+
+windows.folders.kind.notes.desc = markdown နှင့် စာသား မှတ်စုများ။ တည်းဖြတ်သည့်အတိုင်း ပြောင်းလဲမှုများ ဝင်လာသည်။
+
+windows.folders.kind.other = အခြားဖိုင်များ (အမည်နှင့် အသေးစိတ်အချက်အလက်သာ)
+
+windows.folders.kind.other.desc = ထည့်သွင်းရေးပရိုဂရမ်၊ အသံ၊ ဗီဒီယိုနှင့် အခြားဖိုင်များ။ အမည်၊ အရွယ်အစားနှင့် ဖိုင်အသေးစိတ်အချက်အလက်သာ ဝင်ပြီး ဖိုင်အကြောင်းအရာ ဘယ်တော့မှ မဝင်ပါ။
+
+windows.folders.kind.photos = ဓာတ်ပုံများ
+
+windows.folders.kind.photos.desc = ဓာတ်ပုံများနှင့် အခြားရုပ်ပုံများ။
+
+windows.folders.kind.screenshots = မျက်နှာပြင်ပုံများ
+
+windows.folders.kind.screenshots.desc = ဒီဖိုင်တွဲမှာ သိမ်းထားသည့် မျက်နှာပြင်ပုံများ။
+
+windows.folders.kind.transcripts = အသံမှ ကူးထားသည့်စာများ
+
+windows.folders.kind.transcripts.desc = စာတန်းထိုးများနှင့် သိမ်းထားသည့် အသံမှ ကူးထားသည့်စာများ။
+
+windows.folders.kindsgoingforward = ဖိုင်အမျိုးအစား ပြောင်းလဲမှုများသည် ယခုမှစ၍ သက်ရောက်သည်။ ဂျာနယ်ထဲ ရောက်ပြီးသားများ ဆက်ရှိနေမည်။
+
+windows.folders.many = ဖိုင်တွဲ { $count } ခု
+
+windows.folders.missing = { $folder } ဒီ PC မှာ မရှိတော့ပါ။
+
+windows.folders.needattentionmany = ဖိုင်တွဲ { $count } ခုကို စစ်ဆေးရန် လိုသည်
+
+windows.folders.norepeat = ဂျာနယ်ထဲ ရောက်ပြီးသားများကို ထပ်မထည့်ပါ။
+
+windows.folders.nothinguntilconfirm = အတည်မပြုမချင်း ဒီဖိုင်တွဲမှ ဘာမှ ဝင်မလာပါ။
+
+windows.folders.off = ဒီဖိုင်တွဲကို ပိတ်ထားသည်။ ဂျာနယ်ထဲ ရောက်ပြီးသားများ ဆက်ရှိနေမည်။
+
+windows.folders.oneintro = ဒါကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က { $folder } မှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
+
+windows.folders.openfolder = { $folder } ကို ဖွင့်
+
+windows.folders.otheroff = ရွေးထားသည့် ဖိုင်အမျိုးအစားများသာ ဝင်သည်။ ဂျာနယ်က အဲဒီဖိုင်တစ်ခုကို ဖတ်မရလျှင်ပင် ဖိုင်၏ အသေးစိတ်အချက်အလက်ကို လက်ခံသည်။
+
+windows.folders.otheron = "အခြားဖိုင်များ" ကို ဖွင့်ထားလျှင် ပိတ်ထားသည့် ဖိုင်အမျိုးအစားများနှင့် 64 MB ထက်ကြီးသည့် ဖိုင်များအတွက် အမည်နှင့် အသေးစိတ်အချက်အလက်သာ ဝင်သည်။
+
+windows.folders.overlapbody = နေရာနှစ်ခုလုံးမှာရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ဝင်နိုင်သည်။ အခြားဖိုင်တွဲကို ရွေးနိုင်သည် သို့မဟုတ် ဒီဖိုင်တွဲကို ဆက်သုံးနိုင်သည်။
+
+windows.folders.overlapchoose = အခြားဖိုင်တွဲ ရွေး
+
+windows.folders.overlapfact = { $other } နှင့် ထပ်နေသည်။
+
+windows.folders.overlapfolder = { $name } ဖိုင်တွဲ
+
+windows.folders.overlapheading = ဒီဖိုင်တွဲက { $other } နှင့် ထပ်နေသည်။
+
+windows.folders.overlapobsidian = Obsidian vault ({ $name })
+
+windows.folders.overlapoverride = ဒီဖိုင်တွဲကိုပဲ သုံး
+
+windows.folders.overlapscreenshots = မျက်နှာပြင်ပုံ ဖိုင်တွဲ ({ $name })
+
+windows.folders.pageprogress = { $total } ခုအနက် { $done } ခု ဂျာနယ်ထဲမှာ ရှိသည်
+
+windows.folders.pausedcomputer = ပြောင်းလဲမှုများ ဒီ PC မှာ စောင့်နေသည်။
+
+windows.folders.pausedfolder = ဒီဖိုင်တွဲအတွက် ထပ်တူညှိမှုကို ခဏရပ်ထားသည်။ ပြန်မစမချင်း ပြောင်းလဲမှုများ ဒီ PC မှာ စောင့်နေသည်။
+
+windows.folders.pauselabel = ထပ်တူညှိမှု ခဏရပ်
+
+windows.folders.pickertitle = ဖိုင်တွဲ ရွေး
+
+windows.folders.preview = အစမ်းကြည့်
+
+windows.folders.previewboth = { $content } · { $meta }
+
+windows.folders.previewcontentone = အကြောင်းအရာပါသည့် ဖိုင် 1 ခု ({ $size })
+
+windows.folders.previewcontentonly = အကြောင်းအရာပါသည့် ဖိုင် { $content } ခု ({ $size })
+
+windows.folders.previewcount = { $count } ခု
+
+windows.folders.previewcountone = 1 ခု
+
+windows.folders.previewfailed = အထဲမှာ ဘာတွေရှိသည်ကို ရေတွက်ရန် ဒီဖိုင်တွဲကို ဖတ်မရပါ။
+
+windows.folders.previewmetaone = အခြားဖိုင် 1 ခု (အသေးစိတ်အချက်အလက်သာ)
+
+windows.folders.previewmetaonly = အခြားဖိုင် { $meta } ခု (အသေးစိတ်အချက်အလက်သာ)
+
+windows.folders.previewspan = { $count } ခု · { $start } မှ { $end } အထိ
+
+windows.folders.previewspanone = 1 ခု · { $start } မှ { $end } အထိ
+
+windows.folders.previewzero = ရှိပြီးသား အရာများထဲမှ 0 ခု ရွေးထားသည်
+
+windows.folders.refused = solstone အက်ပ်က ဒီဖိုင်တွဲကို ဖွင့်မရပါ။ အခြားဖိုင်တွဲ ရွေးပါ။
+
+windows.folders.remove = ဖိုင်တွဲ ဖယ်ရှား
+
+windows.folders.removebody = ဒီဖိုင်တွဲမှ နောက်ထပ် ဘာကိုမျှ ဂျာနယ်ထဲ မထည့်တော့ပါ။ ဂျာနယ်ထဲ ရောက်ပြီးသားများ ဆက်ရှိနေမည်။ { $folder } ထဲမှာ ဘာမှ မပြောင်းပါ။
+
+windows.folders.removeheading = solstone အက်ပ်မှ { $folder } ကို ဖယ်ရှားမည်လား။
+
+windows.folders.resumelabel = ထပ်တူညှိမှု ဆက်လုပ်
+
+windows.folders.scopenote = ဖိုင်တွဲခွဲများလည်း ပါဝင်သည်။ ဒေါင်းလုဒ်လုပ်နေဆဲ ဖိုင်များက ပြီးသည်အထိ စောင့်နေမည်။ ဝှက်ထားသည့် ဖိုင်များကို ကျော်သည်။
+
+windows.folders.spanall = အားလုံး
+
+windows.folders.spannothing = ဒီနေ့မတိုင်မီက ဘာမှမပါ
+
+windows.folders.spansixmonths = နောက်ဆုံး 6 လ
+
+windows.folders.spanthirty = နောက်ဆုံး 30 ရက်
+
+windows.folders.spanyear = နောက်ဆုံး တစ်နှစ်
+
+windows.folders.split = { $on } ခု ဖွင့်ထားသည် · { $paused } ခု ခဏရပ်ထားသည်
+
+windows.folders.startfromtoday = ဒီနေ့ကနေ စတင်
+
+windows.folders.stays = ဖိုင်တွဲထဲက ဖိုင်တစ်ခုကို ဖျက်လျှင်၊ ခဏရပ်လျှင် သို့မဟုတ် ဒါကို ပိတ်လျှင် ဂျာနယ်ထဲ ရောက်ပြီးသားများ ဆက်ရှိနေမည်။
+
+windows.folders.tileprogress = { $folder } · { $total } ခုအနက် { $done } ခု ဂျာနယ်ထဲမှာ ရှိသည်
+
+windows.folders.tiletitle = ဖိုင်တွဲများ
+
+windows.folders.two = { $first }၊ { $second }
+
+windows.folders.unpaired = ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ပြောင်းလဲမှုများ ဒီ PC မှာ စောင့်နေသည်။
+
+windows.folders.unreadable = { $folder } ကို ဖတ်မရပါ။
+
+windows.folders.waiting = { $count } ထပ်တူညှိရန် စောင့်နေသည်
+
+windows.folders.whatcomesin = ဝင်လာမည့်အရာများ
+
+windows.health.attentioncount = { $count ->
+    *[other] { $display } ခု စစ်ဆေးရန် လိုသည်
+}
+
+windows.import.allhistory = ဂျာနယ်ထဲရှိ ထည့်သွင်းမှု မှတ်တမ်းအားလုံး
+
+windows.import.cancelaction = ပယ်ဖျက်
+
+windows.import.cancelactiona11y = { $name } ကို ပယ်ဖျက်
+
+windows.import.errorchecksum = ဖိုင်က အပျက်အယွင်းမရှိ မရောက်လာပါ။ ထပ်ပို့ကြည့်ပါ။
+
+windows.import.errorexpired = ဒီမပြီးသေးသော ထည့်သွင်းမှုကို ဂျာနယ်ထဲမှာ ဖွင့်ထားခြင်း မရှိတော့ပါ။ အစကနေ ပြန်စရန် ထပ်စမ်းပါ။
+
+windows.import.errornospace = ဂျာနယ်ရှိရာမှာ ဒီဖိုင်အတွက် နေရာမလုံလောက်ပါ သို့မဟုတ် မပြီးသေးသည့် ထည့်သွင်းမှုများ စောင့်နေသည်မှာ များလွန်းသည်။ နေရာလွတ်အောင် လုပ်ပါ သို့မဟုတ် အခြား ထည့်သွင်းမှုများကို အပြီးသတ်ပြီး ထပ်စမ်းပါ။
+
+windows.import.errorunreadable = ဒီ PC မှာ စောင့်နေသည့် မိတ္တူကို ဖတ်မရတော့ပါ။ ဖယ်ရှားပြီး ဖိုင်ကို ပြန်ရွေးပါ။
+
+windows.import.expiredword = သက်တမ်းကုန်ပြီ
+
+windows.import.holdoffline = ဂျာနယ် ပြန်ချိတ်ဆက်ရန် စောင့်နေသည်။
+
+windows.import.intro = ဒီမှာ ရွေးသည့် သို့မဟုတ် ဒီဝင်းဒိုးပေါ် ဆွဲထည့်သည့် မည်သည့်ဖိုင်ကိုမဆို ထည့်သွင်းသည်။ ဘာဖိုင်လဲဆိုတာ ဂျာနယ်က ခွဲခြားသည်။
+
+windows.import.morehelper = လမ်းညွှန်များ၊ ရွေးချယ်စရာများနှင့် ထည့်သွင်းမှု မှတ်တမ်းများ ဂျာနယ်ထဲမှာ ရှိသည်
+
+windows.import.readytoreviewword = ပြန်စစ်လို့ရပြီ
+
+windows.import.recenta11y = { $name }၊ ဂျာနယ်ထဲမှာ ရှိသည်၊ { $relative }။ ဂျာနယ်ထဲမှာ ဖွင့်ပါ။
+
+windows.import.recentmeta = ဂျာနယ်ထဲမှာ ရှိသည် · { $relative }
+
+windows.import.removereadybody = ဒီစက်ပေါ်က မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်ထဲမှာ စောင့်နေသည့် မိတ္တူက ပယ်ဖျက်သည်အထိ သို့မဟုတ် သက်တမ်းကုန်သည်အထိ အဲဒီမှာ ရှိနေမည်။
+
+windows.import.reviewaction = ဂျာနယ်ထဲမှာ ပြန်စစ်
+
+windows.import.reviewactiona11y = { $name } ကို ဂျာနယ်ထဲမှာ ပြန်စစ်
+
+windows.import.reviewdetail = ဂျာနယ်ထဲမှာ သိမ်းထားသည်။ စတင်ရန် အစမ်းကြည့်ပြီး အတည်ပြုပါ။
+
+windows.import.reviewdetailbody = ဂျာနယ်ထဲမှာ သိမ်းထားသည်။ ဂျာနယ်က စောင့်နေသည့် မိတ္တူကို မဖယ်ရှားမီ တစ်နာရီအတွင်း ပြန်စစ်ပါ။
+
+windows.import.reviewexpired = ဂျာနယ်ထဲမှာ စောင့်နေသည့် မိတ္တူ သက်တမ်းကုန်သွားသည်။ ဒီစက်မှာ ဖိုင် ရှိနေဆဲ ဖြစ်သည်။
+
+windows.import.rowchecking = ဖိုင်တစ်ခုလုံးကို စစ်ဆေးနေသည်
+
+windows.import.rowpaused = { $total } အနက် { $sent } ပို့ပြီး ခဏရပ်ထားသည်။ ဆက်လုပ်နိုင်လျှင် ဒီနေရာမှ ပြန်စမည်။
+
+windows.import.rowprogress = { $total } အနက် { $sent } ({ $percent }%)
+
+windows.import.rowsending = ဂျာနယ်ထဲ ပို့နေသည်…
+
+windows.import.sectionreview = ပြန်စစ်ရန် စောင့်နေသည်
+
+windows.import.sendagainaction = ပြန်စစ်ဖို့ ထပ်ပို့
+
+windows.import.sendagainactiona11y = ပြန်စစ်ဖို့ { $name } ကို ထပ်ပို့
+
+windows.import.statusattentionheadline = ထည့်သွင်းမှုများကို စစ်ဆေးရန် လိုသည်
+
+windows.import.statusattentionsub = အကြောင်းရင်းကို ကြည့်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
+
+windows.import.statusreviewheadline = { $count ->
+    *[other] ထည့်သွင်းမှု { $display } ခု ပြန်စစ်လို့ရပြီ
+}
+
+windows.import.statusreviewsub = ပြန်စစ်ပြီး စတင်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
+
+windows.import.tilea11y = ထည့်သွင်းမှု၊ { $state }။ { $sub }။
+
+windows.import.tilechecking = ဖိုင်ကို စစ်ဆေးနေသည်
+
+windows.import.tilereadycount = { $display } ခု ဂျာနယ်ထဲမှာ အဆင်သင့်ဖြစ်ပြီ
+
+windows.import.tilesendingbytes = { $total } အနက် { $sent }
+
+windows.import.tilesendingbytesmore = { $total } အနက် { $sent } · နောက်ထပ် { $display } ခု စောင့်နေသည်
+
+windows.import.tilesendingcount = { $count ->
+    *[other] ဖိုင် { $display } ခု
+}
+
+windows.import.tilewaitingcount = { $display } ခု စောင့်နေသည်
+
+windows.import.tilewaitingjournal = ဂျာနယ်ကို စောင့်နေသည်
+
+windows.logs.availablelogsareshownbelowcheckthe = ရနိုင်သည့် လုပ်ဆောင်မှုမှတ်တမ်းများကို အောက်မှာ ပြထားသည်။ မိတ္တူ မသိမ်းမီ ပျောက်နေသည်များ ရှိမရှိ မှတ်စုများကို စစ်ဆေးပါ။
+
+windows.logs.copysaved = မိတ္တူ သိမ်းပြီး။
+
+windows.logs.couldntreadthelogfilestry = လုပ်ဆောင်မှုမှတ်တမ်း ဖိုင်များကို ဖတ်မရပါ။ ထပ်စမ်းပါ။
+
+windows.logs.nologfilesareavailableyettry = လုပ်ဆောင်မှုမှတ်တမ်း ဖိုင် မရှိသေးပါ။ အက်ပ် သုံးပြီးနောက် ထပ်စမ်းပါ။
+
+windows.logs.norecentlogsareavailableyettry = မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်း မရှိသေးပါ။ အက်ပ် သုံးပြီးနောက် ထပ်စမ်းပါ။
+
+windows.logs.readthelogsbelowthenchoosewhether = အောက်က လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ပြီးလျှင် မိတ္တူ သိမ်းမသိမ်း ရွေးပါ။
+
+windows.logs.textcontent = ပံ့ပိုးကူညီမှု အစီရင်ခံစာအတွက် မိတ္တူ မသိမ်းမီ solstone အက်ပ်၏ မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ဒီနေရာမှ ဘာကိုမျှ မပို့ပါ။
+
+windows.logs.textcontent2 = မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများ ဖတ်
+
+windows.logs.textcontent3 = လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်နေသည်…
+
+windows.logs.textcontent4 = လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်မရပါ။ ထပ်စမ်းပါ။
+
+windows.logs.textcontent5 = မိတ္တူ သိမ်းမရပါ။ အခြား ဖိုင်တွဲမှာ သိမ်းကြည့်ပါ။
+
+windows.notice.everythingsavedonthispcisgoing = ဒီ PC မှာ သိမ်းထားသမျှ အခု ဂျာနယ်ထဲ ဝင်နေသည်။
+
+windows.notice.everythingyouturnedonisgoinginto = ဖွင့်ထားသမျှ ဂျာနယ်ထဲ ပြန်ဝင်နေသည်။
+
+windows.notice.intakeisrunningagain = လက်ခံရရှိမှု ပြန်စတင်ပြီ
+
+windows.notice.intakeranintoaproblem = လက်ခံရရှိမှုတွင် ပြဿနာ ဖြစ်သွားသည်
+
+windows.notice.itsgoingintoyourjournalagain = ဂျာနယ်ထဲ ပြန်ဝင်နေသည်။
+
+windows.notice.solstoneisstilloneverythingissaved = solstone ဖွင့်ထားဆဲ ဖြစ်သည်။ အားလုံးကို ဒီ PC မှာ သိမ်းထားပြီး ဂျာနယ်ကို ပြန်ချိတ်ဆက်နိုင်သည့်အခါ ဂျာနယ်ထဲ ဝင်မည်။
+
+windows.notice.theisback = { $value } ပြန်ရပြီ
+
+windows.notice.theneedsyourpermission = { $value } အတွက် ခွင့်ပြုချက် လိုသည်
+
+windows.notice.thesolstoneiconinthetaskbarsays = taskbar ပေါ်က solstone သင်္ကေတက ပြဿနာကို ဖော်ပြသည်။
+
+windows.notice.windowsprivacysettingsareblockingitturn = windows ကိုယ်ရေးကိုယ်တာ လုံခြုံမှု ဆက်တင်များက တားထားသည်။ ဒက်စတော့ အက်ပ်များအတွက် { $value } အသုံးပြုခွင့်ကို ဖွင့်ပါ။ ပြီးလျှင် ဂျာနယ်ထဲ ပြန်ဝင်မည်။
+
+windows.notice.yourjournalisbackinreach = ဂျာနယ်ကို ပြန်ချိတ်ဆက်နိုင်ပြီ
+
+windows.notice.yourjournalisoutofreach = သင့်ဂျာနယ်ကို ချိတ်ဆက်မရပါ
+
+windows.obsidian.chooseobsidianvault = Obsidian vault ရွေး
+
+windows.obsidian.vault = vault
+
+windows.obsidian.warning = အခြားစက်မှ { $vault } အမည်ရှိ vault က ဂျာနယ်ထဲ ရှိပြီးသားပါ။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
+
+windows.obsidian.warningdate = အခြားစက်မှ { $vault } အမည်ရှိ vault က ဂျာနယ်ထဲ ရှိပြီးသားပါ။ နောက်ဆုံး အပ်ဒိတ်မှာ { $date } ဖြစ်သည်။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
+
+windows.obsidian.warningdevice = { $device } မှ { $vault } အမည်ရှိ vault က ဂျာနယ်ထဲ ရှိပြီးသားပါ။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
+
+windows.obsidian.warningdevicedate = { $device } မှ { $vault } အမည်ရှိ vault က ဂျာနယ်ထဲ ရှိပြီးသားပါ။ နောက်ဆုံး အပ်ဒိတ်မှာ { $date } ဖြစ်သည်။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
+
+windows.pill.held = အမှတ်အသား အတည်ပြု
+
+windows.pill.heldwaiting = အမှတ်အသား အတည်ပြု · { $waiting } စောင့်နေသည်
+
+windows.pill.offline = အော့ဖ်လိုင်း
+
+windows.pill.offlinewaiting = အော့ဖ်လိုင်း · { $waiting } စောင့်နေသည်
+
+windows.pill.readytoreview = { $display } ခု ပြန်စစ်လို့ရပြီ
+
+windows.pill.refused = ပြန်တွဲချိတ်
+
+windows.pill.refusedwaiting = ပြန်တွဲချိတ် · { $waiting } စောင့်နေသည်
+
+windows.pill.syncpaused = ထပ်တူညှိမှု ခဏရပ်ထားသည်
+
+windows.pill.syncpausedwaiting = ထပ်တူညှိမှု ခဏရပ်ထားသည် · { $waiting } စောင့်နေသည်
+
+windows.quantity.hours = { $count ->
+    *[other] { $display } နာရီ
+}
+
+windows.quantity.items = { $count ->
+    *[other] { $display } ခု
+}
+
+windows.quantity.minutes = { $count ->
+    *[other] { $display } မိနစ်
+}
+
+windows.quantity.notes = { $count ->
+    *[other] မှတ်စု { $display } ခု
+}
+
+windows.quantity.pages = { $count ->
+    *[other] စာမျက်နှာ { $display } ခု
+}
+
+windows.quantity.screenshots = { $count ->
+    *[other] မျက်နှာပြင်ပုံ { $display } ပုံ
+}
+
+windows.screenshots.bringcount = { $count ->
+    *[other] မျက်နှာပြင်ပုံ { $display } ပုံ ထည့်သွင်း
+}
+
+windows.screenshots.cantcount = { $count ->
+    *[other] မျက်နှာပြင်ပုံ { $display } ပုံ ဝင်မလာနိုင်သဖြင့် ဖိုင်တွဲထဲမှာ ကျန်မည်။
+}
+
+windows.screenshots.unreadablecount = { $count ->
+    *[other] မျက်နှာပြင်ပုံ { $display } ပုံ ဖတ်မရပါ။
+}
+
+windows.sharedsources.also = ဒီစက်များမှာလည်း ရှိသည်
+
+windows.sharedsources.labelage = { $label } · { $relative }
+
+windows.sharedsources.labelstate = { $label } · { $state }
+
+windows.sharedsources.labelstateage = { $label } · { $state } · { $relative }
+
+windows.sharedsources.many = အခြားစက် { $count } လုံးမှ
+
+windows.sharedsources.one = အခြားစက်တစ်လုံးမှ
+
+windows.sharedsources.stateage = { $state } · { $relative }
+
+windows.time.checkedday = { $count ->
+    *[other] လွန်ခဲ့သော { $display } ရက်က စစ်ဆေးခဲ့သည်
+}
+
+windows.time.checkedhour = { $count ->
+    *[other] လွန်ခဲ့သော { $display } နာရီက စစ်ဆေးခဲ့သည်
+}
+
+windows.time.checkedminute = { $count ->
+    *[other] လွန်ခဲ့သော { $display } မိနစ်က စစ်ဆေးခဲ့သည်
+}
+
+windows.time.nextsave = { $minutes }:{ $seconds } ကြာလျှင်
+
+windows.time.takenhours = { $count ->
+    *[other] လွန်ခဲ့သော { $display } နာရီက
+}
+
+windows.tray.checkforupdates = အပ်ဒိတ် ရှိမရှိ စစ်ဆေး…
+
+windows.tray.hrmin = { $count } နာရီ { $count2 } မိနစ်
+
+windows.tray.lessthanaminute = တစ်မိနစ်အောက်
+
+windows.tray.needsarestart = ပြန်စတင်ရန် လိုသည်
+
+windows.tray.onbut = ဖွင့်ထားသည်၊ သို့သော် { $needs }
+
+windows.tray.onconnectedtoyourjournal = ဖွင့်ထားပြီး ဂျာနယ်နှင့် ချိတ်ဆက်ထားသည်
+
+windows.tray.onnotconnectedtoajournal = ဖွင့်ထားသော်လည်း ဂျာနယ်နှင့် မချိတ်ဆက်ထားပါ
+
+windows.tray.onsavedonthispc = ဖွင့်ထားပြီး ဒီ PC မှာ သိမ်းထားသည်
+
+windows.tray.pausedleft = ခဏရပ်ထားသည်၊ { $value } ကျန်သည်
+
+windows.tray.solstonewaitingforyoutoconfirmyour = solstone · ဂျာနယ်၏ အမှတ်အသားကို အတည်ပြုရန် စောင့်နေသည်
+
+windows.tray.starting = စတင်နေသည်…
+
+windows.tray.storagefaultforowner = ဒီ PC မှာ သိမ်းမရပါ
+
+windows.tray.text = { $tooltip } { $notice }
+
+windows.tray.theneedspermissioninwindowssettings = { $value } အတွက် windows ဆက်တင်များတွင် ခွင့်ပြုချက် လိုသည်
+
+windows.tray.thestoppedgoingintoyourjournal = { $value } ဂျာနယ်ထဲ မဝင်တော့ပါ
+
+windows.tray.unknownjournalseenat = { $name } တွင် မသိသော ဂျာနယ်တစ်ခု တွေ့သည်
+
+windows.tray.unknownjournalseenthroughtherelay = ရီလေးမှတစ်ဆင့် မသိသော ဂျာနယ်တစ်ခု တွေ့သည်
+
+windows.tray.updateavailable = အပ်ဒိတ် ရနိုင်သည်
+
+windows.tray.updatecheckfailed = အပ်ဒိတ် စစ်ဆေးမှု မအောင်မြင်ပါ
+
+windows.tray.updateready = အပ်ဒိတ် အဆင်သင့် · ပိတ်ပြီး ပြန်ဖွင့်ချိန်တွင် ထည့်သွင်းမည်
+
+windows.ui.accesswasdenied = ဝင်ရောက်အသုံးပြုခွင့်ကို ငြင်းထားသည်။
+
+windows.ui.accesswasdeniedcheckwindowspermissionsfor = ဝင်ရောက်အသုံးပြုခွင့်ကို ငြင်းထားသည်။ ဒီရင်းမြစ်အတွက် windows ခွင့်ပြုချက်များကို စစ်ဆေးပြီး ထပ်စမ်းပါ။
+
+windows.ui.activex474d1b75 = အသုံးပြုနေသည် —
+
+windows.ui.activex68f50a9b = { $leading }· အသုံးပြုနေသည်
+
+windows.ui.activex96879611 = အသုံးပြုနေသည်
+
+windows.ui.activity = မျက်နှာပြင်အသုံးပြုမှု
+
+windows.ui.activityisstillon = မျက်နှာပြင်အသုံးပြုမှု ဖွင့်ထားဆဲ ဖြစ်သည်။
+
+windows.ui.addappnameswindowtitlesandpage = အက်ပ်အမည်များ၊ ဝင်းဒိုးခေါင်းစဉ်များ၊ စာမျက်နှာလိပ်စာများနှင့် အသုံးပြုနေခြင်း၊ အသုံးမပြုဘဲ ရပ်နေခြင်း သို့မဟုတ် ဒီ PC ကို သော့ခတ်ထားခြင်း အခြေအနေကို ဂျာနယ်ထဲ ထည့်သည်။ မျက်နှာပြင်ကို ဖွင့်ထားချိန်တွင် ဖွင့်ထားပြီး ၎င်းနှင့်အတူ ခဏရပ်သည်။ စာမျက်နှာလိပ်စာတွင် ဝဘ်ဆိုက်နှင့် လမ်းကြောင်း ပါဝင်သည်။ ? သို့မဟုတ် # နောက်ပိုင်း မပါပါ။
+
+windows.ui.addmore = ထပ်ထည့်
+
+windows.ui.addspdfsaudioimagesandtextyouchoosehereordropont = ဂျာနယ်ထဲ ထည့်သွင်းမည့် ဖိုင်များကို ရွေးပါ သို့မဟုတ် ဒီဝင်းဒိုးပေါ်ကို ဆွဲထည့်ပါ။
+
+windows.ui.addthesolstoneextension = solstone အက်ပ်တိုးချဲ့ချက်ကို ထည့်ပါ။
+
+windows.ui.addto = { $value } ထဲ ထည့်
+
+windows.ui.aglobalshortcuttopauseandresume = ဘယ်နေရာကမဆို လက်ခံရရှိမှုကို ခဏရပ်ရန်နှင့် ဆက်လုပ်ရန် စနစ်တစ်ခုလုံးသုံး ဖြတ်လမ်း။
+
+windows.ui.allcaughtup = ပို့ရန် ကျန်တာ မရှိပါ
+
+windows.ui.allofit = အားလုံး
+
+windows.ui.allsourceson = ရင်းမြစ်အားလုံး ဖွင့်ထားသည်
+
+windows.ui.alouderinputforquietmicrophoneschanges = အသံတိုးသော မိုက်ခရိုဖုန်းများ၏ အဝင်အသံကို ပိုကျယ်စေသည်။ ပြောင်းလဲမှုများ ချက်ချင်း သက်ရောက်သည်။ ပိုမြှင့်လျှင် တိတ်ဆိတ်သော အခန်းထဲမှာ နောက်ခံအသံ ပိုဝင်လာနိုင်သည်။
+
+windows.ui.alreadyonhome = ပင်မစာမျက်နှာမှာ ရှိပြီးသားပါ
+
+windows.ui.anewlinkfromyourjournalcanbepastedhere = ဂျာနယ်မှ လင့်ခ်အသစ်ကို ဒီမှာ ကူးထည့်နိုင်သည်။
+
+windows.ui.anotherpairinglinkcouldnotbeadded = နောက်ထပ် တွဲချိတ်လင့်ခ် ထည့်မရပါ။
+
+windows.ui.april = ဧပြီ
+
+windows.ui.arg0 = { $leading }· { $arg0 }
+
+windows.ui.arg0arg1 = { $arg0 }
+    { $arg1 }
+
+windows.ui.arg0arg1arg2 = { $arg0 } { $arg1 }၊ { $arg2 }
+
+windows.ui.arg0bytes = { $arg0 } ဘိုက်
+
+windows.ui.arg0gb = { $arg0 } GB
+
+windows.ui.arg0hr = { $arg0 } နာရီ
+
+windows.ui.arg0hrleft = { $arg0 } နာရီ ကျန်သည်
+
+windows.ui.arg0kb = { $arg0 } KB
+
+windows.ui.arg0kbx75b11ba1 = { $arg0 } KB
+
+windows.ui.arg0mb = { $arg0 } MB
+
+windows.ui.arg0mbxff882f00 = { $arg0 } MB
+
+windows.ui.arg0min = { $arg0 } မိနစ်
+
+windows.ui.arg0minago = လွန်ခဲ့သော { $arg0 } မိနစ်က
+
+windows.ui.arg0minleft = { $arg0 } မိနစ် ကျန်သည်
+
+windows.ui.arg0needsattention = { $arg0 } ကို စစ်ဆေးရန် လိုသည်
+
+windows.ui.arg0ofarg1inyourjournal = { $arg1 } ခုအနက် { $arg0 } ခု ဂျာနယ်ထဲမှာ ရှိသည်
+
+windows.ui.arg0ofarg1screenshotsinyourjournal = မျက်နှာပြင်ပုံ { $arg1 } ပုံအနက် { $arg0 } ပုံ ဂျာနယ်ထဲမှာ ရှိသည်
+
+windows.ui.arg0tb = { $arg0 } TB
+
+windows.ui.arg0x211b8ba1 = { $arg0 }%
+
+windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = ဂျာနယ်ထဲ ရောက်ပြီးသား မျက်နှာပြင်ပုံကို ဖိုင်တွဲမှ ဖျက်လျှင် ဂျာနယ်ထဲမှာ ဆက်ရှိနေမည်။
+
+windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = clipboard ထဲသာ ကူးထားသည့် မျက်နှာပြင်ပုံကို မသိမ်းထားသဖြင့် မဝင်ပါ။
+
+windows.ui.asegmentisa5minutelocal = အပိုင်းတစ်ခုသည် 5 မိနစ်စာ စက်တွင်း အစုတစ်ခု ဖြစ်သည်။ ဂျာနယ်က လက်ခံရရှိသည့်အထိ ဒီမှာပဲ ကျန်သည်။
+
+windows.ui.attentionneeded = စစ်ဆေးရန် လိုသည်
+
+windows.ui.audio = အသံ
+
+windows.ui.august = ဩဂုတ်
+
+windows.ui.automaticchecksareoff = အလိုအလျောက် စစ်ဆေးမှု ပိတ်ထားသည်
+
+windows.ui.automaticchecksareon = အလိုအလျောက် စစ်ဆေးမှု ဖွင့်ထားသည်
+
+windows.ui.awindowthatclosesormovescan = ဝင်းဒိုးတစ်ခု ပိတ်သွားလျှင် သို့မဟုတ် ရွှေ့သွားလျှင် ချန်ထားမှု မသက်ရောက်မီ အများဆုံး ဖရိမ်တစ်ခုစာ ပေါ်နိုင်သည်။
+
+windows.ui.backgrounddatauserestricted = နောက်ခံ ဒေတာသုံးစွဲမှုကို ကန့်သတ်ထားသည်
+
+windows.ui.browsers = ဘရောက်ဇာများ
+
+windows.ui.browserstateunavailable = ဘရောက်ဇာ အခြေအနေ မရနိုင်ပါ
+
+windows.ui.change = ပြောင်း
+
+windows.ui.checkedjustnow = ခုနက စစ်ဆေးခဲ့သည်
+
+windows.ui.checkforupdates = အပ်ဒိတ် ရှိမရှိ စစ်ဆေး
+
+windows.ui.checking = စစ်ဆေးနေသည်…
+
+windows.ui.checkingforupdates = အပ်ဒိတ် ရှိမရှိ စစ်ဆေးနေသည်…
+
+windows.ui.checkingword = စစ်ဆေးနေသည်…
+
+windows.ui.checkingyourjournal = ဂျာနယ်ကို စစ်ဆေးနေသည်။
+
+windows.ui.chooseafolder = ဖိုင်တွဲတစ်ခု ရွေးပါ။
+
+windows.ui.chooseafolderxdbec742d = ဖိုင်တွဲ ရွေး…
+
+windows.ui.chooseanapptoexclude = ချန်ထားမည့် အက်ပ် ရွေး
+
+windows.ui.choosearunningapp = ဖွင့်ထားသည့် အက်ပ်တစ်ခု ရွေး…
+
+windows.ui.choosefiles = ဖိုင်များ ရွေး…
+
+windows.ui.choosefolder = ဖိုင်တွဲ ရွေး
+
+windows.ui.choosehowfarbacktostartthenbringthemin = ဘယ်လောက် အစောပိုင်းအထိ စတင်မည်ကို ရွေးပြီးမှ လက်ခံထည့်သွင်းပါ။
+
+windows.ui.choosethefolderyourscreenshotssaveto = မျက်နှာပြင်ပုံများ သိမ်းသည့် ဖိုင်တွဲကို ရွေးပါ။
+
+windows.ui.choosewhatstaysoutofyourjournal = ဂျာနယ်ထဲ မထည့်ဘဲ ချန်ထားမည့်အရာကို ရွေးပါ။ ပြောင်းလဲမှုများ ချက်ချင်း သက်ရောက်သည်။
+
+windows.ui.claimednotverified = အတည်မပြုရသေးသည့် ဖော်ပြချက်
+
+windows.ui.clickthenpressyourshortcut = ကလစ်နှိပ်ပြီး ဖြတ်လမ်းခလုတ်များကို နှိပ်ပါ။
+
+windows.ui.closenavigation = လမ်းညွှန် မီနူး ပိတ်
+
+windows.ui.computersound = ကွန်ပျူတာအသံ
+
+windows.ui.computersoundlevel = ကွန်ပျူတာအသံ အဆင့်
+
+windows.ui.confirmthemark = အမှတ်အသား အတည်ပြု
+
+windows.ui.confirmthemarkarg0waiting = အမှတ်အသား အတည်ပြု · { $arg0 } စောင့်နေသည်
+
+windows.ui.confirmyourjournalsmarktoopen = ဂျာနယ်ကို ဖွင့်ရန် ၎င်း၏ အမှတ်အသားကို အတည်ပြုပါ။
+
+windows.ui.connectajournal = ဂျာနယ် ချိတ်ဆက်
+
+windows.ui.connected = ချိတ်ဆက်ထားသည်
+
+windows.ui.connectedto = { $value } နှင့် ချိတ်ဆက်ထားသည်
+
+windows.ui.connecting = ချိတ်ဆက်နေသည်…
+
+windows.ui.connectingx3d6df245 = ချိတ်ဆက်နေသည်
+
+windows.ui.connection = ချိတ်ဆက်မှု
+
+windows.ui.connecttoyourjournal = ဂျာနယ်နှင့် ချိတ်ဆက်
+
+windows.ui.connectyourjournal = ဂျာနယ် ချိတ်ဆက်
+
+windows.ui.continuethisconnection = ဒီချိတ်ဆက်မှု ဆက်သုံး
+
+windows.ui.copied = ကူးယူပြီး
+
+windows.ui.copythefulllinkfromyourchatandopenitagain = စကားပြောခန်းမှ လင့်ခ်အပြည့်အစုံကို ကူးယူပြီး ပြန်ဖွင့်ပါ။
+
+windows.ui.couldnotpausetryagain = ခဏရပ်မရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.couldnotresumetryagain = ဆက်လုပ်မရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.couldnotsavethischoiceitmay = ဒီရွေးချယ်မှုကို သိမ်းမရပါ။ ပြန်စတင်ပြီးနောက် ပြောင်းသွားနိုင်သည်။ ထပ်စမ်းပါ။
+
+windows.ui.couldnotsavethisdismissaltryagain = ပိတ်ခဲ့ကြောင်း သိမ်းမရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = ပိတ်ထားကြောင်း သိမ်းမရပါ။ အခု ပိတ်ထားသော်လည်း ပြန်စတင်ပြီးနောက် ပြန်ဖွင့်သွားနိုင်သည်။ ထပ်စမ်းပါ။
+
+windows.ui.couldnotsaveturningthisonitstaysofftryagain = ဖွင့်ထားကြောင်း သိမ်းမရပါ။ ပိတ်ထားဆဲ ဖြစ်သည်။ ထပ်စမ်းပါ။
+
+windows.ui.couldnotsaveyoursetupprogresstry = ကနဦး စီစဉ်သတ်မှတ်မှု တိုးတက်မှုကို သိမ်းမရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.couldnotupdatestartatlogin = အကောင့်ဝင်ချိန် စတင်မည့် ဆက်တင်ကို အပ်ဒိတ်လုပ်မရပါ။
+
+windows.ui.couldntcheckforupdates = အပ်ဒိတ် ရှိမရှိ စစ်ဆေးမရပါ
+
+windows.ui.couldntcheckforupdatessolstonewas = အပ်ဒိတ် ရှိမရှိ စစ်ဆေးမရပါ။ solstone { $v } ကို အရင်က တွေ့ထားသည်
+
+windows.ui.couldntcountyourscreenshots = မျက်နှာပြင်ပုံများကို ရေတွက်မရပါ။
+
+windows.ui.couldntdownloadsolstone = solstone { $value } ကို ဒေါင်းလုဒ်လုပ်မရပါ
+
+windows.ui.couldntdownloadupdate = အပ်ဒိတ်ကို ဒေါင်းလုဒ်လုပ်မရပါ
+
+windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = ဒီ PC မှာ Screenshots ဖိုင်တွဲကို မတွေ့ပါ။ မျက်နှာပြင်ပုံများ သိမ်းသည့် ဖိုင်တွဲကို ရွေးပါ။
+
+windows.ui.couldntfinishdiscardingwhatsleft = ပယ်ဖျက်မှုကို အပြီးသတ်မရပါ။ ကျန်သမျှ ဒီ PC မှာ ရှိနေဆဲ ဖြစ်သည်။
+
+windows.ui.couldntinstallupdate = အပ်ဒိတ်ကို ထည့်သွင်းမရပါ
+
+windows.ui.couldntloadthesolstoneapps = solstone အက်ပ်၏ အခြေအနေကို ခုနက ဖွင့်မရပါ။
+
+windows.ui.couldntopenthestorepagein = { $value } တွင် စတိုးစာမျက်နှာကို ဖွင့်မရပါ။
+
+windows.ui.couldntopenyourjournal = ဂျာနယ်ကို ဖွင့်မရပါ။
+
+windows.ui.couldntopenyourjournaltryagain = ဂျာနယ်ကို ဖွင့်မရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.couldntreachyourjournaloveryour = ဂျာနယ်ကို သီးသန့်ကွန်ရက်မှတစ်ဆင့် ချိတ်ဆက်မရပါ။ ဂျာနယ်ရှိသည့် wi-fi ကွန်ရက်သို့ ချိတ်ဆက်ပြီး ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ်ဖြင့် ထပ်စမ်းပါ။
+
+windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = ဒီစက်ရှိ ထည့်သွင်းထားသည့် အရာများကို ဖတ်မရပါ။ ဘာကိုမျှ မဖယ်ရှားထားပါ။ ထပ်စမ်းရန် solstone အက်ပ်ကို ပြန်စတင်ပါ။
+
+windows.ui.couldntreadyoursavedsourcechoices = သိမ်းထားသည့် ရင်းမြစ် ရွေးချယ်မှုများကို ဖတ်မရပါ။ ရင်းမြစ်များကို ပိတ်ထားသည်။ ဆက်တင်များတွင် ရင်းမြစ်များကို ပြန်ရွေးပါ။
+
+windows.ui.couldntregisterthatshortcut = အဲဒီဖြတ်လမ်းကို မှတ်ပုံတင်မရပါ
+
+windows.ui.couldntremovethistryagain = ဒါကို ဖယ်ရှားမရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.couldntturntryagain = ဒါကို ဖွင့်မရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.couldntverifyjournalsonothing = ဂျာနယ်ကို စစ်ဆေးအတည်ပြုမရသဖြင့် ဘာမှ မချိတ်ဆက်ခဲ့ပါ။ ထပ်စမ်းပါ သို့မဟုတ် တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
+
+windows.ui.dayago = { $count ->
+    *[other] လွန်ခဲ့သော { $count } ရက်က
+}
+
+windows.ui.december = ဒီဇင်ဘာ
+
+windows.ui.delivered = { $value } ပို့ပြီး
+
+windows.ui.deliveredpending = { $value } ပို့ပြီး · { $value2 } ပို့ရန် စောင့်နေသည်
+
+windows.ui.desktopactivity = ဒက်စတော့ အသုံးပြုမှု
+
+windows.ui.devicechoice = စက် ရွေးချယ်မှု
+
+windows.ui.devicepriority = စက် ဦးစားပေးအဆင့်
+
+windows.ui.disable = ပိတ်ထား
+
+windows.ui.dontstartatlogin = အကောင့်ဝင်ချိန် မစတင်ပါနှင့်
+
+windows.ui.downloaddeferredconnectionstatusunknown = ချိတ်ဆက်မှု အခြေအနေ မသိရသဖြင့် ဒေါင်းလုဒ်လုပ်မှုကို ဆိုင်းထားသည်
+
+windows.ui.downloaddeferredmeteredconnection = ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုကြောင့် ဒေါင်းလုဒ်လုပ်မှုကို ဆိုင်းထားသည်
+
+windows.ui.downloaddeferredwhileroaming = roaming သုံးနေစဉ် ဒေါင်းလုဒ်လုပ်မှုကို ဆိုင်းထားသည်
+
+windows.ui.downloadingsolstone = solstone { $v } ကို ဒေါင်းလုဒ်လုပ်နေသည်
+
+windows.ui.downloadthelatestfromsolstoneappdownloadwindows = နောက်ဆုံးဗားရှင်းကို solstone.app/download/windows မှ ဒေါင်းလုဒ်လုပ်ပါ။
+
+windows.ui.edgeandfirefoxsettoenglish = Edge နှင့် Firefox ကို English သို့ သတ်မှတ်ထားသည်
+
+windows.ui.enable = ဖွင့်သုံး
+
+windows.ui.enablethepauseresumeshortcut = ခဏရပ် / ဆက်လုပ် ဖြတ်လမ်း ဖွင့်သုံး
+
+windows.ui.errorword = အမှား
+
+windows.ui.esctocancel = ပယ်ဖျက်ရန် esc နှိပ်ပါ
+
+windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = { $arg0 } ထဲ သိမ်းထားသည့် ပုံအားလုံး ဝင်သည်။ မျက်နှာပြင်ပုံများသာ မဟုတ်ပါ။
+
+windows.ui.everythingisinyourjournal = အားလုံး ဂျာနယ်ထဲမှာ ရှိသည်
+
+windows.ui.exclude = ချန်ထား
+
+windows.ui.exclusionactivity = ချန်ထားမှု လုပ်ဆောင်ချက်များ
+
+windows.ui.failedtoacquiresetuplock = ကနဦး စီစဉ်သတ်မှတ်မှု သော့ကို ရယူမရပါ
+
+windows.ui.february = ဖေဖော်ဝါရီ
+
+windows.ui.file = ဖိုင်
+
+windows.ui.files = ဖိုင်များ
+
+windows.ui.finishconnecting = ချိတ်ဆက်မှု အပြီးသတ်
+
+windows.ui.finishconnectingtoyourjournal = ဂျာနယ်နှင့် ချိတ်ဆက်မှု အပြီးသတ်
+
+windows.ui.finishthecurrentconnectionthentryagain = လက်ရှိ ချိတ်ဆက်မှုကို အပြီးသတ်ပြီး ထပ်စမ်းပါ။
+
+windows.ui.folder = ဖိုင်တွဲ
+
+windows.ui.foundjournalpc = ဒီ PC မှာ ဂျာနယ်ကို တွေ့ပြီ
+
+windows.ui.from = { $value } မှ
+
+windows.ui.frombeforetoday = ဒီနေ့မတိုင်မီက
+
+windows.ui.gettingready = ပြင်ဆင်နေသည်…
+
+windows.ui.gettingreadyconnectingtoyourjournal = ပြင်ဆင်နေသည်။ ဂျာနယ်နှင့် ချိတ်ဆက်နေသည်။
+
+windows.ui.gettingthisdeviceready = ဒီ PC ကို ပြင်ဆင်နေသည်
+
+windows.ui.globalshortcut = စနစ်တစ်ခုလုံးသုံး ဖြတ်လမ်း
+
+windows.ui.goesalongwithit = ၎င်းနှင့်အတူ ပါဝင်သည်
+
+windows.ui.goodafternoon = မင်္ဂလာနေ့လယ်ခင်းပါ
+
+windows.ui.goodevening = မင်္ဂလာညနေခင်းပါ
+
+windows.ui.goodmorning = မင်္ဂလာနံနက်ခင်းပါ
+
+windows.ui.holdoneormoreofctrlalt = Ctrl၊ Alt၊ Shift သို့မဟုတ် Win တစ်ခု သို့မဟုတ် တစ်ခုထက်ပို၍ ဖိထားပြီး ခလုတ်တစ်ခု နှိပ်ပါ။
+
+windows.ui.home = ပင်မ
+
+windows.ui.homex4e7a5cec = ‹ ပင်မ
+
+windows.ui.hourago = { $count ->
+    *[other] လွန်ခဲ့သော { $count } နာရီက
+}
+
+windows.ui.howoftentocheckforupdates = အပ်ဒိတ် ရှိမရှိ ဘယ်နှကြိမ် စစ်မလဲ
+
+windows.ui.hrlefthrminleftboth = { $count } နာရီ { $count2 } မိနစ် ကျန်သည်
+
+windows.ui.idle = အသုံးမပြုဘဲ ရပ်နေသည်
+
+windows.ui.ifyouhaventyetaddthe = မထည့်ရသေးလျှင် ဒီ PC ရှိ ဘရောက်ဇာတစ်ခုမှာ solstone အက်ပ်တိုးချဲ့ချက်ကို ထည့်ပါ။ မျှဝေသမျှ ဂျာနယ်ထဲ ဝင်သည်။
+
+windows.ui.import = ထည့်သွင်း
+
+windows.ui.importswaitonthisdeviceuntilyouconnectajournal = ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ထည့်သွင်းထားသည့် အရာများ ဒီစက်မှာ စောင့်နေသည်။
+
+windows.ui.importswaituntilyouconfirmyourjournalsmark = ဂျာနယ်၏ အမှတ်အသားကို အတည်မပြုမချင်း ထည့်သွင်းထားသည့် အရာများ စောင့်နေသည်။
+
+windows.ui.importswaituntilyourjournalisupdated = ဂျာနယ်ကို အပ်ဒိတ် မလုပ်မချင်း ထည့်သွင်းထားသည့် အရာများ စောင့်နေသည်။
+
+windows.ui.inputgain = အဝင်အသံ မြှင့်တင်မှု
+
+windows.ui.installing = ထည့်သွင်းနေသည်…
+
+windows.ui.installingsolstone = solstone { $v } ကို ထည့်သွင်းနေသည်…
+
+windows.ui.inyourjournal = ဂျာနယ်ထဲမှာ ရှိသည်။
+
+windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = ဂျာနယ်ထဲတွင် "စက် တွဲချိတ်" ကို ရွေးပြီး လင့်ခ်ကို ဒီမှာ ကူးထည့်ပါ။
+
+windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = windows သို့ အကောင့်ဝင်ချိန် အပါအဝင် solstone အက်ပ် နောက်တစ်ကြိမ် စတင်ချိန်တွင် ထည့်သွင်းမည်။
+
+windows.ui.itslargerthanyourjournaltakes = ဂျာနယ် လက်ခံနိုင်သည့် အရွယ်အစားထက် ကြီးနေသည်
+
+windows.ui.january = ဇန်နဝါရီ
+
+windows.ui.journaldetails = ဂျာနယ် အသေးစိတ်
+
+windows.ui.journallastreached = ဂျာနယ်ကို နောက်ဆုံး ချိတ်ဆက်နိုင်ချိန်
+
+windows.ui.journalneedsupdatebeforecantake = ဒီမှတ်စုများကို လက်ခံရန် ဂျာနယ်ကို အပ်ဒိတ်လုပ်ဖို့ လိုသည်။ မှတ်စုများ ဒီကွန်ပျူတာမှာ စောင့်နေသည်။
+
+windows.ui.journalsync = ဂျာနယ် ထပ်တူညှိမှု
+
+windows.ui.journalupdateneeded = ဂျာနယ် အပ်ဒိတ်လုပ်ရန် လိုသည်
+
+windows.ui.journalversion = ဂျာနယ် ဗားရှင်း
+
+windows.ui.july = ဇူလိုင်
+
+windows.ui.june = ဇွန်
+
+windows.ui.keeponwhilepausedorscreenis = ခဏရပ်ထားစဉ် သို့မဟုတ် မျက်နှာပြင် ပိတ်ထားစဉ် ဆက်ဖွင့်ထား
+
+windows.ui.keepprivatewindowsoutofyourjournal = သီးသန့်ဝင်းဒိုးများကို ဂျာနယ်ထဲ မဝင်အောင် ချန်ထားရန် Edge နှင့် Firefox ကို English သို့ သတ်မှတ်ပါ။
+
+windows.ui.keptonthispc = ဒီ PC မှာ သိမ်းထားသည်
+
+windows.ui.keptonthispcnotreachingyour = ဒီ PC မှာ သိမ်းထားသည်။ အခု ဂျာနယ်ထဲ မရောက်ပါ
+
+windows.ui.label = တွဲမချိတ်ရသေးပါ။ ဂျာနယ် ထပ်တူညှိရန် တွဲချိတ်ပါ။
+
+windows.ui.lastchecked = နောက်ဆုံး စစ်ဆေးချိန်
+
+windows.ui.lastreached = နောက်ဆုံး ချိတ်ဆက်နိုင်ချိန်
+
+windows.ui.lasttakenin = နောက်ဆုံး လက်ခံရရှိချိန်
+
+windows.ui.leftout = ချန်ထားသည်
+
+windows.ui.lessthanaminuteleft = တစ်မိနစ်အောက် ကျန်သည်
+
+windows.ui.madebysolpbc = sol pbc က ပြုလုပ်သည်။
+
+windows.ui.march = မတ်
+
+windows.ui.mark = အမှတ်အသား
+
+windows.ui.markunavailable = အမှတ်အသား·မရနိုင်
+
+windows.ui.markunavailablex5acbd11e = အမှတ်အသား · မရနိုင်
+
+windows.ui.may = မေ
+
+windows.ui.microphone = မိုက်ခရိုဖုန်း
+
+windows.ui.microphonelevel = မိုက်ခရိုဖုန်း အသံအဆင့်
+
+windows.ui.microphones = မိုက်ခရိုဖုန်းများ
+
+windows.ui.minuteago = { $count ->
+    *[other] လွန်ခဲ့သော { $count } မိနစ်က
+}
+
+windows.ui.moreaboutthis = ဒီအကြောင်း ပိုသိရန်
+
+windows.ui.moreimports = နောက်ထပ် ထည့်သွင်းစရာများ
+
+windows.ui.movedown = { $name } ကို အောက်ရွှေ့
+
+windows.ui.moveup = { $name } ကို အပေါ်ရွှေ့
+
+windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password၊ Bitwarden နှင့် ဆက်တင်များတွင် ဖော်ပြထားသည့် အခြား စကားဝှက်စီမံသည့် အက်ပ်များကို ချန်ထားသည်။ ဘရောက်ဇာထဲက စကားဝှက်စီမံကိရိယာကိုတော့ မချန်ထားပါ။ အချိန်မရွေး ခဏရပ်နိုင်သည်။
+
+windows.ui.needsattentionword = စစ်ဆေးရန် လိုသည်
+
+windows.ui.needspermission = ခွင့်ပြုချက် လိုသည်
+
+windows.ui.next = ရှေ့သို့
+
+windows.ui.nextsave = နောက်တစ်ကြိမ် သိမ်းမည့်အချိန်
+
+windows.ui.nobrowserconnectednow = အခု ဘရောက်ဇာ တစ်ခုမျှ မချိတ်ဆက်ထားပါ
+
+windows.ui.nocredentialaccess = ဝင်ရောက်ခွင့် အထောက်အထားကို သုံးခွင့်မရှိပါ
+
+windows.ui.noexclusionsactive = ချန်ထားမှု မသက်ရောက်ပါ
+
+windows.ui.noidentitypresented = အထောက်အထား မပြထားပါ
+
+windows.ui.noinputdevice = အဝင်စက် မရှိပါ
+
+windows.ui.nokeywordsyet = သော့ချက်စာလုံး မရှိသေးပါ
+
+windows.ui.nolocaljournaltoconnectto = ချိတ်ဆက်ရန် စက်တွင်း ဂျာနယ် မရှိပါ
+
+windows.ui.nomicrophonefound = မိုက်ခရိုဖုန်း မတွေ့ပါ။
+
+windows.ui.nomicrophoneinputdevices = အသံသွင်းမိုက်ခရိုဖုန်း မရှိပါ
+
+windows.ui.nomicrophoneisavailableconnectorenableoneinwindo = သုံးနိုင်သည့် မိုက်ခရိုဖုန်း မရှိပါ။ မိုက်ခရိုဖုန်း ချိတ်ပါ သို့မဟုတ် windows အသံ ဆက်တင်များတွင် တစ်ခု ဖွင့်သုံးပါ။ solstone အက်ပ်က အလိုအလျောက် စသုံးမည်။
+
+windows.ui.nonedisplay = မရှိပါ
+
+windows.ui.nootherappsrunning = အခြားအက်ပ်များ ဖွင့်မထားပါ
+
+windows.ui.noroommorerightnownew = အခု နောက်ထပ်လက်ခံရန် နေရာမရှိပါ။ နေရာလွတ်လာလျှင် စာမျက်နှာအသစ်များကို ပြန်လက်ခံမည်။
+
+windows.ui.noshortcutset = ဖြတ်လမ်း မသတ်မှတ်ရသေးပါ
+
+windows.ui.nosoundoutputfound = အသံထွက်စက် မတွေ့ပါ။
+
+windows.ui.nosoundoutputisavailableconnectorenableoneinwind = သုံးနိုင်သည့် အသံထွက်စက် မရှိပါ။ အသံထွက်စက် ချိတ်ပါ သို့မဟုတ် windows အသံ ဆက်တင်များတွင် တစ်ခု ဖွင့်သုံးပါ။ solstone အက်ပ်က အလိုအလျောက် စသုံးမည်။
+
+windows.ui.not = မ
+
+windows.ui.notanswered = မဖြေထားပါ
+
+windows.ui.notavailable = မရနိုင်ပါ
+
+windows.ui.notavailablerightnow = အခု မရနိုင်ပါ။
+
+windows.ui.notcheckedforupdatesyet = အပ်ဒိတ် ရှိမရှိ မစစ်ရသေးပါ
+
+windows.ui.notesjournal = မှတ်စု { $value2 } ခုအနက် { $value } ခု ဂျာနယ်ထဲမှာ ရှိသည်
+
+windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = အခု ဂျာနယ်ထဲ မဝင်ပါ။ အကြောင်းရင်းကို တစ်ခုချင်းစီမှာ ဖော်ပြထားသည်။
+
+windows.ui.nothingexcludedyet = ဘာမှ မချန်ထားသေးပါ
+
+windows.ui.nothingfrombeforetoday = ဒီနေ့မတိုင်မီက ဘာမှမပါ
+
+windows.ui.nothingwassavedonthisdevice = ဒီစက်မှာ ဘာကိုမျှ မသိမ်းခဲ့ပါ။
+
+windows.ui.nothingyet = ဘာမှမရှိသေးပါ
+
+windows.ui.nothingyetxec5a8da6 = ဘာမှမရှိသေးပါ။
+
+windows.ui.notonthiscomputer = ဒီကွန်ပျူတာမှာ မရှိပါ
+
+windows.ui.notreachingyourjournalrightnow = အခု ဂျာနယ်ထဲ မရောက်ပါ
+
+windows.ui.notreported = မဖော်ပြထားပါ
+
+windows.ui.notyet = မလုပ်ရသေးပါ
+
+windows.ui.nousagedataiseversentupdate = အသုံးပြုမှုဒေတာကို ဘယ်တော့မှ မပို့ပါ။ အပ်ဒိတ်စစ်ဆေးမှုက ဗားရှင်း မန်နီဖက်စ်ဖိုင်ကိုသာ ရယူသည်။
+
+windows.ui.november = နိုဝင်ဘာ
+
+windows.ui.october = အောက်တိုဘာ
+
+windows.ui.offline = အော့ဖ်လိုင်း
+
+windows.ui.offlinearg0waiting = အော့ဖ်လိုင်း · { $arg0 } စောင့်နေသည်
+
+windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = solstone အက်ပ်က မျက်နှာပြင်ပုံဟု ခွဲခြားနိုင်သည့် အရာကိုသာ လက်ခံသည်။
+
+windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = ခွင့်ပြုထားသည့် ဝဘ်ဆိုက်များ၏ စာမျက်နှာ စာသားနှင့် အကြမ်းဖျင်း ဖွဲ့စည်းပုံကို solstone အက်ပ်တိုးချဲ့ချက်က လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ဝင်သည်။
+
+windows.ui.onthisdevice = ဒီစက်မှာ
+
+windows.ui.openfolder = ဖိုင်တွဲ ဖွင့်
+
+windows.ui.opennavigation = လမ်းညွှန် မီနူး ဖွင့်
+
+windows.ui.opensettings = ဆက်တင်များ ဖွင့်
+
+windows.ui.opensoundsettings = အသံ ဆက်တင်များ ဖွင့်
+
+windows.ui.openwindowssettings = windows ဆက်တင်များ ဖွင့်
+
+windows.ui.otherfilesinarg0staywheretheyare = { $arg0 } ထဲက အခြားဖိုင်များ မူလနေရာမှာ ဆက်ရှိမည်။
+
+windows.ui.pageaddresses = စာမျက်နှာ လိပ်စာများ
+
+windows.ui.pageaddressesedgeandchrome = စာမျက်နှာ လိပ်စာများ (Edge နှင့် Chrome)
+
+windows.ui.pairagain = ပြန်တွဲချိတ်
+
+windows.ui.pairedwith = { $value } နှင့် တွဲချိတ်ထားသည်
+
+windows.ui.pairing = တွဲချိတ်ခြင်း
+
+windows.ui.pairingcancellednothingthispchaskept = တွဲချိတ်မှုကို ရပ်လိုက်သည်။ အဆင်သင့်ဖြစ်လျှင် ဂျာနယ်မှ လင့်ခ်အသစ်ကို ကူးထည့်ပါ။
+
+windows.ui.pairingdidntgothroughgeta = တွဲချိတ်မှု မအောင်မြင်ပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ။
+
+windows.ui.pairinglinkfromyourjournal = ဂျာနယ်မှ တွဲချိတ်လင့်ခ်
+
+windows.ui.pairthispctoyourjournalto = ဂျာနယ်ကို ဖွင့်ရန် ဒီ PC နှင့် တွဲချိတ်ပါ။
+
+windows.ui.pairtodelivertoyourjournal = ဂျာနယ်ထဲ ပို့ရန် တွဲချိတ်ပါ။
+
+windows.ui.pairwithyourjournalfirst = ဂျာနယ်နှင့် အရင် တွဲချိတ်ပါ။
+
+windows.ui.partvaultcantberead = ဒီ vault ၏ တစ်ပိုင်းကို ဖတ်မရပါ။ အတွင်းရှိ ဖိုင်တွဲများ၏ ခွင့်ပြုချက်များကို စစ်ဆေးပါ။ vault ၏ ကျန်အပိုင်းက ဂျာနယ်ထဲ ဝင်နေဆဲ ဖြစ်သည်။
+
+windows.ui.paused = ခဏရပ်ထားသည်၊ { $count }
+
+windows.ui.pausedarg0minleft = ခဏရပ်ထားသည်၊ { $arg0 } မိနစ် ကျန်သည်
+
+windows.ui.pausedlessthanaminuteleft = ခဏရပ်ထားသည်၊ တစ်မိနစ်အောက် ကျန်သည်
+
+windows.ui.pauseduntilyouresume = ပြန်မစမချင်း ခဏရပ်ထားသည်
+
+windows.ui.pausedwiththerestofthesolstone = solstone အက်ပ်၏ ကျန်အပိုင်းများနှင့်အတူ ခဏရပ်ထားသည်။ ခဏရပ်ထားခြင်းကြောင့် လက်ခံထားပြီးသားများ ပို့ခြင်း မရပ်ပါ။
+
+windows.ui.pausedword = ခဏရပ်ထားသည်
+
+windows.ui.pausedxa7a9dc5b = ခဏရပ်ထားသည်
+
+windows.ui.pauseresume = ခဏရပ် / ဆက်လုပ်
+
+windows.ui.pausesallsources = ရင်းမြစ်အားလုံးကို ခဏရပ်သည်။
+
+windows.ui.pending = { $value } ပို့ရန် စောင့်နေသည်
+
+windows.ui.placeholder = ဂျာနယ်မှ တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
+
+windows.ui.placeholder2 = သော့ချက်စာလုံး၊ ဥပမာ banking
+
+windows.ui.presented = ပြထား
+
+windows.ui.pressyourshortcut = ဖြတ်လမ်းခလုတ်များကို နှိပ်ပါ…
+
+windows.ui.previewpaused = အစမ်းကြည့်မှုကို ခဏရပ်ထားသည်
+
+windows.ui.privacy = ကိုယ်ရေးကိုယ်တာ လုံခြုံမှု
+
+windows.ui.privatewindows = သီးသန့်ဝင်းဒိုးများ
+
+windows.ui.progresstext = အဆင့် { $stepnum } / { $totalsteps }
+
+windows.ui.quitsolstone = solstone ပိတ်
+
+windows.ui.readytosetupword = စီစဉ်သတ်မှတ်ရန် အဆင်သင့်
+
+windows.ui.recent = မကြာသေးမီက
+
+windows.ui.relaunchtoinstall = ထည့်သွင်းရန် ပြန်ဖွင့်
+
+windows.ui.remove = { $value } ကို ဖယ်ရှား
+
+windows.ui.removearg0 = { $arg0 } ကို ဖယ်ရှားမည်လား။
+
+windows.ui.removex7e5608ab = ဖယ်ရှား
+
+windows.ui.restartintake = လက်ခံရရှိမှု ပြန်စတင်
+
+windows.ui.retrying = { $value } ထပ်စမ်းနေသည်
+
+windows.ui.saveacopyofrecentlogs = မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများ၏ မိတ္တူ သိမ်း
+
+windows.ui.savedonthisdevicearg0 = ဒီစက်မှာ သိမ်းထားသည် — { $arg0 }
+
+windows.ui.savingonthisdevicearg0ofarg1 = ဒီစက်မှာ သိမ်းနေသည် — { $arg1 } အနက် { $arg0 }
+
+windows.ui.screen = မျက်နှာပြင်
+
+windows.ui.screenalsoaddstheappsyouuse = မျက်နှာပြင် ရင်းမြစ်က သုံးနေသည့် အက်ပ်များကို ဝင်းဒိုးခေါင်းစဉ်များနှင့် စာမျက်နှာလိပ်စာများအတူ ဂျာနယ်ထဲ ထည့်သည်။ ဆက်တင်များတွင် ပိတ်နိုင်သည်။
+
+windows.ui.screenarg0computersoundarg1micarg2desktopactivit = မျက်နှာပြင် — { $arg0 } · ကွန်ပျူတာအသံ — { $arg1 } · မိုက်ခရိုဖုန်း — { $arg2 } · ဒက်စတော့ အသုံးပြုမှု — { $arg3 }
+
+windows.ui.screenpreview = မျက်နှာပြင် အစမ်းကြည့်
+
+windows.ui.screenshots = မျက်နှာပြင်ပုံများ
+
+windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = ဂျာနယ်ထဲ ရောက်ပြီးသား မျက်နှာပြင်ပုံများကို ထပ်မထည့်ပါ။
+
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = ခဏရပ်ထားစဉ် ရိုက်ထားသည့် မျက်နှာပြင်ပုံများ မဝင်ပါ။
+
+windows.ui.segmentsthathavenotreachedyourjournal = ဂျာနယ်ထဲ မရောက်သေးသည့် အပိုင်းများကို ဘယ်တော့မှ မဖျက်ပါ။
+
+windows.ui.selecteddevice = ရွေးထားသည့် စက်
+
+windows.ui.sendingtoyourjournal = ဂျာနယ်ထဲ ပို့နေသည်။
+
+windows.ui.sendingword = ပို့နေသည်
+
+windows.ui.september = စက်တင်ဘာ
+
+windows.ui.set = သတ်မှတ်
+
+windows.ui.settingupword = စီစဉ်သတ်မှတ်နေသည်
+
+windows.ui.setupconnectionchanged = ကနဦး စီစဉ်သတ်မှတ်မှုအတွက် ချိတ်ဆက်မှု ပြောင်းသွားသည်
+
+windows.ui.setupisbusytryagainina = ကနဦး စီစဉ်သတ်မှတ်နေဆဲ ဖြစ်သည်။ ခဏကြာမှ ထပ်စမ်းပါ။
+
+windows.ui.setupprogresscouldnotbesaved = ကနဦး စီစဉ်သတ်မှတ်မှု တိုးတက်မှုကို သိမ်းမရပါ
+
+windows.ui.setupsequenceisunavailableinthisbuild = ဒီဘီလ်ဒ်တွင် ကနဦး စီစဉ်သတ်မှတ်မှု အဆင့်များ မရနိုင်ပါ
+
+windows.ui.setupunavailable = ကနဦး စီစဉ်သတ်မှတ်မှု မရနိုင်ပါ
+
+windows.ui.sharesoundfromthiscomputer = ဒီ PC မှ အသံ မျှဝေ
+
+windows.ui.shareyourscreen = မျက်နှာပြင် မျှဝေ
+
+windows.ui.shortcut = ဖြတ်လမ်း
+
+windows.ui.shortcutsetbutturnedoff = ဖြတ်လမ်း သတ်မှတ်ပြီး ပိတ်ထားသည်
+
+windows.ui.skip = ကျော်
+
+windows.ui.sofar = ယခုအထိ
+
+windows.ui.solstoneappcantreadvault = solstone အက်ပ်က ဒီ vault ကို ဖတ်မရပါ။ ဖိုင်တွဲ ရှိမရှိနှင့် ၎င်းရှိသည့် ဒရိုက်ဗ်ကို ချိတ်ထားခြင်း ရှိမရှိ စစ်ဆေးပါ။ vault ကို ရယူမရစဉ် ဂျာနယ်ထဲ ဘာမှ မပြောင်းပါ။
+
+windows.ui.solstoneappcouldntsaveits = solstone အက်ပ်က ဒီ vault ကို ဖတ်နေဆဲ နေရာကို သိမ်းမရပါ။ ဒီကွန်ပျူတာမှာ နေရာလွတ် ရှိမရှိ စစ်ဆေးပါ။
+
+windows.ui.solstoneappdidntfindvault = solstone အက်ပ်က ဒီကွန်ပျူတာမှာ vault တစ်ခုမျှ မတွေ့ပါ။ ၎င်း၏ ဖိုင်တွဲကို ရွေးပါ။
+
+windows.ui.solstoneapptakesnotesonevault = solstone အက်ပ်က ဒီကွန်ပျူတာရှိ vault တစ်ခုထဲမှ မှတ်စုများကို လက်ခံသည်။ အားလုံး ဂျာနယ်ထဲ ဝင်ပြီး နောက်ပိုင်းတွင် မှတ်စုတစ်ခုချင်း ပြောင်းသည့်အခါ ဝင်သည်။ vault က မူလအတိုင်း ရှိနေမည်။
+
+windows.ui.solstonearg0installsthenexttimethesolstoneappsta = windows သို့ အကောင့်ဝင်ချိန် အပါအဝင် solstone အက်ပ် နောက်တစ်ကြိမ် စတင်ချိန်တွင် solstone { $arg0 } ကို ထည့်သွင်းမည်။
+
+windows.ui.solstoneisavailable = solstone { $v } ရနိုင်သည်
+
+windows.ui.solstoneisreadytoinstall = solstone { $v } ထည့်သွင်းရန် အဆင်သင့်ဖြစ်ပြီ
+
+windows.ui.solstonereadyinstall = solstone ထည့်သွင်းရန် အဆင်သင့်ဖြစ်ပြီ
+
+windows.ui.somenotescouldntgointo = မှတ်စုအချို့ ဂျာနယ်ထဲ မဝင်နိုင်ပါ။ solstone အက်ပ် နောက်တစ်ကြိမ် စတင်သည့်အခါ ထပ်စမ်းမည်။
+
+windows.ui.somethingansweredpcatisnt = { $value } မှ တစ်စုံတစ်ခုက ဒီ PC ကို တုံ့ပြန်ခဲ့သည်။ ဒီ PC နှင့် တွဲချိတ်ထားသည့် ဂျာနယ် မဟုတ်ပါ။ အဲဒီလိပ်စာကို အခုသုံးနေသည့် အခြားစက် သို့မဟုတ် အထောက်အထား ပြန်သတ်မှတ်ထားပါက သင့်ဂျာနယ် ဖြစ်နိုင်သည်။ "တုံ့ပြန်ခဲ့သည့်အရာ" အောက်က အမှတ်အသားနှင့် သင့်ဂျာနယ်မှာ အခုပြထားသည့် အမှတ်အသား တူညီလျှင် ဒီ PC ကို ပြန်တွဲချိတ်ပါ။
+
+windows.ui.somethingansweredpcthroughrelayisn = ရီလေးမှတစ်ဆင့် တစ်စုံတစ်ခုက ဒီ PC ကို တုံ့ပြန်ခဲ့သည်။ ဒီ PC နှင့် တွဲချိတ်ထားသည့် ဂျာနယ် မဟုတ်ပါ။ ဒီခွဲခြားချက်က တိုက်ရိုက်ချိတ်ဆက်မှုလောက် မသေချာပါ။
+
+windows.ui.somethingotherthanyourjournalansweredcompare = ဂျာနယ်အစား အခြားတစ်ခုက တုံ့ပြန်ခဲ့သည်
+
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = ထည့်နေသည့် အရာတစ်ခုကို သိမ်းမပြီးခဲ့ပါ။ ပြန်ထည့်ပါ။
+
+windows.ui.sourcesetupisunfinished = ရင်းမြစ် စီစဉ်သတ်မှတ်မှု မပြီးသေးပါ
+
+windows.ui.startfromtoday = ဒီနေ့ကနေ စတင်
+
+windows.ui.state = အခြေအနေ
+
+windows.ui.status = အခြေအနေ
+
+windows.ui.storage = သိုလှောင်မှု
+
+windows.ui.storagelocation = သိမ်းထားသည့် နေရာ
+
+windows.ui.storeappsallappsfromthemicrosoft = စတိုးအက်ပ်များ (အားလုံး)။ Microsoft Store အက်ပ်အားလုံးကို စာရင်းတစ်ခုတည်းဖြင့် ပြထားသဖြင့် ၎င်းကို ချန်ထားလျှင် အက်ပ်အားလုံးကို ချန်ထားသည်။
+
+windows.ui.storedlocally = { $value } စက်တွင်း သိမ်းထားသည်
+
+windows.ui.storedonthispc = ဒီ PC မှာ သိမ်းထားသည်
+
+windows.ui.sync = ထပ်တူညှိ
+
+windows.ui.text = { $name }။ { $value2 }
+
+windows.ui.text3 = { $name }၊ { $name2 } · { $value3 } { $value4 }
+
+windows.ui.text6 = { $status } — { $reason }
+
+windows.ui.textcontent = နောက်ထပ် တွဲချိတ်လင့်ခ် ရောက်လာသည်။ သုံးပါ သို့မဟုတ် ပိတ်ပါ။
+
+windows.ui.textcontent2 = တွဲချိတ်နေသည်…
+
+windows.ui.textcontent4 = ဖြတ်လမ်း ရှင်း
+
+windows.ui.textcontent5 = { $level }×
+
+windows.ui.textfilestxt = စာသားဖိုင်များ (*.txt)
+
+windows.ui.thatcomboisinusebyanother = အဲဒီခလုတ်တွဲကို အခြားအက်ပ်တစ်ခု သုံးနေသည်။ အခြားတစ်ခု ရွေးပါ။
+
+windows.ui.thatdidnotfinish = အဲဒါ မပြီးသေးပါ
+
+windows.ui.thatfolderisntobsidianvault = အဲဒီဖိုင်တွဲက Obsidian vault မဟုတ်သဖြင့် ဘာကိုမျှ မပို့ခဲ့ပါ။
+
+windows.ui.thatfoldersnamecant = အဲဒီဖိုင်တွဲ၏ အမည်ကို ဂျာနယ်ထဲမှာ vault အမည်အဖြစ် သုံးမရပါ။ ဖိုင်တွဲအမည် ပြောင်းပြီး ထပ်စမ်းပါ။
+
+windows.ui.thatpairinglinkisntonethe = အဲဒီတွဲချိတ်လင့်ခ်ကို solstone အက်ပ်က ဖတ်မရပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ။
+
+windows.ui.thearg0folderisntonthispcanymore = { $arg0 } ဖိုင်တွဲ ဒီ PC မှာ မရှိတော့ပါ။
+
+windows.ui.thecopyisalreadygonesothisonlyclearsitfromhere = မိတ္တူ မရှိတော့ပါ။ ဒီလုပ်ဆောင်ချက်က ဒီနေရာမှသာ ရှင်းမည်။
+
+windows.ui.thecopyonthisdeviceismissing = ဒီစက်မှာ မိတ္တူ မရှိတော့ပါ
+
+windows.ui.thedownloaddidnotfinish = { $leading }· ဒေါင်းလုဒ်လုပ်မှု မပြီးပါ
+
+windows.ui.thelast30days = နောက်ဆုံး 30 ရက်
+
+windows.ui.thelast6months = နောက်ဆုံး 6 လ
+
+windows.ui.thelastcheckforupdatesfailed = { $leading }· နောက်ဆုံး အပ်ဒိတ်စစ်ဆေးမှု မအောင်မြင်ပါ
+
+windows.ui.thelastyear = နောက်ဆုံး တစ်နှစ်
+
+windows.ui.thepairingwindowclosedgetanew = တွဲချိတ်သည့် ဝင်းဒိုး ပိတ်သွားသည်။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ထပ်စမ်းပါ။
+
+windows.ui.thereisntenoughroomonthisdevice = ဒီစက်မှာ နေရာ မလုံလောက်ပါ
+
+windows.ui.theserulesareactivenowbutcouldn = အဲဒီစည်းမျဉ်းများ အခု အလုပ်လုပ်နေသော်လည်း သိမ်းမရသဖြင့် ပြန်စတင်ပြီးနောက် မကျန်နိုင်ပါ။
+
+windows.ui.thesolstoneappusesonemicrophoneat = solstone အက်ပ်က တစ်ကြိမ်လျှင် မိုက်ခရိုဖုန်းတစ်ခု သုံးသည်။ သုံးမည့် မိုက်ခရိုဖုန်းနှင့် အသံမြှင့်မည့် ပမာဏကို သတ်မှတ်ပါ။
+
+windows.ui.thetopenabledmicrophoneisuseduse = ဖွင့်ထားသည့် မိုက်ခရိုဖုန်းများထဲမှ ထိပ်ဆုံးတစ်ခုကို သုံးသည်။ အစဉ် သတ်မှတ်ရန် ↑ ↓ ကို သုံးပါ။ မရနိုင်လျှင် solstone အက်ပ်က နောက်တစ်ခုကို သုံးသည်။
+
+windows.ui.theupdatecouldntbeinstalled = { $leading }· အပ်ဒိတ်ကို ထည့်သွင်းမရပါ
+
+windows.ui.thisbuildcantupdateitself = ဒီဘီလ်ဒ်က အလိုအလျောက် အပ်ဒိတ်လုပ်မရပါ
+
+windows.ui.thisconnectioncouldnotbesavedtry = ဒီချိတ်ဆက်မှုကို သိမ်းမရပါ။ ထပ်စမ်းပါ သို့မဟုတ် ဂျာနယ်မှ တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
+
+windows.ui.thisconnectioncouldnotfinishtryagain = ဒီချိတ်ဆက်မှုကို အပြီးသတ်မရပါ။ ထပ်စမ်းပါ သို့မဟုတ် ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ်ကို ကူးထည့်ပါ။
+
+windows.ui.thisconnectioncouldnotfinishtryagain2 = ဒီချိတ်ဆက်မှုကို အပြီးသတ်မရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.thiscouldntbereadadditagain = ဒါကို ဖတ်မရပါ။ ပြန်ထည့်ပါ။
+
+windows.ui.thisdevicecantconvertthisphoto = ဒီစက်က ဒီဓာတ်ပုံကို ပုံစံပြောင်းမရပါ
+
+windows.ui.thisdevicecouldntopenitssaved = ဒီ PC က ဂျာနယ်နှင့် သိမ်းထားသော ချိတ်ဆက်မှုကို ဖွင့်မရပါ။ ပို့ရန် စောင့်နေသမျှ ဒီမှာ ရှိနေဆဲ ဖြစ်သည်။ ပြန်ချိတ်ဆက်ရန် ပြန်တွဲချိတ်ပါ။
+
+windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = ဒီစက်ကို ဂျာနယ်နှင့် မတွဲချိတ်ရသေးပါ။ ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ထည့်သွင်းထားသည့် အရာများ ဒီမှာ စောင့်နေသည်။
+
+windows.ui.thisdeviceisntonanetwork = ဒီ PC က ကွန်ရက်တစ်ခုနှင့်မျှ မချိတ်ဆက်ထားပါ။ တွဲချိတ်ရန် ဂျာနယ်နှင့် တိုက်ရိုက်ချိတ်ဆက်ရမည်။ ဂျာနယ်ရှိသည့် wi-fi ကွန်ရက်သို့ ချိတ်ဆက်ပြီး ထပ်စမ်းပါ။ solstone အက်ပ်က လက်ခံထားသမျှ ဒီ PC မှာ ရှိပြီး ပြန်ချိတ်ဆက်လျှင် ဂျာနယ်ထဲ ဝင်မည်။
+
+windows.ui.thisjournallinkisntvalid = ဒီဂျာနယ်လင့်ခ် မမှန်ပါ။
+
+windows.ui.thislinkcouldnotbedismissedtry = ဒီလင့်ခ်ကို ပိတ်မရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.thislinkcouldnotbeusedtry = ဒီလင့်ခ်ကို သုံးမရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.thislistappliestoactivitytoo = ဒီစာရင်းသည် မျက်နှာပြင်အသုံးပြုမှုအတွက်လည်း အကျုံးဝင်သည်
+
+windows.ui.thisonlytakesamoment = ခဏပဲ ကြာပါမည်
+
+windows.ui.thispc = ဒီ PC
+
+windows.ui.thispccantconnecttoyour = ဒီ PC က သိမ်းထားသည့် တွဲချိတ်မှုဖြင့် ဂျာနယ်နှင့် ချိတ်ဆက်မရပါ။ ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ် ရယူပြီး ပြန်တွဲချိတ်ပါ။
+
+windows.ui.thispccouldntworkoutyour = ဒီ PC က ဂျာနယ်၏ အမှတ်အသားကို တွက်ထုတ်မရသဖြင့် တိုက်စစ်စရာ မရှိပါ။ လင့်ခ်က သင့်ဂျာနယ်မှ လာသည်ဟု သေချာမှ ဆက်လုပ်ပါ။
+
+windows.ui.thisreadsthewindowtitleandmatches = ဝင်းဒိုးခေါင်းစဉ်ကို ဖတ်ပြီး Edge နှင့် Firefox ထဲက သီးသန့်ဝင်းဒိုးများကို ခွဲခြားသည်။ English သို့ သတ်မှတ်ထားသော Edge 153 နှင့် Firefox 156 တို့တွင် စစ်ဆေးထားသည်။ ဘရောက်ဇာ အပ်ဒိတ် သို့မဟုတ် အခြားဘာသာစကားကြောင့် ခေါင်းစဉ် ပြောင်းသွားနိုင်ပြီး အဲဒီအခါ သီးသန့်ဝင်းဒိုး ဂျာနယ်ထဲ ရောက်နိုင်သည်။ Chrome 153 နှင့် Brave 153 တို့က ခေါင်းစဉ်မှာ သီးသန့်စနစ်ကို မပြပါ။ အခြားဘရောက်ဇာများကိုလည်း မခွဲခြားနိုင်သဖြင့် ၎င်းတို့၏ သီးသန့်ဝင်းဒိုးများ ဂျာနယ်ထဲ ရောက်သည်။ ဘရောက်ဇာတစ်ခု၏ ဝင်းဒိုးအားလုံး ဂျာနယ်ထဲ မဝင်စေရန် အောက်က ချန်ထားသည့် အက်ပ်များထဲ ထိုဘရောက်ဇာကို ထည့်ပါ။
+
+windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = ဒီစက်ပေါ်က မိတ္တူကို ဖယ်ရှားမည်။ ဒါကြောင့် ဂျာနယ်ထဲ မရောက်ပါ။
+
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ဒီစက်ပေါ်က မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်က ၎င်းဆီမှာ ရှိပြီးသား မိတ္တူကို ထည့်သွင်းနိုင်သေးသည်။
+
+windows.ui.thissetuplinkcouldnotbeused = ဒီကနဦး စီစဉ်သတ်မှတ်မှု လင့်ခ်ကို သုံးမရပါ။ လင့်ခ်အသစ်အတွက် ဂျာနယ်ကို ပြန်သွားပါ သို့မဟုတ် ဒီမှာ တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
+
+windows.ui.thisstepcouldnotfinishtryagain = ဒီအဆင့်ကို အပြီးသတ်မရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.thisstepcouldntfinishtryagain = ဒီအဆင့်ကို အပြီးသတ်မရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.titlekeywords = ခေါင်းစဉ် သော့ချက်စာလုံးများ
+
+windows.ui.titlekeywordtoexclude = ချန်ထားမည့် ခေါင်းစဉ် သော့ချက်စာလုံး
+
+windows.ui.toolargebring = လက်ခံရန် ကြီးလွန်းသည်
+
+windows.ui.trynow = အခု စမ်းပါ
+
+windows.ui.trynowarg0 = အခု စမ်းပါ၊ { $arg0 }
+
+windows.ui.tryopeningthelinkagain = လင့်ခ်ကို ပြန်ဖွင့်ကြည့်ပါ။
+
+windows.ui.turningoffstopsbringingchangeswhat = ဒါကို ပိတ်လျှင် ပြောင်းလဲမှုများကို လက်မခံတော့ပါ။ ဂျာနယ်ထဲ ရောက်ပြီးသားများ အဲဒီမှာ ဆက်ရှိနေမည်။ စောင့်နေသည့် အရာများကို ပြန်မဖွင့်မချင်း ဒီကွန်ပျူတာမှာ ဆက်သိမ်းထားသည်။
+
+windows.ui.turnitonanytime = အချိန်မရွေး ဖွင့်နိုင်ပါတယ်။
+
+windows.ui.turnoff = ပိတ်
+
+windows.ui.turnon = { $accessiblename } ဖွင့်
+
+windows.ui.unavailable = မရနိုင်ပါ
+
+windows.ui.unavailableword = မရနိုင်ပါ
+
+windows.ui.unknown = မသိပါ
+
+windows.ui.unknownjournals = မသိသော ဂျာနယ်များ
+
+windows.ui.untiliresume = ပြန်မစမချင်း
+
+windows.ui.usethislink = ဒီလင့်ခ် သုံး
+
+windows.ui.usevault = ဒီ vault သုံး
+
+windows.ui.value15minutes = 15 မိနစ်
+
+windows.ui.value1hour = 1 နာရီ
+
+windows.ui.value30minutes = 30 မိနစ်
+
+windows.ui.vaults = vault များ
+
+windows.ui.vaultscomputer = ဒီကွန်ပျူတာရှိ vault များ
+
+windows.ui.vaultwithnamealreadyjournal = ဒီအမည်နှင့် vault တစ်ခု ဂျာနယ်ထဲ ရှိပြီးသားပါ
+
+windows.ui.viewdetails = အသေးစိတ် ကြည့်
+
+windows.ui.waiting = စောင့်နေသည်
+
+windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။ မျက်နှာပြင်ပုံများ ဒီ PC မှာ စောင့်နေသည်။
+
+windows.ui.waitingforyouranswer = အဖြေကို စောင့်နေသည်
+
+windows.ui.waitingforyoutoconfirmyourjournalsmark = ဂျာနယ်၏ အမှတ်အသားကို အတည်ပြုရန် စောင့်နေသည်
+
+windows.ui.waitingjournalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်
+
+windows.ui.waitingreachjournal = ဂျာနယ်ထဲ ဝင်ရန် စောင့်နေသည်
+
+windows.ui.waitingsync = { $value } ထပ်တူညှိရန် စောင့်နေသည်
+
+windows.ui.waitingtogotoyourjournal = ဂျာနယ်ထဲ ဝင်ရန် စောင့်နေသည်
+
+windows.ui.waitingtogotoyourjournalx5d789db5 = ဂျာနယ်ထဲ ဝင်ရန် စောင့်နေသည်။
+
+windows.ui.waitingtosync = ထပ်တူညှိရန် စောင့်နေသည်
+
+windows.ui.waitingword = စောင့်နေသည်
+
+windows.ui.whatanswered = တုံ့ပြန်ခဲ့သည့်အရာ
+
+windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn = ခဏရပ်သည်ဖြစ်စေ ဒါကို ပိတ်သည်ဖြစ်စေ ဂျာနယ်ထဲ ရောက်ပြီးသားများ ဆက်ရှိနေမည်။
+
+windows.ui.whatyousharestaysonthispc = မျှဝေထားသမျှက ပိုင်ဆိုင်သည့်စက်များရှိ ဂျာနယ်ထဲ မဝင်မချင်း ဒီ PC မှာ ကျန်မည်။ သင့်ဂျာနယ်က အမြဲ သီးသန့်ဖြစ်ပြီး သင်တစ်ဦးတည်းပိုင်ပါတယ်။
+
+windows.ui.whatyouturnongoesintoyour = ဖွင့်ထားသမျှ ဂျာနယ်ထဲ ဝင်သည်။
+
+windows.ui.whilethisisonthesolstoneapptakesinsoundandallofi = ဒါကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က အသံကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ဝင်သည်။
+
+windows.ui.whilethisisonthesolstoneapptakesinthescreenshots = ဒါကို ဖွင့်ထားချိန်တွင် ဒီ PC မှာ ရိုက်သည့် မျက်နှာပြင်ပုံများကို solstone အက်ပ်က လက်ခံပြီး ဂျာနယ်က ပုံတစ်ပုံချင်းစီကို ရိုက်ခဲ့သည့် မိနစ်အလိုက် သိမ်းထားသည်။
+
+windows.ui.whilethisisonthesolstoneapptakesinwhatsonyourscr = ဒါကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က မျက်နှာပြင်ပေါ်ရှိ အရာများကို လက်ခံပြီး အားလုံး ဂျာနယ်ထဲ ဝင်သည်။
+
+windows.ui.windowsfromtheseappsneverreachyour = ဒီအက်ပ်များ၏ ဝင်းဒိုးများ ဂျာနယ်ထဲ ဘယ်တော့မှ မရောက်ပါ။
+
+windows.ui.windowswhosetitlecontainsawordyou = ရွေးထားသည့် စကားလုံး ပါဝင်သော ခေါင်းစဉ်ရှိ ဝင်းဒိုးများ ဂျာနယ်ထဲ ဘယ်တော့မှ မရောက်ပါ။
+
+windows.ui.withactivity = မျက်နှာပြင်အသုံးပြုမှု အပါအဝင်
+
+windows.ui.withcomputersound = ကွန်ပျူတာအသံ အပါအဝင်
+
+windows.ui.yesterday = မနေ့က
+
+windows.ui.youcanturneachsourceonor = ရင်းမြစ်များမှာ ရင်းမြစ်တစ်ခုချင်း ဖွင့်နိုင်၊ ပိတ်နိုင်သည်။
+
+windows.ui.youchoosewhichsourcesareon = ဖွင့်မည့် ရင်းမြစ်များကို ရွေးနိုင်သည်။
+
+windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = မျက်နှာပြင်ပုံများ မဝင်မီ ပုံဘယ်နှပုံရှိသည်ကို မြင်ရမည်။
+
+windows.ui.your = သင့်
+
+windows.ui.yourjournal = သင့် · ဂျာနယ်
+
+windows.ui.yourjournalcanttakethiskindoffile = ဂျာနယ်က ဒီဖိုင်အမျိုးအစားကို လက်မခံနိုင်ပါ
+
+windows.ui.yourjournalcouldntacceptthis = ဂျာနယ်က ဒါကို လက်မခံနိုင်ပါ။
+
+windows.ui.yourjournaldoesntsupportthismove = ဂျာနယ်က ဒီရွှေ့ပြောင်းမှုကို မပံ့ပိုးသေးပါ။ ပို့ရန် စောင့်နေသမျှ ဒီ PC မှာ ကျန်နေသည်။ ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပြီး ထပ်စမ်းပါ။
+
+windows.ui.yourjournalneedsanewlink = ဂျာနယ်အတွက် လင့်ခ်အသစ် လိုသည်
+
+windows.ui.yourjournalnotsetupyet = သင့်ဂျာနယ်၊ ကနဦး စီစဉ်မသတ်မှတ်ရသေးပါ
+
+windows.ui.yourjournalopenedbutsetupprogresscould = ဂျာနယ် ဖွင့်နိုင်ခဲ့သော်လည်း ကနဦး စီစဉ်သတ်မှတ်မှု တိုးတက်မှုကို သိမ်းမရပါ။ ထပ်စမ်းပါ။
+
+windows.ui.yourjournalshowsthissamemarkbeside = ဂျာနယ်က ဒီအမှတ်အသားကို တွဲချိတ်လင့်ခ်ဘေးမှာ ပြထားသည်။ အတိအကျ တူရမည်။
+
+windows.ui.yourjournalsmarkunavailablerightnow = ဂျာနယ်၏ အမှတ်အသား၊ အခု မရနိုင်ပါ
+
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ဂျာနယ်က ဒီစက်မှ လက်မခံတော့ပါ။ ပြန်မတွဲချိတ်မချင်း ထည့်သွင်းထားသည့် အရာများ ဒီမှာ စောင့်နေသည်။
+
+windows.ui.yourshortcut = သင့်ဖြတ်လမ်း
+
+windows.ui.yousaidthismarkdoesntmatch = ဒီအမှတ်အသားက ဂျာနယ်မှာ ပြထားသည်နှင့် မတူဟု ရွေးသဖြင့် ဒီ PC ကို မတွဲချိတ်ထားပါ။ လင့်ခ်မှား ကူးထည့်ထားနိုင်သည် သို့မဟုတ် တစ်ခုခု မမှန်နိုင်ပါ။ ဂျာနယ်မှ လင့်ခ်အသစ် ကူးထည့်ပါ သို့မဟုတ် support@solstone.app သို့ အီးမေးလ်ပို့ပြီး အကူအညီ ရယူပါ။
