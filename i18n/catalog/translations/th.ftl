@@ -1,18 +1,18 @@
 windows.about.app = แอปสำหรับ windows
 
 windows.about.dayago = { $count ->
-   *[other] { $count } วันที่แล้ว
-}
+    *[other] { $count } วันก่อน
+    }
 
 windows.about.hourago = { $count ->
-   *[other] { $count } ชั่วโมงที่แล้ว
-}
+    *[other] { $count } ชั่วโมงก่อน
+    }
 
 windows.about.journal = journal
 
 windows.about.justnow = เมื่อสักครู่
 
-windows.about.lastseen = { $line } · พบล่าสุด { $age }
+windows.about.lastseen = { $line } · พบล่าสุดเมื่อ { $age }
 
 windows.about.line0 = { $label } { $version }
 
@@ -31,8 +31,8 @@ windows.about.line6 = { $label } { $version } · { $platform } · { $arch }
 windows.about.line7 = { $label } { $version } ({ $build }) · { $platform } · { $arch }
 
 windows.about.minuteago = { $count ->
-   *[other] { $count } นาทีที่แล้ว
-}
+    *[other] { $count } นาทีก่อน
+    }
 
 windows.about.unknown = ไม่ทราบว่าเป็น journal ใด
 
@@ -44,7 +44,7 @@ windows.desktop.shared.about.opensourcelocalfirst = โอเพนซอร์�
 
 windows.desktop.shared.about.pendingsettingstab = journal
 
-windows.desktop.shared.about.setupwelcomebody1 = แอป solstone รับสิ่งที่คุณแชร์กับแอป และทั้งหมดจะไปยัง journal ของคุณ
+windows.desktop.shared.about.setupwelcomebody1 = แอป solstone รับสิ่งที่คุณแชร์กับแอป และทุกอย่างจะเข้า journal ของคุณ
 
 windows.desktop.shared.about.textcontent = คัดลอก
 
@@ -58,13 +58,13 @@ windows.desktop.shared.app.frontendorigin = การตั้งค่า
 
 windows.desktop.shared.app.justnow = เมื่อสักครู่
 
-windows.desktop.shared.app.microphonemodeoff = ปิดอยู่
+windows.desktop.shared.app.microphonemodeoff = ปิด
 
 windows.desktop.shared.app.notpaired = ยังไม่ได้จับคู่
 
 windows.desktop.shared.app.offlinetitle = เชื่อมต่อกับ journal ของคุณไม่ได้
 
-windows.desktop.shared.app.settingsdiagnosticson = เปิดอยู่
+windows.desktop.shared.app.settingsdiagnosticson = เปิด
 
 windows.desktop.shared.app.sourcestitle = แหล่งข้อมูล
 
@@ -94,15 +94,15 @@ windows.desktop.shared.copy.journalmarkmismatchbutton = ไม่ตรงกั
 
 windows.desktop.shared.copy.journalmarkunverifiedcancelbutton = ยกเลิกการจับคู่
 
-windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton = ดำเนินการต่ออยู่ดี
+windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton = จับคู่ต่อแม้ยังไม่ได้ยืนยัน
 
 windows.desktop.shared.copy.journalmarkunverifiedtitle = ยืนยันไม่ได้
 
-windows.desktop.shared.copy.keepboth = เก็บไว้ทั้งสองเครื่อง
+windows.desktop.shared.copy.keepboth = เก็บไว้ทั้งคู่
 
-windows.desktop.shared.copy.listunavailablebody = โหลดอุปกรณ์ใน journal ของคุณไม่ได้ ลองอีกครั้งเมื่อเชื่อมต่อกับ journal ได้
+windows.desktop.shared.copy.listunavailablebody = โหลดรายการอุปกรณ์ใน journal ของคุณไม่ได้ ลองอีกครั้งเมื่อเชื่อมต่อกับ journal ได้
 
-windows.desktop.shared.copy.listunavailabletitle = ข้อมูลอุปกรณ์ใช้งานไม่ได้
+windows.desktop.shared.copy.listunavailabletitle = ดูอุปกรณ์ไม่ได้
 
 windows.desktop.shared.copy.offlinebody = ข้อมูลที่รอส่งยังอยู่บนพีซีเครื่องนี้ ลองอีกครั้งเมื่อเชื่อมต่อกับ journal ของคุณได้
 
@@ -116,9 +116,9 @@ windows.desktop.shared.copy.replaceconfirmtitlefallback = แทนที่อ�
 
 windows.desktop.shared.copy.replacedevice = แทนที่อุปกรณ์
 
-windows.desktop.shared.copy.replaceofferbody = คุณเก็บไว้ทั้งสองเครื่องได้ หรือเลือกอุปกรณ์ให้เครื่องนี้แทนที่
+windows.desktop.shared.copy.replaceofferbody = คุณเก็บไว้ทั้งสองเครื่องได้ หรือเลือกอุปกรณ์ที่จะให้เครื่องนี้แทนที่
 
-windows.desktop.shared.copy.replaceoffertitle = จะให้เครื่องนี้แทนที่อุปกรณ์ของคุณเครื่องหนึ่งไหม?
+windows.desktop.shared.copy.replaceoffertitle = อุปกรณ์นี้จะมาแทนที่อุปกรณ์เครื่องหนึ่งของคุณไหม?
 
 windows.desktop.shared.copy.settingsjournalopen = เปิด journal
 
@@ -140,7 +140,7 @@ windows.desktop.shared.copy.setupcontinue = ดำเนินการต่อ
 
 windows.desktop.shared.copy.setupjournalcardheading = journal ของคุณ
 
-windows.desktop.shared.copy.setupmicrophoneheadline = แชร์บทสนทนาของคุณ
+windows.desktop.shared.copy.setupmicrophoneheadline = แชร์การสนทนาของคุณ
 
 windows.desktop.shared.copy.setupopenyourjournal = เปิด journal ของคุณ
 
@@ -150,23 +150,23 @@ windows.desktop.shared.copy.setupwelcomebody2 = journal ของคุณเป
 
 windows.desktop.shared.copy.setupwindowtitle = ตั้งค่า solstone
 
-windows.desktop.shared.copy.sourcesbrowserconnectednow = เชื่อมต่ออยู่
+windows.desktop.shared.copy.sourcesbrowserconnectednow = เชื่อมต่ออยู่ตอนนี้
 
-windows.desktop.shared.copy.sourcesbrowserdiscard = ละทิ้งหน้าจากเบราว์เซอร์ที่รอส่ง
+windows.desktop.shared.copy.sourcesbrowserdiscard = ละทิ้งหน้าเว็บที่รอส่ง
 
-windows.desktop.shared.copy.sourcesbrowserdiscardcommit = ละทิ้งหน้า
+windows.desktop.shared.copy.sourcesbrowserdiscardcommit = ละทิ้งหน้าเว็บ
 
 windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = หน้าจากเบราว์เซอร์ที่ยังรอส่งจะถูกนำออกจากพีซีเครื่องนี้
 
-windows.desktop.shared.copy.sourcesbrowserheld = ตอนนี้ไม่รับหน้าใหม่จากเบราว์เซอร์
+windows.desktop.shared.copy.sourcesbrowserheld = ตอนนี้ไม่ได้รับหน้าเว็บใหม่
 
-windows.desktop.shared.copy.sourcesbrowserpages = หน้าจากเบราว์เซอร์
+windows.desktop.shared.copy.sourcesbrowserpages = หน้าเว็บ
 
 windows.desktop.shared.copy.storageunavailablebody = พีซีเครื่องนี้อ่านข้อมูลการเชื่อมต่อที่บันทึกไว้ไม่ได้ ข้อมูลที่รอส่งยังไม่ได้ถูกนำออก
 
 windows.desktop.shared.copy.storageunavailabletitle = ใช้การเชื่อมต่อที่บันทึกไว้ไม่ได้
 
-windows.desktop.shared.copy.targetmissingbody = อุปกรณ์นั้นไม่อยู่ในรายการของ journal ของคุณแล้ว เลือกอุปกรณ์อื่นหรือเก็บไว้ทั้งสองเครื่อง
+windows.desktop.shared.copy.targetmissingbody = อุปกรณ์นั้นไม่อยู่ในรายการของ journal ของคุณแล้ว เลือกอุปกรณ์อื่นหรือเก็บไว้ทั้งคู่
 
 windows.desktop.shared.copy.targetmissingtitle = ใช้อุปกรณ์นี้ไม่ได้แล้ว
 
@@ -182,7 +182,7 @@ windows.desktop.shared.settings.excludedapps = แอปที่เว้นไ
 
 windows.desktop.shared.settings.gethelp = ขอความช่วยเหลือ
 
-windows.desktop.shared.settings.help = วิธีใช้
+windows.desktop.shared.settings.help = ความช่วยเหลือ
 
 windows.desktop.shared.settings.reportaproblem = รายงานปัญหา
 
@@ -198,7 +198,7 @@ windows.desktop.shared.setup.cancel = ยกเลิก
 
 windows.desktop.shared.setup.pair = จับคู่
 
-windows.desktop.shared.setup.startatlogin = เริ่มเมื่อเข้าสู่ระบบ
+windows.desktop.shared.setup.startatlogin = เริ่มเมื่อลงชื่อเข้าใช้
 
 windows.desktop.shared.setup.wizardpausefailure = พัก
 
@@ -214,7 +214,7 @@ windows.desktop.shared.updates.dismiss = ปิด
 
 windows.desktop.shared.updates.download = ดาวน์โหลด
 
-windows.desktop.shared.updates.downloadupdatesinthebackground = ดาวน์โหลดการอัปเดตเบื้องหลัง
+windows.desktop.shared.updates.downloadupdatesinthebackground = ดาวน์โหลดการอัปเดตในเบื้องหลัง
 
 windows.desktop.shared.updates.everyday = ทุกวัน
 
@@ -246,7 +246,7 @@ windows.folders.addfolderplus = + เพิ่มโฟลเดอร์
 
 windows.folders.allfolders = โฟลเดอร์ทั้งหมด
 
-windows.folders.alreadyadded = เพิ่ม { $folder } ไว้แล้ว
+windows.folders.alreadyadded = เพิ่ม { $folder } แล้ว
 
 windows.folders.back = โฟลเดอร์
 
@@ -254,7 +254,7 @@ windows.folders.backfillstatus = ระบบจะประมวลผลว�
 
 windows.folders.bringinmany = นำเข้า { $count } รายการ
 
-windows.folders.bringinolder = นำไฟล์เก่าเข้ามา
+windows.folders.bringinolder = นำเข้าไฟล์ก่อนหน้านี้
 
 windows.folders.bringinone = นำเข้า 1 รายการ
 
@@ -264,7 +264,7 @@ windows.folders.cantreadone = อ่านไฟล์ 1 ไฟล์ไม่�
 
 windows.folders.checkingfolder = กำลังตรวจสอบโฟลเดอร์นี้…
 
-windows.folders.chooseatleastone = เลือกอย่างน้อยหนึ่งชนิดที่จะนำเข้ามา
+windows.folders.chooseatleastone = เลือกอย่างน้อย 1 ประเภทที่จะนำเข้า
 
 windows.folders.cloud.confirmaction = ดาวน์โหลดไฟล์แบบออนไลน์เท่านั้น
 
@@ -314,9 +314,9 @@ windows.folders.estdaysmany = { $count } วัน
 
 windows.folders.estdaysone = 1 วัน
 
-windows.folders.estgloss = ไฟล์ที่มีการใช้งานภายในช่วงเดียวกัน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่รับเฉพาะรายละเอียดไม่ต้องใช้ความคิด
+windows.folders.estgloss = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่รับเฉพาะรายละเอียดไม่ต้องใช้การคิด
 
-windows.folders.estheading = งานที่คาดว่าจะใช้ใน journal ของคุณ
+windows.folders.estheading = ปริมาณงานโดยประมาณใน journal ของคุณ
 
 windows.folders.estoffline = ดูค่าประมาณไม่ได้ขณะที่ journal ของคุณออฟไลน์ คุณยังยืนยันได้ แล้วไฟล์จะรออยู่บนพีซีเครื่องนี้
 
@@ -334,7 +334,7 @@ windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
 windows.folders.facetheading = facet (ไม่บังคับ)
 
-windows.folders.facethelpactive = ช่วงใหม่จากโฟลเดอร์นี้จะไปอยู่ใน { $facet }
+windows.folders.facethelpactive = ช่วงใหม่จากโฟลเดอร์นี้จะเข้า { $facet }
 
 windows.folders.facethelpnone = เลือก facet ที่จะเพิ่มลงในช่วงจากโฟลเดอร์นี้นับจากนี้
 
@@ -356,9 +356,9 @@ windows.folders.finishsetup = ตั้งค่า { $folder } ให้เส�
 
 windows.folders.folderlabel = โฟลเดอร์
 
-windows.folders.frombefore = ตั้งแต่ก่อนวันนี้
+windows.folders.frombefore = ก่อนวันนี้
 
-windows.folders.intro = เมื่อเปิดไว้ แอป solstone จะรับการเปลี่ยนแปลงจากโฟลเดอร์ที่คุณเลือกและเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
+windows.folders.intro = เมื่อเปิดใช้ แอป solstone จะรับการเปลี่ยนแปลงจากโฟลเดอร์ที่คุณเลือกและเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
 
 windows.folders.journalupdate = รอการอัปเดต journal ข้อมูลที่เปลี่ยนแปลงยังรออยู่บนพีซีเครื่องนี้
 
@@ -368,11 +368,11 @@ windows.folders.kind.documents.desc = ไฟล์อย่าง PDF และ�
 
 windows.folders.kind.notes = โน้ต
 
-windows.folders.kind.notes.desc = โน้ต Markdown และโน้ตข้อความ ระบบจะรับการเปลี่ยนแปลงขณะที่คุณแก้ไข
+windows.folders.kind.notes.desc = โน้ต markdown และโน้ตข้อความ ระบบจะรับการเปลี่ยนแปลงเมื่อคุณแก้ไข
 
 windows.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
 
-windows.folders.kind.other.desc = ตัวติดตั้ง ไฟล์เสียง วิดีโอ และไฟล์อื่น ระบบรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
+windows.folders.kind.other.desc = ตัวติดตั้ง ไฟล์เสียง วิดีโอ และไฟล์อื่น ๆ ระบบจะรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
 
 windows.folders.kind.photos = รูปภาพ
 
@@ -386,7 +386,7 @@ windows.folders.kind.transcripts = ข้อความถอดเสียง
 
 windows.folders.kind.transcripts.desc = คำบรรยายและข้อความถอดเสียงที่บันทึกไว้
 
-windows.folders.kindsgoingforward = การเปลี่ยนชนิดไฟล์เหล่านี้มีผลนับจากนี้ ข้อมูลที่อยู่ใน journal ของคุณจะยังอยู่ที่เดิม
+windows.folders.kindsgoingforward = การเปลี่ยนประเภทไฟล์จะมีผลต่อจากนี้ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
 windows.folders.many = { $count } โฟลเดอร์
 
@@ -394,13 +394,13 @@ windows.folders.missing = { $folder } ไม่อยู่บนพีซีเ
 
 windows.folders.needattentionmany = ต้องตรวจสอบ { $count } โฟลเดอร์
 
-windows.folders.norepeat = รายการที่อยู่ใน journal ของคุณแล้วจะไม่นำเข้ามาซ้ำ
+windows.folders.norepeat = รายการที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
 
-windows.folders.nothinguntilconfirm = จะไม่รับข้อมูลจากโฟลเดอร์นี้จนกว่าคุณจะยืนยัน
+windows.folders.nothinguntilconfirm = แอปจะไม่รับข้อมูลจากโฟลเดอร์นี้จนกว่าคุณจะยืนยัน
 
-windows.folders.off = โฟลเดอร์นี้ปิดอยู่ ข้อมูลที่อยู่ใน journal ของคุณจะยังอยู่ที่เดิม
+windows.folders.off = โฟลเดอร์นี้ปิดอยู่ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
-windows.folders.oneintro = เมื่อเปิดไว้ แอป solstone จะรับการเปลี่ยนแปลงจาก { $folder } และเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
+windows.folders.oneintro = เมื่อเปิดใช้ แอป solstone จะรับการเปลี่ยนแปลงจาก { $folder } และเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
 
 windows.folders.openfolder = เปิด { $folder }
 
@@ -408,15 +408,15 @@ windows.folders.otheroff = รับเฉพาะชนิดที่คุ�
 
 windows.folders.otheron = เมื่อเปิด "ไฟล์อื่น" ระบบจะรับเฉพาะชื่อและรายละเอียดของไฟล์ชนิดที่คุณปิดไว้และไฟล์ที่ใหญ่กว่า 64 MB
 
-windows.folders.overlapbody = ไฟล์ที่อยู่ทั้งสองตำแหน่งอาจเข้า journal ของคุณสองครั้ง คุณเลือกโฟลเดอร์อื่นหรือใช้โฟลเดอร์นี้ต่อได้
+windows.folders.overlapbody = ไฟล์ในทั้งสองตำแหน่งอาจเข้า journal ของคุณซ้ำ คุณเลือกโฟลเดอร์อื่นหรือใช้โฟลเดอร์นี้ต่อได้
 
 windows.folders.overlapchoose = เลือกโฟลเดอร์อื่น
 
-windows.folders.overlapfact = ซ้อนทับกับ { $other }
+windows.folders.overlapfact = ทับซ้อนกับ { $other }
 
 windows.folders.overlapfolder = โฟลเดอร์ { $name } ของคุณ
 
-windows.folders.overlapheading = โฟลเดอร์นี้ซ้อนทับกับ { $other }
+windows.folders.overlapheading = โฟลเดอร์นี้ทับซ้อนกับ { $other }
 
 windows.folders.overlapobsidian = vault ของ Obsidian ของคุณ ({ $name })
 
@@ -446,7 +446,7 @@ windows.folders.previewcount = { $count } รายการ
 
 windows.folders.previewcountone = 1 รายการ
 
-windows.folders.previewfailed = อ่านโฟลเดอร์นี้เพื่อนับรายการด้านในไม่ได้
+windows.folders.previewfailed = อ่านโฟลเดอร์นี้เพื่อนับรายการข้างในไม่ได้
 
 windows.folders.previewmetaone = ไฟล์อื่น 1 ไฟล์ (เฉพาะรายละเอียด)
 
@@ -456,23 +456,23 @@ windows.folders.previewspan = { $count } รายการ · { $start } ถึ
 
 windows.folders.previewspanone = 1 รายการ · { $start } ถึง { $end }
 
-windows.folders.previewzero = เลือกไว้ 0 รายการจากที่มีอยู่
+windows.folders.previewzero = เลือกรายการที่มีอยู่ 0 รายการ
 
 windows.folders.refused = แอป solstone เปิดโฟลเดอร์นี้ไม่ได้ เลือกโฟลเดอร์อื่น
 
 windows.folders.remove = นำโฟลเดอร์ออก
 
-windows.folders.removebody = จะไม่มีข้อมูลใหม่จากโฟลเดอร์นี้ไปยัง journal ของคุณ ข้อมูลที่อยู่ใน journal แล้วจะยังอยู่ที่เดิม และจะไม่มีอะไรเปลี่ยนใน { $folder }
+windows.folders.removebody = จะไม่มีอะไรจากโฟลเดอร์นี้เข้า journal ของคุณอีก สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่ และจะไม่มีอะไรใน { $folder } เปลี่ยนแปลง
 
 windows.folders.removeheading = นำ { $folder } ออกจากแอป solstone ไหม?
 
 windows.folders.resumelabel = ทำการซิงก์ต่อ
 
-windows.folders.scopenote = รวมโฟลเดอร์ย่อย ไฟล์ที่กำลังดาวน์โหลดจะรอจนกว่าจะดาวน์โหลดเสร็จ ระบบจะข้ามไฟล์ที่ซ่อนอยู่
+windows.folders.scopenote = รวมโฟลเดอร์ย่อย ไฟล์ที่ยังดาวน์โหลดไม่เสร็จจะรอจนกว่าจะดาวน์โหลดเสร็จ ระบบจะข้ามไฟล์ที่ซ่อนอยู่
 
 windows.folders.spanall = ทั้งหมด
 
-windows.folders.spannothing = ไม่มีข้อมูลจากก่อนวันนี้
+windows.folders.spannothing = ไม่รวมข้อมูลก่อนวันนี้
 
 windows.folders.spansixmonths = 6 เดือนที่ผ่านมา
 
@@ -480,11 +480,11 @@ windows.folders.spanthirty = 30 วันที่ผ่านมา
 
 windows.folders.spanyear = ปีที่ผ่านมา
 
-windows.folders.split = เปิดอยู่ { $on } · พักอยู่ { $paused }
+windows.folders.split = เปิด { $on } · พักอยู่ { $paused }
 
 windows.folders.startfromtoday = เริ่มตั้งแต่วันนี้
 
-windows.folders.stays = ข้อมูลที่อยู่ใน journal ของคุณจะยังอยู่เมื่อคุณลบไฟล์จากโฟลเดอร์ พัก หรือปิดแหล่งข้อมูลนี้
+windows.folders.stays = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบไฟล์จากโฟลเดอร์ พัก หรือปิดการตั้งค่านี้
 
 windows.folders.tileprogress = { $folder } · { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 
@@ -496,9 +496,9 @@ windows.folders.unpaired = ข้อมูลที่เปลี่ยนแ�
 
 windows.folders.unreadable = อ่าน { $folder } ไม่ได้
 
-windows.folders.waiting = รอซิงก์ { $count }
+windows.folders.waiting = รอซิงก์ { $count } รายการ
 
-windows.folders.whatcomesin = ข้อมูลที่รับ
+windows.folders.whatcomesin = ข้อมูลที่จะรับ
 
 windows.health.attentioncount = { $count ->
    *[other] ต้องตรวจสอบ { $display } รายการ
@@ -510,7 +510,7 @@ windows.import.cancelaction = ยกเลิก
 
 windows.import.cancelactiona11y = ยกเลิก { $name }
 
-windows.import.errorchecksum = ไฟล์ที่ส่งมาถึงไม่สมบูรณ์ ลองส่งอีกครั้ง
+windows.import.errorchecksum = ไฟล์ที่ได้รับไม่สมบูรณ์ ลองส่งอีกครั้ง
 
 windows.import.errorexpired = รายการนำเข้าที่ยังไม่เสร็จนี้ไม่ได้เปิดอยู่ใน journal ของคุณแล้ว ลองอีกครั้งเพื่อเริ่มใหม่
 
@@ -532,25 +532,25 @@ windows.import.recenta11y = { $name } อยู่ใน journal ของคุ
 
 windows.import.recentmeta = อยู่ใน journal ของคุณ · { $relative }
 
-windows.import.removereadybody = ขั้นตอนนี้จะนำสำเนาบนอุปกรณ์นี้ออก สำเนาที่รออยู่ใน journal ของคุณจะยังอยู่จนกว่าคุณจะละทิ้งหรือสำเนาหมดอายุ
+windows.import.removereadybody = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก สำเนาที่รออยู่ใน journal ของคุณจะยังอยู่จนกว่าคุณจะละทิ้งหรือจนกว่าจะหมดอายุ
 
 windows.import.reviewaction = ตรวจทานใน journal ของคุณ
 
 windows.import.reviewactiona11y = ตรวจทาน { $name } ใน journal ของคุณ
 
-windows.import.reviewdetail = บันทึกใน journal ของคุณแล้ว ดูตัวอย่างและยืนยันเพื่อเริ่ม
+windows.import.reviewdetail = เก็บไว้ใน journal ของคุณแล้ว ดูตัวอย่างและยืนยันเพื่อเริ่ม
 
-windows.import.reviewdetailbody = บันทึกใน journal ของคุณแล้ว ตรวจทานภายใน 1 ชั่วโมงก่อน journal จะนำสำเนาที่รออยู่ออก
+windows.import.reviewdetailbody = เก็บไว้ใน journal ของคุณแล้ว ตรวจทานภายใน 1 ชั่วโมงก่อนที่ journal ของคุณจะนำสำเนาที่รออยู่ออก
 
 windows.import.reviewexpired = สำเนาที่รออยู่ใน journal ของคุณหมดอายุแล้ว อุปกรณ์นี้ยังเก็บไฟล์ไว้
 
-windows.import.rowchecking = กำลังตรวจสอบไฟล์ทั้งไฟล์
+windows.import.rowchecking = กำลังตรวจสอบไฟล์ที่ส่งครบแล้ว
 
 windows.import.rowpaused = พักที่ { $sent } จาก { $total } เมื่อทำต่อได้ ระบบจะเริ่มต่อจากจุดนี้
 
 windows.import.rowprogress = { $sent } จาก { $total } ({ $percent }%)
 
-windows.import.rowsending = กำลังส่งไปยัง journal ของคุณ…
+windows.import.rowsending = กำลังส่งเข้า journal ของคุณ…
 
 windows.import.sectionreview = รอให้คุณตรวจทาน
 
@@ -560,7 +560,7 @@ windows.import.sendagainactiona11y = ส่ง { $name } อีกครั้�
 
 windows.import.statusattentionheadline = ต้องตรวจสอบรายการนำเข้า
 
-windows.import.statusattentionsub = เปิด "นำเข้า" เพื่อดูสาเหตุ
+windows.import.statusattentionsub = เปิด "นำเข้า" เพื่อดูเหตุผล
 
 windows.import.statusreviewheadline = { $count ->
    *[other] รายการนำเข้า { $display } รายการพร้อมให้ตรวจทาน
@@ -606,7 +606,7 @@ windows.logs.textcontent3 = กำลังอ่านบันทึกระ�
 
 windows.logs.textcontent4 = อ่านบันทึกระบบไม่ได้ ลองอีกครั้ง
 
-windows.logs.textcontent5 = บันทึกสำเนาไม่ได้ ลองบันทึกไปยังโฟลเดอร์อื่น
+windows.logs.textcontent5 = บันทึกสำเนาไม่ได้ ลองบันทึกในโฟลเดอร์อื่น
 
 windows.notice.everythingsavedonthispcisgoing = ข้อมูลทั้งหมดที่บันทึกไว้บนพีซีเครื่องนี้กำลังส่งไปยัง journal ของคุณ
 
@@ -632,7 +632,7 @@ windows.notice.yourjournalisbackinreach = เชื่อมต่อกับ j
 
 windows.notice.yourjournalisoutofreach = เชื่อมต่อกับ journal ของคุณไม่ได้
 
-windows.obsidian.chooseobsidianvault = เลือก vault ของ Obsidian
+windows.obsidian.chooseobsidianvault = เลือก Obsidian vault ของคุณ
 
 windows.obsidian.vault = vault
 
@@ -658,7 +658,7 @@ windows.pill.refused = จับคู่อีกครั้ง
 
 windows.pill.refusedwaiting = จับคู่อีกครั้ง · รอส่ง { $waiting }
 
-windows.pill.syncpaused = พักการซิงก์อยู่
+windows.pill.syncpaused = พักการซิงก์แล้ว
 
 windows.pill.syncpausedwaiting = พักการซิงก์อยู่ · รอส่ง { $waiting }
 
@@ -698,7 +698,7 @@ windows.screenshots.unreadablecount = { $count ->
    *[other] อ่านภาพหน้าจอ { $display } รูปไม่ได้
 }
 
-windows.sharedsources.also = อยู่บนอุปกรณ์เหล่านี้ด้วย
+windows.sharedsources.also = มีบนอุปกรณ์อื่นด้วย
 
 windows.sharedsources.labelage = { $label } · { $relative }
 
@@ -780,9 +780,9 @@ windows.ui.activex68f50a9b = { $leading }· ใช้งานอยู่
 
 windows.ui.activex96879611 = ใช้งานอยู่
 
-windows.ui.activity = กิจกรรม
+windows.ui.activity = กิจกรรมบนหน้าจอ
 
-windows.ui.activityisstillon = กิจกรรมยังเปิดอยู่
+windows.ui.activityisstillon = กิจกรรมบนหน้าจอยังเปิดอยู่
 
 windows.ui.addappnameswindowtitlesandpage = เพิ่มชื่อแอป ชื่อหน้าต่าง ที่อยู่หน้าเว็บ และสถานะว่าคุณกำลังใช้งานหรือไม่ได้ใช้งาน หรือพีซีเครื่องนี้ล็อกอยู่ ลงใน journal ของคุณ แหล่งข้อมูลนี้เปิดและพักพร้อมกับหน้าจอ ที่อยู่หน้าเว็บรวมเว็บไซต์และพาธ โดยตัดส่วนหลัง ? หรือ #
 
@@ -851,7 +851,7 @@ windows.ui.arg0tb = { $arg0 } TB
 
 windows.ui.arg0x211b8ba1 = { $arg0 }%
 
-windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบออกจากโฟลเดอร์
+windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบจากโฟลเดอร์
 
 windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = ภาพหน้าจอที่คัดลอกไว้ในคลิปบอร์ดอย่างเดียวจะไม่ถูกบันทึก จึงไม่ถูกนำเข้ามา
 
@@ -901,7 +901,7 @@ windows.ui.choosefiles = เลือกไฟล์…
 
 windows.ui.choosefolder = เลือกโฟลเดอร์
 
-windows.ui.choosehowfarbacktostartthenbringthemin = เลือกว่าจะย้อนหลังไปเท่าไร แล้วนำภาพเข้ามา
+windows.ui.choosehowfarbacktostartthenbringthemin = เลือกว่าจะเริ่มย้อนหลังไปเท่าไร แล้วนำเข้า
 
 windows.ui.choosethefolderyourscreenshotssaveto = เลือกโฟลเดอร์ที่ใช้บันทึกภาพหน้าจอ
 
@@ -987,7 +987,7 @@ windows.ui.couldntopenyourjournaltryagain = เปิด journal ของคุ
 
 windows.ui.couldntreachyourjournaloveryour = เชื่อมต่อกับ journal ของคุณผ่านเครือข่ายส่วนตัวไม่ได้ เชื่อมต่อ Wi-Fi เดียวกับ journal แล้วลองอีกครั้งด้วยลิงก์จับคู่ใหม่จาก journal ของคุณ
 
-windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = อ่านรายการนำเข้าบนอุปกรณ์นี้ไม่ได้ ยังไม่ได้นำอะไรออก เริ่มแอป solstone ใหม่เพื่อลองอีกครั้ง
+windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = อ่านรายการนำเข้าบนอุปกรณ์นี้ไม่ได้ ยังไม่มีรายการใดถูกนำออก เริ่มแอป solstone ใหม่เพื่อลองอีกครั้ง
 
 windows.ui.couldntreadyoursavedsourcechoices = อ่านตัวเลือกแหล่งข้อมูลที่บันทึกไว้ไม่ได้ แหล่งข้อมูลปิดอยู่ เลือกแหล่งข้อมูลอีกครั้งในการตั้งค่า
 
@@ -997,11 +997,11 @@ windows.ui.couldntremovethistryagain = นำรายการนี้ออ�
 
 windows.ui.couldntturntryagain = เปิดใช้งานไม่ได้ ลองอีกครั้ง
 
-windows.ui.couldntverifyjournalsonothing = ยืนยัน journal ของคุณไม่ได้ จึงไม่มีการเชื่อมต่อ ลองอีกครั้งหรือวางลิงก์จับคู่
+windows.ui.couldntverifyjournalsonothing = ยืนยัน journal ของคุณไม่ได้ จึงไม่ได้เชื่อมต่อ ลองอีกครั้งหรือวางลิงก์จับคู่
 
 windows.ui.dayago = { $count ->
-   *[other] { $count } วันที่แล้ว
-}
+    *[other] { $count } วันก่อน
+    }
 
 windows.ui.december = ธันวาคม
 
@@ -1011,7 +1011,7 @@ windows.ui.deliveredpending = ส่งถึงแล้ว { $value } · ร�
 
 windows.ui.desktopactivity = กิจกรรมบนเดสก์ท็อป
 
-windows.ui.devicechoice = การเลือกอุปกรณ์
+windows.ui.devicechoice = ตัวเลือกอุปกรณ์
 
 windows.ui.devicepriority = ลำดับความสำคัญของอุปกรณ์
 
@@ -1067,7 +1067,7 @@ windows.ui.foundjournalpc = พบ journal ของคุณบนพีซี�
 
 windows.ui.from = จาก { $value }
 
-windows.ui.frombeforetoday = ตั้งแต่ก่อนวันนี้
+windows.ui.frombeforetoday = ก่อนวันนี้
 
 windows.ui.gettingready = กำลังเตรียม…
 
@@ -1077,7 +1077,7 @@ windows.ui.gettingthisdeviceready = กำลังเตรียมพีซ�
 
 windows.ui.globalshortcut = แป้นพิมพ์ลัดส่วนกลาง
 
-windows.ui.goesalongwithit = เปิดพร้อมกัน
+windows.ui.goesalongwithit = มาพร้อมกัน
 
 windows.ui.goodafternoon = สวัสดีตอนบ่าย
 
@@ -1092,8 +1092,8 @@ windows.ui.home = หน้าหลัก
 windows.ui.homex4e7a5cec = ‹ หน้าหลัก
 
 windows.ui.hourago = { $count ->
-   *[other] { $count } ชั่วโมงที่แล้ว
-}
+    *[other] { $count } ชั่วโมงก่อน
+    }
 
 windows.ui.howoftentocheckforupdates = ความถี่ในการตรวจสอบการอัปเดต
 
@@ -1109,7 +1109,7 @@ windows.ui.importswaitonthisdeviceuntilyouconnectajournal = รายการ�
 
 windows.ui.importswaituntilyouconfirmyourjournalsmark = รายการนำเข้าจะรอจนกว่าคุณจะยืนยันเครื่องหมายของ journal ของคุณ
 
-windows.ui.importswaituntilyourjournalisupdated = รายการนำเข้าจะรอจนกว่าจะอัปเดต journal ของคุณ
+windows.ui.importswaituntilyourjournalisupdated = รายการนำเข้าจะรอจนกว่า journal ของคุณจะได้รับการอัปเดต
 
 windows.ui.inputgain = ระดับขยายเสียงเข้า
 
@@ -1131,7 +1131,7 @@ windows.ui.journaldetails = รายละเอียด journal
 
 windows.ui.journallastreached = เชื่อมต่อกับ journal ล่าสุด
 
-windows.ui.journalneedsupdatebeforecantake = ต้องอัปเดต journal ก่อนจึงจะรับโน้ตเหล่านี้ได้ โน้ตกำลังรออยู่บนเครื่องนี้
+windows.ui.journalneedsupdatebeforecantake = ต้องอัปเดต journal ของคุณก่อนจึงจะรับโน้ตเหล่านี้ได้ โน้ตจะรออยู่บนคอมพิวเตอร์นี้
 
 windows.ui.journalsync = การซิงก์ journal
 
@@ -1169,7 +1169,7 @@ windows.ui.march = มีนาคม
 
 windows.ui.mark = เครื่องหมาย
 
-windows.ui.markunavailable = เครื่องหมาย·ไม่พร้อมแสดง
+windows.ui.markunavailable = เครื่องหมาย·ใช้งานไม่ได้
 
 windows.ui.markunavailablex5acbd11e = เครื่องหมาย · ไม่พร้อมแสดง
 
@@ -1182,8 +1182,8 @@ windows.ui.microphonelevel = ระดับเสียงไมโครโฟ
 windows.ui.microphones = ไมโครโฟน
 
 windows.ui.minuteago = { $count ->
-   *[other] { $count } นาทีที่แล้ว
-}
+    *[other] { $count } นาทีก่อน
+    }
 
 windows.ui.moreaboutthis = ข้อมูลเพิ่มเติม
 
@@ -1197,7 +1197,7 @@ windows.ui.n1passwordbitwardenandtheotherpasswordmanager = เว้น 1Passwor
 
 windows.ui.needsattentionword = ต้องตรวจสอบ
 
-windows.ui.needspermission = ต้องได้รับสิทธิ์
+windows.ui.needspermission = ต้องให้สิทธิ์
 
 windows.ui.next = ถัดไป
 
@@ -1209,7 +1209,7 @@ windows.ui.nocredentialaccess = ไม่มีสิทธิ์เข้าถ
 
 windows.ui.noexclusionsactive = ไม่มีการเว้นที่ใช้งานอยู่
 
-windows.ui.noidentitypresented = ไม่มีการแสดงข้อมูลระบุตัว
+windows.ui.noidentitypresented = ไม่ได้แสดงข้อมูลระบุตัวตน
 
 windows.ui.noinputdevice = ไม่มีอุปกรณ์รับข้อมูล
 
@@ -1247,21 +1247,21 @@ windows.ui.notcheckedforupdatesyet = ยังไม่ได้ตรวจส�
 
 windows.ui.notesjournal = โน้ต { $value } จาก { $value2 } รายการอยู่ใน journal ของคุณ
 
-windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = ตอนนี้ยังไม่ได้ส่งไปยัง journal ของคุณ ดูสาเหตุในแต่ละรายการ
+windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = ตอนนี้ยังไม่ส่งเข้า journal ของคุณ ดูเหตุผลได้ในแต่ละรายการ
 
 windows.ui.nothingexcludedyet = ยังไม่ได้เว้นอะไร
 
-windows.ui.nothingfrombeforetoday = ไม่มีข้อมูลจากก่อนวันนี้
+windows.ui.nothingfrombeforetoday = ไม่รวมข้อมูลก่อนวันนี้
 
-windows.ui.nothingwassavedonthisdevice = ไม่มีอะไรบันทึกอยู่บนอุปกรณ์นี้
+windows.ui.nothingwassavedonthisdevice = ไม่ได้บันทึกอะไรบนอุปกรณ์นี้
 
 windows.ui.nothingyet = ยังไม่มี
 
-windows.ui.nothingyetxec5a8da6 = ยังไม่มี
+windows.ui.nothingyetxec5a8da6 = ยังไม่มีรายการ
 
 windows.ui.notonthiscomputer = ไม่ได้อยู่บนเครื่องนี้
 
-windows.ui.notreachingyourjournalrightnow = ตอนนี้ข้อมูลส่งไม่ถึง journal ของคุณ
+windows.ui.notreachingyourjournalrightnow = ตอนนี้ยังส่งไม่ถึง journal ของคุณ
 
 windows.ui.notreported = ยังไม่มีรายงาน
 
@@ -1277,9 +1277,9 @@ windows.ui.offline = ออฟไลน์
 
 windows.ui.offlinearg0waiting = ออฟไลน์ · รอส่ง { $arg0 }
 
-windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = รับเฉพาะไฟล์ที่แอป solstone ระบุได้ว่าเป็นภาพหน้าจอ
+windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = แอป solstone จะรับเฉพาะไฟล์ที่ระบุได้ว่าเป็นภาพหน้าจอ
 
-windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = ส่วนขยาย solstone รับข้อความและโครงร่างคร่าว ๆ ของหน้าจากเว็บไซต์ที่คุณอนุญาต ทั้งหมดจะไปยัง journal ของคุณ
+windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = บนเว็บไซต์ที่คุณอนุญาต ส่วนขยาย solstone จะรับข้อความและเค้าโครงคร่าว ๆ ของหน้าเว็บ แล้วทั้งหมดจะเข้าสู่ journal ของคุณ
 
 windows.ui.onthisdevice = บนอุปกรณ์นี้
 
@@ -1317,7 +1317,7 @@ windows.ui.pairtodelivertoyourjournal = จับคู่เพื่อส่�
 
 windows.ui.pairwithyourjournalfirst = จับคู่กับ journal ของคุณก่อน
 
-windows.ui.partvaultcantberead = อ่าน vault นี้ได้เพียงบางส่วน ตรวจสอบสิทธิ์ของโฟลเดอร์ด้านใน ส่วนที่เหลือจะยังส่งไปยัง journal ของคุณ
+windows.ui.partvaultcantberead = อ่าน vault นี้บางส่วนไม่ได้ ตรวจสอบสิทธิ์ของโฟลเดอร์ภายใน ส่วนที่เหลือจะยังส่งไปยัง journal ของคุณ
 
 windows.ui.paused = พักอยู่ { $count }
 
@@ -1355,7 +1355,7 @@ windows.ui.privatewindows = หน้าต่างส่วนตัว
 
 windows.ui.progresstext = ขั้นตอน { $stepnum } จาก { $totalsteps }
 
-windows.ui.quitsolstone = ปิด solstone
+windows.ui.quitsolstone = ออกจาก solstone
 
 windows.ui.readytosetupword = พร้อมตั้งค่า
 
@@ -1389,9 +1389,9 @@ windows.ui.screenpreview = ตัวอย่างหน้าจอ
 
 windows.ui.screenshots = ภาพหน้าจอ
 
-windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะไม่นำเข้ามาซ้ำ
+windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
 
-windows.ui.screenshotsyoutakewhileitspauseddontcomein = ภาพหน้าจอที่ถ่ายระหว่างพักจะไม่ถูกนำเข้ามา
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = ภาพหน้าจอที่คุณถ่ายขณะพักจะไม่ถูกนำเข้า
 
 windows.ui.segmentsthathavenotreachedyourjournal = ช่วงที่ยังส่งไม่ถึง journal ของคุณจะไม่ถูกลบ
 
@@ -1435,7 +1435,7 @@ windows.ui.solstoneappcouldntsaveits = แอป solstone บันทึกต�
 
 windows.ui.solstoneappdidntfindvault = แอป solstone ไม่พบ vault บนเครื่องนี้ ให้เลือกโฟลเดอร์ของ vault แทน
 
-windows.ui.solstoneapptakesnotesonevault = แอป solstone รับโน้ตจาก vault หนึ่งแห่งบนเครื่องนี้ โน้ตทั้งหมดจะไปยัง journal ของคุณ จากนั้นแต่ละโน้ตจะส่งไปเมื่อมีการเปลี่ยนแปลง vault ของคุณจะอยู่ในสภาพเดิม
+windows.ui.solstoneapptakesnotesonevault = แอป solstone รับโน้ตจาก vault หนึ่งแห่งบนเครื่องนี้ โน้ตทั้งหมดจะเข้า journal ของคุณ จากนั้นจะส่งแต่ละโน้ตเมื่อมีการเปลี่ยนแปลง vault ของคุณจะคงเดิม
 
 windows.ui.solstonearg0installsthenexttimethesolstoneappsta = solstone { $arg0 } จะติดตั้งเมื่อแอป solstone เริ่มทำงานครั้งถัดไป รวมถึงตอนที่คุณลงชื่อเข้าใช้ windows
 
@@ -1451,9 +1451,9 @@ windows.ui.somethingansweredpcatisnt = มีสิ่งหนึ่งตอ�
 
 windows.ui.somethingansweredpcthroughrelayisn = มีสิ่งหนึ่งตอบพีซีเครื่องนี้ผ่านรีเลย์ และสิ่งนั้นไม่ใช่ journal ที่จับคู่กับเครื่องนี้ ผลนี้มีความแน่นอนน้อยกว่าการเชื่อมต่อโดยตรง
 
-windows.ui.somethingotherthanyourjournalansweredcompare = มีสิ่งอื่นตอบกลับแทน journal ของคุณ
+windows.ui.somethingotherthanyourjournalansweredcompare = มีบางอย่างตอบกลับแทน journal ของคุณ
 
-windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = รายการที่คุณกำลังเพิ่มบันทึกไม่เสร็จ ให้เพิ่มอีกครั้ง
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = เก็บบางรายการที่คุณกำลังเพิ่มไม่เสร็จ เพิ่มอีกครั้ง
 
 windows.ui.sourcesetupisunfinished = ยังตั้งค่าแหล่งข้อมูลไม่เสร็จ
 
@@ -1497,13 +1497,13 @@ windows.ui.thatdidnotfinish = ขั้นตอนนั้นไม่เส�
 
 windows.ui.thatfolderisntobsidianvault = โฟลเดอร์นั้นไม่ใช่ vault ของ Obsidian จึงไม่มีการส่งข้อมูล
 
-windows.ui.thatfoldersnamecant = ชื่อโฟลเดอร์นี้ใช้เป็นชื่อ vault ใน journal ของคุณไม่ได้ เปลี่ยนชื่อโฟลเดอร์แล้วลองอีกครั้ง
+windows.ui.thatfoldersnamecant = ใช้ชื่อโฟลเดอร์นั้นเป็นชื่อ vault ใน journal ของคุณไม่ได้ เปลี่ยนชื่อโฟลเดอร์แล้วลองอีกครั้ง
 
 windows.ui.thatpairinglinkisntonethe = แอป solstone อ่านลิงก์จับคู่นั้นไม่ได้ รับลิงก์จับคู่ใหม่จาก journal ของคุณแล้วลองอีกครั้ง
 
 windows.ui.thearg0folderisntonthispcanymore = โฟลเดอร์ { $arg0 } ไม่อยู่บนพีซีเครื่องนี้แล้ว
 
-windows.ui.thecopyisalreadygonesothisonlyclearsitfromhere = สำเนาถูกนำออกไปแล้ว ขั้นตอนนี้จะล้างรายการออกจากที่นี่เท่านั้น
+windows.ui.thecopyisalreadygonesothisonlyclearsitfromhere = สำเนาไม่มีอยู่แล้ว การดำเนินการนี้เพียงนำรายการออกจากที่นี่
 
 windows.ui.thecopyonthisdeviceismissing = ไม่พบสำเนาบนอุปกรณ์นี้
 
@@ -1537,9 +1537,9 @@ windows.ui.thisconnectioncouldnotfinishtryagain = เชื่อมต่อไ
 
 windows.ui.thisconnectioncouldnotfinishtryagain2 = เชื่อมต่อไม่สำเร็จ ลองอีกครั้ง
 
-windows.ui.thiscouldntbereadadditagain = อ่านรายการนี้ไม่ได้ ให้เพิ่มอีกครั้ง
+windows.ui.thiscouldntbereadadditagain = อ่านรายการนี้ไม่ได้ เพิ่มอีกครั้ง
 
-windows.ui.thisdevicecantconvertthisphoto = อุปกรณ์นี้แปลงภาพถ่ายนี้ไม่ได้
+windows.ui.thisdevicecantconvertthisphoto = อุปกรณ์นี้แปลงรูปภาพนี้ไม่ได้
 
 windows.ui.thisdevicecouldntopenitssaved = พีซีเครื่องนี้เปิดการเชื่อมต่อกับ journal ของคุณที่บันทึกไว้ไม่ได้ ข้อมูลที่รอส่งยังอยู่ที่นี่ จับคู่อีกครั้งเพื่อเชื่อมต่อใหม่
 
@@ -1553,7 +1553,7 @@ windows.ui.thislinkcouldnotbedismissedtry = ปิดลิงก์นี้ไ
 
 windows.ui.thislinkcouldnotbeusedtry = ใช้ลิงก์นี้ไม่ได้ ลองอีกครั้ง
 
-windows.ui.thislistappliestoactivitytoo = รายการนี้ใช้กับกิจกรรมด้วย
+windows.ui.thislistappliestoactivitytoo = รายการนี้ใช้กับกิจกรรมบนหน้าจอด้วย
 
 windows.ui.thisonlytakesamoment = ใช้เวลาเพียงครู่เดียว
 
@@ -1565,9 +1565,9 @@ windows.ui.thispccouldntworkoutyour = พีซีเครื่องนี้
 
 windows.ui.thisreadsthewindowtitleandmatches = ฟังก์ชันนี้อ่านชื่อหน้าต่างเพื่อจำแนกหน้าต่างส่วนตัวใน Edge และ Firefox ตรวจสอบกับ Edge 153 และ Firefox 156 ที่ตั้งเป็นภาษาอังกฤษทั้งคู่แล้ว การอัปเดตเบราว์เซอร์หรือการใช้ภาษาอื่นอาจเปลี่ยนชื่อหน้าต่าง และหน้าต่างส่วนตัวในเบราว์เซอร์นั้นอาจไปถึง journal ของคุณ Chrome 153 และ Brave 153 ไม่แสดงโหมดส่วนตัวในชื่อหน้าต่าง ส่วนเบราว์เซอร์อื่นไม่ได้อยู่ในการตรวจนี้ หน้าต่างส่วนตัวของเบราว์เซอร์เหล่านั้นจึงไปถึง journal ของคุณ หากต้องการเว้นทุกหน้าต่างของเบราว์เซอร์ใดจาก journal ให้เพิ่มเบราว์เซอร์นั้นในรายการแอปที่เว้นไว้ด้านล่าง
 
-windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = ขั้นตอนนี้จะนำสำเนาบนอุปกรณ์นี้ออก สำเนานี้จึงจะไม่ไปถึง journal ของคุณ
+windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก รายการจึงจะส่งไม่ถึง journal ของคุณ
 
-windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ขั้นตอนนี้จะนำสำเนาบนอุปกรณ์นี้ออก journal ของคุณอาจยังนำสำเนาที่ได้รับไปแล้วเข้ามาได้
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ระบบจะนำสำเนาบนอุปกรณ์นี้ออก journal ของคุณอาจยังนำเข้าสำเนาที่มีอยู่แล้ว
 
 windows.ui.thissetuplinkcouldnotbeused = ใช้ลิงก์ตั้งค่านี้ไม่ได้ กลับไปที่ journal ของคุณเพื่อรับลิงก์ใหม่ หรือวางลิงก์จับคู่ที่นี่
 
@@ -1579,7 +1579,7 @@ windows.ui.titlekeywords = คำสำคัญในชื่อหน้า�
 
 windows.ui.titlekeywordtoexclude = คำสำคัญในชื่อหน้าต่างที่จะเว้น
 
-windows.ui.toolargebring = ใหญ่เกินกว่าจะนำเข้ามา
+windows.ui.toolargebring = ใหญ่เกินกว่าจะนำเข้าได้
 
 windows.ui.trynow = ลองตอนนี้
 
@@ -1587,7 +1587,7 @@ windows.ui.trynowarg0 = ลองตอนนี้ { $arg0 }
 
 windows.ui.tryopeningthelinkagain = ลองเปิดลิงก์อีกครั้ง
 
-windows.ui.turningoffstopsbringingchangeswhat = เมื่อปิดแล้ว ระบบจะหยุดนำการเปลี่ยนแปลงเข้ามา ข้อมูลที่อยู่ใน journal ของคุณจะยังอยู่ที่เดิม ส่วนที่รอส่งจะอยู่บนเครื่องนี้จนกว่าคุณจะเปิดอีกครั้ง
+windows.ui.turningoffstopsbringingchangeswhat = เมื่อปิดแล้ว ระบบจะหยุดรับการเปลี่ยนแปลง สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่ ส่วนที่รอส่งจะอยู่บนเครื่องนี้จนกว่าคุณจะเปิดอีกครั้ง
 
 windows.ui.turnitonanytime = คุณเปิดใช้ได้ทุกเมื่อ
 
@@ -1611,7 +1611,7 @@ windows.ui.usevault = ใช้ vault นี้
 
 windows.ui.value15minutes = 15 นาที
 
-windows.ui.value1hour = 1 ชั่วโมง
+windows.ui.value1hour = 1 ชม.
 
 windows.ui.value30minutes = 30 นาที
 
@@ -1619,35 +1619,35 @@ windows.ui.vaults = vaults
 
 windows.ui.vaultscomputer = vault บนเครื่องนี้
 
-windows.ui.vaultwithnamealreadyjournal = มี vault ชื่อนี้ใน journal ของคุณแล้ว
+windows.ui.vaultwithnamealreadyjournal = มี vault ชื่อนี้อยู่ใน journal ของคุณแล้ว
 
 windows.ui.viewdetails = ดูรายละเอียด
 
-windows.ui.waiting = รออยู่
+windows.ui.waiting = กำลังรอ
 
 windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = รอการอัปเดต journal ภาพหน้าจอของคุณยังรออยู่บนพีซีเครื่องนี้
 
 windows.ui.waitingforyouranswer = รอคำตอบจากคุณ
 
-windows.ui.waitingforyoutoconfirmyourjournalsmark = กำลังรอให้คุณยืนยันเครื่องหมายของ journal ของคุณ
+windows.ui.waitingforyoutoconfirmyourjournalsmark = รอให้คุณยืนยันเครื่องหมายของ journal ของคุณ
 
-windows.ui.waitingjournalupdate = รอการอัปเดต journal
+windows.ui.waitingjournalupdate = กำลังรอการอัปเดต journal
 
 windows.ui.waitingreachjournal = รอเชื่อมต่อกับ journal ของคุณ
 
 windows.ui.waitingsync = รอซิงก์ { $value }
 
-windows.ui.waitingtogotoyourjournal = รอส่งไปยัง journal ของคุณ
+windows.ui.waitingtogotoyourjournal = รอส่งเข้า journal ของคุณ
 
 windows.ui.waitingtogotoyourjournalx5d789db5 = รอส่งไปยัง journal ของคุณ
 
 windows.ui.waitingtosync = รอซิงก์
 
-windows.ui.waitingword = รออยู่
+windows.ui.waitingword = กำลังรอ
 
 windows.ui.whatanswered = สิ่งที่ตอบกลับ
 
-windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn = ข้อมูลที่อยู่ใน journal ของคุณแล้วจะยังอยู่เมื่อคุณพักหรือปิดแหล่งข้อมูลนี้
+windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่เมื่อคุณพักหรือปิดตัวเลือกนี้
 
 windows.ui.whatyousharestaysonthispc = สิ่งที่คุณแชร์จะอยู่บนพีซีเครื่องนี้จนกว่าจะไปยัง journal บนอุปกรณ์ของคุณเอง journal ของคุณเป็นส่วนตัวเสมอและเป็นของคุณคนเดียว
 
@@ -1673,13 +1673,13 @@ windows.ui.youcanturneachsourceonor = คุณเปิดหรือปิด
 
 windows.ui.youchoosewhichsourcesareon = คุณเลือกได้ว่าจะเปิดแหล่งข้อมูลใด
 
-windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = คุณจะเห็นจำนวนภาพหน้าจอก่อนเริ่มรับภาพใด ๆ
+windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = คุณจะเห็นจำนวนภาพหน้าจอก่อนนำเข้า
 
 windows.ui.your = ของคุณ
 
 windows.ui.yourjournal = journal · ของคุณ
 
-windows.ui.yourjournalcanttakethiskindoffile = journal ของคุณรับไฟล์ชนิดนี้ไม่ได้
+windows.ui.yourjournalcanttakethiskindoffile = journal ของคุณรับไฟล์ประเภทนี้ไม่ได้
 
 windows.ui.yourjournalcouldntacceptthis = journal ของคุณรับรายการนี้ไม่ได้
 
@@ -1693,9 +1693,9 @@ windows.ui.yourjournalopenedbutsetupprogresscould = เปิด journal ขอ�
 
 windows.ui.yourjournalshowsthissamemarkbeside = journal ของคุณแสดงเครื่องหมายเดียวกันนี้ข้างลิงก์จับคู่ เครื่องหมายทั้งสองควรตรงกันทุกส่วน
 
-windows.ui.yourjournalsmarkunavailablerightnow = ตอนนี้ไม่มีเครื่องหมายของ journal ของคุณให้ตรวจสอบ
+windows.ui.yourjournalsmarkunavailablerightnow = ตอนนี้ยังแสดงเครื่องหมายของ journal ของคุณไม่ได้
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = journal ของคุณหยุดรับข้อมูลจากอุปกรณ์นี้ รายการนำเข้าจะรออยู่ที่นี่จนกว่าคุณจะจับคู่อีกครั้ง
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = journal ของคุณหยุดรับข้อมูลจากอุปกรณ์นี้ รายการนำเข้าจะรอที่นี่จนกว่าจะจับคู่อีกครั้ง
 
 windows.ui.yourshortcut = แป้นพิมพ์ลัดของคุณ
 
