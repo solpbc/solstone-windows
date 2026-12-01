@@ -4,7 +4,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.65] - 2026-12-01
 
 ### Added
 
@@ -12,10 +12,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
-- when a pairing link lists several addresses, pairing now starts trying the next address much sooner if an earlier one doesn't answer, and gives up much sooner if none of them answer.
 - files in a cloud-backed folder like OneDrive are no longer reported to your journal as removed from the folder when their local copy is freed up on this PC, and subfolders whose file list hasn't loaded from the cloud yet are no longer skipped.
-- already-downloaded files inside a cloud-backed folder like OneDrive can now be read into your journal instead of being turned away as unavailable locally.
-- online-only files whose type or size brings in names and details only now reach your journal without downloading their contents.
+- already-downloaded files inside a cloud-backed folder like OneDrive can now go into your journal instead of being left out.
+- online-only files that come in as names and details only, because of their type or size, now reach your journal without downloading their contents.
+- when a pairing link lists several addresses, pairing now starts trying the next address much sooner if an earlier one doesn't answer, and gives up much sooner if none of them answer.
 
 ## [2.0.64] - 2026-11-30
 
