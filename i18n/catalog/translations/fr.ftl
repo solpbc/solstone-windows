@@ -276,55 +276,55 @@ windows.folders.checkingfolder = vérification de ce dossier en cours…
 
 windows.folders.chooseatleastone = choisis au moins un type de fichier à importer.
 
-windows.folders.cloud.confirmaction = télécharger les fichiers disponibles en ligne uniquement
+windows.folders.cloud.confirmaction = télécharger les fichiers en ligne uniquement
 
 windows.folders.cloud.confirmbody = activer cette option télécharge les fichiers dont le contenu peut être reçu pour qu’ils aillent dans ton journal. une fois le fichier dans ton journal, l’app solstone demande à windows de libérer l’espace occupé par la copie téléchargée si elle n’a pas changé. les fichiers que tu avais déjà ou que tu as choisi de conserver sur ce PC restent en place. les téléchargements sont en pause sur une connexion limitée ou quand l’économiseur de batterie est activé.
 
 windows.folders.cloud.confirmsize = environ { $size } à télécharger.
 
-windows.folders.cloud.confirmtitle = télécharger les fichiers disponibles en ligne uniquement ?
+windows.folders.cloud.confirmtitle = télécharger les fichiers en ligne uniquement ?
 
-windows.folders.cloud.downloadingmany = { $count } fichiers disponibles en ligne uniquement sont en attente de téléchargement.
+windows.folders.cloud.downloadingmany = { $count } fichiers en ligne uniquement sont en attente de téléchargement.
 
-windows.folders.cloud.downloadingone = 1 fichier disponible en ligne uniquement est en attente de téléchargement.
+windows.folders.cloud.downloadingone = 1 fichier en ligne uniquement est en attente de téléchargement.
 
-windows.folders.cloud.heading = fichiers disponibles en ligne uniquement
+windows.folders.cloud.heading = fichiers en ligne uniquement
 
-windows.folders.cloud.offnote = les fichiers disponibles en ligne uniquement restent dans le cloud jusqu’à ce que tu les ouvres sur ce PC ou actives cette option. si le type ou la taille d’un fichier limite la réception à ses détails, l’app les reçoit quand même, sans télécharger le fichier.
+windows.folders.cloud.offnote = les fichiers en ligne uniquement restent dans le cloud jusqu’à ce que tu les ouvres sur ce PC ou actives cette option. si le type ou la taille d’un fichier limite la réception à ses détails, l’app les reçoit quand même, sans télécharger le fichier.
 
 windows.folders.cloud.onnote = seuls les fichiers dont le contenu peut être reçu sont téléchargés. une fois le fichier dans ton journal, l’app solstone demande à windows de libérer l’espace occupé par la copie téléchargée si elle n’a pas changé. les téléchargements sont en pause sur une connexion limitée ou quand l’économiseur de batterie est activé.
 
-windows.folders.cloud.pausedbatterymany = { $count } fichiers disponibles en ligne uniquement sont en attente. les téléchargements sont en pause tant que l’économiseur de batterie est activé.
+windows.folders.cloud.pausedbatterymany = { $count } fichiers en ligne uniquement sont en attente. les téléchargements sont en pause tant que l’économiseur de batterie est activé.
 
-windows.folders.cloud.pausedbatteryone = 1 fichier disponible en ligne uniquement est en attente. les téléchargements sont en pause tant que l’économiseur de batterie est activé.
+windows.folders.cloud.pausedbatteryone = 1 fichier en ligne uniquement est en attente. les téléchargements sont en pause tant que l’économiseur de batterie est activé.
 
-windows.folders.cloud.pausedmeteredmany = { $count } fichiers disponibles en ligne uniquement sont en attente. les téléchargements sont en pause sur une connexion limitée.
+windows.folders.cloud.pausedmeteredmany = { $count } fichiers en ligne uniquement sont en attente. les téléchargements sont en pause sur une connexion limitée.
 
-windows.folders.cloud.pausedmeteredone = 1 fichier disponible en ligne uniquement est en attente. les téléchargements sont en pause sur une connexion limitée.
+windows.folders.cloud.pausedmeteredone = 1 fichier en ligne uniquement est en attente. les téléchargements sont en pause sur une connexion limitée.
 
-windows.folders.cloud.pausedofflinemany = { $count } fichiers disponibles en ligne uniquement attendent que ce PC soit en ligne et connecté à ton journal.
+windows.folders.cloud.pausedofflinemany = { $count } fichiers en ligne uniquement attendent que ce PC soit en ligne et connecté à ton journal.
 
-windows.folders.cloud.pausedofflineone = 1 fichier disponible en ligne uniquement attend que ce PC soit en ligne et connecté à ton journal.
+windows.folders.cloud.pausedofflineone = 1 fichier en ligne uniquement attend que ce PC soit en ligne et connecté à ton journal.
 
-windows.folders.cloud.previewoffmany = { $count } fichiers de plus sont disponibles en ligne uniquement ({ $size }). l’app les recevra seulement si tu les ouvres sur ce PC ou autorises les téléchargements.
+windows.folders.cloud.previewoffmany = { $count } fichiers de plus sont en ligne uniquement ({ $size }). l’app les recevra seulement si tu les ouvres sur ce PC ou autorises les téléchargements.
 
-windows.folders.cloud.previewoffone = 1 fichier de plus est disponible en ligne uniquement ({ $size }). l’app le recevra seulement si tu l’ouvres sur ce PC ou autorises les téléchargements.
+windows.folders.cloud.previewoffone = 1 fichier de plus est en ligne uniquement ({ $size }). l’app le recevra seulement si tu l’ouvres sur ce PC ou autorises les téléchargements.
 
 windows.folders.cloud.previewonmany = { $count } de ces fichiers seront d’abord téléchargés sur ce PC ({ $size }).
 
 windows.folders.cloud.previewonone = 1 de ces fichiers sera d’abord téléchargé sur ce PC ({ $size }).
 
-windows.folders.cloud.toggle = télécharger les fichiers disponibles en ligne uniquement
+windows.folders.cloud.toggle = télécharger les fichiers en ligne uniquement
 
-windows.folders.cloud.waitingoffmany = { $count } fichiers sont disponibles en ligne uniquement. l’app ne peut pas encore les recevoir.
+windows.folders.cloud.waitingoffmany = { $count } fichiers sont en ligne uniquement. l’app ne peut pas encore les recevoir.
 
-windows.folders.cloud.waitingoffone = 1 fichier est disponible en ligne uniquement. l’app ne peut pas encore le recevoir.
+windows.folders.cloud.waitingoffone = 1 fichier est en ligne uniquement. l’app ne peut pas encore le recevoir.
 
 windows.folders.estdaysmany = { $count } jours
 
 windows.folders.estdaysone = 1 jour
 
-windows.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune unité de réflexion.
+windows.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne prennent aucune réflexion.
 
 windows.folders.estheading = travail estimé dans ton journal
 
@@ -334,9 +334,9 @@ windows.folders.estsegmentsmany = ~{ $count } segments
 
 windows.folders.estsegmentsone = ~1 segment
 
-windows.folders.estthoughtsmany = ~{ $count } unités de réflexion
+windows.folders.estthoughtsmany = ~{ $count } réflexions
 
-windows.folders.estthoughtsone = ~1 unité de réflexion
+windows.folders.estthoughtsone = ~1 réflexion
 
 windows.folders.estunpaired = connecte un journal pour voir une estimation. tu peux quand même confirmer. les fichiers attendront sur ce PC.
 
@@ -344,7 +344,7 @@ windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
 windows.folders.facetheading = facette (facultative)
 
-windows.folders.facethelpactive = les nouveaux segments de ce dossier sont associés à { $facet }.
+windows.folders.facethelpactive = les nouveaux segments de ce dossier vont dans { $facet }.
 
 windows.folders.facethelpnone = choisis une facette pour l’associer aux prochains segments de ce dossier.
 
@@ -1739,7 +1739,7 @@ windows.ui.yourjournalnotsetupyet = ton journal, pas encore configuré
 
 windows.ui.yourjournalopenedbutsetupprogresscould = ton journal s’est ouvert, mais impossible d’enregistrer ta progression. réessaie.
 
-windows.ui.yourjournalshowsthissamemarkbeside = ton journal affiche cette même marque à côté du lien d’association. elles doivent correspondre exactement.
+windows.ui.yourjournalshowsthissamemarkbeside = ton journal affiche cette même marque à côté du lien d’association. elle doit correspondre exactement.
 
 windows.ui.yourjournalsmarkunavailablerightnow = la marque de ton journal, indisponible pour l’instant
 
