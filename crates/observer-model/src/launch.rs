@@ -13,6 +13,7 @@ const SUPPRESS: &[&str] = &[
     "--log-path",
     "--integration",
     "--open-journal",
+    "--windows-share-ready",
     "--veloapp-install",
     "--veloapp-updated",
     "--veloapp-obsolete",

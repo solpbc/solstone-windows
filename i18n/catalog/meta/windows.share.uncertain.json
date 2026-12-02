@@ -1,0 +1,16 @@
+{
+  "description": "check import in the solstone app to see what was saved before sharing again.",
+  "context": "Standalone Windows Share Target, receiving a selection into the journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 240,
+  "source_revision": "067396265d4afc69f0b12aea06939ac338da355a48aa21201d73c855e0e7ef1d",
+  "risk": "routine",
+  "auto_merge": true
+}

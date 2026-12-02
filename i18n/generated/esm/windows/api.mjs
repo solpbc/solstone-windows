@@ -2192,6 +2192,48 @@ const MESSAGES = {
       { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.share.close": {
+    resourceKey: "m77696e646f77732e73686172652e636c6f7365",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.share.image": {
+    resourceKey: "m77696e646f77732e73686172652e696d616765",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.share.many": {
+    resourceKey: "m77696e646f77732e73686172652e6d616e79",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.share.one": {
+    resourceKey: "m77696e646f77732e73686172652e6f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.share.text": {
+    resourceKey: "m77696e646f77732e73686172652e74657874",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.share.uncertain": {
+    resourceKey: "m77696e646f77732e73686172652e756e6365727461696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.share.unsupported": {
+    resourceKey: "m77696e646f77732e73686172652e756e737570706f72746564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.sharedsources.also": {
     resourceKey: "m77696e646f77732e736861726564736f75726365732e616c736f",
     formatIntent: "text",

@@ -12,6 +12,10 @@ use observer_model::{
 };
 use tokio::io::AsyncReadExt;
 
+pub fn signal_share_ready() -> bool {
+    signal(observer_model::SHARE_READY_VERB)
+}
+
 pub fn signal_surface() -> bool {
     signal(SURFACE_SETTINGS_VERB)
 }
@@ -62,6 +66,9 @@ struct TauriControlActions {
 }
 
 impl ControlActions for TauriControlActions {
+    fn share_ready(&self) {
+        crate::import::trigger_reconcile();
+    }
     fn open_settings(&self) {
         let app = self.app.clone();
         std::thread::spawn(move || {

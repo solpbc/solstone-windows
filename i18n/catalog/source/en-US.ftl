@@ -1829,3 +1829,17 @@ windows.socialjoin.stillneedsupdate = checked just now. your journal still can't
 windows.socialjoin.stillnotready = checked just now. your journal is still being set up or restored.
 
 windows.socialjoin.unreachable = couldn't check your journal right now. the invite is still saved on this device. try again in a moment.
+
+windows.share.one = bring this into your journal?
+
+windows.share.many = bring these into your journal?
+
+windows.share.text = shared text
+
+windows.share.image = shared image
+
+windows.share.close = close
+
+windows.share.unsupported = share text, an image or a file.
+
+windows.share.uncertain = check import in the solstone app to see what was saved before sharing again.

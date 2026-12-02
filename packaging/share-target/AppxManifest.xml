@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+ xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+ xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+ xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+ IgnorableNamespaces="uap uap10 rescap">
+  <Identity Name="SolPBC.Solstone.ShareTarget" Publisher="CN=sol pbc, O=sol pbc, L=Commerce City, S=Colorado, C=US" Version="0.0.0.0" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>solstone</DisplayName><PublisherDisplayName>sol pbc</PublisherDisplayName>
+    <Logo>ShareAssets\StoreLogo.png</Logo><uap10:AllowExternalContent>true</uap10:AllowExternalContent>
+  </Properties>
+  <Resources><Resource Language="en-US"/></Resources>
+  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
+  <Applications>
+    <Application Id="ShareTarget" Executable="solstone-share-target.exe" uap10:RuntimeBehavior="win32App" uap10:TrustLevel="mediumIL">
+      <uap:VisualElements DisplayName="solstone" Description="solstone" BackgroundColor="transparent" Square150x150Logo="ShareAssets\Logo.png" Square44x44Logo="ShareAssets\SmallLogo.png" AppListEntry="none"/>
+      <Extensions><uap:Extension Category="windows.shareTarget"><uap:ShareTarget>
+        <uap:SupportedFileTypes><uap:SupportsAnyFileType/></uap:SupportedFileTypes>
+        <uap:DataFormat>Text</uap:DataFormat><uap:DataFormat>Bitmap</uap:DataFormat>
+      </uap:ShareTarget></uap:Extension></Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
+</Package>

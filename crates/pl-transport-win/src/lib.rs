@@ -50,6 +50,7 @@ pub mod retirement;
 pub mod sealed;
 pub mod service;
 pub mod session;
+pub mod share_intake;
 pub mod shared_sources;
 pub mod slot;
 pub mod source_upload;

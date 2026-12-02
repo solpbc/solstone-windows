@@ -1,0 +1,16 @@
+{
+  "description": "shared image",
+  "context": "Standalone Windows Share Target, receiving a selection into the journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 240,
+  "source_revision": "42f5791479818d7a5788cd5c3ae93cdb3b908f520cc254b3bdcacfcb8427185a",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1075,6 +1075,13 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.share.close": [],
+  "windows.share.image": [],
+  "windows.share.many": [],
+  "windows.share.one": [],
+  "windows.share.text": [],
+  "windows.share.uncertain": [],
+  "windows.share.unsupported": [],
   "windows.sharedsources.also": [],
   "windows.sharedsources.labelage": [
     [

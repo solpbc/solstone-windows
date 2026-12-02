@@ -245,7 +245,7 @@ pub struct Store {
     pub recent: Vec<RecentReceipt>,
 }
 
-fn valid_id(id: &str) -> bool {
+pub(super) fn valid_id(id: &str) -> bool {
     id.len() == 64
         && id
             .bytes()
@@ -1230,6 +1230,51 @@ where
         name: name.clone(),
         reason,
     };
+    let input = File::open(source)
+        .map_err(|_| refuse(message("windows.ui.thiscouldntbereadadditagain", &[])))?;
+    let info = input
+        .metadata()
+        .map_err(|_| refuse(message("windows.ui.thiscouldntbereadadditagain", &[])))?;
+    if !info.is_file() {
+        return Err(refuse(message(
+            "windows.ui.yourjournalcanttakethiskindoffile",
+            &[],
+        )));
+    }
+    stage_reader(
+        root,
+        source,
+        id,
+        now,
+        handoff,
+        (input, info.len()),
+        convert_photo,
+    )
+}
+
+/// The owner-selected file can be a path or a Windows-brokered stream.
+/// Consumers have supplied a display filename, a reader and its declared length.
+pub(super) fn stage_reader<F, R: Read>(
+    root: &Path,
+    source: &Path,
+    id: String,
+    now: u64,
+    handoff: Option<Handoff>,
+    (mut input, source_size): (R, u64),
+    convert_photo: F,
+) -> Result<Item, IntakeRefusal>
+where
+    F: FnOnce(&[u8]) -> Result<Vec<u8>, ()>,
+{
+    let name = source
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    let refuse = |reason| IntakeRefusal {
+        name: name.clone(),
+        reason,
+    };
     if !valid_id(&id) {
         return Err(refuse(message(
             "windows.ui.thiscouldntbereadadditagain",
@@ -1243,18 +1288,6 @@ where
     } else {
         mime_for(source).unwrap_or("application/octet-stream")
     };
-    let mut input = File::open(source)
-        .map_err(|_| refuse(message("windows.ui.thiscouldntbereadadditagain", &[])))?;
-    let info = input
-        .metadata()
-        .map_err(|_| refuse(message("windows.ui.thiscouldntbereadadditagain", &[])))?;
-    if !info.is_file() {
-        return Err(refuse(message(
-            "windows.ui.yourjournalcanttakethiskindoffile",
-            &[],
-        )));
-    }
-    let source_size = info.len();
     if source_size > MAX_IMPORT_FILE_BYTES {
         return Err(refuse(message(
             "windows.ui.itslargerthanyourjournaltakes",

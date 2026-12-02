@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity name="Solstone.ShareTarget" version="1.0.0.0" type="win32" processorArchitecture="amd64"/>
+  <msix xmlns="urn:schemas-microsoft-com:msix.v1" publisher="CN=sol pbc, O=sol pbc, L=Commerce City, S=Colorado, C=US" packageName="SolPBC.Solstone.ShareTarget" applicationId="ShareTarget"/>
+</assembly>

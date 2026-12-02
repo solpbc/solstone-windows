@@ -410,6 +410,23 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
     let mut cancel_rx = service.cancel.subscribe();
     tauri::async_runtime::spawn(async move {
         loop {
+            {
+                let mut guard = service.store.lock().unwrap_or_else(|p| p.into_inner());
+                if let Some(store) = guard.as_mut() {
+                    match pl_transport_win::share_intake::admit(store) {
+                        Ok(added) => {
+                            if let Some(counters) = &service.counters {
+                                for (id, added_at) in added {
+                                    counters.add_imports(&[id], added_at);
+                                }
+                            }
+                        }
+                        Err(error) => {
+                            tracing::warn!(target: "import", kind = ?error.kind(), "shared intake retained for retry")
+                        }
+                    }
+                }
+            }
             if let Err(error) =
                 Box::pin(deliver_pass(&app, &service, &mut power_rx, &mut cancel_rx)).await
             {

@@ -850,6 +850,28 @@ mod win_presence_tests {
     #[test]
     fn probe_does_not_count_the_probing_process() {
         let exe = std::env::current_exe().expect("test executable path");
+        // Folder tests run subprocesses of this test binary concurrently. Give
+        // this probe its own image name so those real siblings cannot satisfy it.
+        const CHILD: &str = "SOLSTONE_PRESENCE_TEST_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let temp = tempfile::tempdir().unwrap();
+            let child = temp
+                .path()
+                .join(format!("presence-{}.exe", std::process::id()));
+            if std::fs::hard_link(&exe, &child).is_err() {
+                std::fs::copy(&exe, &child).unwrap();
+            }
+            let status = std::process::Command::new(child)
+                .args([
+                    "--exact",
+                    "win_presence_tests::probe_does_not_count_the_probing_process",
+                ])
+                .env(CHILD, "1")
+                .status()
+                .unwrap();
+            assert!(status.success());
+            return;
+        }
         let image = exe
             .file_name()
             .and_then(|name| name.to_str())

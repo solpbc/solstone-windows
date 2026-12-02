@@ -30,6 +30,7 @@ mod mic;
 mod notify;
 mod obsidian;
 mod screenshots;
+mod share_target;
 mod shared_sources;
 mod support;
 mod tray;
@@ -100,6 +101,28 @@ fn main() -> ExitCode {
 
     observer_model::i18n::initialize(&platform_win::locale::preferred_languages());
 
+    if let [verb, count] = early_args.as_slice() {
+        if verb == "--windows-share-labels-v1" {
+            return share_target::labels(count);
+        }
+    }
+    if early_args == ["--receive-windows-share-v1"] {
+        let root = platform_win::local_data_root().join("import");
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        return match pl_transport_win::share_intake::receive(
+            &root,
+            std::io::stdin().lock(),
+            now,
+            |bytes| platform_win::screenshots::to_jpeg(bytes).map_err(|_| ()),
+        ) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
+
     let is_veloapp = early_args
         .first()
         .is_some_and(|a| a.starts_with("--veloapp-"));
@@ -127,9 +150,14 @@ fn main() -> ExitCode {
         .set_auto_apply_on_startup(false)
         .on_after_install_fast_callback(|_version| {
             keep_state_through_setup();
+            share_target::register(share_target::Registration::Install);
             start_again_after_setup();
         })
+        .on_after_update_fast_callback(|_version| {
+            share_target::register(share_target::Registration::Install)
+        })
         .on_before_uninstall_fast_callback(|_version| {
+            share_target::register(share_target::Registration::Remove);
             if let Ok(exe) = std::env::current_exe() {
                 let _ = platform_win::autostart::remove_login_item_if_matches(
                     platform_win::autostart::LOGIN_ITEM_NAME,

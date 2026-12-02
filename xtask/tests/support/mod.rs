@@ -102,7 +102,7 @@ pub const SIGNED_APP_BYTES: &[u8] = b"inert signed release executable";
 pub const THIRD_PARTY_NOTICE_BYTES: &[u8] = include_bytes!("../../../THIRD_PARTY_NOTICES.md");
 pub const RUST_DEPENDENCY_NOTICE_BYTES: &[u8] =
     include_bytes!("../../../RUST_DEPENDENCY_NOTICES.txt");
-pub const VELOPACK_NUPKG_ENTRY_NAMES: [&str; 10] = [
+pub const VELOPACK_NUPKG_ENTRY_NAMES: [&str; 13] = [
     "[Content_Types].xml",
     "setup.ico",
     "Solstone.nuspec",
@@ -113,8 +113,11 @@ pub const VELOPACK_NUPKG_ENTRY_NAMES: [&str; 10] = [
     "lib/app/sq.version",
     "lib/app/Squirrel.exe",
     "lib/app/RUST_DEPENDENCY_NOTICES.txt",
+    "lib/app/solstone-share-target.exe",
+    "lib/app/solstone-share-target.msix",
+    "lib/app/solstone-share-registration.ps1",
 ];
-pub const VELOPACK_PORTABLE_ENTRY_NAMES: [&str; 7] = [
+pub const VELOPACK_PORTABLE_ENTRY_NAMES: [&str; 10] = [
     ".portable",
     PORTABLE_LAUNCHER,
     "Update.exe",
@@ -122,6 +125,9 @@ pub const VELOPACK_PORTABLE_ENTRY_NAMES: [&str; 7] = [
     "current/THIRD_PARTY_NOTICES.md",
     "current/sq.version",
     "current/RUST_DEPENDENCY_NOTICES.txt",
+    "current/solstone-share-target.exe",
+    "current/solstone-share-target.msix",
+    "current/solstone-share-registration.ps1",
 ];
 
 pub const ADVISORY_MIRROR_LOCATOR: &str =
@@ -721,6 +727,19 @@ impl FakeReleaseRunner {
         if args.last() != Some(&path.to_string_lossy().into_owned()) {
             return Err(CommandRunnerError::UnexpectedInvocation);
         }
+        if path
+            .file_name()
+            .is_some_and(|name| name == "solstone-share-target.msix")
+        {
+            if mode != "replace"
+                || fs::read(&path).ok().as_deref() != Some(b"unsigned share package")
+            {
+                return Err(CommandRunnerError::UnexpectedInvocation);
+            }
+            fs::write(&path, b"signed share package")
+                .map_err(|_| CommandRunnerError::UnexpectedInvocation)?;
+            return Ok(Self::output(Vec::new()));
+        }
         let signatures = self.setup_signatures(&path)?;
         match mode {
             // Removal strips whatever Velopack's template put on the setup.
@@ -794,6 +813,15 @@ impl FakeReleaseRunner {
             .file_name()
             .and_then(|name| name.to_str())
             .ok_or(CommandRunnerError::UnexpectedInvocation)?;
+        if name == "solstone-share-target.msix" {
+            return Ok(
+                if fs::read(file).ok().as_deref() == Some(b"signed share package") {
+                    Self::output(artifact_signtool_grammar().into_bytes())
+                } else {
+                    Self::failure(b"unsigned share package")
+                },
+            );
+        }
         if name != setup_exe_name(VERSION) {
             return self.verify_internal(name);
         }
@@ -1204,6 +1232,7 @@ impl FakeReleaseRunner {
                         "solstone-windows-app.exe",
                         "solstone-windows-app_ExecutionStub.exe",
                         "Squirrel.exe",
+                        "solstone-share-target.exe",
                         default_velopack_setup_basename(),
                     ]
                     .map(str::to_owned),
@@ -1420,6 +1449,25 @@ impl CommandRunner for FakeReleaseRunner {
                 },
             ),
             Some(VPK) => self.run_vpk(args, env),
+            Some(POWERSHELL)
+                if action_uses_script(args, Path::new("packaging/share-target/build.ps1")) =>
+            {
+                let stage = Path::new(argument_after(args, "-Stage")?);
+                if argument_after(args, "-Version")? != VERSION || env.is_some() {
+                    return Err(CommandRunnerError::UnexpectedInvocation);
+                }
+                fs::write(
+                    stage.join("solstone-share-registration.ps1"),
+                    b"share registration script",
+                )
+                .map_err(|_| CommandRunnerError::UnexpectedInvocation)?;
+                fs::write(
+                    stage.join("solstone-share-target.msix"),
+                    b"unsigned share package",
+                )
+                .map_err(|_| CommandRunnerError::UnexpectedInvocation)?;
+                Ok(Self::output(Vec::new()))
+            }
             Some(POWERSHELL)
                 if action_uses_script(args, Path::new("packaging/preflight-release-tools.ps1")) =>
             {
@@ -2191,6 +2239,16 @@ pub fn build_velopack_nupkg_with_notices(
     if let Some(rust_notice_bytes) = rust_notice_bytes {
         members.push((VELOPACK_NUPKG_ENTRY_NAMES[9], rust_notice_bytes));
     }
+    members.push((VELOPACK_NUPKG_ENTRY_NAMES[10], b"inert share target"));
+    members.push((
+        VELOPACK_NUPKG_ENTRY_NAMES[11],
+        if app_bytes == UNSIGNED_APP_BYTES {
+            b"unsigned share package"
+        } else {
+            b"signed share package"
+        },
+    ));
+    members.push((VELOPACK_NUPKG_ENTRY_NAMES[12], b"share registration script"));
     if add_case_colliding_canonical {
         members.push(("LIB/APP/SOLSTONE-WINDOWS-APP.EXE", app_bytes));
     }
@@ -2236,6 +2294,19 @@ pub fn build_velopack_portable_with_notices(
     if let Some(rust_notice_bytes) = rust_notice_bytes {
         members.push((VELOPACK_PORTABLE_ENTRY_NAMES[6], rust_notice_bytes));
     }
+    members.push((VELOPACK_PORTABLE_ENTRY_NAMES[7], b"inert share target"));
+    members.push((
+        VELOPACK_PORTABLE_ENTRY_NAMES[8],
+        if app_bytes == UNSIGNED_APP_BYTES {
+            b"unsigned share package"
+        } else {
+            b"signed share package"
+        },
+    ));
+    members.push((
+        VELOPACK_PORTABLE_ENTRY_NAMES[9],
+        b"share registration script",
+    ));
     build_zip_members(&members)
 }
 

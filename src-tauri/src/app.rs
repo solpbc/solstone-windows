@@ -407,9 +407,7 @@ pub(crate) fn reload_setup(state: &AppState) {
 }
 
 /// This executable, when it is the installed (Setup) copy: the only copy that
-/// writes the browsers' native-messaging registration, so a portable or dev
-/// build never points a browser at itself.
-#[cfg(feature = "browser-host")]
+/// owns per-user shell registrations, so a portable or dev copy never takes them over.
 fn installed_copy_exe() -> Option<std::path::PathBuf> {
     use velopack::locator::{auto_locate_app_manifest, LocationContext};
 
@@ -836,7 +834,9 @@ pub fn run(
                         outcome = "already_running",
                         "single instance"
                     );
-                    let acknowledged = if social_join_on_launch {
+                    let acknowledged = if std::env::args().any(|arg| arg == "--windows-share-ready") {
+                        crate::control::signal_share_ready()
+                    } else if social_join_on_launch {
                         crate::control::signal_social_join()
                     } else if journal_link_on_launch {
                         crate::control::signal_journal_link()
@@ -878,10 +878,11 @@ pub fn run(
                 }
             }
 
+            let share_launch = std::env::args().any(|arg| arg == "--windows-share-ready");
             // Only a genuine owning GUI start may apply a pending package.
             // Diagnostics and second-instance launches never reach this point.
             let mut startup_apply_failed = false;
-            if std::env::var_os("VELOPACK_RESTART").is_none() {
+            if !share_launch && std::env::var_os("VELOPACK_RESTART").is_none() {
                 match crate::update::startup_apply_verified() {
                     crate::update::ApplyOutcome::Started => {
                         app.handle().cleanup_before_exit();
@@ -893,6 +894,10 @@ pub fn run(
                         tracing::warn!(target: "update", step = "startup_apply", %error, "startup apply skipped");
                     }
                 }
+            }
+
+            if installed_copy_exe().is_some() {
+                std::thread::spawn(|| crate::share_target::register(crate::share_target::Registration::Repair));
             }
 
             // Setup stops the app without letting it clear this, so a silent

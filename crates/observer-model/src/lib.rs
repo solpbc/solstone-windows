@@ -1113,6 +1113,7 @@ pub fn classify_presence(mutex: SessionMutexView, population: AppPopulation) -> 
 
 pub const CONTROL_ACK: &[u8] = b"ok\n";
 
+pub const SHARE_READY_VERB: &[u8] = b"share-ready\n";
 pub const OPEN_JOURNAL_VERB: &[u8] = b"open-journal\n";
 pub const OPEN_JOURNAL_LINK_VERB: &[u8] = b"open-journal-link\n";
 pub const OPEN_SOCIAL_JOIN_VERB: &[u8] = b"open-social-join\n";
@@ -1122,6 +1123,7 @@ pub const RELOAD_SETUP_VERB: &[u8] = b"reload-setup\n";
 pub const SETUP_HANDOFF_ARG: &str = "--setup-handoff";
 
 pub trait ControlActions {
+    fn share_ready(&self) {}
     fn open_settings(&self);
     fn open_about(&self);
     fn open_journal(&self);
@@ -1135,7 +1137,10 @@ pub trait ControlActions {
 }
 
 pub fn dispatch_control<A: ControlActions>(buf: &[u8], actions: &A) -> bool {
-    if buf.starts_with(OPEN_SOCIAL_JOIN_VERB) {
+    if buf == SHARE_READY_VERB {
+        actions.share_ready();
+        true
+    } else if buf.starts_with(OPEN_SOCIAL_JOIN_VERB) {
         actions.open_social_join();
         true
     } else if buf.starts_with(OPEN_JOURNAL_VERB) || buf.starts_with(OPEN_JOURNAL_LINK_VERB) {

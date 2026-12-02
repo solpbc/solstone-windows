@@ -226,9 +226,10 @@ fn signed_happy_path_keeps_stage_unsigned_and_uses_signed_container_baseline() {
             "solstone-windows-app.exe",
             "solstone-windows-app_ExecutionStub.exe",
             "Squirrel.exe",
+            "solstone-share-target.exe",
             "Solstone-win-Setup.exe",
         ],
-        "four Artifact signatures through the template: app, stub, updater, setup"
+        "the template signs the app, stub, updater, share target and setup"
     );
     assert_eq!(artifact_signer_invocations(&events, "remove").len(), 1);
     assert_eq!(
@@ -243,8 +244,8 @@ fn signed_happy_path_keeps_stage_unsigned_and_uses_signed_container_baseline() {
     );
     assert_eq!(
         invocations_of(&events, SIGNTOOL).len(),
-        7,
-        "the setup plus three executables in each of the two packages"
+        10,
+        "the MSIX, setup and four executables in each package"
     );
 }
 
@@ -308,8 +309,8 @@ fn a_single_signature_policy_runs_no_nested_signer() {
     assert_eq!(invocations_of(&events, SMCTL).len(), 0);
     assert_eq!(
         invocations_of(&events, SIGNTOOL).len(),
-        1,
-        "only the setup is verified"
+        2,
+        "the standalone MSIX and setup are verified"
     );
 }
 
@@ -367,8 +368,8 @@ fn the_setup_takes_digicert_then_its_nested_signature_after_reconciliation() {
         "pack, then remove, DigiCert and the nested append, all before the candidate phase"
     );
     assert!(
-        signtool.iter().all(|position| append < *position),
-        "every verification follows the last signature"
+        signtool[0] < vpk && signtool[1..].iter().all(|position| append < *position),
+        "MSIX verification precedes packaging and container verification follows the final signature"
     );
     let signing_environment = ReleaseToolSelection::parse(&selection_record(SelectionMode::Signed))
         .expect("parse selected signing tools")
@@ -418,13 +419,16 @@ fn the_setup_takes_digicert_then_its_nested_signature_after_reconciliation() {
     assert_eq!(
         verified,
         [
+            "solstone-share-target.msix".to_owned(),
             format!("solstone-setup-{VERSION}.exe"),
             "nupkg-solstone-windows-app.exe".to_owned(),
             "nupkg-solstone-windows-app_ExecutionStub.exe".to_owned(),
             "nupkg-Squirrel.exe".to_owned(),
+            "nupkg-solstone-share-target.exe".to_owned(),
             "portable-solstone-windows-app.exe".to_owned(),
             "portable-solstone.exe".to_owned(),
             "portable-Update.exe".to_owned(),
+            "portable-solstone-share-target.exe".to_owned(),
         ]
     );
     let internals = checkout.root().join(format!(
@@ -477,9 +481,10 @@ fn a_failed_setup_signing_step_fails_the_release_before_verification() {
             false,
             false,
         );
-        assert!(
-            invocations_of(&runner.events(), SIGNTOOL).is_empty(),
-            "{label}: nothing is verified after a failed signing step"
+        assert_eq!(
+            invocations_of(&runner.events(), SIGNTOOL).len(),
+            1,
+            "{label}: only the MSIX was verified before the failed setup signing step"
         );
     }
 }

@@ -1,0 +1,16 @@
+{
+  "description": "bring these into your journal?",
+  "context": "Standalone Windows Share Target, receiving a selection into the journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 240,
+  "source_revision": "f815bf7e5b77d606ea2e6013fe7fc299287d63a2ecd024046a12ad6aa2e4873a",
+  "risk": "routine",
+  "auto_merge": true
+}

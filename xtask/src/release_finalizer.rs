@@ -55,15 +55,17 @@ const PORTABLE_RUST_NOTICES: &str = "current/RUST_DEPENDENCY_NOTICES.txt";
 const SIGNING_POLICY: &str = "packaging/signing-policy.json";
 /// Every executable Velopack signs inside each package: the app, its execution
 /// stub and the updater. The setup is signed separately.
-const NUPKG_SIGNED_INTERNALS: [&str; 3] = [
+const NUPKG_SIGNED_INTERNALS: [&str; 4] = [
     "lib/app/solstone-windows-app.exe",
     "lib/app/solstone-windows-app_ExecutionStub.exe",
     "lib/app/Squirrel.exe",
+    "lib/app/solstone-share-target.exe",
 ];
-const PORTABLE_SIGNED_INTERNALS: [&str; 3] = [
+const PORTABLE_SIGNED_INTERNALS: [&str; 4] = [
     "current/solstone-windows-app.exe",
     PORTABLE_LAUNCHER,
     "Update.exe",
+    "current/solstone-share-target.exe",
 ];
 const ACTION_OUTPUT_TAIL_BYTES: usize = 512;
 
@@ -137,6 +139,7 @@ pub enum FinalizeError {
     },
     ThirdPartyNotice,
     RustDependencyNotice,
+    ShareTargetPayload(&'static str),
     DeltaSeed,
     VelopackInventory,
     DeltaSeedChanged,
@@ -260,6 +263,7 @@ impl fmt::Display for FinalizeError {
                     "the app executable's main-thread stack reserve could not be read from its PE header; repair the selected Cargo build and restart"
                 ),
             },
+            Self::ShareTargetPayload(member) => write!(formatter, "packaged share target member {member} is missing or differs from the staged release"),
             Self::ThirdPartyNotice => write!(
                 formatter,
                 "the third-party notice is missing, empty, or changed before packaging; restore THIRD_PARTY_NOTICES.md and restart"
@@ -667,6 +671,57 @@ fn run_mutating_transaction<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
 
     record_phase(runner, PHASE_5_VELOPACK)?;
     let seed_digests = seed_delta_bases(checkout, &paths.output, &request.delta_base_fulls)?;
+    let share_build = SelectedAction {
+        program: selection.tools.powershell.path.clone(),
+        argv: vec![
+            "-NoProfile".into(),
+            "-ExecutionPolicy".into(),
+            "Bypass".into(),
+            "-File".into(),
+            "packaging/share-target/build.ps1".into(),
+            "-Stage".into(),
+            child_process_path_text(&paths.stage).ok_or(FinalizeError::TransactionDirectory)?,
+            "-Version".into(),
+            version.into(),
+            "-SdkLib".into(),
+            child_process_path_text(&selection.tools.windows_sdk.path)
+                .ok_or(FinalizeError::SelectionInvalid)?,
+        ],
+    };
+    run_action(
+        &share_build,
+        &BTreeMap::new(),
+        None,
+        "build_share_target",
+        runner,
+    )?;
+    if selection.mode == SelectionMode::Signed {
+        let package = child_process_path_text(&paths.stage.join("solstone-share-target.msix"))
+            .ok_or(FinalizeError::TransactionDirectory)?;
+        let file = BTreeMap::from([("{file}", package)]);
+        run_action(
+            selection
+                .actions
+                .internal_sign
+                .as_ref()
+                .ok_or(FinalizeError::SelectionInvalid)?,
+            &file,
+            signing_child_env.as_ref(),
+            "sign_share_target_package",
+            runner,
+        )?;
+        run_action(
+            selection
+                .actions
+                .signtool_verify
+                .as_ref()
+                .ok_or(FinalizeError::SelectionInvalid)?,
+            &file,
+            signing_child_env.as_ref(),
+            "verify_share_target_package",
+            runner,
+        )?;
+    }
     let mut vpk_args = substitute_args(
         &selection.actions.vpk_pack,
         &BTreeMap::from([
@@ -883,6 +938,26 @@ fn run_mutating_transaction<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
             pre_pack,
         }
     })?;
+    let stage = ContainedRoot::new(&paths.stage, "Velopack stage", UnixModePolicy::AllowExecute)
+        .map_err(|_| FinalizeError::TransactionDirectory)?;
+    for member in [
+        "solstone-share-target.msix",
+        "solstone-share-registration.ps1",
+    ] {
+        let expected = stage
+            .read(member, "share target")
+            .ok()
+            .and_then(|bytes| nonempty_evidence(&bytes))
+            .ok_or(FinalizeError::ShareTargetPayload(member))?;
+        let full = ContainerMemberReader::read_nupkg(&nupkg_bytes, &format!("lib/app/{member}"))
+            .map_err(|_| FinalizeError::ShareTargetPayload(member))?;
+        let portable =
+            ContainerMemberReader::read_portable(&portable_bytes, &format!("current/{member}"))
+                .map_err(|_| FinalizeError::ShareTargetPayload(member))?;
+        if full != expected || portable != expected {
+            return Err(FinalizeError::ShareTargetPayload(member));
+        }
+    }
     if let Some(policy) = signing_policy
         .as_ref()
         .filter(|policy| policy.internal.is_some())
