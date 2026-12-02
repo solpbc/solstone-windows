@@ -112,6 +112,7 @@ async fn multi_megabyte_save_preserves_bytes_and_sends_the_device_headers() {
             content_type: "text/plain",
             path: &path,
             handoff: None,
+            caption: None,
         }),
     )
     .await
@@ -169,6 +170,7 @@ async fn a_refused_device_stops_future_file_and_start_dials() {
         content_type: "text/plain",
         path: &path,
         handoff: None,
+        caption: None,
     };
     let first = client.save_import_file(file()).await;
     assert!(first.is_err(), "refused-device result: {first:?}");
@@ -230,6 +232,7 @@ async fn cancellation_closes_the_carrier_and_keeps_the_held_file() {
                 content_type: "text/plain",
                 path: &upload_path,
                 handoff: None,
+                caption: None,
             })
             .await
     });
@@ -307,6 +310,7 @@ async fn an_early_http_refusal_stops_a_large_body_and_preserves_the_copy() {
             content_type: "text/plain",
             path: &path,
             handoff: None,
+            caption: None,
         }),
     )
     .await
@@ -720,6 +724,7 @@ async fn resumable_upload_session_reuses_one_carrier_and_enforces_chunk_framing(
         content_type: "application/octet-stream",
         path: &path,
         handoff: None,
+        caption: None,
     };
     let created = session
         .create_upload(&file, total_payload.len() as u64, &total_sha)
@@ -821,6 +826,7 @@ async fn resumable_upload_session_stops_dials_after_tls_refusal() {
         content_type: "application/octet-stream",
         path: &path,
         handoff: None,
+        caption: None,
     };
     let res = session
         .create_upload(&file, 7, &sha256_hex(b"payload"))

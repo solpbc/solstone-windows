@@ -120,6 +120,9 @@ pub enum UploadStatusReply {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UploadCommitReply {
+    AlreadyImported {
+        import_id: Option<String>,
+    },
     Saved(SavedImport),
     Incomplete {
         next_offset: Option<u64>,
@@ -234,6 +237,9 @@ pub struct SavedImport {
 pub enum ImportReply {
     Saved(SavedImport),
     Delivered,
+    AlreadyImported {
+        import_id: Option<String>,
+    },
     ReadyToReview {
         import_id: String,
         reason_code: String,
@@ -248,6 +254,63 @@ pub enum ImportReply {
         reason_code: Option<String>,
         kind: Option<String>,
     },
+}
+
+/// Evidence returned by the paired journal before a captioned file leaves custody.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CaptionReceipt {
+    Present { started: bool },
+    DifferentGesture { started: bool },
+    RowMissing,
+    Unknown,
+    AuthStop,
+}
+
+fn classify_caption_receipt(
+    response: &HttpResponse,
+    row: &str,
+    item_id: &str,
+    caption: &str,
+) -> CaptionReceipt {
+    if matches!(response.status, 401 | 403) {
+        return CaptionReceipt::AuthStop;
+    }
+    if response.status == 404 {
+        return CaptionReceipt::RowMissing;
+    }
+    if response.status != 200 {
+        return CaptionReceipt::Unknown;
+    }
+    let Ok(body) = serde_json::from_slice::<serde_json::Value>(&response.body) else {
+        return CaptionReceipt::Unknown;
+    };
+    if body["timestamp"].as_str() != Some(row) {
+        return CaptionReceipt::Unknown;
+    }
+    let Some(meta) = body["import_json"]
+        .as_object()
+        .filter(|meta| !meta.is_empty())
+    else {
+        return CaptionReceipt::Unknown;
+    };
+    let owner_id = match meta.get("client_item_id") {
+        Some(serde_json::Value::String(id)) => Some(id.as_str()),
+        None | Some(serde_json::Value::Null) => None, // Older and journal-created rows.
+        _ => return CaptionReceipt::Unknown,
+    };
+    let started = matches!(body["status"].as_str(), Some("success" | "running"))
+        || body["saved_start"]["active"].as_bool() == Some(true);
+    match meta.get("caption") {
+        Some(serde_json::Value::String(text)) if text == caption => {
+            CaptionReceipt::Present { started }
+        }
+        None | Some(serde_json::Value::Null | serde_json::Value::String(_))
+            if owner_id != Some(item_id) =>
+        {
+            CaptionReceipt::DifferentGesture { started }
+        }
+        _ => CaptionReceipt::Unknown,
+    }
 }
 
 /// Outcome of reconciling one `ready to review` item via `GET /app/import/api/<id>`.
@@ -289,6 +352,7 @@ pub struct ImportFile<'a> {
     pub content_type: &'a str,
     pub path: &'a Path,
     pub handoff: Option<&'a Handoff>,
+    pub caption: Option<&'a str>,
 }
 
 pub(crate) struct MultipartFile {
@@ -307,10 +371,13 @@ impl MultipartFile {
         // is a checked token and serialized JSON has no raw line breaks, so neither
         // can end a part early.
         let mut suffix = String::from("\r\n");
+        let mut field = |name: &str, value: &str| {
+            suffix.push_str(&format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"));
+        };
+        if let Some(caption) = file.caption {
+            field("caption", caption);
+        }
         if let Some(handoff) = file.handoff {
-            let mut field = |name: &str, value: &str| {
-                suffix.push_str(&format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"));
-            };
             field("area", &handoff.area);
             if !matches!(handoff.area.as_str(), "quick" | "recording") {
                 field("source_hint", &handoff.area);
@@ -393,7 +460,15 @@ impl ObserverClient {
             multipart.length,
         )
         .await?;
-        Ok(classify(&response, true, None))
+        let reply = classify(&response, true, None);
+        if file.caption.is_some() && matches!(reply, ImportReply::Delivered) {
+            let body =
+                serde_json::from_slice::<serde_json::Value>(&response.body).unwrap_or_default();
+            return Ok(ImportReply::AlreadyImported {
+                import_id: nonempty(&body, "import_id"),
+            });
+        }
+        Ok(reply)
     }
 
     pub async fn start_import(&self, saved: &SavedImport) -> Result<ImportReply, RouteError> {
@@ -403,6 +478,22 @@ impl ObserverClient {
             .ordinary_request(OrdinaryRequest::ImportStartPost, None, &headers, &body)
             .await?;
         Ok(classify(&response, false, Some(&saved.timestamp)))
+    }
+
+    pub async fn import_caption_receipt(
+        &self,
+        row: &str,
+        item_id: &str,
+        caption: &str,
+    ) -> Result<CaptionReceipt, RouteError> {
+        if !observer_model::is_valid_import_id(row) {
+            return Ok(CaptionReceipt::Unknown);
+        }
+        let headers = self.proxy_headers(&[]);
+        let (response, _) = self
+            .ordinary_request(OrdinaryRequest::ImportStatusGet, Some(row), &headers, &[])
+            .await?;
+        Ok(classify_caption_receipt(&response, row, item_id, caption))
     }
 
     pub async fn import_status(&self, import_id: &str) -> Result<ReconcileReply, RouteError> {
@@ -612,6 +703,9 @@ pub fn build_upload_create_body(
         serde_json::Value::String("windows".into()),
     );
     object.insert("device_noun".into(), serde_json::Value::String("PC".into()));
+    if let Some(caption) = file.caption {
+        object.insert("caption".into(), serde_json::Value::String(caption.into()));
+    }
     if let Some(handoff) = file.handoff {
         object.insert(
             "area".into(),
@@ -1111,6 +1205,15 @@ pub fn classify_upload_commit(response: &HttpResponse) -> UploadCommitReply {
         return UploadCommitReply::AuthStop;
     }
     let parsed = serde_json::from_slice::<serde_json::Value>(&response.body).ok();
+    if let Some(value) = parsed.as_ref().filter(|v| {
+        response.status == 400
+            && v["kind"] == "already_imported"
+            && v["reason_code"] == "invalid_operation_for_state"
+    }) {
+        return UploadCommitReply::AlreadyImported {
+            import_id: nonempty(value, "import_id"),
+        };
+    }
     if response.status == 507 {
         let (sentence, required_bytes, available_bytes) = parse_space_fields(parsed.as_ref());
         return UploadCommitReply::InsufficientSpace {
@@ -1523,6 +1626,7 @@ mod tests {
             content_type: "application/pdf",
             path: Path::new("held"),
             handoff: None,
+            caption: None,
         };
         let multipart = MultipartFile::new(&file, 1_000_000_000);
         assert_eq!(
@@ -1541,6 +1645,104 @@ mod tests {
     }
 
     #[test]
+    fn verify_caption_before_releasing_a_duplicate_or_recovered_gesture() {
+        let row = "20261202_120000";
+        let reply = |item: &str, caption: serde_json::Value, status: &str| {
+            answer(
+                200,
+                &serde_json::json!({
+                    "timestamp": row, "status": status,
+                    "import_json": { "client_item_id": item, "caption": caption }
+                })
+                .to_string(),
+            )
+        };
+        for id in ["ours", "earlier"] {
+            assert_eq!(
+                classify_caption_receipt(&reply(id, "new".into(), "pending"), row, "ours", "new"),
+                CaptionReceipt::Present { started: false }
+            );
+        }
+        for old in [serde_json::Value::Null, "previous".into()] {
+            assert_eq!(
+                classify_caption_receipt(&reply("earlier", old, "success"), row, "ours", "new"),
+                CaptionReceipt::DifferentGesture { started: true }
+            );
+        }
+        for (old, expected) in [
+            ("new", CaptionReceipt::Present { started: true }),
+            ("old", CaptionReceipt::DifferentGesture { started: true }),
+        ] {
+            let legacy = answer(
+                200,
+                &serde_json::json!({
+                    "timestamp": row, "status": "success",
+                    "import_json": { "caption": old, "original_filename": "photo.jpg" }
+                })
+                .to_string(),
+            );
+            assert_eq!(
+                classify_caption_receipt(&legacy, row, "ours", "new"),
+                expected
+            );
+        }
+        assert_eq!(
+            classify_caption_receipt(&answer(404, ""), row, "ours", "new"),
+            CaptionReceipt::RowMissing
+        );
+        for response in [
+            reply("ours", serde_json::Value::Null, "success"),
+            reply("earlier", serde_json::Value::Bool(false), "success"),
+            reply("earlier", 5.into(), "success"),
+            answer(200, "{}"),
+            answer(500, ""),
+            answer(200, "invalid"),
+        ] {
+            assert_eq!(
+                classify_caption_receipt(&response, row, "ours", "new"),
+                CaptionReceipt::Unknown
+            );
+        }
+        assert_eq!(
+            classify_caption_receipt(
+                &reply("ours", "new".into(), "success"),
+                "wrong-row",
+                "ours",
+                "new"
+            ),
+            CaptionReceipt::Unknown
+        );
+        assert_eq!(
+            classify_caption_receipt(&answer(403, ""), row, "ours", "new"),
+            CaptionReceipt::AuthStop
+        );
+    }
+
+    #[test]
+    fn both_uploads_keep_the_same_utf8_caption() {
+        let caption = "café at noon\nwith a friend";
+        let file = ImportFile {
+            id: "item",
+            name: "photo.jpeg",
+            content_type: "image/jpeg",
+            path: Path::new("held"),
+            handoff: None,
+            caption: Some(caption),
+        };
+        let multipart = MultipartFile::new(&file, 8);
+        assert_eq!(
+            multipart.length,
+            (multipart.prefix.len() + multipart.suffix.len() + 8) as u64
+        );
+        assert!(String::from_utf8(multipart.suffix)
+            .unwrap()
+            .contains(&format!("name=\"caption\"\r\n\r\n{caption}\r\n")));
+        let json: serde_json::Value =
+            serde_json::from_slice(&build_upload_create_body(&file, 8, "").unwrap()).unwrap();
+        assert_eq!(json["caption"], caption);
+    }
+
+    #[test]
     fn a_handoff_sends_its_area_and_whole_context_after_the_file() {
         let handoff = Handoff {
             area: "apple_health".into(),
@@ -1555,6 +1757,7 @@ mod tests {
             content_type: "application/zip",
             path: Path::new("held"),
             handoff: Some(&handoff),
+            caption: None,
         };
         let multipart = MultipartFile::new(&file, 10);
         assert_eq!(

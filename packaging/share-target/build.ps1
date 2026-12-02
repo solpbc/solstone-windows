@@ -15,11 +15,11 @@ New-Item -ItemType Directory -Path $work | Out-Null
 try {
     $references = @($metadata, "$net\System.Runtime.dll", "$net\System.Runtime.WindowsRuntime.dll",
         "$net\System.Runtime.InteropServices.WindowsRuntime.dll", "$net\System.Windows.Forms.dll",
-        "$net\System.Drawing.dll", "$net\System.Web.Extensions.dll")
+        "System.IO.Compression.dll", "$net\System.Drawing.dll", "$net\System.Web.Extensions.dll")
     $argsForCsc = @('/nologo','/target:winexe','/platform:x64','/optimize+','/utf8output',
         "/win32manifest:$here\receiver.manifest", "/win32icon:$here\..\..\src-tauri\icons\icon.ico", "/out:$stage\solstone-share-target.exe")
     foreach ($reference in $references) { $argsForCsc += "/reference:$reference" }
-    & "$net\csc.exe" @argsForCsc "$here\Custody.cs" "$here\ShareTarget.cs"
+    & "$net\csc.exe" @argsForCsc "$here\Custody.cs" "$here\ShareImages.cs" "$here\ShareHtml.cs" "$here\ShareContent.cs" "$here\AppleJournalShare.cs" "$here\ShareStorage.cs" "$here\ShareNote.cs" "$here\ShareTarget.cs"
     if ($LASTEXITCODE -ne 0) { throw 'Share Target compilation failed' }
 
     $manifest = [xml](Get-Content -Raw -LiteralPath "$here\AppxManifest.xml")

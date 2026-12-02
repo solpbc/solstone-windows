@@ -87,6 +87,8 @@ echo === cargo test --locked -p solstone-windows-app --features custom-protocol,
 cargo test --locked -p solstone-windows-app --features custom-protocol,browser-dev-host browser::imp::tests:: || exit /b 1
 echo === cargo build --locked -p solstone-windows-app --features custom-protocol ===
 cargo build --locked -p solstone-windows-app --features custom-protocol || exit /b 1
+echo === Windows Share receiver fixtures ===
+powershell -NoProfile -ExecutionPolicy Bypass -File packaging\share-target\tests\ShareStorageChecks.ps1 || exit /b 1
 echo === cargo xtask contract --locked --check ===
 cargo run --locked -q -p xtask -- contract --check || exit /b 1
 echo === cargo xtask purity-check --locked ===

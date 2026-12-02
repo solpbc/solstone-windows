@@ -16,7 +16,11 @@
       <uap:VisualElements DisplayName="solstone" Description="solstone" BackgroundColor="transparent" Square150x150Logo="ShareAssets\Logo.png" Square44x44Logo="ShareAssets\SmallLogo.png" AppListEntry="none"/>
       <Extensions><uap:Extension Category="windows.shareTarget"><uap:ShareTarget>
         <uap:SupportedFileTypes><uap:SupportsAnyFileType/></uap:SupportedFileTypes>
-        <uap:DataFormat>Text</uap:DataFormat><uap:DataFormat>Bitmap</uap:DataFormat>
+        <uap:DataFormat>Text</uap:DataFormat>
+        <uap:DataFormat>Bitmap</uap:DataFormat>
+        <uap:DataFormat>Html</uap:DataFormat>
+        <uap:DataFormat>Rtf</uap:DataFormat>
+        <uap:DataFormat>WebLink</uap:DataFormat>
       </uap:ShareTarget></uap:Extension></Extensions>
     </Application>
   </Applications>

@@ -31,6 +31,8 @@ internal sealed class Receiver : Form
     {
         internal string Name;
         internal Func<Task> Save;
+        internal string Caption;
+        internal string Preview;
         internal Selection(string name, Func<Task> save) { Name = name; Save = save; }
     }
 
@@ -69,72 +71,20 @@ internal sealed class Receiver : Form
             labels = await Custody.Labels(1);
             if (IsDisposed) return;
             cancel.Text = labels["cancel"];
-            var data = operation.Data;
-            if (data.Contains(StandardDataFormats.StorageItems)) {
-                foreach (var item in await data.GetStorageItemsAsync()) {
-                    var file = item as StorageFile;
-                    string name = item.Name;
-                    selection.Add(new Selection(name, async delegate {
-                        if (file == null) throw new InvalidDataException();
-                        using (var stream = await file.OpenStreamForReadAsync())
-                            await Custody.Save(name, stream, stream.Length);
-                    }));
-                }
-            }
-            if (selection.Count == 0 && data.Contains(StandardDataFormats.Bitmap)) {
-                selection.Add(new Selection(labels["image"], async delegate {
-                    var reference = await data.GetBitmapAsync();
-                    using (var random = await reference.OpenReadAsync())
-                    using (var stream = random.AsStreamForRead()) {
-                        byte[] sig = new byte[8];
-                        int n = 0;
-                        while (n < sig.Length) {
-                            int read = await stream.ReadAsync(sig,n,sig.Length-n);
-                            if (read == 0) break;
-                            n += read;
-                        }
-                        string ext = BitmapExtension(sig,n);
-                        stream.Position = 0;
-                        if (ext != null) {
-                            await Custody.Save("image." + ext,stream,stream.Length);
-                        } else {
-                            // The provider chooses the encoding of a Bitmap stream.
-                            // Normalize other WIC-supported formats to PNG.
-                            random.Seek(0);
-                            var decoder = await BitmapDecoder.CreateAsync(random);
-                            if ((ulong)decoder.PixelWidth * decoder.PixelHeight > 64UL * 1024 * 1024)
-                                throw new InvalidDataException();
-                            using (var pixels = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied))
-                            using (var png = new InMemoryRandomAccessStream()) {
-                                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, png);
-                                encoder.SetSoftwareBitmap(pixels);
-                                await encoder.FlushAsync();
-                                png.Seek(0);
-                                using (var encoded = png.AsStreamForRead())
-                                    await Custody.Save("image.png", encoded, encoded.Length);
-                            }
-                        }
-                    }
-                }));
-            }
-            if (selection.Count == 0 && data.Contains(StandardDataFormats.Text)) {
-                string text = await data.GetTextAsync();
-                Uri link;
-                bool urlOnly = Uri.TryCreate(text.Trim(),UriKind.Absolute,out link)
-                    && (link.Scheme == "https" || link.Scheme == "http") && !text.Trim().Any(Char.IsWhiteSpace);
-                if (!urlOnly && !String.IsNullOrWhiteSpace(text)) {
-                    selection.Add(new Selection(labels["text"], async delegate {
-                        using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(text)))
-                            await Custody.Save("text.txt",stream,stream.Length);
-                    }));
-                }
-            }
+            await ReadSelection(operation.Data);
             if (IsDisposed) return;
             if (selection.Count == 0) { Fail(labels["unsupported"]); return; }
             labels = await Custody.Labels(selection.Count);
             if (IsDisposed) return;
-            foreach (var selected in selection) items.Items.Add(selected.Name);
-            Height += Math.Min(7, selection.Count - 1) * items.ItemHeight;
+            foreach (var selected in selection) {
+                items.Items.Add(selected.Name);
+                string preview = selected.Caption ?? selected.Preview;
+                if (!String.IsNullOrWhiteSpace(preview)) {
+                    string line = preview.Trim().Replace('\r', ' ').Replace('\n', ' ');
+                    items.Items.Add(line.Length <= 200 ? line : line.Substring(0, 200) + "…");
+                }
+            }
+            Height += Math.Min(7, items.Items.Count - 1) * items.ItemHeight;
             status.Text = labels["title"];
             items.AccessibleName = labels["title"];
             accept.Text = labels["accept"];
@@ -143,13 +93,112 @@ internal sealed class Receiver : Form
         } catch { if (!IsDisposed) Fail(labels == null ? "solstone" : labels["failed"]); }
     }
 
-    private static string BitmapExtension(byte[] s, int n)
+    // Alternate representations may be provided lazily and fail independently.
+    private static async Task<T> Optional<T>(Func<Task<T>> read) where T : class
     {
-        if (n >= 8 && s.SequenceEqual(new byte[]{137,80,78,71,13,10,26,10})) return "png";
-        if (n >= 3 && s[0]==255 && s[1]==216 && s[2]==255) return "jpg";
-        if (n >= 2 && s[0]==66 && s[1]==77) return "bmp";
-        if (n >= 6 && (Encoding.ASCII.GetString(s,0,6)=="GIF89a" || Encoding.ASCII.GetString(s,0,6)=="GIF87a")) return "gif";
-        return null;
+        try { return await read(); }
+        catch (Exception) { return null; }
+    }
+
+    private static async Task SaveMemory(string name, byte[] bytes)
+    {
+        using (var stream = new MemoryStream(bytes, false)) await Custody.Save(name, stream, bytes.Length);
+    }
+
+    private static Task SaveText(string name, string value)
+    {
+        return SaveMemory(name, new UTF8Encoding(false, true).GetBytes(value));
+    }
+
+    private async Task ReadSelection(DataPackageView data)
+    {
+        string title = data.Properties.Title;
+        string text = null;
+        if (data.Contains(StandardDataFormats.Text))
+            text = await Optional(async () => await data.GetTextAsync());
+        string link = null;
+        if (data.Contains(StandardDataFormats.WebLink))
+            link = ShareContent.HttpAddress(await Optional(async () => await data.GetWebLinkAsync()));
+        string source = ShareContent.HttpAddress(data.Properties.ContentSourceWebLink);
+        string textName = ShareContent.DocumentName(title, "txt");
+
+        IReadOnlyList<IStorageItem> files = null;
+        if (data.Contains(StandardDataFormats.StorageItems))
+            files = await Optional(async () => await data.GetStorageItemsAsync());
+        string html = null;
+        if (data.Contains(StandardDataFormats.Html) && link == null)
+            html = await Optional(async () => HtmlFormatHelper.GetStaticFragment(await data.GetHtmlFormatAsync()));
+        if (html != null && html.IndexOf("<img", StringComparison.OrdinalIgnoreCase) >= 0) {
+            var resources = await Optional(async () => await data.GetResourceMapAsync());
+            ShareHtml note = null;
+            try { note = ShareHtml.Plan(html, title, resources, files ?? new IStorageItem[0]); }
+            catch (Exception) {
+                string failedName = ShareContent.DocumentName(title, "html");
+                selection.Add(new Selection(failedName, delegate { throw new InvalidDataException(); }));
+                if (files == null || files.Count == 0) return;
+                text = null;
+            }
+            if (note != null) {
+                selection.Add(new Selection(note.Name, note.Save));
+                if (note.Complete && files != null) files = files.Where(f => !note.Files.Contains(f)).ToList();
+                if (files == null || files.Count == 0) return;
+                text = null; // the HTML already carries the text alternate
+            }
+        }
+
+        if (files != null && files.Count != 0) {
+            string caption = text;
+            // Compare against every supplied path, including Explorer's multi-file text form.
+            if (!String.IsNullOrWhiteSpace(caption) && caption.Split(new[]{'\r','\n'},
+                StringSplitOptions.RemoveEmptyEntries).All(line => files.Any(f =>
+                    ShareContent.IsFileAlternate(line, f.Name, f.Path)))) caption = null;
+            caption = ShareContent.WithLink(caption, link ?? source);
+            string attached = files.Count == 1 && files[0] is StorageFile &&
+                caption != null && Encoding.UTF8.GetByteCount(caption) <= 8192 ? caption : null;
+            var planned = await ShareStorage.Plan(files, f => ShareImages.SaveFile(f, attached), attached);
+            foreach (var item in planned) {
+                if (attached != null) selection.Add(new Selection(item.Name, item.Save) { Caption = attached });
+                else selection.Add(new Selection(item.Name, item.Save));
+            }
+            if (caption != null && attached == null)
+                selection.Add(new Selection(textName, () => SaveText(textName, caption)) { Preview = caption });
+            if (selection.Count != 0) return;
+        }
+
+        // A typed sharing URL identifies a browser link. A bitmap offered beside
+        // it can be a preview. ContentSourceWebLink alone is provenance, as on a screenshot.
+        if (link == null && data.Contains(StandardDataFormats.Bitmap)) {
+            var bitmap = await Optional(async () => await data.GetBitmapAsync());
+            if (bitmap != null) {
+                string caption = ShareContent.WithLink(text, source);
+                string attached = caption != null && Encoding.UTF8.GetByteCount(caption) <= 8192 ? caption : null;
+                selection.Add(new Selection(labels["image"], () => ShareImages.SaveBitmap(bitmap, attached)) { Caption = attached });
+                if (caption != null && attached == null)
+                    selection.Add(new Selection(textName, () => SaveText(textName, caption)) { Preview = caption });
+                return;
+            }
+        }
+
+        // An editor can supply several renderings of the very same selection.
+        // Read one usable representation. Keep its content inert until journal import.
+        if (link == null) {
+            if (data.Contains(StandardDataFormats.Rtf)) {
+                var rtf = await Optional(async () => await data.GetRtfAsync());
+                if (rtf != null && rtf.TrimStart().StartsWith(@"{\rtf", StringComparison.Ordinal)) {
+                    string name = ShareContent.DocumentName(title, "rtf");
+                    selection.Add(new Selection(name, () => SaveMemory(name, ShareContent.RichTextBytes(rtf))));
+                    return;
+                }
+            }
+            if (!String.IsNullOrWhiteSpace(html)) {
+                string name = ShareContent.DocumentName(title, "html");
+                selection.Add(new Selection(name, () => SaveText(name, html)));
+                return;
+            }
+        }
+        string body = ShareContent.WithLink(text, link);
+        if (!String.IsNullOrWhiteSpace(body))
+            selection.Add(new Selection(textName, () => SaveText(textName, body)) { Preview = body });
     }
 
     private async Task SaveSelection()
@@ -167,8 +216,12 @@ internal sealed class Receiver : Form
             for (int index = 0; index < selection.Count; ++index) {
                 var selected = selection[index];
                 status.Text = labels["progress"].Replace("{current}",(index+1).ToString());
-                try { await selected.Save(); saved++; }
+                try { await selected.Save(); saved++; continue; }
                 catch (Exception) { failed.Add(selected.Name); }
+                if (selected.Caption != null) {
+                    try { await SaveText("text.txt", selected.Caption); saved++; }
+                    catch (Exception) { failed.Add(labels["text"]); }
+                }
             }
             operation.ReportDataRetrieved();
             // Wake a stopped app even for a partial share. The full app already

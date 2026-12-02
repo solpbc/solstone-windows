@@ -12,9 +12,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use observer_model::i18n::message;
 use observer_model::{PairingPhase, SyncSnapshot};
 use pl_transport_win::import_client::{
-    hash_file_sha256, read_file_chunk, Handoff, ImportFile, ImportReply, ReconcileReply,
-    ResumableConfig, ResumableProbe, ResumableUploadSession, RetryLadder, UploadChunkReply,
-    UploadCommitReply, UploadCreateReply, UploadStatusReply,
+    hash_file_sha256, read_file_chunk, CaptionReceipt, Handoff, ImportFile, ImportReply,
+    ReconcileReply, ResumableConfig, ResumableProbe, ResumableUploadSession, RetryLadder,
+    UploadChunkReply, UploadCommitReply, UploadCreateReply, UploadStatusReply,
 };
 use pl_transport_win::import_store::{
     self, Intake, IntakeRefusal, ReconcileOutcome, Refusal, ResumableUploadState, ReviewState,
@@ -689,6 +689,7 @@ async fn stage_resumable_upload(
                             content_type: &item.mime,
                             path: payload,
                             handoff: item.handoff.as_ref(),
+                            caption: item.caption.as_deref(),
                         };
                         match session
                             .create_upload(&import_file, item.size, &sha256)
@@ -743,6 +744,7 @@ async fn stage_resumable_upload(
                     content_type: &item.mime,
                     path: payload,
                     handoff: item.handoff.as_ref(),
+                    caption: item.caption.as_deref(),
                 };
                 session
                     .create_upload(&import_file, item.size, &sha256)
@@ -977,6 +979,10 @@ async fn stage_resumable_upload(
         publish(app, service);
 
         match session.commit_upload(&upload_id, &sha256).await {
+            Ok(UploadCommitReply::AlreadyImported { import_id }) => {
+                session.close().await;
+                return Ok(ResumableStageOutcome::AlreadyDelivered { import_id });
+            }
             Ok(UploadCommitReply::Saved(saved)) => {
                 session.close().await;
                 return Ok(ResumableStageOutcome::Staged(saved));
@@ -1044,6 +1050,7 @@ async fn stage_resumable_upload(
                     content_type: &item.mime,
                     path: payload,
                     handoff: item.handoff.as_ref(),
+                    caption: item.caption.as_deref(),
                 };
                 match session
                     .create_upload(&import_file, item.size, &sha256)
@@ -1231,7 +1238,7 @@ async fn deliver_pass(
         return Ok(());
     }
     let version = sync.journal_version.clone().unwrap_or_default();
-    let ids: Vec<_> = {
+    let (ids, has_attached_notes) = {
         let store = service.store.lock().unwrap_or_else(|p| p.into_inner());
         let Some(store) = store.as_ref() else {
             return Ok(());
@@ -1240,18 +1247,49 @@ async fn deliver_pass(
             .items
             .values()
             .filter(|item| {
-                !item.refused_here(&journal, &version)
+                (!item.refused_here(&journal, &version) || item.held_for_share_update())
                     && item.review_for(&journal).is_none()
                     && store.confirming_remove.as_deref() != Some(&item.id)
             })
             .collect();
         items.sort_by_key(|item| item.added);
-        items.into_iter().map(|item| item.id.clone()).collect()
+        let has_attached_notes = items.iter().any(|item| item.is_attached_note());
+        (
+            items
+                .into_iter()
+                .map(|item| item.id.clone())
+                .collect::<Vec<_>>(),
+            has_attached_notes,
+        )
     };
     if ids.is_empty() {
         return Ok(());
     }
-    let mut probe = probe_resumable_cached(service, &client, &binding, &version).await;
+    // The transport coalesces concurrent system/status reads. Recheck the
+    // actual destination each pass while an attached note is waiting.
+    let (mut probe, note_status) = tokio::join!(
+        probe_resumable_cached(service, &client, &binding, &version),
+        async {
+            if has_attached_notes {
+                Some(client.system_capabilities().await)
+            } else {
+                None
+            }
+        }
+    );
+    let attached_notes = match note_status {
+        Some(Ok(caps)) => Some(caps.iter().any(|cap| cap == "attached_note_import")),
+        Some(Err(pl_transport_win::TransportError::Rejected {
+            status: 404 | 405, ..
+        })) => Some(false),
+        Some(Err(pl_transport_win::TransportError::Rejected {
+            status: 401 | 403, ..
+        })) => {
+            probe = CachedProbe::AuthStop;
+            None
+        }
+        _ => None,
+    };
     if matches!(probe, CachedProbe::AuthStop) {
         *service
             .auth_blocked
@@ -1294,6 +1332,23 @@ async fn deliver_pass(
                 || item.review_for(&journal).is_some()
             {
                 continue;
+            }
+            match item.share_supported(&version, attached_notes) {
+                Some(true) if item.held_for_share_update() => {
+                    item.refusal = None;
+                    store.put(item.clone())?;
+                }
+                Some(true) => {}
+                Some(false) => {
+                    if !(item.held_for_share_update() && item.refused_here(&journal, &version)) {
+                        item.hold_for_share_update(&journal, &version);
+                        store.put(item)?;
+                        drop(guard);
+                        publish(app, service);
+                    }
+                    continue;
+                }
+                None => continue,
             }
             let already_staged = item.progress_for(&journal).is_some();
             let has_open_upload = item.upload_for(&journal).is_some();
@@ -1342,6 +1397,7 @@ async fn deliver_pass(
         };
         publish(app, service);
 
+        let mut existing = None;
         if use_resumable {
             let stage_step = run_while_awake_or_cancel(
                 power_rx,
@@ -1415,22 +1471,8 @@ async fn deliver_pass(
                         // Fall through below to `start_import` with `item.saved` populated.
                     }
                     ResumableStageOutcome::AlreadyDelivered { import_id } => {
-                        {
-                            let mut guard = service.store.lock().unwrap_or_else(|p| p.into_inner());
-                            if let Some(store) = guard.as_mut() {
-                                store.clear_active();
-                                store.delivered_at(
-                                    &id,
-                                    &journal,
-                                    import_id.as_deref(),
-                                    now_ms(),
-                                )?;
-                            }
-                        }
                         reset_retry_ladder(service, &id);
-                        record_handoff_receipt(service, id.clone(), import_id);
-                        publish(app, service);
-                        continue;
+                        existing = Some(import_id);
                     }
                     ResumableStageOutcome::FallbackSinglePost => {
                         cache_resumable_unsupported(service, &binding, &version);
@@ -1628,7 +1670,7 @@ async fn deliver_pass(
                 ))
             },
             Box::pin(async {
-                if item.progress_for(&journal).is_none() {
+                if existing.is_none() && item.progress_for(&journal).is_none() {
                     let reply = client
                         .save_import_file(ImportFile {
                             id: &item.id,
@@ -1636,6 +1678,7 @@ async fn deliver_pass(
                             content_type: &item.mime,
                             path: &payload,
                             handoff: item.handoff.as_ref(),
+                            caption: item.caption.as_deref(),
                         })
                         .await;
                     match reply {
@@ -1657,11 +1700,78 @@ async fn deliver_pass(
                                 store.put(item.clone())?;
                             }
                         }
+                        Ok(ImportReply::AlreadyImported { import_id }) => {
+                            existing = Some(import_id)
+                        }
                         other => return Ok(Some(other)),
                     }
                 }
                 if !same_client(app, &client).await {
                     return Ok(None);
+                }
+                if let Some(caption) = item.caption.as_deref() {
+                    let row = existing.as_ref().and_then(Option::as_deref).or_else(|| {
+                        item.progress_for(&journal)
+                            .map(|saved| saved.timestamp.as_str())
+                    });
+                    let row = row.filter(|row| observer_model::is_valid_import_id(row));
+                    let receipt = if let Some(row) = row {
+                        client.import_caption_receipt(row, &item.id, caption).await
+                    } else {
+                        Ok(CaptionReceipt::RowMissing)
+                    };
+                    if !same_client(app, &client).await {
+                        return Ok(None);
+                    }
+                    let (row, started, save_companion) = match receipt {
+                        Ok(CaptionReceipt::Present { started }) => (row, started, false),
+                        Ok(CaptionReceipt::DifferentGesture { started }) => (row, started, true),
+                        // Historical manifest records can prove delivery without
+                        // retaining a navigable import row. Preserve the new words.
+                        Ok(CaptionReceipt::RowMissing) if existing.is_some() => (None, true, true),
+                        Ok(CaptionReceipt::AuthStop) => return Ok(Some(Ok(ImportReply::AuthStop))),
+                        Ok(CaptionReceipt::Unknown | CaptionReceipt::RowMissing) | Err(_) => {
+                            return Ok(Some(Ok(ImportReply::Retry)))
+                        }
+                    };
+                    if save_companion {
+                        let digest;
+                        let reference = if let Some(row) = row {
+                            row
+                        } else if let Some(hash) = item.sha256.as_deref() {
+                            hash
+                        } else {
+                            let source = payload.clone();
+                            let (hash, length) = tauri::async_runtime::spawn_blocking(move || {
+                                hash_file_sha256(&source)
+                            })
+                            .await
+                            .map_err(std::io::Error::other)??;
+                            if length != item.size {
+                                return Err(std::io::Error::other("import changed while reading"));
+                            }
+                            digest = hash;
+                            &digest
+                        };
+                        if !same_client(app, &client).await {
+                            return Ok(None);
+                        }
+                        let mut guard = service.store.lock().unwrap_or_else(|p| p.into_inner());
+                        let Some(store) =
+                            guard.as_mut().filter(|store| store.items.contains_key(&id))
+                        else {
+                            return Ok(None);
+                        };
+                        store.queue_separate_caption(&item, reference, caption)?;
+                    }
+                    if started {
+                        return Ok(Some(Ok(ImportReply::AlreadyImported {
+                            import_id: row.map(str::to_owned),
+                        })));
+                    }
+                }
+                if let Some(import_id) = existing {
+                    return Ok(Some(Ok(ImportReply::AlreadyImported { import_id })));
                 }
                 Ok(Some(
                     client
@@ -1709,17 +1819,33 @@ async fn deliver_pass(
                 break;
             }
         };
+        let same_destination = same_client(app, &client).await;
         {
             let mut guard = service.store.lock().unwrap_or_else(|p| p.into_inner());
             let Some(store) = guard.as_mut() else {
                 break;
             };
             store.clear_active();
-            match result? {
-                Some(Ok(ImportReply::Delivered)) => {
-                    let row = item
-                        .progress_for(&journal)
-                        .map(|saved| saved.timestamp.clone());
+            if !same_destination {
+                break;
+            }
+            let result = match result {
+                Ok(result) => result,
+                Err(error) => {
+                    tracing::warn!(target: "import", kind = ?error.kind(), "local import progress retained for retry");
+                    continue;
+                }
+            };
+            match result {
+                Some(Ok(
+                    reply @ (ImportReply::Delivered | ImportReply::AlreadyImported { .. }),
+                )) => {
+                    let row = match reply {
+                        ImportReply::AlreadyImported { import_id } => import_id,
+                        _ => item
+                            .progress_for(&journal)
+                            .map(|saved| saved.timestamp.clone()),
+                    };
                     store.delivered_at(&id, &journal, row.as_deref(), now_ms())?;
                     record_handoff_receipt(service, id.clone(), row);
                 }

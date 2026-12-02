@@ -12,6 +12,9 @@ use crate::import_store::{self, valid_id, Item, Store};
 
 const READY: &str = "windows-share";
 const MAGIC: &[u8; 4] = b"SWS1";
+const CAPTIONED_MAGIC: &[u8; 4] = b"SWS2";
+// Leave room for JSON escaping and framing in the journal's 64 KiB upload control.
+const MAX_CAPTION_BYTES: usize = 8192;
 
 /// Report local acceptance only after the finished item is published. The lock
 /// also distinguishes the previous writer's abandoned staging from a live copy.
@@ -23,7 +26,7 @@ pub fn receive(
 ) -> io::Result<()> {
     let mut header = [0; 14];
     input.read_exact(&mut header)?;
-    if &header[..4] != MAGIC {
+    if &header[..4] != MAGIC && &header[..4] != CAPTIONED_MAGIC {
         return Err(invalid());
     }
     let len = u16::from_le_bytes([header[4], header[5]]) as usize;
@@ -31,6 +34,17 @@ pub fn receive(
     if !(1..=1020).contains(&len) || size > crate::import_client::MAX_IMPORT_FILE_BYTES {
         return Err(invalid());
     }
+    let caption_length = if &header[..4] == CAPTIONED_MAGIC {
+        let mut length = [0; 4];
+        input.read_exact(&mut length)?;
+        let length = u32::from_le_bytes(length) as usize;
+        if !(1..=MAX_CAPTION_BYTES).contains(&length) {
+            return Err(invalid());
+        }
+        length
+    } else {
+        0
+    };
     let mut encoded = vec![0; len];
     input.read_exact(&mut encoded)?;
     let name = std::str::from_utf8(&encoded).map_err(|_| invalid())?;
@@ -43,6 +57,18 @@ pub fn receive(
     {
         return Err(invalid());
     }
+
+    let caption = if caption_length > 0 {
+        let mut bytes = vec![0; caption_length];
+        input.read_exact(&mut bytes)?;
+        let text = std::str::from_utf8(&bytes).map_err(|_| invalid())?.trim();
+        if text.is_empty() {
+            return Err(invalid());
+        }
+        Some(import_store::IntakeContext::Caption(text.to_string()))
+    } else {
+        None
+    };
 
     let ready = root.join(READY);
     fs::create_dir_all(&ready)?;
@@ -65,7 +91,7 @@ pub fn receive(
         Path::new(name),
         import_store::new_id()?,
         now,
-        None,
+        caption,
         (&mut framed, size),
         convert,
     )
@@ -199,6 +225,51 @@ mod tests {
 
     fn save(root: &Path, frame: &[u8]) -> io::Result<()> {
         receive(root, frame, 1770000000, |_| panic!("unexpected conversion"))
+    }
+
+    fn captioned(name: &str, caption: &[u8], payload: &[u8]) -> Vec<u8> {
+        let mut encoded = frame(name, payload);
+        encoded[..4].copy_from_slice(CAPTIONED_MAGIC);
+        encoded.splice(14..14, (caption.len() as u32).to_le_bytes());
+        let after_name = 18 + name.len();
+        encoded.splice(after_name..after_name, caption.iter().copied());
+        encoded
+    }
+
+    #[test]
+    fn captioned_file_keeps_one_item_with_context_across_restart() {
+        let root = tempdir().unwrap();
+        let caption = "café 多行\nsecond line";
+        save(
+            root.path(),
+            &captioned("photo.jpg", caption.as_bytes(), b"original"),
+        )
+        .unwrap();
+        let mut store = Store::open(root.path().to_owned()).unwrap();
+        let added = admit(&mut store).unwrap();
+        assert_eq!(added.len(), 1);
+        let reopened = Store::open(root.path().to_owned()).unwrap();
+        let item = &reopened.items[&added[0].0];
+        assert_eq!(item.caption.as_deref(), Some(caption));
+        assert_eq!(fs::read(reopened.payload(&item.id)).unwrap(), b"original");
+    }
+
+    #[test]
+    fn malformed_caption_never_publishes_a_file_without_its_context() {
+        let root = tempdir().unwrap();
+        let mut truncated = captioned("f.pdf", b"why", b"payload");
+        truncated.pop();
+        for bytes in [
+            captioned("f.pdf", b"", b"x"),
+            captioned("f.pdf", b"  ", b"x"),
+            captioned("f.pdf", &[0xff], b"x"),
+            captioned("f.pdf", &vec![b'x'; MAX_CAPTION_BYTES + 1], b"x"),
+            truncated,
+        ] {
+            assert!(save(root.path(), &bytes).is_err());
+        }
+        let mut store = Store::open(root.path().to_owned()).unwrap();
+        assert!(admit(&mut store).unwrap().is_empty());
     }
 
     #[test]

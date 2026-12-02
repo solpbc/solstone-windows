@@ -171,6 +171,9 @@ pub struct Item {
     /// Present when the journal page handed this file to the app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub handoff: Option<Handoff>,
+    /// Owner text that came with this particular shared file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
     /// Whole-file SHA-256 computed once from the stored custody copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sha256: Option<String>,
@@ -179,7 +182,46 @@ pub struct Item {
     pub upload: Option<ResumableUploadState>,
 }
 
+const UPDATE_FOR_SHARE: &str = "share_journal_update";
+
 impl Item {
+    pub fn is_attached_note(&self) -> bool {
+        Path::new(&self.name)
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("solnote"))
+    }
+
+    /// A share hold is reconsidered even for the same journal and version.
+    pub fn held_for_share_update(&self) -> bool {
+        self.refusal.as_ref().and_then(|r| r.reason_code.as_deref()) == Some(UPDATE_FOR_SHARE)
+    }
+
+    /// None means status is temporarily unknown. Never send a note or caption
+    /// that the paired journal would silently discard or fail to understand.
+    pub fn share_supported(&self, version: &str, attached_notes: Option<bool>) -> Option<bool> {
+        if self.caption.is_some()
+            && version_gate_at(Some(version), true, (2, 0, 86)) != VersionGate::Supported
+        {
+            return Some(false);
+        }
+        if self.is_attached_note() {
+            attached_notes
+        } else {
+            Some(true)
+        }
+    }
+
+    pub fn hold_for_share_update(&mut self, journal: &str, version: &str) {
+        self.refusal = Some(Refusal {
+            journal: journal.to_owned(),
+            version: version.to_owned(),
+            sentence: message("windows.ui.importswaituntilyourjournalisupdated", &[]),
+            retryable: true,
+            reason_code: Some(UPDATE_FOR_SHARE.into()),
+            kind: None,
+        });
+    }
     pub fn refused_here(&self, journal: &str, version: &str) -> bool {
         self.refusal.as_ref().is_some_and(|r| {
             r.journal == journal
@@ -478,6 +520,41 @@ impl Store {
             self.confirming_remove = None;
         }
         Ok(removed.and_then(|item| item.upload))
+    }
+
+    /// Preserve owner text independently when its file was already in the journal.
+    /// The journal deduplicates file bytes, so keep the source reference inside
+    /// the plain-text note as well as naming it for the source file.
+    pub fn queue_separate_caption(
+        &mut self,
+        item: &Item,
+        source_reference: &str,
+        caption: &str,
+    ) -> io::Result<()> {
+        if !observer_model::is_valid_import_id(source_reference) && !valid_id(source_reference) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid import source reference",
+            ));
+        }
+        let id = observer_log::sha256_hex(format!("windows-share-caption:{}", item.id).as_bytes());
+        if self.items.contains_key(&id) {
+            return Ok(());
+        }
+        let name = format!("{}.caption.txt", item.name);
+        let body = format!("{caption}\n\n{} ({source_reference})\n", item.name);
+        let companion = stage_reader(
+            &self.root,
+            Path::new(&name),
+            id.clone(),
+            item.added,
+            None,
+            (body.as_bytes(), body.len() as u64),
+            |_| Err(()),
+        )
+        .map_err(|e| io::Error::other(e.reason))?;
+        self.items.insert(id, companion);
+        Ok(())
     }
 
     /// Called only after the journal proved terminal custody. A failed cleanup
@@ -1246,10 +1323,15 @@ where
         source,
         id,
         now,
-        handoff,
+        handoff.map(IntakeContext::Journal),
         (input, info.len()),
         convert_photo,
     )
+}
+
+pub(super) enum IntakeContext {
+    Journal(Handoff),
+    Caption(String),
 }
 
 /// The owner-selected file can be a path or a Windows-brokered stream.
@@ -1259,7 +1341,7 @@ pub(super) fn stage_reader<F, R: Read>(
     source: &Path,
     id: String,
     now: u64,
-    handoff: Option<Handoff>,
+    context: Option<IntakeContext>,
     (mut input, source_size): (R, u64),
     convert_photo: F,
 ) -> Result<Item, IntakeRefusal>
@@ -1314,6 +1396,11 @@ where
         (name.clone(), None, source_size, Some(input))
     };
 
+    let (handoff, caption) = match context {
+        Some(IntakeContext::Journal(handoff)) => (Some(handoff), None),
+        Some(IntakeContext::Caption(caption)) => (None, Some(caption)),
+        None => (None, None),
+    };
     let item = Item {
         id,
         name: staged_name,
@@ -1326,6 +1413,7 @@ where
         may_have_reached: false,
         missing_copy: false,
         handoff,
+        caption,
         sha256: None,
         upload: None,
     };
@@ -1335,6 +1423,7 @@ where
         content_type: &item.mime,
         path: source,
         handoff: item.handoff.as_ref(),
+        caption: item.caption.as_deref(),
     };
     if size > MAX_IMPORT_FILE_BYTES || framing.request_length(size) > REQUEST_BODY_LIMIT {
         return Err(refuse(message(
@@ -1389,13 +1478,47 @@ pub fn converted_jpeg_name(path: &Path) -> String {
     format!("{stem}.jpg")
 }
 
-/// Content types for the kinds the phones name. Any other file is sent as bytes
+/// Content types for common imports. Any other file is sent as bytes
 /// and the journal decides what it is. Video containers are not inferred as audio.
 pub fn mime_for(path: &Path) -> Option<&'static str> {
     Some(
         match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
             "pdf" => "application/pdf",
-            "txt" | "md" | "markdown" | "log" => "text/plain",
+            "txt" | "log" => "text/plain",
+            "md" | "markdown" => "text/markdown",
+            "html" | "htm" => "text/html",
+            "rtf" => "application/rtf",
+            "doc" => "application/msword",
+            "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "docm" => "application/vnd.ms-word.document.macroEnabled.12",
+            "xls" => "application/vnd.ms-excel",
+            "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "xlsm" => "application/vnd.ms-excel.sheet.macroEnabled.12",
+            "xlsb" => "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+            "ppt" => "application/vnd.ms-powerpoint",
+            "pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "pptm" => "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+            "ppsx" => "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+            "odt" => "application/vnd.oasis.opendocument.text",
+            "ods" => "application/vnd.oasis.opendocument.spreadsheet",
+            "odp" => "application/vnd.oasis.opendocument.presentation",
+            "epub" => "application/epub+zip",
+            "eml" => "message/rfc822",
+            "csv" => "text/csv",
+            "tsv" => "text/tab-separated-values",
+            "vtt" => "text/vtt",
+            "srt" => "application/x-subrip",
+            "ics" => "text/calendar",
+            "json" => "application/json",
+            "enex" => "application/xml",
+            "zip" => "application/zip",
+            "mp4" | "m4v" => "video/mp4",
+            "mov" => "video/quicktime",
+            "webm" => "video/webm",
+            "mkv" => "video/x-matroska",
+            "avi" => "video/x-msvideo",
+            "bmp" => "image/bmp",
+            "tiff" | "tif" => "image/tiff",
             "png" => "image/png",
             "jpg" | "jpeg" => "image/jpeg",
             "gif" => "image/gif",
@@ -1422,6 +1545,10 @@ pub enum VersionGate {
 }
 
 pub fn version_gate(version: Option<&str>, fresh: bool) -> VersionGate {
+    version_gate_at(version, fresh, (2, 0, 52))
+}
+
+fn version_gate_at(version: Option<&str>, fresh: bool, minimum: (u64, u64, u64)) -> VersionGate {
     if !fresh {
         return VersionGate::Unknown;
     }
@@ -1431,7 +1558,7 @@ pub fn version_gate(version: Option<&str>, fresh: bool) -> VersionGate {
     let version = version.trim_start_matches('v');
     let parts: Vec<_> = version.split('.').map(str::parse::<u64>).collect();
     match parts.as_slice() {
-        [Ok(major), Ok(minor), Ok(patch)] if (*major, *minor, *patch) >= (2, 0, 52) => {
+        [Ok(major), Ok(minor), Ok(patch)] if (*major, *minor, *patch) >= minimum => {
             VersionGate::Supported
         }
         [Ok(_), Ok(_), Ok(_)] => VersionGate::Old,
@@ -1442,6 +1569,85 @@ pub fn version_gate(version: Option<&str>, fresh: bool) -> VersionGate {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn caption_companion_survives_restart_with_one_identity_per_gesture() {
+        let root = tempfile::tempdir().unwrap();
+        let mut store = Store::open(root.path().join("imports")).unwrap();
+        let first = make_item('a', "event[1].jpg", 1);
+        let second = make_item('b', "event[1].jpg", 2);
+        let row = "20261202_120000";
+        store
+            .queue_separate_caption(&first, row, "about noon")
+            .unwrap();
+        let first_id = store.items.keys().next().unwrap().clone();
+        let mut reopened = Store::open(store.root().into()).unwrap();
+        reopened
+            .queue_separate_caption(&first, row, "about noon")
+            .unwrap();
+        assert_eq!(reopened.items.len(), 1);
+        let companion = &reopened.items[&first_id];
+        assert_eq!(companion.name, "event[1].jpg.caption.txt");
+        assert!(companion.caption.is_none());
+        let payload = fs::read_to_string(reopened.payload(&first_id)).unwrap();
+        assert_eq!(payload, "about noon\n\nevent[1].jpg (20261202_120000)\n");
+        let digest = observer_log::sha256_hex(b"original file");
+        reopened
+            .queue_separate_caption(&second, &digest, "this morning")
+            .unwrap();
+        assert_eq!(reopened.items.len(), 2);
+        let standalone = reopened.items.keys().find(|id| **id != first_id).unwrap();
+        assert_eq!(
+            fs::read_to_string(reopened.payload(standalone)).unwrap(),
+            format!("this morning\n\nevent[1].jpg ({digest})\n")
+        );
+        reopened
+            .queue_separate_caption(&second, &digest, "this morning")
+            .unwrap();
+        assert_eq!(reopened.items.len(), 2);
+        assert!(reopened
+            .queue_separate_caption(&second, "../unsafe", "x")
+            .is_err());
+    }
+
+    #[test]
+    fn only_the_item_that_needs_new_journal_support_is_held() {
+        let mut note = make_item('a', "My note.SOLNOTE", 1);
+        let ordinary = make_item('b', "pdf.pdf", 2);
+        assert_eq!(ordinary.share_supported("2.0.52", None), Some(true));
+        assert_eq!(note.share_supported("2.0.100", None), None);
+        assert_eq!(note.share_supported("2.0.100", Some(false)), Some(false));
+        note.hold_for_share_update("journal", "2.0.100");
+        let reopened: Item = serde_json::from_slice(&serde_json::to_vec(&note).unwrap()).unwrap();
+        assert!(reopened.held_for_share_update());
+        assert!(reopened.refused_here("journal", "2.0.100"));
+        assert!(!reopened.refused_here("different", "2.0.100"));
+        assert_eq!(reopened.share_supported("2.0.100", Some(true)), Some(true));
+        let mut photo = make_item('c', "photo.jpg", 3);
+        photo.caption = Some("at home".into());
+        assert_eq!(photo.share_supported("2.0.85", None), Some(false));
+        assert_eq!(photo.share_supported("2.0.86", None), Some(true));
+    }
+
+    #[test]
+    fn mime_preserves_original_document_and_media_types() {
+        for (name, expected) in [
+            ("clip.HTML", "text/html"),
+            ("note.rtf", "application/rtf"),
+            ("month.ics", "text/calendar"),
+            ("voice.m4a", "audio/mp4"),
+            ("movie.mp4", "video/mp4"),
+            ("memo.md", "text/markdown"),
+            ("letter.eml", "message/rfc822"),
+            (
+                "sheet.ods",
+                "application/vnd.oasis.opendocument.spreadsheet",
+            ),
+        ] {
+            assert_eq!(mime_for(Path::new(name)), Some(expected), "{name}");
+        }
+        assert_eq!(mime_for(Path::new("new-format.unknown")), None);
+    }
 
     #[test]
     fn only_a_fresh_supported_version_opens_delivery() {
@@ -1479,6 +1685,7 @@ mod tests {
             may_have_reached: true,
             missing_copy: false,
             handoff: None,
+            caption: None,
             sha256: None,
             upload: None,
         };
@@ -1509,6 +1716,7 @@ mod tests {
             may_have_reached: false,
             missing_copy: false,
             handoff: None,
+            caption: None,
             sha256: None,
             upload: None,
         }
@@ -2008,7 +2216,7 @@ mod tests {
             |_| Err(()),
         )
         .unwrap();
-        assert_eq!(item.mime, "application/octet-stream");
+        assert_eq!(item.mime, "application/zip");
         let unnamed = root.path().join("no-extension");
         fs::write(&unnamed, b"bytes").unwrap();
         let plain = stage(store.root(), &unnamed, new_id().unwrap(), 2).unwrap();
