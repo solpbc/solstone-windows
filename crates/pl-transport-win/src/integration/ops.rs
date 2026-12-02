@@ -39,7 +39,7 @@ use crate::pairing;
 use crate::sealed::{SealedSegment, SealedStore};
 use crate::service::SyncConfig;
 use crate::RawDeviceFacts;
-use crate::{ObserverHandle, TransportError};
+use crate::{ObserverHandle, RelayError, TransportError};
 use spl_transport::observe::OperationObserver;
 
 /// The result of one operation: how it failed (if it did) and what it earned.
@@ -250,6 +250,53 @@ fn ceremony_residue(
     }
 }
 
+/// Map a pairing-phase transport error to carrier-accurate operator guidance
+/// while letting [`Failure::transport`] apply global terminal overrides first.
+fn pair_transport_guidance(carrier: Carrier, error: &TransportError) -> &'static str {
+    match error {
+        TransportError::Io(_) => match carrier {
+            Carrier::Direct => {
+                "could not reach the journal at any address in the pairing link; check that the journal is running and reachable over the network, then retry"
+            }
+            Carrier::Relay => {
+                "could not reach the relay while pairing; check relay reachability and network connectivity, then retry"
+            }
+        },
+        TransportError::Tls(_) => match carrier {
+            Carrier::Direct => {
+                "could not establish TLS with the journal; check that the journal is reachable and matches the link, then retry"
+            }
+            Carrier::Relay => {
+                "could not connect to the relay over TLS; check relay reachability and network connectivity, then retry"
+            }
+        },
+        TransportError::Relay(RelayError::UpgradeRejected) => {
+            "the relay rejected the pairing connection; check that the journal is online and relay service is healthy, then retry"
+        }
+        TransportError::Relay(
+            RelayError::Abnormal | RelayError::Overflow | RelayError::Stalled,
+        ) => "the relay connection dropped during pairing; check relay reachability and retry",
+        // In Phase::Pair this is emitted post-ceremony when neither local_endpoints
+        // nor usable relay credentials came back after the one-shot link was spent.
+        TransportError::NoEndpoint => {
+            "the pairing ceremony finished without a usable journal route; check journal network or relay settings, then regenerate the link and retry"
+        }
+        TransportError::PairWindowClosed
+        | TransportError::Relay(RelayError::PairWindowClosed)
+        | TransportError::Rejected { status: 410, .. } => {
+            "the pairing window is closed or expired; regenerate the link on the journal and retry"
+        }
+        TransportError::PairLink(_) => {
+            "the pairing link is invalid; regenerate the link on the journal and retry"
+        }
+        _ => "the pairing ceremony failed; regenerate the link on the journal and retry",
+    }
+}
+
+fn pair_transport_failure(carrier: Carrier, error: &TransportError) -> Failure {
+    Failure::transport(Phase::Pair, error, pair_transport_guidance(carrier, error))
+}
+
 pub async fn pair(
     command: &Command,
     environment: &Environment,
@@ -318,14 +365,7 @@ pub async fn pair(
         Ok(Err(error)) => {
             evidence.remote_residue = Some(ceremony_residue(carrier, &observer, Residue::Possible));
             evidence.local_residue_cleared = Some(clear_local_credential(environment));
-            return (
-                Some(Failure::transport(
-                    Phase::Pair,
-                    &error,
-                    "the pairing ceremony failed; regenerate the link on the journal and retry",
-                )),
-                evidence,
-            );
+            return (Some(pair_transport_failure(carrier, &error)), evidence);
         }
         Ok(Ok(credential)) => credential,
     };
@@ -1940,5 +1980,270 @@ mod tests {
             body: Vec::new(),
         };
         assert_eq!(capability_from_bootstrap(&without), None);
+    }
+
+    fn failure_guidance(failure: &Failure) -> &str {
+        match failure {
+            Failure::Error { guidance, .. } | Failure::Assertion { guidance, .. } => guidance,
+            Failure::Deadline { .. } => panic!("expected error failure, got deadline"),
+        }
+    }
+
+    #[test]
+    fn pair_transport_guidance_distinguishes_carriers_reachability_and_post_ceremony_faults() {
+        let generic_direct = failure_guidance(&pair_transport_failure(
+            Carrier::Direct,
+            &TransportError::Pairing("protocol mismatch".into()),
+        ))
+        .to_owned();
+        let generic_relay = failure_guidance(&pair_transport_failure(
+            Carrier::Relay,
+            &TransportError::Pairing("protocol mismatch".into()),
+        ))
+        .to_owned();
+        assert_eq!(generic_direct, generic_relay);
+
+        let io_direct = failure_guidance(&pair_transport_failure(
+            Carrier::Direct,
+            &TransportError::Io(std::io::Error::new(
+                std::io::ErrorKind::ConnectionRefused,
+                "refused",
+            )),
+        ))
+        .to_owned();
+        let io_relay = failure_guidance(&pair_transport_failure(
+            Carrier::Relay,
+            &TransportError::Io(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "timed out",
+            )),
+        ))
+        .to_owned();
+        let tls_direct = failure_guidance(&pair_transport_failure(
+            Carrier::Direct,
+            &TransportError::Tls("10.0.0.5:7657 handshake failed".into()),
+        ))
+        .to_owned();
+        let tls_relay = failure_guidance(&pair_transport_failure(
+            Carrier::Relay,
+            &TransportError::Tls("relay ws upgrade: 127.0.0.1 refused".into()),
+        ))
+        .to_owned();
+        let upgrade_rejected = failure_guidance(&pair_transport_failure(
+            Carrier::Relay,
+            &TransportError::Relay(RelayError::UpgradeRejected),
+        ))
+        .to_owned();
+        let relay_drop = failure_guidance(&pair_transport_failure(
+            Carrier::Relay,
+            &TransportError::Relay(RelayError::Abnormal),
+        ))
+        .to_owned();
+        let no_endpoint = failure_guidance(&pair_transport_failure(
+            Carrier::Relay,
+            &TransportError::NoEndpoint,
+        ))
+        .to_owned();
+        let window_closed = failure_guidance(&pair_transport_failure(
+            Carrier::Direct,
+            &TransportError::PairWindowClosed,
+        ))
+        .to_owned();
+        let relay_window_closed = failure_guidance(&pair_transport_failure(
+            Carrier::Relay,
+            &TransportError::Relay(RelayError::PairWindowClosed),
+        ))
+        .to_owned();
+        let http_410_closed = failure_guidance(&pair_transport_failure(
+            Carrier::Direct,
+            &TransportError::Rejected {
+                status: 410,
+                body: "SECRET".into(),
+            },
+        ))
+        .to_owned();
+        let bad_link = failure_guidance(&pair_transport_failure(
+            Carrier::Direct,
+            &TransportError::PairLink("token=secret".into()),
+        ))
+        .to_owned();
+
+        // Reachability, TLS, relay-upgrade, relay-drop, post-ceremony missing route,
+        // closed-window, and bad-link classes stay distinct from the generic fallback.
+        for distinct in [
+            &io_direct,
+            &io_relay,
+            &tls_direct,
+            &tls_relay,
+            &upgrade_rejected,
+            &relay_drop,
+            &no_endpoint,
+            &window_closed,
+            &bad_link,
+        ] {
+            assert_ne!(distinct, &generic_direct);
+        }
+        // Carrier separation: direct vs relay must not emit identical copy for Io or Tls.
+        assert_ne!(io_direct, io_relay);
+        assert_ne!(tls_direct, tls_relay);
+        // Post-ceremony NoEndpoint must never collapse into pre-contact Io.
+        assert_ne!(no_endpoint, io_direct);
+        assert_ne!(no_endpoint, io_relay);
+        // All three closed-window representations map to the same class.
+        assert_eq!(window_closed, relay_window_closed);
+        assert_eq!(window_closed, http_410_closed);
+        assert_ne!(window_closed, bad_link);
+        // Transient relay drops stay grouped together and distinct from upgrade rejection.
+        assert_eq!(
+            relay_drop,
+            failure_guidance(&pair_transport_failure(
+                Carrier::Relay,
+                &TransportError::Relay(RelayError::Overflow),
+            ))
+        );
+        assert_eq!(
+            relay_drop,
+            failure_guidance(&pair_transport_failure(
+                Carrier::Relay,
+                &TransportError::Relay(RelayError::Stalled),
+            ))
+        );
+        assert_ne!(relay_drop, upgrade_rejected);
+    }
+
+    #[test]
+    fn pair_transport_failure_preserves_global_overrides_bounds_and_redaction() {
+        let global_cases = [
+            TransportError::ReplayUnsafe,
+            TransportError::RelayDisabled,
+            TransportError::RelayRetired,
+            TransportError::RelayPublicationRejected,
+            TransportError::RelayPublicationIndeterminate,
+        ];
+        for error in &global_cases {
+            let direct = pair_transport_failure(Carrier::Direct, error);
+            let relay = pair_transport_failure(Carrier::Relay, error);
+            let direct_fallback = Failure::transport(Phase::Pair, error, "unused");
+            assert_eq!(
+                failure_guidance(&direct),
+                failure_guidance(&direct_fallback)
+            );
+            assert_eq!(failure_guidance(&relay), failure_guidance(&direct_fallback));
+        }
+
+        let all_cases = [
+            TransportError::Io(std::io::Error::other("C:\\Users\\secret\\pairing.json")),
+            TransportError::Tls("10.0.0.5:7657 SECRET".into()),
+            TransportError::NoEndpoint,
+            TransportError::PairWindowClosed,
+            TransportError::PairLink("https://go.solstone.app/p#TOKEN".into()),
+            TransportError::Pairing("SECRET".into()),
+            TransportError::Rejected {
+                status: 410,
+                body: "token=abc".into(),
+            },
+            TransportError::Rejected {
+                status: 500,
+                body: "SECRET".into(),
+            },
+            TransportError::Relay(RelayError::UpgradeRejected),
+            TransportError::Relay(RelayError::PairWindowClosed),
+            TransportError::Relay(RelayError::Abnormal),
+            TransportError::Relay(RelayError::Overflow),
+            TransportError::Relay(RelayError::Stalled),
+            TransportError::Relay(RelayError::Unpaid),
+            TransportError::ReplayUnsafe,
+            TransportError::RelayDisabled,
+            TransportError::RelayRetired,
+            TransportError::RelayPublicationRejected,
+            TransportError::RelayPublicationIndeterminate,
+        ];
+        for carrier in [Carrier::Direct, Carrier::Relay] {
+            for error in &all_cases {
+                let failure = pair_transport_failure(carrier, error);
+                let guidance = failure_guidance(&failure);
+                assert!(!guidance.is_empty());
+                assert!(!guidance.contains('\n') && !guidance.contains('\r'));
+                assert!(
+                    guidance.chars().count() <= 240,
+                    "guidance too long: {guidance}"
+                );
+                for secret in ["SECRET", "TOKEN", "token=", "Users", "10.0.0.5", "https://"] {
+                    assert!(!guidance.contains(secret), "{secret} leaked in {guidance}");
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "transport-tests")]
+    #[test]
+    fn pair_end_to_end_unreachable_direct_and_relay_use_carrier_guidance() {
+        let runtime = super::super::runtime().unwrap();
+        let generic = failure_guidance(&pair_transport_failure(
+            Carrier::Direct,
+            &TransportError::Pairing("generic".into()),
+        ))
+        .to_owned();
+
+        // Direct link pointing at an unbound loopback port.
+        let direct_root = temp_root("pair-unreachable-direct");
+        let direct_env = environment(&direct_root);
+        let direct_link = {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            drop(listener);
+            let mut blob = Vec::with_capacity(40);
+            blob.push(0x04);
+            blob.push(0x01);
+            blob.extend_from_slice(&[127, 0, 0, 1]);
+            blob.extend_from_slice(&port.to_be_bytes());
+            blob.extend_from_slice(&[0xB2; 16]);
+            blob.extend_from_slice(&[0xD4; 16]);
+            format!(
+                "https://go.solstone.app/p#{}",
+                spl_core::crockford::encode(&blob)
+            )
+        };
+        let (direct_failure, _) = runtime.block_on(pair(
+            &pair_command(20),
+            &direct_env,
+            Some(OperationObserver::new()),
+            direct_link,
+            Carrier::Direct,
+            ("word1".to_string(), "word2".to_string()),
+        ));
+        let direct_failure = direct_failure.expect("unbound loopback direct link must fail");
+        assert_eq!(direct_failure.phase(), Phase::Pair);
+        let direct_guidance = failure_guidance(&direct_failure).to_owned();
+        assert_ne!(direct_guidance, generic);
+        assert_eq!(
+            direct_guidance,
+            pair_transport_guidance(
+                Carrier::Direct,
+                &TransportError::Io(std::io::Error::new(
+                    std::io::ErrorKind::ConnectionRefused,
+                    "refused",
+                )),
+            )
+        );
+        let _ = std::fs::remove_dir_all(&direct_root);
+
+        // Relay link pointing at an unbound loopback port.
+        let relay_root = temp_root("pair-unreachable-relay");
+        let relay_env = environment(&relay_root);
+        let (relay_failure, _) = runtime.block_on(pair(
+            &pair_command(20),
+            &relay_env,
+            Some(OperationObserver::new()),
+            unreachable_relay_link(),
+            Carrier::Relay,
+            ("word1".to_string(), "word2".to_string()),
+        ));
+        let relay_failure = relay_failure.expect("unbound loopback relay link must fail");
+        assert_eq!(relay_failure.phase(), Phase::Pair);
+        let relay_guidance = failure_guidance(&relay_failure).to_owned();
+        assert_ne!(relay_guidance, generic);
+        assert_ne!(relay_guidance, direct_guidance);
+        let _ = std::fs::remove_dir_all(&relay_root);
     }
 }
