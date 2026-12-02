@@ -20,7 +20,7 @@ internal sealed class Receiver : Form
 {
     private readonly ShareOperation operation;
     private readonly ListBox items = new ListBox { Dock = DockStyle.Fill, HorizontalScrollbar = true };
-    private readonly Label status = new Label { AutoSize = true, Dock = DockStyle.Top };
+    private readonly Label status = new Label { AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(0, 0, 0, 6) };
     private readonly Button accept = new Button { AutoSize = true, Enabled = false };
     private readonly Button cancel = new Button { AutoSize = true };
     private readonly List<Selection> selection = new List<Selection>();
@@ -38,13 +38,15 @@ internal sealed class Receiver : Form
     {
         operation = share;
         Text = "solstone";
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font = SystemFonts.MessageBoxFont;
+        MinimizeBox = MaximizeBox = false;
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(480,265);
-        MinimumSize = new Size(340,230);
+        ClientSize = new Size(460,148);
+        MinimumSize = new Size(350,175);
         Padding = new Padding(16);
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft };
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(0, 6, 0, 0), FlowDirection = FlowDirection.RightToLeft };
         buttons.Controls.Add(accept);
         buttons.Controls.Add(cancel);
         Controls.Add(items);
@@ -132,6 +134,7 @@ internal sealed class Receiver : Form
             labels = await Custody.Labels(selection.Count);
             if (IsDisposed) return;
             foreach (var selected in selection) items.Items.Add(selected.Name);
+            Height += Math.Min(7, selection.Count - 1) * items.ItemHeight;
             status.Text = labels["title"];
             items.AccessibleName = labels["title"];
             accept.Text = labels["accept"];
