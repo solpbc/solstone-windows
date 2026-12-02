@@ -12,7 +12,7 @@ windows.about.journal = journal
 
 windows.about.justnow = 刚刚
 
-windows.about.lastseen = { $line } · 上次见到 { $age }
+windows.about.lastseen = { $line } · 上次连上：{ $age }
 
 windows.about.line0 = { $label } { $version }
 
@@ -108,7 +108,7 @@ windows.desktop.shared.copy.offlinebody = 等待发送的内容会留在这台�
 
 windows.desktop.shared.copy.pickerempty = 没有其他已配对的设备
 
-windows.desktop.shared.copy.replaceconfirmbody = 这台电脑会沿用自己的名称和历史。所选设备将不能再访问你的 journal。
+windows.desktop.shared.copy.replaceconfirmbody = 这台电脑会沿用所选设备的名称和历史。所选设备将无法再访问你的 journal。
 
 windows.desktop.shared.copy.replaceconfirmtitle = 替换“{ $selecteddevicelabel }”？
 
@@ -116,7 +116,7 @@ windows.desktop.shared.copy.replaceconfirmtitlefallback = 替换所选设备？
 
 windows.desktop.shared.copy.replacedevice = 替换设备
 
-windows.desktop.shared.copy.replaceofferbody = 你可以两台都保留，或选一台让这一台替换。
+windows.desktop.shared.copy.replaceofferbody = 你可以保留两台设备，或选择要由这台电脑替换的设备。
 
 windows.desktop.shared.copy.replaceoffertitle = 这是要替换你的一台设备吗？
 
@@ -186,7 +186,7 @@ windows.desktop.shared.settings.help = 帮助
 
 windows.desktop.shared.settings.reportaproblem = 报告问题
 
-windows.desktop.shared.settings.severity = 正常
+windows.desktop.shared.settings.severity = 确定
 
 windows.desktop.shared.settings.textcontent = 重试
 
@@ -231,11 +231,11 @@ windows.desktop.shared.updates.textcontent = 在线阅读完整更新说明
 windows.desktop.shared.updates.whatsnew = 更新内容
 
 windows.exclusions.activity = { $count ->
-    *[other] 这次会话有 { $display } 张画面被排除在你的 journal 之外
+    *[other] 这次会话有 { $display } 帧画面被排除在你的 journal 之外
 }
 
 windows.exclusions.activityredacted = { $count ->
-    *[other] 这次会话有 { $display } 张画面被排除在你的 journal 之外 · 另有 { $more } 张进入了你的 journal，其中被排除的窗口已涂黑
+    *[other] 这次会话有 { $display } 帧画面被排除在你的 journal 之外 · 另有 { $more } 帧进入了你的 journal，其中被排除的窗口已涂黑
 }
 
 windows.export.savingfromjournal = 正在从你的 journal 保存一份副本。
@@ -264,57 +264,57 @@ windows.folders.cantreadone = 无法读取 1 个文件。
 
 windows.folders.checkingfolder = 正在检查这个文件夹…
 
-windows.folders.chooseatleastone = 至少选择一种要迁入的种类。
+windows.folders.chooseatleastone = 至少选择一种要迁入的文件。
 
-windows.folders.cloud.confirmaction = 下载仅在线的文件
+windows.folders.cloud.confirmaction = 下载仅联机文件
 
-windows.folders.cloud.confirmbody = 打开此项后，会下载内容可以收下的文件，以便进入你的 journal。一旦你的 journal 有了某个文件，如果下载的副本没有改动，solstone 应用会让 windows 释放这份副本。你本来就有的文件，以及你选择留在这台电脑上的文件，都会留在原地。下载会在按流量计费的连接上暂停，也会在省电模式开启时暂停。
+windows.folders.cloud.confirmbody = 打开此项后，会下载内容可以收下的文件，以便进入你的 journal。一旦你的 journal 有了某个文件，如果 solstone 应用下载的本机副本没有改动，应用会请求 Windows 释放该副本占用的空间。你本来就有的文件，以及你选择留在这台电脑上的文件，都会留在原地。下载会在按流量计费的连接上暂停，也会在省电模式开启时暂停。
 
 windows.folders.cloud.confirmsize = 大约 { $size } 待下载。
 
-windows.folders.cloud.confirmtitle = 下载仅在线的文件？
+windows.folders.cloud.confirmtitle = 下载仅联机文件？
 
-windows.folders.cloud.downloadingmany = { $count } 个仅在线的文件正在等待下载。
+windows.folders.cloud.downloadingmany = { $count } 个仅联机文件正在等待下载。
 
-windows.folders.cloud.downloadingone = 1 个仅在线的文件正在等待下载。
+windows.folders.cloud.downloadingone = 1 个仅联机文件正在等待下载。
 
-windows.folders.cloud.heading = 仅在线的文件
+windows.folders.cloud.heading = 仅联机文件
 
-windows.folders.cloud.offnote = 仅在线的文件会留在云端，直到你在这台电脑上打开它们，或打开此项。那些因类型或大小而只收下详情的文件，不下载也会收下。
+windows.folders.cloud.offnote = 仅联机文件会留在云端，直到你在这台电脑上打开它们，或打开此项。那些因类型或大小而只收下详细信息的文件，不下载也会收下。
 
-windows.folders.cloud.onnote = 只会下载内容可以收下的文件。一旦你的 journal 有了某个文件，如果下载的副本没有改动，solstone 应用会让 windows 释放这份副本。下载会在按流量计费的连接上暂停，也会在省电模式开启时暂停。
+windows.folders.cloud.onnote = 只会下载内容可以收下的文件。一旦你的 journal 有了某个文件，如果 solstone 应用下载的本机副本没有改动，应用会请求 Windows 释放该副本占用的空间。下载会在按流量计费的连接上暂停，也会在省电模式开启时暂停。
 
-windows.folders.cloud.pausedbatterymany = { $count } 个仅在线的文件正在等待。省电模式开启时，下载会暂停。
+windows.folders.cloud.pausedbatterymany = { $count } 个仅联机文件正在等待。省电模式开启时，下载会暂停。
 
-windows.folders.cloud.pausedbatteryone = 1 个仅在线的文件正在等待。省电模式开启时，下载会暂停。
+windows.folders.cloud.pausedbatteryone = 1 个仅联机文件正在等待。省电模式开启时，下载会暂停。
 
-windows.folders.cloud.pausedmeteredmany = { $count } 个仅在线的文件正在等待。在按流量计费的连接上，下载会暂停。
+windows.folders.cloud.pausedmeteredmany = { $count } 个仅联机文件正在等待。在按流量计费的连接上，下载会暂停。
 
-windows.folders.cloud.pausedmeteredone = 1 个仅在线的文件正在等待。在按流量计费的连接上，下载会暂停。
+windows.folders.cloud.pausedmeteredone = 1 个仅联机文件正在等待。在按流量计费的连接上，下载会暂停。
 
-windows.folders.cloud.pausedofflinemany = { $count } 个仅在线的文件会等待，直到这台电脑在线并连上你的 journal。
+windows.folders.cloud.pausedofflinemany = { $count } 个仅联机文件会等待，直到这台电脑在线并连上你的 journal。
 
-windows.folders.cloud.pausedofflineone = 1 个仅在线的文件会等待，直到这台电脑在线并连上你的 journal。
+windows.folders.cloud.pausedofflineone = 1 个仅联机文件会等待，直到这台电脑在线并连上你的 journal。
 
-windows.folders.cloud.previewoffmany = 另有 { $count } 个文件是仅在线的（{ $size }），除非你在这台电脑上打开它们或允许下载，否则不会收下。
+windows.folders.cloud.previewoffmany = 另有 { $count } 个仅联机文件（{ $size }），除非你在这台电脑上打开它们或允许下载，否则不会收下。
 
-windows.folders.cloud.previewoffone = 另有 1 个文件是仅在线的（{ $size }），除非你在这台电脑上打开它或允许下载，否则不会收下。
+windows.folders.cloud.previewoffone = 另有 1 个仅联机文件（{ $size }），除非你在这台电脑上打开它或允许下载，否则不会收下。
 
 windows.folders.cloud.previewonmany = 其中 { $count } 个会先下载到这台电脑（{ $size }）。
 
 windows.folders.cloud.previewonone = 其中 1 个会先下载到这台电脑（{ $size }）。
 
-windows.folders.cloud.toggle = 下载仅在线的文件
+windows.folders.cloud.toggle = 下载仅联机文件
 
-windows.folders.cloud.waitingoffmany = { $count } 个文件是仅在线的，所以现在还不能收下。
+windows.folders.cloud.waitingoffmany = { $count } 个仅联机文件，所以现在还不能收下。
 
-windows.folders.cloud.waitingoffone = 1 个文件是仅在线的，所以现在还不能收下。
+windows.folders.cloud.waitingoffone = 1 个仅联机文件，所以现在还不能收下。
 
 windows.folders.estdaysmany = { $count } 天
 
 windows.folders.estdaysone = 1 天
 
-windows.folders.estgloss = 5 分钟内有改动的文件共用一段。仅详细信息的文件不消耗思考。
+windows.folders.estgloss = 5 分钟内改动的文件归在同一段。只有详细信息的文件无需思考。
 
 windows.folders.estheading = 你的 journal 里的预估工作量
 
@@ -324,9 +324,9 @@ windows.folders.estsegmentsmany = ~{ $count } 段
 
 windows.folders.estsegmentsone = ~1 段
 
-windows.folders.estthoughtsmany = ~{ $count } 条想法
+windows.folders.estthoughtsmany = ~{ $count } 次思考
 
-windows.folders.estthoughtsone = ~1 条想法
+windows.folders.estthoughtsone = ~1 次思考
 
 windows.folders.estunpaired = 连接 journal 才能看到估算。你仍可以确认，文件会在这台电脑上等待。
 
@@ -334,11 +334,11 @@ windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
 windows.folders.facetheading = 分面（可选）
 
-windows.folders.facethelpactive = 这个文件夹的新段会进入 { $facet }。
+windows.folders.facethelpactive = 这个文件夹的新段会加上分面 { $facet }。
 
-windows.folders.facethelpnone = 选择一个分面，此后会加到这个文件夹的段上。
+windows.folders.facethelpnone = 选择分面。此后，从这个文件夹迁入的内容段都会加上该分面。
 
-windows.folders.facethelpsetup = 从这个文件夹收下的段会进入 { $facet }。
+windows.folders.facethelpsetup = 从这个文件夹收下的段会加上分面 { $facet }。
 
 windows.folders.facetjournalupdate = 更新你的 journal 以选择分面。
 
@@ -372,7 +372,7 @@ windows.folders.kind.notes.desc = Markdown 和文本笔记。你编辑时，更�
 
 windows.folders.kind.other = 其他文件（仅名称和详细信息）
 
-windows.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只会进来名称、大小和文件详细信息，绝不会进来文件内容。
+windows.folders.kind.other.desc = 安装程序、音频、视频和其他文件。只会收下名称、大小和文件详细信息，绝不会收下文件内容。
 
 windows.folders.kind.photos = 照片
 
@@ -404,9 +404,9 @@ windows.folders.oneintro = 在这项开启期间，solstone 应用会从 { $fold
 
 windows.folders.openfolder = 打开 { $folder }
 
-windows.folders.otheroff = 只会收下你选择的类型。如果你的 journal 读不了其中一个文件，仍会收下该文件的详情。
+windows.folders.otheroff = 只会收下你选择的类型。如果你的 journal 读不了其中一个文件，仍会收下该文件的详细信息。
 
-windows.folders.otheron = 其他文件开启后，你关闭的类型和超过 64 MB 的文件只会以名称和详情收下。
+windows.folders.otheron = 开启“其他文件”后，已关闭类型的文件和超过 64 MB 的文件只会把名称和详细信息送入你的 journal。
 
 windows.folders.overlapbody = 两处都有的文件可能会进入你的 journal 两次。你可以另选一个文件夹，或仍然使用这个。
 
@@ -448,7 +448,7 @@ windows.folders.previewcountone = 1 项
 
 windows.folders.previewfailed = 无法读取这个文件夹以统计其中的内容。
 
-windows.folders.previewmetaone = 1 个其他文件（仅详情）
+windows.folders.previewmetaone = 1 个其他文件（仅详细信息）
 
 windows.folders.previewmetaonly = { $meta } 个其他文件（仅详细信息）
 
@@ -468,7 +468,7 @@ windows.folders.removeheading = 从 solstone 应用移除 { $folder }？
 
 windows.folders.resumelabel = 继续同步
 
-windows.folders.scopenote = 包括子文件夹。未完成的下载会等到完成；隐藏文件会被跳过。
+windows.folders.scopenote = 包括子文件夹。文件下载完成后才会收下，隐藏文件会跳过。
 
 windows.folders.spanall = 全部
 
@@ -492,7 +492,7 @@ windows.folders.tiletitle = 文件夹
 
 windows.folders.two = { $first }、{ $second }
 
-windows.folders.unpaired = 更改会留在这台电脑上，直到你连接一个 journal。
+windows.folders.unpaired = 连接 journal 之前，更改会留在这台电脑上。
 
 windows.folders.unreadable = 无法读取 { $folder }。
 
@@ -540,7 +540,7 @@ windows.import.reviewactiona11y = 在你的 journal 里检查 { $name }
 
 windows.import.reviewdetail = 已保存在你的 journal 里。预览并确认以开始。
 
-windows.import.reviewdetailbody = 已保存在你的 journal 里。在一小时内检查，赶在你的 journal 移除等待中的副本之前。
+windows.import.reviewdetailbody = 已保存在你的 journal 里。在 1 小时内检查，之后 journal 会移除等待检查的副本。
 
 windows.import.reviewexpired = 你的 journal 里等待中的副本已过期。这台设备仍留着这个文件。
 
@@ -558,12 +558,12 @@ windows.import.sendagainaction = 再次发送以供检查
 
 windows.import.sendagainactiona11y = 再次发送 { $name } 以供检查
 
-windows.import.statusattentionheadline = 导入需要你
+windows.import.statusattentionheadline = 导入需要处理
 
 windows.import.statusattentionsub = 打开导入以查看原因。
 
 windows.import.statusreviewheadline = { $count ->
-       *[other] { $display } 个导入待查看
+       *[other] { $display } 项导入可以检查
     }
 
 windows.import.statusreviewsub = 打开导入以检查并开始。
@@ -572,21 +572,21 @@ windows.import.tilea11y = 导入，{ $state }。{ $sub }。
 
 windows.import.tilechecking = 正在检查文件
 
-windows.import.tilereadycount = { $display } 个在你的 journal 中待查看
+windows.import.tilereadycount = { $display } 个在你的 journal 中可以检查
 
 windows.import.tilesendingbytes = { $sent } / { $total }
 
-windows.import.tilesendingbytesmore = { $sent } / { $total } · 另有 { $display } 个等待
+windows.import.tilesendingbytesmore = { $sent } / { $total } · 另有 { $display } 项等待发送
 
 windows.import.tilesendingcount = { $count ->
        *[other] { $display } 个文件
     }
 
-windows.import.tilewaitingcount = { $display } 个等待
+windows.import.tilewaitingcount = 有 { $display } 项在等待
 
 windows.import.tilewaitingjournal = 等待你的 journal
 
-windows.logs.availablelogsareshownbelowcheckthe = 可用的日志显示在下方。保存副本前，先检查笔记里的缺失。
+windows.logs.availablelogsareshownbelowcheckthe = 可用的日志显示在下方。保存副本前，先查看说明里是否指出有日志缺失。
 
 windows.logs.copysaved = 副本已保存。
 
@@ -612,13 +612,13 @@ windows.notice.everythingsavedonthispcisgoing = 这台电脑上保存的一切�
 
 windows.notice.everythingyouturnedonisgoinginto = 你开启的一切，正在再次进入你的 journal。
 
-windows.notice.intakeisrunningagain = 收下已恢复
+windows.notice.intakeisrunningagain = 接收已恢复
 
-windows.notice.intakeranintoaproblem = 收下遇到了问题
+windows.notice.intakeranintoaproblem = 接收遇到问题
 
 windows.notice.itsgoingintoyourjournalagain = 它又在进入你的 journal 了。
 
-windows.notice.solstoneisstilloneverythingissaved = solstone 仍开着。一切都保存在这台电脑上，等 journal 重新可达后会进入你的 journal。
+windows.notice.solstoneisstilloneverythingissaved = solstone 仍开着。一切都保存在这台电脑上，等能重新连上你的 journal 后会进入你的 journal。
 
 windows.notice.theisback = { $value } 已恢复
 
@@ -626,11 +626,11 @@ windows.notice.theneedsyourpermission = { $value } 需要你的许可
 
 windows.notice.thesolstoneiconinthetaskbarsays = 任务栏上的 solstone 图标会说明问题所在。
 
-windows.notice.windowsprivacysettingsareblockingitturn = windows 隐私设置正在阻止它。给桌面应用打开 { $value } 访问权限后，它会再次进入你的 journal。
+windows.notice.windowsprivacysettingsareblockingitturn = Windows 隐私设置阻止了这项访问。在设置中允许桌面应用访问 { $value } 后，相关内容就会再次进入你的 journal。
 
-windows.notice.yourjournalisbackinreach = 你的 journal 已重新可达
+windows.notice.yourjournalisbackinreach = 已能重新连上你的 journal
 
-windows.notice.yourjournalisoutofreach = 你的 journal 目前不可达
+windows.notice.yourjournalisoutofreach = 目前连不上你的 journal
 
 windows.obsidian.chooseobsidianvault = 选择你的 Obsidian 仓库
 
@@ -646,21 +646,21 @@ windows.obsidian.warningdevicedate = 你的 journal 已有一个名为 { $vault 
 
 windows.pill.held = 确认标记
 
-windows.pill.heldwaiting = 确认标记 · { $waiting } 个等待
+windows.pill.heldwaiting = 确认标记 · { $waiting } 项等待发送
 
 windows.pill.offline = 离线
 
-windows.pill.offlinewaiting = 离线 · { $waiting } 个等待
+windows.pill.offlinewaiting = 离线 · { $waiting } 项等待发送
 
-windows.pill.readytoreview = { $display } 个待查看
+windows.pill.readytoreview = { $display } 个可以检查
 
 windows.pill.refused = 重新配对
 
-windows.pill.refusedwaiting = 重新配对 · { $waiting } 个等待
+windows.pill.refusedwaiting = 重新配对 · { $waiting } 项等待发送
 
 windows.pill.syncpaused = 同步已暂停
 
-windows.pill.syncpausedwaiting = 同步已暂停 · { $waiting } 个等待
+windows.pill.syncpausedwaiting = 同步已暂停 · { $waiting } 项等待发送
 
 windows.quantity.hours = { $count ->
        *[other] { $display } 小时
@@ -706,7 +706,7 @@ windows.sharedsources.labelstate = { $label } · { $state }
 
 windows.sharedsources.labelstateage = { $label } · { $state } · { $relative }
 
-windows.sharedsources.many = 来自 { $count } 台其他设备
+windows.sharedsources.many = 来自其他 { $count } 台设备
 
 windows.sharedsources.one = 来自另一台设备
 
@@ -756,7 +756,7 @@ windows.tray.storagefaultforowner = 无法保存在这台电脑上
 
 windows.tray.text = { $tooltip } { $notice }
 
-windows.tray.theneedspermissioninwindowssettings = { $value } 需要在 windows 设置里获得权限
+windows.tray.theneedspermissioninwindowssettings = { $value } 需要在 Windows 设置中授予权限
 
 windows.tray.thestoppedgoingintoyourjournal = { $value } 已停止进入你的 journal
 
@@ -774,7 +774,7 @@ windows.ui.accesswasdenied = 访问被拒绝。
 
 windows.ui.accesswasdeniedcheckwindowspermissionsfor = 访问被拒绝。检查此来源的 windows 权限，然后重试。
 
-windows.ui.activex474d1b75 = 使用中:
+windows.ui.activex474d1b75 = 使用中：
 
 windows.ui.activex68f50a9b = { $leading }· 使用中
 
@@ -782,7 +782,7 @@ windows.ui.activex96879611 = 使用中
 
 windows.ui.activity = 活动
 
-windows.ui.activityisstillon = 屏幕活动仍已开启。
+windows.ui.activityisstillon = 屏幕活动仍然开启。
 
 windows.ui.addappnameswindowtitlesandpage = 把应用名称、窗口标题和页面地址，以及你正在使用还是空闲，或这台电脑是否已锁定，加入你的 journal。屏幕开启时它也开启，并随屏幕一起暂停。页面地址包含网站和路径，? 或 # 之后的内容不会加入。
 
@@ -794,7 +794,7 @@ windows.ui.addthesolstoneextension = 添加 solstone 扩展。
 
 windows.ui.addto = 添加到 { $value }
 
-windows.ui.aglobalshortcuttopauseandresume = 一个全局快捷键，可在任何地方暂停和继续收下。
+windows.ui.aglobalshortcuttopauseandresume = 在任何地方都能用这个全局快捷键暂停或继续接收。
 
 windows.ui.allcaughtup = 已全部跟上
 
@@ -919,7 +919,7 @@ windows.ui.computersoundlevel = 电脑音量
 
 windows.ui.confirmthemark = 确认标记
 
-windows.ui.confirmthemarkarg0waiting = 确认标记 · { $arg0 } 等待
+windows.ui.confirmthemarkarg0waiting = 确认标记 · { $arg0 } 等待发送
 
 windows.ui.confirmyourjournalsmarktoopen = 确认你的 journal 的标记才能打开它
 
@@ -971,7 +971,7 @@ windows.ui.couldntdownloadsolstone = 无法下载 solstone { $value }
 
 windows.ui.couldntdownloadupdate = 无法下载更新
 
-windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = 在这台 PC 上找不到 Screenshots 文件夹。选择截图保存到的文件夹。
+windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = 在这台 PC 上找不到“屏幕截图”文件夹。选择保存截图的文件夹。
 
 windows.ui.couldntfinishdiscardingwhatsleft = 无法完成丢弃。剩下的仍在这台 PC 上。
 
@@ -985,7 +985,7 @@ windows.ui.couldntopenyourjournal = 无法打开你的 journal。
 
 windows.ui.couldntopenyourjournaltryagain = 无法打开你的 journal。再试一次。
 
-windows.ui.couldntreachyourjournaloveryour = 无法通过你的专用网络连上你的 journal。加入与你的 journal 相同的无线局域网，然后用你的 journal 里的新配对链接再试一次。
+windows.ui.couldntreachyourjournaloveryour = 无法通过你的专用网络连上你的 journal。连接到与 journal 所在设备相同的无线局域网，再用你的 journal 提供的新配对链接重试。
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = 无法读取这台设备上的导入。没有任何内容被移除。重启 solstone 应用后再重试。
 
@@ -1015,11 +1015,11 @@ windows.ui.devicechoice = 设备选项
 
 windows.ui.devicepriority = 设备优先级
 
-windows.ui.disable = 禁用
+windows.ui.disable = 停用
 
 windows.ui.dontstartatlogin = 登录时不启动
 
-windows.ui.downloaddeferredconnectionstatusunknown = 已推迟下载: 连接状态未知
+windows.ui.downloaddeferredconnectionstatusunknown = 已推迟下载：连接状态未知
 
 windows.ui.downloaddeferredmeteredconnection = 在按流量计费的连接上已推迟下载
 
@@ -1045,9 +1045,9 @@ windows.ui.everythingisinyourjournal = 所有内容都在你的 journal 里
 
 windows.ui.exclude = 排除
 
-windows.ui.exclusionactivity = 排除活动
+windows.ui.exclusionactivity = 排除情况
 
-windows.ui.failedtoacquiresetuplock = 无法获取设置锁
+windows.ui.failedtoacquiresetuplock = 无法获取首次设置锁
 
 windows.ui.february = 2月
 
@@ -1077,7 +1077,7 @@ windows.ui.gettingthisdeviceready = 正在准备这台 PC
 
 windows.ui.globalshortcut = 全局快捷键
 
-windows.ui.goesalongwithit = 随它一起
+windows.ui.goesalongwithit = 相关来源
 
 windows.ui.goodafternoon = 下午好
 
@@ -1119,7 +1119,7 @@ windows.ui.installingsolstone = 正在安装 solstone { $v }…
 
 windows.ui.inyourjournal = 在你的 journal 里。
 
-windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = 在你的 journal 里，选择“配对一台设备”，然后把链接粘贴到这里。
+windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = 在你的 journal 里，选择“配对设备”，然后把链接粘贴到这里。
 
 windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = 下次 solstone 应用启动时会安装，包括你登录 windows 时
 
@@ -1193,7 +1193,7 @@ windows.ui.movedown = 下移 { $name }
 
 windows.ui.moveup = 上移 { $name }
 
-windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 设置中列出的 1Password、Bitwarden 和其他密码管理器应用不会被纳入，但浏览器里的密码管理器会被纳入。你可以随时暂停。
+windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password、Bitwarden 和设置中列出的其他密码管理器应用会被排除，但浏览器内的密码管理器不会被排除。你可以随时暂停。
 
 windows.ui.needsattentionword = 需要处理
 
@@ -1221,7 +1221,7 @@ windows.ui.nomicrophonefound = 未找到麦克风。
 
 windows.ui.nomicrophoneinputdevices = 没有麦克风输入设备
 
-windows.ui.nomicrophoneisavailableconnectorenableoneinwindo = 没有可用的麦克风。在 windows 声音设置里连接或启用一个。solstone 应用会自行开始使用它。
+windows.ui.nomicrophoneisavailableconnectorenableoneinwindo = 没有可用的麦克风。在 Windows 的“声音”设置中连接或启用麦克风。solstone 应用会自动开始使用它。
 
 windows.ui.nonedisplay = 无
 
@@ -1233,7 +1233,7 @@ windows.ui.noshortcutset = 未设置快捷键
 
 windows.ui.nosoundoutputfound = 未找到声音输出。
 
-windows.ui.nosoundoutputisavailableconnectorenableoneinwind = 没有可用的声音输出。在 windows 声音设置里连接或启用一个。solstone 应用会自行开始使用它。
+windows.ui.nosoundoutputisavailableconnectorenableoneinwind = 没有可用的音频输出设备。在 Windows 的“声音”设置中连接或启用设备。solstone 应用会自动开始使用它。
 
 windows.ui.not = 未
 
@@ -1275,7 +1275,7 @@ windows.ui.october = 10月
 
 windows.ui.offline = 离线
 
-windows.ui.offlinearg0waiting = 离线 · { $arg0 } 等待
+windows.ui.offlinearg0waiting = 离线 · { $arg0 } 等待发送
 
 windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = 只有 solstone 应用能判断为截图的才会进来。
 
@@ -1289,9 +1289,9 @@ windows.ui.opennavigation = 打开导航
 
 windows.ui.opensettings = 打开设置
 
-windows.ui.opensoundsettings = 打开声音设置
+windows.ui.opensoundsettings = 打开“声音”设置
 
-windows.ui.openwindowssettings = 打开 windows 设置
+windows.ui.openwindowssettings = 打开 Windows 设置
 
 windows.ui.otherfilesinarg0staywheretheyare = { $arg0 } 中的其他文件留在原处。
 
@@ -1369,21 +1369,21 @@ windows.ui.removearg0 = 移除 { $arg0 }？
 
 windows.ui.removex7e5608ab = 移除
 
-windows.ui.restartintake = 重新开始收下
+windows.ui.restartintake = 重新开始接收
 
 windows.ui.retrying = { $value } 正在重试
 
 windows.ui.saveacopyofrecentlogs = 保存最近日志的副本
 
-windows.ui.savedonthisdevicearg0 = 已保存在这台设备: { $arg0 }
+windows.ui.savedonthisdevicearg0 = 已保存在这台设备上：{ $arg0 }
 
-windows.ui.savingonthisdevicearg0ofarg1 = 正在这台设备上保存: { $arg0 } / { $arg1 }
+windows.ui.savingonthisdevicearg0ofarg1 = 正在这台设备上保存：{ $arg0 } / { $arg1 }
 
 windows.ui.screen = 屏幕
 
 windows.ui.screenalsoaddstheappsyouuse = 屏幕也会把你使用的应用，连同窗口标题和页面地址，加入你的 journal。你可以在设置里把它关掉。
 
-windows.ui.screenarg0computersoundarg1micarg2desktopactivit = 屏幕: { $arg0 } · 电脑声音: { $arg1 } · 麦克风: { $arg2 } · 桌面活动: { $arg3 }
+windows.ui.screenarg0computersoundarg1micarg2desktopactivit = 屏幕：{ $arg0 } · 电脑声音：{ $arg1 } · 麦克风：{ $arg2 } · 桌面活动：{ $arg3 }
 
 windows.ui.screenpreview = 屏幕预览
 
@@ -1393,7 +1393,7 @@ windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = 已在你的 journ
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = 暂停时你截取的截图不会进来。
 
-windows.ui.segmentsthathavenotreachedyourjournal = 尚未进入你的 journal 的片段永远不会被删除。
+windows.ui.segmentsthathavenotreachedyourjournal = 尚未进入你的 journal 的内容段永远不会被删除。
 
 windows.ui.selecteddevice = 已选设备
 
@@ -1403,7 +1403,7 @@ windows.ui.sendingword = 正在发送
 
 windows.ui.september = 9月
 
-windows.ui.set = 已设置
+windows.ui.set = 设置
 
 windows.ui.settingupword = 正在设置
 
@@ -1431,7 +1431,7 @@ windows.ui.sofar = 至今
 
 windows.ui.solstoneappcantreadvault = solstone 应用无法读取这个仓库。检查它的文件夹是否还在，以及它所在的驱动器是否已连接。在连不上它期间，你的 journal 不会有任何更改。
 
-windows.ui.solstoneappcouldntsaveits = solstone 应用无法为这个仓库保存它的位置。检查这台电脑是否有可用空间。
+windows.ui.solstoneappcouldntsaveits = solstone 应用未能保存这个仓库的读取进度。检查这台电脑是否有可用空间。
 
 windows.ui.solstoneappdidntfindvault = solstone 应用没有在这台电脑上找到仓库。改为选择它的文件夹。
 
@@ -1479,7 +1479,7 @@ windows.ui.text = { $name }。{ $value2 }
 
 windows.ui.text3 = { $name }，{ $name2 } · { $value3 } { $value4 }
 
-windows.ui.text6 = { $status }: { $reason }
+windows.ui.text6 = { $status }：{ $reason }
 
 windows.ui.textcontent = 又来了一个配对链接：用它，或忽略它。
 
@@ -1545,7 +1545,7 @@ windows.ui.thisdevicecouldntopenitssaved = 这台 PC 无法打开已保存的、
 
 windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = 这台设备尚未与你的 journal 配对。导入会在这里等待，直到你连接 journal。
 
-windows.ui.thisdeviceisntonanetwork = 这台 PC 不在网络中。配对需要直接到达你的 journal，所以加入与你的 journal 相同的无线局域网，然后重试。solstone 应用已经收下的一切都在这台 PC 上，重新连接后就会同步。
+windows.ui.thisdeviceisntonanetwork = 这台 PC 不在网络中。配对时必须能直接连上你的 journal。连接到与 journal 所在设备相同的无线局域网，然后重试。solstone 应用已经收下的一切都在这台 PC 上，重新连接后就会同步。
 
 windows.ui.thisjournallinkisntvalid = 这个 journal 链接无效。
 
@@ -1583,7 +1583,7 @@ windows.ui.toolargebring = 太大，无法迁入
 
 windows.ui.trynow = 立即重试
 
-windows.ui.trynowarg0 = 现在试试，{ $arg0 }
+windows.ui.trynowarg0 = 立即重试 { $arg0 }
 
 windows.ui.tryopeningthelinkagain = 再次打开此链接试试。
 
