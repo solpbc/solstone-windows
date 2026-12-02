@@ -37,6 +37,6 @@ Installers:
   # let one "correct" this to x86.
   - Architecture: x64
     InstallerUrl: https://github.com/solpbc/solstone-windows/releases/download/v2.0.66/solstone-setup-2.0.66.exe
-    InstallerSha256: 7B671949ACAD08C85D96CA025A337176A1941177E9852022A3499F3F776D5766
+    InstallerSha256: BB15F8D34FA26FCF8FCEE52168D73CE5F8A95287A6ACCA4D963B20F1B3F80807
 ManifestType: installer
 ManifestVersion: 1.12.0
