@@ -1,0 +1,1750 @@
+windows.about.app = app windows
+
+windows.about.dayago = { $count ->
+    [one] il y a { $count } jour
+    [many] il y a { $count } de jours
+   *[other] il y a { $count } jours
+    }
+
+windows.about.hourago = { $count ->
+    [one] il y a { $count } heure
+    [many] il y a { $count } d’heures
+   *[other] il y a { $count } heures
+    }
+
+windows.about.journal = journal
+
+windows.about.justnow = à l’instant
+
+windows.about.lastseen = { $line } · vu pour la dernière fois { $age }
+
+windows.about.line0 = { $label } { $version }
+
+windows.about.line1 = { $label } { $version } ({ $build })
+
+windows.about.line2 = { $label } { $version } · { $platform }
+
+windows.about.line3 = { $label } { $version } ({ $build }) · { $platform }
+
+windows.about.line4 = { $label } { $version } · { $arch }
+
+windows.about.line5 = { $label } { $version } ({ $build }) · { $arch }
+
+windows.about.line6 = { $label } { $version } · { $platform } · { $arch }
+
+windows.about.line7 = { $label } { $version } ({ $build }) · { $platform } · { $arch }
+
+windows.about.minuteago = { $count ->
+    [one] il y a { $count } minute
+    [many] il y a { $count } de minutes
+   *[other] il y a { $count } minutes
+    }
+
+windows.about.unknown = journal inconnu
+
+windows.browser.discarded = supprimé
+
+windows.desktop.shared.about.journalunknown = journal inconnu
+
+windows.desktop.shared.about.opensourcelocalfirst = open source, en local d’abord.
+
+windows.desktop.shared.about.pendingsettingstab = journal
+
+windows.desktop.shared.about.setupwelcomebody1 = l’app solstone reçoit ce que tu partages avec elle, et tout va dans ton journal.
+
+windows.desktop.shared.about.textcontent = copier
+
+windows.desktop.shared.about.textcontent2 = copie impossible. sélectionne le texte et copie-le.
+
+windows.desktop.shared.app.aboutsolstone = à propos de solstone
+
+windows.desktop.shared.app.emptytext = rien pour l’instant
+
+windows.desktop.shared.app.frontendorigin = paramètres
+
+windows.desktop.shared.app.justnow = à l’instant
+
+windows.desktop.shared.app.microphonemodeoff = désactivé
+
+windows.desktop.shared.app.notpaired = non associé
+
+windows.desktop.shared.app.offlinetitle = impossible de joindre ton journal
+
+windows.desktop.shared.app.settingsdiagnosticson = activé
+
+windows.desktop.shared.app.sourcestitle = sources
+
+windows.desktop.shared.copy.audiosourcesystem = audio du système
+
+windows.desktop.shared.copy.checkagain = vérifier à nouveau
+
+windows.desktop.shared.copy.choosedevice = choisir un appareil
+
+windows.desktop.shared.copy.decidingtitle = enregistrement de ton choix en cours
+
+windows.desktop.shared.copy.decisionrefusedbody = ton journal n’a pas pu appliquer ce choix. ta connexion actuelle fonctionne toujours.
+
+windows.desktop.shared.copy.decisionrefusedtitle = choix à vérifier
+
+windows.desktop.shared.copy.decisionunknownbody = ton journal n’a pas encore confirmé le résultat.
+
+windows.desktop.shared.copy.decisionunknowntitle = vérification de ton choix en cours
+
+windows.desktop.shared.copy.deferchoice = pas maintenant
+
+windows.desktop.shared.copy.journalmarkconfirmbutton = oui, c’est mon journal
+
+windows.desktop.shared.copy.journalmarkconfirmquestion = est-ce que ça correspond à ton journal ?
+
+windows.desktop.shared.copy.journalmarkmismatchbutton = ça ne correspond pas
+
+windows.desktop.shared.copy.journalmarkunverifiedcancelbutton = annuler l’association
+
+windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton = continuer quand même
+
+windows.desktop.shared.copy.journalmarkunverifiedtitle = vérification impossible
+
+windows.desktop.shared.copy.keepboth = garder les deux
+
+windows.desktop.shared.copy.listunavailablebody = impossible de charger les appareils de ton journal. réessaie quand ton journal est joignable.
+
+windows.desktop.shared.copy.listunavailabletitle = appareils indisponibles
+
+windows.desktop.shared.copy.offlinebody = ce qui est en attente d’envoi reste sur ce PC. réessaie quand ton journal est joignable.
+
+windows.desktop.shared.copy.pickerempty = aucun autre appareil associé
+
+windows.desktop.shared.copy.replaceconfirmbody = ce PC reprend son nom et son historique. l’appareil sélectionné perdra l’accès à ton journal.
+
+windows.desktop.shared.copy.replaceconfirmtitle = remplacer "{ $selecteddevicelabel }" ?
+
+windows.desktop.shared.copy.replaceconfirmtitlefallback = remplacer l’appareil sélectionné ?
+
+windows.desktop.shared.copy.replacedevice = remplacer l’appareil
+
+windows.desktop.shared.copy.replaceofferbody = tu peux garder les deux, ou choisir un appareil que celui-ci remplacera.
+
+windows.desktop.shared.copy.replaceoffertitle = cet appareil en remplace-t-il un autre ?
+
+windows.desktop.shared.copy.settingsjournalopen = ouvrir le journal
+
+windows.desktop.shared.copy.settingslogexportsave = enregistrer une copie…
+
+windows.desktop.shared.copy.settingslogexporttitle = logs récents
+
+windows.desktop.shared.copy.settingstabattentiona11y = à vérifier
+
+windows.desktop.shared.copy.settingstabupdatesdonea11y = solstone est à jour
+
+windows.desktop.shared.copy.setupapplabel = l’app solstone
+
+windows.desktop.shared.copy.setupback = retour
+
+windows.desktop.shared.copy.setupconnectedtoyourjournal = connexion à ton journal établie
+
+windows.desktop.shared.copy.setupcontinue = continuer
+
+windows.desktop.shared.copy.setupjournalcardheading = ton journal
+
+windows.desktop.shared.copy.setupmicrophoneheadline = partager tes conversations
+
+windows.desktop.shared.copy.setupopenyourjournal = ouvrir ton journal
+
+windows.desktop.shared.copy.setupscreenframecaption = ton écran, il y a un instant
+
+windows.desktop.shared.copy.setupwelcomebody2 = ton journal reste toujours privé, rien qu’à toi.
+
+windows.desktop.shared.copy.setupwindowtitle = configurer solstone
+
+windows.desktop.shared.copy.sourcesbrowserconnectednow = connexion établie
+
+windows.desktop.shared.copy.sourcesbrowserdiscard = supprimer les pages web en attente
+
+windows.desktop.shared.copy.sourcesbrowserdiscardcommit = supprimer les pages
+
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = les pages web encore en attente d’envoi seront supprimées de ce PC.
+
+windows.desktop.shared.copy.sourcesbrowserheld = aucune nouvelle page web n’est reçue pour l’instant.
+
+windows.desktop.shared.copy.sourcesbrowserpages = pages web
+
+windows.desktop.shared.copy.storageunavailablebody = ce PC n’a pas pu lire sa connexion enregistrée. rien de ce qui attend d’être envoyé n’a été supprimé.
+
+windows.desktop.shared.copy.storageunavailabletitle = connexion enregistrée indisponible
+
+windows.desktop.shared.copy.targetmissingbody = cet appareil ne figure plus dans ton journal. choisis-en un autre ou garde les deux.
+
+windows.desktop.shared.copy.targetmissingtitle = appareil désormais indisponible
+
+windows.desktop.shared.copy.technicaldetails = détails techniques
+
+windows.desktop.shared.copy.text = { $value } · { $value2 }
+
+windows.desktop.shared.copy.tryagain = réessayer
+
+windows.desktop.shared.settings.add = ajouter
+
+windows.desktop.shared.settings.excludedapps = apps exclues
+
+windows.desktop.shared.settings.gethelp = obtenir de l’aide
+
+windows.desktop.shared.settings.help = aide
+
+windows.desktop.shared.settings.reportaproblem = signaler un problème
+
+windows.desktop.shared.settings.severity = ok
+
+windows.desktop.shared.settings.textcontent = réessayer
+
+windows.desktop.shared.settings.updates = mises à jour
+
+windows.desktop.shared.settings.windowtitles = titres des fenêtres
+
+windows.desktop.shared.setup.cancel = annuler
+
+windows.desktop.shared.setup.pair = associer
+
+windows.desktop.shared.setup.startatlogin = démarrer à l’ouverture de session
+
+windows.desktop.shared.setup.wizardpausefailure = mettre en pause
+
+windows.desktop.shared.setup.wizardpausefailure2 = reprendre
+
+windows.desktop.shared.updates.automaticupdates = mises à jour automatiques
+
+windows.desktop.shared.updates.checkforupdatesautomatically = vérifier les mises à jour automatiquement
+
+windows.desktop.shared.updates.checknow = vérifier maintenant
+
+windows.desktop.shared.updates.dismiss = fermer
+
+windows.desktop.shared.updates.download = télécharger
+
+windows.desktop.shared.updates.downloadupdatesinthebackground = télécharger les mises à jour en arrière-plan
+
+windows.desktop.shared.updates.everyday = tous les jours
+
+windows.desktop.shared.updates.everymonth = tous les mois
+
+windows.desktop.shared.updates.everyweek = toutes les semaines
+
+windows.desktop.shared.updates.howoften = fréquence
+
+windows.desktop.shared.updates.nevercheckedforupdates = aucune vérification des mises à jour
+
+windows.desktop.shared.updates.textcontent = lire les notes complètes en ligne
+
+windows.desktop.shared.updates.whatsnew = nouveautés
+
+windows.exclusions.activity = { $count ->
+    [one] { $display } image exclue de ton journal pendant cette session
+    [many] { $display } d’images exclues de ton journal pendant cette session
+   *[other] { $display } images exclues de ton journal pendant cette session
+    }
+
+windows.exclusions.activityredacted = { $count ->
+    [one] { $display } image exclue de ton journal pendant cette session · avec une fenêtre exclue masquée en noir, { $more } de plus dans ton journal
+    [many] { $display } d’images exclues de ton journal pendant cette session · avec une fenêtre exclue masquée en noir, { $more } de plus dans ton journal
+   *[other] { $display } images exclues de ton journal pendant cette session · avec une fenêtre exclue masquée en noir, { $more } de plus dans ton journal
+    }
+
+windows.export.savingfromjournal = enregistrement d’une copie de ton journal en cours.
+
+windows.folders.addfolder = ajouter un dossier
+
+windows.folders.addfolderplus = + ajouter un dossier
+
+windows.folders.allfolders = tous les dossiers
+
+windows.folders.alreadyadded = { $folder } a déjà été ajouté.
+
+windows.folders.back = dossiers
+
+windows.folders.backfillstatus = les jours anciens sont traités après les jours récents. suis la progression dans "état" dans ton journal.
+
+windows.folders.bringinmany = importer { $count } éléments
+
+windows.folders.bringinolder = importer les fichiers plus anciens
+
+windows.folders.bringinone = importer 1 élément
+
+windows.folders.cantreadmany = impossible de lire { $count } fichiers.
+
+windows.folders.cantreadone = impossible de lire 1 fichier.
+
+windows.folders.checkingfolder = vérification de ce dossier en cours…
+
+windows.folders.chooseatleastone = choisis au moins un type de fichier à recevoir.
+
+windows.folders.cloud.confirmaction = télécharger les fichiers disponibles en ligne uniquement
+
+windows.folders.cloud.confirmbody = activer cette option télécharge les fichiers dont le contenu peut être reçu pour qu’ils aillent dans ton journal. une fois le fichier dans ton journal, l’app solstone demande à windows de libérer l’espace occupé par la copie téléchargée si elle n’a pas changé. les fichiers que tu avais déjà ou que tu as choisi de conserver sur ce PC restent en place. les téléchargements sont en pause sur une connexion limitée ou quand l’économiseur de batterie est activé.
+
+windows.folders.cloud.confirmsize = environ { $size } à télécharger.
+
+windows.folders.cloud.confirmtitle = télécharger les fichiers disponibles en ligne uniquement ?
+
+windows.folders.cloud.downloadingmany = { $count } fichiers disponibles en ligne uniquement sont en attente de téléchargement.
+
+windows.folders.cloud.downloadingone = 1 fichier disponible en ligne uniquement est en attente de téléchargement.
+
+windows.folders.cloud.heading = fichiers disponibles en ligne uniquement
+
+windows.folders.cloud.offnote = les fichiers disponibles en ligne uniquement restent dans le cloud jusqu’à ce que tu les ouvres sur ce PC ou actives cette option. si le type ou la taille d’un fichier limite la réception à ses détails, l’app les reçoit quand même, sans télécharger le fichier.
+
+windows.folders.cloud.onnote = seuls les fichiers dont le contenu peut être reçu sont téléchargés. une fois le fichier dans ton journal, l’app solstone demande à windows de libérer l’espace occupé par la copie téléchargée si elle n’a pas changé. les téléchargements sont en pause sur une connexion limitée ou quand l’économiseur de batterie est activé.
+
+windows.folders.cloud.pausedbatterymany = { $count } fichiers disponibles en ligne uniquement sont en attente. les téléchargements sont en pause tant que l’économiseur de batterie est activé.
+
+windows.folders.cloud.pausedbatteryone = 1 fichier disponible en ligne uniquement est en attente. les téléchargements sont en pause tant que l’économiseur de batterie est activé.
+
+windows.folders.cloud.pausedmeteredmany = { $count } fichiers disponibles en ligne uniquement sont en attente. les téléchargements sont en pause sur une connexion limitée.
+
+windows.folders.cloud.pausedmeteredone = 1 fichier disponible en ligne uniquement est en attente. les téléchargements sont en pause sur une connexion limitée.
+
+windows.folders.cloud.pausedofflinemany = { $count } fichiers disponibles en ligne uniquement attendent que ce PC soit en ligne et connecté à ton journal.
+
+windows.folders.cloud.pausedofflineone = 1 fichier disponible en ligne uniquement attend que ce PC soit en ligne et connecté à ton journal.
+
+windows.folders.cloud.previewoffmany = { $count } fichiers de plus sont disponibles en ligne uniquement ({ $size }). l’app les recevra seulement si tu les ouvres sur ce PC ou autorises les téléchargements.
+
+windows.folders.cloud.previewoffone = 1 fichier de plus est disponible en ligne uniquement ({ $size }). l’app le recevra seulement si tu l’ouvres sur ce PC ou autorises les téléchargements.
+
+windows.folders.cloud.previewonmany = { $count } de ces fichiers seront d’abord téléchargés sur ce PC ({ $size }).
+
+windows.folders.cloud.previewonone = 1 de ces fichiers sera d’abord téléchargé sur ce PC ({ $size }).
+
+windows.folders.cloud.toggle = télécharger les fichiers disponibles en ligne uniquement
+
+windows.folders.cloud.waitingoffmany = { $count } fichiers sont disponibles en ligne uniquement. l’app ne peut pas encore les recevoir.
+
+windows.folders.cloud.waitingoffone = 1 fichier est disponible en ligne uniquement. l’app ne peut pas encore le recevoir.
+
+windows.folders.estdaysmany = { $count } jours
+
+windows.folders.estdaysone = 1 jour
+
+windows.folders.estgloss = les fichiers modifiés à moins de 5 minutes d’intervalle partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune unité de réflexion.
+
+windows.folders.estheading = travail estimé dans ton journal
+
+windows.folders.estoffline = l’estimation est indisponible tant que ton journal est hors ligne. tu peux quand même confirmer. les fichiers attendront sur ce PC.
+
+windows.folders.estsegmentsmany = ~{ $count } segments
+
+windows.folders.estsegmentsone = ~1 segment
+
+windows.folders.estthoughtsmany = ~{ $count } unités de réflexion
+
+windows.folders.estthoughtsone = ~1 unité de réflexion
+
+windows.folders.estunpaired = connecte un journal pour voir une estimation. tu peux quand même confirmer. les fichiers attendront sur ce PC.
+
+windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
+
+windows.folders.facetheading = facette (facultatif)
+
+windows.folders.facethelpactive = les nouveaux segments de ce dossier vont dans { $facet }.
+
+windows.folders.facethelpnone = choisis une facette pour l’associer aux prochains segments de ce dossier.
+
+windows.folders.facethelpsetup = les segments importés depuis ce dossier vont dans { $facet }.
+
+windows.folders.facetjournalupdate = mets ton journal à jour pour choisir une facette.
+
+windows.folders.facetnone = aucune
+
+windows.folders.facetoffline = impossible de charger les facettes de ton journal.
+
+windows.folders.facetunpaired = connecte un journal pour choisir une facette.
+
+windows.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été reçus.
+
+windows.folders.fallbackone = impossible d’ajouter le contenu de 1 fichier. seuls ses détails ont été reçus.
+
+windows.folders.finishsetup = termine de configurer { $folder }.
+
+windows.folders.folderlabel = dossier
+
+windows.folders.frombefore = d’avant aujourd’hui
+
+windows.folders.intro = quand cette option est activée, l’app solstone reçoit les modifications des dossiers que tu choisis et les ajoute à ton journal par segments de cinq minutes.
+
+windows.folders.journalupdate = en attente d’une mise à jour du journal. les modifications attendent sur ce PC.
+
+windows.folders.kind.documents = documents
+
+windows.folders.kind.documents.desc = fichiers comme les PDF et les documents texte plus longs. l’app reçoit les révisions après une heure sans changement du contenu.
+
+windows.folders.kind.notes = notes
+
+windows.folders.kind.notes.desc = notes en markdown et en texte brut. l’app reçoit les modifications au fur et à mesure de tes retouches.
+
+windows.folders.kind.other = autres fichiers (noms et détails seulement)
+
+windows.folders.kind.other.desc = programmes d’installation, fichiers audio et vidéo, et autres fichiers. l’app ne reçoit que les noms, les tailles et les détails des fichiers. jamais leur contenu.
+
+windows.folders.kind.photos = photos
+
+windows.folders.kind.photos.desc = photos et autres images.
+
+windows.folders.kind.screenshots = captures d’écran
+
+windows.folders.kind.screenshots.desc = captures d’écran enregistrées dans ce dossier.
+
+windows.folders.kind.transcripts = transcriptions
+
+windows.folders.kind.transcripts.desc = sous-titres et transcriptions enregistrées.
+
+windows.folders.kindsgoingforward = les nouveaux choix de types s’appliquent à partir de maintenant. ce qui est déjà dans ton journal y reste.
+
+windows.folders.many = { $count } dossiers
+
+windows.folders.missing = { $folder } n’est plus sur ce PC.
+
+windows.folders.needattentionmany = { $count } dossiers à vérifier
+
+windows.folders.norepeat = l’app ne reçoit pas une nouvelle fois les éléments déjà dans ton journal.
+
+windows.folders.nothinguntilconfirm = l’app ne reçoit rien de ce dossier tant que tu ne confirmes pas.
+
+windows.folders.off = ce dossier est désactivé. ce qui est déjà dans ton journal y reste.
+
+windows.folders.oneintro = quand cette option est activée, l’app solstone reçoit les modifications de { $folder } et les ajoute à ton journal par segments de cinq minutes.
+
+windows.folders.openfolder = ouvrir { $folder }
+
+windows.folders.otheroff = l’app ne reçoit que les types que tu as choisis. si ton journal ne peut pas lire un de ces fichiers, il reçoit quand même les détails du fichier.
+
+windows.folders.otheron = si "autres fichiers" est activé, l’app reçoit seulement les noms et les détails des fichiers de types désactivés et de ceux de plus de 64 Mo.
+
+windows.folders.overlapbody = les fichiers présents aux deux endroits peuvent arriver deux fois dans ton journal. tu peux choisir un autre dossier ou utiliser celui-ci quand même.
+
+windows.folders.overlapchoose = choisir un autre dossier
+
+windows.folders.overlapfact = a du contenu en commun avec { $other }.
+
+windows.folders.overlapfolder = ton dossier { $name }
+
+windows.folders.overlapheading = ce dossier a du contenu en commun avec { $other }.
+
+windows.folders.overlapobsidian = ton coffre Obsidian ({ $name })
+
+windows.folders.overlapoverride = utiliser ce dossier quand même
+
+windows.folders.overlapscreenshots = ton dossier de captures d’écran ({ $name })
+
+windows.folders.pageprogress = { $done } éléments sur { $total } dans ton journal
+
+windows.folders.pausedcomputer = les modifications attendent sur ce PC.
+
+windows.folders.pausedfolder = tu as mis la synchronisation de ce dossier en pause. les modifications attendent sur ce PC jusqu’à la reprise.
+
+windows.folders.pauselabel = mettre la synchronisation en pause
+
+windows.folders.pickertitle = choisir un dossier
+
+windows.folders.preview = aperçu
+
+windows.folders.previewboth = { $content } · { $meta }
+
+windows.folders.previewcontentone = 1 fichier avec son contenu ({ $size })
+
+windows.folders.previewcontentonly = { $content } fichiers avec leur contenu ({ $size })
+
+windows.folders.previewcount = { $count } éléments
+
+windows.folders.previewcountone = 1 élément
+
+windows.folders.previewfailed = impossible de lire ce dossier pour compter les éléments qu’il contient.
+
+windows.folders.previewmetaone = 1 autre fichier (détails seulement)
+
+windows.folders.previewmetaonly = { $meta } autres fichiers (détails seulement)
+
+windows.folders.previewspan = { $count } éléments · du { $start } au { $end }
+
+windows.folders.previewspanone = 1 élément · du { $start } au { $end }
+
+windows.folders.previewzero = 0 élément existant sélectionné
+
+windows.folders.refused = l’app solstone ne peut pas ouvrir ce dossier. choisis-en un autre.
+
+windows.folders.remove = retirer le dossier
+
+windows.folders.removebody = plus rien de ce dossier n’ira dans ton journal. ce qui y est déjà reste, et rien ne change dans { $folder }.
+
+windows.folders.removeheading = retirer { $folder } de l’app solstone ?
+
+windows.folders.resumelabel = reprendre la synchronisation
+
+windows.folders.scopenote = les sous-dossiers sont inclus. l’app attend la fin des téléchargements en cours et ignore les fichiers masqués.
+
+windows.folders.spanall = tout
+
+windows.folders.spannothing = rien d’avant aujourd’hui
+
+windows.folders.spansixmonths = les 6 derniers mois
+
+windows.folders.spanthirty = les 30 derniers jours
+
+windows.folders.spanyear = les 12 derniers mois
+
+windows.folders.split = actifs : { $on } · en pause : { $paused }
+
+windows.folders.startfromtoday = commencer à partir d’aujourd’hui
+
+windows.folders.stays = ce qui est déjà dans ton journal y reste si tu supprimes un fichier du dossier, mets en pause ou désactives cette option.
+
+windows.folders.tileprogress = { $folder } · { $done } sur { $total } dans ton journal
+
+windows.folders.tiletitle = dossiers
+
+windows.folders.two = { $first }, { $second }
+
+windows.folders.unpaired = les modifications attendent sur ce PC jusqu’à ce que tu connectes un journal.
+
+windows.folders.unreadable = impossible de lire { $folder }.
+
+windows.folders.waiting = en attente de synchronisation : { $count }
+
+windows.folders.whatcomesin = ce que reçoit l’app
+
+windows.health.attentioncount = { $count ->
+    [one] { $display } à vérifier
+    [many] { $display } à vérifier
+   *[other] { $display } à vérifier
+    }
+
+windows.import.allhistory = historique complet des importations dans ton journal
+
+windows.import.cancelaction = annuler
+
+windows.import.cancelactiona11y = annuler { $name }
+
+windows.import.errorchecksum = le fichier n’est pas arrivé intact. essaie de le renvoyer.
+
+windows.import.errorexpired = cette importation inachevée n’est plus ouverte dans ton journal. réessaie pour repartir du début.
+
+windows.import.errornospace = il manque de la place pour ce fichier à l’emplacement de ton journal, ou trop d’importations inachevées y attendent. libère de la place ou termine d’autres importations, puis réessaie.
+
+windows.import.errorunreadable = la copie en attente sur ce PC n’a plus pu être lue. retire-la et choisis à nouveau le fichier.
+
+windows.import.expiredword = expiré
+
+windows.import.holdoffline = en attente de la reconnexion de ton journal.
+
+windows.import.intro = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
+
+windows.import.morehelper = guides, options et historique des importations dans ton journal
+
+windows.import.readytoreviewword = à vérifier
+
+windows.import.recenta11y = { $name }, dans ton journal, { $relative }. ouvrir dans ton journal.
+
+windows.import.recentmeta = dans ton journal · { $relative }
+
+windows.import.removereadybody = cette action supprime la copie sur cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu la supprimes ou qu’elle expire.
+
+windows.import.reviewaction = vérifier dans ton journal
+
+windows.import.reviewactiona11y = vérifier { $name } dans ton journal
+
+windows.import.reviewdetail = enregistré dans ton journal. vérifie l’aperçu et confirme pour commencer.
+
+windows.import.reviewdetailbody = enregistré dans ton journal. vérifie-le dans l’heure avant que ton journal ne supprime la copie en attente.
+
+windows.import.reviewexpired = la copie en attente dans ton journal a expiré. cet appareil conserve toujours le fichier.
+
+windows.import.rowchecking = vérification du fichier complet en cours
+
+windows.import.rowpaused = en pause à { $sent } sur { $total }. le transfert repartira de là dès qu’il pourra reprendre.
+
+windows.import.rowprogress = { $sent } sur { $total } ({ $percent } %)
+
+windows.import.rowsending = envoi vers ton journal en cours…
+
+windows.import.sectionreview = en attente de ta vérification
+
+windows.import.sendagainaction = renvoyer pour vérification
+
+windows.import.sendagainactiona11y = renvoyer { $name } pour vérification
+
+windows.import.statusattentionheadline = importations à vérifier
+
+windows.import.statusattentionsub = ouvre "importation" pour voir pourquoi.
+
+windows.import.statusreviewheadline = { $count ->
+    [one] { $display } importation à vérifier
+    [many] { $display } d’importations à vérifier
+   *[other] { $display } importations à vérifier
+    }
+
+windows.import.statusreviewsub = ouvre "importation" pour vérifier et commencer.
+
+windows.import.tilea11y = importation, { $state }. { $sub }.
+
+windows.import.tilechecking = vérification du fichier en cours
+
+windows.import.tilereadycount = à vérifier dans ton journal : { $display }
+
+windows.import.tilesendingbytes = { $sent } sur { $total }
+
+windows.import.tilesendingbytesmore = { $sent } sur { $total } · encore { $display } en attente
+
+windows.import.tilesendingcount = { $count ->
+    [one] { $display } fichier
+    [many] { $display } de fichiers
+   *[other] { $display } fichiers
+    }
+
+windows.import.tilewaitingcount = en attente : { $display }
+
+windows.import.tilewaitingjournal = en attente de ton journal
+
+windows.logs.availablelogsareshownbelowcheckthe = les logs disponibles sont affichés ci-dessous. vérifie les lacunes indiquées avant d’enregistrer une copie.
+
+windows.logs.copysaved = copie enregistrée.
+
+windows.logs.couldntreadthelogfilestry = impossible de lire les fichiers de logs. réessaie.
+
+windows.logs.nologfilesareavailableyettry = aucun fichier de logs pour l’instant. réessaie après avoir utilisé l’app.
+
+windows.logs.norecentlogsareavailableyettry = aucun log récent pour l’instant. réessaie après avoir utilisé l’app.
+
+windows.logs.readthelogsbelowthenchoosewhether = lis les logs ci-dessous, puis choisis si tu veux en enregistrer une copie.
+
+windows.logs.textcontent = lis les logs récents de l’app solstone avant d’enregistrer une copie pour un signalement au support. aucun envoi ne se fait depuis cet écran.
+
+windows.logs.textcontent2 = lire les logs récents
+
+windows.logs.textcontent3 = lecture des logs en cours…
+
+windows.logs.textcontent4 = impossible de lire les logs. réessaie.
+
+windows.logs.textcontent5 = impossible d’enregistrer la copie. essaie dans un autre dossier.
+
+windows.notice.everythingsavedonthispcisgoing = tout ce qui a été enregistré sur ce PC va maintenant dans ton journal.
+
+windows.notice.everythingyouturnedonisgoinginto = tout ce que tu as activé va de nouveau dans ton journal.
+
+windows.notice.intakeisrunningagain = la réception a repris
+
+windows.notice.intakeranintoaproblem = la réception a rencontré un problème
+
+windows.notice.itsgoingintoyourjournalagain = ça va de nouveau dans ton journal.
+
+windows.notice.solstoneisstilloneverythingissaved = solstone est toujours actif. tout est enregistré sur ce PC et ira dans ton journal dès qu’il sera de nouveau joignable.
+
+windows.notice.theisback = source de nouveau disponible : { $value }
+
+windows.notice.theneedsyourpermission = autorisation nécessaire : { $value }
+
+windows.notice.thesolstoneiconinthetaskbarsays = l’icône solstone dans la barre des tâches indique le problème.
+
+windows.notice.windowsprivacysettingsareblockingitturn = les paramètres de confidentialité de windows bloquent cette source. dans les paramètres de { $value }, autorise l’accès pour les apps de bureau pour que les données aillent à nouveau dans ton journal.
+
+windows.notice.yourjournalisbackinreach = ton journal est de nouveau joignable
+
+windows.notice.yourjournalisoutofreach = ton journal est injoignable
+
+windows.obsidian.chooseobsidianvault = choisir ton coffre Obsidian
+
+windows.obsidian.vault = coffre
+
+windows.obsidian.warning = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil. si tu continues, les modifications des deux appareils vont dans ton journal.
+
+windows.obsidian.warningdate = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil. dernière mise à jour : { $date }. si tu continues, les modifications des deux appareils vont dans ton journal.
+
+windows.obsidian.warningdevice = ton journal contient déjà un coffre nommé { $vault } provenant de cet appareil : { $device }. si tu continues, les modifications des deux appareils vont dans ton journal.
+
+windows.obsidian.warningdevicedate = ton journal contient déjà un coffre nommé { $vault } provenant de cet appareil : { $device }. dernière mise à jour : { $date }. si tu continues, les modifications des deux appareils vont dans ton journal.
+
+windows.pill.held = confirmer la marque
+
+windows.pill.heldwaiting = confirmer la marque · en attente : { $waiting }
+
+windows.pill.offline = hors ligne
+
+windows.pill.offlinewaiting = hors ligne · en attente : { $waiting }
+
+windows.pill.readytoreview = { $display } à vérifier
+
+windows.pill.refused = associer à nouveau
+
+windows.pill.refusedwaiting = associer à nouveau · en attente : { $waiting }
+
+windows.pill.syncpaused = synchronisation en pause
+
+windows.pill.syncpausedwaiting = synchronisation en pause · en attente : { $waiting }
+
+windows.quantity.hours = { $count ->
+    [one] { $display } heure
+    [many] { $display } d’heures
+   *[other] { $display } heures
+    }
+
+windows.quantity.items = { $count ->
+    [one] { $display } élément
+    [many] { $display } d’éléments
+   *[other] { $display } éléments
+    }
+
+windows.quantity.minutes = { $count ->
+    [one] { $display } minute
+    [many] { $display } de minutes
+   *[other] { $display } minutes
+    }
+
+windows.quantity.notes = { $count ->
+    [one] { $display } note
+    [many] { $display } de notes
+   *[other] { $display } notes
+    }
+
+windows.quantity.pages = { $count ->
+    [one] { $display } page
+    [many] { $display } de pages
+   *[other] { $display } pages
+    }
+
+windows.quantity.screenshots = { $count ->
+    [one] { $display } capture d’écran
+    [many] { $display } de captures d’écran
+   *[other] { $display } captures d’écran
+    }
+
+windows.screenshots.bringcount = { $count ->
+    [one] importer { $display } capture d’écran
+    [many] importer { $display } de captures d’écran
+   *[other] importer { $display } captures d’écran
+    }
+
+windows.screenshots.cantcount = { $count ->
+    [one] impossible d’importer { $display } capture d’écran. elle reste dans le dossier.
+    [many] impossible d’importer { $display } de captures d’écran. elles restent dans le dossier.
+   *[other] impossible d’importer { $display } captures d’écran. elles restent dans le dossier.
+    }
+
+windows.screenshots.unreadablecount = { $count ->
+    [one] impossible de lire { $display } capture d’écran.
+    [many] impossible de lire { $display } de captures d’écran.
+   *[other] impossible de lire { $display } captures d’écran.
+    }
+
+windows.sharedsources.also = aussi sur
+
+windows.sharedsources.labelage = { $label } · { $relative }
+
+windows.sharedsources.labelstate = { $label } · { $state }
+
+windows.sharedsources.labelstateage = { $label } · { $state } · { $relative }
+
+windows.sharedsources.many = depuis { $count } autres appareils
+
+windows.sharedsources.one = depuis un autre appareil
+
+windows.sharedsources.stateage = { $state } · { $relative }
+
+windows.time.checkedday = { $count ->
+    [one] vérifié il y a { $display } jour
+    [many] vérifié il y a { $display } de jours
+   *[other] vérifié il y a { $display } jours
+    }
+
+windows.time.checkedhour = { $count ->
+    [one] vérifié il y a { $display } heure
+    [many] vérifié il y a { $display } d’heures
+   *[other] vérifié il y a { $display } heures
+    }
+
+windows.time.checkedminute = { $count ->
+    [one] vérifié il y a { $display } minute
+    [many] vérifié il y a { $display } de minutes
+   *[other] vérifié il y a { $display } minutes
+    }
+
+windows.time.nextsave = dans { $minutes }:{ $seconds }
+
+windows.time.takenhours = { $count ->
+    [one] il y a { $display } heure
+    [many] il y a { $display } d’heures
+   *[other] il y a { $display } heures
+    }
+
+windows.tray.checkforupdates = vérifier les mises à jour…
+
+windows.tray.hrmin = { $count } h { $count2 } min
+
+windows.tray.lessthanaminute = moins d’une minute
+
+windows.tray.needsarestart = redémarrage nécessaire
+
+windows.tray.onbut = activé, mais { $needs }
+
+windows.tray.onconnectedtoyourjournal = l’app est active et reliée à ton journal
+
+windows.tray.onnotconnectedtoajournal = l’app est active, sans connexion à un journal
+
+windows.tray.onsavedonthispc = l’app est active, données enregistrées sur ce PC
+
+windows.tray.pausedleft = en pause, encore { $value }
+
+windows.tray.solstonewaitingforyoutoconfirmyour = solstone · en attente de la confirmation de la marque de ton journal
+
+windows.tray.starting = démarrage en cours…
+
+windows.tray.storagefaultforowner = impossible d’enregistrer sur ce PC
+
+windows.tray.text = { $tooltip } { $notice }
+
+windows.tray.theneedspermissioninwindowssettings = autorisation requise dans les paramètres de windows : { $value }
+
+windows.tray.thestoppedgoingintoyourjournal = { $value } : plus aucune donnée ne va dans ton journal
+
+windows.tray.unknownjournalseenat = journal inconnu détecté à l’adresse { $name }
+
+windows.tray.unknownjournalseenthroughtherelay = journal inconnu détecté via le relais
+
+windows.tray.updateavailable = mise à jour disponible
+
+windows.tray.updatecheckfailed = échec de la vérification des mises à jour
+
+windows.tray.updateready = mise à jour prête · quitte et rouvre pour l’installer
+
+windows.ui.accesswasdenied = accès refusé.
+
+windows.ui.accesswasdeniedcheckwindowspermissionsfor = accès refusé. vérifie les autorisations windows de cette source, puis réessaie.
+
+windows.ui.activex474d1b75 = actif :
+
+windows.ui.activex68f50a9b = { $leading }· actif
+
+windows.ui.activex96879611 = actif
+
+windows.ui.activity = activité
+
+windows.ui.activityisstillon = l’activité est toujours activée.
+
+windows.ui.addappnameswindowtitlesandpage = ajoute à ton journal les noms des apps, les titres des fenêtres, les adresses des pages et l’état du PC (activité, inactivité ou verrouillage). cette source fonctionne avec la source écran et se met en pause en même temps. l’adresse contient le site et le chemin, sans ce qui suit un ? ou un #.
+
+windows.ui.addmore = ajouter davantage
+
+windows.ui.addspdfsaudioimagesandtextyouchoosehereordropont = choisis des fichiers à importer dans ton journal ou dépose-les dans cette fenêtre.
+
+windows.ui.addthesolstoneextension = ajoute l’extension solstone.
+
+windows.ui.addto = ajouter à { $value }
+
+windows.ui.aglobalshortcuttopauseandresume = un raccourci global pour mettre en pause et reprendre la réception depuis n’importe où.
+
+windows.ui.allcaughtup = tout est à jour
+
+windows.ui.allofit = tout
+
+windows.ui.allsourceson = toutes les sources sont actives
+
+windows.ui.alouderinputforquietmicrophoneschanges = augmente le niveau d’entrée des microphones peu sensibles. les changements s’appliquent immédiatement. un gain élevé peut amplifier le bruit ambiant dans une pièce calme.
+
+windows.ui.alreadyonhome = déjà à l’accueil
+
+windows.ui.anewlinkfromyourjournalcanbepastedhere = tu peux coller ici un nouveau lien de ton journal.
+
+windows.ui.anotherpairinglinkcouldnotbeadded = impossible d’ajouter un autre lien d’association.
+
+windows.ui.april = avril
+
+windows.ui.arg0 = { $leading }· { $arg0 }
+
+windows.ui.arg0arg1 = { $arg0 }
+    { $arg1 }
+
+windows.ui.arg0arg1arg2 = { $arg0 } { $arg1 }, { $arg2 }
+
+windows.ui.arg0bytes = { $arg0 } o
+
+windows.ui.arg0gb = { $arg0 } Go
+
+windows.ui.arg0hr = { $arg0 } h
+
+windows.ui.arg0hrleft = encore { $arg0 } h
+
+windows.ui.arg0kb = { $arg0 } Ko
+
+windows.ui.arg0kbx75b11ba1 = { $arg0 } Ko
+
+windows.ui.arg0mb = { $arg0 } Mo
+
+windows.ui.arg0mbxff882f00 = { $arg0 } Mo
+
+windows.ui.arg0min = { $arg0 } min
+
+windows.ui.arg0minago = il y a { $arg0 } min
+
+windows.ui.arg0minleft = encore { $arg0 } min
+
+windows.ui.arg0needsattention = à vérifier : { $arg0 }
+
+windows.ui.arg0ofarg1inyourjournal = { $arg0 } sur { $arg1 } dans ton journal
+
+windows.ui.arg0ofarg1screenshotsinyourjournal = { $arg0 } captures d’écran sur { $arg1 } dans ton journal
+
+windows.ui.arg0tb = { $arg0 } To
+
+windows.ui.arg0x211b8ba1 = { $arg0 } %
+
+windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = une capture d’écran déjà dans ton journal y reste si tu la supprimes du dossier.
+
+windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = une capture d’écran copiée seulement dans le presse-papiers n’est pas enregistrée. l’app ne la reçoit donc pas.
+
+windows.ui.asegmentisa5minutelocal = un segment est un lot local de 5 minutes qui reste ici jusqu’à ce que ton journal le reçoive.
+
+windows.ui.attentionneeded = à vérifier
+
+windows.ui.audio = audio
+
+windows.ui.august = août
+
+windows.ui.automaticchecksareoff = les vérifications automatiques sont désactivées
+
+windows.ui.automaticchecksareon = les vérifications automatiques sont activées
+
+windows.ui.awindowthatclosesormovescan = une fenêtre qui se ferme ou se déplace peut apparaître sur une image au maximum avant que l’exclusion s’applique.
+
+windows.ui.backgrounddatauserestricted = utilisation des données en arrière-plan limitée
+
+windows.ui.browsers = navigateurs
+
+windows.ui.browserstateunavailable = état du navigateur indisponible
+
+windows.ui.change = modifier
+
+windows.ui.checkedjustnow = vérification à l’instant
+
+windows.ui.checkforupdates = vérifier les mises à jour
+
+windows.ui.checking = vérification en cours…
+
+windows.ui.checkingforupdates = vérification des mises à jour en cours…
+
+windows.ui.checkingword = vérification en cours…
+
+windows.ui.checkingyourjournal = vérification de ton journal en cours.
+
+windows.ui.chooseafolder = choisis un dossier.
+
+windows.ui.chooseafolderxdbec742d = choisir un dossier…
+
+windows.ui.chooseanapptoexclude = choisir une app à exclure
+
+windows.ui.choosearunningapp = choisir une app ouverte…
+
+windows.ui.choosefiles = choisir des fichiers…
+
+windows.ui.choosefolder = choisir un dossier
+
+windows.ui.choosehowfarbacktostartthenbringthemin = choisis jusqu’où remonter, puis importe les captures d’écran.
+
+windows.ui.choosethefolderyourscreenshotssaveto = choisir le dossier où tes captures d’écran sont enregistrées
+
+windows.ui.choosewhatstaysoutofyourjournal = choisis ce qui reste hors de ton journal. les changements s’appliquent immédiatement.
+
+windows.ui.claimednotverified = revendiquée, non vérifiée
+
+windows.ui.clickthenpressyourshortcut = clique, puis appuie sur ton raccourci
+
+windows.ui.closenavigation = fermer la navigation
+
+windows.ui.computersound = son de l’ordinateur
+
+windows.ui.computersoundlevel = niveau du son de l’ordinateur
+
+windows.ui.confirmthemark = confirmer la marque
+
+windows.ui.confirmthemarkarg0waiting = confirmer la marque · en attente : { $arg0 }
+
+windows.ui.confirmyourjournalsmarktoopen = confirme la marque de ton journal pour l’ouvrir
+
+windows.ui.connectajournal = connecter un journal
+
+windows.ui.connected = connexion établie
+
+windows.ui.connectedto = connexion établie avec { $value }
+
+windows.ui.connecting = connexion en cours…
+
+windows.ui.connectingx3d6df245 = connexion en cours
+
+windows.ui.connection = connexion
+
+windows.ui.connecttoyourjournal = se connecter à ton journal
+
+windows.ui.connectyourjournal = connecter ton journal
+
+windows.ui.continuethisconnection = poursuivre cette connexion
+
+windows.ui.copied = copié
+
+windows.ui.copythefulllinkfromyourchatandopenitagain = copie le lien complet depuis ta discussion et ouvre-le à nouveau.
+
+windows.ui.couldnotpausetryagain = impossible de mettre en pause. réessaie.
+
+windows.ui.couldnotresumetryagain = impossible de reprendre. réessaie.
+
+windows.ui.couldnotsavethischoiceitmay = impossible d’enregistrer ce choix. il peut changer après un redémarrage. réessaie.
+
+windows.ui.couldnotsavethisdismissaltryagain = impossible d’enregistrer la fermeture de ce message. réessaie.
+
+windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = impossible d’enregistrer la désactivation. l’option est désactivée, mais elle pourrait se réactiver après un redémarrage. réessaie.
+
+windows.ui.couldnotsaveturningthisonitstaysofftryagain = impossible d’enregistrer l’activation. l’option reste désactivée. réessaie.
+
+windows.ui.couldnotsaveyoursetupprogresstry = impossible d’enregistrer ta progression. réessaie.
+
+windows.ui.couldnotupdatestartatlogin = impossible de modifier le démarrage à l’ouverture de session
+
+windows.ui.couldntcheckforupdates = impossible de vérifier les mises à jour
+
+windows.ui.couldntcheckforupdatessolstonewas = impossible de vérifier les mises à jour. solstone { $v } a été trouvé plus tôt
+
+windows.ui.couldntcountyourscreenshots = impossible de compter tes captures d’écran.
+
+windows.ui.couldntdownloadsolstone = impossible de télécharger solstone { $value }
+
+windows.ui.couldntdownloadupdate = impossible de télécharger la mise à jour
+
+windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = aucun dossier "Captures d’écran" trouvé sur ce PC. choisis le dossier où tes captures d’écran sont enregistrées.
+
+windows.ui.couldntfinishdiscardingwhatsleft = impossible de terminer la suppression. ce qui reste est toujours sur ce PC.
+
+windows.ui.couldntinstallupdate = impossible d’installer la mise à jour
+
+windows.ui.couldntloadthesolstoneapps = impossible de charger l’état de l’app solstone pour l’instant.
+
+windows.ui.couldntopenthestorepagein = impossible d’ouvrir la page de la boutique dans { $value }.
+
+windows.ui.couldntopenyourjournal = impossible d’ouvrir ton journal.
+
+windows.ui.couldntopenyourjournaltryagain = impossible d’ouvrir ton journal. réessaie.
+
+windows.ui.couldntreachyourjournaloveryour = impossible de joindre ton journal via ton réseau privé. connecte-toi au même réseau wi-fi que ton journal, puis réessaie avec un nouveau lien d’association issu de ton journal.
+
+windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = impossible de lire les importations sur cet appareil. rien n’a été supprimé. redémarre l’app solstone pour réessayer.
+
+windows.ui.couldntreadyoursavedsourcechoices = impossible de lire tes choix de sources enregistrés. les sources sont désactivées. choisis-les à nouveau dans les paramètres.
+
+windows.ui.couldntregisterthatshortcut = impossible d’enregistrer ce raccourci
+
+windows.ui.couldntremovethistryagain = impossible de retirer cet élément. réessaie.
+
+windows.ui.couldntturntryagain = impossible d’activer cette option. réessaie.
+
+windows.ui.couldntverifyjournalsonothing = impossible de vérifier ton journal. aucune connexion n’a été établie. réessaie ou colle un lien d’association.
+
+windows.ui.dayago = { $count ->
+    [one] il y a { $count } jour
+    [many] il y a { $count } de jours
+   *[other] il y a { $count } jours
+    }
+
+windows.ui.december = décembre
+
+windows.ui.delivered = reçu : { $value }
+
+windows.ui.deliveredpending = reçu : { $value } · en attente : { $value2 }
+
+windows.ui.desktopactivity = activité du bureau
+
+windows.ui.devicechoice = choix de l’appareil
+
+windows.ui.devicepriority = priorité de l’appareil
+
+windows.ui.disable = désactiver
+
+windows.ui.dontstartatlogin = ne pas démarrer à l’ouverture de session
+
+windows.ui.downloaddeferredconnectionstatusunknown = téléchargement reporté : état de la connexion inconnu
+
+windows.ui.downloaddeferredmeteredconnection = téléchargement reporté sur une connexion limitée
+
+windows.ui.downloaddeferredwhileroaming = téléchargement reporté en itinérance
+
+windows.ui.downloadingsolstone = téléchargement de solstone { $v } en cours
+
+windows.ui.downloadthelatestfromsolstoneappdownloadwindows = télécharger la dernière version sur solstone.app/download/windows
+
+windows.ui.edgeandfirefoxsettoenglish = Edge et Firefox réglés en anglais
+
+windows.ui.enable = activer
+
+windows.ui.enablethepauseresumeshortcut = activer le raccourci de pause et de reprise
+
+windows.ui.errorword = erreur
+
+windows.ui.esctocancel = esc pour annuler
+
+windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = l’app reçoit toutes les images enregistrées dans { $arg0 }, y compris celles qui ne sont pas des captures d’écran.
+
+windows.ui.everythingisinyourjournal = tout est dans ton journal
+
+windows.ui.exclude = exclure
+
+windows.ui.exclusionactivity = activité des exclusions
+
+windows.ui.failedtoacquiresetuplock = impossible d’obtenir le verrou de configuration
+
+windows.ui.february = février
+
+windows.ui.file = fichier
+
+windows.ui.files = fichiers
+
+windows.ui.finishconnecting = terminer la connexion
+
+windows.ui.finishconnectingtoyourjournal = terminer la connexion à ton journal
+
+windows.ui.finishthecurrentconnectionthentryagain = termine la connexion en cours, puis réessaie.
+
+windows.ui.folder = dossier
+
+windows.ui.foundjournalpc = ton journal a été trouvé sur ce PC
+
+windows.ui.from = depuis { $value }
+
+windows.ui.frombeforetoday = d’avant aujourd’hui
+
+windows.ui.gettingready = préparation en cours…
+
+windows.ui.gettingreadyconnectingtoyourjournal = préparation en cours. connexion à ton journal en cours.
+
+windows.ui.gettingthisdeviceready = préparation de ce PC en cours
+
+windows.ui.globalshortcut = raccourci global
+
+windows.ui.goesalongwithit = fonctionne avec la source
+
+windows.ui.goodafternoon = bon après-midi
+
+windows.ui.goodevening = bonsoir
+
+windows.ui.goodmorning = bonjour
+
+windows.ui.holdoneormoreofctrlalt = maintiens une ou plusieurs touches Ctrl, Alt, Shift ou Win enfoncées et appuie sur une touche.
+
+windows.ui.home = accueil
+
+windows.ui.homex4e7a5cec = ‹ accueil
+
+windows.ui.hourago = { $count ->
+    [one] il y a { $count } heure
+    [many] il y a { $count } d’heures
+   *[other] il y a { $count } heures
+    }
+
+windows.ui.howoftentocheckforupdates = fréquence des vérifications de mises à jour
+
+windows.ui.hrlefthrminleftboth = encore { $count } h { $count2 } min
+
+windows.ui.idle = inactif
+
+windows.ui.ifyouhaventyetaddthe = si ce n’est pas déjà fait, ajoute l’extension solstone à un navigateur de ce PC. ce que tu partages va dans ton journal.
+
+windows.ui.import = importation
+
+windows.ui.importswaitonthisdeviceuntilyouconnectajournal = les importations attendent sur cet appareil jusqu’à ce que tu connectes un journal.
+
+windows.ui.importswaituntilyouconfirmyourjournalsmark = les importations attendent la confirmation de la marque de ton journal.
+
+windows.ui.importswaituntilyourjournalisupdated = les importations attendent la mise à jour de ton journal.
+
+windows.ui.inputgain = gain d’entrée
+
+windows.ui.installing = installation en cours…
+
+windows.ui.installingsolstone = installation de solstone { $v } en cours…
+
+windows.ui.inyourjournal = dans ton journal.
+
+windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = dans ton journal, choisis "associer un appareil" et colle le lien ici.
+
+windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = la mise à jour s’installe au prochain démarrage de l’app solstone, y compris à l’ouverture de ta session windows
+
+windows.ui.itslargerthanyourjournaltakes = le fichier dépasse la taille acceptée par ton journal
+
+windows.ui.january = janvier
+
+windows.ui.journaldetails = détails du journal
+
+windows.ui.journallastreached = dernier contact avec le journal
+
+windows.ui.journalneedsupdatebeforecantake = ton journal doit être mis à jour pour recevoir ces notes. elles attendent sur cet ordinateur.
+
+windows.ui.journalsync = synchronisation du journal
+
+windows.ui.journalupdateneeded = mise à jour du journal nécessaire
+
+windows.ui.journalversion = version du journal
+
+windows.ui.july = juillet
+
+windows.ui.june = juin
+
+windows.ui.keeponwhilepausedorscreenis = laisser actif pendant la pause ou si la source écran est désactivée
+
+windows.ui.keepprivatewindowsoutofyourjournal = exclure les fenêtres privées de ton journal : Edge et Firefox réglés en anglais
+
+windows.ui.keptonthispc = conservé sur ce PC
+
+windows.ui.keptonthispcnotreachingyour = conservé sur ce PC, sans transfert vers ton journal pour l’instant
+
+windows.ui.label = aucune association. associe ton journal pour le synchroniser
+
+windows.ui.lastchecked = dernière vérification
+
+windows.ui.lastreached = dernier contact
+
+windows.ui.lasttakenin = dernière réception
+
+windows.ui.leftout = exclu
+
+windows.ui.lessthanaminuteleft = encore moins d’une minute
+
+windows.ui.madebysolpbc = créé par sol pbc.
+
+windows.ui.march = mars
+
+windows.ui.mark = marque
+
+windows.ui.markunavailable = marque·indisponible
+
+windows.ui.markunavailablex5acbd11e = marque · indisponible
+
+windows.ui.may = mai
+
+windows.ui.microphone = microphone
+
+windows.ui.microphonelevel = niveau du microphone
+
+windows.ui.microphones = microphones
+
+windows.ui.minuteago = { $count ->
+    [one] il y a { $count } minute
+    [many] il y a { $count } de minutes
+   *[other] il y a { $count } minutes
+    }
+
+windows.ui.moreaboutthis = en savoir plus
+
+windows.ui.moreimports = autres importations
+
+windows.ui.movedown = descendre { $name }
+
+windows.ui.moveup = monter { $name }
+
+windows.ui.n1passwordbitwardenandtheotherpasswordmanager = 1Password, Bitwarden et les autres gestionnaires de mots de passe listés dans les paramètres sont exclus, sauf les gestionnaires intégrés à ton navigateur. tu peux mettre en pause à tout moment.
+
+windows.ui.needsattentionword = à vérifier
+
+windows.ui.needspermission = autorisation nécessaire
+
+windows.ui.next = suivant
+
+windows.ui.nextsave = prochain enregistrement
+
+windows.ui.nobrowserconnectednow = aucun navigateur connecté pour l’instant
+
+windows.ui.nocredentialaccess = aucun accès aux identifiants
+
+windows.ui.noexclusionsactive = aucune exclusion active
+
+windows.ui.noidentitypresented = aucune identité présentée
+
+windows.ui.noinputdevice = aucun périphérique d’entrée
+
+windows.ui.nokeywordsyet = aucun mot-clé pour l’instant
+
+windows.ui.nolocaljournaltoconnectto = aucun journal local auquel se connecter
+
+windows.ui.nomicrophonefound = aucun microphone trouvé.
+
+windows.ui.nomicrophoneinputdevices = aucun microphone en entrée
+
+windows.ui.nomicrophoneisavailableconnectorenableoneinwindo = aucun microphone disponible. connectes-en un ou active-le dans les paramètres de son de windows. l’app solstone commencera à l’utiliser automatiquement.
+
+windows.ui.nonedisplay = aucun
+
+windows.ui.nootherappsrunning = aucune autre app ouverte
+
+windows.ui.noroommorerightnownew = plus de place pour l’instant. la réception de nouvelles pages reprendra dès qu’il y aura de la place.
+
+windows.ui.noshortcutset = aucun raccourci configuré
+
+windows.ui.nosoundoutputfound = aucune sortie audio trouvée.
+
+windows.ui.nosoundoutputisavailableconnectorenableoneinwind = aucune sortie audio disponible. connectes-en une ou active-la dans les paramètres de son de windows. l’app solstone commencera à l’utiliser automatiquement.
+
+windows.ui.not = non
+
+windows.ui.notanswered = sans réponse
+
+windows.ui.notavailable = indisponible
+
+windows.ui.notavailablerightnow = indisponible pour l’instant.
+
+windows.ui.notcheckedforupdatesyet = mises à jour pas encore vérifiées
+
+windows.ui.notesjournal = { $value } notes sur { $value2 } dans ton journal
+
+windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = le transfert vers ton journal n’a pas lieu pour l’instant. chaque élément indique pourquoi.
+
+windows.ui.nothingexcludedyet = rien n’est encore exclu
+
+windows.ui.nothingfrombeforetoday = rien d’avant aujourd’hui
+
+windows.ui.nothingwassavedonthisdevice = rien n’a été enregistré sur cet appareil.
+
+windows.ui.nothingyet = rien pour l’instant
+
+windows.ui.nothingyetxec5a8da6 = rien pour l’instant.
+
+windows.ui.notonthiscomputer = absent de cet ordinateur
+
+windows.ui.notreachingyourjournalrightnow = n’arrive pas dans ton journal pour l’instant
+
+windows.ui.notreported = non signalé
+
+windows.ui.notyet = pas encore
+
+windows.ui.nousagedataiseversentupdate = aucune donnée d’usage n’est envoyée. la vérification des mises à jour récupère uniquement le manifeste de version.
+
+windows.ui.november = novembre
+
+windows.ui.october = octobre
+
+windows.ui.offline = hors ligne
+
+windows.ui.offlinearg0waiting = hors ligne · en attente : { $arg0 }
+
+windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = l’app solstone ne reçoit que ce qu’elle reconnaît comme une capture d’écran.
+
+windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = sur les sites que tu autorises, l’extension solstone reçoit le texte et la structure générale des pages. tout va dans ton journal.
+
+windows.ui.onthisdevice = sur cet appareil
+
+windows.ui.openfolder = ouvrir le dossier
+
+windows.ui.opennavigation = ouvrir la navigation
+
+windows.ui.opensettings = ouvrir les paramètres
+
+windows.ui.opensoundsettings = ouvrir les paramètres de son
+
+windows.ui.openwindowssettings = ouvrir les paramètres de windows
+
+windows.ui.otherfilesinarg0staywheretheyare = les autres fichiers dans { $arg0 } restent à leur place.
+
+windows.ui.pageaddresses = adresses des pages
+
+windows.ui.pageaddressesedgeandchrome = adresses des pages (Edge et Chrome)
+
+windows.ui.pairagain = associer à nouveau
+
+windows.ui.pairedwith = association établie avec { $value }
+
+windows.ui.pairing = association
+
+windows.ui.pairingcancellednothingthispchaskept = association annulée. colle un nouveau lien de ton journal quand tu veux reprendre.
+
+windows.ui.pairingdidntgothroughgeta = l’association a échoué. récupère un nouveau lien d’association dans ton journal, puis réessaie.
+
+windows.ui.pairinglinkfromyourjournal = lien d’association de ton journal
+
+windows.ui.pairthispctoyourjournalto = associe ce PC à ton journal pour l’ouvrir
+
+windows.ui.pairtodelivertoyourjournal = associer pour envoyer à ton journal
+
+windows.ui.pairwithyourjournalfirst = associe d’abord l’app à ton journal
+
+windows.ui.partvaultcantberead = impossible de lire une partie de ce coffre. vérifie les autorisations de ses dossiers. le reste du coffre continue d’aller dans ton journal.
+
+windows.ui.paused = en pause, { $count }
+
+windows.ui.pausedarg0minleft = en pause, encore { $arg0 } min
+
+windows.ui.pausedlessthanaminuteleft = en pause, encore moins d’une minute
+
+windows.ui.pauseduntilyouresume = en pause jusqu’à la reprise
+
+windows.ui.pausedwiththerestofthesolstone = en pause avec le reste de l’app solstone. la pause ne retient pas ce qui a déjà été reçu.
+
+windows.ui.pausedword = en pause
+
+windows.ui.pausedxa7a9dc5b = en pause
+
+windows.ui.pauseresume = mettre en pause / reprendre
+
+windows.ui.pausesallsources = met toutes les sources en pause.
+
+windows.ui.pending = en attente : { $value }
+
+windows.ui.placeholder = colle un lien d’association de ton journal
+
+windows.ui.placeholder2 = un mot-clé, par exemple banque
+
+windows.ui.presented = présentée
+
+windows.ui.pressyourshortcut = appuie sur ton raccourci…
+
+windows.ui.previewpaused = aperçu en pause
+
+windows.ui.privacy = confidentialité
+
+windows.ui.privatewindows = fenêtres privées
+
+windows.ui.progresstext = étape { $stepnum } sur { $totalsteps }
+
+windows.ui.quitsolstone = quitter solstone
+
+windows.ui.readytosetupword = à configurer
+
+windows.ui.recent = récent
+
+windows.ui.relaunchtoinstall = relancer pour installer
+
+windows.ui.remove = retirer { $value }
+
+windows.ui.removearg0 = retirer { $arg0 } ?
+
+windows.ui.removex7e5608ab = retirer
+
+windows.ui.restartintake = redémarrer la réception
+
+windows.ui.retrying = nouvelle tentative : { $value }
+
+windows.ui.saveacopyofrecentlogs = enregistrer une copie des logs récents
+
+windows.ui.savedonthisdevicearg0 = enregistré sur cet appareil : { $arg0 }
+
+windows.ui.savingonthisdevicearg0ofarg1 = enregistrement sur cet appareil : { $arg0 } sur { $arg1 }
+
+windows.ui.screen = écran
+
+windows.ui.screenalsoaddstheappsyouuse = la source écran ajoute aussi à ton journal les apps que tu utilises, avec les titres de fenêtres et les adresses de pages. tu peux désactiver cette option dans les paramètres.
+
+windows.ui.screenarg0computersoundarg1micarg2desktopactivit = écran : { $arg0 } · son de l’ordinateur : { $arg1 } · micro : { $arg2 } · activité du bureau : { $arg3 }
+
+windows.ui.screenpreview = aperçu de l’écran
+
+windows.ui.screenshots = captures d’écran
+
+windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = l’app ne reçoit pas une nouvelle fois les captures d’écran déjà dans ton journal.
+
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = l’app ne reçoit pas les captures d’écran que tu prends pendant la pause.
+
+windows.ui.segmentsthathavenotreachedyourjournal = les segments qui ne sont pas encore arrivés dans ton journal ne sont jamais supprimés.
+
+windows.ui.selecteddevice = appareil sélectionné
+
+windows.ui.sendingtoyourjournal = envoi vers ton journal en cours.
+
+windows.ui.sendingword = envoi en cours
+
+windows.ui.september = septembre
+
+windows.ui.set = définir
+
+windows.ui.settingupword = configuration en cours
+
+windows.ui.setupconnectionchanged = la connexion de configuration a changé
+
+windows.ui.setupisbusytryagainina = la configuration est occupée. réessaie dans un instant.
+
+windows.ui.setupprogresscouldnotbesaved = impossible d’enregistrer la progression de la configuration
+
+windows.ui.setupsequenceisunavailableinthisbuild = le parcours de configuration est indisponible dans cette version
+
+windows.ui.setupunavailable = configuration indisponible
+
+windows.ui.sharesoundfromthiscomputer = partager le son de ce PC
+
+windows.ui.shareyourscreen = partager ton écran
+
+windows.ui.shortcut = raccourci
+
+windows.ui.shortcutsetbutturnedoff = raccourci configuré mais désactivé
+
+windows.ui.skip = passer
+
+windows.ui.sofar = jusqu’ici
+
+windows.ui.solstoneappcantreadvault = l’app solstone ne peut pas lire ce coffre. vérifie que son dossier existe et que le lecteur qui le contient est connecté. rien ne change dans ton journal tant que le coffre est inaccessible.
+
+windows.ui.solstoneappcouldntsaveits = l’app solstone n’a pas pu enregistrer où elle en était dans ce coffre. vérifie qu’il y a de la place sur cet ordinateur.
+
+windows.ui.solstoneappdidntfindvault = l’app solstone n’a pas trouvé de coffre sur cet ordinateur. choisis son dossier.
+
+windows.ui.solstoneapptakesnotesonevault = l’app solstone reçoit les notes d’un seul coffre sur cet ordinateur. elles vont toutes dans ton journal, puis chaque note à mesure qu’elle change. ton coffre reste tel quel.
+
+windows.ui.solstonearg0installsthenexttimethesolstoneappsta = solstone { $arg0 } s’installe au prochain démarrage de l’app solstone, y compris à l’ouverture de ta session windows
+
+windows.ui.solstoneisavailable = solstone { $v } est disponible
+
+windows.ui.solstoneisreadytoinstall = solstone { $v } peut être installé
+
+windows.ui.solstonereadyinstall = solstone peut être installé
+
+windows.ui.somenotescouldntgointo = certaines notes n’ont pas pu aller dans ton journal. l’app solstone réessaiera à son prochain démarrage.
+
+windows.ui.somethingansweredpcatisnt = quelque chose a répondu à ce PC à l’adresse { $value }, et ce n’est pas le journal auquel il est associé. il peut s’agir d’un autre appareil qui utilise maintenant cette adresse, ou de ton journal si son identité a été réinitialisée. si la marque sous "ce qui a répondu" correspond à celle que ton journal affiche maintenant, associe à nouveau ce PC.
+
+windows.ui.somethingansweredpcthroughrelayisn = quelque chose a répondu à ce PC via le relais, et ce n’est pas le journal auquel il est associé. c’est moins certain qu’avec une connexion directe.
+
+windows.ui.somethingotherthanyourjournalansweredcompare = quelque chose d’autre a répondu à la place de ton journal
+
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = un élément que tu ajoutais n’a pas fini de s’enregistrer. ajoute-le à nouveau.
+
+windows.ui.sourcesetupisunfinished = configuration de la source inachevée
+
+windows.ui.startfromtoday = commencer à partir d’aujourd’hui
+
+windows.ui.state = état
+
+windows.ui.status = état
+
+windows.ui.storage = stockage
+
+windows.ui.storagelocation = emplacement de stockage
+
+windows.ui.storeappsallappsfromthemicrosoft = apps du Store (toutes). les apps du Microsoft Store ont une entrée commune. exclure cette entrée les exclut toutes.
+
+windows.ui.storedlocally = en local : { $value }
+
+windows.ui.storedonthispc = conservé sur ce PC
+
+windows.ui.sync = synchronisation
+
+windows.ui.text = { $name }. { $value2 }
+
+windows.ui.text3 = { $name }, { $name2 } · { $value3 } { $value4 }
+
+windows.ui.text6 = { $status } : { $reason }
+
+windows.ui.textcontent = un autre lien d’association est arrivé : utilise-le ou ignore-le.
+
+windows.ui.textcontent2 = association en cours…
+
+windows.ui.textcontent4 = effacer le raccourci
+
+windows.ui.textcontent5 = { $level }×
+
+windows.ui.textfilestxt = fichiers texte (*.txt)
+
+windows.ui.thatcomboisinusebyanother = une autre app utilise cette combinaison. choisis-en une autre.
+
+windows.ui.thatdidnotfinish = l’opération n’a pas abouti
+
+windows.ui.thatfolderisntobsidianvault = ce dossier n’est pas un coffre Obsidian. rien n’a été envoyé.
+
+windows.ui.thatfoldersnamecant = le nom de ce dossier ne peut pas servir de nom de coffre dans ton journal. renomme le dossier et réessaie.
+
+windows.ui.thatpairinglinkisntonethe = l’app solstone ne peut pas lire ce lien d’association. récupère un nouveau lien de ton journal et réessaie.
+
+windows.ui.thearg0folderisntonthispcanymore = le dossier { $arg0 } n’est plus sur ce PC.
+
+windows.ui.thecopyisalreadygonesothisonlyclearsitfromhere = la copie a déjà disparu. cette action la retire seulement d’ici.
+
+windows.ui.thecopyonthisdeviceismissing = il manque la copie sur cet appareil
+
+windows.ui.thedownloaddidnotfinish = { $leading }· le téléchargement n’a pas abouti
+
+windows.ui.thelast30days = les 30 derniers jours
+
+windows.ui.thelast6months = les 6 derniers mois
+
+windows.ui.thelastcheckforupdatesfailed = { $leading }· échec de la dernière vérification des mises à jour
+
+windows.ui.thelastyear = les 12 derniers mois
+
+windows.ui.thepairingwindowclosedgetanew = la fenêtre d’association s’est fermée. récupère un nouveau lien de ton journal, puis réessaie.
+
+windows.ui.thereisntenoughroomonthisdevice = il n’y a pas assez de place sur cet appareil
+
+windows.ui.theserulesareactivenowbutcouldn = ces règles sont actives, mais elles n’ont pas pu être enregistrées. elles risquent de disparaître au redémarrage.
+
+windows.ui.thesolstoneappusesonemicrophoneat = l’app solstone utilise un seul microphone à la fois. choisis le microphone et règle son gain.
+
+windows.ui.thetopenabledmicrophoneisuseduse = le premier microphone activé dans la liste est utilisé. modifie l’ordre avec ↑ ↓. si un microphone est indisponible, l’app solstone passe au suivant.
+
+windows.ui.theupdatecouldntbeinstalled = { $leading }· la mise à jour n’a pas pu être installée
+
+windows.ui.thisbuildcantupdateitself = cette version ne peut pas se mettre à jour toute seule
+
+windows.ui.thisconnectioncouldnotbesavedtry = impossible d’enregistrer cette connexion. réessaie ou colle un lien d’association de ton journal.
+
+windows.ui.thisconnectioncouldnotfinishtryagain = cette connexion n’a pas abouti. réessaie ou colle un nouveau lien d’association de ton journal.
+
+windows.ui.thisconnectioncouldnotfinishtryagain2 = cette connexion n’a pas abouti. réessaie.
+
+windows.ui.thiscouldntbereadadditagain = cet élément n’a pas pu être lu. ajoute-le à nouveau
+
+windows.ui.thisdevicecantconvertthisphoto = cet appareil ne peut pas convertir cette photo
+
+windows.ui.thisdevicecouldntopenitssaved = ce PC n’a pas pu ouvrir sa connexion enregistrée à ton journal. ce qui est en attente d’envoi est toujours ici. associe-le à nouveau pour rétablir la connexion.
+
+windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = cet appareil n’est pas associé à ton journal. les importations attendent ici jusqu’à ce que tu connectes un journal.
+
+windows.ui.thisdeviceisntonanetwork = ce PC n’est connecté à aucun réseau. l’association nécessite de joindre ton journal directement. connecte-toi au même réseau wi-fi que ton journal et réessaie. tout ce que l’app solstone a reçu reste sur ce PC et se synchronise à la reconnexion.
+
+windows.ui.thisjournallinkisntvalid = ce lien de journal est invalide.
+
+windows.ui.thislinkcouldnotbedismissedtry = impossible d’ignorer ce lien. réessaie.
+
+windows.ui.thislinkcouldnotbeusedtry = impossible d’utiliser ce lien. réessaie.
+
+windows.ui.thislistappliestoactivitytoo = cette liste s’applique aussi à l’activité
+
+windows.ui.thisonlytakesamoment = ça ne prend qu’un instant
+
+windows.ui.thispc = ce PC
+
+windows.ui.thispccantconnecttoyour = ce PC ne peut pas joindre ton journal avec l’association enregistrée. récupère un nouveau lien d’association de ton journal, puis associe à nouveau le PC.
+
+windows.ui.thispccouldntworkoutyour = ce PC n’a pas pu déterminer la marque de ton journal. il n’y a donc rien à comparer. continue seulement si tu sais que le lien vient de ton journal.
+
+windows.ui.thisreadsthewindowtitleandmatches = cette règle lit le titre de chaque fenêtre pour repérer les fenêtres privées dans Edge et Firefox. elle a été vérifiée sur Edge 153 et Firefox 156, tous deux réglés en anglais. une mise à jour du navigateur ou une autre langue peut changer un titre, et une fenêtre privée peut alors aller dans ton journal. Chrome 153 et Brave 153 n’affichent pas le mode privé dans leurs titres. les autres navigateurs ne sont pas pris en compte, donc leurs fenêtres privées vont dans ton journal. pour exclure toutes les fenêtres d’un navigateur de ton journal, ajoute-le aux apps exclues ci-dessous.
+
+windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = cette action supprime la copie sur cet appareil. elle n’arrivera donc pas dans ton journal.
+
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = cette action supprime la copie sur cet appareil. ton journal peut encore recevoir celle qu’il a déjà.
+
+windows.ui.thissetuplinkcouldnotbeused = impossible d’utiliser ce lien de configuration. retourne dans ton journal pour en obtenir un autre ou colle un lien d’association ici.
+
+windows.ui.thisstepcouldnotfinishtryagain = cette étape n’a pas abouti. réessaie.
+
+windows.ui.thisstepcouldntfinishtryagain = cette étape n’a pas abouti. réessaie.
+
+windows.ui.titlekeywords = mots-clés des titres
+
+windows.ui.titlekeywordtoexclude = mot-clé de titre à exclure
+
+windows.ui.toolargebring = trop volumineux pour être reçu
+
+windows.ui.trynow = essayer maintenant
+
+windows.ui.trynowarg0 = essayer maintenant, { $arg0 }
+
+windows.ui.tryopeningthelinkagain = essaie d’ouvrir à nouveau le lien.
+
+windows.ui.turningoffstopsbringingchangeswhat = désactiver cette option arrête la réception des modifications. ce qui est déjà dans ton journal y reste. ce qui est en attente reste sur cet ordinateur jusqu’à la réactivation.
+
+windows.ui.turnitonanytime = tu peux l’activer à tout moment.
+
+windows.ui.turnoff = désactiver
+
+windows.ui.turnon = activer { $accessiblename }
+
+windows.ui.unavailable = indisponible
+
+windows.ui.unavailableword = indisponible
+
+windows.ui.unknown = inconnu
+
+windows.ui.unknownjournals = journaux inconnus
+
+windows.ui.untiliresume = jusqu’à ce que je reprenne
+
+windows.ui.usethislink = utiliser ce lien
+
+windows.ui.usevault = utiliser ce coffre
+
+windows.ui.value15minutes = 15 minutes
+
+windows.ui.value1hour = 1 h
+
+windows.ui.value30minutes = 30 minutes
+
+windows.ui.vaults = coffres
+
+windows.ui.vaultscomputer = coffres sur cet ordinateur
+
+windows.ui.vaultwithnamealreadyjournal = un coffre de ce nom existe déjà dans ton journal
+
+windows.ui.viewdetails = voir les détails
+
+windows.ui.waiting = en attente
+
+windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = en attente d’une mise à jour du journal. tes captures d’écran attendent sur ce PC.
+
+windows.ui.waitingforyouranswer = en attente de ta réponse
+
+windows.ui.waitingforyoutoconfirmyourjournalsmark = en attente de la confirmation de la marque de ton journal
+
+windows.ui.waitingjournalupdate = en attente d’une mise à jour du journal
+
+windows.ui.waitingreachjournal = en attente de transfert dans ton journal
+
+windows.ui.waitingsync = en attente de synchronisation : { $value }
+
+windows.ui.waitingtogotoyourjournal = en attente de transfert dans ton journal
+
+windows.ui.waitingtogotoyourjournalx5d789db5 = en attente de transfert dans ton journal.
+
+windows.ui.waitingtosync = en attente de synchronisation
+
+windows.ui.waitingword = en attente
+
+windows.ui.whatanswered = ce qui a répondu
+
+windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn = ce qui est déjà dans ton journal y reste quand tu mets cette source en pause ou que tu la désactives.
+
+windows.ui.whatyousharestaysonthispc = ce que tu partages reste sur ce PC jusqu’à ce que ça aille dans ton journal sur tes propres appareils. ton journal reste toujours privé, rien qu’à toi.
+
+windows.ui.whatyouturnongoesintoyour = ce que tu actives va dans ton journal.
+
+windows.ui.whilethisisonthesolstoneapptakesinsoundandallofi = quand cette option est activée, l’app solstone reçoit le son, et tout va dans ton journal.
+
+windows.ui.whilethisisonthesolstoneapptakesinthescreenshots = quand cette option est activée, l’app solstone reçoit les captures d’écran que tu prends sur ce PC. ton journal conserve chaque capture à la minute où tu l’as prise.
+
+windows.ui.whilethisisonthesolstoneapptakesinwhatsonyourscr = quand cette option est activée, l’app solstone reçoit ce qui est à l’écran, et tout va dans ton journal.
+
+windows.ui.windowsfromtheseappsneverreachyour = les fenêtres de ces apps ne vont jamais dans ton journal.
+
+windows.ui.windowswhosetitlecontainsawordyou = les fenêtres dont le titre contient un mot que tu choisis ne vont jamais dans ton journal.
+
+windows.ui.withactivity = avec l’activité
+
+windows.ui.withcomputersound = avec le son de l’ordinateur
+
+windows.ui.yesterday = hier
+
+windows.ui.youcanturneachsourceonor = tu peux activer ou désactiver chaque source dans "sources".
+
+windows.ui.youchoosewhichsourcesareon = tu choisis les sources actives.
+
+windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = tu verras combien il y a de captures d’écran avant que l’app en reçoive.
+
+windows.ui.your = ton
+
+windows.ui.yourjournal = ton · journal
+
+windows.ui.yourjournalcanttakethiskindoffile = ton journal ne peut pas recevoir ce type de fichier
+
+windows.ui.yourjournalcouldntacceptthis = ton journal n’a pas pu accepter cet élément.
+
+windows.ui.yourjournaldoesntsupportthismove = ton journal ne prend pas encore en charge ce transfert. ce qui est en attente d’envoi reste sur ce PC. mets ton journal à jour, puis réessaie.
+
+windows.ui.yourjournalneedsanewlink = ton journal a besoin d’un nouveau lien
+
+windows.ui.yourjournalnotsetupyet = ton journal, pas encore configuré
+
+windows.ui.yourjournalopenedbutsetupprogresscould = ton journal s’est ouvert, mais impossible d’enregistrer ta progression. réessaie.
+
+windows.ui.yourjournalshowsthissamemarkbeside = ton journal affiche cette même marque à côté du lien d’association. elles doivent correspondre exactement.
+
+windows.ui.yourjournalsmarkunavailablerightnow = marque de ton journal, indisponible pour l’instant
+
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ton journal n’accepte plus cet appareil. les importations attendent ici jusqu’à la prochaine association.
+
+windows.ui.yourshortcut = ton raccourci
+
+windows.ui.yousaidthismarkdoesntmatch = tu as indiqué que cette marque ne correspond pas à celle de ton journal. ce PC n’est donc pas associé. tu as peut-être collé le mauvais lien, ou il y a un problème. colle un nouveau lien de ton journal ou écris à support@solstone.app pour obtenir de l’aide.
