@@ -1127,6 +1127,16 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.socialjoin.checking": [],
+  "windows.socialjoin.discardinvite": [],
+  "windows.socialjoin.needsupdatebody": [],
+  "windows.socialjoin.needsupdatetitle": [],
+  "windows.socialjoin.notreadybody": [],
+  "windows.socialjoin.notreadytitle": [],
+  "windows.socialjoin.openyourjournal": [],
+  "windows.socialjoin.stillneedsupdate": [],
+  "windows.socialjoin.stillnotready": [],
+  "windows.socialjoin.unreachable": [],
   "windows.time.checkedday": [
     [
       "count",

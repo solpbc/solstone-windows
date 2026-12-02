@@ -1,0 +1,16 @@
+{
+  "description": "Button label on the held social invite page to open the journal home while keeping the invite saved.",
+  "context": "Windows journal window held-invite page action button that navigates to the paired journal without discarding the held invite.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "53eb791a3a6e5cacfb9ca3525170989f5f15ad4d1fbbc7ce2128d3dd92a48dc8",
+  "risk": "routine",
+  "auto_merge": true
+}

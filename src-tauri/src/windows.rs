@@ -330,6 +330,12 @@ impl JournalSurface for tauri::AppHandle {
         if let Some(window) = opened_journal_window(self) {
             if let Some(path) = path {
                 navigate_journal(&window, path)?;
+            } else if window
+                .url()
+                .ok()
+                .is_some_and(|url| url.path() == journal_window::SOCIAL_JOIN_PATH)
+            {
+                navigate_journal(&window, "/")?;
             }
             window.unminimize()?;
             window.set_focus()?;
@@ -406,6 +412,23 @@ pub async fn open_journal<S: JournalSurface>(
     open_journal_at(state, surface, app, None).await
 }
 
+/// Open (or focus) the paired journal window for an explicit `solstone://social/join`
+/// invite arrival (or pairing completion for an invite clicked before pairing).
+pub async fn open_social_join<S: JournalSurface>(
+    state: &crate::app::AppState,
+    surface: &S,
+    app: Option<&tauri::AppHandle>,
+) -> Result<(), OpenJournalError> {
+    let result = open_journal_inner_with_probe(state, surface, app, OpenIntent::SocialJoin, || {
+        probe_paired_social_status(state)
+    })
+    .await;
+    if matches!(result, Err(OpenJournalError::OpenFailed)) && app.is_some() {
+        std::thread::spawn(crate::journal_links::show_failure);
+    }
+    result
+}
+
 /// Open (or focus) the paired journal window on one of its pages. A pending
 /// journal link still wins: it is the owner's most recent ask.
 pub async fn open_journal_at<S: JournalSurface>(
@@ -432,11 +455,89 @@ pub async fn open_journal_at_silent<S: JournalSurface>(
     open_journal_inner(state, surface, app, page).await
 }
 
+pub(crate) async fn probe_paired_social_status(
+    state: &crate::app::AppState,
+) -> pl_transport_win::SocialJoinCapability {
+    let access = state.credential_access.lock().await.clone();
+    match access {
+        Some(access) => access.client_slot().load().probe_social_status().await,
+        None => pl_transport_win::SocialJoinCapability::Unreachable,
+    }
+}
+
+pub(crate) fn navigate_journal_window(window: &WebviewWindow, path: &str) -> tauri::Result<()> {
+    navigate_journal(window, path)
+}
+
 fn navigate_journal(window: &WebviewWindow, path: &str) -> tauri::Result<()> {
     let mut url = window.url()?;
     // Only a ready authenticated journal window reaches this function.
     observer_model::journal_target::set_journal_path(&mut url, path);
     window.navigate(url)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum OpenIntent<'a> {
+    Normal(Option<&'a str>),
+    SocialJoin,
+}
+
+enum PendingClear {
+    OpenTarget(String),
+    SocialJoin(String),
+}
+
+fn clear_pending_target(
+    root: &std::path::Path,
+    clear: Option<&PendingClear>,
+) -> Result<(), OpenJournalError> {
+    match clear {
+        Some(PendingClear::OpenTarget(target)) => {
+            pl_transport_win::journal_target::clear_used(root, target)
+                .map_err(|_| OpenJournalError::OpenFailed)
+        }
+        Some(PendingClear::SocialJoin(space_ref)) => {
+            pl_transport_win::journal_target::clear_social_join_used(root, space_ref)
+                .map_err(|_| OpenJournalError::OpenFailed)
+        }
+        None => Ok(()),
+    }
+}
+
+pub(crate) fn social_join_page_for_target(target: &str) -> String {
+    let hold_state = journal_window::SocialJoinHoldState::from_target(target);
+    let needs_update_title =
+        observer_model::i18n::message("windows.socialjoin.needsupdatetitle", &[]);
+    let needs_update_body =
+        observer_model::i18n::message("windows.socialjoin.needsupdatebody", &[]);
+    let not_ready_title = observer_model::i18n::message("windows.socialjoin.notreadytitle", &[]);
+    let not_ready_body = observer_model::i18n::message("windows.socialjoin.notreadybody", &[]);
+    let try_again_label =
+        observer_model::i18n::message("windows.desktop.shared.copy.tryagain", &[]);
+    let open_journal_label =
+        observer_model::i18n::message("windows.socialjoin.openyourjournal", &[]);
+    let discard_invite_label =
+        observer_model::i18n::message("windows.socialjoin.discardinvite", &[]);
+    let checking_label = observer_model::i18n::message("windows.socialjoin.checking", &[]);
+    let still_needs_update_status =
+        observer_model::i18n::message("windows.socialjoin.stillneedsupdate", &[]);
+    let still_not_ready_status =
+        observer_model::i18n::message("windows.socialjoin.stillnotready", &[]);
+    let unreachable_status = observer_model::i18n::message("windows.socialjoin.unreachable", &[]);
+    let copy = journal_window::SocialJoinPageCopy {
+        needs_update_title: &needs_update_title,
+        needs_update_body: &needs_update_body,
+        not_ready_title: &not_ready_title,
+        not_ready_body: &not_ready_body,
+        try_again_label: &try_again_label,
+        open_journal_label: &open_journal_label,
+        discard_invite_label: &discard_invite_label,
+        checking_label: &checking_label,
+        still_needs_update_status: &still_needs_update_status,
+        still_not_ready_status: &still_not_ready_status,
+        unreachable_status: &unreachable_status,
+    };
+    journal_window::social_join_page_html(hold_state, &copy)
 }
 
 async fn open_journal_inner<S: JournalSurface>(
@@ -445,6 +546,24 @@ async fn open_journal_inner<S: JournalSurface>(
     app: Option<&tauri::AppHandle>,
     page: Option<&str>,
 ) -> Result<(), OpenJournalError> {
+    open_journal_inner_with_probe(state, surface, app, OpenIntent::Normal(page), || {
+        probe_paired_social_status(state)
+    })
+    .await
+}
+
+pub(crate) async fn open_journal_inner_with_probe<S, P, Fut>(
+    state: &crate::app::AppState,
+    surface: &S,
+    app: Option<&tauri::AppHandle>,
+    intent: OpenIntent<'_>,
+    probe: P,
+) -> Result<(), OpenJournalError>
+where
+    S: JournalSurface,
+    P: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = pl_transport_win::SocialJoinCapability>,
+{
     let _open_guard = state.journal_open_lock.lock().await;
     let phase = state
         .sync
@@ -460,22 +579,109 @@ async fn open_journal_inner<S: JournalSurface>(
         },
         || async {
             let root = state.sync_config.state_path.parent().expect("per-user state root");
-            let pending = pl_transport_win::journal_target::read(root)
+            let mut pending = pl_transport_win::journal_target::read(root)
                 .map_err(|_| OpenJournalError::OpenFailed)?;
-            if pending.target.is_some() && phase != observer_model::PairingPhase::Paired {
+            let mut intent = intent;
+            if let Some(legacy_target) = pending.target.clone() {
+                if let Some(space_ref) =
+                    observer_model::journal_target::space_from_join_path(&legacy_target)
+                {
+                    pl_transport_win::journal_target::store_social_join(root, &space_ref)
+                        .map_err(|_| OpenJournalError::OpenFailed)?;
+                    pl_transport_win::journal_target::clear_used(root, &legacy_target)
+                        .map_err(|_| OpenJournalError::OpenFailed)?;
+                    pending.target = None;
+                    if matches!(intent, OpenIntent::Normal(None)) {
+                        intent = OpenIntent::SocialJoin;
+                    }
+                }
+            }
+            let held_social = match pl_transport_win::journal_target::read_social_join(root) {
+                Ok(held) => held,
+                Err(error) => {
+                    tracing::warn!(
+                        target: "window",
+                        label = "journal",
+                        error = ?error.kind(),
+                        "held social invite unreadable"
+                    );
+                    if matches!(intent, OpenIntent::SocialJoin) {
+                        return Err(OpenJournalError::OpenFailed);
+                    }
+                    pl_transport_win::journal_target::HeldSocialJoin::default()
+                }
+            };
+            let has_waiting_link = pending.target.is_some()
+                || (matches!(intent, OpenIntent::SocialJoin) && held_social.space_ref.is_some());
+            if has_waiting_link && phase != observer_model::PairingPhase::Paired {
                 surface.open_settings().map_err(|_| OpenJournalError::OpenFailed)?;
                 return Ok(());
             }
-            let target_path = pending
-                .target
-                .as_deref()
-                .map(observer_model::journal_target::held_path)
-                .or_else(|| page.map(str::to_owned));
 
-            if surface.focus_journal_if_present(target_path.as_deref()).map_err(|_| OpenJournalError::OpenFailed)? {
-                if let Some(target) = pending.target.as_deref() {
-                    pl_transport_win::journal_target::clear_used(root, target).map_err(|_| OpenJournalError::OpenFailed)?;
+            let (target_path, clear_after) = if phase == observer_model::PairingPhase::Paired {
+                match intent {
+                    OpenIntent::SocialJoin => {
+                        if let Some(space_ref) = held_social.space_ref {
+                            if held_social.pending_on_pair {
+                                let _ = pl_transport_win::journal_target::clear_social_join_pending_on_pair(root);
+                            }
+                            match probe().await {
+                                pl_transport_win::SocialJoinCapability::Supported => (
+                                    Some(observer_model::journal_target::join_path(&space_ref)),
+                                    Some(PendingClear::SocialJoin(space_ref)),
+                                ),
+                                pl_transport_win::SocialJoinCapability::NeedsUpdate => (
+                                    Some(journal_window::SocialJoinHoldState::NeedsUpdate.path()),
+                                    None,
+                                ),
+                                pl_transport_win::SocialJoinCapability::NotReady => (
+                                    Some(journal_window::SocialJoinHoldState::NotReady.path()),
+                                    None,
+                                ),
+                                pl_transport_win::SocialJoinCapability::Unreachable => (
+                                    Some(format!("{}?next=%2F", journal_window::OFFLINE_PATH)),
+                                    None,
+                                ),
+                            }
+                        } else {
+                            (None, None)
+                        }
+                    }
+                    OpenIntent::Normal(page) => {
+                        if let Some(target) = pending.target {
+                            (
+                                Some(observer_model::journal_target::held_path(&target)),
+                                Some(PendingClear::OpenTarget(target)),
+                            )
+                        } else if let Some(page) = page {
+                            (Some(page.to_owned()), None)
+                        } else if let Some(space_ref) = held_social.space_ref {
+                            if held_social.pending_on_pair {
+                                let _ = pl_transport_win::journal_target::clear_social_join_pending_on_pair(root);
+                            }
+                            match probe().await {
+                                pl_transport_win::SocialJoinCapability::Supported => (
+                                    Some(observer_model::journal_target::join_path(&space_ref)),
+                                    Some(PendingClear::SocialJoin(space_ref)),
+                                ),
+                                pl_transport_win::SocialJoinCapability::NeedsUpdate
+                                | pl_transport_win::SocialJoinCapability::NotReady
+                                | pl_transport_win::SocialJoinCapability::Unreachable => (None, None),
+                            }
+                        } else {
+                            (None, None)
+                        }
+                    }
                 }
+            } else {
+                (None, None)
+            };
+
+            if surface
+                .focus_journal_if_present(target_path.as_deref())
+                .map_err(|_| OpenJournalError::OpenFailed)?
+            {
+                clear_pending_target(root, clear_after.as_ref())?;
                 tracing::info!(
                     target: "window",
                     label = "journal",
@@ -518,9 +724,16 @@ async fn open_journal_inner<S: JournalSurface>(
                     &next,
                 )
             });
+            let social_join_html: pl_transport_win::journal_bridge::LocalPageRenderer =
+                Arc::new(|target| Some(social_join_page_for_target(target)));
 
             let handle =
-                match pl_transport_win::journal_bridge::start_for_window(access, offline_html).await
+                match pl_transport_win::journal_bridge::start_for_window_with_social_join(
+                    access,
+                    offline_html,
+                    social_join_html,
+                )
+                .await
                 {
                     Ok(handle) => handle,
                     Err(pl_transport_win::journal_bridge::BridgeStartError::AwaitingConfirmation) => {
@@ -685,10 +898,7 @@ async fn open_journal_inner<S: JournalSurface>(
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .opened(label);
 
-            if let Some(target) = pending.target.as_deref() {
-                pl_transport_win::journal_target::clear_used(root, target)
-                    .map_err(|_| OpenJournalError::OpenFailed)?;
-            }
+            clear_pending_target(root, clear_after.as_ref())?;
 
             tracing::info!(
                 target: "window",

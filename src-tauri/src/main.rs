@@ -251,6 +251,7 @@ fn main() -> ExitCode {
 
     let mut reload_setup = false;
     let mut journal_link = false;
+    let mut social_join_on_launch = false;
     let data_root = platform_win::local_data_root();
     let state_path = data_root.join("pairing.json");
     let answer_path = pl_transport_win::answer::answer_path(&state_path);
@@ -274,17 +275,39 @@ fn main() -> ExitCode {
     for arg in &args {
         match observer_model::journal_target::classify(arg) {
             observer_model::journal_target::Ingress::Other => {}
-            ingress => {
-                let target = match &ingress {
-                    observer_model::journal_target::Ingress::Target(target) => Some(*target),
-                    observer_model::journal_target::Ingress::Join(path) => Some(path.as_str()),
-                    _ => None,
-                };
-                if pl_transport_win::journal_target::store(&data_root, target).is_err() {
+            observer_model::journal_target::Ingress::Target(target) => {
+                if pl_transport_win::journal_target::store(&data_root, Some(target)).is_err() {
                     journal_links::show_failure();
                     return ExitCode::FAILURE;
                 }
                 journal_link = true;
+                social_join_on_launch = false;
+                continue;
+            }
+            observer_model::journal_target::Ingress::Join(join_path) => {
+                let Some(space_ref) =
+                    observer_model::journal_target::space_from_join_path(&join_path)
+                else {
+                    journal_links::show_failure();
+                    return ExitCode::FAILURE;
+                };
+                if pl_transport_win::journal_target::store_social_join(&data_root, &space_ref)
+                    .is_err()
+                {
+                    journal_links::show_failure();
+                    return ExitCode::FAILURE;
+                }
+                social_join_on_launch = true;
+                journal_link = false;
+                continue;
+            }
+            observer_model::journal_target::Ingress::Invalid => {
+                if pl_transport_win::journal_target::store(&data_root, None).is_err() {
+                    journal_links::show_failure();
+                    return ExitCode::FAILURE;
+                }
+                journal_link = true;
+                social_join_on_launch = false;
                 continue;
             }
         }
@@ -320,6 +343,7 @@ fn main() -> ExitCode {
         open_journal,
         reload_setup,
         journal_link,
+        social_join_on_launch,
     );
     ExitCode::SUCCESS
 }

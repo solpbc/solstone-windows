@@ -825,6 +825,44 @@ pub enum SourceAdvert {
     Revoked,
 }
 
+/// Capability probe result for `GET /app/experiences/api/social/status`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SocialJoinCapability {
+    /// HTTP 200 with a JSON object body — paired journal supports social invites.
+    Supported,
+    /// HTTP 404 or 501 — paired journal needs an update to support sharing.
+    NeedsUpdate,
+    /// HTTP 302 — paired journal is still setting up or restoring.
+    NotReady,
+    /// Transport failure, timeout, non-JSON 200, or any other HTTP status.
+    Unreachable,
+}
+
+/// Classify a `GET /app/experiences/api/social/status` probe response without
+/// following redirects.
+pub fn classify_social_status_response(
+    result: Result<&HttpResponse, &TransportError>,
+) -> SocialJoinCapability {
+    match result {
+        Ok(response) => match response.status {
+            200 => {
+                let is_json_object = serde_json::from_slice::<serde_json::Value>(&response.body)
+                    .ok()
+                    .is_some_and(|value| value.is_object());
+                if is_json_object {
+                    SocialJoinCapability::Supported
+                } else {
+                    SocialJoinCapability::Unreachable
+                }
+            }
+            404 | 501 => SocialJoinCapability::NeedsUpdate,
+            302 => SocialJoinCapability::NotReady,
+            _ => SocialJoinCapability::Unreachable,
+        },
+        Err(_) => SocialJoinCapability::Unreachable,
+    }
+}
+
 /// An observer talking to its paired journal over framed-mTLS.
 pub struct ObserverClient {
     source_advert: watch::Sender<Option<SourceAdvert>>,
@@ -1590,6 +1628,25 @@ impl ObserverClient {
         self.status_response().await.map(|_| ())
     }
 
+    /// Probe whether the paired journal can open a social space invite
+    /// (`GET /app/experiences/api/social/status`).
+    ///
+    /// Uses `Cache-Control: no-cache`, never follows redirects, enforces the
+    /// bounded response cap, and bounds total wait time.
+    pub async fn probe_social_status(&self) -> SocialJoinCapability {
+        let mut headers = self.v3_headers();
+        headers.push(("Cache-Control".into(), "no-cache".into()));
+        let request = self.post_connect_response(OrdinaryRequest::SocialStatusGet, headers, b"");
+        let result = match tokio::time::timeout(Duration::from_secs(10), request).await {
+            Ok(result) => result,
+            Err(_) => Err(TransportError::Io(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "social_status request timed out",
+            ))),
+        };
+        classify_social_status_response(result.as_ref())
+    }
+
     fn v3_headers(&self) -> Vec<(String, String)> {
         vec![(
             PROTOCOL_VERSION_HEADER.to_string(),
@@ -1728,7 +1785,7 @@ impl ObserverClient {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        debug_assert_eq!(OrdinaryRequest::ALL.len(), 26);
+        debug_assert_eq!(OrdinaryRequest::ALL.len(), 27);
         let spec = route.spec();
         if spec.gated && !self.gate_open() {
             return Err(RouteError::AwaitingConfirmation);
@@ -1760,7 +1817,9 @@ impl ObserverClient {
         };
         let result = if matches!(
             route,
-            OrdinaryRequest::RelayAccessGet | OrdinaryRequest::LocalEndpointsGet
+            OrdinaryRequest::RelayAccessGet
+                | OrdinaryRequest::LocalEndpointsGet
+                | OrdinaryRequest::SocialStatusGet
         ) {
             self.bounded_post_connect_read(route, headers, options)
                 .await
@@ -1975,5 +2034,68 @@ mod link_identity_tests {
             .unwrap(),
             mark
         );
+    }
+
+    #[test]
+    fn social_status_response_classification_table() {
+        use super::{classify_social_status_response, SocialJoinCapability};
+        use crate::TransportError;
+        use spl_core::http::HttpResponse;
+
+        let resp = |status: u16, body: &[u8]| HttpResponse {
+            status,
+            headers: Vec::new(),
+            body: body.to_vec(),
+        };
+
+        assert_eq!(
+            classify_social_status_response(Ok(&resp(200, br#"{"enabled":true}"#))),
+            SocialJoinCapability::Supported
+        );
+        assert_eq!(
+            classify_social_status_response(Ok(&resp(200, b"{}"))),
+            SocialJoinCapability::Supported
+        );
+        for non_json in [
+            b"".as_slice(),
+            b"<html>fallback</html>".as_slice(),
+            b"[]".as_slice(),
+            b"true".as_slice(),
+            b"not json".as_slice(),
+        ] {
+            assert_eq!(
+                classify_social_status_response(Ok(&resp(200, non_json))),
+                SocialJoinCapability::Unreachable
+            );
+        }
+        assert_eq!(
+            classify_social_status_response(Ok(&resp(404, b"not found"))),
+            SocialJoinCapability::NeedsUpdate
+        );
+        assert_eq!(
+            classify_social_status_response(Ok(&resp(501, b"not implemented"))),
+            SocialJoinCapability::NeedsUpdate
+        );
+        assert_eq!(
+            classify_social_status_response(Ok(&resp(302, b""))),
+            SocialJoinCapability::NotReady
+        );
+        for other in [301, 307, 400, 401, 403, 500, 502, 503] {
+            assert_eq!(
+                classify_social_status_response(Ok(&resp(other, b""))),
+                SocialJoinCapability::Unreachable,
+                "status {other}"
+            );
+        }
+        for err in [
+            TransportError::NoEndpoint,
+            TransportError::Tls("refused".into()),
+            TransportError::Io(std::io::Error::new(std::io::ErrorKind::TimedOut, "timeout")),
+        ] {
+            assert_eq!(
+                classify_social_status_response(Err(&err)),
+                SocialJoinCapability::Unreachable
+            );
+        }
     }
 }

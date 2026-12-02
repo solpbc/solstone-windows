@@ -1,0 +1,16 @@
+{
+  "description": "Live status line after re-checking when the paired journal is still setting up or restoring.",
+  "context": "Windows journal window held-invite page polite status announcement after try again still finds the journal in setup or restore.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "7ffe0f4a42aad328d476b50d473233a1a05e609bbb72d3a206d0fc454d8472aa",
+  "risk": "routine",
+  "auto_merge": true
+}

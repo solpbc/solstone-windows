@@ -750,3 +750,89 @@ async fn link_identity_refuses_non_loopback_endpoint_without_dial_and_keeps_gate
 
     tokio::time::sleep(Duration::from_millis(50)).await;
 }
+
+#[tokio::test]
+async fn social_status_probe_classifies_responses_without_following_redirects() {
+    use pl_transport_win::SocialJoinCapability;
+
+    let cases = [
+        (
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 16\r\n\r\n{\"enabled\":true}",
+            SocialJoinCapability::Supported,
+        ),
+        (
+            "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 13\r\n\r\n<html></html>",
+            SocialJoinCapability::Unreachable,
+        ),
+        (
+            "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n",
+            SocialJoinCapability::NeedsUpdate,
+        ),
+        (
+            "HTTP/1.1 501 Not Implemented\r\nContent-Length: 0\r\n\r\n",
+            SocialJoinCapability::NeedsUpdate,
+        ),
+        (
+            "HTTP/1.1 302 Found\r\nLocation: /init\r\nContent-Length: 0\r\n\r\n",
+            SocialJoinCapability::NotReady,
+        ),
+        (
+            "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n",
+            SocialJoinCapability::Unreachable,
+        ),
+    ];
+
+    for (raw_response, expected) in cases {
+        let (cert, key) = self_signed();
+        let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let accepts = Arc::new(AtomicUsize::new(0));
+        let server = tokio::spawn(serve_direct_once(
+            listener,
+            TlsAcceptor::from(Arc::new(server_config(cert, key))),
+            accepts.clone(),
+            raw_response.as_bytes().to_vec(),
+        ));
+        let client = ObserverClient::new(
+            direct_credential(pin, port),
+            Arc::new(AtomicBool::new(true)),
+        )
+        .unwrap();
+
+        let outcome = client.probe_social_status().await;
+        assert_eq!(outcome, expected, "response: {raw_response}");
+
+        let request = server.await.unwrap();
+        assert_eq!(accepts.load(Ordering::SeqCst), 1);
+        let req_text = String::from_utf8_lossy(&request);
+        assert!(req_text.starts_with("GET /app/experiences/api/social/status HTTP/1.1"));
+        assert!(req_text.contains("Cache-Control: no-cache"));
+        assert_eq!(
+            req_text.matches("X-Solstone-Protocol-Version: 3").count(),
+            1
+        );
+        assert!(!req_text.contains("Authorization:"));
+    }
+
+    // Closed gate refuses without dialing and classifies as Unreachable.
+    let (cert, _) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let client = ObserverClient::new(
+        direct_credential(pin, port),
+        Arc::new(AtomicBool::new(false)),
+    )
+    .unwrap();
+    assert_eq!(
+        client.probe_social_status().await,
+        SocialJoinCapability::Unreachable
+    );
+    assert!(
+        tokio::time::timeout(Duration::from_millis(50), listener.accept())
+            .await
+            .is_err(),
+        "gated social status probe must not dial while gate is closed"
+    );
+}

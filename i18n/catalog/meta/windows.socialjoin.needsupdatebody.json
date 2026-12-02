@@ -1,0 +1,16 @@
+{
+  "description": "Held social invite explanation when the paired journal needs an update to support sharing.",
+  "context": "Windows journal window held-invite page body explaining that the invite remains saved on this device until the journal is updated.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 400,
+  "source_revision": "9b906b6bc7e5a594bc58531cb6b9279b384d77289dff349425151ce8d1ae0bc6",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1809,3 +1809,23 @@ windows.folders.cloud.confirmbody = turning this on downloads files whose conten
 windows.folders.cloud.confirmsize = about { $size } to download.
 
 windows.folders.cloud.confirmaction = download online-only files
+
+windows.socialjoin.needsupdatetitle = your journal can't open this invite yet
+
+windows.socialjoin.needsupdatebody = this invite needs a newer version of your journal that supports sharing. the invite stays saved on this device, so you won't need it re-sent. once your journal is updated, try again.
+
+windows.socialjoin.notreadytitle = your journal isn't ready yet
+
+windows.socialjoin.notreadybody = your journal is still being set up or restored. the invite stays saved on this device, so you won't need it re-sent. finish in your journal, then try again.
+
+windows.socialjoin.openyourjournal = open your journal
+
+windows.socialjoin.discardinvite = discard invite
+
+windows.socialjoin.checking = checking…
+
+windows.socialjoin.stillneedsupdate = checked just now. your journal still can't open this invite.
+
+windows.socialjoin.stillnotready = checked just now. your journal is still being set up or restored.
+
+windows.socialjoin.unreachable = couldn't check your journal right now. the invite is still saved on this device. try again in a moment.

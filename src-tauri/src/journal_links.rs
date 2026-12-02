@@ -35,3 +35,9 @@ pub async fn open(app: tauri::AppHandle) {
         }
     }
 }
+
+pub async fn open_social_join(app: tauri::AppHandle) {
+    use tauri::Manager;
+    let state = app.state::<crate::app::AppState>();
+    crate::control::open_social_join_from_control(&state, &app, Some(&app)).await;
+}

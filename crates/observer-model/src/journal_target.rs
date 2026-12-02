@@ -110,6 +110,18 @@ pub fn set_journal_path(url: &mut url::Url, path: &str) {
     url.set_fragment(None);
 }
 
+/// The journal join path for a validated space reference.
+pub fn join_path(space: &str) -> String {
+    format!("{JOIN_PATH}{}", encode_component(space))
+}
+
+/// Extract and validate the canonical space reference from a join path.
+pub fn space_from_join_path(path: &str) -> Option<String> {
+    let encoded = path.strip_prefix(JOIN_PATH)?;
+    let space = percent_decode(encoded)?;
+    (valid_space(&space) && encode_component(&space) == encoded).then_some(space)
+}
+
 /// `solstone://social/join?space=<space ref>`, with `authority` the URL's whole
 /// authority and `after` everything that follows it.
 fn classify_social<'a>(authority: &str, after: &str) -> Ingress<'a> {
@@ -121,20 +133,15 @@ fn classify_social<'a>(authority: &str, after: &str) -> Ingress<'a> {
         .filter(|value| !value.contains(['&', '#']))
         .and_then(percent_decode)
         .filter(|space| valid_space(space))
-        .map_or(Ingress::Invalid, |space| {
-            Ingress::Join(format!("{JOIN_PATH}{}", encode_component(&space)))
-        })
+        .map_or(Ingress::Invalid, |space| Ingress::Join(join_path(&space)))
 }
 
-fn valid_join_path(path: &str) -> bool {
-    path.strip_prefix(JOIN_PATH).is_some_and(|encoded| {
-        percent_decode(encoded)
-            .is_some_and(|space| valid_space(&space) && encode_component(&space) == encoded)
-    })
+pub fn valid_join_path(path: &str) -> bool {
+    space_from_join_path(path).is_some()
 }
 
 /// `at:space/<did>/app.solstone.memory.shared/<record key>`.
-fn valid_space(space: &str) -> bool {
+pub fn valid_space(space: &str) -> bool {
     let Some(rest) = space
         .strip_prefix(SPACE_PREFIX)
         .filter(|_| space.len() <= SPACE_MAX)
@@ -443,6 +450,27 @@ mod tests {
         assert_eq!(url.as_str(), format!("http://127.0.0.1:9{path}"));
         set_journal_path(&mut url, "/app/open/Aa-_~090020");
         assert_eq!(url.as_str(), "http://127.0.0.1:9/app/open/Aa-_~090020");
+    }
+
+    #[test]
+    fn space_ref_round_trips_through_join_path() {
+        let plc = space(PLC, KEY);
+        assert!(valid_space(&plc));
+        let path = join_path(&plc);
+        assert!(valid_join_path(&path));
+        assert_eq!(space_from_join_path(&path).as_deref(), Some(plc.as_str()));
+
+        let web = space("did:web:journal.example.com%3A8443", KEY);
+        assert!(valid_space(&web));
+        let web_path = join_path(&web);
+        assert!(valid_join_path(&web_path));
+        assert_eq!(
+            space_from_join_path(&web_path).as_deref(),
+            Some(web.as_str())
+        );
+
+        assert!(!valid_space("not-a-space"));
+        assert_eq!(space_from_join_path("/app/open/Aa-_~090020"), None);
     }
 
     #[test]

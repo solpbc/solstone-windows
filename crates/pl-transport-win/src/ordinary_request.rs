@@ -40,6 +40,7 @@ pub(crate) enum OrdinaryRequest {
     ImportStatusGet,
     ImportSourcesGet,
     ImportUploadAbortDelete,
+    SocialStatusGet,
 }
 
 /// One route's transport authority.
@@ -54,7 +55,7 @@ pub(crate) struct OrdinaryRequestSpec {
 }
 
 impl OrdinaryRequest {
-    pub(crate) const ALL: [Self; 26] = [
+    pub(crate) const ALL: [Self; 27] = [
         Self::ClientsListGet,
         Self::ClientsSelfGet,
         Self::ClientsSelfPut,
@@ -81,6 +82,7 @@ impl OrdinaryRequest {
         Self::FolderFacetsGet,
         Self::FolderSupportedGet,
         Self::FolderEstimatePost,
+        Self::SocialStatusGet,
     ];
 
     pub(crate) const fn spec(self) -> OrdinaryRequestSpec {
@@ -260,6 +262,13 @@ impl OrdinaryRequest {
             Self::FolderEstimatePost => OrdinaryRequestSpec {
                 method: "POST",
                 path_pattern: paths::INGEST_FOLDER_ESTIMATE,
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
+            Self::SocialStatusGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/experiences/api/social/status",
                 replay: ReplayPolicy::ReplaySafe,
                 response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
                 gated: true,
@@ -539,6 +548,14 @@ mod tests {
                 OrdinaryRequest::FolderEstimatePost,
                 "POST",
                 "/app/devices/ingest/folder/estimate",
+                ReplayPolicy::ReplaySafe,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::SocialStatusGet,
+                "GET",
+                "/app/experiences/api/social/status",
                 ReplayPolicy::ReplaySafe,
                 MAX_POST_CONNECT_RESPONSE_BYTES,
                 true,

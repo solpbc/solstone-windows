@@ -1,0 +1,16 @@
+{
+  "description": "Held social invite explanation when the paired journal is still being set up or restored.",
+  "context": "Windows journal window held-invite page body explaining that the invite remains saved on this device while the owner finishes setup or restore.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 400,
+  "source_revision": "d7700ca6681e48b1ab60a0b2e56ff9da5a2e5f7e9789a68e80272baeff321e8d",
+  "risk": "routine",
+  "auto_merge": true
+}

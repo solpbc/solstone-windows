@@ -2244,6 +2244,66 @@ const MESSAGES = {
       { name: "relative", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.socialjoin.checking": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e636865636b696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.socialjoin.discardinvite": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e64697363617264696e76697465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.socialjoin.needsupdatebody": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e6e65656473757064617465626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.socialjoin.needsupdatetitle": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e6e656564737570646174657469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.socialjoin.notreadybody": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e6e6f747265616479626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.socialjoin.notreadytitle": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e6e6f7472656164797469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.socialjoin.openyourjournal": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e6f70656e796f75726a6f75726e616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.socialjoin.stillneedsupdate": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e7374696c6c6e65656473757064617465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.socialjoin.stillnotready": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e7374696c6c6e6f747265616479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.socialjoin.unreachable": {
+    resourceKey: "m77696e646f77732e736f6369616c6a6f696e2e756e726561636861626c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.time.checkedday": {
     resourceKey: "m77696e646f77732e74696d652e636865636b6564646179",
     formatIntent: "cardinal",

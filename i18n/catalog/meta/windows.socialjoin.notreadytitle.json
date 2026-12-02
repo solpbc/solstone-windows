@@ -1,0 +1,16 @@
+{
+  "description": "Held social invite heading when the paired journal is still being set up or restored.",
+  "context": "Windows journal window held-invite page shown when opening a space invite while the paired journal redirects to setup or restore.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 120,
+  "source_revision": "19dea560907e3cf5dd4f30c383f5cf352911a95723dda39eb4aca8882c58d19b",
+  "risk": "routine",
+  "auto_merge": true
+}

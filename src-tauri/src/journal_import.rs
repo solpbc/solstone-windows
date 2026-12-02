@@ -197,6 +197,8 @@ async fn answer(
         }
         Request::ExportInvalid(id) => export_host::failed_reply(&id, None, "invalid_request"),
         Request::Export(export_message) => handle_export(app, window, host, export_message).await,
+        Request::SocialJoinRetry => handle_social_join_retry(app, window).await,
+        Request::SocialJoinDiscard => handle_social_join_discard(app, window),
         Request::Pick(pick) => {
             // `receive` claimed the busy flag for this request.
             let reply = take_files(app, window, host, pick).await;
@@ -388,6 +390,115 @@ async fn handle_export(
             })
         }
     }
+}
+
+fn is_held_social_join_page(window: &WebviewWindow) -> bool {
+    window
+        .url()
+        .ok()
+        .is_some_and(|url| url.path() == journal_window::SOCIAL_JOIN_PATH)
+}
+
+pub(crate) async fn retry_social_join_outcome<P, Fut, N>(
+    root: &std::path::Path,
+    probe: P,
+    navigate: N,
+) -> Value
+where
+    P: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = pl_transport_win::SocialJoinCapability>,
+    N: FnOnce(&str) -> bool,
+{
+    let held = match pl_transport_win::journal_target::read_social_join(root) {
+        Ok(held) => held,
+        Err(error) => {
+            tracing::warn!(
+                target: "window",
+                label = "journal",
+                error = ?error.kind(),
+                "held social invite unreadable during retry"
+            );
+            return serde_json::json!({"outcome": "unreachable"});
+        }
+    };
+    let Some(space_ref) = held.space_ref else {
+        return serde_json::json!({"outcome": "missing"});
+    };
+    match probe().await {
+        pl_transport_win::SocialJoinCapability::Supported => {
+            let join_path = observer_model::journal_target::join_path(&space_ref);
+            if navigate(&join_path) {
+                if let Err(error) =
+                    pl_transport_win::journal_target::clear_social_join_used(root, &space_ref)
+                {
+                    tracing::warn!(
+                        target: "window",
+                        label = "journal",
+                        error = ?error.kind(),
+                        "held social invite clear failed"
+                    );
+                }
+                serde_json::json!({"outcome": "supported"})
+            } else {
+                serde_json::json!({"outcome": "unreachable"})
+            }
+        }
+        pl_transport_win::SocialJoinCapability::NeedsUpdate => {
+            serde_json::json!({"outcome": "needs_update"})
+        }
+        pl_transport_win::SocialJoinCapability::NotReady => {
+            serde_json::json!({"outcome": "not_ready"})
+        }
+        pl_transport_win::SocialJoinCapability::Unreachable => {
+            serde_json::json!({"outcome": "unreachable"})
+        }
+    }
+}
+
+pub(crate) fn discard_social_join_outcome(root: &std::path::Path) -> Value {
+    match pl_transport_win::journal_target::discard_social_join(root) {
+        Ok(()) => serde_json::json!({"outcome": "discarded"}),
+        Err(error) => {
+            tracing::warn!(
+                target: "window",
+                label = "journal",
+                error = ?error.kind(),
+                "held social invite discard failed"
+            );
+            serde_json::json!({"outcome": "failed"})
+        }
+    }
+}
+
+async fn handle_social_join_retry(app: &tauri::AppHandle, window: &WebviewWindow) -> Value {
+    if !is_held_social_join_page(window) {
+        return serde_json::json!({"outcome": "unreachable"});
+    }
+    let state = app.state::<crate::app::AppState>();
+    let root = state
+        .sync_config
+        .state_path
+        .parent()
+        .expect("per-user state root");
+    retry_social_join_outcome(
+        root,
+        || crate::windows::probe_paired_social_status(&state),
+        |path| crate::windows::navigate_journal_window(window, path).is_ok(),
+    )
+    .await
+}
+
+fn handle_social_join_discard(app: &tauri::AppHandle, window: &WebviewWindow) -> Value {
+    if !is_held_social_join_page(window) {
+        return serde_json::json!({"outcome": "failed"});
+    }
+    let state = app.state::<crate::app::AppState>();
+    let root = state
+        .sync_config
+        .state_path
+        .parent()
+        .expect("per-user state root");
+    discard_social_join_outcome(root)
 }
 
 /// Files dropped on the journal window. A page that carries the contract gets

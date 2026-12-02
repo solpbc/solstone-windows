@@ -1,0 +1,16 @@
+{
+  "description": "Live status line after re-checking when the paired journal cannot be reached.",
+  "context": "Windows journal window held-invite page polite status announcement after try again encounters a connection or server failure.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 240,
+  "source_revision": "23b7fb38da4ba974b5f7b8d8cadad8aba09de571d85cc27d9e969e43815164a1",
+  "risk": "routine",
+  "auto_merge": true
+}

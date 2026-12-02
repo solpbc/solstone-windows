@@ -187,6 +187,9 @@ pub async fn start_observed_with_facts(
     start_with_policy(access, default_policy()).await
 }
 
+/// Renderer for an optional local HTML page served by the journal window bridge.
+pub type LocalPageRenderer = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
+
 /// Start a loopback journal bridge for the native WebView2 journal window:
 /// uses single-use path-bound bootstrap tokens (`BootstrapMode::OneTimeToken`)
 /// to avoid the cold-open `/` flash, streams SSE and journal archive export
@@ -196,14 +199,33 @@ pub async fn start_for_window(
     access: CredentialAccess,
     offline_html: Arc<dyn Fn(&str) -> String + Send + Sync>,
 ) -> Result<JournalBridgeHandle, BridgeStartError> {
+    start_for_window_with_social_join(access, offline_html, Arc::new(|_| None)).await
+}
+
+/// Variant of [`start_for_window`] that also serves the local held social-invite
+/// page at `/_solstone/social-join` without hitting upstream.
+pub async fn start_for_window_with_social_join(
+    access: CredentialAccess,
+    offline_html: Arc<dyn Fn(&str) -> String + Send + Sync>,
+    social_join_html: LocalPageRenderer,
+) -> Result<JournalBridgeHandle, BridgeStartError> {
     let policy = BridgePolicy {
         bootstrap_mode: BootstrapMode::OneTimeToken,
         local_response: Arc::new(move |head, _status| {
-            if head.method == "GET" && head.path() == "/_solstone/offline" {
+            if head.method != "GET" {
+                return None;
+            }
+            if head.path() == "/_solstone/offline" {
                 Some(LocalResponse {
                     status: 200,
                     content_type: "text/html; charset=utf-8".into(),
                     body: offline_html(&head.target).into_bytes(),
+                })
+            } else if head.path() == "/_solstone/social-join" {
+                social_join_html(&head.target).map(|html| LocalResponse {
+                    status: 200,
+                    content_type: "text/html; charset=utf-8".into(),
+                    body: html.into_bytes(),
                 })
             } else {
                 None

@@ -729,6 +729,26 @@ m77696e646f77732e736861726564736f75726365732e6f6e65 = from another device
 
 m77696e646f77732e736861726564736f75726365732e7374617465616765 = { $state } · { $relative }
 
+m77696e646f77732e736f6369616c6a6f696e2e636865636b696e67 = checking…
+
+m77696e646f77732e736f6369616c6a6f696e2e64697363617264696e76697465 = discard invite
+
+m77696e646f77732e736f6369616c6a6f696e2e6e65656473757064617465626f6479 = this invite needs a newer version of your journal that supports sharing. the invite stays saved on this device, so you won't need it re-sent. once your journal is updated, try again.
+
+m77696e646f77732e736f6369616c6a6f696e2e6e656564737570646174657469746c65 = your journal can't open this invite yet
+
+m77696e646f77732e736f6369616c6a6f696e2e6e6f747265616479626f6479 = your journal is still being set up or restored. the invite stays saved on this device, so you won't need it re-sent. finish in your journal, then try again.
+
+m77696e646f77732e736f6369616c6a6f696e2e6e6f7472656164797469746c65 = your journal isn't ready yet
+
+m77696e646f77732e736f6369616c6a6f696e2e6f70656e796f75726a6f75726e616c = open your journal
+
+m77696e646f77732e736f6369616c6a6f696e2e7374696c6c6e65656473757064617465 = checked just now. your journal still can't open this invite.
+
+m77696e646f77732e736f6369616c6a6f696e2e7374696c6c6e6f747265616479 = checked just now. your journal is still being set up or restored.
+
+m77696e646f77732e736f6369616c6a6f696e2e756e726561636861626c65 = couldn't check your journal right now. the invite is still saved on this device. try again in a moment.
+
 m77696e646f77732e74696d652e636865636b6564646179 = { $i18nCategory ->
     [one] checked { $display } day ago
    *[other] checked { $display } days ago

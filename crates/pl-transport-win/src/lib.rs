@@ -88,7 +88,7 @@ use spl_core::mux::MuxError;
 use thiserror::Error;
 
 pub use access::CredentialAccess;
-pub use client::{ClientSlot, ObserverClient, RouteError};
+pub use client::{ClientSlot, ObserverClient, RouteError, SocialJoinCapability};
 pub use credential::{CasKey, Credential, PairedState, StorageError};
 pub use device_metadata::{RawDeviceFacts, ReportedMetadata};
 pub use journal_version::{JournalVersionController, JournalVersionSessionToken};

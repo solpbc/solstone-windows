@@ -1,0 +1,16 @@
+{
+  "description": "In-flight button and status label while re-checking whether the paired journal can open a held invite.",
+  "context": "Windows journal window held-invite page button label and live status shown while probing the paired journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 48,
+  "source_revision": "83b64f0c6dd04c120aa94a05a8730e94e84e78ae40e51a28cebcd4943e53b278",
+  "risk": "routine",
+  "auto_merge": true
+}

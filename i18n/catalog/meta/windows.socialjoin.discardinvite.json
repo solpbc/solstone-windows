@@ -1,0 +1,16 @@
+{
+  "description": "Quiet action label on the held social invite page to clear the saved invite from this device.",
+  "context": "Windows journal window held-invite page button that discards the held space invite stored on this device.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 64,
+  "source_revision": "8c85a60eaa4decb9a47c3b5ea2fea3043a683a2d3aec9639dec7114090d144d7",
+  "risk": "routine",
+  "auto_merge": true
+}

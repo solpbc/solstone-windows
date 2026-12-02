@@ -185,6 +185,81 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, origin, nonce, p
     });
   });
   document.addEventListener('DOMContentLoaded', () => {
+    if (location.pathname === '/_solstone/social-join') {
+      const root = document.getElementById('solstone-social-join');
+      const dataEl = document.getElementById('social-join-copy');
+      if (!root || !dataEl) return;
+      let copy;
+      try { copy = JSON.parse(dataEl.textContent || '{}'); } catch (_) { return; }
+      const titleEl = document.getElementById('social-join-title');
+      const bodyEl = document.getElementById('social-join-body');
+      const actionsEl = document.getElementById('social-join-actions');
+      const statusEl = document.getElementById('social-join-status');
+      const retryBtn = root.querySelector('[data-action="retry"]');
+      const openBtn = root.querySelector('[data-action="open"]');
+      const discardBtn = root.querySelector('[data-action="discard"]');
+      if (!titleEl || !bodyEl || !actionsEl || !statusEl || !retryBtn || !openBtn || !discardBtn) return;
+      const applyState = state => {
+        if (root.dataset.state === state) return;
+        root.dataset.state = state;
+        const notReady = state === 'not_ready';
+        const nextTitle = notReady ? copy.not_ready_title : copy.needs_update_title;
+        const nextBody = notReady ? copy.not_ready_body : copy.needs_update_body;
+        document.title = nextTitle;
+        titleEl.textContent = nextTitle;
+        bodyEl.textContent = nextBody;
+        retryBtn.className = notReady ? 'btn btn-secondary' : 'btn btn-primary';
+        openBtn.className = notReady ? 'btn btn-primary' : 'btn btn-secondary';
+        actionsEl.replaceChildren(notReady ? openBtn : retryBtn, notReady ? retryBtn : openBtn);
+      };
+      let busy = false;
+      retryBtn.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        retryBtn.disabled = true;
+        retryBtn.textContent = copy.checking;
+        statusEl.textContent = copy.checking;
+        try {
+          const reply = await post({type: 'host.social_join.retry'});
+          if (reply && reply.outcome === 'supported') return;
+          if (reply && reply.outcome === 'missing') {
+            location.replace('/');
+            return;
+          }
+          if (reply && reply.outcome === 'needs_update') {
+            applyState('needs_update');
+            statusEl.textContent = copy.still_needs_update;
+          } else if (reply && reply.outcome === 'not_ready') {
+            applyState('not_ready');
+            statusEl.textContent = copy.still_not_ready;
+          } else {
+            statusEl.textContent = copy.unreachable;
+          }
+        } catch (_) {
+          statusEl.textContent = copy.unreachable;
+        }
+        retryBtn.textContent = copy.try_again;
+        retryBtn.disabled = false;
+        busy = false;
+      });
+      discardBtn.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        retryBtn.disabled = true;
+        discardBtn.disabled = true;
+        try {
+          const reply = await post({type: 'host.social_join.discard'});
+          if (reply && reply.outcome === 'discarded') {
+            location.replace('/');
+            return;
+          }
+        } catch (_) {}
+        retryBtn.disabled = false;
+        discardBtn.disabled = false;
+        busy = false;
+      });
+      return;
+    }
     if (location.pathname !== '/_solstone/offline' &&
         document.contentType === 'text/plain' &&
         (document.body?.textContent || '').trim() === 'journal unreachable') {
@@ -288,6 +363,10 @@ pub enum Request {
     Export(ExportMessage),
     /// An export message whose fields failed validation.
     ExportInvalid(String),
+    /// Re-probe the paired journal for a held social space invite.
+    SocialJoinRetry,
+    /// Discard any held social space invite from this device.
+    SocialJoinDiscard,
     /// A pick this app cannot act on as asked.
     Refused(String),
     Unsupported(String),
@@ -385,6 +464,8 @@ pub fn parse_with_contracts(
     }
     let request = match kind {
         "host.ready" => Request::Ready,
+        "host.social_join.retry" => Request::SocialJoinRetry,
+        "host.social_join.discard" => Request::SocialJoinDiscard,
         "host.status" => Request::Status(
             message
                 .get("item")
@@ -897,5 +978,26 @@ mod tests {
         let script = page_script(bundled_import_contract(), &origin, "nonce");
         assert!(script.contains(r#""start":"export.start""#));
         assert!(script.contains(r#""deviceSpace":"export.device_space""#));
+    }
+
+    #[test]
+    fn social_join_host_actions_require_valid_nonce() {
+        let c = contract();
+        let retry = envelope(json!({"type": "host.social_join.retry"}));
+        let discard = envelope(json!({"type": "host.social_join.discard"}));
+        assert_eq!(parse(&c, &retry, "secret"), Some(Request::SocialJoinRetry));
+        assert_eq!(
+            parse(&c, &discard, "secret"),
+            Some(Request::SocialJoinDiscard)
+        );
+        assert!(parse(&c, &retry, "wrong").is_none());
+        assert!(parse(&c, &discard, "wrong").is_none());
+
+        let origin =
+            JournalOrigin::from_url(&Url::parse("http://127.0.0.1:61234/x").unwrap()).unwrap();
+        let script = page_script(bundled_import_contract(), &origin, "nonce");
+        assert!(script.contains("location.pathname === '/_solstone/social-join'"));
+        assert!(script.contains("host.social_join.retry"));
+        assert!(script.contains("host.social_join.discard"));
     }
 }

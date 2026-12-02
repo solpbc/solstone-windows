@@ -1,0 +1,16 @@
+{
+  "description": "Live status line after re-checking when the paired journal still needs an update.",
+  "context": "Windows journal window held-invite page polite status announcement after try again still finds a journal without sharing support.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "4a5a68cc65e8af946baa148b96c4ffd85796943f5422b99a50828ef2684f1675",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1115,6 +1115,7 @@ pub const CONTROL_ACK: &[u8] = b"ok\n";
 
 pub const OPEN_JOURNAL_VERB: &[u8] = b"open-journal\n";
 pub const OPEN_JOURNAL_LINK_VERB: &[u8] = b"open-journal-link\n";
+pub const OPEN_SOCIAL_JOIN_VERB: &[u8] = b"open-social-join\n";
 pub const SURFACE_ABOUT_VERB: &[u8] = b"surface-about\n";
 pub const SURFACE_SETTINGS_VERB: &[u8] = b"surface-settings\n";
 pub const RELOAD_SETUP_VERB: &[u8] = b"reload-setup\n";
@@ -1124,6 +1125,9 @@ pub trait ControlActions {
     fn open_settings(&self);
     fn open_about(&self);
     fn open_journal(&self);
+    fn open_social_join(&self) {
+        self.open_journal();
+    }
     fn reload_setup(&self);
     fn setup_sequence_enabled(&self) -> bool {
         false
@@ -1131,7 +1135,10 @@ pub trait ControlActions {
 }
 
 pub fn dispatch_control<A: ControlActions>(buf: &[u8], actions: &A) -> bool {
-    if buf.starts_with(OPEN_JOURNAL_VERB) || buf.starts_with(OPEN_JOURNAL_LINK_VERB) {
+    if buf.starts_with(OPEN_SOCIAL_JOIN_VERB) {
+        actions.open_social_join();
+        true
+    } else if buf.starts_with(OPEN_JOURNAL_VERB) || buf.starts_with(OPEN_JOURNAL_LINK_VERB) {
         actions.open_journal();
         true
     } else if buf.starts_with(SURFACE_ABOUT_VERB) {
@@ -1918,6 +1925,7 @@ mod tests {
         settings: std::sync::atomic::AtomicUsize,
         about: std::sync::atomic::AtomicUsize,
         journal: std::sync::atomic::AtomicUsize,
+        social_join: std::sync::atomic::AtomicUsize,
         reload_setup: std::sync::atomic::AtomicUsize,
     }
 
@@ -1927,6 +1935,7 @@ mod tests {
                 settings: std::sync::atomic::AtomicUsize::new(0),
                 about: std::sync::atomic::AtomicUsize::new(0),
                 journal: std::sync::atomic::AtomicUsize::new(0),
+                social_join: std::sync::atomic::AtomicUsize::new(0),
                 reload_setup: std::sync::atomic::AtomicUsize::new(0),
             }
         }
@@ -1942,6 +1951,10 @@ mod tests {
         }
         fn open_journal(&self) {
             self.journal
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        fn open_social_join(&self) {
+            self.social_join
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         }
         fn reload_setup(&self) {
@@ -1972,6 +1985,18 @@ mod tests {
     #[test]
     fn control_dispatch_and_ack() {
         let actions = MockActions::new();
+        assert_eq!(
+            control_ack_after_dispatch(b"open-social-join\n", &actions),
+            Some(CONTROL_ACK)
+        );
+        assert_eq!(
+            actions
+                .social_join
+                .swap(0, std::sync::atomic::Ordering::SeqCst),
+            1
+        );
+        assert_eq!(actions.journal.load(std::sync::atomic::Ordering::SeqCst), 0);
+
         assert_eq!(
             control_ack_after_dispatch(b"open-journal-link\n", &actions),
             Some(CONTROL_ACK)

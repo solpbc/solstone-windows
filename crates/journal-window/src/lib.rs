@@ -461,6 +461,59 @@ pub fn bundled_initialization_script() -> Result<String, HostContractError> {
 
 /// Reserved same-origin bridge path served locally when the journal cannot be reached.
 pub const OFFLINE_PATH: &str = "/_solstone/offline";
+/// Reserved same-origin bridge path served locally when a social space invite
+/// is held on this device because the paired journal needs an update or setup.
+pub const SOCIAL_JOIN_PATH: &str = "/_solstone/social-join";
+
+/// Held-invite presentation state corresponding to a capability probe result.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SocialJoinHoldState {
+    /// Paired journal returned 404 or 501 (needs an update that supports sharing).
+    NeedsUpdate,
+    /// Paired journal returned 302 (still setting up or restoring).
+    NotReady,
+}
+
+impl SocialJoinHoldState {
+    pub fn query_token(self) -> &'static str {
+        match self {
+            Self::NeedsUpdate => "needs_update",
+            Self::NotReady => "not_ready",
+        }
+    }
+
+    pub fn path(self) -> String {
+        format!("{SOCIAL_JOIN_PATH}?state={}", self.query_token())
+    }
+
+    pub fn from_target(target: &str) -> Self {
+        let Some((_, query)) = target.split_once('?') else {
+            return Self::NeedsUpdate;
+        };
+        for (key, value) in url::form_urlencoded::parse(query.as_bytes()) {
+            if key == "state" && value == "not_ready" {
+                return Self::NotReady;
+            }
+        }
+        Self::NeedsUpdate
+    }
+}
+
+/// Caller-supplied localized copy for the held social-invite page.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SocialJoinPageCopy<'a> {
+    pub needs_update_title: &'a str,
+    pub needs_update_body: &'a str,
+    pub not_ready_title: &'a str,
+    pub not_ready_body: &'a str,
+    pub try_again_label: &'a str,
+    pub open_journal_label: &'a str,
+    pub discard_invite_label: &'a str,
+    pub checking_label: &'a str,
+    pub still_needs_update_status: &'a str,
+    pub still_not_ready_status: &'a str,
+    pub unreachable_status: &'a str,
+}
 
 fn escape_html(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -477,6 +530,21 @@ fn escape_html(text: &str) -> String {
     out
 }
 
+fn escape_script_json(json: &str) -> String {
+    let mut out = String::with_capacity(json.len());
+    for ch in json.chars() {
+        match ch {
+            '<' => out.push_str("\\u003c"),
+            '>' => out.push_str("\\u003e"),
+            '&' => out.push_str("\\u0026"),
+            '\u{2028}' => out.push_str("\\u2028"),
+            '\u{2029}' => out.push_str("\\u2029"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 /// Validate an origin-relative destination path for the offline reconnect link.
 pub fn safe_offline_next_path(candidate: &str) -> String {
     if candidate.starts_with('/')
@@ -484,6 +552,9 @@ pub fn safe_offline_next_path(candidate: &str) -> String {
         && candidate != OFFLINE_PATH
         && !candidate.starts_with(&format!("{OFFLINE_PATH}?"))
         && !candidate.starts_with(&format!("{OFFLINE_PATH}/"))
+        && candidate != SOCIAL_JOIN_PATH
+        && !candidate.starts_with(&format!("{SOCIAL_JOIN_PATH}?"))
+        && !candidate.starts_with(&format!("{SOCIAL_JOIN_PATH}/"))
         && !candidate.starts_with("/_bridge/")
         && candidate
             .bytes()
@@ -515,7 +586,7 @@ pub fn offline_redirect_url(origin: &JournalOrigin, failed_url: &str) -> Option<
     if classify_url(origin, &parsed) != Class::Internal {
         return None;
     }
-    if parsed.path() == OFFLINE_PATH {
+    if parsed.path() == OFFLINE_PATH || parsed.path() == SOCIAL_JOIN_PATH {
         return None;
     }
     let mut raw_next = parsed.path().to_owned();
@@ -616,6 +687,178 @@ a.retry:focus-visible {{
   <p>{body}</p>
   <a class="retry" href="{href}">{retry_label}</a>
 </main>
+</body>
+</html>
+"#
+    )
+}
+
+/// Self-contained, localized HTML shown in the journal window when a social space
+/// invite is held on this device because the paired journal needs an update or is
+/// still being set up or restored. Never embeds raw DIDs, space addresses, or
+/// HTTP status codes.
+pub fn social_join_page_html(state: SocialJoinHoldState, copy: &SocialJoinPageCopy<'_>) -> String {
+    let (title, body) = match state {
+        SocialJoinHoldState::NeedsUpdate => (copy.needs_update_title, copy.needs_update_body),
+        SocialJoinHoldState::NotReady => (copy.not_ready_title, copy.not_ready_body),
+    };
+    let title = escape_html(title);
+    let body = escape_html(body);
+    let try_again = escape_html(copy.try_again_label);
+    let open_journal = escape_html(copy.open_journal_label);
+    let discard_invite = escape_html(copy.discard_invite_label);
+    let actions = match state {
+        SocialJoinHoldState::NeedsUpdate => format!(
+            r#"<button type="button" class="btn btn-primary" data-action="retry">{try_again}</button>
+    <a class="btn btn-secondary" data-action="open" href="/">{open_journal}</a>"#
+        ),
+        SocialJoinHoldState::NotReady => format!(
+            r#"<a class="btn btn-primary" data-action="open" href="/">{open_journal}</a>
+    <button type="button" class="btn btn-secondary" data-action="retry">{try_again}</button>"#
+        ),
+    };
+    let copy_json = serde_json::json!({
+        "needs_update_title": copy.needs_update_title,
+        "needs_update_body": copy.needs_update_body,
+        "not_ready_title": copy.not_ready_title,
+        "not_ready_body": copy.not_ready_body,
+        "try_again": copy.try_again_label,
+        "open_journal": copy.open_journal_label,
+        "discard_invite": copy.discard_invite_label,
+        "checking": copy.checking_label,
+        "still_needs_update": copy.still_needs_update_status,
+        "still_not_ready": copy.still_not_ready_status,
+        "unreachable": copy.unreachable_status,
+    })
+    .to_string();
+    let escaped_json = escape_script_json(&copy_json);
+    let state_token = state.query_token();
+    format!(
+        r#"<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+:root {{
+  color-scheme: light dark;
+  --bg: #fefcf8;
+  --ink: #1a1a1a;
+  --subtle: #5b5246;
+  --accent: #b06a1a;
+  --line: #ece3d0;
+  --primary-bg: #e8913a;
+  --primary-ink: #1a1a1a;
+}}
+@media (prefers-color-scheme: dark) {{
+  :root {{
+    --bg: #221c19;
+    --ink: #fcf3e4;
+    --subtle: #d0c6b8;
+    --accent: #e8913a;
+    --line: #484038;
+  }}
+}}
+html, body {{
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}}
+main {{
+  min-height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  gap: 14px;
+}}
+h1 {{
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}}
+p {{
+  margin: 0;
+  color: var(--subtle);
+  line-height: 1.5;
+}}
+.actions {{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}}
+.btn {{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}}
+.btn-primary {{
+  background: var(--primary-bg);
+  color: var(--primary-ink);
+  border: 1.5px solid transparent;
+}}
+.btn-secondary {{
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+}}
+.btn-quiet {{
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--subtle);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}}
+.btn:disabled, .btn-quiet:disabled {{
+  opacity: 0.6;
+  cursor: default;
+}}
+.btn:focus-visible, .btn-quiet:focus-visible {{
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}}
+.status {{
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--subtle);
+  font-size: 14px;
+  line-height: 1.5;
+}}
+</style>
+</head>
+<body>
+<main id="solstone-social-join" data-state="{state_token}">
+  <h1 id="social-join-title">{title}</h1>
+  <p id="social-join-body">{body}</p>
+  <div class="actions" id="social-join-actions">
+    {actions}
+  </div>
+  <button type="button" class="btn-quiet" data-action="discard">{discard_invite}</button>
+  <p id="social-join-status" class="status" role="status" aria-live="polite"></p>
+</main>
+<script type="application/json" id="social-join-copy">{escaped_json}</script>
 </body>
 </html>
 "#
@@ -937,6 +1180,100 @@ mod tests {
         assert!(html.contains(r#"href="/app/import/20261122_143000""#));
         assert!(!html.contains("502"));
         assert!(!html.contains("journal unreachable"));
+    }
+
+    #[test]
+    fn social_join_page_renders_both_states_with_tokens_live_region_and_escaping() {
+        let origin = parse_origin("http://127.0.0.1:61234/");
+        assert_eq!(
+            SocialJoinHoldState::from_target("/_solstone/social-join?state=needs_update"),
+            SocialJoinHoldState::NeedsUpdate
+        );
+        assert_eq!(
+            SocialJoinHoldState::from_target("/_solstone/social-join?state=not_ready"),
+            SocialJoinHoldState::NotReady
+        );
+        assert_eq!(
+            SocialJoinHoldState::from_target("/_solstone/social-join"),
+            SocialJoinHoldState::NeedsUpdate
+        );
+        assert_eq!(
+            SocialJoinHoldState::NeedsUpdate.path(),
+            "/_solstone/social-join?state=needs_update"
+        );
+        assert_eq!(
+            SocialJoinHoldState::NotReady.path(),
+            "/_solstone/social-join?state=not_ready"
+        );
+        assert_eq!(
+            offline_redirect_url(
+                &origin,
+                "http://127.0.0.1:61234/_solstone/social-join?state=needs_update"
+            ),
+            None
+        );
+        assert_eq!(
+            safe_offline_next_path("/_solstone/social-join?state=not_ready"),
+            "/"
+        );
+
+        let copy = SocialJoinPageCopy {
+            needs_update_title: "T_NEEDS_UPDATE <tag>",
+            needs_update_body: "B_NEEDS_UPDATE </script>",
+            not_ready_title: "T_NOT_READY",
+            not_ready_body: "B_NOT_READY",
+            try_again_label: "ACT_RETRY",
+            open_journal_label: "ACT_OPEN",
+            discard_invite_label: "ACT_DISCARD",
+            checking_label: "ACT_CHECKING",
+            still_needs_update_status: "ST_NEEDS_UPDATE",
+            still_not_ready_status: "ST_NOT_READY",
+            unreachable_status: "ST_UNREACHABLE",
+        };
+
+        let html_a = social_join_page_html(SocialJoinHoldState::NeedsUpdate, &copy);
+        assert!(html_a.contains(r#"data-state="needs_update""#));
+        assert!(html_a.contains("T_NEEDS_UPDATE &lt;tag&gt;"));
+        assert!(html_a.contains("B_NEEDS_UPDATE &lt;/script&gt;"));
+        assert!(html_a.contains(r#"\u003c/script\u003e"#));
+        assert!(
+            html_a.contains(r#"class="btn btn-primary" data-action="retry">ACT_RETRY</button>"#)
+        );
+        assert!(html_a
+            .contains(r#"class="btn btn-secondary" data-action="open" href="/">ACT_OPEN</a>"#));
+        assert!(html_a.contains(r#"class="btn-quiet" data-action="discard">ACT_DISCARD</button>"#));
+        assert!(html_a.contains(r#"role="status" aria-live="polite""#));
+        assert!(html_a.contains("--primary-bg: #e8913a;"));
+        assert!(html_a.contains("--primary-ink: #1a1a1a;"));
+        assert!(html_a.contains("border-radius: 9px;"));
+        assert!(html_a.contains("min-height: 44px;"));
+        assert!(!html_a.contains("999px"));
+        assert!(!html_a.contains("gradient"));
+        assert!(!html_a.contains("did:plc:"));
+        assert!(!html_a.contains("at:space/"));
+        let body_a = html_a.split("<body>").nth(1).unwrap();
+        for code in ["404", "501", "302", "500", "502"] {
+            assert!(!body_a.contains(code), "unexpected status code {code}");
+        }
+
+        let html_b = social_join_page_html(SocialJoinHoldState::NotReady, &copy);
+        assert!(html_b.contains(r#"data-state="not_ready""#));
+        assert!(html_b.contains(r#"<h1 id="social-join-title">T_NOT_READY</h1>"#));
+        assert!(html_b.contains(r#"<p id="social-join-body">B_NOT_READY</p>"#));
+        assert!(
+            html_b.contains(r#"class="btn btn-primary" data-action="open" href="/">ACT_OPEN</a>"#)
+        );
+        assert!(
+            html_b.contains(r#"class="btn btn-secondary" data-action="retry">ACT_RETRY</button>"#)
+        );
+        assert!(html_b.contains(r#"class="btn-quiet" data-action="discard">ACT_DISCARD</button>"#));
+        assert!(html_b.contains(r#"role="status" aria-live="polite""#));
+        let open_pos = html_b.find(r#"data-action="open""#).unwrap();
+        let retry_pos = html_b.find(r#"data-action="retry""#).unwrap();
+        assert!(
+            open_pos < retry_pos,
+            "State B puts open-journal primary before retry"
+        );
     }
 }
 

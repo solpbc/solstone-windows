@@ -716,6 +716,7 @@ pub fn run(
     open_journal_on_launch: bool,
     reload_setup: bool,
     journal_link_on_launch: bool,
+    social_join_on_launch: bool,
 ) {
     tracing::info!(
         target: "lifecycle",
@@ -835,7 +836,9 @@ pub fn run(
                         outcome = "already_running",
                         "single instance"
                     );
-                    let acknowledged = if journal_link_on_launch {
+                    let acknowledged = if social_join_on_launch {
+                        crate::control::signal_social_join()
+                    } else if journal_link_on_launch {
                         crate::control::signal_journal_link()
                     } else if reload_setup {
                         crate::control::signal_reload_setup()
@@ -861,7 +864,7 @@ pub fn run(
                     // result. This instance owns no engine or capture tasks:
                     // clean up Tauri before returning the exact client result.
                     app.handle().cleanup_before_exit();
-                    if journal_link_on_launch && !acknowledged {
+                    if (journal_link_on_launch || social_join_on_launch) && !acknowledged {
                         crate::journal_links::show_failure();
                     }
                     std::process::exit(control_client_exit_code(acknowledged));
@@ -1300,8 +1303,14 @@ pub fn run(
                             tauri::async_runtime::spawn(async move {
                                 let state = app.state::<AppState>();
                                 let root = state.sync_config.state_path.parent().expect("per-user state root");
-                                if pl_transport_win::journal_target::read(root).is_ok_and(|p| p.target.is_some() && !p.invalid_notice) {
+                                let has_open_link = pl_transport_win::journal_target::read(root)
+                                    .is_ok_and(|p| p.target.is_some() && !p.invalid_notice);
+                                let has_pending_social = pl_transport_win::journal_target::read_social_join(root)
+                                    .is_ok_and(|held| held.space_ref.is_some() && held.pending_on_pair);
+                                if has_open_link {
                                     crate::control::open_journal_from_control(&state, &app, Some(&app)).await;
+                                } else if has_pending_social {
+                                    crate::control::open_social_join_from_control(&state, &app, Some(&app)).await;
                                 }
                             });
                         }
@@ -1507,7 +1516,10 @@ pub fn run(
             let handle = app.handle();
             let pending_link = pl_transport_win::journal_target::read(&platform_win::local_data_root())
                 .is_ok_and(|pending| pending.target.is_some() || pending.invalid_notice);
-            if journal_link_on_launch || pending_link {
+            if social_join_on_launch {
+                let handle = handle.clone();
+                tauri::async_runtime::spawn(crate::journal_links::open_social_join(handle));
+            } else if journal_link_on_launch || pending_link {
                 let handle = handle.clone();
                 tauri::async_runtime::spawn(crate::journal_links::open(handle));
             } else if open_journal_on_launch {

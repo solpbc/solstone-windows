@@ -7,7 +7,8 @@ use std::time::Duration;
 use observer_contract::{CONTROL_PORT, LOOPBACK_HOST};
 use observer_model::{
     control_ack_after_dispatch, send_control, ControlActions, OPEN_JOURNAL_LINK_VERB,
-    OPEN_JOURNAL_VERB, RELOAD_SETUP_VERB, SURFACE_ABOUT_VERB, SURFACE_SETTINGS_VERB,
+    OPEN_JOURNAL_VERB, OPEN_SOCIAL_JOIN_VERB, RELOAD_SETUP_VERB, SURFACE_ABOUT_VERB,
+    SURFACE_SETTINGS_VERB,
 };
 use tokio::io::AsyncReadExt;
 
@@ -21,6 +22,10 @@ pub fn signal_open_journal() -> bool {
 
 pub fn signal_journal_link() -> bool {
     signal(OPEN_JOURNAL_LINK_VERB)
+}
+
+pub fn signal_social_join() -> bool {
+    signal(OPEN_SOCIAL_JOIN_VERB)
 }
 
 pub fn signal_reload_setup() -> bool {
@@ -78,6 +83,13 @@ impl ControlActions for TauriControlActions {
         });
     }
 
+    fn open_social_join(&self) {
+        let app = self.app.clone();
+        tokio::spawn(async move {
+            crate::journal_links::open_social_join(app).await;
+        });
+    }
+
     fn setup_sequence_enabled(&self) -> bool {
         observer_model::setup::SETUP_SEQUENCE_ENABLED
     }
@@ -129,6 +141,21 @@ pub(crate) async fn open_journal_from_control<S: crate::windows::JournalSurface>
             label = "journal",
             error = error.token(),
             "open-journal failed"
+        );
+    }
+}
+
+pub(crate) async fn open_social_join_from_control<S: crate::windows::JournalSurface>(
+    state: &crate::app::AppState,
+    surface: &S,
+    app: Option<&tauri::AppHandle>,
+) {
+    if let Err(error) = crate::windows::open_social_join(state, surface, app).await {
+        tracing::warn!(
+            target: "window",
+            label = "journal",
+            error = error.token(),
+            "open-social-join failed"
         );
     }
 }
@@ -390,6 +417,10 @@ mod tests {
             .is_none());
     }
 
+    async fn unexpected_probe() -> pl_transport_win::SocialJoinCapability {
+        panic!("unexpected social status probe")
+    }
+
     #[tokio::test]
     async fn space_invite_waits_for_pairing_then_navigates_to_the_join_screen() {
         let state = test_app_state(None);
@@ -404,24 +435,377 @@ mod tests {
         else {
             panic!("valid invite refused");
         };
-        pl_transport_win::journal_target::store(root, Some(&join)).unwrap();
-        state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::NotPaired;
-        assert!(crate::windows::open_journal(&state, &surface, None)
+        let space_ref = observer_model::journal_target::space_from_join_path(&join).unwrap();
+        pl_transport_win::journal_target::store_social_join(root, &space_ref).unwrap();
+
+        for phase in [
+            observer_model::PairingPhase::NotPaired,
+            observer_model::PairingPhase::AwaitingConfirmation,
+        ] {
+            state.sync.lock().unwrap().pairing.phase = phase;
+            assert!(crate::windows::open_journal_inner_with_probe(
+                &state,
+                &surface,
+                None,
+                crate::windows::OpenIntent::SocialJoin,
+                unexpected_probe,
+            )
             .await
             .is_ok());
-        assert!(surface.paths.lock().unwrap().is_empty());
+            assert!(surface.paths.lock().unwrap().is_empty());
+            let held = pl_transport_win::journal_target::read_social_join(root).unwrap();
+            assert_eq!(held.space_ref.as_deref(), Some(space_ref.as_str()));
+            assert!(held.pending_on_pair);
+        }
+
         state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::Paired;
-        assert!(crate::windows::open_journal(&state, &surface, None)
-            .await
-            .is_ok());
+        assert!(crate::windows::open_journal_inner_with_probe(
+            &state,
+            &surface,
+            None,
+            crate::windows::OpenIntent::SocialJoin,
+            || async { pl_transport_win::SocialJoinCapability::Supported },
+        )
+        .await
+        .is_ok());
         assert_eq!(
             *surface.paths.lock().unwrap(),
             [format!("/app/experiences/?join={encoded}")]
+        );
+        assert!(pl_transport_win::journal_target::read_social_join(root)
+            .unwrap()
+            .space_ref
+            .is_none());
+    }
+
+    #[tokio::test]
+    async fn social_join_probe_outcomes_hold_or_replay_without_blocking_normal_open() {
+        let state = test_app_state(None);
+        state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::Paired;
+        let root = state.sync_config.state_path.parent().unwrap();
+        let surface = FakeJournalSurface::new();
+        surface.focus_returns.store(true, Ordering::SeqCst);
+        let space_ref =
+            "at:space/did:plc:abcdefghijklmnopqrstuvwx/app.solstone.memory.shared/3lbtb5mvqxk2c";
+        let expected_join = observer_model::journal_target::join_path(space_ref);
+
+        pl_transport_win::journal_target::store_social_join(root, space_ref).unwrap();
+
+        // Explicit social join + NeedsUpdate (404/501): opens State A held page, keeps space_ref,
+        // clears pending_on_pair so background restarts never auto-pop.
+        assert!(crate::windows::open_journal_inner_with_probe(
+            &state,
+            &surface,
+            None,
+            crate::windows::OpenIntent::SocialJoin,
+            || async { pl_transport_win::SocialJoinCapability::NeedsUpdate },
+        )
+        .await
+        .is_ok());
+        assert_eq!(
+            *surface.paths.lock().unwrap(),
+            ["/_solstone/social-join?state=needs_update"]
+        );
+        let held = pl_transport_win::journal_target::read_social_join(root).unwrap();
+        assert_eq!(held.space_ref.as_deref(), Some(space_ref));
+        assert!(!held.pending_on_pair);
+
+        // Explicit social join + NotReady (302): opens State B held page, keeps space_ref.
+        surface.paths.lock().unwrap().clear();
+        assert!(crate::windows::open_journal_inner_with_probe(
+            &state,
+            &surface,
+            None,
+            crate::windows::OpenIntent::SocialJoin,
+            || async { pl_transport_win::SocialJoinCapability::NotReady },
+        )
+        .await
+        .is_ok());
+        assert_eq!(
+            *surface.paths.lock().unwrap(),
+            ["/_solstone/social-join?state=not_ready"]
+        );
+        assert_eq!(
+            pl_transport_win::journal_target::read_social_join(root)
+                .unwrap()
+                .space_ref
+                .as_deref(),
+            Some(space_ref)
+        );
+
+        // Explicit social join + Unreachable: opens offline page, never /app/experiences/?join=, keeps space_ref.
+        surface.paths.lock().unwrap().clear();
+        assert!(crate::windows::open_journal_inner_with_probe(
+            &state,
+            &surface,
+            None,
+            crate::windows::OpenIntent::SocialJoin,
+            || async { pl_transport_win::SocialJoinCapability::Unreachable },
+        )
+        .await
+        .is_ok());
+        assert_eq!(
+            *surface.paths.lock().unwrap(),
+            ["/_solstone/offline?next=%2F"]
+        );
+        assert_eq!(
+            pl_transport_win::journal_target::read_social_join(root)
+                .unwrap()
+                .space_ref
+                .as_deref(),
+            Some(space_ref)
+        );
+
+        // Normal `open journal` while held invite exists: 404/302/Unreachable NEVER block normal use
+        // and keep the held invite on disk.
+        for cap in [
+            pl_transport_win::SocialJoinCapability::NeedsUpdate,
+            pl_transport_win::SocialJoinCapability::NotReady,
+            pl_transport_win::SocialJoinCapability::Unreachable,
+        ] {
+            surface.paths.lock().unwrap().clear();
+            assert!(crate::windows::open_journal_inner_with_probe(
+                &state,
+                &surface,
+                None,
+                crate::windows::OpenIntent::Normal(None),
+                || async move { cap },
+            )
+            .await
+            .is_ok());
+            assert!(
+                surface.paths.lock().unwrap().is_empty(),
+                "normal open must not block or divert for {cap:?}"
+            );
+            assert_eq!(
+                pl_transport_win::journal_target::read_social_join(root)
+                    .unwrap()
+                    .space_ref
+                    .as_deref(),
+                Some(space_ref)
+            );
+        }
+
+        // Opening a normal /app/open/... target or explicit page (/app/import/) leaves the held
+        // social invite completely untouched without probing.
+        pl_transport_win::journal_target::store(root, Some("Aa-_~090020")).unwrap();
+        surface.paths.lock().unwrap().clear();
+        assert!(crate::windows::open_journal_inner_with_probe(
+            &state,
+            &surface,
+            None,
+            crate::windows::OpenIntent::Normal(None),
+            unexpected_probe,
+        )
+        .await
+        .is_ok());
+        assert_eq!(*surface.paths.lock().unwrap(), ["/app/open/Aa-_~090020"]);
+        assert!(pl_transport_win::journal_target::read(root)
+            .unwrap()
+            .target
+            .is_none());
+        assert_eq!(
+            pl_transport_win::journal_target::read_social_join(root)
+                .unwrap()
+                .space_ref
+                .as_deref(),
+            Some(space_ref)
+        );
+
+        surface.paths.lock().unwrap().clear();
+        assert!(crate::windows::open_journal_inner_with_probe(
+            &state,
+            &surface,
+            None,
+            crate::windows::OpenIntent::Normal(Some("/app/import/")),
+            unexpected_probe,
+        )
+        .await
+        .is_ok());
+        assert_eq!(*surface.paths.lock().unwrap(), ["/app/import/"]);
+        assert_eq!(
+            pl_transport_win::journal_target::read_social_join(root)
+                .unwrap()
+                .space_ref
+                .as_deref(),
+            Some(space_ref)
+        );
+
+        // If navigation fails on Supported, the held invite stays on disk.
+        surface.paths.lock().unwrap().clear();
+        surface.navigation_fails.store(true, Ordering::SeqCst);
+        assert!(crate::windows::open_journal_inner_with_probe(
+            &state,
+            &surface,
+            None,
+            crate::windows::OpenIntent::Normal(None),
+            || async { pl_transport_win::SocialJoinCapability::Supported },
+        )
+        .await
+        .is_err());
+        assert_eq!(
+            pl_transport_win::journal_target::read_social_join(root)
+                .unwrap()
+                .space_ref
+                .as_deref(),
+            Some(space_ref)
+        );
+
+        // Normal `open journal` once probe returns Supported auto-replays the held invite and clears it.
+        surface.navigation_fails.store(false, Ordering::SeqCst);
+        surface.paths.lock().unwrap().clear();
+        assert!(crate::windows::open_journal_inner_with_probe(
+            &state,
+            &surface,
+            None,
+            crate::windows::OpenIntent::Normal(None),
+            || async { pl_transport_win::SocialJoinCapability::Supported },
+        )
+        .await
+        .is_ok());
+        assert_eq!(*surface.paths.lock().unwrap(), [expected_join]);
+        assert!(pl_transport_win::journal_target::read_social_join(root)
+            .unwrap()
+            .space_ref
+            .is_none());
+    }
+
+    #[tokio::test]
+    async fn social_join_retry_discard_legacy_migration_and_page_catalog() {
+        let state = test_app_state(None);
+        state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::Paired;
+        let root = state.sync_config.state_path.parent().unwrap();
+        let space_ref =
+            "at:space/did:plc:abcdefghijklmnopqrstuvwx/app.solstone.memory.shared/3lbtb5mvqxk2c";
+        let expected_join = observer_model::journal_target::join_path(space_ref);
+
+        // Legacy join path stored in journal-target.json migrates through the probe rather than opening blindly.
+        pl_transport_win::journal_target::store(root, Some(&expected_join)).unwrap();
+        let surface = FakeJournalSurface::new();
+        surface.focus_returns.store(true, Ordering::SeqCst);
+        assert!(crate::windows::open_journal_inner_with_probe(
+            &state,
+            &surface,
+            None,
+            crate::windows::OpenIntent::Normal(None),
+            || async { pl_transport_win::SocialJoinCapability::NeedsUpdate },
+        )
+        .await
+        .is_ok());
+        assert_eq!(
+            *surface.paths.lock().unwrap(),
+            ["/_solstone/social-join?state=needs_update"]
         );
         assert!(pl_transport_win::journal_target::read(root)
             .unwrap()
             .target
             .is_none());
+        assert_eq!(
+            pl_transport_win::journal_target::read_social_join(root)
+                .unwrap()
+                .space_ref
+                .as_deref(),
+            Some(space_ref)
+        );
+
+        // Retry action across all probe outcomes.
+        assert_eq!(
+            crate::journal_import::retry_social_join_outcome(
+                root,
+                || async { pl_transport_win::SocialJoinCapability::NeedsUpdate },
+                |_| -> bool { panic!("must not navigate on NeedsUpdate") },
+            )
+            .await["outcome"],
+            "needs_update"
+        );
+        assert_eq!(
+            crate::journal_import::retry_social_join_outcome(
+                root,
+                || async { pl_transport_win::SocialJoinCapability::NotReady },
+                |_| -> bool { panic!("must not navigate on NotReady") },
+            )
+            .await["outcome"],
+            "not_ready"
+        );
+        assert_eq!(
+            crate::journal_import::retry_social_join_outcome(
+                root,
+                || async { pl_transport_win::SocialJoinCapability::Unreachable },
+                |_| -> bool { panic!("must not navigate on Unreachable") },
+            )
+            .await["outcome"],
+            "unreachable"
+        );
+        // Failed navigation on Supported keeps held invite on disk.
+        assert_eq!(
+            crate::journal_import::retry_social_join_outcome(
+                root,
+                || async { pl_transport_win::SocialJoinCapability::Supported },
+                |_| false,
+            )
+            .await["outcome"],
+            "unreachable"
+        );
+        assert_eq!(
+            pl_transport_win::journal_target::read_social_join(root)
+                .unwrap()
+                .space_ref
+                .as_deref(),
+            Some(space_ref)
+        );
+        // Successful navigation on Supported clears held invite.
+        let mut navigated = Vec::new();
+        assert_eq!(
+            crate::journal_import::retry_social_join_outcome(
+                root,
+                || async { pl_transport_win::SocialJoinCapability::Supported },
+                |path| {
+                    navigated.push(path.to_owned());
+                    true
+                },
+            )
+            .await["outcome"],
+            "supported"
+        );
+        assert_eq!(navigated, [expected_join]);
+        assert!(pl_transport_win::journal_target::read_social_join(root)
+            .unwrap()
+            .space_ref
+            .is_none());
+
+        // Retry with no held invite reports missing.
+        assert_eq!(
+            crate::journal_import::retry_social_join_outcome(root, unexpected_probe, |_| -> bool {
+                panic!("must not navigate when nothing is held")
+            },)
+            .await["outcome"],
+            "missing"
+        );
+
+        // Discard clears held invite from disk.
+        pl_transport_win::journal_target::store_social_join(root, space_ref).unwrap();
+        assert_eq!(
+            crate::journal_import::discard_social_join_outcome(root)["outcome"],
+            "discarded"
+        );
+        assert!(pl_transport_win::journal_target::read_social_join(root)
+            .unwrap()
+            .space_ref
+            .is_none());
+
+        // Localized held-invite page resolves every catalog key without panicking.
+        let html_a = crate::windows::social_join_page_for_target(
+            "/_solstone/social-join?state=needs_update",
+        );
+        let html_b =
+            crate::windows::social_join_page_for_target("/_solstone/social-join?state=not_ready");
+        assert!(html_a.contains(r#"data-state="needs_update""#));
+        assert!(html_b.contains(r#"data-state="not_ready""#));
+        let body_a = html_a.split("<body>").nth(1).unwrap();
+        let body_b = html_b.split("<body>").nth(1).unwrap();
+        assert!(!body_a.contains("404"));
+        assert!(!body_a.contains("501"));
+        assert!(!body_b.contains("302"));
     }
 
     #[tokio::test]

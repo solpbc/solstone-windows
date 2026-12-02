@@ -437,9 +437,10 @@ async fn window_bridge_one_time_token_redirects_directly_to_target_and_serves_of
         awaiting_hold: None,
     };
     let access = pl_transport_win::CredentialAccess::bind(&paired, &cfg, sync, None).unwrap();
-    let handle = pl_transport_win::journal_bridge::start_for_window(
+    let handle = pl_transport_win::journal_bridge::start_for_window_with_social_join(
         access,
         Arc::new(|target| format!("<html>offline:{target}</html>")),
+        Arc::new(|target| Some(format!("<html>social-join:{target}</html>"))),
     )
     .await
     .unwrap();
@@ -511,6 +512,32 @@ async fn window_bridge_one_time_token_redirects_directly_to_target_and_serves_of
             "<html>offline:/_solstone/offline?next=%2Fapp%2Fimport%2F20261122_143000</html>"
         ),
         "{offline_str}"
+    );
+
+    // 3. Same-origin `/_solstone/social-join` serves held-invite HTML with 200 OK locally.
+    let mut social_stream = tokio::net::TcpStream::connect(("127.0.0.1", handle.port()))
+        .await
+        .unwrap();
+    social_stream
+        .write_all(
+            format!(
+                "GET /_solstone/social-join?state=needs_update HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie_pair}\r\nConnection: close\r\n\r\n",
+                handle.port()
+            )
+            .as_bytes(),
+        )
+        .await
+        .unwrap();
+    let mut social_resp = Vec::new();
+    social_stream.read_to_end(&mut social_resp).await.unwrap();
+    let social_str = String::from_utf8_lossy(&social_resp);
+    assert!(
+        social_str.starts_with("HTTP/1.1 200 OK\r\n"),
+        "{social_str}"
+    );
+    assert!(
+        social_str.contains("<html>social-join:/_solstone/social-join?state=needs_update</html>"),
+        "{social_str}"
     );
 
     handle.shutdown_and_wait().await;
@@ -943,9 +970,10 @@ async fn bind_window_bridge_for_test(
         awaiting_hold: None,
     };
     let access = pl_transport_win::CredentialAccess::bind(&paired, &cfg, sync, None).unwrap();
-    let handle = pl_transport_win::journal_bridge::start_for_window(
+    let handle = pl_transport_win::journal_bridge::start_for_window_with_social_join(
         access,
         Arc::new(|target| format!("<html>offline:{target}</html>")),
+        Arc::new(|target| Some(format!("<html>social-join:{target}</html>"))),
     )
     .await
     .unwrap();
