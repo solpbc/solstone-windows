@@ -4,11 +4,11 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.67] - 2026-12-03
 
 ### Added
 
-- on windows 11, you can use Windows Hello to unlock the journal window on this PC. turn it on in the solstone app's journal settings.
+- once your journal supports it, on windows 11 you can use Windows Hello to unlock the journal window on this PC. turn on "unlock with Windows Hello" under dashboard lock in the solstone app's settings.
 
 - choose solstone in the share window on windows to bring files, selected text, or links into your journal. when you share a link, its address goes into your journal. when you share a supported note export with its drawings, the drawings stay in place. if your journal is offline, your selection waits on this PC.
 
