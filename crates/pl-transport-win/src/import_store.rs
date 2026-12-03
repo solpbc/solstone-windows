@@ -2221,6 +2221,12 @@ mod tests {
         fs::write(&unnamed, b"bytes").unwrap();
         let plain = stage(store.root(), &unnamed, new_id().unwrap(), 2).unwrap();
         assert!(plain.handoff.is_none());
+        // A kind the app doesn't recognise still goes, as bytes, for the journal to decide.
+        assert_eq!(plain.mime, "application/octet-stream");
+        let unmapped = root.path().join("notes.unmapped");
+        fs::write(&unmapped, b"bytes").unwrap();
+        let unknown = stage(store.root(), &unmapped, new_id().unwrap(), 3).unwrap();
+        assert_eq!(unknown.mime, "application/octet-stream");
         let reopened = Store::open(store.root().into()).unwrap();
         assert_eq!(reopened.items[&item.id].handoff.as_ref(), Some(&handoff));
         assert_eq!(
