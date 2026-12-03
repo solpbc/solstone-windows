@@ -372,7 +372,7 @@ windows.folders.kind.notes.desc = markdown နှင့် စာသား မ�
 
 windows.folders.kind.other = အခြားဖိုင်များ (အမည်နှင့် အသေးစိတ်အချက်အလက်သာ)
 
-windows.folders.kind.other.desc = ထည့်သွင်းရေးပရိုဂရမ်များ၊ အသံ၊ ဗီဒီယိုနှင့် အခြားဖိုင်များ။ အမည်၊ အရွယ်အစားနှင့် ဖိုင်အသေးစိတ်အချက်အလက်များသာ ရောက်သည်။ ဖိုင်အကြောင်းအရာ ဘယ်တော့မှ မရောက်ပါ။
+windows.folders.kind.other.desc = ထည့်သွင်းရေးပရိုဂရမ်များ၊ အသံ၊ ဗီဒီယိုနှင့် အခြားဖိုင်များ။ အမည်၊ အရွယ်အစားနှင့် ဖိုင်အသေးစိတ်အချက်အလက်များသာ ရောက်သည်။ ဖိုင်အကြောင်းအရာ မည်သည့်အခါမျှ မရောက်ပါ။
 
 windows.folders.kind.photos = ဓာတ်ပုံများ
 
@@ -408,7 +408,7 @@ windows.folders.otheroff = ရွေးထားသည့် ဖိုင်အ�
 
 windows.folders.otheron = "အခြားဖိုင်များ" ကို ဖွင့်ထားလျှင် ပိတ်ထားသည့် ဖိုင်အမျိုးအစားများနှင့် 64 MB ထက်ကြီးသည့် ဖိုင်များအတွက် အမည်နှင့် အသေးစိတ်အချက်အလက်သာ ဝင်သည်။
 
-windows.folders.overlapbody = နှစ်နေရာစလုံးတွင်ရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ရောက်နိုင်သည်။ အခြားဖိုင်တွဲတစ်ခု ရွေးနိုင်သလို ဤဖိုင်တွဲကိုပင် သုံးနိုင်သည်။
+windows.folders.overlapbody = နှစ်နေရာစလုံးတွင်ရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ရောက်နိုင်သည်။ အခြားဖိုင်တွဲတစ်ခု ရွေးနိုင်သလို ဤဖိုင်တွဲကိုသာ သုံးနိုင်သည်။
 
 windows.folders.overlapchoose = အခြားဖိုင်တွဲ ရွေး
 
@@ -987,7 +987,7 @@ windows.ui.couldntopenyourjournaltryagain = ဂျာနယ်ကို ဖွ�
 
 windows.ui.couldntreachyourjournaloveryour = ဂျာနယ်ကို သီးသန့်ကွန်ရက်မှတစ်ဆင့် ချိတ်ဆက်မရပါ။ ဂျာနယ်ရှိသည့် wi-fi ကွန်ရက်သို့ ချိတ်ဆက်ပြီး ဂျာနယ်မှ တွဲချိတ်လင့်ခ်အသစ်ဖြင့် ထပ်စမ်းပါ။
 
-windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = ဤစက်ပေါ်ရှိ ထည့်သွင်းမှုများကို ဖတ်မရပါ။ ဘာကိုမျှ မဖယ်ရှားထားပါ။ ထပ်စမ်းရန် solstone အက်ပ်ကို ပြန်စတင်ပါ။
+windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = ဤစက်ပေါ်ရှိ ထည့်သွင်းမှုများကို ဖတ်မရပါ။ မည်သည်ကိုမျှ မဖယ်ရှားထားပါ။ ထပ်စမ်းရန် solstone အက်ပ်ကို ပြန်စတင်ပါ။
 
 windows.ui.couldntreadyoursavedsourcechoices = သိမ်းထားသည့် ရင်းမြစ် ရွေးချယ်မှုများကို ဖတ်မရပါ။ ရင်းမြစ်များကို ပိတ်ထားသည်။ ဆက်တင်များတွင် ရင်းမြစ်များကို ပြန်ရွေးပါ။
 
@@ -1187,7 +1187,7 @@ windows.ui.minuteago = { $count ->
 
 windows.ui.moreaboutthis = ဤအကြောင်း ပိုသိရန်
 
-windows.ui.moreimports = နောက်ထပ် ထည့်သွင်းစရာများ
+windows.ui.moreimports = နောက်ထပ် ထည့်သွင်းမှုများ
 
 windows.ui.movedown = { $name } ကို အောက်ရွှေ့
 
