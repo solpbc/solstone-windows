@@ -1265,7 +1265,7 @@ windows.ui.notreachingyourjournalrightnow = ตอนนี้ยังส่ง
 
 windows.ui.notreported = ยังไม่มีรายงาน
 
-windows.ui.notyet = ยังไม่
+windows.ui.notyet = ยังไม่มี
 
 windows.ui.nousagedataiseversentupdate = ไม่มีการส่งข้อมูลการใช้งาน การตรวจสอบการอัปเดตจะดึงเฉพาะแมนิเฟสต์เวอร์ชัน
 
