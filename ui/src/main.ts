@@ -5623,7 +5623,7 @@ function renderHome(dump: HealthDump): HTMLElement {
   return home;
 }
 
-type HelloStatus = { availability: "available" | "setup" | "busy" | "unsupported"; enabled: boolean };
+type HelloStatus = { availability: "available" | "setup" | "unavailable" | "busy" | "unsupported"; enabled: boolean };
 let helloStatus: HelloStatus | null = null;
 let helloPending = false;
 let helloFailed = false;
@@ -5633,28 +5633,53 @@ async function refreshHello(render = true): Promise<void> {
   if (render) rerender();
 }
 
+async function setHelloEnabled(enabled: boolean): Promise<void> {
+  if (helloPending) return;
+  helloPending = true;
+  helloFailed = false;
+  rerender();
+  try {
+    helloFailed = !await invoke<boolean>("dashboard_hello_set", { enabled });
+  } catch {
+    helloFailed = true;
+  } finally {
+    helloPending = false;
+    await refreshHello();
+  }
+}
+
 function dashboardLockSettings(): HTMLElement | null {
   const state = helloStatus;
-  if (!state || state.availability === "unsupported" || (state.availability === "busy" && !state.enabled)) return null;
+  if (!state) return null;
+  if ((state.availability === "unsupported" || state.availability === "busy") && !state.enabled) return null;
   const card = section(t("windows.dashboardlock.heading"));
   card.id = "dashboard-lock";
-  if (state.availability === "setup") {
+  const unavailable = state.availability === "setup"
+    || state.availability === "unavailable"
+    || state.availability === "unsupported";
+  if (unavailable && state.enabled) {
+    card.append(helpCaption(t(
+      state.availability === "setup" ? "windows.dashboardlock.paused" : "windows.dashboardlock.pausedunavailable",
+    )));
+    if (state.availability === "setup") {
+      card.append(actionButton(t("windows.dashboardlock.options"), undefined, !helloPending, async () => {
+        await invoke("dashboard_hello_options");
+      }));
+    }
+    const turnOff = actionButton(t("windows.dashboardlock.turnoff"), undefined, !helloPending, async () => {
+      await setHelloEnabled(false);
+    });
+    turnOff.dataset.action = "dashboard-lock-turnoff";
+    card.append(turnOff);
+    if (helloFailed) card.append(helpCaption(t("windows.dashboardlock.retry")));
+  } else if (state.availability === "setup") {
     card.append(helpCaption(t("windows.dashboardlock.setup")), actionButton(t("windows.dashboardlock.options"),
       undefined, true, async () => { await invoke("dashboard_hello_options"); }));
+  } else if (state.availability === "unavailable") {
+    card.append(helpCaption(t("windows.dashboardlock.unavailable")));
   } else {
     const toggle = actionButton(t("windows.dashboardlock.toggle"), undefined, !helloPending, async () => {
-      if (helloPending) return;
-      helloPending = true;
-      helloFailed = false;
-      rerender();
-      try {
-        helloFailed = !await invoke<boolean>("dashboard_hello_set", {enabled: !state.enabled});
-      } catch {
-        helloFailed = true;
-      } finally {
-        helloPending = false;
-        await refreshHello();
-      }
+      await setHelloEnabled(!state.enabled);
     });
     toggle.setAttribute("role", "switch");
     toggle.setAttribute("aria-checked", String(state.enabled));

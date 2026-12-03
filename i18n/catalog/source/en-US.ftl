@@ -1850,7 +1850,15 @@ windows.dashboardlock.toggle = unlock with Windows Hello
 
 windows.dashboardlock.on = on for the journal window in the solstone app on this PC. pages opened in your browser only lock if you also set a journal PIN.
 
-windows.dashboardlock.setup = set up Windows Hello in windows sign-in options to use device unlock here. you can still use a journal PIN.
+windows.dashboardlock.setup = set up Windows Hello in windows sign-in options to use device unlock here. you can also set a journal PIN in your journal's settings.
+
+windows.dashboardlock.unavailable = Windows Hello isn't available on this PC. to lock your dashboard, set a journal PIN in your journal's settings.
+
+windows.dashboardlock.paused = dashboard lock is on, but Windows Hello isn't set up right now, so it isn't locking your dashboard. set up Windows Hello in windows sign-in options, or turn off dashboard lock here.
+
+windows.dashboardlock.pausedunavailable = dashboard lock is on, but device unlock isn't available on this PC right now, so it isn't locking your dashboard. turn off dashboard lock here. to lock your dashboard, set a journal PIN in your journal's settings.
+
+windows.dashboardlock.turnoff = turn off dashboard lock
 
 windows.dashboardlock.options = open device settings
 

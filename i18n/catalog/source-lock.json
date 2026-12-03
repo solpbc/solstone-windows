@@ -1084,6 +1084,20 @@
       "locales": []
     },
     {
+      "id": "windows.dashboardlock.paused",
+      "source": "0dff145dcba8dcc56bf827e54a29293b4a951370fbfef85f529a448270cacbcd",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.dashboardlock.pausedunavailable",
+      "source": "a119cd9cffad8e0ef9c6742c967871987fdb1c8120d7214a50ff8c8fda9d03a4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.dashboardlock.pin",
       "source": "0206dab04dcb012b7874a88dc7062480399cc6afdf30ad2937977d2a81fa5687",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -1106,7 +1120,7 @@
     },
     {
       "id": "windows.dashboardlock.setup",
-      "source": "bd9460af27aa5117f59ed6fad938261d137dbd753e0c2975ac57b89d16e1b4b5",
+      "source": "2767dcd638ffc64bfbc1d21bd081a860254e265ec7e1812e2b8ee60274c60e3c",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -1114,6 +1128,20 @@
     {
       "id": "windows.dashboardlock.toggle",
       "source": "0da72d35999fb4be110b3d2ca4a7a0fed82cf706be510eceec9c2cc408313cdc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.dashboardlock.turnoff",
+      "source": "6c263eeee0c7f42ed79c226b8e487931e9da1baf75b6ca8d0267b570bb75df07",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.dashboardlock.unavailable",
+      "source": "558ef3e0fac7bc1e0ead590cba4c6f2d0a009dd11437b381b3d21338624a61bb",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

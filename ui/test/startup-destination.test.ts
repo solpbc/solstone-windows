@@ -42,7 +42,12 @@ const finished = () => withSetup(observingDump(), "done");
 
 type Listener = (event: { payload: unknown }) => void;
 
-async function openWindow(route: string | null, health: () => object) {
+async function openWindow(
+  route: string | null,
+  health: () => object,
+  hello: { availability: string; enabled: boolean } = { availability: "available", enabled: false },
+  onSetHello?: (enabled: boolean) => Promise<boolean>,
+) {
   window.history.replaceState({}, "", route ? `/?route=${route}` : "/");
   const core = await import("@tauri-apps/api/core");
   const event = await import("@tauri-apps/api/event");
@@ -57,10 +62,17 @@ async function openWindow(route: string | null, health: () => object) {
     return () => {};
   });
   vi.mocked(win.getCurrentWindow).mockReturnValue({ label: "settings" } as ReturnType<typeof win.getCurrentWindow>);
-  invoke.mockImplementation((cmd) => {
+  let currentHello = { ...hello };
+  invoke.mockImplementation((cmd, args) => {
     switch (cmd) {
       case "dashboard_hello_status":
-        return Promise.resolve({availability:"available", enabled:false});
+        return Promise.resolve(currentHello);
+      case "dashboard_hello_set": {
+        const next = Boolean((args as { enabled?: boolean } | undefined)?.enabled);
+        if (onSetHello) return onSetHello(next);
+        currentHello = { ...currentHello, enabled: next };
+        return Promise.resolve(true);
+      }
       case "get_health":
         return Promise.resolve(health());
       case "list_running_apps":
@@ -75,7 +87,7 @@ async function openWindow(route: string | null, health: () => object) {
   await vi.runAllTimersAsync();
   await Promise.resolve();
   flushAnimationFrames();
-  return { app, listeners };
+  return { app, listeners, invoke };
 }
 
 describe("where the settings window opens", () => {
@@ -103,6 +115,56 @@ describe("where the settings window opens", () => {
       flushAnimationFrames();
     }
     expect(document.querySelector("#dashboard-lock [role=switch]")?.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("shows guidance on Windows 11 without Hello hardware and hides the card on Windows 10 when off", async () => {
+    await openWindow("dashboard-lock", finished, { availability: "unavailable", enabled: false });
+    const card = document.querySelector("#dashboard-lock");
+    expect(card).not.toBeNull();
+    expect(card?.querySelector("button")).toBeNull();
+
+    vi.resetModules();
+    document.body.innerHTML = '<div id="app"></div>';
+    await openWindow("dashboard-lock", finished, { availability: "unsupported", enabled: false });
+    expect(document.querySelector("#dashboard-lock")).toBeNull();
+  });
+
+  it("offers a turn-off action when dashboard lock is paused, disables while pending, and reports failure", async () => {
+    let resolveSet: ((ok: boolean) => void) | null = null;
+    const { invoke } = await openWindow(
+      "dashboard-lock",
+      finished,
+      { availability: "setup", enabled: true },
+      () => new Promise<boolean>((resolve) => { resolveSet = resolve; }),
+    );
+    const card = document.querySelector("#dashboard-lock");
+    expect(card).not.toBeNull();
+    // Paused in "setup" shows both open-options and turn-off buttons.
+    const buttons = card?.querySelectorAll("button") ?? [];
+    expect(buttons.length).toBe(2);
+    const turnOff = card?.querySelector<HTMLButtonElement>('[data-action="dashboard-lock-turnoff"]');
+    expect(turnOff).not.toBeNull();
+    turnOff!.click();
+    await Promise.resolve();
+    flushAnimationFrames();
+    const pendingBtn = document.querySelector<HTMLButtonElement>('[data-action="dashboard-lock-turnoff"]');
+    expect(pendingBtn?.disabled).toBe(true);
+    expect(invoke).toHaveBeenCalledWith("dashboard_hello_set", { enabled: false });
+
+    resolveSet!(false);
+    await vi.runAllTimersAsync();
+    await Promise.resolve();
+    flushAnimationFrames();
+    // Failure surfaces retry caption alongside the paused notice.
+    const captions = document.querySelectorAll("#dashboard-lock > div");
+    expect(captions.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("shows paused turn-off without open-options when Hello is unavailable and switch is on", async () => {
+    await openWindow("dashboard-lock", finished, { availability: "unavailable", enabled: true });
+    const buttons = document.querySelectorAll("#dashboard-lock button");
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].getAttribute("data-action")).toBe("dashboard-lock-turnoff");
   });
 
   it.each([null, "sources", "audio", "screen", "browsers", "obsidian"])(

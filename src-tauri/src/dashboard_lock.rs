@@ -4,7 +4,7 @@
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Instant;
 
-use journal_window::dashboard_lock::Admission;
+use journal_window::dashboard_lock::{derive_view_state, Admission};
 use journal_window::import_host::DashboardAction;
 use observer_model::i18n::message;
 use platform_win::dashboard_hello::{self as hello, Availability};
@@ -18,7 +18,8 @@ struct View {
     document: Option<String>,
     document_epoch: u64,
     pin: bool,
-    pin_fallback: bool,
+    pin_handoff_pending: bool,
+    pin_handoff_sent: bool,
     failed: bool,
     loaded: bool,
 }
@@ -27,6 +28,7 @@ struct Device {
     availability: Availability,
     epoch: u64,
     changing: bool,
+    opened_settings_from_journal: bool,
     view: Option<View>,
 }
 fn preference() -> std::path::PathBuf {
@@ -39,6 +41,7 @@ static DEVICE: LazyLock<Mutex<Device>> = LazyLock::new(|| {
         availability: Availability::Busy,
         epoch: 0,
         changing: false,
+        opened_settings_from_journal: false,
         view: None,
     })
 });
@@ -53,10 +56,39 @@ fn current<'a>(d: &'a mut Device, label: &str) -> Option<&'a mut View> {
 fn copy(key: &str) -> String {
     message(&format!("windows.dashboardlock.{key}"), &[])
 }
+fn window_is_dark(window: &WebviewWindow) -> bool {
+    matches!(window.theme(), Ok(tauri::Theme::Dark))
+}
 fn open_options(app: &tauri::AppHandle) -> Result<(), String> {
     app.opener()
         .open_url("ms-settings:signinoptions", None::<&str>)
         .map_err(|e| e.to_string())
+}
+
+pub struct OwnedDialogGuard {
+    window: WebviewWindow,
+}
+
+impl Drop for OwnedDialogGuard {
+    fn drop(&mut self) {
+        let is_foreground = self
+            .window
+            .hwnd()
+            .is_ok_and(|h| platform_win::window_focus::is_foreground_root(h.0 as isize));
+        if let Some(v) = current(&mut device(), self.window.label()) {
+            v.admission.exit_owned_dialog(is_foreground, Instant::now());
+        }
+        paint(&self.window);
+    }
+}
+
+pub fn enter_owned_dialog(window: &WebviewWindow) -> OwnedDialogGuard {
+    if let Some(v) = current(&mut device(), window.label()) {
+        v.admission.enter_owned_dialog(Instant::now());
+    }
+    OwnedDialogGuard {
+        window: window.clone(),
+    }
 }
 
 #[tauri::command]
@@ -66,12 +98,7 @@ pub fn dashboard_hello_options(window: WebviewWindow) -> Result<(), String> {
 }
 
 fn status(d: &Device) -> serde_json::Value {
-    json!({"enabled": d.enabled, "availability": match d.availability {
-        Availability::Available => "available",
-        Availability::NotEnrolled => "setup",
-        Availability::Busy => "busy",
-        Availability::Unsupported => "unsupported",
-    }})
+    json!({"enabled": d.enabled, "availability": d.availability.as_str()})
 }
 
 #[tauri::command]
@@ -81,23 +108,35 @@ pub async fn dashboard_hello_status(window: WebviewWindow) -> Result<serde_json:
     Ok(status(&device()))
 }
 
+fn apply_availability(d: &mut Device, available: Availability) -> bool {
+    let prev = d.availability;
+    let changed = prev != available;
+    d.availability = available;
+    if changed {
+        let lost_hello = !prev.is_unavailable() && available.is_unavailable();
+        if let Some(v) = &mut d.view {
+            if available != Availability::Busy {
+                v.admission.lock();
+            }
+            if d.enabled && lost_hello && v.pin {
+                v.pin_handoff_pending = true;
+                v.pin_handoff_sent = false;
+            } else {
+                v.pin_handoff_pending = false;
+                v.pin_handoff_sent = false;
+            }
+        }
+    }
+    changed
+}
+
 async fn probe(app: &tauri::AppHandle) {
     let available = tauri::async_runtime::spawn_blocking(hello::availability)
         .await
         .unwrap_or(Availability::Busy);
     let changed = {
         let mut d = device();
-        let changed = d.availability != available;
-        d.availability = available;
-        if changed {
-            if let Some(v) = &mut d.view {
-                if available != Availability::Busy {
-                    v.admission.lock();
-                }
-                v.pin_fallback = false;
-            }
-        }
-        changed
+        apply_availability(&mut d, available)
     };
     if changed {
         refresh_view(app);
@@ -123,10 +162,37 @@ pub async fn dashboard_hello_set(window: WebviewWindow, enabled: bool) -> Result
         d.changing = true;
         d.epoch
     };
-    let verified =
+
+    // Always re-probe live availability when disabling so we only skip Windows Hello
+    // when Hello is genuinely unavailable on this PC right now.
+    let live_availability = if !enabled {
+        let live = tauri::async_runtime::spawn_blocking(hello::availability)
+            .await
+            .unwrap_or(Availability::Busy);
+        let changed = {
+            let mut d = device();
+            apply_availability(&mut d, live)
+        };
+        if changed {
+            refresh_view(window.app_handle());
+        }
+        if live == Availability::Busy {
+            device().changing = false;
+            return Ok(false);
+        }
+        Some(live)
+    } else {
+        None
+    };
+
+    let skip_verify = !enabled && live_availability.is_some_and(Availability::is_unavailable);
+    let verified = if skip_verify {
+        true
+    } else {
         tauri::async_runtime::spawn_blocking(move || hello::verify(owner, &copy("reason")))
             .await
-            .unwrap_or(false);
+            .unwrap_or(false)
+    };
     let same_window = window.hwnd().is_ok_and(|hwnd| hwnd.0 as isize == owner);
     let changed = {
         let mut d = device();
@@ -135,18 +201,28 @@ pub async fn dashboard_hello_set(window: WebviewWindow, enabled: bool) -> Result
             return Ok(false);
         }
         let path = preference();
-        if enabled {
+        let disk_result = if enabled {
             std::fs::create_dir_all(path.parent().expect("preference parent"))
                 .and_then(|()| std::fs::write(path, []))
         } else {
-            std::fs::remove_file(path)
-        }
-        .map_err(|e| e.to_string())?;
+            match std::fs::remove_file(path) {
+                Ok(()) => Ok(()),
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(err) => Err(err),
+            }
+        };
+        disk_result.map_err(|e| e.to_string())?;
         d.enabled = enabled;
         d.epoch = d.epoch.wrapping_add(1);
+        let from_journal = std::mem::take(&mut d.opened_settings_from_journal);
         if let Some(v) = &mut d.view {
-            v.admission.lock();
-            v.pin_fallback = false;
+            if enabled && from_journal {
+                v.admission.admit_from_settings(Instant::now());
+            } else {
+                v.admission.lock();
+            }
+            v.pin_handoff_pending = false;
+            v.pin_handoff_sent = false;
         }
         true
     };
@@ -168,31 +244,85 @@ fn paint(window: &WebviewWindow) {
         Ok(hwnd) => hwnd.0 as isize,
         Err(_) => return,
     };
+    let dark = window_is_dark(window);
     let window_copy = window.clone();
     let painted = window.with_webview(move |webview| {
         let window = window_copy;
-        let (protected, covered, document, state, title, button) = {
-            let d = device();
-            let Some(v) = d.view.as_ref().filter(|v| v.label == window.label()) else { return };
-            let supported = d.availability == Availability::Available;
-            let unavailable = matches!(d.availability, Availability::NotEnrolled | Availability::Unsupported);
-            let covered = d.enabled && !v.pin_fallback && v.admission.covered();
-            let button = if unavailable && v.pin { "pin" } else if unavailable { "options" } else { "toggle" };
-            let title = if unavailable { "setup" } else if v.failed { "retry" } else { "locked" };
-            (d.enabled, covered, v.document.clone(),
-                json!({"version":1,"supported":supported,"enabled":supported && d.enabled,
-                "unlocked":supported && d.enabled && v.admission.unlocked()}), title, button)
+        let (protected, covered, document, state, title, button, trigger_pin_doc) = {
+            let mut d = device();
+            let availability = d.availability;
+            let enabled = d.enabled;
+            let Some(v) = current(&mut d, window.label()) else { return };
+            let render = derive_view_state(
+                availability,
+                enabled,
+                v.pin,
+                v.pin_handoff_pending,
+                &v.admission,
+            );
+            let unavailable = availability.is_unavailable();
+            let button = if unavailable && v.pin {
+                "pin"
+            } else if unavailable {
+                "options"
+            } else {
+                "toggle"
+            };
+            let title = if unavailable {
+                "paused"
+            } else if v.failed {
+                "retry"
+            } else {
+                "locked"
+            };
+            let trigger_pin_doc = if render.trigger_pin_handoff && !v.pin_handoff_sent {
+                v.pin_handoff_sent = true;
+                v.document.clone().map(|doc| (doc, render.state_supported))
+            } else {
+                None
+            };
+            (
+                render.protected,
+                render.covered,
+                v.document.clone(),
+                json!({
+                    "version": 1,
+                    "supported": render.state_supported,
+                    "enabled": render.state_enabled,
+                    "unlocked": render.state_unlocked,
+                }),
+                title,
+                button,
+                trigger_pin_doc,
+            )
         };
         if !hello::protect_preview(owner, protected) && protected {
             let _ = window.close();
             return;
         }
-        if !hello::show_cover(&webview.controller(), owner, covered, &copy(title), &copy(button)) {
-            if protected { let _ = window.close(); }
+        if !hello::show_cover(
+            &webview.controller(),
+            owner,
+            covered,
+            dark,
+            &copy(title),
+            &copy(button),
+        ) {
+            if protected {
+                let _ = window.close();
+            }
             return;
         }
-        if let Some(id) = document {
-            let _ = window.eval(format!("if(window.__solstoneDashboardDocument==={})window.solDashboardLock?.deviceState({state})",json!(id)));
+        if let Some((doc, state_supported)) = trigger_pin_doc {
+            let doc = json!(doc);
+            let _ = window.eval(format!(
+                "window.__solstoneDashboardUsePin?.({doc}, {state_supported})"
+            ));
+        } else if let Some(id) = document {
+            let _ = window.eval(format!(
+                "if(window.__solstoneDashboardDocument==={})window.solDashboardLock?.deviceState({state})",
+                json!(id)
+            ));
         }
     });
     if painted.is_err() && device().enabled {
@@ -206,10 +336,11 @@ fn clicked(window: &WebviewWindow) {
     };
     let ticket = {
         let mut d = device();
-        let unavailable = matches!(
+        let unavailable = d.availability.is_unavailable();
+        let state_supported = matches!(
             d.availability,
-            Availability::NotEnrolled | Availability::Unsupported
-        );
+            Availability::Available | Availability::NotEnrolled | Availability::Busy
+        ) || d.enabled;
         if !d.enabled || d.changing {
             return;
         }
@@ -218,11 +349,11 @@ fn clicked(window: &WebviewWindow) {
         };
         if unavailable {
             if let Some(doc) = v.document.as_ref().filter(|_| v.pin) {
-                // The document revokes any prior PIN admission before acknowledging
-                // that it can take over the visible lock.
                 let doc = json!(doc);
                 drop(d);
-                let _ = window.eval(format!("window.__solstoneDashboardUsePin?.({doc})"));
+                let _ = window.eval(format!(
+                    "window.__solstoneDashboardUsePin?.({doc}, {state_supported})"
+                ));
             } else {
                 drop(d);
                 let _ = open_options(window.app_handle());
@@ -255,8 +386,8 @@ fn clicked(window: &WebviewWindow) {
                 return;
             };
             v.failed = !admitted;
-            if !platform_win::window_focus::is_foreground_root(owner) {
-                v.admission.focus(false, Instant::now());
+            if admitted && !platform_win::window_focus::is_foreground_root(owner) {
+                v.admission.await_focus_return(Instant::now());
             }
         }
         paint(&window);
@@ -268,19 +399,27 @@ fn clicked(window: &WebviewWindow) {
 
 pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let owner = window.hwnd()?.0 as isize;
+    let dark = window_is_dark(window);
     let win = window.clone();
     hello::install_controls(
         owner,
         &copy("locked"),
         &copy("toggle"),
+        dark,
         move |action| match action {
             hello::WindowAction::Unlock => clicked(&win),
             hello::WindowAction::Activated(focused) => {
-                if let Some(v) = current(&mut device(), win.label()) {
-                    let was_admitted = v.admission.unlocked();
-                    v.admission.focus(focused, Instant::now());
-                    if was_admitted && !v.admission.unlocked() {
-                        v.failed = false;
+                {
+                    let mut d = device();
+                    if focused && !d.changing {
+                        d.opened_settings_from_journal = false;
+                    }
+                    if let Some(v) = current(&mut d, win.label()) {
+                        let was_admitted = v.admission.unlocked();
+                        v.admission.focus(focused, Instant::now());
+                        if was_admitted && !v.admission.unlocked() {
+                            v.failed = false;
+                        }
                     }
                 }
                 paint(&win);
@@ -305,7 +444,8 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             document: None,
             document_epoch: 0,
             pin: false,
-            pin_fallback: false,
+            pin_handoff_pending: false,
+            pin_handoff_sent: false,
             failed: false,
             loaded: false,
         });
@@ -321,6 +461,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     &webview.controller(),
                     owner,
                     true,
+                    dark,
                     &copy("locked"),
                     &copy("toggle"),
                 );
@@ -338,7 +479,11 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             let mut d = device();
             if current(&mut d, w.label()).is_some() {
                 d.view = None;
+                d.opened_settings_from_journal = false;
             }
+        }
+        tauri::WindowEvent::ThemeChanged(_) => {
+            paint(&w);
         }
         _ => {}
     });
@@ -359,7 +504,7 @@ fn maybe_prompt(window: &WebviewWindow) {
                 v.label == window.label()
                     && v.loaded
                     && !v.failed
-                    && !v.pin_fallback
+                    && !v.pin_handoff_pending
                     && !v.admission.unlocked()
             })
     };
@@ -380,13 +525,18 @@ pub fn loaded(window: &WebviewWindow) {
 }
 
 pub fn navigation(window: &WebviewWindow) {
-    if let Some(v) = current(&mut device(), window.label()) {
-        v.document_epoch = v.document_epoch.wrapping_add(1);
-        v.admission.document_changed();
-        v.document = None;
-        v.loaded = false;
-        v.pin = false;
-        v.pin_fallback = false;
+    {
+        let mut d = device();
+        d.opened_settings_from_journal = false;
+        if let Some(v) = current(&mut d, window.label()) {
+            v.document_epoch = v.document_epoch.wrapping_add(1);
+            v.admission.document_changed();
+            v.document = None;
+            v.loaded = false;
+            v.pin = false;
+            v.pin_handoff_pending = false;
+            v.pin_handoff_sent = false;
+        }
     }
     paint(window);
 }
@@ -397,10 +547,7 @@ pub fn document_epoch(window: &WebviewWindow) -> Option<u64> {
 
 pub fn page(window: &WebviewWindow, epoch: u64, document: String, action: DashboardAction) {
     let mut d = device();
-    let unavailable = matches!(
-        d.availability,
-        Availability::NotEnrolled | Availability::Unsupported
-    );
+    let unavailable = d.availability.is_unavailable();
     let Some(v) = current(&mut d, window.label()) else {
         return;
     };
@@ -411,20 +558,27 @@ pub fn page(window: &WebviewWindow, epoch: u64, document: String, action: Dashbo
         DashboardAction::Policy { pin, seconds } => {
             v.document = Some(document);
             v.pin = pin;
-            v.pin_fallback &= pin && unavailable;
+            if !pin || !unavailable {
+                v.pin_handoff_pending = false;
+                v.pin_handoff_sent = false;
+            }
             v.admission.set_interval(seconds);
         }
         _ if v.document.as_ref() != Some(&document) => return,
         DashboardAction::Lock => {
             v.admission.lock();
             v.failed = false;
-            v.pin_fallback = false;
+            v.pin_handoff_pending = false;
+            v.pin_handoff_sent = false;
+            d.opened_settings_from_journal = false;
         }
         DashboardAction::PinReady if unavailable && v.pin => {
-            v.pin_fallback = true;
+            v.pin_handoff_pending = false;
+            v.pin_handoff_sent = false;
         }
         DashboardAction::PinReady => return,
         DashboardAction::OpenSettings => {
+            d.opened_settings_from_journal = true;
             drop(d);
             let _ = crate::windows::open_dashboard_settings(window.app_handle());
             return;
@@ -439,10 +593,12 @@ pub fn screen_locked(app: &tauri::AppHandle) {
     let label = {
         let mut d = device();
         d.epoch = d.epoch.wrapping_add(1);
+        d.opened_settings_from_journal = false;
         let Some(v) = &mut d.view else { return };
         v.admission.lock();
         v.failed = false;
-        v.pin_fallback = false;
+        v.pin_handoff_pending = false;
+        v.pin_handoff_sent = false;
         v.label.clone()
     };
     if let Some(w) = app.get_webview_window(&label) {

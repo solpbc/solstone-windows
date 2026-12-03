@@ -4,14 +4,22 @@
 //! Windows Hello for desktop HWNDs. Verification runs on a worker so the
 //! owning UI thread can dispatch the system consent dialog.
 
+pub use journal_window::dashboard_lock::HelloAvailability as Availability;
+use journal_window::dashboard_lock::{scale_px, VerifierAvailability};
 use windows::core::{factory, w, HSTRING};
 use windows::Foundation::IAsyncOperation;
 use windows::Security::Credentials::UI::{
     UserConsentVerificationResult, UserConsentVerifier, UserConsentVerifierAvailability,
 };
-use windows::Win32::Foundation::{BOOL, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{BOOL, COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMWA_DISALLOW_PEEK, DWMWA_FORCE_ICONIC_REPRESENTATION,
+};
+use windows::Win32::Graphics::Gdi::{
+    CreateFontW, CreateSolidBrush, DeleteObject, FillRect, GetDC, GetDeviceCaps, InvalidateRect,
+    ReleaseDC, SetBkColor, SetBkMode, SetTextColor, CLEARTYPE_QUALITY, CLIP_DEFAULT_PRECIS,
+    DEFAULT_CHARSET, DEFAULT_PITCH, FF_SWISS, FW_NORMAL, FW_SEMIBOLD, HBRUSH, HDC, HFONT, HGDIOBJ,
+    LOGPIXELSY, OUT_DEFAULT_PRECIS, TRANSPARENT,
 };
 use windows::Win32::System::WinRT::{
     IUserConsentVerifierInterop, RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED,
@@ -19,14 +27,6 @@ use windows::Win32::System::WinRT::{
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Availability {
-    Available,
-    NotEnrolled,
-    Unsupported,
-    Busy,
-}
 
 struct Apartment;
 impl Apartment {
@@ -43,25 +43,29 @@ impl Drop for Apartment {
 
 pub fn availability() -> Availability {
     use UserConsentVerifierAvailability as A;
-    if !crate::about_observation::windows_about_observation()
+    let build = crate::about_observation::windows_about_observation()
         .build_number
-        .and_then(|v| v.parse::<u32>().ok())
-        .is_some_and(|v| v >= 22000)
-    {
+        .and_then(|v| v.parse::<u32>().ok());
+    if !build.is_some_and(|v| v >= 22000) {
         return Availability::Unsupported;
     }
     let Ok(_apartment) = Apartment::enter() else {
         return Availability::Busy;
     };
-    if factory::<UserConsentVerifier, IUserConsentVerifierInterop>().is_err() {
-        return Availability::Unsupported;
-    }
-    match UserConsentVerifier::CheckAvailabilityAsync().and_then(|op| op.get()) {
-        Ok(A::Available) => Availability::Available,
-        Ok(A::NotConfiguredForUser) => Availability::NotEnrolled,
-        Ok(A::DeviceNotPresent | A::DisabledByPolicy) => Availability::Unsupported,
-        _ => Availability::Busy,
-    }
+    let interop_ready = factory::<UserConsentVerifier, IUserConsentVerifierInterop>().is_ok();
+    let verifier = if interop_ready {
+        match UserConsentVerifier::CheckAvailabilityAsync().and_then(|op| op.get()) {
+            Ok(A::Available) => Some(VerifierAvailability::Available),
+            Ok(A::NotConfiguredForUser) => Some(VerifierAvailability::NotConfiguredForUser),
+            Ok(A::DeviceNotPresent) => Some(VerifierAvailability::DeviceNotPresent),
+            Ok(A::DisabledByPolicy) => Some(VerifierAvailability::DisabledByPolicy),
+            Ok(_) => Some(VerifierAvailability::Other),
+            Err(_) => None,
+        }
+    } else {
+        None
+    };
+    Availability::classify(build, interop_ready, verifier)
 }
 
 pub fn verify(owner: isize, reason: &str) -> bool {
@@ -85,29 +89,178 @@ pub enum WindowAction {
     Activated(bool),
 }
 
+// Win32 COLORREF is 0x00BBGGRR, matching the app's warm day (#FEFCF8) and night (#392E26) grounds.
+fn palette(dark: bool) -> (COLORREF, COLORREF) {
+    if dark {
+        (COLORREF(0x0026_2E39), COLORREF(0x00EC_F2F6))
+    } else {
+        (COLORREF(0x00F8_FCFE), COLORREF(0x001B_222A))
+    }
+}
+
+unsafe fn query_dpi(hwnd: HWND) -> u32 {
+    let hdc = GetDC(hwnd);
+    if hdc.is_invalid() {
+        return 96;
+    }
+    let dpi = GetDeviceCaps(hdc, LOGPIXELSY);
+    let _ = ReleaseDC(hwnd, hdc);
+    if dpi >= 96 {
+        dpi as u32
+    } else {
+        96
+    }
+}
+
+unsafe fn make_font(pt_px_96: i32, weight: i32, dpi: u32) -> HFONT {
+    CreateFontW(
+        -scale_px(pt_px_96, dpi),
+        0,
+        0,
+        0,
+        weight,
+        0,
+        0,
+        0,
+        DEFAULT_CHARSET.0 as u32,
+        OUT_DEFAULT_PRECIS.0 as u32,
+        CLIP_DEFAULT_PRECIS.0 as u32,
+        CLEARTYPE_QUALITY.0 as u32,
+        (DEFAULT_PITCH.0 | FF_SWISS.0) as u32,
+        w!("Segoe UI"),
+    )
+}
+
 struct Controls {
     button: HWND,
     title: HWND,
+    title_font: HFONT,
+    button_font: HFONT,
+    bg_brush: HBRUSH,
+    bg_color: COLORREF,
+    fg_color: COLORREF,
+    dpi: u32,
+    dark: bool,
     dispatch: std::rc::Rc<dyn Fn(WindowAction)>,
 }
 
+impl Drop for Controls {
+    fn drop(&mut self) {
+        unsafe {
+            if !self.title_font.is_invalid() {
+                let _ = DeleteObject(HGDIOBJ(self.title_font.0));
+            }
+            if !self.button_font.is_invalid() {
+                let _ = DeleteObject(HGDIOBJ(self.button_font.0));
+            }
+            if !self.bg_brush.is_invalid() {
+                let _ = DeleteObject(HGDIOBJ(self.bg_brush.0));
+            }
+        }
+    }
+}
+
 impl Controls {
+    unsafe fn apply_fonts(&self) {
+        if !self.title_font.is_invalid() {
+            SendMessageW(
+                self.title,
+                WM_SETFONT,
+                WPARAM(self.title_font.0 as usize),
+                LPARAM(1),
+            );
+        }
+        if !self.button_font.is_invalid() {
+            SendMessageW(
+                self.button,
+                WM_SETFONT,
+                WPARAM(self.button_font.0 as usize),
+                LPARAM(1),
+            );
+        }
+    }
+
+    unsafe fn set_dpi(&mut self, parent: HWND, dpi: u32) {
+        let dpi = dpi.max(96);
+        if self.dpi == dpi {
+            return;
+        }
+        let new_title = make_font(19, FW_SEMIBOLD.0 as i32, dpi);
+        let new_button = make_font(14, FW_NORMAL.0 as i32, dpi);
+        let old_title = self.title_font;
+        let old_button = self.button_font;
+        if !new_title.is_invalid() {
+            self.title_font = new_title;
+        }
+        if !new_button.is_invalid() {
+            self.button_font = new_button;
+        }
+        self.dpi = dpi;
+        // Bind replacement fonts before deleting the previous HFONT handles.
+        self.apply_fonts();
+        if !new_title.is_invalid() && !old_title.is_invalid() {
+            let _ = DeleteObject(HGDIOBJ(old_title.0));
+        }
+        if !new_button.is_invalid() && !old_button.is_invalid() {
+            let _ = DeleteObject(HGDIOBJ(old_button.0));
+        }
+        self.layout(parent);
+        let _ = InvalidateRect(parent, None, true);
+    }
+
+    unsafe fn set_theme(&mut self, parent: HWND, dark: bool) {
+        if self.dark == dark {
+            return;
+        }
+        self.dark = dark;
+        let (bg, fg) = palette(dark);
+        self.bg_color = bg;
+        self.fg_color = fg;
+        let new_brush = CreateSolidBrush(bg);
+        if !new_brush.is_invalid() {
+            let old = self.bg_brush;
+            self.bg_brush = new_brush;
+            if !old.is_invalid() {
+                let _ = DeleteObject(HGDIOBJ(old.0));
+            }
+        }
+        let _ = InvalidateRect(parent, None, true);
+        let _ = InvalidateRect(self.title, None, true);
+        let _ = InvalidateRect(self.button, None, true);
+    }
+
     unsafe fn layout(&self, parent: HWND) {
         let mut area = RECT::default();
         if GetClientRect(parent, &mut area).is_err() {
             return;
         }
-        let width = (area.right - 24).clamp(1, 480);
+        let margin = scale_px(24, self.dpi);
+        let max_width = scale_px(480, self.dpi);
+        let width = (area.right - margin * 2).clamp(1, max_width);
+        let title_h = scale_px(76, self.dpi);
+        let gap = scale_px(16, self.dpi);
+        let button_h = scale_px(40, self.dpi);
+        let total_h = title_h + gap + button_h;
         let left = (area.right - width) / 2;
-        let top = (area.bottom / 2 - 48).max(0);
+        let top = ((area.bottom - total_h) / 2).max(margin);
         let flags = SWP_NOACTIVATE | SWP_NOZORDER;
-        let _ = SetWindowPos(self.title, None, left, top, width, 36, flags);
-        let _ = SetWindowPos(self.button, None, left, top + 40, width, 44, flags);
+        let _ = SetWindowPos(self.title, None, left, top, width, title_h, flags);
+        let _ = SetWindowPos(
+            self.button,
+            None,
+            left,
+            top + title_h + gap,
+            width,
+            button_h,
+            flags,
+        );
     }
 }
 
 const BUTTON: i32 = 0x5344;
 const TITLE: i32 = 0x5345;
+const WM_SOLSTONE_COVER_THEME: u32 = WM_APP + 0x53;
+
 unsafe extern "system" fn proc(
     hwnd: HWND,
     msg: u32,
@@ -120,7 +273,7 @@ unsafe extern "system" fn proc(
         let _ = RemoveWindowSubclass(hwnd, Some(proc), id);
         drop(Box::from_raw(data as *mut Controls));
     } else {
-        let controls = &*(data as *const Controls);
+        let controls = &mut *(data as *mut Controls);
         match msg {
             WM_COMMAND if lp.0 == controls.button.0 as isize && wp.0 >> 16 == 0 => {
                 (controls.dispatch.clone())(WindowAction::Unlock);
@@ -135,6 +288,28 @@ unsafe extern "system" fn proc(
                 return result;
             }
             WM_SIZE => controls.layout(hwnd),
+            WM_DPICHANGED => {
+                let new_dpi = ((wp.0 >> 16) & 0xffff) as u32;
+                controls.set_dpi(hwnd, new_dpi);
+            }
+            WM_SOLSTONE_COVER_THEME => {
+                controls.set_theme(hwnd, wp.0 != 0);
+                return LRESULT(0);
+            }
+            WM_ERASEBKGND if !controls.bg_brush.is_invalid() => {
+                let mut rect = RECT::default();
+                if GetClientRect(hwnd, &mut rect).is_ok() {
+                    let _ = FillRect(HDC(wp.0 as _), &rect, controls.bg_brush);
+                    return LRESULT(1);
+                }
+            }
+            WM_CTLCOLORSTATIC | WM_CTLCOLORBTN if !controls.bg_brush.is_invalid() => {
+                let hdc = HDC(wp.0 as _);
+                let _ = SetBkMode(hdc, TRANSPARENT);
+                let _ = SetBkColor(hdc, controls.bg_color);
+                let _ = SetTextColor(hdc, controls.fg_color);
+                return LRESULT(controls.bg_brush.0 as isize);
+            }
             _ => {}
         }
     }
@@ -142,16 +317,19 @@ unsafe extern "system" fn proc(
 }
 
 /// Install initially hidden controls before navigation. Windows owns the
-/// child HWNDs and the subclass drops its callback when the parent is destroyed.
+/// child HWNDs and the subclass drops its callback and GDI handles when the parent is destroyed.
 pub fn install_controls(
     owner: isize,
     title: &str,
     action: &str,
+    dark: bool,
     dispatch: impl Fn(WindowAction) + 'static,
 ) -> windows::core::Result<()> {
     unsafe {
         let parent = HWND(owner as _);
-        let title = CreateWindowExW(
+        let dpi = query_dpi(parent);
+        let (bg_color, fg_color) = palette(dark);
+        let title_hwnd = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             w!("STATIC"),
             &HSTRING::from(title),
@@ -165,11 +343,11 @@ pub fn install_controls(
             None,
             None,
         )?;
-        let button = CreateWindowExW(
+        let button_hwnd = match CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             w!("BUTTON"),
             &HSTRING::from(action),
-            WS_CHILD | WS_TABSTOP,
+            WS_CHILD | WS_TABSTOP | WINDOW_STYLE(BS_DEFPUSHBUTTON as u32),
             0,
             0,
             1,
@@ -178,15 +356,31 @@ pub fn install_controls(
             HMENU(BUTTON as _),
             None,
             None,
-        )?;
+        ) {
+            Ok(hwnd) => hwnd,
+            Err(err) => {
+                let _ = DestroyWindow(title_hwnd);
+                return Err(err);
+            }
+        };
         let controls = Box::new(Controls {
-            title,
-            button,
+            title: title_hwnd,
+            button: button_hwnd,
+            title_font: make_font(19, FW_SEMIBOLD.0 as i32, dpi),
+            button_font: make_font(14, FW_NORMAL.0 as i32, dpi),
+            bg_brush: CreateSolidBrush(bg_color),
+            bg_color,
+            fg_color,
+            dpi,
+            dark,
             dispatch: std::rc::Rc::new(dispatch),
         });
+        controls.apply_fonts();
         controls.layout(parent);
         let raw = Box::into_raw(controls);
         if !SetWindowSubclass(parent, Some(proc), BUTTON as usize, raw as usize).as_bool() {
+            let _ = DestroyWindow(button_hwnd);
+            let _ = DestroyWindow(title_hwnd);
             drop(Box::from_raw(raw));
             return Err(windows::core::Error::from_win32());
         }
@@ -213,6 +407,7 @@ pub fn show_cover(
     controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
     owner: isize,
     covered: bool,
+    dark: bool,
     title: &str,
     action: &str,
 ) -> bool {
@@ -226,6 +421,12 @@ pub fn show_cover(
         if controller.SetIsVisible(!covered).is_err() {
             return false;
         }
+        SendMessageW(
+            parent,
+            WM_SOLSTONE_COVER_THEME,
+            WPARAM(usize::from(dark)),
+            LPARAM(0),
+        );
         let command = if covered { SW_SHOWNA } else { SW_HIDE };
         if covered {
             let _ = SetWindowTextW(heading, &HSTRING::from(title));
@@ -233,6 +434,9 @@ pub fn show_cover(
         }
         let _ = ShowWindow(heading, command);
         let _ = ShowWindow(button, command);
+        if covered {
+            let _ = InvalidateRect(parent, None, true);
+        }
         if covered && GetForegroundWindow() == parent {
             let _ = SetFocus(button);
         } else if was_covered && !covered && GetForegroundWindow() == parent {
@@ -240,5 +444,46 @@ pub fn show_cover(
             let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn install_controls_binds_fonts_handles_theme_and_dpi_and_cleans_up() {
+        unsafe {
+            let parent = CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("STATIC"),
+                w!("host"),
+                WS_OVERLAPPEDWINDOW,
+                0,
+                0,
+                640,
+                480,
+                None,
+                None,
+                None,
+                None,
+            )
+            .expect("host window");
+            install_controls(parent.0 as isize, "locked", "unlock", false, |_| {})
+                .expect("install controls");
+            let title = GetDlgItem(parent, TITLE).expect("title control");
+            let button = GetDlgItem(parent, BUTTON).expect("button control");
+            assert_ne!(SendMessageW(title, WM_GETFONT, WPARAM(0), LPARAM(0)).0, 0);
+            assert_ne!(SendMessageW(button, WM_GETFONT, WPARAM(0), LPARAM(0)).0, 0);
+            SendMessageW(parent, WM_SOLSTONE_COVER_THEME, WPARAM(1), LPARAM(0));
+            SendMessageW(
+                parent,
+                WM_DPICHANGED,
+                WPARAM((144usize << 16) | 144usize),
+                LPARAM(0),
+            );
+            assert_ne!(SendMessageW(title, WM_GETFONT, WPARAM(0), LPARAM(0)).0, 0);
+            let _ = DestroyWindow(parent);
+        }
     }
 }

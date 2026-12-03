@@ -252,10 +252,12 @@ async fn take_files(
         let filter = import_host::picker_filter(&pick.accept)
             .map(|(name, pattern)| platform_win::file_picker::Filter { name, pattern });
         let multiple = pick.multiple;
+        let _dialog_guard = crate::dashboard_lock::enter_owned_dialog(window);
         let chosen = tauri::async_runtime::spawn_blocking(move || {
             platform_win::file_picker::choose_files(owner, filter.as_ref(), multiple)
         })
         .await;
+        drop(_dialog_guard);
         match chosen {
             Ok(Ok(Some(paths))) if !paths.is_empty() => paths,
             Ok(Ok(_)) => {
@@ -326,10 +328,12 @@ async fn handle_export(
                 );
             };
             let suggested = req.filename.clone();
+            let _dialog_guard = crate::dashboard_lock::enter_owned_dialog(window);
             let chosen = tauri::async_runtime::spawn_blocking(move || {
                 platform_win::file_picker::choose_save_file(owner, &suggested)
             })
             .await;
+            drop(_dialog_guard);
             let destination_path = match chosen {
                 Ok(Ok(Some(path))) => path,
                 Ok(Ok(None)) => return export_host::idle_reply(&req.id),

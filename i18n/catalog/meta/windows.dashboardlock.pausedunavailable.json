@@ -1,0 +1,16 @@
+{
+  "description": "dashboard lock is on, but device unlock isn't available on this PC right now, so it isn't locking your dashboard. turn off dashboard lock here. to lock your dashboard, set a journal PIN in your journal's settings.",
+  "context": "Windows dashboard lock settings when dashboard lock is on but device unlock is unavailable on this PC.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 280,
+  "source_revision": "a119cd9cffad8e0ef9c6742c967871987fdb1c8120d7214a50ff8c8fda9d03a4",
+  "risk": "routine",
+  "auto_merge": true
+}

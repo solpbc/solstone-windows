@@ -524,6 +524,30 @@
       "selector": null
     },
     {
+      "id": "windows.dashboardlock.paused",
+      "resource": "m77696e646f77732e64617368626f6172646c6f636b2e706175736564",
+      "namespace": "windows.dashboardlock",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.dashboardlock.pausedunavailable",
+      "resource": "m77696e646f77732e64617368626f6172646c6f636b2e706175736564756e617661696c61626c65",
+      "namespace": "windows.dashboardlock",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.dashboardlock.pin",
       "resource": "m77696e646f77732e64617368626f6172646c6f636b2e70696e",
       "namespace": "windows.dashboardlock",
@@ -574,6 +598,30 @@
     {
       "id": "windows.dashboardlock.toggle",
       "resource": "m77696e646f77732e64617368626f6172646c6f636b2e746f67676c65",
+      "namespace": "windows.dashboardlock",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.dashboardlock.turnoff",
+      "resource": "m77696e646f77732e64617368626f6172646c6f636b2e7475726e6f6666",
+      "namespace": "windows.dashboardlock",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.dashboardlock.unavailable",
+      "resource": "m77696e646f77732e64617368626f6172646c6f636b2e756e617661696c61626c65",
       "namespace": "windows.dashboardlock",
       "owner": "windows",
       "tombstone": false,

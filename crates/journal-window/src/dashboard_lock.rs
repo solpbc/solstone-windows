@@ -3,6 +3,116 @@
 
 use std::time::{Duration, Instant};
 
+const PROMPT_HANDOFF_GRACE: Duration = Duration::from_secs(5);
+const SETTINGS_HANDOFF_GRACE: Duration = Duration::from_secs(30);
+const OWNED_DIALOG_CAP: Duration = Duration::from_secs(600);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HelloAvailability {
+    Available,
+    NotEnrolled,
+    Unavailable,
+    Unsupported,
+    Busy,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VerifierAvailability {
+    Available,
+    NotConfiguredForUser,
+    DeviceNotPresent,
+    DisabledByPolicy,
+    Other,
+}
+
+impl HelloAvailability {
+    pub fn is_unavailable(self) -> bool {
+        matches!(
+            self,
+            Self::NotEnrolled | Self::Unavailable | Self::Unsupported
+        )
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Available => "available",
+            Self::NotEnrolled => "setup",
+            Self::Unavailable => "unavailable",
+            Self::Unsupported => "unsupported",
+            Self::Busy => "busy",
+        }
+    }
+
+    pub fn classify(
+        build_number: Option<u32>,
+        interop_ready: bool,
+        verifier: Option<VerifierAvailability>,
+    ) -> Self {
+        if !build_number.is_some_and(|v| v >= 22000) {
+            return Self::Unsupported;
+        }
+        if !interop_ready {
+            return Self::Unavailable;
+        }
+        match verifier {
+            Some(VerifierAvailability::Available) => Self::Available,
+            Some(VerifierAvailability::NotConfiguredForUser) => Self::NotEnrolled,
+            Some(
+                VerifierAvailability::DeviceNotPresent | VerifierAvailability::DisabledByPolicy,
+            ) => Self::Unavailable,
+            Some(VerifierAvailability::Other) | None => Self::Busy,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ViewRenderState {
+    pub covered: bool,
+    pub protected: bool,
+    pub state_supported: bool,
+    pub state_enabled: bool,
+    pub state_unlocked: bool,
+    pub trigger_pin_handoff: bool,
+}
+
+pub fn derive_view_state(
+    availability: HelloAvailability,
+    enabled: bool,
+    pin: bool,
+    pin_handoff_pending: bool,
+    admission: &Admission,
+) -> ViewRenderState {
+    let unavailable = availability.is_unavailable();
+    let active_supported = availability == HelloAvailability::Available;
+    let covered = enabled
+        && if unavailable {
+            pin && pin_handoff_pending
+        } else {
+            admission.covered()
+        };
+    let protected = enabled && !unavailable;
+    let state_supported = matches!(
+        availability,
+        HelloAvailability::Available | HelloAvailability::NotEnrolled | HelloAvailability::Busy
+    ) || enabled;
+    let state_enabled = active_supported && enabled;
+    let state_unlocked = state_enabled && admission.unlocked();
+    let trigger_pin_handoff = enabled && unavailable && pin && pin_handoff_pending;
+    ViewRenderState {
+        covered,
+        protected,
+        state_supported,
+        state_enabled,
+        state_unlocked,
+        trigger_pin_handoff,
+    }
+}
+
+pub fn scale_px(px_at_96: i32, dpi: u32) -> i32 {
+    let dpi = dpi.max(96) as i64;
+    ((px_at_96 as i64 * dpi + 48) / 96) as i32
+}
+
 /// One mounted journal window. Admission is never written to disk.
 #[derive(Default)]
 pub struct Admission {
@@ -11,9 +121,16 @@ pub struct Admission {
     timeout: Option<Duration>,
     generation: u64,
     prompting: bool,
+    handoff: Option<(Instant, Duration)>,
+    owned_dialog_depth: u32,
+    owned_dialog_started: Option<Instant>,
 }
 
 impl Admission {
+    fn effective_timeout(&self) -> Duration {
+        self.timeout.unwrap_or(Duration::from_secs(300))
+    }
+
     pub fn prompting(&self) -> bool {
         self.prompting
     }
@@ -21,7 +138,7 @@ impl Admission {
         self.admitted
     }
     pub fn covered(&self) -> bool {
-        !self.admitted || self.away.is_some()
+        !self.admitted || self.away.is_some() || self.handoff.is_some()
     }
     pub fn document_changed(&mut self) {
         self.cancel_prompt();
@@ -34,6 +151,8 @@ impl Admission {
     pub fn lock(&mut self) {
         self.cancel_prompt();
         self.admitted = false;
+        self.away = None;
+        self.handoff = None;
     }
     pub fn begin_prompt(&mut self) -> Option<u64> {
         if self.prompting || self.admitted {
@@ -49,7 +168,54 @@ impl Admission {
         self.cancel_prompt();
         self.admitted = verified;
         self.away = None;
+        self.handoff = None;
         Some(verified)
+    }
+    /// Keep the journal covered while Windows returns foreground from the Hello dialog
+    /// or an owned picker, without immediately expiring an `interval == 0` admission.
+    pub fn await_focus_return(&mut self, now: Instant) {
+        if !self.admitted {
+            return;
+        }
+        self.away = None;
+        self.handoff = Some((now, PROMPT_HANDOFF_GRACE.max(self.effective_timeout())));
+    }
+    /// Admit an already-open journal view after enabling from Settings without
+    /// uncovering it until the owner returns focus to the journal window.
+    pub fn admit_from_settings(&mut self, now: Instant) {
+        self.cancel_prompt();
+        self.admitted = true;
+        self.away = None;
+        self.handoff = Some((now, SETTINGS_HANDOFF_GRACE.max(self.effective_timeout())));
+    }
+    pub fn enter_owned_dialog(&mut self, now: Instant) {
+        if self.owned_dialog_depth == 0 {
+            self.owned_dialog_started = Some(now);
+        }
+        self.owned_dialog_depth = self.owned_dialog_depth.saturating_add(1);
+    }
+    pub fn exit_owned_dialog(&mut self, is_foreground: bool, now: Instant) {
+        self.owned_dialog_depth = self.owned_dialog_depth.saturating_sub(1);
+        if self.owned_dialog_depth > 0 {
+            return;
+        }
+        let expired = self
+            .owned_dialog_started
+            .take()
+            .is_some_and(|started| now.duration_since(started) >= OWNED_DIALOG_CAP);
+        if expired {
+            self.lock();
+            return;
+        }
+        if !self.admitted {
+            return;
+        }
+        if is_foreground {
+            self.away = None;
+            self.handoff = None;
+        } else {
+            self.await_focus_return(now);
+        }
     }
     pub fn set_interval(&mut self, seconds: u64) {
         self.timeout = Some(Duration::from_secs(seconds));
@@ -58,16 +224,46 @@ impl Admission {
         if !self.admitted {
             return;
         }
-        if !focused {
-            self.away.get_or_insert(now);
-        }
-        if self.away.is_some_and(|left| {
-            now.duration_since(left) >= self.timeout.unwrap_or(Duration::from_secs(300))
-        }) {
-            self.lock();
-        }
         if focused {
-            self.away = None;
+            if let Some((started, limit)) = self.handoff.take() {
+                if now.duration_since(started) >= limit {
+                    self.lock();
+                } else {
+                    self.away = None;
+                }
+                return;
+            }
+            if self
+                .away
+                .is_some_and(|left| now.duration_since(left) >= self.effective_timeout())
+            {
+                self.lock();
+            } else {
+                self.away = None;
+            }
+            return;
+        }
+        if let Some((started, limit)) = self.handoff {
+            if now.duration_since(started) >= limit {
+                self.lock();
+            }
+            return;
+        }
+        if self.owned_dialog_depth > 0 {
+            if self
+                .owned_dialog_started
+                .is_some_and(|started| now.duration_since(started) >= OWNED_DIALOG_CAP)
+            {
+                self.lock();
+            }
+            return;
+        }
+        self.away.get_or_insert(now);
+        if self
+            .away
+            .is_some_and(|left| now.duration_since(left) >= self.effective_timeout())
+        {
+            self.lock();
         }
     }
 }
@@ -110,5 +306,195 @@ mod tests {
         state.set_interval(0);
         state.focus(false, Instant::now());
         assert!(!state.unlocked());
+    }
+    #[test]
+    fn document_changed_preserves_admission_and_unfocused_cover() {
+        let now = Instant::now();
+        let mut state = admitted();
+        state.document_changed();
+        assert!(state.unlocked());
+        assert!(!state.covered());
+        state.focus(false, now);
+        state.document_changed();
+        assert!(state.unlocked());
+        assert!(state.covered());
+    }
+    #[test]
+    fn immediate_interval_hello_handoff_avoids_loop_and_still_locks_on_real_blur() {
+        let t0 = Instant::now();
+        let mut state = Admission::default();
+        state.set_interval(0);
+        let ticket = state.begin_prompt().unwrap();
+        assert_eq!(state.finish_prompt(ticket, true), Some(true));
+        // Hello broker still owns foreground when verify returns.
+        state.await_focus_return(t0);
+        assert!(state.covered());
+        assert!(state.unlocked());
+        state.focus(false, t0 + Duration::from_millis(50));
+        assert!(state.unlocked());
+        state.focus(true, t0 + Duration::from_millis(120));
+        assert!(state.unlocked());
+        assert!(!state.covered());
+        // Genuine focus loss afterwards locks immediately.
+        state.focus(false, t0 + Duration::from_secs(2));
+        assert!(!state.unlocked());
+        assert!(state.covered());
+        // Expired handoff locks instead of opening stale admission.
+        let t2 = t0 + Duration::from_secs(10);
+        let ticket2 = state.begin_prompt().unwrap();
+        assert_eq!(state.finish_prompt(ticket2, true), Some(true));
+        state.await_focus_return(t2);
+        state.focus(true, t2 + Duration::from_secs(6));
+        assert!(!state.unlocked());
+    }
+    #[test]
+    fn handoff_never_shortens_configured_grace_interval() {
+        let t0 = Instant::now();
+        let mut state = admitted();
+        state.set_interval(60);
+        state.await_focus_return(t0);
+        state.focus(true, t0 + Duration::from_secs(30));
+        assert!(state.unlocked());
+        assert!(!state.covered());
+    }
+    #[test]
+    fn owned_dialog_preserves_zero_interval_under_both_win32_orderings_and_caps_abandoned_pickers()
+    {
+        let t0 = Instant::now();
+        // Ordering A: Win32 restores WM_ACTIVATE(true) BEFORE exit_owned_dialog runs.
+        let mut a = admitted();
+        a.set_interval(0);
+        a.enter_owned_dialog(t0);
+        a.focus(false, t0 + Duration::from_millis(10));
+        a.focus(true, t0 + Duration::from_secs(2));
+        a.exit_owned_dialog(true, t0 + Duration::from_secs(2));
+        assert!(a.unlocked());
+        assert!(!a.covered());
+
+        // Ordering B: exit_owned_dialog runs while dialog still owns foreground, then WM_ACTIVATE(true).
+        let mut b = admitted();
+        b.set_interval(0);
+        b.enter_owned_dialog(t0);
+        b.focus(false, t0 + Duration::from_millis(10));
+        b.exit_owned_dialog(false, t0 + Duration::from_secs(2));
+        assert!(b.covered());
+        b.focus(
+            true,
+            t0 + Duration::from_secs(2) + Duration::from_millis(40),
+        );
+        assert!(b.unlocked());
+        assert!(!b.covered());
+
+        // Screen lock during owned dialog stays locked on exit without underflow.
+        let mut c = admitted();
+        c.set_interval(0);
+        c.enter_owned_dialog(t0);
+        c.lock();
+        c.exit_owned_dialog(true, t0 + Duration::from_secs(1));
+        c.exit_owned_dialog(true, t0 + Duration::from_secs(2));
+        assert!(!c.unlocked());
+        assert!(c.covered());
+
+        // Abandoned dialog past cap revokes admission.
+        let mut d = admitted();
+        d.set_interval(0);
+        d.enter_owned_dialog(t0);
+        d.focus(false, t0 + OWNED_DIALOG_CAP);
+        assert!(!d.unlocked());
+    }
+    #[test]
+    fn settings_enable_admits_within_dwell_time_and_respects_lock() {
+        let t0 = Instant::now();
+        let mut state = Admission::default();
+        state.set_interval(0);
+        state.admit_from_settings(t0);
+        assert!(state.covered());
+        assert!(state.unlocked());
+        state.focus(true, t0 + Duration::from_secs(12));
+        assert!(state.unlocked());
+        assert!(!state.covered());
+
+        // Lock clears settings handoff unconditionally.
+        state.admit_from_settings(t0);
+        state.lock();
+        state.focus(true, t0 + Duration::from_secs(1));
+        assert!(!state.unlocked());
+    }
+    #[test]
+    fn availability_classification_view_derivation_and_dpi_scaling() {
+        assert_eq!(
+            HelloAvailability::classify(Some(19045), true, Some(VerifierAvailability::Available)),
+            HelloAvailability::Unsupported
+        );
+        assert_eq!(
+            HelloAvailability::classify(Some(22631), false, None),
+            HelloAvailability::Unavailable
+        );
+        assert_eq!(
+            HelloAvailability::classify(
+                Some(22631),
+                true,
+                Some(VerifierAvailability::DeviceNotPresent)
+            ),
+            HelloAvailability::Unavailable
+        );
+        assert_eq!(
+            HelloAvailability::classify(
+                Some(22631),
+                true,
+                Some(VerifierAvailability::DisabledByPolicy)
+            ),
+            HelloAvailability::Unavailable
+        );
+        assert_eq!(
+            HelloAvailability::classify(
+                Some(22631),
+                true,
+                Some(VerifierAvailability::NotConfiguredForUser)
+            ),
+            HelloAvailability::NotEnrolled
+        );
+        assert_eq!(
+            HelloAvailability::classify(Some(22631), true, Some(VerifierAvailability::Available)),
+            HelloAvailability::Available
+        );
+        assert_eq!(
+            HelloAvailability::classify(Some(22631), true, None),
+            HelloAvailability::Busy
+        );
+
+        let locked = Admission::default();
+        // Win11 Unavailable + switch off: no circular journal button.
+        let win11_no_hw =
+            derive_view_state(HelloAvailability::Unavailable, false, false, false, &locked);
+        assert!(!win11_no_hw.state_supported && !win11_no_hw.covered && !win11_no_hw.protected);
+        // Win11 NotEnrolled + switch on + no-PIN: drops cover, pauses preview, keeps journal settings button.
+        let paused_no_pin =
+            derive_view_state(HelloAvailability::NotEnrolled, true, false, false, &locked);
+        assert!(
+            paused_no_pin.state_supported
+                && !paused_no_pin.state_enabled
+                && !paused_no_pin.covered
+                && !paused_no_pin.protected
+        );
+        // Win11 Unavailable + switch on + PIN + handoff pending: holds cover until PinReady.
+        let paused_pin =
+            derive_view_state(HelloAvailability::Unavailable, true, true, true, &locked);
+        assert!(
+            paused_pin.covered
+                && paused_pin.trigger_pin_handoff
+                && paused_pin.state_supported
+                && !paused_pin.state_enabled
+        );
+        let paused_pin_done =
+            derive_view_state(HelloAvailability::Unavailable, true, true, false, &locked);
+        assert!(!paused_pin_done.covered && !paused_pin_done.trigger_pin_handoff);
+        // Busy stays fail-closed.
+        let busy = derive_view_state(HelloAvailability::Busy, true, false, false, &locked);
+        assert!(busy.covered && busy.protected && !busy.state_enabled);
+
+        assert_eq!(scale_px(480, 96), 480);
+        assert_eq!(scale_px(480, 144), 720);
+        assert_eq!(scale_px(480, 192), 960);
     }
 }

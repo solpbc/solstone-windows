@@ -178,6 +178,18 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.dashboardlock.paused": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e706175736564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.pausedunavailable": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e706175736564756e617661696c61626c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.dashboardlock.pin": {
     resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e70696e",
     formatIntent: "text",
@@ -204,6 +216,18 @@ const MESSAGES = {
   },
   "windows.dashboardlock.toggle": {
     resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e746f67676c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.turnoff": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e7475726e6f6666",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.unavailable": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e756e617661696c61626c65",
     formatIntent: "text",
     arguments: [
     ],

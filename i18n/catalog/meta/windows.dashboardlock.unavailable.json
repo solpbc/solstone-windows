@@ -1,0 +1,16 @@
+{
+  "description": "Windows Hello isn't available on this PC. to lock your dashboard, set a journal PIN in your journal's settings.",
+  "context": "Windows 11 dashboard lock settings card when Windows Hello hardware is absent or disabled by policy.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "558ef3e0fac7bc1e0ead590cba4c6f2d0a009dd11437b381b3d21338624a61bb",
+  "risk": "routine",
+  "auto_merge": true
+}

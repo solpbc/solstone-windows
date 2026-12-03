@@ -107,10 +107,10 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, origin, nonce, p
     return post({...message, documentId, epoch:(await epoch).epoch});
   };
   Object.defineProperty(window, '__solstoneDashboardDocument', {value:documentId});
-  Object.defineProperty(window, '__solstoneDashboardUsePin', {value: async expected => {
+  Object.defineProperty(window, '__solstoneDashboardUsePin', {value: async (expected, supported = true) => {
     if (expected !== documentId || window.solDashboardLock?.deviceUnlockVersion !== 1) return;
     await window.solDashboardLock.deviceScreenLocked();
-    await window.solDashboardLock.deviceState({version:1,supported:false,enabled:false,unlocked:false});
+    await window.solDashboardLock.deviceState({version:1,supported:Boolean(supported),enabled:false,unlocked:false});
     await postLock({type:'host.dashboard.pinReady', version:1, id:crypto.randomUUID()});
   }});
   const allTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...lockTypes]);
@@ -995,6 +995,7 @@ mod tests {
         assert!(script.contains("status.review_required === true"));
         assert!(script.contains("allReview ? 2000 : 400"));
         assert!(script.contains("/_solstone/offline?next="));
+        assert!(script.contains("supported:Boolean(supported)"));
     }
 
     #[test]

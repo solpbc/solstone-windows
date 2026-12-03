@@ -49,15 +49,23 @@ m77696e646f77732e64617368626f6172646c6f636b2e6f6e = on for the journal window in
 
 m77696e646f77732e64617368626f6172646c6f636b2e6f7074696f6e73 = open device settings
 
+m77696e646f77732e64617368626f6172646c6f636b2e706175736564 = dashboard lock is on, but Windows Hello isn't set up right now, so it isn't locking your dashboard. set up Windows Hello in windows sign-in options, or turn off dashboard lock here.
+
+m77696e646f77732e64617368626f6172646c6f636b2e706175736564756e617661696c61626c65 = dashboard lock is on, but device unlock isn't available on this PC right now, so it isn't locking your dashboard. turn off dashboard lock here. to lock your dashboard, set a journal PIN in your journal's settings.
+
 m77696e646f77732e64617368626f6172646c6f636b2e70696e = use journal PIN instead
 
 m77696e646f77732e64617368626f6172646c6f636b2e726561736f6e = unlock your journal dashboard
 
 m77696e646f77732e64617368626f6172646c6f636b2e7265747279 = unlock didn't finish. try again.
 
-m77696e646f77732e64617368626f6172646c6f636b2e7365747570 = set up Windows Hello in windows sign-in options to use device unlock here. you can still use a journal PIN.
+m77696e646f77732e64617368626f6172646c6f636b2e7365747570 = set up Windows Hello in windows sign-in options to use device unlock here. you can also set a journal PIN in your journal's settings.
 
 m77696e646f77732e64617368626f6172646c6f636b2e746f67676c65 = unlock with Windows Hello
+
+m77696e646f77732e64617368626f6172646c6f636b2e7475726e6f6666 = turn off dashboard lock
+
+m77696e646f77732e64617368626f6172646c6f636b2e756e617661696c61626c65 = Windows Hello isn't available on this PC. to lock your dashboard, set a journal PIN in your journal's settings.
 
 m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6a6f75726e616c756e6b6e6f776e = journal unknown
 
