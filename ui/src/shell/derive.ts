@@ -804,6 +804,7 @@ export function restartPlace(input: {
 /** `settings://navigate` payload. `sources` is the deck with status. A source id opens that page. */
 export function settingsNavigate(payload: string): { row: ShelfRow; pane: Pane } {
   switch (payload) {
+    case "dashboard-lock": return { row: "journal", pane: "status" };
     case "audio":
     case "screen":
     case "browsers":

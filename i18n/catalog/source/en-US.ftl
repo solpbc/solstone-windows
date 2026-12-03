@@ -1843,3 +1843,21 @@ windows.share.close = close
 windows.share.unsupported = share text, an image or a file.
 
 windows.share.uncertain = check import in the solstone app to see what was saved before sharing again.
+
+windows.dashboardlock.heading = dashboard lock
+
+windows.dashboardlock.toggle = unlock with Windows Hello
+
+windows.dashboardlock.on = on for the journal window in the solstone app on this PC. pages opened in your browser only lock if you also set a journal PIN.
+
+windows.dashboardlock.setup = set up Windows Hello in windows sign-in options to use device unlock here. you can still use a journal PIN.
+
+windows.dashboardlock.options = open device settings
+
+windows.dashboardlock.locked = your journal dashboard is locked
+
+windows.dashboardlock.reason = unlock your journal dashboard
+
+windows.dashboardlock.retry = unlock didn't finish. try again.
+
+windows.dashboardlock.pin = use journal PIN instead

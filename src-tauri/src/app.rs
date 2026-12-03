@@ -782,6 +782,9 @@ pub fn run(
             crate::ipc::pairing_migration_devices,
             crate::ipc::pairing_migration_offer_dismiss,
             crate::ipc::browser_status,
+            crate::dashboard_lock::dashboard_hello_status,
+            crate::dashboard_lock::dashboard_hello_set,
+            crate::dashboard_lock::dashboard_hello_options,
             crate::ipc::open_browser_store,
             crate::ipc::browser_discard_waiting,
             crate::ipc::obsidian_status,
@@ -1441,6 +1444,7 @@ pub fn run(
             });
 
             std::thread::spawn({
+                let dashboard_app = app.handle().clone();
                 let cmd_tx = cmd_tx.clone();
                 let health = health.clone();
                 let hotkey_desired = hotkey.desired_handle();
@@ -1462,12 +1466,14 @@ pub fn run(
                         for notification in pump.poll() {
                             let command = match notification {
                                 platform_win::SystemNotification::SessionLocked => {
+                                    crate::dashboard_lock::screen_locked(&dashboard_app);
                                     Some(EngineCommand::Pause {
                                         reason: PauseReason::SessionLocked,
                                         duration_secs: None,
                                     })
                                 }
                                 platform_win::SystemNotification::Suspending => {
+                                    crate::dashboard_lock::screen_locked(&dashboard_app);
                                     crate::import::on_system_suspending();
                                     crate::folders::on_system_suspending();
                                     export_manager.pause_for_sleep();

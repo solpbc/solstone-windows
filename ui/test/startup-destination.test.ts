@@ -59,6 +59,8 @@ async function openWindow(route: string | null, health: () => object) {
   vi.mocked(win.getCurrentWindow).mockReturnValue({ label: "settings" } as ReturnType<typeof win.getCurrentWindow>);
   invoke.mockImplementation((cmd) => {
     switch (cmd) {
+      case "dashboard_hello_status":
+        return Promise.resolve({availability:"available", enabled:false});
       case "get_health":
         return Promise.resolve(health());
       case "list_running_apps":
@@ -91,6 +93,16 @@ describe("where the settings window opens", () => {
     window.history.replaceState({}, "", "/");
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it.each([true, false])("opens the Windows Hello setting with a new or existing window (new=%s)", async (fresh) => {
+    const { listeners } = await openWindow(fresh ? "dashboard-lock" : null, finished);
+    if (!fresh) {
+      listeners.get("settings://navigate")?.({payload:"dashboard-lock"});
+      await vi.runAllTimersAsync();
+      flushAnimationFrames();
+    }
+    expect(document.querySelector("#dashboard-lock [role=switch]")?.getAttribute("aria-checked")).toBe("false");
   });
 
   it.each([null, "sources", "audio", "screen", "browsers", "obsidian"])(

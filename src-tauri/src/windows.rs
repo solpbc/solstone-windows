@@ -185,6 +185,10 @@ impl OpenJournalError {
     }
 }
 
+pub fn open_dashboard_settings(app: &tauri::AppHandle) -> tauri::Result<()> {
+    open_settings_internal(app, "dashboard-lock")
+}
+
 fn open_settings_internal(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()> {
     let destination = destination.to_string();
     on_ui_thread(app, move |app| build_settings(&app, &destination))
@@ -224,7 +228,14 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
         WebviewUrl::App("index.html?route=sources".into())
     } else if matches!(
         destination,
-        "audio" | "screen" | "browsers" | "obsidian" | "screenshots" | "import" | "updates"
+        "audio"
+            | "screen"
+            | "browsers"
+            | "obsidian"
+            | "screenshots"
+            | "import"
+            | "updates"
+            | "dashboard-lock"
     ) {
         WebviewUrl::App(format!("index.html?route={destination}").into())
     } else {
@@ -1129,15 +1140,23 @@ fn build_journal_window(
             );
             tauri::webview::NewWindowResponse::Deny
         })
-        .on_page_load(move |_window, payload| {
+        .on_page_load(move |window, payload| {
             let kind = match payload.event() {
                 PageLoadEvent::Started => {
+                    crate::dashboard_lock::navigation(&window);
                     if let Some(host) = &page_load_auth_host {
                         host.tear_down_auth();
                     }
                     journal_window::PageLoadKind::Started
                 }
-                PageLoadEvent::Finished => journal_window::PageLoadKind::Finished,
+                PageLoadEvent::Finished => {
+                    if journal_window::JournalOrigin::from_url(payload.url()).as_ref()
+                        == Some(&page_load_origin)
+                    {
+                        crate::dashboard_lock::loaded(&window);
+                    }
+                    journal_window::PageLoadKind::Finished
+                }
             };
             let effect =
                 journal_window::page_load_effect(&page_load_origin, kind, payload.url().as_str());
@@ -1287,6 +1306,10 @@ fn build_journal_window(
                 }
                 _ => {}
             });
+        }
+        if let Err(error) = crate::dashboard_lock::install(&window) {
+            let _ = window.close();
+            return Err(error);
         }
         if window.navigate(bootstrap_url).is_err() {
             return Err(journal_build_stopped(

@@ -61,6 +61,14 @@ struct ApprovedNode {
 }
 
 const APPROVED_NODES: &[ApprovedNode] = &[
+    // Window-bound WinRT verification, DWM preview flags and UI-thread child
+    // controls. The HWND subclass owns its callback until WM_NCDESTROY.
+    ApprovedNode {
+        path: "crates/platform-win/src/lib.rs",
+        kind: ApprovedKind::ModDecl,
+        name: "dashboard_hello",
+        owner: None,
+    },
     // User-language queries borrow owned UTF-16 buffers; WebView2 environment
     // creation stays on the UI STA and pumps its single completion callback.
     ApprovedNode {

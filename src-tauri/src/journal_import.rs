@@ -135,6 +135,21 @@ pub fn receive(app: &tauri::AppHandle, label: &str, host: &Arc<Host>, id: u64, h
         answer_request(&window, id, None);
         return;
     };
+    if let Request::DashboardEpoch = request {
+        let epoch = crate::dashboard_lock::document_epoch(&window);
+        answer_request(&window, id, Some(serde_json::json!({"epoch":epoch})));
+        return;
+    }
+    if let Request::Dashboard {
+        epoch,
+        document,
+        action,
+    } = request
+    {
+        crate::dashboard_lock::page(&window, epoch, document, action);
+        answer_request(&window, id, Some(serde_json::json!({})));
+        return;
+    }
     if let Request::Auth(auth_message) = request {
         let Some(broker) = host.auth.clone() else {
             let msg_id = match &auth_message {
@@ -179,6 +194,9 @@ async fn answer(
 ) -> Value {
     let c = &host.contract;
     match request {
+        Request::DashboardEpoch | Request::Dashboard { .. } => {
+            unreachable!("dashboard messages run on the window thread")
+        }
         Request::Ready => {
             host.ready.store(true, Ordering::Release);
             serde_json::json!({})

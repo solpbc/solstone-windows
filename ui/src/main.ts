@@ -5623,6 +5623,49 @@ function renderHome(dump: HealthDump): HTMLElement {
   return home;
 }
 
+type HelloStatus = { availability: "available" | "setup" | "busy" | "unsupported"; enabled: boolean };
+let helloStatus: HelloStatus | null = null;
+let helloPending = false;
+let helloFailed = false;
+
+async function refreshHello(render = true): Promise<void> {
+  helloStatus = await invoke<HelloStatus>("dashboard_hello_status").catch(() => null);
+  if (render) rerender();
+}
+
+function dashboardLockSettings(): HTMLElement | null {
+  const state = helloStatus;
+  if (!state || state.availability === "unsupported" || (state.availability === "busy" && !state.enabled)) return null;
+  const card = section(t("windows.dashboardlock.heading"));
+  card.id = "dashboard-lock";
+  if (state.availability === "setup") {
+    card.append(helpCaption(t("windows.dashboardlock.setup")), actionButton(t("windows.dashboardlock.options"),
+      undefined, true, async () => { await invoke("dashboard_hello_options"); }));
+  } else {
+    const toggle = actionButton(t("windows.dashboardlock.toggle"), undefined, !helloPending, async () => {
+      if (helloPending) return;
+      helloPending = true;
+      helloFailed = false;
+      rerender();
+      try {
+        helloFailed = !await invoke<boolean>("dashboard_hello_set", {enabled: !state.enabled});
+      } catch {
+        helloFailed = true;
+      } finally {
+        helloPending = false;
+        await refreshHello();
+      }
+    });
+    toggle.setAttribute("role", "switch");
+    toggle.setAttribute("aria-checked", String(state.enabled));
+    toggle.append(document.createTextNode(" · " + t(state.enabled ? "windows.desktop.shared.app.settingsdiagnosticson" : "windows.desktop.shared.app.microphonemodeoff")));
+    card.append(toggle);
+    if (state.enabled) card.append(helpCaption(t("windows.dashboardlock.on")));
+    if (helloFailed) card.append(helpCaption(t("windows.dashboardlock.retry")));
+  }
+  return card;
+}
+
 function renderRouteContent(route: Route, dump: HealthDump): HTMLElement {
   const content = document.createElement("div");
   content.classList.add("settings-route-content");
@@ -5659,6 +5702,8 @@ function renderRouteContent(route: Route, dump: HealthDump): HTMLElement {
           sections.push(unknownSection);
         }
       }
+      const lock = dashboardLockSettings();
+      if (lock) sections.unshift(lock);
       content.append(...sections);
       break;
     }
@@ -9955,6 +10000,7 @@ async function boot(): Promise<void> {
     rerender();
     return;
   }
+  window.addEventListener("focus", () => { if (latestHealth) void refreshHello(); });
   const [health, storage, update, exclusions, apps, hotkey, micCfg, mics, migration, counters] =
     await Promise.all([
       invoke<HealthDump>("get_health").catch(() => null),
@@ -9969,6 +10015,7 @@ async function boot(): Promise<void> {
         () => ({ migration: null, issue: "storage_unavailable" }) as MigrationSnapshot,
       ),
       invoke<CounterDocument | null>("get_source_counters").catch(() => null),
+      refreshHello(false),
     ]);
   setLatestHealth(health);
   latestCounters = counters ?? null;
@@ -10017,9 +10064,10 @@ export function start(): void {
   const queriedRoute = new URLSearchParams(window.location.search).get("route");
   if (
     queriedRoute &&
-    ["sources", "audio", "screen", "browsers", "obsidian", "screenshots", "folders", "import"].includes(queriedRoute)
+    ["sources", "audio", "screen", "browsers", "obsidian", "screenshots", "folders", "import", "dashboard-lock"].includes(queriedRoute)
   ) {
     startupDestination = queriedRoute;
+    if (queriedRoute === "dashboard-lock") activeRoute = "journal";
     focusPaneTitleOnRender = true;
   }
 
@@ -10129,6 +10177,10 @@ export function start(): void {
 
   void boot();
   void listen<string>("settings://navigate", (event) => {
+    if (event.payload === "dashboard-lock") {
+      activeRoute = "journal";
+      void refreshHello();
+    }
     if (latestHealth && showsDesktopShell(latestHealth)) {
       const next = settingsNavigate(event.payload);
       deskRow = next.row;

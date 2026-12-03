@@ -1,0 +1,16 @@
+{
+  "description": "on for the journal window in the solstone app on this PC. pages opened in your browser only lock if you also set a journal PIN.",
+  "context": "Windows dashboard lock settings, native cover or system verification prompt.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "3e89ce334461ae928e4242147d37562206df421271bd7c5bc2c8e216b3478ced",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -15,6 +15,7 @@
 mod app;
 mod browser;
 mod control;
+mod dashboard_lock;
 mod exclusions;
 mod folders;
 mod health;

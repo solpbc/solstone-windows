@@ -1,0 +1,16 @@
+{
+  "description": "unlock with Windows Hello",
+  "context": "Windows dashboard lock settings, native cover or system verification prompt.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "0da72d35999fb4be110b3d2ca4a7a0fed82cf706be510eceec9c2cc408313cdc",
+  "risk": "routine",
+  "auto_merge": true
+}

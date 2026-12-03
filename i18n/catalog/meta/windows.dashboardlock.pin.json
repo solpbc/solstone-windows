@@ -1,0 +1,16 @@
+{
+  "description": "use journal PIN instead",
+  "context": "Windows dashboard lock settings, native cover or system verification prompt.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "0206dab04dcb012b7874a88dc7062480399cc6afdf30ad2937977d2a81fa5687",
+  "risk": "routine",
+  "auto_merge": true
+}

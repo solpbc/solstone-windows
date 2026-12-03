@@ -7,6 +7,7 @@ use serde_json::Value;
 use url::Url;
 
 pub mod auth_host;
+pub mod dashboard_lock;
 pub mod export_host;
 pub mod import_host;
 

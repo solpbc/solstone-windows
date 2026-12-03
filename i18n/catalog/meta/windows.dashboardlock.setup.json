@@ -1,0 +1,16 @@
+{
+  "description": "set up Windows Hello in windows sign-in options to use device unlock here. you can still use a journal PIN.",
+  "context": "Windows dashboard lock settings, native cover or system verification prompt.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "bd9460af27aa5117f59ed6fad938261d137dbd753e0c2975ac57b89d16e1b4b5",
+  "risk": "routine",
+  "auto_merge": true
+}

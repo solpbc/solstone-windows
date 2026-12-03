@@ -154,6 +154,60 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.dashboardlock.heading": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.locked": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e6c6f636b6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.on": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e6f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.options": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e6f7074696f6e73",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.pin": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e70696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.reason": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e726561736f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.retry": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e7265747279",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.setup": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e7365747570",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.dashboardlock.toggle": {
+    resourceKey: "m77696e646f77732e64617368626f6172646c6f636b2e746f67676c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.desktop.shared.about.journalunknown": {
     resourceKey: "m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6a6f75726e616c756e6b6e6f776e",
     formatIntent: "text",

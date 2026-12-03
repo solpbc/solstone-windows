@@ -97,7 +97,23 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, origin, nonce, p
   const exportTypes = exportContract && exportContract.version === contract.version && exportContract.capability === contract.capability
     ? [exportContract.start, exportContract.status, exportContract.pause, exportContract.resume, exportContract.cancel, exportContract.reveal, exportContract.deviceSpace]
     : [];
-  const allTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes]);
+  const lockTypes = ['dashboardLock.policy', 'dashboardLock.openSettings', 'dashboardLock.lock'];
+  const documentId = crypto.randomUUID();
+  // A document obtains its navigation generation once. A queued request from
+  // a departed document cannot apply its interval to the next one.
+  let epoch;
+  const postLock = async message => {
+    epoch ??= post({type:'host.dashboard.epoch'});
+    return post({...message, documentId, epoch:(await epoch).epoch});
+  };
+  Object.defineProperty(window, '__solstoneDashboardDocument', {value:documentId});
+  Object.defineProperty(window, '__solstoneDashboardUsePin', {value: async expected => {
+    if (expected !== documentId || window.solDashboardLock?.deviceUnlockVersion !== 1) return;
+    await window.solDashboardLock.deviceScreenLocked();
+    await window.solDashboardLock.deviceState({version:1,supported:false,enabled:false,unlocked:false});
+    await postLock({type:'host.dashboard.pinReady', version:1, id:crypto.randomUUID()});
+  }});
+  const allTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...lockTypes]);
   const items = new Map();
   let timer;
   let exportTimer;
@@ -163,6 +179,7 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, origin, nonce, p
     version:contract.version, types:allTypes,
     async send(message) {
       if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
+      if (lockTypes.includes(message.type)) return await postLock(message);
       if (authTypes.includes(message.type)) return await post(message);
       if (exportTypes.includes(message.type)) {
         const reply = await post(message);
@@ -352,6 +369,12 @@ pub struct Pick {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Request {
+    DashboardEpoch,
+    Dashboard {
+        epoch: u64,
+        document: String,
+        action: DashboardAction,
+    },
     /// The page carries the v2 contract, so a drop can go to it.
     Ready,
     /// Where one held item stands. `None` is an item this app never issued.
@@ -370,6 +393,14 @@ pub enum Request {
     /// A pick this app cannot act on as asked.
     Refused(String),
     Unsupported(String),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum DashboardAction {
+    Policy { pin: bool, seconds: u64 },
+    OpenSettings,
+    PinReady,
+    Lock,
 }
 
 const MAX_MESSAGE_BYTES: usize = 65_536;
@@ -463,6 +494,38 @@ pub fn parse_with_contracts(
         }
     }
     let request = match kind {
+        "host.dashboard.epoch" => Request::DashboardEpoch,
+        "dashboardLock.policy"
+        | "dashboardLock.openSettings"
+        | "dashboardLock.lock"
+        | "host.dashboard.pinReady" => {
+            if id.is_none() || message.get("version")?.as_u64()? != 1 {
+                return None;
+            }
+            let document = message.get("documentId")?.as_str()?;
+            if document.len() != 36 || !document.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
+            {
+                return None;
+            }
+            let action = match kind {
+                "dashboardLock.policy" => {
+                    let pin = message.get("pinEnabled")?.as_bool()?;
+                    let seconds = message.get("timeoutSeconds")?.as_u64()?;
+                    if !matches!(seconds, 0 | 60 | 300 | 900) || (!pin && seconds != 300) {
+                        return None;
+                    }
+                    DashboardAction::Policy { pin, seconds }
+                }
+                "dashboardLock.lock" => DashboardAction::Lock,
+                "host.dashboard.pinReady" => DashboardAction::PinReady,
+                _ => DashboardAction::OpenSettings,
+            };
+            Request::Dashboard {
+                epoch: message.get("epoch")?.as_u64()?,
+                document: document.to_owned(),
+                action,
+            }
+        }
         "host.ready" => Request::Ready,
         "host.social_join.retry" => Request::SocialJoinRetry,
         "host.social_join.discard" => Request::SocialJoinDiscard,
@@ -687,6 +750,36 @@ mod tests {
 
     fn request(message: Value) -> Request {
         parse(&contract(), &envelope(message), "secret").expect("answered")
+    }
+
+    #[test]
+    fn dashboard_policy_is_versioned_and_never_accepts_admission_from_the_page() {
+        let c = contract();
+        let doc = "12345678-aaaa-bbbb-cccc-123456789abc";
+        let mut msg = json!({"type":"dashboardLock.policy","id":"one","documentId":doc,
+            "epoch":7,"version":1,"pinEnabled":true,"timeoutSeconds":0});
+        assert_eq!(
+            parse(&c, &envelope(msg.clone()), "secret"),
+            Some(Request::Dashboard {
+                epoch: 7,
+                document: doc.into(),
+                action: DashboardAction::Policy {
+                    pin: true,
+                    seconds: 0
+                },
+            })
+        );
+        assert_eq!(parse(&c, &envelope(msg.clone()), "other"), None);
+        msg["version"] = json!(2);
+        assert_eq!(parse(&c, &envelope(msg.clone()), "secret"), None);
+        msg["version"] = json!(1);
+        msg["pinEnabled"] = json!(false);
+        assert_eq!(parse(&c, &envelope(msg.clone()), "secret"), None);
+        msg["type"] = json!("dashboardLock.unlocked");
+        assert!(matches!(
+            parse(&c, &envelope(msg), "secret"),
+            Some(Request::Unsupported(_))
+        ));
     }
 
     #[test]
