@@ -14,7 +14,7 @@ windows.about.journal = जर्नल
 
 windows.about.justnow = अभी-अभी
 
-windows.about.lastseen = { $line } · आख़िरी बार { $age } दिखा
+windows.about.lastseen = { $line } · आखिरी बार { $age } दिखा
 
 windows.about.line0 = { $label } { $version }
 
@@ -329,9 +329,9 @@ windows.folders.estsegmentsmany = ~{ $count } खंड
 
 windows.folders.estsegmentsone = ~1 खंड
 
-windows.folders.estthoughtsmany = ~{ $count } बार विश्लेषण
+windows.folders.estthoughtsmany = ~{ $count } विश्लेषण चरण
 
-windows.folders.estthoughtsone = ~1 बार विश्लेषण
+windows.folders.estthoughtsone = ~1 विश्लेषण चरण
 
 windows.folders.estunpaired = अनुमान देखने के लिए किसी जर्नल से कनेक्शन बनाएँ। फिर भी पुष्टि कर सकते हैं। फ़ाइलें इस PC पर प्रतीक्षा करेंगी।
 
@@ -544,7 +544,7 @@ windows.import.reviewaction = अपने जर्नल में समी�
 
 windows.import.reviewactiona11y = अपने जर्नल में { $name } की समीक्षा करें
 
-windows.import.reviewdetail = आपके जर्नल में सहेजा गया है। शुरू करने के लिए पूर्वावलोकन देखें और पुष्टि करें।
+windows.import.reviewdetail = आपके जर्नल में सहेजा गया है। शुरू करने के लिए प्रीव्यू देखें और पुष्टि करें।
 
 windows.import.reviewdetailbody = आपके जर्नल में सहेजा गया। एक घंटे के भीतर समीक्षा करें, उसके बाद आपका जर्नल प्रतीक्षा में रखी कॉपी हटा देगा।
 
@@ -646,11 +646,11 @@ windows.obsidian.vault = वॉल्ट
 
 windows.obsidian.warning = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
-windows.obsidian.warningdate = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। उसका आख़िरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
+windows.obsidian.warningdate = आपके जर्नल में किसी दूसरे डिवाइस से आया { $vault } नाम का वॉल्ट पहले से है। उसका आखिरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
 windows.obsidian.warningdevice = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
-windows.obsidian.warningdevicedate = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। उसका आख़िरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
+windows.obsidian.warningdevicedate = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। उसका आखिरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
 windows.pill.held = निशान की पुष्टि करें
 
@@ -1176,11 +1176,11 @@ windows.ui.keptonthispcnotreachingyour = इस PC पर रखा गया।
 
 windows.ui.label = जोड़ी नहीं बनी है। जर्नल सिंक करने के लिए जोड़ी बनाएँ।
 
-windows.ui.lastchecked = आख़िरी जाँच
+windows.ui.lastchecked = आखिरी जाँच
 
-windows.ui.lastreached = आख़िरी संपर्क
+windows.ui.lastreached = आखिरी संपर्क
 
-windows.ui.lasttakenin = आख़िरी बार लिया गया
+windows.ui.lasttakenin = आखिरी बार लिया गया
 
 windows.ui.leftout = शामिल नहीं है
 
@@ -1707,7 +1707,7 @@ windows.ui.yourjournalcanttakethiskindoffile = आपका जर्नल इ�
 
 windows.ui.yourjournalcouldntacceptthis = आपका जर्नल इसे स्वीकार नहीं कर सका।
 
-windows.ui.yourjournaldoesntsupportthismove = आपका जर्नल अभी इस बदलाव का समर्थन नहीं करता। जो भेजे जाने की प्रतीक्षा में है, वह इसी PC पर रहता है। अपना जर्नल अपडेट करें, फिर कोशिश करें।
+windows.ui.yourjournaldoesntsupportthismove = आपके जर्नल में अभी इस बदलाव की सुविधा उपलब्ध नहीं है। जो भेजे जाने की प्रतीक्षा में है, वह इसी PC पर रहता है। अपना जर्नल अपडेट करें, फिर कोशिश करें।
 
 windows.ui.yourjournalneedsanewlink = आपके जर्नल के लिए नया लिंक चाहिए
 
