@@ -1854,9 +1854,9 @@ windows.dashboardlock.setup = set up Windows Hello in windows sign-in options to
 
 windows.dashboardlock.unavailable = Windows Hello isn't available on this PC. to lock your dashboard, set a journal PIN in your journal's settings.
 
-windows.dashboardlock.paused = dashboard lock is on, but Windows Hello isn't set up right now, so it isn't locking your dashboard. set up Windows Hello in windows sign-in options, or turn off dashboard lock here.
+windows.dashboardlock.paused = dashboard lock is on, but Windows Hello isn't set up right now, so this app can't lock your dashboard. your journal PIN still does, if you set one. set up Windows Hello in Settings, under Sign-in options, or turn off dashboard lock here.
 
-windows.dashboardlock.pausedunavailable = dashboard lock is on, but device unlock isn't available on this PC right now, so it isn't locking your dashboard. turn off dashboard lock here. to lock your dashboard, set a journal PIN in your journal's settings.
+windows.dashboardlock.pausedunavailable = dashboard lock is on, but device unlock isn't available on this PC right now, so this app can't lock your dashboard. a journal PIN still does. set one in your journal's settings if you haven't, or turn off dashboard lock here.
 
 windows.dashboardlock.turnoff = turn off dashboard lock
 
