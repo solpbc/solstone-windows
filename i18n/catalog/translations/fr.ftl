@@ -172,7 +172,7 @@ windows.desktop.shared.copy.storageunavailablebody = ce PC n’a pas pu lire sa 
 
 windows.desktop.shared.copy.storageunavailabletitle = connexion enregistrée indisponible
 
-windows.desktop.shared.copy.targetmissingbody = cet appareil ne figure plus dans ton journal. choisis-en un autre ou garde les deux.
+windows.desktop.shared.copy.targetmissingbody = l’appareil choisi ne figure plus dans ton journal. choisis-en un autre ou garde les deux.
 
 windows.desktop.shared.copy.targetmissingtitle = appareil désormais indisponible
 
@@ -260,7 +260,7 @@ windows.folders.alreadyadded = le dossier { $folder } a déjà été ajouté.
 
 windows.folders.back = dossiers
 
-windows.folders.backfillstatus = les jours anciens sont traités après les jours récents. suis la progression dans "état" dans ton journal.
+windows.folders.backfillstatus = les jours plus anciens sont traités après les jours récents. suis la progression dans "état" de ton journal.
 
 windows.folders.bringinmany = importer { $count } éléments
 
@@ -358,7 +358,7 @@ windows.folders.facetoffline = impossible de charger les facettes de ton journal
 
 windows.folders.facetunpaired = connecte un journal pour choisir une facette.
 
-windows.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été ajoutés.
+windows.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été reçus.
 
 windows.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été reçus.
 
@@ -544,7 +544,7 @@ windows.import.recenta11y = { $name }, dans ton journal, { $relative }. ouvrir d
 
 windows.import.recentmeta = dans ton journal · { $relative }
 
-windows.import.removereadybody = cette action supprime la copie sur cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu la supprimes ou qu’elle expire.
+windows.import.removereadybody = cette action retire la copie de cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu l’abandonnes ou qu’elle expire.
 
 windows.import.reviewaction = vérifier dans ton journal
 
@@ -804,7 +804,7 @@ windows.tray.thestoppedgoingintoyourjournal = { $value } : plus aucune donnée 
 
 windows.tray.unknownjournalseenat = journal inconnu détecté à l’adresse { $name }
 
-windows.tray.unknownjournalseenthroughtherelay = journal inconnu détecté via le relais
+windows.tray.unknownjournalseenthroughtherelay = journal inconnu vu via le relais
 
 windows.tray.updateavailable = mise à jour disponible
 
@@ -1309,7 +1309,7 @@ windows.ui.nothingyetxec5a8da6 = rien pour l’instant.
 
 windows.ui.notonthiscomputer = absent de cet ordinateur
 
-windows.ui.notreachingyourjournalrightnow = n’arrive pas dans ton journal pour l’instant
+windows.ui.notreachingyourjournalrightnow = ne joint pas ton journal pour l’instant
 
 windows.ui.notreported = non signalé
 
@@ -1327,7 +1327,7 @@ windows.ui.offlinearg0waiting = hors ligne · en attente : { $arg0 }
 
 windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = l’app solstone ne reçoit que ce qu’elle reconnaît comme une capture d’écran.
 
-windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = sur les sites que tu autorises, l’extension solstone reçoit le texte de la page et sa disposition générale. tout va dans ton journal.
+windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = sur les sites que tu autorises, l’extension solstone reçoit le texte de la page et sa mise en page approximative. tout va dans ton journal.
 
 windows.ui.onthisdevice = sur cet appareil
 
@@ -1613,7 +1613,7 @@ windows.ui.thispccouldntworkoutyour = ce PC n’a pas pu déterminer la marque d
 
 windows.ui.thisreadsthewindowtitleandmatches = cette règle lit le titre de chaque fenêtre pour repérer les fenêtres privées dans Edge et Firefox. elle a été vérifiée sur Edge 153 et Firefox 156, tous deux réglés en anglais. une mise à jour du navigateur ou une autre langue peut changer un titre, et une fenêtre privée peut alors aller dans ton journal. Chrome 153 et Brave 153 n’affichent pas le mode privé dans leurs titres. les autres navigateurs ne sont pas pris en compte, donc leurs fenêtres privées vont dans ton journal. pour exclure toutes les fenêtres d’un navigateur de ton journal, ajoute-le aux apps exclues ci-dessous.
 
-windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = cette action supprime la copie sur cet appareil. elle n’arrivera donc pas dans ton journal.
+windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = cette action retire la copie de cet appareil. elle n’arrivera donc pas dans ton journal.
 
 windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = la copie sur cet appareil est supprimée. ton journal peut encore importer celle qu’il a déjà.
 
