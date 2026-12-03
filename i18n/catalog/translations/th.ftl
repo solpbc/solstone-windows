@@ -250,7 +250,7 @@ windows.folders.alreadyadded = เพิ่ม { $folder } แล้ว
 
 windows.folders.back = โฟลเดอร์
 
-windows.folders.backfillstatus = ระบบจะประมวลผลวันเก่าหลังจากวันล่าสุด ดูความคืบหน้าได้ใน "สถานะระบบ" ใน journal ของคุณ
+windows.folders.backfillstatus = ระบบจะประมวลผลวันเก่าหลังจากวันล่าสุด ดูความคืบหน้าได้ใน "สถานะ" ใน journal ของคุณ
 
 windows.folders.bringinmany = นำเข้า { $count } รายการ
 
