@@ -1920,6 +1920,7 @@ impl ObserverClient {
                 .filter(|(name, _)| !is_observer_auth_header(name))
                 .cloned(),
         );
+        append_locale_header(&mut headers, observer_model::i18n::locale());
         headers
     }
 
@@ -1936,10 +1937,32 @@ fn map_selected_path(selected_path: SelectedPath) -> TransportPath {
     }
 }
 
+const LOCALE_HEADER: &str = "X-Solstone-Locale";
+
 fn is_observer_auth_header(name: &str) -> bool {
     name.eq_ignore_ascii_case("authorization")
         || name.eq_ignore_ascii_case(OBSERVER_HANDLE_HEADER)
         || name.eq_ignore_ascii_case(PROTOCOL_VERSION_HEADER)
+}
+
+fn non_english_locale(tag: &str) -> Option<&str> {
+    if tag.is_empty() || tag.eq_ignore_ascii_case("en-US") || tag.eq_ignore_ascii_case("en") {
+        None
+    } else {
+        Some(tag)
+    }
+}
+
+fn append_locale_header(headers: &mut Vec<(String, String)>, locale: &str) {
+    let Some(tag) = non_english_locale(locale) else {
+        return;
+    };
+    if !headers
+        .iter()
+        .any(|(name, _)| name.eq_ignore_ascii_case(LOCALE_HEADER))
+    {
+        headers.push((LOCALE_HEADER.to_string(), tag.to_string()));
+    }
 }
 
 fn capabilities_from_status(status: &serde_json::Value) -> Vec<String> {
@@ -2095,6 +2118,54 @@ mod link_identity_tests {
             assert_eq!(
                 classify_social_status_response(Err(&err)),
                 SocialJoinCapability::Unreachable
+            );
+        }
+    }
+
+    #[test]
+    fn append_locale_header_forwards_non_english_without_duplicating() {
+        use super::{append_locale_header, LOCALE_HEADER};
+
+        for english_or_empty in ["en-US", "en", "EN-us", "EN", ""] {
+            let mut headers = vec![("Accept".to_string(), "text/html".to_string())];
+            append_locale_header(&mut headers, english_or_empty);
+            assert_eq!(
+                headers,
+                vec![("Accept".to_string(), "text/html".to_string())],
+                "expected no locale header for {english_or_empty:?}"
+            );
+        }
+
+        for locale in ["te", "es-419", "en-XA", "ar"] {
+            let mut headers = vec![("Accept".to_string(), "text/html".to_string())];
+            append_locale_header(&mut headers, locale);
+            assert_eq!(
+                headers,
+                vec![
+                    ("Accept".to_string(), "text/html".to_string()),
+                    (LOCALE_HEADER.to_string(), locale.to_string()),
+                ],
+                "expected locale header for {locale:?}"
+            );
+        }
+
+        for (existing_name, existing_value) in [
+            ("X-Solstone-Locale", "fr"),
+            ("x-solstone-locale", "en"),
+            ("X-SOLSTONE-LOCALE", "en-US"),
+        ] {
+            let mut headers = vec![
+                ("Accept".to_string(), "application/json".to_string()),
+                (existing_name.to_string(), existing_value.to_string()),
+            ];
+            append_locale_header(&mut headers, "te");
+            assert_eq!(
+                headers,
+                vec![
+                    ("Accept".to_string(), "application/json".to_string()),
+                    (existing_name.to_string(), existing_value.to_string()),
+                ],
+                "expected existing {existing_name}={existing_value} preserved without duplication"
             );
         }
     }

@@ -1710,6 +1710,36 @@ async fn journal_bridge_buffered_pass_through_adds_v3_headers_and_strips_local_h
     assert!(!lower.contains(observer_pl::CAP_COOKIE_NAME));
     assert!(!lower.contains("cookie:"));
     assert!(!lower.contains("host: 127.0.0.1"));
+    assert!(!lower.contains("x-solstone-locale:"));
+
+    handle.shutdown_and_wait().await;
+}
+
+#[tokio::test]
+async fn journal_bridge_forwards_caller_locale_header_without_duplicating() {
+    let (handle, upstream) = start_bridge_with_response("200 OK", b"bridge ok").await;
+    let port = handle.port();
+    let cap = capability_from(&handle);
+
+    let response = raw_bridge_request(
+        port,
+        "GET",
+        "/journal",
+        Some(loopback_host(port)),
+        Some(cap_cookie(&cap)),
+        &[("Accept", "text/html"), ("X-Solstone-Locale", "te")],
+        b"",
+    )
+    .await;
+
+    assert_eq!(response_status(&response), 200);
+    let request = upstream.await.unwrap();
+    let request = String::from_utf8_lossy(&request);
+    let locale_lines: Vec<&str> = request
+        .lines()
+        .filter(|line| line.to_ascii_lowercase().starts_with("x-solstone-locale:"))
+        .collect();
+    assert_eq!(locale_lines, vec!["x-solstone-locale: te"]);
 
     handle.shutdown_and_wait().await;
 }
