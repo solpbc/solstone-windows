@@ -142,7 +142,7 @@ windows.desktop.shared.copy.setupjournalcardheading = သင့်ဂျာန�
 
 windows.desktop.shared.copy.setupmicrophoneheadline = စကားပြောဆိုမှုများ မျှဝေ
 
-windows.desktop.shared.copy.setupopenyourjournal = ဂျာနယ် ဖွင့်
+windows.desktop.shared.copy.setupopenyourjournal = ဂျာနယ်ကို ဖွင့်
 
 windows.desktop.shared.copy.setupscreenframecaption = ခုနက မျက်နှာပြင်
 
@@ -420,7 +420,7 @@ windows.folders.overlapheading = ဤဖိုင်တွဲက { $other } န�
 
 windows.folders.overlapobsidian = Obsidian vault ({ $name })
 
-windows.folders.overlapoverride = ဤဖိုင်တွဲကိုပင် ဆက်သုံး
+windows.folders.overlapoverride = ဤဖိုင်တွဲကိုသာ ဆက်သုံး
 
 windows.folders.overlapscreenshots = မျက်နှာပြင်ပုံ ဖိုင်တွဲ ({ $name })
 
@@ -472,7 +472,7 @@ windows.folders.scopenote = ဖိုင်တွဲခွဲများလည�
 
 windows.folders.spanall = အားလုံး
 
-windows.folders.spannothing = ယနေ့ မတိုင်မီက ဘာမှမရှိပါ
+windows.folders.spannothing = ယနေ့ မတိုင်မီက မည်သည့်အရာမျှ မရှိပါ
 
 windows.folders.spansixmonths = လွန်ခဲ့သည့် 6 လ
 
@@ -598,7 +598,7 @@ windows.logs.norecentlogsareavailableyettry = မကြာသေးမီက လ
 
 windows.logs.readthelogsbelowthenchoosewhether = အောက်ရှိ လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ပြီးလျှင် မိတ္တူ သိမ်းမသိမ်း ရွေးပါ။
 
-windows.logs.textcontent = ပံ့ပိုးကူညီမှု အစီရင်ခံစာအတွက် မိတ္တူ မသိမ်းမီ solstone အက်ပ်၏ မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ဤနေရာမှ ဘာကိုမျှ မပို့ပါ။
+windows.logs.textcontent = ပံ့ပိုးကူညီမှု အစီရင်ခံစာအတွက် မိတ္တူ မသိမ်းမီ solstone အက်ပ်၏ မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ဤနေရာမှ မည်သည်ကိုမျှ မပို့ပါ။
 
 windows.logs.textcontent2 = မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများ ဖတ်
 
@@ -1251,11 +1251,11 @@ windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = ယခု ဂျာန�
 
 windows.ui.nothingexcludedyet = ဘာမှ မချန်ထားသေးပါ
 
-windows.ui.nothingfrombeforetoday = ယနေ့ မတိုင်မီက ဘာမှမရှိပါ
+windows.ui.nothingfrombeforetoday = ယနေ့ မတိုင်မီက မည်သည့်အရာမျှ မရှိပါ
 
 windows.ui.nothingwassavedonthisdevice = ဤစက်တွင် ဘာမှ မသိမ်းခဲ့ပါ။
 
-windows.ui.nothingyet = ဘာမှ မရှိသေးပါ
+windows.ui.nothingyet = မည်သည့်အရာမျှ မရှိသေးပါ
 
 windows.ui.nothingyetxec5a8da6 = မရှိသေးပါ။
 
@@ -1633,7 +1633,7 @@ windows.ui.waitingforyoutoconfirmyourjournalsmark = ဂျာနယ်အမှ�
 
 windows.ui.waitingjournalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်
 
-windows.ui.waitingreachjournal = ဂျာနယ်ဆီ ရောက်ရန် စောင့်နေသည်
+windows.ui.waitingreachjournal = ဂျာနယ်သို့ ရောက်ရန် စောင့်နေသည်
 
 windows.ui.waitingsync = { $value } ထပ်တူညှိရန် စောင့်နေသည်
 
@@ -1695,7 +1695,7 @@ windows.ui.yourjournalshowsthissamemarkbeside = ဂျာနယ်က ဤအမ�
 
 windows.ui.yourjournalsmarkunavailablerightnow = ဂျာနယ်အမှတ်အသား၊ ယခု မရနိုင်ပါ
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ။ ထပ်တွဲချိတ်မချင်း ထည့်သွင်းမည့်အရာများ ဤနေရာတွင် စောင့်နေမည်။
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ။ ထပ်တွဲချိတ်မချင်း ထည့်သွင်းမည့်အရာများ ဤနေရာတွင်သာ စောင့်နေမည်။
 
 windows.ui.yourshortcut = သင့်ဖြတ်လမ်း
 
