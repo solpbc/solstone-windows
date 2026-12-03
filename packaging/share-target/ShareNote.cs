@@ -16,8 +16,11 @@ internal sealed class ShareNote
     internal static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
     private readonly string markdown;
     private readonly List<Link> links = new List<Link>();
-    private sealed class Link { internal int At, Length; internal string Leaf; internal bool InAttachments; }
-    internal IEnumerable<string> Names { get { return links.Select(x => x.Leaf).Distinct(StringComparer.Ordinal); } }
+    private sealed class Link { internal int At, Length; internal string Leaf; }
+    [Flags]
+    private enum SourceLocation { Sibling = 1, Attachments = 2 }
+    private readonly Dictionary<string,SourceLocation> sources = new Dictionary<string,SourceLocation>(StringComparer.Ordinal);
+    internal IEnumerable<string> Names { get { return sources.Keys; } }
 
     internal static bool ValidLeaf(string s)
     {
@@ -27,9 +30,10 @@ internal sealed class ShareNote
 
     internal bool UsesAttachmentFolder(string name)
     {
-        return links.Any(l => l.Leaf == name && l.InAttachments);
+        return (sources[name] & SourceLocation.Attachments) != 0;
     }
-    internal bool UnsupportedImage { get; private set; }
+    internal bool UsesSibling(string name) { return (sources[name] & SourceLocation.Sibling) != 0; }
+    internal bool UnsupportedReference { get; private set; }
     internal bool HasImageReference { get; private set; }
 
     private sealed class Definition
@@ -51,14 +55,21 @@ internal sealed class ShareNote
         HasImageReference |= image;
         if (dest.StartsWith("#", StringComparison.Ordinal) || dest.StartsWith("http://", StringComparison.Ordinal)
             || dest.StartsWith("https://", StringComparison.Ordinal) || dest.StartsWith("mailto:", StringComparison.Ordinal)) {
-            if (image) UnsupportedImage = true;
+            if (image) UnsupportedReference = true;
             return;
         }
         string path = Uri.UnescapeDataString(dest);
         bool inFolder = path.StartsWith("Attachments/", StringComparison.Ordinal);
         string name = inFolder ? path.Substring(12) : path.StartsWith("./", StringComparison.Ordinal) ? path.Substring(2) : path;
         if (!ValidLeaf(name) || links.Count >= 8192) throw new InvalidDataException();
-        links.Add(new Link { At = at, Length = dest.Length, Leaf = name, InAttachments = inFolder });
+        SourceLocation previous;
+        sources.TryGetValue(name, out previous);
+        var location = inFolder ? SourceLocation.Attachments : SourceLocation.Sibling;
+        // SOLNOTE1 has one namespace under Attachments/. Distinct source paths
+        // with the same basename cannot both occupy that member.
+        if (previous != 0 && previous != location) UnsupportedReference = true;
+        sources[name] = previous | location;
+        links.Add(new Link { At = at, Length = dest.Length, Leaf = name });
     }
 
     internal bool Matches(string current) { return String.Equals(markdown, current, StringComparison.Ordinal); }
@@ -199,7 +210,7 @@ internal sealed class ShareNote
             if (used.Add(definition.At)) note.AddDestination(definition.Destination, definition.At, reference.Image);
             else if (reference.Image) {
                 note.HasImageReference = true;
-                if (!note.links.Any(l => l.At == definition.At)) note.UnsupportedImage = true;
+                if (!note.links.Any(l => l.At == definition.At)) note.UnsupportedReference = true;
             }
         }
         note.links.Sort((a,b) => a.At.CompareTo(b.At));
@@ -214,7 +225,7 @@ internal sealed class ShareNote
 
     internal async Task Write(Stream output, string name, IList<Asset> assets)
     {
-        if (UnsupportedImage || !ValidLeaf(name) || assets.Count < 1 || assets.Count > 255) throw new InvalidDataException();
+        if (UnsupportedReference || !ValidLeaf(name) || assets.Count < 1 || assets.Count > 255) throw new InvalidDataException();
         var byName = assets.ToDictionary(x => x.Name, StringComparer.Ordinal);
         var expected = new HashSet<string>(Names, StringComparer.Ordinal);
         if (!expected.SetEquals(byName.Keys) || assets.Any(x => !ValidLeaf(x.Name))

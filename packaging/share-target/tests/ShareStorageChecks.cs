@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 
 // Compile the production storage and package handlers with an in-memory final custody sink.
@@ -55,7 +56,10 @@ internal static class Check
     }
     private static async Task<List<StorageSelection>> Selection(params IStorageItem[] items)
     {
-        return await ShareStorage.Plan(items, SaveFile);
+        var data = new DataPackage();
+        data.SetStorageItems(items);
+        var granted = await ShareStorage.GrantedItems(data.GetView());
+        return await ShareStorage.Plan(granted, SaveFile);
     }
     private static void VerifyNote(byte[] asset)
     {
@@ -73,9 +77,53 @@ internal static class Check
         That(text.Contains("one\n![ink](Attachments/pen%202.png)\ntwo"));
         That((string)second["path"] == "Attachments/pen 2.png" && b.Skip(12 + header + size).SequenceEqual(asset));
     }
+    private static async Task ConflictingAttachmentClaims(string tmp)
+    {
+        string root = Path.Combine(tmp, "conflicts");
+        string sub = Path.Combine(root, "Attachments");
+        Directory.CreateDirectory(sub);
+        string body = Path.Combine(root, "note.md");
+        File.WriteAllText(body, "![first](ink.png) ![second](Attachments/ink.png)");
+        string drawing = Path.Combine(sub, "ink.png");
+        File.WriteAllBytes(drawing, new byte[] { 1, 2 });
+        var markdown = await StorageFile.GetFileFromPathAsync(body);
+        var asset = await StorageFile.GetFileFromPathAsync(drawing);
+        var folder = await StorageFolder.GetFolderFromPathAsync(sub);
+        var whole = await StorageFolder.GetFolderFromPathAsync(root);
+        var untouched = Custody.Bytes;
+        await Rejected((await Selection(whole)).Single().Save);
+        await Rejected((await Selection(markdown,asset)).Single().Save);
+        var fromFolder = await Selection(markdown,folder);
+        foreach (var item in fromFolder) await Rejected(item.Save);
+        string flatPath = Path.Combine(root,"ink.png");
+        File.WriteAllBytes(flatPath, new byte[] { 9, 7 });
+        var flat = await StorageFile.GetFileFromPathAsync(flatPath);
+        await Rejected((await Selection(markdown,flat)).Single().Save);
+        That(Object.ReferenceEquals(untouched,Custody.Bytes));
+
+        // Even though the first note has every member, both claim the same folder.
+        // A missing asset in the second note cannot make that folder exclusive.
+        File.WriteAllText(body, "![one](Attachments/ink.png)");
+        string second = Path.Combine(root,"second.md");
+        File.WriteAllText(second, "![one](Attachments/ink.png) ![missing](Attachments/missing.png)");
+        var other = await StorageFile.GetFileFromPathAsync(second);
+        string fileA = Path.Combine(root,"a.pdf"), fileB = Path.Combine(root,"b.pdf");
+        File.WriteAllBytes(fileA, new byte[] { 3 });
+        File.WriteAllBytes(fileB, new byte[] { 5 });
+        var pdfA = await StorageFile.GetFileFromPathAsync(fileA);
+        var pdfB = await StorageFile.GetFileFromPathAsync(fileB);
+        var plans = await Selection(markdown,pdfA,other,folder,pdfB);
+        That(plans.Select(x => x.Name).SequenceEqual(new[]{markdown.Name,pdfA.Name,other.Name,pdfB.Name}));
+        await Rejected(plans[0].Save); await Rejected(plans[2].Save);
+        That(Object.ReferenceEquals(untouched,Custody.Bytes));
+        await plans[1].Save(); That(Custody.Bytes.SequenceEqual(new byte[]{3}));
+        await plans[3].Save(); That(Custody.Bytes.SequenceEqual(new byte[]{5}));
+    }
+
     private static async Task Run(string tmp)
     {
         await ShareContentChecks.Run();
+        await ConflictingAttachmentClaims(tmp);
         var note = Path.Combine(tmp,"note");
         var a = Path.Combine(note,"Attachments");
         Directory.CreateDirectory(a);
@@ -91,6 +139,31 @@ internal static class Check
         That(plan.Count == 2 && plan[1].Name == pdf.Name);
         await plan[0].Save(); VerifyNote(ink);
         await plan[1].Save(); That(Custody.Name == pdf.Name);
+        var attachmentGrant = await StorageFolder.GetFolderFromPathAsync(a);
+        plan = await Selection(attachmentGrant,md,pdf);
+        That(plan.Count == 2 && plan[0].Name == md.Name && plan[1].Name == pdf.Name);
+        await plan[0].Save(); VerifyNote(ink);
+        await plan[1].Save(); That(Custody.Name == pdf.Name);
+        // A concurrent folder edit between review and acceptance cannot split the note.
+        string extra = Path.Combine(a,"unrelated.bin");
+        File.WriteAllBytes(extra,new byte[] { 50 });
+        await Rejected(plan[0].Save);
+        plan = await Selection(md,attachmentGrant,pdf);
+        That(plan.Count == 3);
+        await Rejected(plan[0].Save); await Rejected(plan[1].Save); await plan[2].Save();
+        That(Custody.Name == pdf.Name);
+        File.Delete(extra);
+        plan = await Selection(md,attachmentGrant,image);
+        That(plan.Count == 1);
+        await plan[0].Save(); VerifyNote(ink);
+        var unrelatedPath = Path.Combine(tmp,"elsewhere","Attachments");
+        Directory.CreateDirectory(unrelatedPath);
+        File.WriteAllBytes(Path.Combine(unrelatedPath,"pen 2.png"),ink);
+        var unrelatedFolder = await StorageFolder.GetFolderFromPathAsync(unrelatedPath);
+        plan = await Selection(md,unrelatedFolder,pdf);
+        That(plan.Count == 3);
+        await Rejected(plan[0].Save); await Rejected(plan[1].Save); await plan[2].Save();
+        That(Custody.Name == pdf.Name);
         var folder = await StorageFolder.GetFolderFromPathAsync(note);
         await (await Selection(folder)).Single().Save(); VerifyNote(ink);
         File.WriteAllText(notePath,"one\n![ink](pen%202.png)\ntwo",new UTF8Encoding(false));

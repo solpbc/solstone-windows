@@ -124,7 +124,7 @@ internal sealed class Receiver : Form
 
         IReadOnlyList<IStorageItem> files = null;
         if (data.Contains(StandardDataFormats.StorageItems))
-            files = await Optional(async () => await data.GetStorageItemsAsync());
+            files = await Optional(() => ShareStorage.GrantedItems(data));
         string html = null;
         if (data.Contains(StandardDataFormats.Html) && link == null)
             html = await Optional(async () => HtmlFormatHelper.GetStaticFragment(await data.GetHtmlFormatAsync()));

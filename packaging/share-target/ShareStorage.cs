@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 
 internal sealed class StorageSelection
@@ -19,6 +20,13 @@ internal sealed class StorageSelection
 
 internal static class ShareStorage
 {
+    // WinRT may return a fresh managed wrapper each time the same grant is read.
+    // Keep one object per offered position for HTML and Markdown attachment claims.
+    internal static async Task<List<IStorageItem>> GrantedItems(DataPackageView data)
+    {
+        return (await data.GetStorageItemsAsync()).ToList();
+    }
+
     internal static async Task<List<StorageSelection>> Plan(IReadOnlyList<IStorageItem> items, Func<StorageFile, Task> saveFile, string caption = null)
     {
         var selected = new List<StorageSelection>();
@@ -56,7 +64,7 @@ internal static class ShareStorage
                 }
                 var names = note.Names.ToList();
                 if (names.Count == 0) {
-                    if (note.UnsupportedImage && files.Count > 1) selected[entry.index] = Refused(body.Name);
+                    if (note.UnsupportedReference && files.Count > 1) selected[entry.index] = Refused(body.Name);
                     continue;
                 }
                 var assets = files.Where(f => f != body && names.Contains(f.Name) && Related(body,note,f)).ToList();
@@ -67,31 +75,55 @@ internal static class ShareStorage
                 }
                 plannedBytes += bytes.Length;
                 var candidate = new Candidate { Index = entry.index, Name = body.Name, Body = body, Note = note, Assets = assets };
-                candidate.Complete = !note.UnsupportedImage && names.Count <= 255 && names.All(n => assets.Count(f => f.Name == n) == 1)
+                candidate.Complete = !note.UnsupportedReference && names.Count <= 255 && names.All(n => assets.Count(f => f.Name == n) == 1)
                     && assets.Select(f => f.Name.Normalize().ToLowerInvariant()).Distinct().Count() == assets.Count;
                 notes.Add(candidate);
+                // Explorer can grant the Markdown file and its Attachments directory as
+                // two selected items. A path from the note alone never opens that directory.
+                if (names.Any(note.UsesAttachmentFolder) && !String.IsNullOrEmpty(body.Path)) {
+                    string expected = Path.Combine(Path.GetDirectoryName(body.Path), "Attachments");
+                    var folders = items.OfType<StorageFolder>().Where(f => String.Equals(f.Path,expected,StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (folders.Count != 1) continue;
+                    candidate.ClaimedFolder = folders[0];
+                    if (!note.UnsupportedReference && names.Count <= 255 && names.All(note.UsesAttachmentFolder)) {
+                        using (var tree = new Tree(candidate.ClaimedFolder,null)) {
+                            var children = await tree.Children(255);
+                            if (children.All(x => x is StorageFile) && children.Count == names.Count
+                                && new HashSet<string>(names,StringComparer.Ordinal).SetEquals(children.Select(x => x.Name))) {
+                                candidate.Folder = candidate.ClaimedFolder;
+                                candidate.Complete = true;
+                            }
+                        }
+                    }
+                }
             } catch { selected[entry.index] = Refused(body.Name); }
         }
         // Resolve ownership across the whole gesture. Two bodies referencing the same
         // asset, or one note trying to adopt another note, are ambiguous.
         var claims = notes.SelectMany(c => c.Assets).GroupBy(f => f).ToDictionary(g => g.Key,g => g.Count());
         var bodies = new HashSet<StorageFile>(notes.Select(c => c.Body));
-        var consumed = new HashSet<StorageFile>();
+        var folderClaims = notes.Where(c => c.ClaimedFolder != null).GroupBy(c => c.ClaimedFolder).ToDictionary(g => g.Key,g => g.Count());
+        var consumed = new HashSet<IStorageItem>();
         foreach (var c in notes) {
             bool complete = c.Complete && !claims.ContainsKey(c.Body)
-                && c.Assets.All(f => claims[f] == 1 && !bodies.Contains(f));
+                && c.Assets.All(f => claims[f] == 1 && !bodies.Contains(f))
+                && (c.ClaimedFolder == null || folderClaims[c.ClaimedFolder] == 1);
             var inputs = c.Assets.Select(f => new ShareNote.Asset { Name = f.Name, Open = () => f.OpenStreamForReadAsync() }).ToList();
             selected[c.Index] = complete ? new StorageSelection(c.Name, async delegate {
                 using (var stream = await c.Body.OpenStreamForReadAsync()) {
                     var current = ShareNote.Utf8.GetString(await Read(stream, ShareNote.BodyLimit));
                     if (!c.Note.Matches(current)) throw new InvalidDataException();
                 }
-                await SaveNote(c.Name,c.Note,inputs);
+                if (c.Folder == null) await SaveNote(c.Name,c.Note,inputs);
+                else using (var tree = new Tree(c.Folder,null)) {
+                    await SaveFolderNote(tree,c.Body,c.Note,await tree.Children(255));
+                }
             }) : Refused(c.Name);
+            if (c.Folder != null) consumed.Add(c.Folder);
             foreach (var f in c.Assets)
                 if (!bodies.Contains(f) && c.Assets.Count(x => x.Name == f.Name) == 1) consumed.Add(f);
         }
-        return selected.Where((s,i) => !consumed.Contains(items[i] as StorageFile)).ToList();
+        return selected.Where((s,i) => !consumed.Contains(items[i])).ToList();
     }
 
     private sealed class Candidate
@@ -99,6 +131,10 @@ internal static class ShareStorage
         internal int Index;
         internal string Name;
         internal StorageFile Body;
+        // Eligibility to claim a folder and successfully matching its entire inventory
+        // are distinct. An incomplete competing note still makes ownership ambiguous.
+        internal StorageFolder ClaimedFolder;
+        internal StorageFolder Folder;
         internal ShareNote Note;
         internal List<StorageFile> Assets;
         internal bool Complete;
@@ -110,9 +146,10 @@ internal static class ShareStorage
     {
         if (String.IsNullOrEmpty(body.Path) || String.IsNullOrEmpty(file.Path)) return true;
         string dir = Path.GetDirectoryName(body.Path);
-        string expected = note.UsesAttachmentFolder(file.Name)
-            ? Path.Combine(dir, "Attachments", file.Name) : Path.Combine(dir, file.Name);
-        return String.Equals(expected, file.Path, StringComparison.OrdinalIgnoreCase);
+        return (note.UsesAttachmentFolder(file.Name) && String.Equals(
+            Path.Combine(dir, "Attachments", file.Name), file.Path, StringComparison.OrdinalIgnoreCase))
+            || (note.UsesSibling(file.Name) && String.Equals(
+                Path.Combine(dir, file.Name), file.Path, StringComparison.OrdinalIgnoreCase));
     }
 
     private static StorageSelection Refused(string name)
@@ -193,7 +230,7 @@ internal static class ShareStorage
         {
             var items = await Folder.GetItemsAsync(0, maximum + 1);
             if (items.Count > maximum) throw new InvalidDataException();
-            return items;
+            return items.ToList();
         }
         internal async Task<ulong> Length(StorageFile file)
         {
