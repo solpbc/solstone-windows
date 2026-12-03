@@ -1089,7 +1089,7 @@ windows.ui.foundjournalpc = इस PC पर आपका जर्नल मि
 
 windows.ui.from = { $value } से
 
-windows.ui.frombeforetoday = आज से पहले की
+windows.ui.frombeforetoday = आज से पहले के
 
 windows.ui.gettingready = तैयारी जारी है…
 
