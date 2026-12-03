@@ -1205,9 +1205,31 @@ fn run_program<R: CommandRunner + ?Sized>(
         .run(&action.program, args, None, env)
         .map_err(|_| action_failed(name, None))?;
     if output.status != 0 {
-        return Err(action_failed(name, Some(&output)));
+        let mut report = Vec::new();
+        let error = failed_action(name, &output, &mut report);
+        eprint!("{}", String::from_utf8_lossy(&report));
+        return Err(error);
     }
     Ok(())
+}
+
+/// A failed action's whole output goes to `sink` before the transaction's
+/// cleanup removes its work directory, so the release's log keeps what the
+/// one-line diagnostic truncates (a signer's own error sits ahead of its
+/// wrapper's in the output Velopack reports).
+fn failed_action(
+    action: &'static str,
+    output: &CommandOutput,
+    sink: &mut dyn Write,
+) -> FinalizeError {
+    let _ = write!(
+        sink,
+        "--- {action} exited {}: full stdout ---\n{}\n--- {action}: full stderr ---\n{}\n--- end of {action} output ---\n",
+        output.status,
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    action_failed(action, Some(output))
 }
 
 fn action_failed(action: &'static str, output: Option<&CommandOutput>) -> FinalizeError {
@@ -1691,6 +1713,29 @@ mod tests {
         let diagnostic = action_failed("npm_ci", Some(&output)).to_string();
         assert!(diagnostic.contains("child output tail (truncated to 512 bytes):"));
         assert!(diagnostic.contains(&tail));
+    }
+
+    #[test]
+    fn a_failed_action_reports_its_whole_output_beyond_the_tail() {
+        let stdout = format!("signer said: {}", "o".repeat(ACTION_OUTPUT_TAIL_BYTES * 2));
+        let stderr = format!(
+            "{}then the wrapper threw",
+            "e".repeat(ACTION_OUTPUT_TAIL_BYTES * 2)
+        );
+        let output = CommandOutput {
+            status: 1,
+            stdout: stdout.clone().into_bytes(),
+            stderr: stderr.clone().into_bytes(),
+        };
+        let mut sink = Vec::new();
+
+        let error = failed_action("vpk_pack", &output, &mut sink);
+
+        let report = String::from_utf8(sink).unwrap();
+        assert!(report.contains("vpk_pack exited 1"));
+        assert!(report.contains(&stdout));
+        assert!(report.contains(&stderr));
+        assert_eq!(error, action_failed("vpk_pack", Some(&output)));
     }
 
     #[test]
