@@ -46,7 +46,10 @@ pub fn availability() -> Availability {
     let build = crate::about_observation::windows_about_observation()
         .build_number
         .and_then(|v| v.parse::<u32>().ok());
-    if !build.is_some_and(|v| v >= 22000) {
+    let Some(build_num) = build else {
+        return Availability::Busy;
+    };
+    if build_num < 22000 {
         return Availability::Unsupported;
     }
     let Ok(_apartment) = Apartment::enter() else {

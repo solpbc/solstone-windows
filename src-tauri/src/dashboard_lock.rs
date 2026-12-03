@@ -268,9 +268,7 @@ fn paint(window: &WebviewWindow) {
             } else {
                 "toggle"
             };
-            let title = if unavailable {
-                "paused"
-            } else if v.failed {
+            let title = if v.failed && !unavailable {
                 "retry"
             } else {
                 "locked"

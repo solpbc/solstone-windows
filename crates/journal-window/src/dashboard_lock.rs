@@ -48,11 +48,14 @@ impl HelloAvailability {
         interop_ready: bool,
         verifier: Option<VerifierAvailability>,
     ) -> Self {
-        if !build_number.is_some_and(|v| v >= 22000) {
+        let Some(build) = build_number else {
+            return Self::Busy;
+        };
+        if build < 22000 {
             return Self::Unsupported;
         }
         if !interop_ready {
-            return Self::Unavailable;
+            return Self::Busy;
         }
         match verifier {
             Some(VerifierAvailability::Available) => Self::Available,
@@ -423,12 +426,16 @@ mod tests {
     #[test]
     fn availability_classification_view_derivation_and_dpi_scaling() {
         assert_eq!(
+            HelloAvailability::classify(None, true, Some(VerifierAvailability::Available)),
+            HelloAvailability::Busy
+        );
+        assert_eq!(
             HelloAvailability::classify(Some(19045), true, Some(VerifierAvailability::Available)),
             HelloAvailability::Unsupported
         );
         assert_eq!(
             HelloAvailability::classify(Some(22631), false, None),
-            HelloAvailability::Unavailable
+            HelloAvailability::Busy
         );
         assert_eq!(
             HelloAvailability::classify(
