@@ -538,7 +538,7 @@ windows.import.intro = ajoute les fichiers que tu choisis ici ou déposes dans c
 
 windows.import.morehelper = guides, options et historique des importations dans ton journal
 
-windows.import.readytoreviewword = à vérifier
+windows.import.readytoreviewword = à examiner
 
 windows.import.recenta11y = { $name }, dans ton journal, { $relative }. ouvrir dans ton journal.
 
@@ -575,9 +575,9 @@ windows.import.statusattentionheadline = importations à vérifier
 windows.import.statusattentionsub = ouvre "importation" pour voir pourquoi.
 
 windows.import.statusreviewheadline = { $count ->
-    [one] { $display } importation à vérifier
-    [many] { $display } d’importations à vérifier
-   *[other] { $display } importations à vérifier
+    [one] { $display } importation prête à examiner
+    [many] { $display } d’importations prêtes à examiner
+   *[other] { $display } importations prêtes à examiner
     }
 
 windows.import.statusreviewsub = ouvre "importation" pour vérifier et commencer.
@@ -586,7 +586,7 @@ windows.import.tilea11y = importation, { $state }. { $sub }.
 
 windows.import.tilechecking = vérification du fichier en cours
 
-windows.import.tilereadycount = à vérifier dans ton journal : { $display }
+windows.import.tilereadycount = à examiner dans ton journal : { $display }
 
 windows.import.tilesendingbytes = { $sent } sur { $total }
 
@@ -668,7 +668,7 @@ windows.pill.offline = hors ligne
 
 windows.pill.offlinewaiting = hors ligne · en attente : { $waiting }
 
-windows.pill.readytoreview = { $display } à vérifier
+windows.pill.readytoreview = { $display } à examiner
 
 windows.pill.refused = associer de nouveau
 
