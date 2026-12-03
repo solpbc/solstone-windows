@@ -162,7 +162,7 @@ windows.desktop.shared.copy.sourcesbrowserheld = ตอนนี้ไม่ไ�
 
 windows.desktop.shared.copy.sourcesbrowserpages = หน้าเว็บ
 
-windows.desktop.shared.copy.storageunavailablebody = พีซีเครื่องนี้อ่านข้อมูลการเชื่อมต่อที่บันทึกไว้ไม่ได้ ข้อมูลที่รอส่งยังไม่ได้ถูกนำออก
+windows.desktop.shared.copy.storageunavailablebody = พีซีเครื่องนี้อ่านข้อมูลการเชื่อมต่อที่บันทึกไว้ไม่ได้ รายการที่รอส่งยังอยู่
 
 windows.desktop.shared.copy.storageunavailabletitle = ใช้การเชื่อมต่อที่บันทึกไว้ไม่ได้
 
@@ -296,9 +296,9 @@ windows.folders.cloud.pausedofflinemany = ไฟล์แบบออนไล�
 
 windows.folders.cloud.pausedofflineone = ไฟล์แบบออนไลน์เท่านั้น 1 ไฟล์กำลังรอจนกว่าพีซีเครื่องนี้จะออนไลน์และเชื่อมต่อกับ journal ของคุณ
 
-windows.folders.cloud.previewoffmany = อีก { $count } ไฟล์อยู่แบบออนไลน์เท่านั้น ({ $size }) และจะยังไม่ถูกนำเข้ามาจนกว่าคุณจะเปิดบนพีซีเครื่องนี้หรืออนุญาตให้ดาวน์โหลด
+windows.folders.cloud.previewoffmany = อีก { $count } ไฟล์อยู่แบบออนไลน์เท่านั้น ({ $size }) และจะยังไม่เข้ามาจนกว่าคุณจะเปิดบนพีซีเครื่องนี้หรืออนุญาตให้ดาวน์โหลด
 
-windows.folders.cloud.previewoffone = อีก 1 ไฟล์อยู่แบบออนไลน์เท่านั้น ({ $size }) และจะยังไม่ถูกนำเข้ามาจนกว่าคุณจะเปิดบนพีซีเครื่องนี้หรืออนุญาตให้ดาวน์โหลด
+windows.folders.cloud.previewoffone = อีก 1 ไฟล์อยู่แบบออนไลน์เท่านั้น ({ $size }) และจะยังไม่เข้ามาจนกว่าคุณจะเปิดบนพีซีเครื่องนี้หรืออนุญาตให้ดาวน์โหลด
 
 windows.folders.cloud.previewonmany = ในจำนวนนี้ { $count } ไฟล์จะดาวน์โหลดมายังพีซีเครื่องนี้ก่อน ({ $size })
 
@@ -314,7 +314,7 @@ windows.folders.estdaysmany = { $count } วัน
 
 windows.folders.estdaysone = 1 วัน
 
-windows.folders.estgloss = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่รับเฉพาะรายละเอียดไม่ต้องใช้การคิด
+windows.folders.estgloss = ไฟล์ที่มีการเปลี่ยนแปลงภายใน 5 นาทีจะอยู่ในช่วงเดียวกัน ไฟล์ที่รับเฉพาะรายละเอียดไม่ใช้งานคิด
 
 windows.folders.estheading = ปริมาณงานโดยประมาณใน journal ของคุณ
 
@@ -324,9 +324,9 @@ windows.folders.estsegmentsmany = ~{ $count } ช่วง
 
 windows.folders.estsegmentsone = ~1 ช่วง
 
-windows.folders.estthoughtsmany = ~{ $count } ความคิด
+windows.folders.estthoughtsmany = ~{ $count } งานคิด
 
-windows.folders.estthoughtsone = ~1 ความคิด
+windows.folders.estthoughtsone = ~1 งานคิด
 
 windows.folders.estunpaired = เชื่อมต่อกับ journal เพื่อดูค่าประมาณ คุณยังยืนยันได้ แล้วไฟล์จะรออยู่บนพีซีเครื่องนี้
 
@@ -438,9 +438,9 @@ windows.folders.preview = ตัวอย่าง
 
 windows.folders.previewboth = { $content } · { $meta }
 
-windows.folders.previewcontentone = ไฟล์ที่รับเนื้อหา 1 ไฟล์ ({ $size })
+windows.folders.previewcontentone = ไฟล์ที่มีเนื้อหา 1 ไฟล์ ({ $size })
 
-windows.folders.previewcontentonly = ไฟล์ที่รับเนื้อหา { $content } ไฟล์ ({ $size })
+windows.folders.previewcontentonly = ไฟล์ที่มีเนื้อหา { $content } ไฟล์ ({ $size })
 
 windows.folders.previewcount = { $count } รายการ
 
@@ -466,7 +466,7 @@ windows.folders.removebody = จะไม่มีอะไรจากโฟล
 
 windows.folders.removeheading = นำ { $folder } ออกจากแอป solstone ไหม?
 
-windows.folders.resumelabel = ทำการซิงก์ต่อ
+windows.folders.resumelabel = ซิงก์ต่อ
 
 windows.folders.scopenote = รวมโฟลเดอร์ย่อย ไฟล์ที่ยังดาวน์โหลดไม่เสร็จจะรอจนกว่าจะดาวน์โหลดเสร็จ ระบบจะข้ามไฟล์ที่ซ่อนอยู่
 
@@ -794,7 +794,7 @@ windows.ui.addthesolstoneextension = เพิ่มส่วนขยาย sol
 
 windows.ui.addto = เพิ่มไปยัง { $value }
 
-windows.ui.aglobalshortcuttopauseandresume = แป้นพิมพ์ลัดที่ใช้พักและทำการรับข้อมูลต่อได้จากทุกที่
+windows.ui.aglobalshortcuttopauseandresume = แป้นพิมพ์ลัดที่ใช้พักและรับข้อมูลต่อได้จากทุกที่
 
 windows.ui.allcaughtup = ซิงก์ครบแล้ว
 
@@ -853,7 +853,7 @@ windows.ui.arg0x211b8ba1 = { $arg0 }%
 
 windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบจากโฟลเดอร์
 
-windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = ภาพหน้าจอที่คัดลอกไว้ในคลิปบอร์ดอย่างเดียวจะไม่ถูกบันทึก จึงไม่ถูกนำเข้ามา
+windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = ภาพหน้าจอที่คัดลอกไว้ในคลิปบอร์ดอย่างเดียวจะไม่ถูกบันทึก จึงไม่เข้ามา
 
 windows.ui.asegmentisa5minutelocal = ช่วงคือชุดข้อมูล 5 นาทีที่เก็บไว้บนเครื่องนี้จนกว่า journal ของคุณจะได้รับ
 
@@ -959,7 +959,7 @@ windows.ui.couldnotsaveturningthisonitstaysofftryagain = บันทึกก�
 
 windows.ui.couldnotsaveyoursetupprogresstry = บันทึกความคืบหน้าการตั้งค่าของคุณไม่ได้ ลองอีกครั้ง
 
-windows.ui.couldnotupdatestartatlogin = เปลี่ยนการเริ่มเมื่อเข้าสู่ระบบไม่ได้
+windows.ui.couldnotupdatestartatlogin = เปลี่ยนการเริ่มเมื่อลงชื่อเข้าใช้ไม่ได้
 
 windows.ui.couldntcheckforupdates = ตรวจสอบการอัปเดตไม่ได้
 
@@ -1017,7 +1017,7 @@ windows.ui.devicepriority = ลำดับความสำคัญของ�
 
 windows.ui.disable = ปิดใช้งาน
 
-windows.ui.dontstartatlogin = ไม่เริ่มเมื่อเข้าสู่ระบบ
+windows.ui.dontstartatlogin = ไม่เริ่มเมื่อลงชื่อเข้าใช้
 
 windows.ui.downloaddeferredconnectionstatusunknown = เลื่อนการดาวน์โหลดไว้ เพราะไม่ทราบสถานะการเชื่อมต่อ
 
@@ -1171,7 +1171,7 @@ windows.ui.mark = เครื่องหมาย
 
 windows.ui.markunavailable = เครื่องหมาย·ใช้งานไม่ได้
 
-windows.ui.markunavailablex5acbd11e = เครื่องหมาย · ไม่พร้อมแสดง
+windows.ui.markunavailablex5acbd11e = เครื่องหมาย · ใช้งานไม่ได้
 
 windows.ui.may = พฤษภาคม
 
@@ -1567,7 +1567,7 @@ windows.ui.thisreadsthewindowtitleandmatches = ฟังก์ชันนี้
 
 windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก รายการจึงจะส่งไม่ถึง journal ของคุณ
 
-windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ระบบจะนำสำเนาบนอุปกรณ์นี้ออก journal ของคุณอาจยังนำเข้าสำเนาที่มีอยู่แล้ว
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก journal ของคุณอาจยังนำเข้าสำเนาที่มีอยู่แล้ว
 
 windows.ui.thissetuplinkcouldnotbeused = ใช้ลิงก์ตั้งค่านี้ไม่ได้ กลับไปที่ journal ของคุณเพื่อรับลิงก์ใหม่ หรือวางลิงก์จับคู่ที่นี่
 
@@ -1615,7 +1615,7 @@ windows.ui.value1hour = 1 ชม.
 
 windows.ui.value30minutes = 30 นาที
 
-windows.ui.vaults = vaults
+windows.ui.vaults = vault
 
 windows.ui.vaultscomputer = vault บนเครื่องนี้
 
