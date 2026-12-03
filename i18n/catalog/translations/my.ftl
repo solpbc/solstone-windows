@@ -76,7 +76,7 @@ windows.desktop.shared.copy.choosedevice = စက် ရွေး
 
 windows.desktop.shared.copy.decidingtitle = ရွေးချယ်မှုကို သိမ်းနေသည်
 
-windows.desktop.shared.copy.decisionrefusedbody = သင့်ဂျာနယ်က ဒီရွေးချယ်မှုကို အသုံးမချနိုင်ခဲ့ပါ။ လက်ရှိချိတ်ဆက်မှု ဆက်အလုပ်လုပ်နေသည်။
+windows.desktop.shared.copy.decisionrefusedbody = သင့်ဂျာနယ်က ဤရွေးချယ်မှုကို အသုံးမချနိုင်ခဲ့ပါ။ လက်ရှိချိတ်ဆက်မှု ဆက်အလုပ်လုပ်နေသည်။
 
 windows.desktop.shared.copy.decisionrefusedtitle = ရွေးချယ်မှုကို စစ်ဆေးရန်လိုသည်
 
@@ -84,31 +84,31 @@ windows.desktop.shared.copy.decisionunknownbody = ဂျာနယ်က ရလ�
 
 windows.desktop.shared.copy.decisionunknowntitle = ရွေးချယ်မှုကို စစ်ဆေးနေသည်
 
-windows.desktop.shared.copy.deferchoice = အခု မလုပ်သေးပါ
+windows.desktop.shared.copy.deferchoice = ယခု မလုပ်သေးပါ
 
-windows.desktop.shared.copy.journalmarkconfirmbutton = ဟုတ်ပါသည်၊ ဒါ ကိုယ့်ဂျာနယ်ပါ
+windows.desktop.shared.copy.journalmarkconfirmbutton = ဟုတ်ပါသည်၊ ဤသည်မှာ မိမိ၏ဂျာနယ် ဖြစ်သည်
 
-windows.desktop.shared.copy.journalmarkconfirmquestion = သင့်ဂျာနယ်နဲ့ ကိုက်ညီပါသလား။
+windows.desktop.shared.copy.journalmarkconfirmquestion = သင့်ဂျာနယ်နှင့် ကိုက်ညီပါသလား။
 
 windows.desktop.shared.copy.journalmarkmismatchbutton = မကိုက်ညီပါ။
 
 windows.desktop.shared.copy.journalmarkunverifiedcancelbutton = တွဲချိတ်မှု ရပ်
 
-windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton = ဘာပဲဖြစ်ဖြစ် ဆက်လုပ်
+windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton = မည်သို့ပင်ဖြစ်စေ ဆက်လုပ်
 
 windows.desktop.shared.copy.journalmarkunverifiedtitle = အတည်ပြုမရပါ
 
 windows.desktop.shared.copy.keepboth = နှစ်ခုလုံး ဆက်ထား
 
-windows.desktop.shared.copy.listunavailablebody = ဂျာနယ်ထဲက စက်များကို ဖွင့်မရပါ။ သင့်ဂျာနယ်ကို ချိတ်ဆက်နိုင်သည့်အခါ ထပ်စမ်းပါ။
+windows.desktop.shared.copy.listunavailablebody = ဂျာနယ်ထဲရှိ စက်များကို ဖွင့်မရပါ။ သင့်ဂျာနယ်ကို ချိတ်ဆက်နိုင်သည့်အခါ ထပ်စမ်းပါ။
 
 windows.desktop.shared.copy.listunavailabletitle = စက်များစာရင်း မရနိုင်ပါ
 
-windows.desktop.shared.copy.offlinebody = ပို့ရန် စောင့်နေသမျှ ဒီ PC မှာ ကျန်နေသည်။ သင့်ဂျာနယ်ကို ချိတ်ဆက်နိုင်သည့်အခါ ထပ်စမ်းပါ။
+windows.desktop.shared.copy.offlinebody = ပို့ရန် စောင့်နေသမျှ ဤ PC တွင် ကျန်နေသည်။ သင့်ဂျာနယ်ကို ချိတ်ဆက်နိုင်သည့်အခါ ထပ်စမ်းပါ။
 
 windows.desktop.shared.copy.pickerempty = တွဲချိတ်ထားသည့် အခြားစက် မရှိပါ
 
-windows.desktop.shared.copy.replaceconfirmbody = ဒီ PC က အမည်နှင့် မှတ်တမ်းကို ဆက်သုံးမည်။ ရွေးထားသည့် စက်က ဂျာနယ်ကို ဝင်ရောက်အသုံးပြုခွင့် ဆုံးရှုံးမည်။
+windows.desktop.shared.copy.replaceconfirmbody = ဤ PC သည် ထိုစက်၏ အမည်နှင့် မှတ်တမ်းကို ဆက်သုံးမည်။ ရွေးထားသည့် စက်သည် ဂျာနယ်ကို ဝင်ရောက်အသုံးပြုခွင့် ဆုံးရှုံးမည်။
 
 windows.desktop.shared.copy.replaceconfirmtitle = "{ $selecteddevicelabel }" ကို အစားထိုးမည်လား။
 
@@ -116,9 +116,9 @@ windows.desktop.shared.copy.replaceconfirmtitlefallback = ရွေးထား�
 
 windows.desktop.shared.copy.replacedevice = စက် အစားထိုး
 
-windows.desktop.shared.copy.replaceofferbody = နှစ်ခုလုံး ဆက်ထားနိုင်သည်။ သို့မဟုတ် ဒီစက်ဖြင့် အစားထိုးမည့် စက်ကို ရွေးနိုင်သည်။
+windows.desktop.shared.copy.replaceofferbody = နှစ်ခုလုံး ဆက်ထားနိုင်သည်။ သို့မဟုတ် ဤစက်ဖြင့် အစားထိုးမည့် စက်ကို ရွေးနိုင်သည်။
 
-windows.desktop.shared.copy.replaceoffertitle = ဒီစက်က ရှိပြီးသား စက်တစ်လုံးကို အစားထိုးမှာလား။
+windows.desktop.shared.copy.replaceoffertitle = ဤစက်က ရှိပြီးသား စက်တစ်လုံးကို အစားထိုးမည်လား။
 
 windows.desktop.shared.copy.settingsjournalopen = ဂျာနယ် ဖွင့်
 
@@ -156,17 +156,17 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = ပို့ရန် စေ
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = စာမျက်နှာများ ဖယ်ပစ်
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = ပို့ရန် စောင့်နေသေးသည့် ဘရောက်ဇာ စာမျက်နှာများကို ဒီ PC မှ ဖယ်ရှားမည်။
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = ပို့ရန် စောင့်နေသေးသည့် ဘရောက်ဇာ စာမျက်နှာများကို ဤ PC မှ ဖယ်ရှားမည်။
 
 windows.desktop.shared.copy.sourcesbrowserheld = ဘရောက်ဇာစာမျက်နှာ အသစ်များကို ယခု လက်မခံပါ။
 
 windows.desktop.shared.copy.sourcesbrowserpages = ဘရောက်ဇာစာမျက်နှာများ
 
-windows.desktop.shared.copy.storageunavailablebody = ဒီ PC က သိမ်းထားသည့် ချိတ်ဆက်မှုကို ဖတ်မရပါ။ ပို့ရန် စောင့်နေသမျှကို မဖယ်ရှားထားပါ။
+windows.desktop.shared.copy.storageunavailablebody = ဤ PC က သိမ်းထားသည့် ချိတ်ဆက်မှုကို ဖတ်မရပါ။ ပို့ရန် စောင့်နေသမျှကို မဖယ်ရှားထားပါ။
 
 windows.desktop.shared.copy.storageunavailabletitle = သိမ်းထားသည့် ချိတ်ဆက်မှု မရနိုင်ပါ
 
-windows.desktop.shared.copy.targetmissingbody = ထိုစက်ကို ဂျာနယ်စာရင်းမှာ မတွေ့တော့ပါ။ အခြားစက်ကို ရွေးပါ၊ သို့မဟုတ် နှစ်ခုလုံး ဆက်ထားပါ။
+windows.desktop.shared.copy.targetmissingbody = ထိုစက်ကို ဂျာနယ်စာရင်းတွင် မတွေ့တော့ပါ။ အခြားစက်ကို ရွေးပါ၊ သို့မဟုတ် နှစ်ခုလုံး ဆက်ထားပါ။
 
 windows.desktop.shared.copy.targetmissingtitle = စက် မရနိုင်တော့ပါ
 
@@ -186,7 +186,7 @@ windows.desktop.shared.settings.help = အကူအညီ
 
 windows.desktop.shared.settings.reportaproblem = ပြဿနာ တင်ပြ
 
-windows.desktop.shared.settings.severity = အဆင်ပြေ
+windows.desktop.shared.settings.severity = အိုကေ
 
 windows.desktop.shared.settings.textcontent = ထပ်စမ်း
 
@@ -208,7 +208,7 @@ windows.desktop.shared.updates.automaticupdates = အလိုအလျောက
 
 windows.desktop.shared.updates.checkforupdatesautomatically = အပ်ဒိတ် ရှိမရှိ အလိုအလျောက် စစ်ဆေး
 
-windows.desktop.shared.updates.checknow = အခု စစ်ဆေးပါ
+windows.desktop.shared.updates.checknow = ယခု စစ်ဆေးပါ
 
 windows.desktop.shared.updates.dismiss = ပိတ်
 
@@ -222,20 +222,20 @@ windows.desktop.shared.updates.everymonth = လတိုင်း
 
 windows.desktop.shared.updates.everyweek = အပတ်တိုင်း
 
-windows.desktop.shared.updates.howoften = ဘယ်နှကြိမ်
+windows.desktop.shared.updates.howoften = မည်မျှမကြာခဏ
 
 windows.desktop.shared.updates.nevercheckedforupdates = အပ်ဒိတ်ရှိမရှိ တစ်ခါမျှ မစစ်ဆေးဖူးပါ
 
-windows.desktop.shared.updates.textcontent = မှတ်စုအပြည့်အစုံကို အွန်လိုင်းမှာ ဖတ်
+windows.desktop.shared.updates.textcontent = မှတ်စုအပြည့်အစုံကို အွန်လိုင်းတွင် ဖတ်
 
 windows.desktop.shared.updates.whatsnew = အသစ်ပါဝင်သည့်အရာများ
 
 windows.exclusions.activity = { $count ->
-    *[other] ဒီအသုံးပြုချိန်အတွင်း ဖရိမ် { $display } ခုကို ဂျာနယ်ထဲ မဝင်အောင် ချန်ထားသည်
+    *[other] ဤအသုံးပြုချိန်အတွင်း ဖရိမ် { $display } ခုကို ဂျာနယ်ထဲ မဝင်အောင် ချန်ထားသည်
 }
 
 windows.exclusions.activityredacted = { $count ->
-    *[other] ဒီအသုံးပြုချိန်အတွင်း ဖရိမ် { $display } ခုကို ဂျာနယ်ထဲ မဝင်အောင် ချန်ထားသည် · နောက်ထပ် ဖရိမ် { $more } ခုတွင် ချန်ထားသည့် ဝင်းဒိုးကို အမည်းဖြင့် ဖုံးပြီး ဂျာနယ်ထဲ ပို့ခဲ့သည်
+    *[other] ဤအသုံးပြုချိန်အတွင်း ဖရိမ် { $display } ခုကို ဂျာနယ်ထဲ မဝင်အောင် ချန်ထားသည် · နောက်ထပ် ဖရိမ် { $more } ခုတွင် ချန်ထားသည့် ဝင်းဒိုးကို အမည်းဖြင့် ဖုံးပြီး ဂျာနယ်ထဲ ပို့ခဲ့သည်
 }
 
 windows.export.savingfromjournal = ဂျာနယ်မှ မိတ္တူတစ်ခုကို သိမ်းနေသည်။
@@ -246,11 +246,11 @@ windows.folders.addfolderplus = + ဖိုင်တွဲ ထည့်
 
 windows.folders.allfolders = ဖိုင်တွဲအားလုံး
 
-windows.folders.alreadyadded = { $folder } ကို ထည့်ပြီးသားပါ။
+windows.folders.alreadyadded = { $folder } ကို ထည့်ပြီးသား ဖြစ်သည်။
 
 windows.folders.back = ဖိုင်တွဲများ
 
-windows.folders.backfillstatus = ရက်အဟောင်းများကို လတ်တလောရက်များပြီးမှ စီမံလုပ်ဆောင်သည်။ သင့်ဂျာနယ်၏ အခြေအနေစာမျက်နှာမှာ တိုးတက်မှုကို ကြည့်ပါ။
+windows.folders.backfillstatus = ရက်အဟောင်းများကို လတ်တလောရက်များပြီးမှ စီမံလုပ်ဆောင်သည်။ သင့်ဂျာနယ်၏ အခြေအနေစာမျက်နှာတွင် တိုးတက်မှုကို ကြည့်ပါ။
 
 windows.folders.bringinmany = { $count } ခု ထည့်သွင်း
 
@@ -262,83 +262,83 @@ windows.folders.cantreadmany = ဖိုင် { $count } ဖိုင် ဖတ
 
 windows.folders.cantreadone = ဖိုင် 1 ဖိုင် ဖတ်မရပါ။
 
-windows.folders.checkingfolder = ဒီဖိုင်တွဲကို စစ်ဆေးနေသည်…
+windows.folders.checkingfolder = ဤဖိုင်တွဲကို စစ်ဆေးနေသည်…
 
 windows.folders.chooseatleastone = ထည့်သွင်းရန် အနည်းဆုံး အမျိုးအစားတစ်ခု ရွေးပါ။
 
-windows.folders.cloud.confirmaction = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များ ဒေါင်းလုဒ်လုပ်
+windows.folders.cloud.confirmaction = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင်များ ဒေါင်းလုဒ်လုပ်
 
-windows.folders.cloud.confirmbody = ဒါကို ဖွင့်လျှင် အကြောင်းအရာ ဝင်နိုင်သည့် ဖိုင်များကို ဂျာနယ်ထဲ ဝင်နိုင်ရန် ဒေါင်းလုဒ်လုပ်သည်။ ဂျာနယ်က ဖိုင်ကို ရရှိပြီးလျှင်၊ ဒေါင်းလုဒ်လုပ်ထားသည့် မိတ္တူ မပြောင်းရသေးပါက ထိုမိတ္တူ သုံးထားသည့် နေရာကို လွတ်ပေးရန် solstone အက်ပ်က windows ကို တောင်းဆိုသည်။ ဒီ PC မှာ ရှိပြီးသား သို့မဟုတ် ဆက်သိမ်းရန် ရွေးထားသည့် ဖိုင်များက မူလနေရာမှာ ဆက်ရှိမည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုနှင့် ဘက်ထရီချွေတာမှု ဖွင့်ထားချိန်တွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+windows.folders.cloud.confirmbody = ယင်းကို ဖွင့်လျှင် အကြောင်းအရာ ဝင်နိုင်သည့် ဖိုင်များကို ဂျာနယ်ထဲ ဝင်နိုင်ရန် ဒေါင်းလုဒ်လုပ်သည်။ ဂျာနယ်က ဖိုင်ကို ရရှိပြီးလျှင်၊ ဒေါင်းလုဒ်လုပ်ထားသည့် မိတ္တူ မပြောင်းရသေးပါက ထိုမိတ္တူ သုံးထားသည့် နေရာကို လွှတ်ပေးရန် solstone အက်ပ်က windows ကို တောင်းဆိုသည်။ ဤ PC တွင် ရှိပြီးသား သို့မဟုတ် ဆက်သိမ်းရန် ရွေးထားသည့် ဖိုင်များက မူလနေရာတွင် ဆက်ရှိမည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုနှင့် ဘက်ထရီချွေတာမှု ဖွင့်ထားချိန်တွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
 
 windows.folders.cloud.confirmsize = ဒေါင်းလုဒ်လုပ်ရန် { $size } ခန့် ရှိသည်။
 
-windows.folders.cloud.confirmtitle = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များကို ဒေါင်းလုဒ်လုပ်မည်လား။
+windows.folders.cloud.confirmtitle = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင်များကို ဒေါင်းလုဒ်လုပ်မည်လား။
 
-windows.folders.cloud.downloadingmany = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် { $count } ခု ဒေါင်းလုဒ်လုပ်ရန် စောင့်နေသည်။
+windows.folders.cloud.downloadingmany = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင် { $count } ဖိုင် ဒေါင်းလုဒ်လုပ်ရန် စောင့်နေသည်။
 
-windows.folders.cloud.downloadingone = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် 1 ခု ဒေါင်းလုဒ်လုပ်ရန် စောင့်နေသည်။
+windows.folders.cloud.downloadingone = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင် 1 ဖိုင် ဒေါင်းလုဒ်လုပ်ရန် စောင့်နေသည်။
 
-windows.folders.cloud.heading = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များ
+windows.folders.cloud.heading = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင်များ
 
-windows.folders.cloud.offnote = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များကို ဒီ PC မှာ ဖွင့်သည်အထိ သို့မဟုတ် ဒါကို ဖွင့်သည်အထိ cloud ထဲမှာပဲ ထားသည်။ ဖိုင်အမျိုးအစား သို့မဟုတ် အရွယ်အစားကြောင့် အသေးစိတ်အချက်အလက်သာ ဝင်မည့် ဖိုင်များကတော့ ဒေါင်းလုဒ်မလုပ်ဘဲ ဝင်သည်။
+windows.folders.cloud.offnote = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင်များကို ဤ PC တွင် ဖွင့်သည်အထိ သို့မဟုတ် ယင်းကို ဖွင့်သည်အထိ cloud ထဲတွင်သာ ထားသည်။ ဖိုင်အမျိုးအစား သို့မဟုတ် အရွယ်အစားကြောင့် အသေးစိတ်အချက်အလက်သာ ဝင်မည့် ဖိုင်များကမူ ဒေါင်းလုဒ်မလုပ်ဘဲ ဝင်သည်။
 
-windows.folders.cloud.onnote = အကြောင်းအရာ ဝင်နိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်သည်။ ဂျာနယ်က ဖိုင်ကို ရရှိပြီးလျှင်၊ ဒေါင်းလုဒ်လုပ်ထားသည့် မိတ္တူ မပြောင်းရသေးပါက ထိုမိတ္တူ သုံးထားသည့် နေရာကို လွတ်ပေးရန် solstone အက်ပ်က windows ကို တောင်းဆိုသည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုနှင့် ဘက်ထရီချွေတာမှု ဖွင့်ထားချိန်တွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+windows.folders.cloud.onnote = အကြောင်းအရာ ဝင်နိုင်သည့် ဖိုင်များကိုသာ ဒေါင်းလုဒ်လုပ်သည်။ ဂျာနယ်က ဖိုင်ကို ရရှိပြီးလျှင်၊ ဒေါင်းလုဒ်လုပ်ထားသည့် မိတ္တူ မပြောင်းရသေးပါက ထိုမိတ္တူ သုံးထားသည့် နေရာကို လွှတ်ပေးရန် solstone အက်ပ်က windows ကို တောင်းဆိုသည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုနှင့် ဘက်ထရီချွေတာမှု ဖွင့်ထားချိန်တွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
 
-windows.folders.cloud.pausedbatterymany = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် { $count } ခု စောင့်နေသည်။ ဘက်ထရီချွေတာမှု ဖွင့်ထားစဉ် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+windows.folders.cloud.pausedbatterymany = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင် { $count } ဖိုင် စောင့်နေသည်။ ဘက်ထရီချွေတာမှု ဖွင့်ထားစဉ် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
 
-windows.folders.cloud.pausedbatteryone = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် 1 ခု စောင့်နေသည်။ ဘက်ထရီချွေတာမှု ဖွင့်ထားစဉ် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+windows.folders.cloud.pausedbatteryone = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင် 1 ဖိုင် စောင့်နေသည်။ ဘက်ထရီချွေတာမှု ဖွင့်ထားစဉ် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
 
-windows.folders.cloud.pausedmeteredmany = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် { $count } ခု စောင့်နေသည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုတွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+windows.folders.cloud.pausedmeteredmany = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင် { $count } ဖိုင် စောင့်နေသည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုတွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
 
-windows.folders.cloud.pausedmeteredone = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် 1 ခု စောင့်နေသည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုတွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
+windows.folders.cloud.pausedmeteredone = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင် 1 ဖိုင် စောင့်နေသည်။ ဒေတာသုံးစွဲမှု တိုင်းတာသည့် ချိတ်ဆက်မှုတွင် ဒေါင်းလုဒ်လုပ်မှုကို ခဏရပ်ထားသည်။
 
-windows.folders.cloud.pausedofflinemany = ဒီ PC အွန်လိုင်းဖြစ်ပြီး ဂျာနယ်နှင့် ချိတ်ဆက်သည်အထိ အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် { $count } ခု စောင့်နေသည်။
+windows.folders.cloud.pausedofflinemany = ဤ PC အွန်လိုင်းဖြစ်ပြီး ဂျာနယ်နှင့် ချိတ်ဆက်သည်အထိ အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင် { $count } ဖိုင် စောင့်နေသည်။
 
-windows.folders.cloud.pausedofflineone = ဒီ PC အွန်လိုင်းဖြစ်ပြီး ဂျာနယ်နှင့် ချိတ်ဆက်သည်အထိ အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင် 1 ခု စောင့်နေသည်။
+windows.folders.cloud.pausedofflineone = ဤ PC အွန်လိုင်းဖြစ်ပြီး ဂျာနယ်နှင့် ချိတ်ဆက်သည်အထိ အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင် 1 ဖိုင် စောင့်နေသည်။
 
-windows.folders.cloud.previewoffmany = နောက်ထပ် ဖိုင် { $count } ခုကို အွန်လိုင်းမှာသာ ရနိုင်သည် ({ $size })။ ဒီ PC မှာ ဖွင့်ပါ သို့မဟုတ် ဒေါင်းလုဒ်လုပ်ခွင့် ပြုမှ ဝင်လာမည်။
+windows.folders.cloud.previewoffmany = နောက်ထပ် ဖိုင် { $count } ဖိုင်ကို အွန်လိုင်းတွင်သာ ရနိုင်သည် ({ $size })။ ဤ PC တွင် ဖွင့်ပါ သို့မဟုတ် ဒေါင်းလုဒ်လုပ်ခွင့် ပြုမှ ဝင်လာမည်။
 
-windows.folders.cloud.previewoffone = နောက်ထပ် ဖိုင် 1 ခုကို အွန်လိုင်းမှာသာ ရနိုင်သည် ({ $size })။ ဒီ PC မှာ ဖွင့်ပါ သို့မဟုတ် ဒေါင်းလုဒ်လုပ်ခွင့် ပြုမှ ဝင်လာမည်။
+windows.folders.cloud.previewoffone = နောက်ထပ် ဖိုင် 1 ဖိုင်ကို အွန်လိုင်းတွင်သာ ရနိုင်သည် ({ $size })။ ဤ PC တွင် ဖွင့်ပါ သို့မဟုတ် ဒေါင်းလုဒ်လုပ်ခွင့် ပြုမှ ဝင်လာမည်။
 
-windows.folders.cloud.previewonmany = ဒီဖိုင်များထဲမှ { $count } ခုကို ဒီ PC သို့ အရင် ဒေါင်းလုဒ်လုပ်မည် ({ $size })။
+windows.folders.cloud.previewonmany = ဤဖိုင်များထဲမှ { $count } ဖိုင်ကို ဤ PC သို့ ဦးစွာ ဒေါင်းလုဒ်လုပ်မည် ({ $size })။
 
-windows.folders.cloud.previewonone = ဒီဖိုင်များထဲမှ 1 ခုကို ဒီ PC သို့ အရင် ဒေါင်းလုဒ်လုပ်မည် ({ $size })။
+windows.folders.cloud.previewonone = ဤဖိုင်များထဲမှ 1 ဖိုင်ကို ဤ PC သို့ ဦးစွာ ဒေါင်းလုဒ်လုပ်မည် ({ $size })။
 
-windows.folders.cloud.toggle = အွန်လိုင်းမှာသာ ရှိသည့် ဖိုင်များ ဒေါင်းလုဒ်လုပ်
+windows.folders.cloud.toggle = အွန်လိုင်းတွင်သာ ရှိသည့် ဖိုင်များ ဒေါင်းလုဒ်လုပ်
 
-windows.folders.cloud.waitingoffmany = ဖိုင် { $count } ခုက အွန်လိုင်းမှာသာ ရှိသဖြင့် မဝင်နိုင်သေးပါ။
+windows.folders.cloud.waitingoffmany = ဖိုင် { $count } ဖိုင်က အွန်လိုင်းတွင်သာ ရှိသဖြင့် မဝင်နိုင်သေးပါ။
 
-windows.folders.cloud.waitingoffone = ဖိုင် 1 ခုက အွန်လိုင်းမှာသာ ရှိသဖြင့် မဝင်နိုင်သေးပါ။
+windows.folders.cloud.waitingoffone = ဖိုင် 1 ဖိုင်က အွန်လိုင်းတွင်သာ ရှိသဖြင့် မဝင်နိုင်သေးပါ။
 
 windows.folders.estdaysmany = { $count } ရက်
 
 windows.folders.estdaysone = 1 ရက်
 
-windows.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များက အပိုင်းတစ်ခုထဲမှာ အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားမှု မလိုပါ။
+windows.folders.estgloss = 5 မိနစ်အတွင်း ပြောင်းလဲခဲ့သည့် ဖိုင်များသည် အပိုင်းတစ်ခုတည်းတွင် အတူရှိသည်။ အသေးစိတ်သာပါသည့် ဖိုင်များအတွက် စဉ်းစားချက် မလိုပါ။
 
-windows.folders.estheading = ဂျာနယ်ထဲမှာ လုပ်ဆောင်ရမည့် အလုပ်ပမာဏ ခန့်မှန်းချက်
+windows.folders.estheading = ဂျာနယ်ထဲတွင် လုပ်ဆောင်ရမည့် အလုပ်ပမာဏ ခန့်မှန်းချက်
 
-windows.folders.estoffline = ဂျာနယ် အော့ဖ်လိုင်း ဖြစ်နေစဉ် ခန့်မှန်းချက် မရနိုင်ပါ။ အခုလည်း အတည်ပြုနိုင်ပြီး ဖိုင်များ ဒီ PC မှာ စောင့်နေမည်။
+windows.folders.estoffline = ဂျာနယ် အော့ဖ်လိုင်း ဖြစ်နေစဉ် ခန့်မှန်းချက် မရနိုင်ပါ။ ယခုလည်း အတည်ပြုနိုင်ပြီး ဖိုင်များ ဤ PC တွင် စောင့်နေမည်။
 
 windows.folders.estsegmentsmany = အပိုင်း ~{ $count } ခု
 
 windows.folders.estsegmentsone = အပိုင်း ~1 ခု
 
-windows.folders.estthoughtsmany = စဉ်းစားမှု ~{ $count } ကြိမ်
+windows.folders.estthoughtsmany = စဉ်းစားချက် ~{ $count } ခု
 
-windows.folders.estthoughtsone = စဉ်းစားမှု ~1 ကြိမ်
+windows.folders.estthoughtsone = စဉ်းစားချက် ~1 ခု
 
-windows.folders.estunpaired = ခန့်မှန်းချက်ကို ကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ အခုလည်း အတည်ပြုနိုင်ပြီး ဖိုင်များ ဒီ PC မှာ စောင့်နေမည်။
+windows.folders.estunpaired = ခန့်မှန်းချက်ကို ကြည့်ရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ ယခုလည်း အတည်ပြုနိုင်ပြီး ဖိုင်များ ဤ PC တွင် စောင့်နေမည်။
 
 windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
 windows.folders.facetheading = ကဏ္ဍ (မရွေးလည်းရသည်)
 
-windows.folders.facethelpactive = ဒီဖိုင်တွဲမှ အပိုင်းအသစ်များ { $facet } ထဲ ရောက်မည်။
+windows.folders.facethelpactive = ဤဖိုင်တွဲမှ အပိုင်းအသစ်များ { $facet } ထဲ ရောက်မည်။
 
-windows.folders.facethelpnone = ကဏ္ဍတစ်ခု ရွေးပါ။ နောက်ပိုင်း ဒီဖိုင်တွဲမှ ဝင်လာသည့် အပိုင်းများကို ထိုကဏ္ဍထဲ ထည့်မည်။
+windows.folders.facethelpnone = ကဏ္ဍတစ်ခု ရွေးပါ။ နောက်ပိုင်း ဤဖိုင်တွဲမှ ဝင်လာသည့် အပိုင်းများကို ထိုကဏ္ဍထဲ ထည့်မည်။
 
-windows.folders.facethelpsetup = ဒီဖိုင်တွဲမှ ဝင်လာသည့် အပိုင်းများ { $facet } ထဲ ဝင်မည်။
+windows.folders.facethelpsetup = ဤဖိုင်တွဲမှ ဝင်လာသည့် အပိုင်းများ { $facet } ထဲ ဝင်မည်။
 
 windows.folders.facetjournalupdate = ကဏ္ဍ ရွေးရန် ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပါ။
 
@@ -356,11 +356,11 @@ windows.folders.finishsetup = { $folder } ကို စီစဉ်သတ်မ�
 
 windows.folders.folderlabel = ဖိုင်တွဲ
 
-windows.folders.frombefore = ဒီနေ့ မတိုင်မီက
+windows.folders.frombefore = ယနေ့ မတိုင်မီက
 
-windows.folders.intro = ဒါကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ရွေးထားသည့် ဖိုင်တွဲများမှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
+windows.folders.intro = ယင်းကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က ရွေးထားသည့် ဖိုင်တွဲများမှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
 
-windows.folders.journalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။ ပြောင်းလဲမှုများ ဒီ PC မှာ စောင့်နေသည်။
+windows.folders.journalupdate = ဂျာနယ် အပ်ဒိတ်ကို စောင့်နေသည်။ ပြောင်းလဲမှုများ ဤ PC တွင် စောင့်နေသည်။
 
 windows.folders.kind.documents = စာရွက်စာတမ်းများ
 
@@ -380,35 +380,35 @@ windows.folders.kind.photos.desc = ဓာတ်ပုံများနှင့
 
 windows.folders.kind.screenshots = မျက်နှာပြင်ပုံများ
 
-windows.folders.kind.screenshots.desc = ဒီဖိုင်တွဲမှာ သိမ်းထားသည့် မျက်နှာပြင်ပုံများ။
+windows.folders.kind.screenshots.desc = ဤဖိုင်တွဲတွင် သိမ်းထားသည့် မျက်နှာပြင်ပုံများ။
 
 windows.folders.kind.transcripts = အသံမှ ကူးထားသည့်စာများ
 
 windows.folders.kind.transcripts.desc = စာတန်းထိုးများနှင့် သိမ်းထားသည့် အသံမှ ကူးထားသည့်စာများ။
 
-windows.folders.kindsgoingforward = ဒီအမျိုးအစားများ၏ အပြောင်းအလဲများက ယခုမှစ၍ သက်ရောက်သည်။ သင့်ဂျာနယ်ထဲ ရောက်ပြီးသမျှ ထိုနေရာမှာ ဆက်ရှိမည်။
+windows.folders.kindsgoingforward = ဤအမျိုးအစားများ၏ အပြောင်းအလဲများက ယခုမှစ၍ သက်ရောက်သည်။ သင့်ဂျာနယ်ထဲ ရောက်ပြီးသမျှ ထိုနေရာတွင် ဆက်ရှိမည်။
 
 windows.folders.many = ဖိုင်တွဲ { $count } ခု
 
-windows.folders.missing = { $folder } ဒီ PC မှာ မရှိတော့ပါ။
+windows.folders.missing = { $folder } ဤ PC တွင် မရှိတော့ပါ။
 
 windows.folders.needattentionmany = ဖိုင်တွဲ { $count } ခု စစ်ဆေးရန်လိုသည်
 
-windows.folders.norepeat = ဂျာနယ်ထဲမှာ ရှိပြီးသားအရာများကို ထပ်မံ ထည့်သွင်းမည် မဟုတ်ပါ။
+windows.folders.norepeat = ဂျာနယ်ထဲတွင် ရှိပြီးသားအရာများကို ထပ်မံ ထည့်သွင်းမည် မဟုတ်ပါ။
 
-windows.folders.nothinguntilconfirm = အတည်မပြုမချင်း ဒီဖိုင်တွဲမှ ဘာမှ ဝင်မလာပါ။
+windows.folders.nothinguntilconfirm = အတည်မပြုမချင်း ဤဖိုင်တွဲမှ ဘာမှ ဝင်မလာပါ။
 
-windows.folders.off = ဒီဖိုင်တွဲကို ပိတ်ထားသည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+windows.folders.off = ဤဖိုင်တွဲကို ပိတ်ထားသည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
 
-windows.folders.oneintro = ဒါကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က { $folder } မှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
+windows.folders.oneintro = ယင်းကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က { $folder } မှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
 
 windows.folders.openfolder = { $folder } ဖွင့်
 
-windows.folders.otheroff = ရွေးထားသည့် ဖိုင်အမျိုးအစားများသာ ဝင်သည်။ ဂျာနယ်က အဲဒီဖိုင်တစ်ခုကို ဖတ်မရလျှင်ပင် ဖိုင်၏ အသေးစိတ်အချက်အလက်ကို လက်ခံသည်။
+windows.folders.otheroff = ရွေးထားသည့် ဖိုင်အမျိုးအစားများသာ ဝင်သည်။ ဂျာနယ်က ထိုဖိုင်များထဲမှ တစ်ခုကို ဖတ်မရလျှင်ပင် ဖိုင်၏ အသေးစိတ်အချက်အလက်ကို လက်ခံသည်။
 
 windows.folders.otheron = "အခြားဖိုင်များ" ကို ဖွင့်ထားလျှင် ပိတ်ထားသည့် ဖိုင်အမျိုးအစားများနှင့် 64 MB ထက်ကြီးသည့် ဖိုင်များအတွက် အမည်နှင့် အသေးစိတ်အချက်အလက်သာ ဝင်သည်။
 
-windows.folders.overlapbody = နှစ်နေရာစလုံးမှာရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ရောက်နိုင်သည်။ အခြားဖိုင်တွဲတစ်ခု ရွေးနိုင်သလို ဒီဖိုင်တွဲကိုပဲ သုံးနိုင်သည်။
+windows.folders.overlapbody = နှစ်နေရာစလုံးတွင်ရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ရောက်နိုင်သည်။ အခြားဖိုင်တွဲတစ်ခု ရွေးနိုင်သလို ဤဖိုင်တွဲကိုပင် သုံးနိုင်သည်။
 
 windows.folders.overlapchoose = အခြားဖိုင်တွဲ ရွေး
 
@@ -416,19 +416,19 @@ windows.folders.overlapfact = { $other } နှင့် ထပ်နေသည�
 
 windows.folders.overlapfolder = { $name } ဖိုင်တွဲ
 
-windows.folders.overlapheading = ဒီဖိုင်တွဲက { $other } နှင့် ထပ်နေသည်။
+windows.folders.overlapheading = ဤဖိုင်တွဲက { $other } နှင့် ထပ်နေသည်။
 
 windows.folders.overlapobsidian = Obsidian vault ({ $name })
 
-windows.folders.overlapoverride = ဒီဖိုင်တွဲကိုပဲ ဆက်သုံး
+windows.folders.overlapoverride = ဤဖိုင်တွဲကိုပင် ဆက်သုံး
 
 windows.folders.overlapscreenshots = မျက်နှာပြင်ပုံ ဖိုင်တွဲ ({ $name })
 
-windows.folders.pageprogress = { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲမှာ ရှိသည်
+windows.folders.pageprogress = { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 
-windows.folders.pausedcomputer = ပြောင်းလဲမှုများ ဒီ PC မှာ စောင့်နေသည်။
+windows.folders.pausedcomputer = ပြောင်းလဲမှုများ ဤ PC တွင် စောင့်နေသည်။
 
-windows.folders.pausedfolder = ဒီဖိုင်တွဲအတွက် ထပ်တူညှိမှုကို ခဏရပ်ထားသည်။ ပြန်မစမချင်း ပြောင်းလဲမှုများ ဒီ PC မှာ စောင့်နေသည်။
+windows.folders.pausedfolder = ဤဖိုင်တွဲအတွက် ထပ်တူညှိမှုကို ခဏရပ်ထားသည်။ ပြန်မစမချင်း ပြောင်းလဲမှုများ ဤ PC တွင် စောင့်နေသည်။
 
 windows.folders.pauselabel = ထပ်တူညှိမှု ခဏရပ်
 
@@ -438,19 +438,19 @@ windows.folders.preview = အစမ်းကြည့်
 
 windows.folders.previewboth = { $content } · { $meta }
 
-windows.folders.previewcontentone = အကြောင်းအရာပါသည့် ဖိုင် 1 ခု ({ $size })
+windows.folders.previewcontentone = အကြောင်းအရာပါသည့် ဖိုင် 1 ဖိုင် ({ $size })
 
-windows.folders.previewcontentonly = အကြောင်းအရာပါသည့် ဖိုင် { $content } ခု ({ $size })
+windows.folders.previewcontentonly = အကြောင်းအရာပါသည့် ဖိုင် { $content } ဖိုင် ({ $size })
 
 windows.folders.previewcount = { $count } ခု
 
 windows.folders.previewcountone = 1 ခု
 
-windows.folders.previewfailed = အထဲမှာ ရှိသမျှကို ရေတွက်ရန် ဒီဖိုင်တွဲကို ဖတ်မရပါ။
+windows.folders.previewfailed = အထဲတွင် ရှိသမျှကို ရေတွက်ရန် ဤဖိုင်တွဲကို ဖတ်မရပါ။
 
-windows.folders.previewmetaone = အခြားဖိုင် 1 ခု (အသေးစိတ်အချက်အလက်သာ)
+windows.folders.previewmetaone = အခြားဖိုင် 1 ဖိုင် (အသေးစိတ်အချက်အလက်သာ)
 
-windows.folders.previewmetaonly = အခြားဖိုင် { $meta } ခု (အသေးစိတ်အချက်အလက်သာ)
+windows.folders.previewmetaonly = အခြားဖိုင် { $meta } ဖိုင် (အသေးစိတ်အချက်အလက်သာ)
 
 windows.folders.previewspan = { $count } ခု · { $start } မှ { $end } အထိ
 
@@ -458,11 +458,11 @@ windows.folders.previewspanone = 1 ခု · { $start } မှ { $end } အထ�
 
 windows.folders.previewzero = ရှိပြီးသား အရာများထဲမှ 0 ခု ရွေးထားသည်
 
-windows.folders.refused = solstone အက်ပ်က ဒီဖိုင်တွဲကို ဖွင့်မရပါ။ အခြားဖိုင်တွဲ ရွေးပါ။
+windows.folders.refused = solstone အက်ပ်က ဤဖိုင်တွဲကို ဖွင့်မရပါ။ အခြားဖိုင်တွဲ ရွေးပါ။
 
 windows.folders.remove = ဖိုင်တွဲ ဖယ်ရှား
 
-windows.folders.removebody = ဒီဖိုင်တွဲမှ ဘာမှ ဂျာနယ်ထဲ ထပ်မရောက်တော့ပါ။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။ { $folder } ထဲမှာ ဘာမှ မပြောင်းလဲပါ။
+windows.folders.removebody = ဤဖိုင်တွဲမှ ဘာမှ ဂျာနယ်ထဲ ထပ်မရောက်တော့ပါ။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။ { $folder } ထဲတွင် ဘာမှ မပြောင်းလဲပါ။
 
 windows.folders.removeheading = solstone အက်ပ်မှ { $folder } ကို ဖယ်ရှားမည်လား။
 
@@ -472,7 +472,7 @@ windows.folders.scopenote = ဖိုင်တွဲခွဲများလည�
 
 windows.folders.spanall = အားလုံး
 
-windows.folders.spannothing = ဒီနေ့ မတိုင်မီက ဘာမှမရှိပါ
+windows.folders.spannothing = ယနေ့ မတိုင်မီက ဘာမှမရှိပါ
 
 windows.folders.spansixmonths = လွန်ခဲ့သည့် 6 လ
 
@@ -482,17 +482,17 @@ windows.folders.spanyear = လွန်ခဲ့သည့် တစ်နှစ�
 
 windows.folders.split = { $on } ခု ဖွင့်ထား · { $paused } ခု ခဏရပ်ထား
 
-windows.folders.startfromtoday = ဒီနေ့ကနေ စတင်
+windows.folders.startfromtoday = ယနေ့မှ စတင်
 
-windows.folders.stays = ဖိုင်တွဲမှ ဖိုင်တစ်ခု ဖျက်လျှင်၊ ခဏရပ်လျှင် သို့မဟုတ် ဒါကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
+windows.folders.stays = ဖိုင်တွဲမှ ဖိုင်တစ်ခု ဖျက်လျှင်၊ ခဏရပ်လျှင် သို့မဟုတ် ယင်းကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
 
-windows.folders.tileprogress = { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲမှာ ရှိသည်
+windows.folders.tileprogress = { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 
 windows.folders.tiletitle = ဖိုင်တွဲများ
 
 windows.folders.two = { $first }၊ { $second }
 
-windows.folders.unpaired = ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ပြောင်းလဲမှုများ ဒီ PC မှာ စောင့်နေသည်။
+windows.folders.unpaired = ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ပြောင်းလဲမှုများ ဤ PC တွင် စောင့်နေသည်။
 
 windows.folders.unreadable = { $folder } ကို ဖတ်မရပါ။
 
@@ -504,7 +504,7 @@ windows.health.attentioncount = { $count ->
     *[other] { $display } ခု စစ်ဆေးရန် လိုသည်
 }
 
-windows.import.allhistory = ဂျာနယ်ထဲက ထည့်သွင်းမှုမှတ်တမ်း အားလုံး
+windows.import.allhistory = ဂျာနယ်ထဲရှိ ထည့်သွင်းမှုမှတ်တမ်း အားလုံး
 
 windows.import.cancelaction = ပယ်ဖျက်
 
@@ -512,41 +512,41 @@ windows.import.cancelactiona11y = { $name } ကို ပယ်ဖျက်
 
 windows.import.errorchecksum = ဖိုင် အပြည့်အစုံ မရောက်ခဲ့ပါ။ ပြန်ပို့ကြည့်ပါ။
 
-windows.import.errorexpired = ဒီမပြီးသေးသော ထည့်သွင်းမှုကို ဂျာနယ်ထဲမှာ ဖွင့်ထားခြင်း မရှိတော့ပါ။ အစကနေ ပြန်စရန် ထပ်စမ်းပါ။
+windows.import.errorexpired = ဤမပြီးသေးသော ထည့်သွင်းမှုကို ဂျာနယ်ထဲတွင် ဖွင့်ထားခြင်း မရှိတော့ပါ။ အစမှ ပြန်စရန် ထပ်စမ်းပါ။
 
-windows.import.errornospace = ဂျာနယ်ရှိရာမှာ ဒီဖိုင်အတွက် နေရာမလုံလောက်ပါ သို့မဟုတ် မပြီးသေးသည့် ထည့်သွင်းမှုများ စောင့်နေသည်မှာ များလွန်းသည်။ နေရာလွတ်အောင် လုပ်ပါ သို့မဟုတ် အခြား ထည့်သွင်းမှုများကို အပြီးသတ်ပြီး ထပ်စမ်းပါ။
+windows.import.errornospace = ဂျာနယ်ရှိရာတွင် ဤဖိုင်အတွက် နေရာမလုံလောက်ပါ သို့မဟုတ် မပြီးသေးသည့် ထည့်သွင်းမှုများ စောင့်နေသည်မှာ များလွန်းသည်။ နေရာလွတ်အောင် လုပ်ပါ သို့မဟုတ် အခြား ထည့်သွင်းမှုများကို အပြီးသတ်ပြီး ထပ်စမ်းပါ။
 
-windows.import.errorunreadable = ဒီ PC မှာ စောင့်နေသည့် မိတ္တူကို ဖတ်မရတော့ပါ။ ဖယ်ရှားပြီး ဖိုင်ကို ပြန်ရွေးပါ။
+windows.import.errorunreadable = ဤ PC တွင် စောင့်နေသည့် မိတ္တူကို ဖတ်မရတော့ပါ။ ဖယ်ရှားပြီး ဖိုင်ကို ပြန်ရွေးပါ။
 
 windows.import.expiredword = သက်တမ်းကုန်ပြီ
 
 windows.import.holdoffline = ဂျာနယ် ပြန်ချိတ်ဆက်ရန် စောင့်နေသည်။
 
-windows.import.intro = ဒီနေရာမှာ ရွေးသည့် သို့မဟုတ် ဒီဝင်းဒိုးထဲ ဆွဲထည့်သည့် မည်သည့်ဖိုင်မဆို ထည့်ပေးသည်။ ဖိုင်အမျိုးအစားကို ဂျာနယ်က ခွဲခြားသိရှိပေးသည်။
+windows.import.intro = ဤနေရာတွင် ရွေးသည့် သို့မဟုတ် ဤဝင်းဒိုးထဲ ဆွဲထည့်သည့် မည်သည့်ဖိုင်မဆို ထည့်ပေးသည်။ ဖိုင်အမျိုးအစားကို ဂျာနယ်က ခွဲခြားသိရှိပေးသည်။
 
-windows.import.morehelper = ဂျာနယ်ထဲက လမ်းညွှန်များ၊ ရွေးချယ်စရာများနှင့် ထည့်သွင်းမှုမှတ်တမ်း
+windows.import.morehelper = ဂျာနယ်ထဲရှိ လမ်းညွှန်များ၊ ရွေးချယ်စရာများနှင့် ထည့်သွင်းမှုမှတ်တမ်း
 
-windows.import.readytoreviewword = ပြန်စစ်လို့ရပြီ
+windows.import.readytoreviewword = ပြန်စစ်နိုင်ပြီ
 
-windows.import.recenta11y = { $name }၊ သင့်ဂျာနယ်ထဲမှာ ရှိသည်၊ { $relative }။ ဂျာနယ်ထဲမှာ ဖွင့်ပါ။
+windows.import.recenta11y = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
 
-windows.import.recentmeta = သင့်ဂျာနယ်ထဲမှာ ရှိသည် · { $relative }
+windows.import.recentmeta = သင့်ဂျာနယ်ထဲတွင် ရှိသည် · { $relative }
 
-windows.import.removereadybody = ဒီစက်ပေါ်က မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်ထဲမှာ စောင့်နေသည့် မိတ္တူက စွန့်ပစ်သည်အထိ သို့မဟုတ် သက်တမ်းကုန်သည်အထိ အဲဒီမှာပဲ ရှိနေမည်။
+windows.import.removereadybody = ဤစက်ပေါ်ရှိ မိတ္တူကို ဖယ်ရှားမည်။ ဂျာနယ်ထဲတွင် စောင့်နေသည့် မိတ္တူက စွန့်ပစ်သည်အထိ သို့မဟုတ် သက်တမ်းကုန်သည်အထိ ထိုနေရာတွင်သာ ရှိနေမည်။
 
-windows.import.reviewaction = ဂျာနယ်ထဲမှာ ပြန်စစ်
+windows.import.reviewaction = ဂျာနယ်ထဲတွင် ပြန်စစ်
 
-windows.import.reviewactiona11y = { $name } ကို ဂျာနယ်ထဲမှာ ပြန်စစ်
+windows.import.reviewactiona11y = { $name } ကို ဂျာနယ်ထဲတွင် ပြန်စစ်
 
-windows.import.reviewdetail = ဂျာနယ်ထဲမှာ သိမ်းထားသည်။ စတင်ရန် အစမ်းကြည့်ပြီး အတည်ပြုပါ။
+windows.import.reviewdetail = ဂျာနယ်ထဲတွင် သိမ်းထားသည်။ စတင်ရန် အစမ်းကြည့်ပြီး အတည်ပြုပါ။
 
-windows.import.reviewdetailbody = ဂျာနယ်ထဲမှာ သိမ်းထားသည်။ စောင့်နေသည့် မိတ္တူကို ဂျာနယ်က မဖယ်ရှားမီ တစ်နာရီအတွင်း စစ်ဆေးပါ။
+windows.import.reviewdetailbody = ဂျာနယ်ထဲတွင် သိမ်းထားသည်။ စောင့်နေသည့် မိတ္တူကို ဂျာနယ်က မဖယ်ရှားမီ တစ်နာရီအတွင်း စစ်ဆေးပါ။
 
-windows.import.reviewexpired = ဂျာနယ်ထဲက စောင့်နေသည့် မိတ္တူ သက်တမ်းကုန်သွားသည်။ ဒီစက်မှာ ဖိုင် ရှိနေဆဲဖြစ်သည်။
+windows.import.reviewexpired = ဂျာနယ်ထဲရှိ စောင့်နေသည့် မိတ္တူ သက်တမ်းကုန်သွားသည်။ ဤစက်တွင် ဖိုင် ရှိနေဆဲဖြစ်သည်။
 
 windows.import.rowchecking = ဖိုင်အပြည့်အစုံကို စစ်ဆေးနေသည်
 
-windows.import.rowpaused = { $total } အနက် { $sent } ပို့ပြီး ခဏရပ်ထားသည်။ ဆက်လုပ်နိုင်လျှင် ဒီနေရာမှ ပြန်စမည်။
+windows.import.rowpaused = { $total } အနက် { $sent } ပို့ပြီး ခဏရပ်ထားသည်။ ဆက်လုပ်နိုင်လျှင် ဤနေရာမှ ပြန်စမည်။
 
 windows.import.rowprogress = { $total } အနက် { $sent } ({ $percent }%)
 
@@ -563,7 +563,7 @@ windows.import.statusattentionheadline = ထည့်သွင်းမှုမ
 windows.import.statusattentionsub = အကြောင်းရင်းကို ကြည့်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
 
 windows.import.statusreviewheadline = { $count ->
-    *[other] ထည့်သွင်းမှု { $display } ခု ပြန်စစ်လို့ရပြီ
+    *[other] ထည့်သွင်းမှု { $display } ခု ပြန်စစ်နိုင်ပြီ
 }
 
 windows.import.statusreviewsub = ပြန်စစ်ပြီး စတင်ရန် ထည့်သွင်းမှုကို ဖွင့်ပါ။
@@ -572,21 +572,21 @@ windows.import.tilea11y = ထည့်သွင်းမှု၊ { $state }။ 
 
 windows.import.tilechecking = ဖိုင်ကို စစ်ဆေးနေသည်
 
-windows.import.tilereadycount = { $display } ခု ဂျာနယ်ထဲမှာ အဆင်သင့်ဖြစ်ပြီ
+windows.import.tilereadycount = { $display } ခု ဂျာနယ်ထဲတွင် အဆင်သင့်ဖြစ်ပြီ
 
 windows.import.tilesendingbytes = { $total } အနက် { $sent }
 
 windows.import.tilesendingbytesmore = { $total } အနက် { $sent } · နောက်ထပ် { $display } ခု စောင့်နေသည်
 
 windows.import.tilesendingcount = { $count ->
-    *[other] ဖိုင် { $display } ခု
+    *[other] ဖိုင် { $display } ဖိုင်
 }
 
 windows.import.tilewaitingcount = { $display } ခု စောင့်နေသည်
 
 windows.import.tilewaitingjournal = ဂျာနယ်ကို စောင့်နေသည်
 
-windows.logs.availablelogsareshownbelowcheckthe = ရနိုင်သည့် လုပ်ဆောင်မှုမှတ်တမ်းများကို အောက်မှာ ပြထားသည်။ မိတ္တူ မသိမ်းမီ ပျောက်နေသည်များ ရှိမရှိ မှတ်စုများကို စစ်ဆေးပါ။
+windows.logs.availablelogsareshownbelowcheckthe = ရနိုင်သည့် လုပ်ဆောင်မှုမှတ်တမ်းများကို အောက်တွင် ပြထားသည်။ မိတ္တူ မသိမ်းမီ ပျောက်နေသည်များ ရှိမရှိ မှတ်စုများကို စစ်ဆေးပါ။
 
 windows.logs.copysaved = မိတ္တူ သိမ်းပြီး။
 
@@ -596,9 +596,9 @@ windows.logs.nologfilesareavailableyettry = လုပ်ဆောင်မှု
 
 windows.logs.norecentlogsareavailableyettry = မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်း မရှိသေးပါ။ အက်ပ် သုံးပြီးနောက် ထပ်စမ်းပါ။
 
-windows.logs.readthelogsbelowthenchoosewhether = အောက်က လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ပြီးလျှင် မိတ္တူ သိမ်းမသိမ်း ရွေးပါ။
+windows.logs.readthelogsbelowthenchoosewhether = အောက်ရှိ လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ပြီးလျှင် မိတ္တူ သိမ်းမသိမ်း ရွေးပါ။
 
-windows.logs.textcontent = ပံ့ပိုးကူညီမှု အစီရင်ခံစာအတွက် မိတ္တူ မသိမ်းမီ solstone အက်ပ်၏ မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ဒီနေရာမှ ဘာကိုမျှ မပို့ပါ။
+windows.logs.textcontent = ပံ့ပိုးကူညီမှု အစီရင်ခံစာအတွက် မိတ္တူ မသိမ်းမီ solstone အက်ပ်၏ မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်ပါ။ ဤနေရာမှ ဘာကိုမျှ မပို့ပါ။
 
 windows.logs.textcontent2 = မကြာသေးမီက လုပ်ဆောင်မှုမှတ်တမ်းများ ဖတ်
 
@@ -606,9 +606,9 @@ windows.logs.textcontent3 = လုပ်ဆောင်မှုမှတ်တ�
 
 windows.logs.textcontent4 = လုပ်ဆောင်မှုမှတ်တမ်းများကို ဖတ်မရပါ။ ထပ်စမ်းပါ။
 
-windows.logs.textcontent5 = မိတ္တူကို မသိမ်းနိုင်ခဲ့ပါ။ အခြားဖိုင်တွဲမှာ သိမ်းကြည့်ပါ။
+windows.logs.textcontent5 = မိတ္တူကို မသိမ်းနိုင်ခဲ့ပါ။ အခြားဖိုင်တွဲတွင် သိမ်းကြည့်ပါ။
 
-windows.notice.everythingsavedonthispcisgoing = ဒီ PC မှာ သိမ်းထားသမျှ အခု ဂျာနယ်ထဲ ဝင်နေသည်။
+windows.notice.everythingsavedonthispcisgoing = ဤ PC တွင် သိမ်းထားသမျှ ယခု ဂျာနယ်ထဲ ဝင်နေသည်။
 
 windows.notice.everythingyouturnedonisgoinginto = ဖွင့်ထားသမျှ ဂျာနယ်ထဲ ပြန်ဝင်နေသည်။
 
@@ -618,13 +618,13 @@ windows.notice.intakeranintoaproblem = လက်ခံရရှိမှုတ�
 
 windows.notice.itsgoingintoyourjournalagain = ဂျာနယ်ထဲ ပြန်ဝင်နေသည်။
 
-windows.notice.solstoneisstilloneverythingissaved = solstone ဖွင့်ထားဆဲ ဖြစ်သည်။ အားလုံးကို ဒီ PC မှာ သိမ်းထားပြီး ဂျာနယ်ကို ပြန်ချိတ်ဆက်နိုင်သည့်အခါ ဂျာနယ်ထဲ ဝင်မည်။
+windows.notice.solstoneisstilloneverythingissaved = solstone ဖွင့်ထားဆဲ ဖြစ်သည်။ အားလုံးကို ဤ PC တွင် သိမ်းထားပြီး ဂျာနယ်ကို ပြန်ချိတ်ဆက်နိုင်သည့်အခါ ဂျာနယ်ထဲ ဝင်မည်။
 
 windows.notice.theisback = { $value } ပြန်ရပြီ
 
 windows.notice.theneedsyourpermission = { $value } အတွက် ခွင့်ပြုချက် လိုသည်
 
-windows.notice.thesolstoneiconinthetaskbarsays = taskbar ပေါ်က solstone သင်္ကေတက ပြဿနာကို ဖော်ပြသည်။
+windows.notice.thesolstoneiconinthetaskbarsays = taskbar ပေါ်ရှိ solstone သင်္ကေတက ပြဿနာကို ဖော်ပြသည်။
 
 windows.notice.windowsprivacysettingsareblockingitturn = windows ကိုယ်ရေးကိုယ်တာ လုံခြုံမှု ဆက်တင်များက တားထားသည်။ ဒက်စတော့ အက်ပ်များအတွက် { $value } အသုံးပြုခွင့်ကို ဖွင့်ပါ။ ပြီးလျှင် ဂျာနယ်ထဲ ပြန်ဝင်မည်။
 
@@ -636,13 +636,13 @@ windows.obsidian.chooseobsidianvault = Obsidian vault ရွေး
 
 windows.obsidian.vault = vault
 
-windows.obsidian.warning = အခြားစက်မှ { $vault } အမည်ရှိ vault က ဂျာနယ်ထဲ ရှိပြီးသားပါ။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
+windows.obsidian.warning = အခြားစက်မှ { $vault } အမည်ရှိ vault သည် ဂျာနယ်ထဲတွင် ရှိပြီးသား ဖြစ်သည်။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
 
-windows.obsidian.warningdate = အခြားစက်မှ { $vault } အမည်ရှိ vault က ဂျာနယ်ထဲ ရှိပြီးသားပါ။ နောက်ဆုံး အပ်ဒိတ်မှာ { $date } ဖြစ်သည်။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
+windows.obsidian.warningdate = အခြားစက်မှ { $vault } အမည်ရှိ vault သည် ဂျာနယ်ထဲတွင် ရှိပြီးသား ဖြစ်သည်။ နောက်ဆုံး အပ်ဒိတ်မှာ { $date } ဖြစ်သည်။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
 
-windows.obsidian.warningdevice = { $device } မှ { $vault } အမည်ရှိ vault က ဂျာနယ်ထဲ ရှိပြီးသားပါ။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
+windows.obsidian.warningdevice = { $device } မှ { $vault } အမည်ရှိ vault သည် ဂျာနယ်ထဲတွင် ရှိပြီးသား ဖြစ်သည်။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
 
-windows.obsidian.warningdevicedate = { $device } မှ { $vault } အမည်ရှိ vault က ဂျာနယ်ထဲ ရှိပြီးသားပါ။ နောက်ဆုံး အပ်ဒိတ်မှာ { $date } ဖြစ်သည်။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
+windows.obsidian.warningdevicedate = { $device } မှ { $vault } အမည်ရှိ vault သည် ဂျာနယ်ထဲတွင် ရှိပြီးသား ဖြစ်သည်။ နောက်ဆုံး အပ်ဒိတ်မှာ { $date } ဖြစ်သည်။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
 
 windows.pill.held = အမှတ်အသား အတည်ပြု
 
@@ -652,7 +652,7 @@ windows.pill.offline = အော့ဖ်လိုင်း
 
 windows.pill.offlinewaiting = အော့ဖ်လိုင်း · { $waiting } စောင့်နေသည်
 
-windows.pill.readytoreview = { $display } ခု ပြန်စစ်လို့ရပြီ
+windows.pill.readytoreview = { $display } ခု ပြန်စစ်နိုင်ပြီ
 
 windows.pill.refused = ပြန်တွဲချိတ်
 
@@ -691,7 +691,7 @@ windows.screenshots.bringcount = { $count ->
 }
 
 windows.screenshots.cantcount = { $count ->
-    *[other] မျက်နှာပြင်ပုံ { $display } ပုံ ဝင်မလာနိုင်သဖြင့် ဖိုင်တွဲထဲမှာ ကျန်မည်။
+    *[other] မျက်နှာပြင်ပုံ { $display } ပုံ ဝင်မလာနိုင်သဖြင့် ဖိုင်တွဲထဲတွင် ကျန်မည်။
 }
 
 windows.screenshots.unreadablecount = { $count ->
@@ -744,7 +744,7 @@ windows.tray.onconnectedtoyourjournal = ဖွင့်ထားပြီး ဂ
 
 windows.tray.onnotconnectedtoajournal = ဖွင့်ထားသော်လည်း ဂျာနယ်နှင့် မချိတ်ဆက်ထားပါ
 
-windows.tray.onsavedonthispc = ဖွင့်ထားပြီး ဒီ PC မှာ သိမ်းထားသည်
+windows.tray.onsavedonthispc = ဖွင့်ထားပြီး ဤ PC တွင် သိမ်းထားသည်
 
 windows.tray.pausedleft = ခဏရပ်ထားသည်၊ { $value } ကျန်သည်
 
@@ -752,7 +752,7 @@ windows.tray.solstonewaitingforyoutoconfirmyour = solstone · ဂျာနယ်
 
 windows.tray.starting = စတင်နေသည်…
 
-windows.tray.storagefaultforowner = ဒီ PC မှာ သိမ်းမရပါ
+windows.tray.storagefaultforowner = ဤ PC တွင် သိမ်းမရပါ
 
 windows.tray.text = { $tooltip } { $notice }
 
@@ -760,7 +760,7 @@ windows.tray.theneedspermissioninwindowssettings = { $value } အတွက် wi
 
 windows.tray.thestoppedgoingintoyourjournal = { $value } ဂျာနယ်ထဲ မဝင်တော့ပါ
 
-windows.tray.unknownjournalseenat = { $name } တွင် မသိသော ဂျာနယ်တစ်ခု တွေ့သည်
+windows.tray.unknownjournalseenat = { $name } တွင် အမည်မသိ ဂျာနယ်ကို တွေ့သည်
 
 windows.tray.unknownjournalseenthroughtherelay = ရီလေးမှတစ်ဆင့် အမည်မသိ ဂျာနယ်ကို တွေ့သည်
 
@@ -772,7 +772,7 @@ windows.tray.updateready = အပ်ဒိတ် အဆင်သင့် · ပ
 
 windows.ui.accesswasdenied = ဝင်ရောက်အသုံးပြုခွင့်ကို ငြင်းထားသည်။
 
-windows.ui.accesswasdeniedcheckwindowspermissionsfor = ဝင်ရောက်အသုံးပြုခွင့်ကို ငြင်းထားသည်။ ဒီရင်းမြစ်အတွက် windows ခွင့်ပြုချက်များကို စစ်ဆေးပြီး ထပ်စမ်းပါ။
+windows.ui.accesswasdeniedcheckwindowspermissionsfor = ဝင်ရောက်အသုံးပြုခွင့်ကို ငြင်းထားသည်။ ဤရင်းမြစ်အတွက် windows ခွင့်ပြုချက်များကို စစ်ဆေးပြီး ထပ်စမ်းပါ။
 
 windows.ui.activex474d1b75 = အသုံးပြုနေသည် —
 
@@ -784,29 +784,29 @@ windows.ui.activity = မျက်နှာပြင်အသုံးပြု�
 
 windows.ui.activityisstillon = မျက်နှာပြင်အသုံးပြုမှု ဖွင့်ထားဆဲ ဖြစ်သည်။
 
-windows.ui.addappnameswindowtitlesandpage = အက်ပ်အမည်များ၊ ဝင်းဒိုးခေါင်းစဉ်များ၊ စာမျက်နှာလိပ်စာများနှင့် အသုံးပြုနေခြင်း၊ အသုံးမပြုဘဲ ရပ်နေခြင်း သို့မဟုတ် ဒီ PC ကို သော့ခတ်ထားခြင်း အခြေအနေကို ဂျာနယ်ထဲ ထည့်သည်။ မျက်နှာပြင်ကို ဖွင့်ထားချိန်တွင် ဖွင့်ထားပြီး ၎င်းနှင့်အတူ ခဏရပ်သည်။ စာမျက်နှာလိပ်စာတွင် ဝဘ်ဆိုက်နှင့် လမ်းကြောင်း ပါဝင်သည်။ ? သို့မဟုတ် # နောက်ပိုင်း မပါပါ။
+windows.ui.addappnameswindowtitlesandpage = အက်ပ်အမည်များ၊ ဝင်းဒိုးခေါင်းစဉ်များ၊ စာမျက်နှာလိပ်စာများနှင့် အသုံးပြုနေခြင်း၊ အသုံးမပြုဘဲ ရပ်နေခြင်း သို့မဟုတ် ဤ PC ကို သော့ခတ်ထားခြင်း အခြေအနေကို ဂျာနယ်ထဲ ထည့်သည်။ မျက်နှာပြင်ကို ဖွင့်ထားချိန်တွင် ဖွင့်ထားပြီး ၎င်းနှင့်အတူ ခဏရပ်သည်။ စာမျက်နှာလိပ်စာတွင် ဝဘ်ဆိုက်နှင့် လမ်းကြောင်း ပါဝင်သည်။ ? သို့မဟုတ် # နောက်ပိုင်း မပါပါ။
 
 windows.ui.addmore = ထပ်ထည့်
 
-windows.ui.addspdfsaudioimagesandtextyouchoosehereordropont = ဂျာနယ်ထဲ ထည့်သွင်းမည့် ဖိုင်များကို ရွေးပါ သို့မဟုတ် ဒီဝင်းဒိုးပေါ်ကို ဆွဲထည့်ပါ။
+windows.ui.addspdfsaudioimagesandtextyouchoosehereordropont = ဂျာနယ်ထဲ ထည့်သွင်းမည့် ဖိုင်များကို ရွေးပါ သို့မဟုတ် ဤဝင်းဒိုးပေါ်သို့ ဆွဲထည့်ပါ။
 
 windows.ui.addthesolstoneextension = solstone အက်ပ်တိုးချဲ့ချက်ကို ထည့်ပါ။
 
 windows.ui.addto = { $value } ထဲ ထည့်
 
-windows.ui.aglobalshortcuttopauseandresume = ဘယ်နေရာကမဆို လက်ခံရရှိမှုကို ခဏရပ်ရန်နှင့် ဆက်လုပ်ရန် စနစ်တစ်ခုလုံးသုံး ဖြတ်လမ်း။
+windows.ui.aglobalshortcuttopauseandresume = မည်သည့်နေရာမှမဆို လက်ခံရရှိမှုကို ခဏရပ်ရန်နှင့် ဆက်လုပ်ရန် စနစ်တစ်ခုလုံးသုံး ဖြတ်လမ်း။
 
-windows.ui.allcaughtup = ပို့ရန် ကျန်တာ မရှိပါ
+windows.ui.allcaughtup = ပို့ရန် ကျန်သည် မရှိပါ
 
 windows.ui.allofit = အားလုံး
 
 windows.ui.allsourceson = ရင်းမြစ်အားလုံး ဖွင့်ထားသည်
 
-windows.ui.alouderinputforquietmicrophoneschanges = အသံတိုးသော မိုက်ခရိုဖုန်းများ၏ အဝင်အသံကို ပိုကျယ်စေသည်။ ပြောင်းလဲမှုများ ချက်ချင်း သက်ရောက်သည်။ ပိုမြှင့်လျှင် တိတ်ဆိတ်သော အခန်းထဲမှာ နောက်ခံအသံ ပိုဝင်လာနိုင်သည်။
+windows.ui.alouderinputforquietmicrophoneschanges = အသံတိုးသော မိုက်ခရိုဖုန်းများ၏ အဝင်အသံကို ပိုကျယ်စေသည်။ ပြောင်းလဲမှုများ ချက်ချင်း သက်ရောက်သည်။ ပိုမြှင့်လျှင် တိတ်ဆိတ်သော အခန်းထဲတွင် နောက်ခံအသံ ပိုဝင်လာနိုင်သည်။
 
-windows.ui.alreadyonhome = ပင်မမှာ ရှိပြီးသား
+windows.ui.alreadyonhome = ပင်မတွင် ရှိပြီးသား
 
-windows.ui.anewlinkfromyourjournalcanbepastedhere = ဂျာနယ်မှ လင့်ခ်အသစ်ကို ဒီမှာ ကူးထည့်နိုင်သည်။
+windows.ui.anewlinkfromyourjournalcanbepastedhere = ဂျာနယ်မှ လင့်ခ်အသစ်ကို ဤနေရာတွင် ကူးထည့်နိုင်သည်။
 
 windows.ui.anotherpairinglinkcouldnotbeadded = နောက်ထပ် တွဲချိတ်လင့်ခ် ထည့်မရပါ။
 
@@ -843,19 +843,19 @@ windows.ui.arg0minleft = { $arg0 } မိနစ် ကျန်သည်
 
 windows.ui.arg0needsattention = { $arg0 } ကို စစ်ဆေးရန် လိုသည်
 
-windows.ui.arg0ofarg1inyourjournal = { $arg1 } ခုအနက် { $arg0 } ခု ဂျာနယ်ထဲမှာ ရှိသည်
+windows.ui.arg0ofarg1inyourjournal = { $arg1 } ခုအနက် { $arg0 } ခု ဂျာနယ်ထဲတွင် ရှိသည်
 
-windows.ui.arg0ofarg1screenshotsinyourjournal = မျက်နှာပြင်ပုံ { $arg1 } ပုံအနက် { $arg0 } ပုံ ဂျာနယ်ထဲမှာ ရှိသည်
+windows.ui.arg0ofarg1screenshotsinyourjournal = မျက်နှာပြင်ပုံ { $arg1 } ပုံအနက် { $arg0 } ပုံ ဂျာနယ်ထဲတွင် ရှိသည်
 
 windows.ui.arg0tb = { $arg0 } TB
 
 windows.ui.arg0x211b8ba1 = { $arg0 }%
 
-windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = ဂျာနယ်ထဲ ရောက်ပြီးသား မျက်နှာပြင်ပုံကို ဖိုင်တွဲမှ ဖျက်လျှင် ဂျာနယ်ထဲမှာ ဆက်ရှိနေမည်။
+windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = ဂျာနယ်ထဲ ရောက်ပြီးသား မျက်နှာပြင်ပုံကို ဖိုင်တွဲမှ ဖျက်လျှင် ဂျာနယ်ထဲတွင် ဆက်ရှိနေမည်။
 
-windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = clipboard ထဲသာ ကူးထားသည့် မျက်နှာပြင်ပုံကို မသိမ်းထားသဖြင့် မဝင်ပါ။
+windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = ကလစ်ဘုတ်ထဲသာ ကူးထားသည့် မျက်နှာပြင်ပုံကို မသိမ်းထားသဖြင့် မဝင်ပါ။
 
-windows.ui.asegmentisa5minutelocal = အပိုင်းတစ်ခုသည် 5 မိနစ်စာ စက်တွင်း အစုတစ်ခု ဖြစ်သည်။ ဂျာနယ်က လက်ခံရရှိသည့်အထိ ဒီမှာပဲ ကျန်သည်။
+windows.ui.asegmentisa5minutelocal = အပိုင်းတစ်ခုသည် 5 မိနစ်စာ စက်တွင်း အစုတစ်ခု ဖြစ်သည်။ ဂျာနယ်က လက်ခံရရှိသည့်အထိ ဤနေရာတွင်သာ ကျန်သည်။
 
 windows.ui.attentionneeded = စစ်ဆေးရန် လိုသည်
 
