@@ -324,7 +324,7 @@ windows.folders.estdaysmany = { $count } jours
 
 windows.folders.estdaysone = 1 jour
 
-windows.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne prennent aucune réflexion.
+windows.folders.estgloss = les fichiers modifiés dans un même intervalle de 5 minutes partagent un segment. les fichiers dont seuls les détails sont reçus ne demandent aucune réflexion.
 
 windows.folders.estheading = travail estimé dans ton journal
 
@@ -360,7 +360,7 @@ windows.folders.facetunpaired = connecte un journal pour choisir une facette.
 
 windows.folders.fallbackmany = impossible d’ajouter le contenu de { $count } fichiers. seuls leurs détails ont été ajoutés.
 
-windows.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été ajoutés.
+windows.folders.fallbackone = impossible d’ajouter le contenu d’un fichier. seuls ses détails ont été reçus.
 
 windows.folders.finishsetup = termine de configurer { $folder }.
 
