@@ -915,7 +915,12 @@ mod tests {
         let key_der = rustls::pki_types::PrivateKeyDer::Pkcs8(
             rustls::pki_types::PrivatePkcs8KeyDer::from(key.serialize_der()),
         );
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = Arc::new({
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        });
         let builder = rustls::ServerConfig::builder_with_provider(provider.clone())
             .with_safe_default_protocol_versions()
             .unwrap();

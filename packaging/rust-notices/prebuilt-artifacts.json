@@ -4,6 +4,17 @@
   "scan": "non-test members whose suffix is .lib, .a, .dll, .so, .dylib, .o, .obj, or a common weight suffix (.onnx, .pt, .pth, .safetensors, .gguf, .npz, .tflite, .weights), from the same solstone-windows-app non-dev closure as index.json",
   "packages": [
     {
+      "name": "aws-lc-sys",
+      "version": "0.47.0",
+      "suffixes": [".obj"],
+      "primary_license_files_in_crate": [
+        "LICENSE",
+        "aws-lc/LICENSE",
+        "aws-lc/third_party/fiat/LICENSE"
+      ],
+      "note": "pregenerated Windows x86_64 NASM assembly objects under builder/prebuilt-nasm/; crate license files are reproduced in RUST_DEPENDENCY_NOTICES.txt"
+    },
+    {
       "name": "ring",
       "version": "0.17.14",
       "suffixes": [".o"],

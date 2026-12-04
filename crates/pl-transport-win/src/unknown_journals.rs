@@ -199,13 +199,17 @@ mod tests {
         let server_spki = spl_core::ca::extract_spki_der(cert_der.as_ref()).unwrap();
         let responding_jid = spl_core::relay_window::jid_from_spki(&server_spki).unwrap();
 
-        let server_cfg =
-            ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-                .with_safe_default_protocol_versions()
-                .unwrap()
-                .with_no_client_auth()
-                .with_single_cert(vec![cert_der], key_der)
-                .unwrap();
+        let server_cfg = ServerConfig::builder_with_provider(Arc::new({
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        }))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(vec![cert_der], key_der)
+        .unwrap();
 
         let acceptor = TlsAcceptor::from(Arc::new(server_cfg));
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

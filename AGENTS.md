@@ -105,9 +105,9 @@ history. Reference only the public charter and license.
 | `make prove-rust-release-native RELEASE_DIR=<candidate>` | Native-proof orchestration | Strictly classifies one signed candidate before resolving native action tools, then installs and explicitly smokes its bytes; read-only checkout-fact acquisition precedes classification, fake action seams are host-tested, and a green real receipt is box evidence |
 | `make publish-origin ...` | Host-orchestrated release-origin publication | Re-validates the exact eight-file candidate, signed-verification finalization receipt, packaged executable digest, and exact clean source commit, then validates a clearance document bound to the candidate/channel; a fail-closed R2 mutex serializes the channel, versioned archive/live objects use conditional create and refuse byte changes, each mutable object also uses snapshot-ETag compare-and-swap, `releases.win.json` is conditionally promoted last, and every live public GET is byte-compared before an atomic receipt. CI exercises ordering, mocked 412 conflicts including stale-feed refusal, lock exclusion, interruption/retry, immutability and refusal paths against fakes; only an approved live run proves R2 |
 
-Linux cannot link the Windows MSVC target, and `ring`'s build script needs the
-MSVC tools, so the host cross-target check type-checks without linking and skips
-the two crates whose graph compiles `ring`. `make ci` needs npm and the warmed
+Linux cannot link the Windows MSVC target, and the native C crypto crates (`ring`
+and `aws-lc-sys`) need the MSVC tools, so the host cross-target check type-checks
+without linking and skips the two crates whose graph compiles those C sources. `make ci` needs npm and the warmed
 cargo and npm caches, but no remote host or private advisory mirror. Its
 cargo-deny bans/licenses/sources sub-gate is offline. `make ci-full` adds the
 native build box (`WIN_REMOTE_HOST`) and the private advisory mirror

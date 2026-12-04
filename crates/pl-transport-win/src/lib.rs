@@ -13,7 +13,7 @@
 //! 2. **Upload** ([`coordinator`]) — ship sealed segments to
 //!    `/app/devices/ingest`, prove journal custody, retry with backoff.
 //!
-//! The whole crate is built on rustls (ring) + std sockets, so it compiles and
+//! The whole crate is built on rustls (aws-lc-rs) + std sockets, so it compiles and
 //! tests on the Linux dev host too — the live cross-repo pair+ingest gate can
 //! run against a journal on the dev box, not only on Windows. Pairing/upload
 //! state is published into a shared [`observer_model::SyncSnapshot`] the engine

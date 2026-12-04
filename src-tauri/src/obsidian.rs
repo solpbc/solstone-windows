@@ -432,13 +432,17 @@ mod tests {
         let port = listener.local_addr().unwrap().port();
         let requests = Arc::new(StdMutex::new(Vec::new()));
         let seen = Arc::clone(&requests);
-        let config =
-            ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-                .with_safe_default_protocol_versions()
-                .unwrap()
-                .with_no_client_auth()
-                .with_single_cert(vec![cert], key)
-                .unwrap();
+        let config = ServerConfig::builder_with_provider(Arc::new({
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        }))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(vec![cert], key)
+        .unwrap();
         let acceptor = TlsAcceptor::from(Arc::new(config));
         tokio::spawn(async move {
             for (status, body) in answers {

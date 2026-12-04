@@ -29,12 +29,17 @@ pub fn self_signed() -> (CertificateDer<'static>, PrivateKeyDer<'static>) {
 }
 
 pub fn server_config(cert: CertificateDer<'static>, key: PrivateKeyDer<'static>) -> ServerConfig {
-    ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_no_client_auth()
-        .with_single_cert(vec![cert], key)
-        .unwrap()
+    ServerConfig::builder_with_provider(Arc::new({
+        #[allow(deprecated)]
+        {
+            rustls::crypto::ring::default_provider()
+        }
+    }))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_no_client_auth()
+    .with_single_cert(vec![cert], key)
+    .unwrap()
 }
 
 /// A journal-like client verifier: after the TLS 1.3 handshake it refuses every
@@ -77,9 +82,14 @@ impl rustls::server::danger::ClientCertVerifier for RefusingClientVerifier {
     }
 
     fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
-        rustls::crypto::ring::default_provider()
-            .signature_verification_algorithms
-            .supported_schemes()
+        {
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        }
+        .signature_verification_algorithms
+        .supported_schemes()
     }
 }
 
@@ -89,12 +99,17 @@ pub fn refusing_server_config(
     key: PrivateKeyDer<'static>,
     error: rustls::CertificateError,
 ) -> ServerConfig {
-    ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_client_cert_verifier(Arc::new(RefusingClientVerifier(error)))
-        .with_single_cert(vec![cert], key)
-        .unwrap()
+    ServerConfig::builder_with_provider(Arc::new({
+        #[allow(deprecated)]
+        {
+            rustls::crypto::ring::default_provider()
+        }
+    }))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_client_cert_verifier(Arc::new(RefusingClientVerifier(error)))
+    .with_single_cert(vec![cert], key)
+    .unwrap()
 }
 
 /// A direct-only observer credential pointing at one loopback endpoint.

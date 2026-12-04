@@ -3395,9 +3395,12 @@ mod tests {
             let pin: [u8; 16] = spl_core::ca::sha256(signing_cert.der())[..16]
                 .try_into()
                 .unwrap();
-            let server_cfg = ServerConfig::builder_with_provider(Arc::new(
-                rustls::crypto::ring::default_provider(),
-            ))
+            let server_cfg = ServerConfig::builder_with_provider(Arc::new({
+                #[allow(deprecated)]
+                {
+                    rustls::crypto::ring::default_provider()
+                }
+            }))
             .with_safe_default_protocol_versions()
             .unwrap()
             .with_no_client_auth()
@@ -3511,13 +3514,17 @@ mod tests {
         let mut link_pin = [0u8; 16];
         link_pin.copy_from_slice(&spl_core::ca::sha256(ca_der)[..16]);
 
-        let server_cfg =
-            ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-                .with_safe_default_protocol_versions()
-                .unwrap()
-                .with_no_client_auth()
-                .with_single_cert(vec![server_leaf_der, server_ca_der], server_key_der)
-                .unwrap();
+        let server_cfg = ServerConfig::builder_with_provider(Arc::new({
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        }))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(vec![server_leaf_der, server_ca_der], server_key_der)
+        .unwrap();
         let acceptor = TlsAcceptor::from(Arc::new(server_cfg));
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -3923,7 +3930,12 @@ mod tests {
         let server_key_der =
             PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(leaf_key.serialize_der()));
 
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = Arc::new({
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        });
         let chain = vec![server_leaf_der, server_ca_der.clone()];
         let server_cfg = ServerConfig::builder_with_provider(provider.clone())
             .with_safe_default_protocol_versions()
@@ -4034,7 +4046,12 @@ mod tests {
         let server_ca_der = CertificateDer::from(ca_der.to_vec());
         let server_key_der =
             PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(leaf_key.serialize_der()));
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let provider = Arc::new({
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        });
         let chain = vec![server_leaf_der, server_ca_der.clone()];
         let server_cfg = ServerConfig::builder_with_provider(provider.clone())
             .with_safe_default_protocol_versions()
@@ -4279,19 +4296,23 @@ mod tests {
             .signed_by(&other_leaf_key, &other_ca, &other_key)
             .unwrap();
 
-        let server_cfg =
-            ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-                .with_safe_default_protocol_versions()
-                .unwrap()
-                .with_no_client_auth()
-                .with_single_cert(
-                    vec![
-                        CertificateDer::from(other_leaf.der().to_vec()),
-                        CertificateDer::from(other_ca.der().to_vec()),
-                    ],
-                    PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(other_leaf_key.serialize_der())),
-                )
-                .unwrap();
+        let server_cfg = ServerConfig::builder_with_provider(Arc::new({
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        }))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![
+                CertificateDer::from(other_leaf.der().to_vec()),
+                CertificateDer::from(other_ca.der().to_vec()),
+            ],
+            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(other_leaf_key.serialize_der())),
+        )
+        .unwrap();
         let acceptor = TlsAcceptor::from(Arc::new(server_cfg));
 
         let loopback_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

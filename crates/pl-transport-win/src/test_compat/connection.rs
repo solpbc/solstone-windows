@@ -32,16 +32,20 @@ mod tests {
         let params = CertificateParams::new(vec!["spl.local".to_string()]).expect("test cert");
         let cert = params.self_signed(&key).expect("self-signed cert");
         let cert_der = CertificateDer::from(cert.der().to_vec());
-        let server =
-            ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-                .with_safe_default_protocol_versions()
-                .expect("TLS versions")
-                .with_no_client_auth()
-                .with_single_cert(
-                    vec![cert_der.clone()],
-                    PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der())),
-                )
-                .expect("server config");
+        let server = ServerConfig::builder_with_provider(Arc::new({
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        }))
+        .with_safe_default_protocol_versions()
+        .expect("TLS versions")
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![cert_der.clone()],
+            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der())),
+        )
+        .expect("server config");
         let pin = sha256(cert_der.as_ref())[..16].to_vec();
         let config = Arc::new(spl_transport::tls::pairing_config(&pin).expect("pairing config"));
         let credential = Credential {

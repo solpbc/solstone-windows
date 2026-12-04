@@ -61,12 +61,17 @@ fn self_signed() -> (CertificateDer<'static>, PrivateKeyDer<'static>) {
 }
 
 fn server_config(cert: CertificateDer<'static>, key: PrivateKeyDer<'static>) -> ServerConfig {
-    ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_no_client_auth()
-        .with_single_cert(vec![cert], key)
-        .unwrap()
+    ServerConfig::builder_with_provider(Arc::new({
+        #[allow(deprecated)]
+        {
+            rustls::crypto::ring::default_provider()
+        }
+    }))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_no_client_auth()
+    .with_single_cert(vec![cert], key)
+    .unwrap()
 }
 
 fn observer_credential(pin: Vec<u8>, port: u16) -> Credential {
@@ -254,19 +259,23 @@ fn journal_door(ca: &rcgen::Certificate, ca_key: &KeyPair) -> (TlsAcceptor, Vec<
         .unwrap()
         .signed_by(&leaf_key, ca, ca_key)
         .unwrap();
-    let config =
-        ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_safe_default_protocol_versions()
-            .unwrap()
-            .with_no_client_auth()
-            .with_single_cert(
-                vec![
-                    CertificateDer::from(leaf.der().to_vec()),
-                    CertificateDer::from(ca.der().to_vec()),
-                ],
-                PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(leaf_key.serialize_der())),
-            )
-            .unwrap();
+    let config = ServerConfig::builder_with_provider(Arc::new({
+        #[allow(deprecated)]
+        {
+            rustls::crypto::ring::default_provider()
+        }
+    }))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_no_client_auth()
+    .with_single_cert(
+        vec![
+            CertificateDer::from(leaf.der().to_vec()),
+            CertificateDer::from(ca.der().to_vec()),
+        ],
+        PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(leaf_key.serialize_der())),
+    )
+    .unwrap();
     (
         TlsAcceptor::from(Arc::new(config)),
         spl_core::ca::sha256(ca.der())[..16].to_vec(),

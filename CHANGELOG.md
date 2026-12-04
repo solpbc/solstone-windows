@@ -4,6 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- the solstone app adds protection against future quantum computers when setting up an encrypted connection to your journal once it supports this, and when checking for or downloading app updates. older journals still work.
+
 ## [2.0.67] - 2026-12-03
 
 ### Added

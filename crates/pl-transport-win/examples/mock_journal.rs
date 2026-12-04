@@ -447,11 +447,15 @@ fn server_config(
     cert: CertificateDer<'static>,
     key: PrivateKeyDer<'static>,
 ) -> Result<ServerConfig, Box<dyn Error>> {
-    let config =
-        ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_safe_default_protocol_versions()?
-            .with_no_client_auth()
-            .with_single_cert(vec![cert], key)?;
+    let config = ServerConfig::builder_with_provider(Arc::new({
+        #[allow(deprecated)]
+        {
+            rustls::crypto::ring::default_provider()
+        }
+    }))
+    .with_safe_default_protocol_versions()?
+    .with_no_client_auth()
+    .with_single_cert(vec![cert], key)?;
     Ok(config)
 }
 

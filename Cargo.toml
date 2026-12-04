@@ -63,22 +63,22 @@ claxon = "0.4"
 # Composition / shell deps.
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "time", "macros"] }
 anyhow = "1"
-spl-core = { git = "https://github.com/solpbc/spl-rust", rev = "14e6244229881b21419f053266a19196acdec0b7" }
-spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "14e6244229881b21419f053266a19196acdec0b7" }
+spl-core = { git = "https://github.com/solpbc/spl-rust", rev = "81d4efeaa6405803223c8759badec7cb875f1084" }
+spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "81d4efeaa6405803223c8759badec7cb875f1084" }
 
-# Wave-2 transport deps (framed-mTLS observer client). rustls with the ring
-# provider (no cmake/NASM toolchain needed; builds on the Linux dev host and the
-# Windows MSVC box alike) — we pin the journal CA fingerprint ourselves, so no
-# webpki-roots / system trust store is pulled in.
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
-tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+# Wave-2 transport deps (framed-mTLS observer client). rustls uses the aws-lc-rs
+# provider with prefer-post-quantum (X25519MLKEM768 + classical X25519 fallback)
+# for production SPL and HTTPS update connections; ring stays enabled for rcgen,
+# vendored velopack, and classical-only test fixtures.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "ring", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "ring", "tls12"] }
 rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
 # SPL relay carrier (outer WSS leg). __rustls-tls is chosen deliberately: it exposes
-# Connector::Rustls so we supply our own ring-based ClientConfig (no second crypto
-# stack), and it avoids the duplicate webpki-roots 0.26 that rustls-tls-webpki-roots
-# would pull (we already have webpki-roots 1.x via the updater).
+# Connector::Rustls so we supply our own aws-lc-rs-based ClientConfig, and it
+# avoids the duplicate webpki-roots 0.26 that rustls-tls-webpki-roots would pull
+# (we already have webpki-roots 1.x via the updater).
 tokio-tungstenite = { version = "0.26.2", default-features = false, features = ["connect", "__rustls-tls"] }
-rustls-webpki = { version = "0.103", default-features = false, features = ["ring", "std"] }
+rustls-webpki = { version = "0.103", default-features = false, features = ["aws-lc-rs", "ring", "std"] }
 webpki-roots = "1"
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 

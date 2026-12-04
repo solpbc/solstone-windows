@@ -56,12 +56,17 @@ mod tests {
     }
 
     fn server_config(leaf: &Leaf, chain: &CertificateDer<'static>) -> ServerConfig {
-        ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-            .with_safe_default_protocol_versions()
-            .expect("TLS versions")
-            .with_no_client_auth()
-            .with_single_cert(vec![leaf.cert.clone(), chain.clone()], leaf.key.clone_key())
-            .expect("server certificate")
+        ServerConfig::builder_with_provider(Arc::new({
+            #[allow(deprecated)]
+            {
+                rustls::crypto::ring::default_provider()
+            }
+        }))
+        .with_safe_default_protocol_versions()
+        .expect("TLS versions")
+        .with_no_client_auth()
+        .with_single_cert(vec![leaf.cert.clone(), chain.clone()], leaf.key.clone_key())
+        .expect("server certificate")
     }
 
     async fn next_frame<S: tokio::io::AsyncRead + Unpin>(

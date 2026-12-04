@@ -97,6 +97,32 @@ impl<'a> observer_update::admission::PackageVerifier for KeyedTestReleaseVerifie
     }
 }
 
+/// Shared TLS configuration for HTTPS update requests: explicit `aws-lc-rs`
+/// crypto provider (which prefers hybrid `X25519MLKEM768` under
+/// `prefer-post-quantum` with classical fallback) over bundled WebPKI roots.
+pub fn update_https_tls_config() -> ureq::tls::TlsConfig {
+    update_https_tls_config_for_roots(ureq::tls::RootCerts::WebPki)
+}
+
+fn update_https_tls_config_for_roots(roots: ureq::tls::RootCerts) -> ureq::tls::TlsConfig {
+    ureq::tls::TlsConfig::builder()
+        .provider(ureq::tls::TlsProvider::Rustls)
+        .root_certs(roots)
+        .unversioned_rustls_crypto_provider(std::sync::Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .build()
+}
+
+/// Test-only HTTPS update TLS config anchored to explicit root certificates,
+/// exercising the same `aws-lc-rs` provider as production.
+#[cfg(any(test, feature = "update-test-fixtures"))]
+pub fn update_https_tls_config_with_roots(
+    roots: Vec<ureq::tls::Certificate<'static>>,
+) -> ureq::tls::TlsConfig {
+    update_https_tls_config_for_roots(ureq::tls::RootCerts::new_with_certs(&roots))
+}
+
 /// Production package download, streaming signature verification, and nuspec admission.
 #[allow(clippy::too_many_arguments)]
 fn download_and_verify_entry_impl(
@@ -108,6 +134,7 @@ fn download_and_verify_entry_impl(
     partial_file: &Path,
     progress_sender: Option<Sender<i16>>,
     automatic_cost: Option<&mut dyn FnMut() -> observer_update::NetworkCost>,
+    tls_config: ureq::tls::TlsConfig,
 ) -> Result<String, String> {
     // 1. Non-full type -> Err before network
     if !observer_update::admission::is_full_asset_type(asset_type) {
@@ -128,6 +155,7 @@ fn download_and_verify_entry_impl(
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .max_redirects(0)
         .max_idle_connections(0)
+        .tls_config(tls_config)
         .build()
         .into();
 
@@ -329,6 +357,7 @@ pub fn download_and_verify_release_entry(
         partial_file,
         progress_sender,
         automatic_cost,
+        update_https_tls_config(),
     )
 }
 
@@ -354,6 +383,7 @@ pub fn download_and_verify_release_entry_with_key(
         partial_file,
         progress_sender,
         automatic_cost,
+        update_https_tls_config(),
     )
 }
 
@@ -1160,5 +1190,206 @@ mod tests {
             "sidecar must be promoted on explicit success"
         );
         assert!(!sidecar_partial.exists());
+    }
+
+    #[cfg(feature = "transport-tests")]
+    #[test]
+    fn test_download_and_verify_https_hybrid_classical_and_untrusted_cert() {
+        use rcgen::{
+            BasicConstraints, CertificateParams, ExtendedKeyUsagePurpose, IsCa, KeyPair,
+            KeyUsagePurpose, PKCS_ECDSA_P256_SHA256,
+        };
+        use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
+        use rustls::{NamedGroup, ServerConfig, ServerConnection, StreamOwned};
+        use std::io::{BufRead, BufReader, Write as _};
+        use std::net::TcpListener;
+        use std::sync::{Arc, Mutex};
+
+        fn spawn_https_server(
+            provider: Arc<rustls::crypto::CryptoProvider>,
+            max_requests: usize,
+        ) -> (
+            String,
+            Vec<u8>,
+            Arc<Mutex<Vec<NamedGroup>>>,
+            std::thread::JoinHandle<()>,
+        ) {
+            let ca_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
+            let mut ca_params = CertificateParams::new(Vec::<String>::new()).unwrap();
+            ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+            ca_params.key_usages = vec![
+                KeyUsagePurpose::DigitalSignature,
+                KeyUsagePurpose::KeyCertSign,
+            ];
+            let ca = ca_params.self_signed(&ca_key).unwrap();
+            let ca_der = ca.der().to_vec();
+
+            let leaf_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
+            let mut leaf_params = CertificateParams::new(vec!["localhost".to_string()]).unwrap();
+            leaf_params
+                .extended_key_usages
+                .push(ExtendedKeyUsagePurpose::ServerAuth);
+            let leaf = leaf_params.signed_by(&leaf_key, &ca, &ca_key).unwrap();
+
+            let server_cfg = Arc::new(
+                ServerConfig::builder_with_provider(provider)
+                    .with_safe_default_protocol_versions()
+                    .unwrap()
+                    .with_no_client_auth()
+                    .with_single_cert(
+                        vec![
+                            CertificateDer::from(leaf.der().to_vec()),
+                            CertificateDer::from(ca_der.clone()),
+                        ],
+                        PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(leaf_key.serialize_der())),
+                    )
+                    .unwrap(),
+            );
+
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let groups = Arc::new(Mutex::new(Vec::new()));
+            let groups_clone = Arc::clone(&groups);
+            let handle = std::thread::spawn(move || {
+                for _ in 0..max_requests {
+                    let Ok((tcp, _)) = listener.accept() else {
+                        break;
+                    };
+                    let conn = ServerConnection::new(Arc::clone(&server_cfg)).unwrap();
+                    let mut tls = StreamOwned::new(conn, tcp);
+                    let mut line = String::new();
+                    let mut reader = BufReader::new(&mut tls);
+                    if reader.read_line(&mut line).is_err() || line.is_empty() {
+                        continue;
+                    }
+                    let path = line.split_whitespace().nth(1).unwrap_or("/").to_string();
+                    loop {
+                        let mut hdr = String::new();
+                        if reader.read_line(&mut hdr).is_err() || hdr.trim().is_empty() {
+                            break;
+                        }
+                    }
+                    let tls = reader.into_inner();
+                    if let Some(group) = tls.conn.negotiated_key_exchange_group() {
+                        groups_clone.lock().unwrap().push(group.name());
+                    }
+                    let body: &[u8] = if path.ends_with(".minisig") {
+                        FIXTURE_SIG.as_bytes()
+                    } else {
+                        FIXTURE_NUPKG
+                    };
+                    let resp_head = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = tls.write_all(resp_head.as_bytes());
+                    let _ = tls.write_all(body);
+                    let _ = tls.flush();
+                }
+            });
+            (format!("https://localhost:{port}"), ca_der, groups, handle)
+        }
+
+        // 1. Hybrid-capable server ordering X25519 ahead of X25519MLKEM768: both
+        //    .minisig and .nupkg GETs must negotiate X25519MLKEM768.
+        let mut hybrid_provider = rustls::crypto::aws_lc_rs::default_provider();
+        hybrid_provider.kx_groups = vec![
+            rustls::crypto::aws_lc_rs::kx_group::X25519,
+            rustls::crypto::aws_lc_rs::kx_group::X25519MLKEM768,
+        ];
+        let (hybrid_base, hybrid_ca, hybrid_groups, hybrid_server) =
+            spawn_https_server(Arc::new(hybrid_provider), 2);
+        let hybrid_dir = tempfile::tempdir().unwrap();
+        let hybrid_partial = hybrid_dir.path().join("Solstone-2.0.34-full.partial");
+        let hybrid_res = download_and_verify_entry_impl(
+            FIXTURE_PUB,
+            &hybrid_base,
+            "Full",
+            "Solstone-2.0.34-full.nupkg",
+            "2.0.34",
+            &hybrid_partial,
+            None,
+            None,
+            update_https_tls_config_with_roots(vec![
+                ureq::tls::Certificate::from_der(&hybrid_ca).to_owned()
+            ]),
+        );
+        hybrid_server.join().unwrap();
+        assert_eq!(
+            hybrid_res.expect("hybrid HTTPS download must succeed"),
+            FIXTURE_SIG
+        );
+        assert_eq!(
+            *hybrid_groups.lock().unwrap(),
+            vec![NamedGroup::X25519MLKEM768, NamedGroup::X25519MLKEM768]
+        );
+        assert!(hybrid_dir
+            .path()
+            .join("Solstone-2.0.34-full.nupkg.minisig")
+            .exists());
+
+        // 2. Classical-only server (X25519): both GETs fall back cleanly to X25519.
+        let mut classical_provider = rustls::crypto::aws_lc_rs::default_provider();
+        classical_provider.kx_groups = vec![rustls::crypto::aws_lc_rs::kx_group::X25519];
+        let (classical_base, classical_ca, classical_groups, classical_server) =
+            spawn_https_server(Arc::new(classical_provider), 2);
+        let classical_dir = tempfile::tempdir().unwrap();
+        let classical_partial = classical_dir.path().join("Solstone-2.0.34-full.partial");
+        let classical_res = download_and_verify_entry_impl(
+            FIXTURE_PUB,
+            &classical_base,
+            "Full",
+            "Solstone-2.0.34-full.nupkg",
+            "2.0.34",
+            &classical_partial,
+            None,
+            None,
+            update_https_tls_config_with_roots(vec![ureq::tls::Certificate::from_der(
+                &classical_ca,
+            )
+            .to_owned()]),
+        );
+        classical_server.join().unwrap();
+        assert_eq!(
+            classical_res.expect("classical HTTPS download must succeed"),
+            FIXTURE_SIG
+        );
+        assert_eq!(
+            *classical_groups.lock().unwrap(),
+            vec![NamedGroup::X25519, NamedGroup::X25519]
+        );
+        assert!(classical_dir
+            .path()
+            .join("Solstone-2.0.34-full.nupkg.minisig")
+            .exists());
+
+        // 3. Untrusted server cert: must fail closed and leave no partial or promoted files.
+        let (untrusted_base, _untrusted_ca, _groups, untrusted_server) =
+            spawn_https_server(Arc::new(rustls::crypto::aws_lc_rs::default_provider()), 1);
+        let untrusted_dir = tempfile::tempdir().unwrap();
+        let untrusted_partial = untrusted_dir.path().join("Solstone-2.0.34-full.partial");
+        let untrusted_res = download_and_verify_entry_impl(
+            FIXTURE_PUB,
+            &untrusted_base,
+            "Full",
+            "Solstone-2.0.34-full.nupkg",
+            "2.0.34",
+            &untrusted_partial,
+            None,
+            None,
+            update_https_tls_config_with_roots(vec![
+                ureq::tls::Certificate::from_der(&hybrid_ca).to_owned()
+            ]),
+        );
+        untrusted_server.join().unwrap();
+        assert!(
+            untrusted_res.is_err(),
+            "untrusted HTTPS server cert must be rejected"
+        );
+        assert!(!untrusted_partial.exists());
+        assert!(!untrusted_dir
+            .path()
+            .join("Solstone-2.0.34-full.nupkg.minisig")
+            .exists());
     }
 }

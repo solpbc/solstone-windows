@@ -21,8 +21,8 @@ TAURI_BIN := solstone-windows-app
 REMOTE_CRATES := --exclude $(TAURI_BIN) --exclude capture-wgc --exclude capture-wasapi --exclude platform-win --exclude capture-screen-encode
 
 # The local Windows-target check compiles every crate except these two, whose
-# graph builds `ring`'s C sources and needs the MSVC tools only the build box
-# has. ci-full builds and tests both natively there.
+# graph builds `ring` and `aws-lc-sys` C sources and needs the MSVC tools only
+# the build box has. ci-full builds and tests both natively there.
 WIN_TARGET := x86_64-pc-windows-msvc
 WIN_TARGET_NATIVE_C_CRATES := --exclude $(TAURI_BIN) --exclude pl-transport-win
 

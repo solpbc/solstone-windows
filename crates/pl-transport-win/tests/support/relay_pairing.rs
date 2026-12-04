@@ -68,20 +68,25 @@ pub(crate) fn leaf_config(signer: &TestCa) -> ServerConfig {
         .extended_key_usages
         .push(ExtendedKeyUsagePurpose::ServerAuth);
     let cert = params.signed_by(&key, &signer.cert, &signer.key).unwrap();
-    ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .with_safe_default_protocol_versions()
-        .unwrap()
-        .with_no_client_auth()
-        .with_single_cert(
-            // The home presents its CA after the leaf, and the relay pin is
-            // checked against that chain inside the handshake.
-            vec![
-                CertificateDer::from(cert.der().to_vec()),
-                CertificateDer::from(signer.cert.der().to_vec()),
-            ],
-            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der())),
-        )
-        .unwrap()
+    ServerConfig::builder_with_provider(Arc::new({
+        #[allow(deprecated)]
+        {
+            rustls::crypto::ring::default_provider()
+        }
+    }))
+    .with_safe_default_protocol_versions()
+    .unwrap()
+    .with_no_client_auth()
+    .with_single_cert(
+        // The home presents its CA after the leaf, and the relay pin is
+        // checked against that chain inside the handshake.
+        vec![
+            CertificateDer::from(cert.der().to_vec()),
+            CertificateDer::from(signer.cert.der().to_vec()),
+        ],
+        PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der())),
+    )
+    .unwrap()
 }
 
 #[derive(Clone)]

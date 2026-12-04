@@ -18,6 +18,8 @@ pub struct R2FeedSource {
     base: String,
     #[cfg(test)]
     test_key: Option<&'static str>,
+    #[cfg(test)]
+    test_tls_config: Option<ureq::tls::TlsConfig>,
 }
 
 impl R2FeedSource {
@@ -26,6 +28,8 @@ impl R2FeedSource {
             base: base.into(),
             #[cfg(test)]
             test_key: None,
+            #[cfg(test)]
+            test_tls_config: None,
         }
     }
     #[cfg(test)]
@@ -33,7 +37,13 @@ impl R2FeedSource {
         Self {
             base,
             test_key: Some(key),
+            test_tls_config: None,
         }
+    }
+    #[cfg(test)]
+    pub(crate) fn with_test_tls_config(mut self, tls_config: ureq::tls::TlsConfig) -> Self {
+        self.test_tls_config = Some(tls_config);
+        self
     }
 }
 
@@ -93,8 +103,16 @@ impl UpdateSource for R2FeedSource {
         _staged_user_id: &str,
     ) -> Result<VelopackAssetFeed, Error> {
         let url = manifest_url(&self.base, channel);
+        #[cfg(test)]
+        let tls_config = self
+            .test_tls_config
+            .clone()
+            .unwrap_or_else(pl_transport_win::release_signature::update_https_tls_config);
+        #[cfg(not(test))]
+        let tls_config = pl_transport_win::release_signature::update_https_tls_config();
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .max_redirects(0)
+            .tls_config(tls_config)
             .build()
             .into();
         let response = agent
@@ -283,5 +301,167 @@ mod tests {
     fn resolve_asset_url_rejects_path_escape() {
         assert!(resolve_asset_url(BASE, "/other/x.nupkg").is_err());
         assert!(resolve_asset_url(BASE, "../../../etc/passwd").is_err());
+    }
+
+    #[test]
+    fn get_release_feed_https_hybrid_classical_and_redirect_refusal() {
+        use rcgen::{
+            BasicConstraints, CertificateParams, ExtendedKeyUsagePurpose, IsCa, KeyPair,
+            KeyUsagePurpose, PKCS_ECDSA_P256_SHA256,
+        };
+        use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
+        use rustls::{NamedGroup, ServerConfig, ServerConnection, StreamOwned};
+        use std::io::{BufRead, BufReader, Write as _};
+        use std::net::TcpListener;
+        use std::sync::{Arc, Mutex};
+
+        const FEED_JSON: &str = r#"{"Assets":[{"Version":"2.0.99","Type":"Full","FileName":"Solstone-2.0.99-full.nupkg"}]}"#;
+
+        fn spawn_feed_https(
+            provider: Arc<rustls::crypto::CryptoProvider>,
+            status_line: &'static str,
+            extra_header: &'static str,
+            body: &'static str,
+        ) -> (
+            String,
+            Vec<u8>,
+            Arc<Mutex<Vec<NamedGroup>>>,
+            Arc<Mutex<Vec<String>>>,
+            std::thread::JoinHandle<()>,
+        ) {
+            let ca_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
+            let mut ca_params = CertificateParams::new(Vec::<String>::new()).unwrap();
+            ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+            ca_params.key_usages = vec![
+                KeyUsagePurpose::DigitalSignature,
+                KeyUsagePurpose::KeyCertSign,
+            ];
+            let ca = ca_params.self_signed(&ca_key).unwrap();
+            let ca_der = ca.der().to_vec();
+
+            let leaf_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
+            let mut leaf_params = CertificateParams::new(vec!["localhost".to_string()]).unwrap();
+            leaf_params
+                .extended_key_usages
+                .push(ExtendedKeyUsagePurpose::ServerAuth);
+            let leaf = leaf_params.signed_by(&leaf_key, &ca, &ca_key).unwrap();
+
+            let server_cfg = Arc::new(
+                ServerConfig::builder_with_provider(provider)
+                    .with_safe_default_protocol_versions()
+                    .unwrap()
+                    .with_no_client_auth()
+                    .with_single_cert(
+                        vec![
+                            CertificateDer::from(leaf.der().to_vec()),
+                            CertificateDer::from(ca_der.clone()),
+                        ],
+                        PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(leaf_key.serialize_der())),
+                    )
+                    .unwrap(),
+            );
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let groups = Arc::new(Mutex::new(Vec::new()));
+            let paths = Arc::new(Mutex::new(Vec::new()));
+            let groups_c = Arc::clone(&groups);
+            let paths_c = Arc::clone(&paths);
+            let handle = std::thread::spawn(move || {
+                if let Ok((tcp, _)) = listener.accept() {
+                    let conn = ServerConnection::new(Arc::clone(&server_cfg)).unwrap();
+                    let mut tls = StreamOwned::new(conn, tcp);
+                    let mut line = String::new();
+                    let mut reader = BufReader::new(&mut tls);
+                    if reader.read_line(&mut line).is_ok() && !line.is_empty() {
+                        if let Some(p) = line.split_whitespace().nth(1) {
+                            paths_c.lock().unwrap().push(p.to_string());
+                        }
+                        loop {
+                            let mut hdr = String::new();
+                            if reader.read_line(&mut hdr).is_err() || hdr.trim().is_empty() {
+                                break;
+                            }
+                        }
+                        let tls = reader.into_inner();
+                        if let Some(group) = tls.conn.negotiated_key_exchange_group() {
+                            groups_c.lock().unwrap().push(group.name());
+                        }
+                        let resp = format!(
+                            "HTTP/1.1 {status_line}\r\n{extra_header}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                            body.len()
+                        );
+                        let _ = tls.write_all(resp.as_bytes());
+                        let _ = tls.flush();
+                    }
+                }
+            });
+            (
+                format!("https://localhost:{port}/solstone-windows"),
+                ca_der,
+                groups,
+                paths,
+                handle,
+            )
+        }
+
+        let app = Manifest::default();
+
+        // 1. Hybrid-capable server (X25519 ordered before X25519MLKEM768)
+        let mut hybrid_provider = rustls::crypto::aws_lc_rs::default_provider();
+        hybrid_provider.kx_groups = vec![
+            rustls::crypto::aws_lc_rs::kx_group::X25519,
+            rustls::crypto::aws_lc_rs::kx_group::X25519MLKEM768,
+        ];
+        let (base, ca, groups, paths, server) =
+            spawn_feed_https(Arc::new(hybrid_provider), "200 OK", "", FEED_JSON);
+        let source = R2FeedSource::new(base).with_test_tls_config(
+            pl_transport_win::release_signature::update_https_tls_config_with_roots(vec![
+                ureq::tls::Certificate::from_der(&ca).to_owned(),
+            ]),
+        );
+        let feed = source
+            .get_release_feed("win", &app, "ignored-user-id")
+            .expect("hybrid HTTPS feed fetch must succeed");
+        server.join().unwrap();
+        assert_eq!(feed.Assets.len(), 1);
+        assert_eq!(feed.Assets[0].Version, "2.0.99");
+        assert_eq!(*groups.lock().unwrap(), vec![NamedGroup::X25519MLKEM768]);
+        assert_eq!(
+            *paths.lock().unwrap(),
+            vec!["/solstone-windows/releases.win.json".to_string()]
+        );
+
+        // 2. Classical-only server (X25519)
+        let mut classical_provider = rustls::crypto::aws_lc_rs::default_provider();
+        classical_provider.kx_groups = vec![rustls::crypto::aws_lc_rs::kx_group::X25519];
+        let (base, ca, groups, _paths, server) =
+            spawn_feed_https(Arc::new(classical_provider), "200 OK", "", FEED_JSON);
+        let source = R2FeedSource::new(base).with_test_tls_config(
+            pl_transport_win::release_signature::update_https_tls_config_with_roots(vec![
+                ureq::tls::Certificate::from_der(&ca).to_owned(),
+            ]),
+        );
+        let feed = source
+            .get_release_feed("win", &app, "ignored-user-id")
+            .expect("classical HTTPS feed fetch must succeed");
+        server.join().unwrap();
+        assert_eq!(feed.Assets.len(), 1);
+        assert_eq!(*groups.lock().unwrap(), vec![NamedGroup::X25519]);
+
+        // 3. HTTPS 302 redirect must still be refused
+        let (base, ca, _groups, _paths, server) = spawn_feed_https(
+            Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
+            "302 Found",
+            "Location: https://evil.example/releases.win.json\r\n",
+            "",
+        );
+        let source = R2FeedSource::new(base).with_test_tls_config(
+            pl_transport_win::release_signature::update_https_tls_config_with_roots(vec![
+                ureq::tls::Certificate::from_der(&ca).to_owned(),
+            ]),
+        );
+        let res = source.get_release_feed("win", &app, "ignored-user-id");
+        server.join().unwrap();
+        assert!(res.is_err(), "HTTPS 302 redirect must be refused");
     }
 }
