@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: solpbc.Solstone
-PackageVersion: 2.0.67
+PackageVersion: 2.0.68
 PackageLocale: en-US
 Publisher: sol pbc
 PublisherUrl: https://solpbc.org
@@ -22,9 +22,10 @@ Tags:
   - self-determination
   - solstone
 ReleaseNotes: |-
-  Added
-  - once your journal supports it, on windows 11 you can use Windows Hello to unlock the journal window on this PC. turn on "unlock with Windows Hello" under dashboard lock in the solstone app's settings.
-  - choose solstone in the share window on windows to bring files, selected text, or links into your journal. when you share a link, its address goes into your journal. when you share a supported note export with its drawings, the drawings stay in place. if your journal is offline, your selection waits on this PC.
-ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.67
+  Changed
+  - the solstone app adds protection against future quantum computers when checking for or downloading app updates, and when connecting to your journal once your journal supports it. older journals still work.
+  Fixed
+  - opening the journal window when your journal is up to date no longer freezes the solstone app, its tray icon, or its settings on windows.
+ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.68
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
