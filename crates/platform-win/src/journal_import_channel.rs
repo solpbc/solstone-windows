@@ -27,6 +27,7 @@ use webview2_com::{CoTaskMemPWSTR, WebResourceRequestedEventHandler};
 use windows_core::{Interface, HSTRING, PWSTR};
 
 type Pending = (
+    ICoreWebView2Environment,
     ICoreWebView2WebResourceRequestedEventArgs,
     ICoreWebView2Deferral,
 );
@@ -91,16 +92,16 @@ pub fn install(
             });
             let method = string(|raw| unsafe { request.Method(raw) });
             let id = NEXT.fetch_add(1, Ordering::Relaxed);
-            PENDING.with(|pending| pending.borrow_mut().insert(id, (args.clone(), deferral)));
+            PENDING.with(|pending| {
+                pending
+                    .borrow_mut()
+                    .insert(id, (environment.clone(), args.clone(), deferral));
+            });
             match (method.as_deref(), header) {
                 (Some("POST"), Some(header)) => receive(id, header),
                 _ => {
                     // Refused here, on this thread, without the app.
-                    PENDING.with(|pending| {
-                        if let Some((args, deferral)) = pending.borrow_mut().remove(&id) {
-                            finish(&environment, &args, &deferral, None);
-                        }
-                    });
+                    let _ = respond(id, None);
                 }
             }
             Ok(())
@@ -142,9 +143,11 @@ fn finish(
 
 /// Answer one waiting request: `Some` carries the reply header's value, `None`
 /// refuses it. Call on the window's UI thread.
-pub fn respond(environment: &ICoreWebView2Environment, id: u64, reply: Option<&str>) -> bool {
-    let Some((args, deferral)) = PENDING.with(|pending| pending.borrow_mut().remove(&id)) else {
+pub fn respond(id: u64, reply: Option<&str>) -> bool {
+    let Some((environment, args, deferral)) =
+        PENDING.with(|pending| pending.borrow_mut().remove(&id))
+    else {
         return false;
     };
-    finish(environment, &args, &deferral, reply)
+    finish(&environment, &args, &deferral, reply)
 }

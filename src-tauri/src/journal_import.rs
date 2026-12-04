@@ -123,6 +123,10 @@ impl Host {
 /// same request.
 pub fn receive(app: &tauri::AppHandle, label: &str, host: &Arc<Host>, id: u64, header: String) {
     let Some(window) = app.get_webview_window(label) else {
+        #[cfg(windows)]
+        {
+            let _ = platform_win::journal_import_channel::respond(id, None);
+        }
         return;
     };
     let Some(request) = import_host::parse_with_contracts(
@@ -542,12 +546,8 @@ fn answer_request(window: &WebviewWindow, id: u64, reply: Option<Value>) {
     let header = reply.as_ref().map(import_host::reply_header);
     #[cfg(windows)]
     {
-        let result = window.with_webview(move |webview| {
-            if !platform_win::journal_import_channel::respond(
-                &webview.environment(),
-                id,
-                header.as_deref(),
-            ) {
+        let result = window.run_on_main_thread(move || {
+            if !platform_win::journal_import_channel::respond(id, header.as_deref()) {
                 tracing::warn!(target: "window", label = "journal", "journal import answer was not delivered");
             }
         });

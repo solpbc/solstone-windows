@@ -1,7 +1,66 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
+use std::cell::Cell;
 use std::time::{Duration, Instant};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PaintOutcome {
+    Settled,
+    Coalesced,
+    Exhausted,
+}
+
+/// Coalesces synchronous re-entrant paint requests on the UI thread into at
+/// most `MAX_PASSES` sequential passes instead of recursing.
+pub struct PaintCoalescer {
+    in_progress: Cell<bool>,
+    dirty: Cell<bool>,
+}
+
+impl PaintCoalescer {
+    pub const MAX_PASSES: usize = 4;
+
+    pub const fn new() -> Self {
+        Self {
+            in_progress: Cell::new(false),
+            dirty: Cell::new(false),
+        }
+    }
+
+    pub fn is_dirty(&self) -> bool {
+        self.dirty.get()
+    }
+
+    pub fn run(&self, mut pass: impl FnMut()) -> PaintOutcome {
+        if self.in_progress.replace(true) {
+            self.dirty.set(true);
+            return PaintOutcome::Coalesced;
+        }
+        struct Guard<'a>(&'a PaintCoalescer);
+        impl Drop for Guard<'_> {
+            fn drop(&mut self) {
+                self.0.in_progress.set(false);
+                self.0.dirty.set(false);
+            }
+        }
+        let _guard = Guard(self);
+        for _ in 0..Self::MAX_PASSES {
+            self.dirty.set(false);
+            pass();
+            if !self.dirty.get() {
+                return PaintOutcome::Settled;
+            }
+        }
+        PaintOutcome::Exhausted
+    }
+}
+
+impl Default for PaintCoalescer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 const PROMPT_HANDOFF_GRACE: Duration = Duration::from_secs(5);
 const SETTINGS_HANDOFF_GRACE: Duration = Duration::from_secs(30);
@@ -503,5 +562,77 @@ mod tests {
         assert_eq!(scale_px(480, 96), 480);
         assert_eq!(scale_px(480, 144), 720);
         assert_eq!(scale_px(480, 192), 960);
+    }
+
+    #[test]
+    fn paint_coalescer_coalesces_reentrancy_bounds_loops_and_recovers_from_panic() {
+        let coalescer = PaintCoalescer::new();
+        let mut passes = 0;
+        assert_eq!(
+            coalescer.run(|| {
+                passes += 1;
+                assert!(!coalescer.is_dirty());
+            }),
+            PaintOutcome::Settled
+        );
+        assert_eq!(passes, 1);
+
+        // Multiple re-entrant calls during pass 1 coalesce into a single pass 2,
+        // and pass 1 sees is_dirty() == true immediately after re-entry.
+        let mut passes = 0;
+        let mut dirty_seen = false;
+        assert_eq!(
+            coalescer.run(|| {
+                passes += 1;
+                if passes == 1 {
+                    assert_eq!(
+                        coalescer.run(|| panic!("must not recurse")),
+                        PaintOutcome::Coalesced
+                    );
+                    assert_eq!(
+                        coalescer.run(|| panic!("must not recurse")),
+                        PaintOutcome::Coalesced
+                    );
+                    dirty_seen = coalescer.is_dirty();
+                } else {
+                    assert!(!coalescer.is_dirty());
+                }
+            }),
+            PaintOutcome::Settled
+        );
+        assert!(dirty_seen);
+        assert_eq!(passes, 2);
+
+        // Unbounded re-entrancy terminates at MAX_PASSES, signals Exhausted,
+        // and clears both flags so subsequent runs still execute cleanly.
+        let mut passes = 0;
+        assert_eq!(
+            coalescer.run(|| {
+                passes += 1;
+                assert_eq!(coalescer.run(|| {}), PaintOutcome::Coalesced);
+            }),
+            PaintOutcome::Exhausted
+        );
+        assert_eq!(passes, PaintCoalescer::MAX_PASSES);
+        assert!(!coalescer.is_dirty());
+        let mut after_exhausted = 0;
+        assert_eq!(
+            coalescer.run(|| after_exhausted += 1),
+            PaintOutcome::Settled
+        );
+        assert_eq!(after_exhausted, 1);
+
+        // Panic unwind resets both in_progress and dirty.
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            coalescer.run(|| {
+                assert_eq!(coalescer.run(|| {}), PaintOutcome::Coalesced);
+                panic!("simulated paint panic");
+            });
+        }));
+        assert!(panicked.is_err());
+        assert!(!coalescer.is_dirty());
+        let mut after_panic = 0;
+        assert_eq!(coalescer.run(|| after_panic += 1), PaintOutcome::Settled);
+        assert_eq!(after_panic, 1);
     }
 }

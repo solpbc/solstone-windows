@@ -4,7 +4,7 @@
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Instant;
 
-use journal_window::dashboard_lock::{derive_view_state, Admission};
+use journal_window::dashboard_lock::{derive_view_state, Admission, PaintCoalescer, PaintOutcome};
 use journal_window::import_host::DashboardAction;
 use observer_model::i18n::message;
 use platform_win::dashboard_hello::{self as hello, Availability};
@@ -237,94 +237,169 @@ fn refresh_view(app: &tauri::AppHandle) {
     }
 }
 
+/// Extract a cloned WebView2 controller handle on the Tauri main UI thread,
+/// dropping `with_webview`'s internal `window_id` mutex before any Win32,
+/// COM, or `WebviewWindow` call runs. Callers must already be on the UI thread.
+fn take_controller(window: &WebviewWindow) -> Option<hello::WebViewController> {
+    thread_local! {
+        static SLOT: std::cell::RefCell<Option<hello::WebViewController>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    let _ = SLOT.with(|slot| slot.borrow_mut().take());
+    if window
+        .with_webview(|webview| {
+            let controller = webview.controller();
+            SLOT.with(|slot| *slot.borrow_mut() = Some(controller));
+        })
+        .is_err()
+    {
+        return None;
+    }
+    SLOT.with(|slot| slot.borrow_mut().take())
+}
+
 /// Re-read state on the window thread. No queued UI operation carries a
 /// positive verification snapshot across a later lock or a navigation.
 fn paint(window: &WebviewWindow) {
+    let window_for_main = window.clone();
+    let scheduled = window.run_on_main_thread(move || {
+        paint_on_main_thread(&window_for_main);
+    });
+    if scheduled.is_err() && device().enabled {
+        let _ = window.close();
+    }
+}
+
+fn paint_on_main_thread(window: &WebviewWindow) {
+    thread_local! {
+        static PAINT: PaintCoalescer = const { PaintCoalescer::new() };
+    }
+    let outcome = PAINT.with(|coalescer| {
+        coalescer.run(|| {
+            paint_once(window, || coalescer.is_dirty());
+        })
+    });
+    if outcome == PaintOutcome::Exhausted {
+        tracing::warn!(
+            target: "window",
+            label = "journal",
+            "dashboard lock paint exhausted reentrancy budget"
+        );
+        if device().enabled {
+            let _ = window.close();
+        }
+    }
+}
+
+fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
     let owner = match window.hwnd() {
         Ok(hwnd) => hwnd.0 as isize,
         Err(_) => return,
     };
     let dark = window_is_dark(window);
-    let window_copy = window.clone();
-    let painted = window.with_webview(move |webview| {
-        let window = window_copy;
-        let (protected, covered, document, state, title, button, trigger_pin_doc) = {
-            let mut d = device();
-            let availability = d.availability;
-            let enabled = d.enabled;
-            let Some(v) = current(&mut d, window.label()) else { return };
-            let render = derive_view_state(
-                availability,
-                enabled,
-                v.pin,
-                v.pin_handoff_pending,
-                &v.admission,
-            );
-            let unavailable = availability.is_unavailable();
-            let button = if unavailable && v.pin {
-                "pin"
-            } else if unavailable {
-                "options"
-            } else {
-                "toggle"
-            };
-            let title = if v.failed && !unavailable {
-                "retry"
-            } else {
-                "locked"
-            };
-            let trigger_pin_doc = if render.trigger_pin_handoff && !v.pin_handoff_sent {
-                v.pin_handoff_sent = true;
-                v.document.clone().map(|doc| (doc, render.state_supported))
-            } else {
-                None
-            };
-            (
-                render.protected,
-                render.covered,
-                v.document.clone(),
-                json!({
-                    "version": 1,
-                    "supported": render.state_supported,
-                    "enabled": render.state_enabled,
-                    "unlocked": render.state_unlocked,
-                }),
-                title,
-                button,
-                trigger_pin_doc,
-            )
-        };
-        if !hello::protect_preview(owner, protected) && protected {
+    if current(&mut device(), window.label()).is_none() {
+        return;
+    }
+    let Some(controller) = take_controller(window) else {
+        if device().enabled {
             let _ = window.close();
-            return;
         }
-        if !hello::show_cover(
-            &webview.controller(),
-            owner,
-            covered,
-            dark,
-            &copy(title),
-            &copy(button),
-        ) {
-            if protected {
-                let _ = window.close();
-            }
+        return;
+    };
+    let (protected, covered, document, state, title, button, trigger_pin_doc) = {
+        let mut d = device();
+        let availability = d.availability;
+        let enabled = d.enabled;
+        let Some(v) = current(&mut d, window.label()) else {
             return;
+        };
+        let render = derive_view_state(
+            availability,
+            enabled,
+            v.pin,
+            v.pin_handoff_pending,
+            &v.admission,
+        );
+        let unavailable = availability.is_unavailable();
+        let button = if unavailable && v.pin {
+            "pin"
+        } else if unavailable {
+            "options"
+        } else {
+            "toggle"
+        };
+        let title = if v.failed && !unavailable {
+            "retry"
+        } else {
+            "locked"
+        };
+        let trigger_pin_doc = if render.trigger_pin_handoff && !v.pin_handoff_sent {
+            v.document.clone().map(|doc| (doc, render.state_supported))
+        } else {
+            None
+        };
+        (
+            render.protected,
+            render.covered,
+            v.document.clone(),
+            json!({
+                "version": 1,
+                "supported": render.state_supported,
+                "enabled": render.state_enabled,
+                "unlocked": render.state_unlocked,
+            }),
+            title,
+            button,
+            trigger_pin_doc,
+        )
+    };
+    if !hello::protect_preview(owner, protected) && protected {
+        let _ = window.close();
+        return;
+    }
+    if !hello::show_cover(
+        &controller,
+        owner,
+        covered,
+        dark,
+        &copy(title),
+        &copy(button),
+    ) {
+        if protected {
+            let _ = window.close();
         }
-        if let Some((doc, state_supported)) = trigger_pin_doc {
+        return;
+    }
+    drop(controller);
+    if is_dirty() {
+        return;
+    }
+    if let Some((doc, state_supported)) = trigger_pin_doc {
+        let should_eval = {
+            let mut d = device();
+            current(&mut d, window.label()).is_some_and(|v| {
+                if v.pin_handoff_pending
+                    && !v.pin_handoff_sent
+                    && v.document.as_deref() == Some(doc.as_str())
+                {
+                    v.pin_handoff_sent = true;
+                    true
+                } else {
+                    false
+                }
+            })
+        };
+        if should_eval {
             let doc = json!(doc);
             let _ = window.eval(format!(
                 "window.__solstoneDashboardUsePin?.({doc}, {state_supported})"
             ));
-        } else if let Some(id) = document {
-            let _ = window.eval(format!(
-                "if(window.__solstoneDashboardDocument==={})window.solDashboardLock?.deviceState({state})",
-                json!(id)
-            ));
         }
-    });
-    if painted.is_err() && device().enabled {
-        let _ = window.close();
+    } else if let Some(id) = document {
+        let _ = window.eval(format!(
+            "if(window.__solstoneDashboardDocument==={})window.solDashboardLock?.deviceState({state})",
+            json!(id)
+        ));
     }
 }
 
@@ -451,21 +526,18 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     // Construction here is on the UI STA. Require a successful synchronous
     // cover before any real content can navigate or the outer window can show.
     if device().enabled {
-        let ready = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let installed = ready.clone();
-        window.with_webview(move |webview| {
-            let ok = hello::protect_preview(owner, true)
+        let ok = take_controller(window).is_some_and(|controller| {
+            hello::protect_preview(owner, true)
                 && hello::show_cover(
-                    &webview.controller(),
+                    &controller,
                     owner,
                     true,
                     dark,
                     &copy("locked"),
                     &copy("toggle"),
-                );
-            installed.store(ok, std::sync::atomic::Ordering::Release);
-        })?;
-        if !ready.load(std::sync::atomic::Ordering::Acquire) {
+                )
+        });
+        if !ok {
             return Err(tauri::Error::Io(std::io::Error::other(
                 "journal cover unavailable",
             )));
@@ -578,7 +650,18 @@ pub fn page(window: &WebviewWindow, epoch: u64, document: String, action: Dashbo
         DashboardAction::OpenSettings => {
             d.opened_settings_from_journal = true;
             drop(d);
-            let _ = crate::windows::open_dashboard_settings(window.app_handle());
+            let app = window.app_handle().clone();
+            std::thread::spawn(move || {
+                if let Err(error) = crate::windows::open_dashboard_settings(&app) {
+                    device().opened_settings_from_journal = false;
+                    tracing::warn!(
+                        target: "window",
+                        label = "journal",
+                        %error,
+                        "dashboard lock settings open failed"
+                    );
+                }
+            });
             return;
         }
     }

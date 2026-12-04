@@ -10,6 +10,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 - the solstone app adds protection against future quantum computers when setting up an encrypted connection to your journal once it supports this, and when checking for or downloading app updates. older journals still work.
 
+### Fixed
+
+- opening the journal window when your journal is up to date no longer freezes the solstone app, its tray icon, or its settings on windows.
+
 ## [2.0.67] - 2026-12-03
 
 ### Added

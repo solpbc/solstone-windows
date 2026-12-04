@@ -6,6 +6,7 @@
 
 pub use journal_window::dashboard_lock::HelloAvailability as Availability;
 use journal_window::dashboard_lock::{scale_px, VerifierAvailability};
+pub type WebViewController = webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller;
 use windows::core::{factory, w, HSTRING};
 use windows::Foundation::IAsyncOperation;
 use windows::Security::Credentials::UI::{
