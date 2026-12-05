@@ -1,0 +1,16 @@
+{
+  "description": "Description for screenshots in add more Section 1.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "4d805f8d2c0c18c2f576b4c56a1736f5b31e741117f51b0eea23b4bbb7fdaa15",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1647,6 +1647,27 @@ impl ObserverClient {
         classify_social_status_response(result.as_ref())
     }
 
+    pub async fn sources_catalog(&self) -> crate::sources_catalog::SourcesCatalogReply {
+        let headers = self.sources_catalog_headers(observer_model::i18n::locale());
+        let request = self.post_connect_response(OrdinaryRequest::SourcesCatalogGet, headers, b"");
+        let result = match tokio::time::timeout(Duration::from_secs(10), request).await {
+            Ok(result) => result,
+            Err(_) => Err(TransportError::Io(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "sources_catalog request timed out",
+            ))),
+        };
+        crate::sources_catalog::classify_sources_catalog_response(result.as_ref())
+    }
+
+    fn sources_catalog_headers(&self, locale: &str) -> Vec<(String, String)> {
+        let mut headers = self.v3_headers();
+        headers.push(("Accept".into(), "application/json".into()));
+        headers.push(("Cache-Control".into(), "no-cache".into()));
+        append_locale_header(&mut headers, locale);
+        headers
+    }
+
     fn v3_headers(&self) -> Vec<(String, String)> {
         vec![(
             PROTOCOL_VERSION_HEADER.to_string(),
@@ -1785,7 +1806,7 @@ impl ObserverClient {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        debug_assert_eq!(OrdinaryRequest::ALL.len(), 27);
+        debug_assert_eq!(OrdinaryRequest::ALL.len(), 28);
         let spec = route.spec();
         if spec.gated && !self.gate_open() {
             return Err(RouteError::AwaitingConfirmation);
@@ -1820,6 +1841,7 @@ impl ObserverClient {
             OrdinaryRequest::RelayAccessGet
                 | OrdinaryRequest::LocalEndpointsGet
                 | OrdinaryRequest::SocialStatusGet
+                | OrdinaryRequest::SourcesCatalogGet
         ) {
             self.bounded_post_connect_read(route, headers, options)
                 .await
@@ -1843,6 +1865,7 @@ impl ObserverClient {
                     | OrdinaryRequest::KnownSourcesGet
                     | OrdinaryRequest::SystemStatusGet
                     | OrdinaryRequest::ClientsSelfGet
+                    | OrdinaryRequest::SourcesCatalogGet
             )
         {
             self.note_source_advert(SourceAdvert::Revoked);
@@ -2168,5 +2191,40 @@ mod link_identity_tests {
                 "expected existing {existing_name}={existing_value} preserved without duplication"
             );
         }
+    }
+
+    #[test]
+    fn sources_catalog_headers_include_json_accept_cache_control_and_non_english_locale() {
+        use super::{append_locale_header, LOCALE_HEADER};
+        use observer_pl::{OBSERVER_PROTOCOL_VERSION, PROTOCOL_VERSION_HEADER};
+
+        let build = |locale: &str| {
+            let mut headers = vec![
+                (
+                    PROTOCOL_VERSION_HEADER.to_string(),
+                    OBSERVER_PROTOCOL_VERSION.to_string(),
+                ),
+                ("Accept".to_string(), "application/json".to_string()),
+                ("Cache-Control".to_string(), "no-cache".to_string()),
+            ];
+            append_locale_header(&mut headers, locale);
+            headers
+        };
+
+        let en = build("en-US");
+        assert!(!en
+            .iter()
+            .any(|(name, _)| name.eq_ignore_ascii_case(LOCALE_HEADER)));
+        assert!(en
+            .iter()
+            .any(|(name, value)| name == "Accept" && value == "application/json"));
+        assert!(en
+            .iter()
+            .any(|(name, value)| name == "Cache-Control" && value == "no-cache"));
+
+        let es = build("es-419");
+        assert!(es
+            .iter()
+            .any(|(name, value)| name == LOCALE_HEADER && value == "es-419"));
     }
 }

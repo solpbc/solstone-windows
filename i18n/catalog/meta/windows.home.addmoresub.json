@@ -1,0 +1,16 @@
+{
+  "description": "Sub-line under the add more tile on the home deck.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "5c0fa14df120b8970163c6982bf25c264a9f29d5ffb9d22866285b8007eca33e",
+  "risk": "routine",
+  "auto_merge": true
+}

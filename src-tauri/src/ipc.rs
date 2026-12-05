@@ -1993,3 +1993,95 @@ pub fn import_cancel_remove(window: tauri::WebviewWindow, id: String) -> Result<
     crate::import::cancel_remove(Some(&id));
     Ok(())
 }
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum SourcesCatalogOutcome {
+    Ok {
+        binding: String,
+        self_cid: Option<String>,
+        catalog: pl_transport_win::sources_catalog::SourcesCatalog,
+    },
+    Unpaired,
+    Refused {
+        binding: String,
+        self_cid: Option<String>,
+    },
+    Unsupported {
+        binding: String,
+        self_cid: Option<String>,
+    },
+    Offline {
+        binding: String,
+        self_cid: Option<String>,
+    },
+}
+
+/// Fetch the read-only journal sources & importers catalog over the ordinary
+/// authenticated transport, returning this PC's `self_cid` so cross-device rows
+/// exclude the local machine.
+#[tauri::command]
+pub async fn sources_catalog(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, crate::app::AppState>,
+) -> Result<SourcesCatalogOutcome, String> {
+    crate::logs::require_settings(&window)?;
+    let Some(client) =
+        pl_transport_win::access::load_current_client(&state.credential_access).await
+    else {
+        return Ok(SourcesCatalogOutcome::Unpaired);
+    };
+    let pairing = match state.sync.lock() {
+        Ok(sync) => sync.pairing.clone(),
+        Err(_) => return Ok(SourcesCatalogOutcome::Unpaired),
+    };
+    let binding = client.journal_identity().client_cert_sha256;
+    if pairing.phase != observer_model::PairingPhase::Paired
+        || !client.gate_open()
+        || binding != pairing.binding
+    {
+        return Ok(SourcesCatalogOutcome::Unpaired);
+    }
+    let self_cid = pl_transport_win::migration::credential_cid(client.credential()).ok();
+    if client.refusal_stop().is_some()
+        || client.source_advert() == Some(pl_transport_win::client::SourceAdvert::Revoked)
+    {
+        return Ok(SourcesCatalogOutcome::Refused { binding, self_cid });
+    }
+    match client.sources_catalog().await {
+        pl_transport_win::sources_catalog::SourcesCatalogReply::Ok(catalog) => {
+            Ok(SourcesCatalogOutcome::Ok {
+                binding,
+                self_cid,
+                catalog,
+            })
+        }
+        pl_transport_win::sources_catalog::SourcesCatalogReply::Unsupported => {
+            Ok(SourcesCatalogOutcome::Unsupported { binding, self_cid })
+        }
+        pl_transport_win::sources_catalog::SourcesCatalogReply::Refused => {
+            Ok(SourcesCatalogOutcome::Refused { binding, self_cid })
+        }
+        pl_transport_win::sources_catalog::SourcesCatalogReply::Offline => {
+            Ok(SourcesCatalogOutcome::Offline { binding, self_cid })
+        }
+    }
+}
+
+/// Open (or focus and navigate) the journal window to a strictly validated
+/// canonical 1-hop `/app/sources/...` or `/app/import/...` destination.
+#[tauri::command]
+pub async fn open_journal_path(
+    window: tauri::WebviewWindow,
+    app: tauri::AppHandle,
+    state: tauri::State<'_, crate::app::AppState>,
+    path: String,
+) -> Result<(), String> {
+    crate::logs::require_settings(&window)?;
+    if !observer_model::journal_target::is_valid_sources_or_import_path(&path) {
+        return Err("invalid_journal_path".into());
+    }
+    crate::windows::open_journal_at_silent(&state, &app, Some(&app), Some(&path))
+        .await
+        .map_err(|e| e.token().to_string())
+}

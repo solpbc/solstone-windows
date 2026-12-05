@@ -1,0 +1,16 @@
+{
+  "description": "Offline fallback note in add more.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "261248e564064399b2995cbf9c0f0467667add2b445cb4ce6278c5f737867f87",
+  "risk": "routine",
+  "auto_merge": true
+}

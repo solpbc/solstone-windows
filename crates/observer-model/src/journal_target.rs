@@ -99,15 +99,54 @@ pub fn held_path(held: &str) -> String {
     }
 }
 
-/// Point a journal window URL at a journal path, keeping a join path's query.
+/// Point a journal window URL at a journal path, keeping any query and fragment.
 pub fn set_journal_path(url: &mut url::Url, path: &str) {
-    let (path, query) = match path.split_once('?') {
-        Some((path, query)) => (path, Some(query)),
+    let (before_fragment, fragment) = match path.split_once('#') {
+        Some((before, fragment)) => (before, Some(fragment)),
         None => (path, None),
+    };
+    let (path, query) = match before_fragment.split_once('?') {
+        Some((path, query)) => (path, Some(query)),
+        None => (before_fragment, None),
     };
     url.set_path(path);
     url.set_query(query);
-    url.set_fragment(None);
+    url.set_fragment(fragment);
+}
+
+/// Validate a canonical 1-hop journal destination for the sources and import flows.
+///
+/// Kept separate from untrusted `solstone://` ingress validators (`classify`, `valid_held`).
+pub fn is_valid_sources_or_import_path(path: &str) -> bool {
+    if matches!(
+        path,
+        "/app/sources/" | "/app/sources/#add" | "/app/import/" | "/app/import/?action=drop"
+    ) {
+        return true;
+    }
+    if let Some(slug) = path.strip_prefix("/app/sources/") {
+        return is_valid_catalog_slug(slug);
+    }
+    if let Some(slug) = path.strip_prefix("/app/import/#guide/") {
+        return is_valid_catalog_slug(slug);
+    }
+    if let Some(import_id) = path.strip_prefix("/app/import/") {
+        return crate::import_id::is_valid_import_id(import_id);
+    }
+    false
+}
+
+fn is_valid_catalog_slug(slug: &str) -> bool {
+    let bytes = slug.as_bytes();
+    if bytes.is_empty() || bytes.len() > 64 {
+        return false;
+    }
+    if !matches!(bytes[0], b'a'..=b'z' | b'0'..=b'9') {
+        return false;
+    }
+    bytes
+        .iter()
+        .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_'))
 }
 
 /// The journal join path for a validated space reference.
@@ -482,6 +521,90 @@ mod tests {
             "solstone://open@elsewhere#Aa",
         ] {
             assert_eq!(classify(url), Ingress::Invalid);
+        }
+    }
+
+    #[test]
+    fn set_journal_path_preserves_fragments_and_queries_for_warm_window_navigation() {
+        let mut url = url::Url::parse("http://127.0.0.1:9/app/activities/?facet=x#old").unwrap();
+
+        set_journal_path(&mut url, "/app/import/#guide/day_one");
+        assert_eq!(url.as_str(), "http://127.0.0.1:9/app/import/#guide/day_one");
+        assert_eq!(url.path(), "/app/import/");
+        assert_eq!(url.query(), None);
+        assert_eq!(url.fragment(), Some("guide/day_one"));
+
+        set_journal_path(&mut url, "/app/sources/#add");
+        assert_eq!(url.as_str(), "http://127.0.0.1:9/app/sources/#add");
+        assert_eq!(url.path(), "/app/sources/");
+        assert_eq!(url.query(), None);
+        assert_eq!(url.fragment(), Some("add"));
+
+        set_journal_path(&mut url, "/app/import/?action=drop");
+        assert_eq!(url.as_str(), "http://127.0.0.1:9/app/import/?action=drop");
+        assert_eq!(url.path(), "/app/import/");
+        assert_eq!(url.query(), Some("action=drop"));
+        assert_eq!(url.fragment(), None);
+
+        set_journal_path(&mut url, "/app/sources/email");
+        assert_eq!(url.as_str(), "http://127.0.0.1:9/app/sources/email");
+        assert_eq!(url.query(), None);
+        assert_eq!(url.fragment(), None);
+    }
+
+    #[test]
+    fn validates_canonical_sources_and_import_paths_strictly() {
+        for ok in [
+            "/app/sources/",
+            "/app/sources/#add",
+            "/app/sources/email",
+            "/app/sources/google-calendar",
+            "/app/sources/apple_photos",
+            "/app/import/",
+            "/app/import/?action=drop",
+            "/app/import/#guide/day_one",
+            "/app/import/#guide/old_blogs",
+            "/app/import/#guide/apple-notes",
+            "/app/import/20261204_120000",
+        ] {
+            assert!(is_valid_sources_or_import_path(ok), "expected valid: {ok}");
+        }
+
+        let too_long = format!("/app/sources/{}", "a".repeat(65));
+        let max_len = format!("/app/sources/{}", "a".repeat(64));
+        assert!(is_valid_sources_or_import_path(&max_len));
+
+        for bad in [
+            "",
+            "/",
+            "/app/settings/",
+            "//evil.example/app/sources/",
+            "http://127.0.0.1:9/app/sources/",
+            "/app/sources/../settings",
+            "/app/sources/-bad",
+            "/app/sources/_bad",
+            "/app/sources/Email",
+            "/app/sources/email/",
+            "/app/sources/email?x=1",
+            "/app/sources/email#x",
+            "/app/sources/?add=calendar",
+            "/app/sources/#other",
+            "/app/import/#guide/",
+            "/app/import/#guide/-bad",
+            "/app/import/#guide/day_one/extra",
+            "/app/import/#guide/day%20one",
+            "/app/import/?action=other",
+            "/app/import/?action=drop#frag",
+            "/app/import/20261204_120000#frag",
+            "/app/import/20261204_120000?x=1",
+            "/app/import/not-an-id",
+            "/app/import/٢٠٢٦١٢٠٤_١٢٠٠٠٠",
+            &too_long,
+        ] {
+            assert!(
+                !is_valid_sources_or_import_path(bad),
+                "expected rejected: {bad}"
+            );
         }
     }
 }

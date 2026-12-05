@@ -1,0 +1,16 @@
+{
+  "description": "Heading of the gentle local Obsidian discovery card on home.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "b99d56847c87819057b35849e4b5d69fa0093019c33f92e7779846c2b0976483",
+  "risk": "routine",
+  "auto_merge": true
+}

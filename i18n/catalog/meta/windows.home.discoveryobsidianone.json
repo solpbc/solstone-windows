@@ -1,0 +1,21 @@
+{
+  "description": "Body of the gentle local Obsidian discovery card when one vault is found.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "vault",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "8c66cd3864207735b3155bf7d6e7c0d2a27dfd1dc67a2d47020107f622fb7696",
+  "risk": "routine",
+  "auto_merge": true
+}

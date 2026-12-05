@@ -739,6 +739,8 @@ pub fn run(
             crate::ipc::import_choose_files,
             crate::ipc::import_open_journal_page,
             crate::ipc::import_open_journal_item,
+            crate::ipc::sources_catalog,
+            crate::ipc::open_journal_path,
             crate::ipc::import_send_again,
             crate::ipc::import_reconcile,
             crate::ipc::import_remove,

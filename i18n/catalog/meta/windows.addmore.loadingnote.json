@@ -1,0 +1,16 @@
+{
+  "description": "Loading state text while fetching the journal catalog in add more.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "f8c86582baa90596195050412343e8f601363bcb62294e6cb03e3fa96d8274b3",
+  "risk": "routine",
+  "auto_merge": true
+}

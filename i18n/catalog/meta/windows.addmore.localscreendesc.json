@@ -1,0 +1,16 @@
+{
+  "description": "Description for screen in add more Section 1.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "81fdf3ff16c5a43d6a2c7ba8eedf8e333df33b1af30cef5b096d2fa7ee2c52a4",
+  "risk": "routine",
+  "auto_merge": true
+}

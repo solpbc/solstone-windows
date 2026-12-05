@@ -250,18 +250,22 @@ describe("Obsidian source rows", () => {
     invokeMock.mockImplementation(async command => command === "known_sources" && !revoked
       ? {binding: "pair-a", devices: [device]} : null);
     renderDesk(status({state: "off", vault: null}), "pair-a");
+    app.__test__.openDeskSource("addMore");
     await app.__test__.refreshRemotes("cached");
-    const tile = () => document.querySelector<HTMLElement>('[data-tile="obsidian"]')!;
-    const button = tile().querySelector("button")!;
+    const row = () => document.querySelector<HTMLElement>('[data-add-local="obsidian"]')!;
+    const button = row().querySelector<HTMLElement>(".desk-add-row-main")!;
     button.focus();
     await app.__test__.refreshRemotes("focus");
     expect(document.activeElement).toBe(button);
-    for (const control of ["button", "input"]) {
-      tile().querySelector<HTMLElement>(control)!.focus();
-      device.display_label = `Laptop ${control}`;
+    for (const [label, control] of [
+      ["button", ".desk-add-row-main"],
+      ["input", "input"],
+    ] as const) {
+      row().querySelector<HTMLElement>(control)!.focus();
+      device.display_label = `Laptop ${label}`;
       await app.__test__.refreshRemotes("cached");
-      expect(tile().textContent?.replace(/\u00a0/g, " ")).toContain(device.display_label);
-      expect(document.activeElement).toBe(tile().querySelector(control));
+      expect(row().textContent?.replace(/\u00a0/g, " ")).toContain(device.display_label);
+      expect(document.activeElement).toBe(row().querySelector(control));
     }
     app.__test__.setExclusions(exclusionRules());
     app.__test__.openDeskSource("screenLeftOut");
@@ -269,11 +273,12 @@ describe("Obsidian source rows", () => {
     picker().focus();
     revoked = true;
     await app.__test__.refreshRemotes("cached");
-    expect(tile().textContent).not.toContain("Laptop");
     expect(document.activeElement).toBe(picker());
+    app.__test__.openDeskSource("addMore");
+    expect(row().textContent).not.toContain("Laptop");
   });
 
-  it("shows a remote vault above local setup, keeps the switch, and respects the pairing", async () => {
+  it("shows a remote vault in add more above local setup, keeps the switch, and respects the pairing", async () => {
     const device = {cid:"other", display_label:"Laptop", device_type:"desktop",
       device_last_seen_at:null, sources:[{source:"obsidian", origin:"declared", detail:"Notes",
         state:"paused", declared_at:null, last_synced_at:null}]};
@@ -282,19 +287,23 @@ describe("Obsidian source rows", () => {
     renderDesk(off, "pair-a");
     await app.__test__.refreshRemotes("cached");
     renderDesk(off, "pair-a");
-    const tile = () => document.querySelector('[data-tile="obsidian"]')!;
     const spaced = (node: Element | null | undefined) => node?.textContent?.replace(/\u00a0/g, " ") ?? "";
-    expect(spaced(tile())).toContain("Laptop · paused");
-    expect(tile().querySelector("input")?.checked).toBe(false);
+    expect(document.querySelector('[data-tile="obsidian"]')).toBeNull();
     expect(spaced(pane().querySelector(".desk-remote-card"))).toContain("Notes · paused");
     expect(pane().querySelector(".desk-remote-card")?.nextElementSibling?.className).toBe("desk-verdict");
+    app.__test__.openDeskSource("addMore");
+    const addRow = () => document.querySelector('[data-add-local="obsidian"]')!;
+    expect(spaced(addRow())).toContain("Laptop · paused");
+    expect(addRow().querySelector("input")?.checked).toBe(false);
     renderDesk(status({state:"checking"}), "pair-a");
+    const tile = () => document.querySelector('[data-tile="obsidian"]')!;
     expect(tile().textContent).not.toContain("Laptop");
     expect(pane().querySelector(".desk-remote-card")).toBeNull();
     renderDesk(status({state:"on"}), "pair-a");
     expect(spaced(pane())).toContain("also onLaptop · paused");
     renderDesk(off, "pair-b");
-    expect(tile().textContent).not.toContain("Laptop");
+    app.__test__.openDeskSource("addMore");
+    expect(addRow().textContent).not.toContain("Laptop");
   });
 
   it("asks on the desk before the first send, and continue and cancel answer it", () => {

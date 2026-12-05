@@ -235,7 +235,7 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   });
 
-  it("shows ready to set up and pane store actions when paired with no extension, custody, or counters", () => {
+  it("keeps unconfigured browsers in add more and shows ready to set up and pane store actions when opened", () => {
     const dump = deskPairedDump();
     app.__test__.setRoute("home");
     app.__test__.setHealth(dump);
@@ -243,12 +243,14 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     app.__test__.setBrowser(browserStatus({ connected: [], capture: "permitted" }));
     app.__test__.renderSettings(dump);
 
-    const tile = document.querySelector('[data-tile="browsers"]');
-    expect(tile?.querySelector(".desk-tile-word")?.textContent).toBe("ready to set up");
-    expect(tile?.querySelector(".desk-tile-sub")?.textContent).toBe("add the solstone extension.");
+    // Unconfigured background source stays tucked off Home inside + add more.
+    expect(document.querySelector('[data-tile="browsers"]')).toBeNull();
+    app.__test__.openDeskSource("addMore");
+    expect(document.querySelector('[data-add-local="browsers"]')).not.toBeNull();
 
     app.__test__.openDeskSource("browsers");
     const pane = document.querySelector(".desk-pane");
+    expect(pane?.querySelector(".desk-verdict .desk-tile-word")?.textContent).toBe("ready to set up");
     expect(pane?.querySelector(".desk-reason")?.textContent).toContain("solstone extension");
     const actions = Array.from(pane?.querySelectorAll(".desk-actions button") ?? []).map(
       (btn) => btn.textContent,
@@ -327,7 +329,8 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     app.__test__.renderSettings(dump);
     app.__test__.openDeskSource("browsers");
 
-    expect(document.querySelector('[data-tile="browsers"] .desk-tile-word')?.textContent).toBe(
+    expect(document.querySelector('[data-tile="browsers"]')).toBeNull();
+    expect(document.querySelector(".desk-pane .desk-verdict .desk-tile-word")?.textContent).toBe(
       "ready to set up",
     );
     expect(document.querySelector(".desk-pane .desk-actions")).not.toBeNull();

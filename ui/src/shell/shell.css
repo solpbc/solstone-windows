@@ -1297,3 +1297,537 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   padding-top: 12px;
   border-top: 1px solid var(--desk-hairline);
 }
+
+/* Dotted + add more tile on the Home deck. */
+.desk-tile[data-tile="addMore"] {
+  border-style: dashed;
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--desk-ink) 28%, transparent);
+  background: var(--desk-glass);
+}
+
+.desk-tile[data-tile="addMore"]:hover,
+.desk-tile[data-tile="addMore"][aria-current="true"] {
+  border-color: var(--desk-accent);
+  background: var(--desk-card);
+}
+
+/* Gentle local Obsidian discovery card on Home. */
+.desk-discovery-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--desk-review-border);
+  border-radius: 14px;
+  background: var(--desk-card);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.04);
+}
+
+.desk-discovery-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--desk-ink);
+}
+
+.desk-discovery-head .desk-glyph {
+  width: 17px;
+  height: 17px;
+  color: var(--desk-accent);
+  flex: none;
+}
+
+.desk-discovery-body {
+  margin: 0;
+  color: var(--desk-subtle);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.desk-discovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.desk-discovery-actions .desk-connect {
+  min-height: 36px;
+  padding: 6px 14px;
+}
+
+/* Collapsible "running quietly (N)" fold on Home. */
+.desk-quiet {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.desk-quiet-toggle {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--desk-line);
+  border-radius: 12px;
+  background: var(--desk-glass);
+  color: var(--desk-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.desk-quiet-toggle:hover {
+  border-color: var(--desk-accent);
+}
+
+.desk-quiet-toggle:focus-visible,
+.desk-quiet-row:focus-visible,
+.desk-add-row-button:focus-visible,
+.desk-add-row-main:focus-visible,
+.desk-add-action:focus-visible,
+.desk-add-chip:focus-visible,
+.desk-add-search-clear:focus-visible {
+  outline: 2px solid var(--desk-accent);
+  outline-offset: 2px;
+}
+
+.desk-quiet-toggle-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.desk-quiet-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--desk-subtle);
+}
+
+.desk-quiet-dot[data-active="true"] {
+  background: var(--desk-connected);
+}
+
+.desk-quiet-chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--desk-subtle);
+  flex: none;
+}
+
+.desk-quiet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.desk-quiet-row {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 1px solid var(--desk-line);
+  border-radius: 12px;
+  background: var(--desk-card);
+  color: var(--desk-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.desk-quiet-row:hover,
+.desk-quiet-row[aria-current="true"] {
+  border-color: var(--desk-accent);
+}
+
+.desk-quiet-row[aria-current="true"] {
+  background: var(--desk-review-bg);
+}
+
+.desk-quiet-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.desk-quiet-row-left .desk-glyph {
+  width: 18px;
+  height: 18px;
+  color: var(--desk-subtle);
+  flex: none;
+}
+
+.desk-quiet-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.desk-quiet-row-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--desk-ink);
+  overflow-wrap: anywhere;
+}
+
+.desk-quiet-row-meta {
+  font-size: 12px;
+  color: var(--desk-subtle);
+  overflow-wrap: anywhere;
+}
+
+.desk-quiet-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.desk-quiet-row-word {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--desk-subtle);
+}
+
+.desk-quiet-row-word[data-word="on"] {
+  color: var(--desk-connected);
+}
+
+/* Universal + add more pane. */
+.desk-add-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.desk-add-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--desk-line);
+  border-radius: 10px;
+  background: var(--desk-card);
+  padding: 0 10px;
+  min-height: 44px;
+  gap: 8px;
+}
+
+.desk-add-search-wrap:focus-within {
+  border-color: var(--desk-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--desk-accent) 26%, transparent);
+}
+
+.desk-add-search-wrap .desk-glyph {
+  width: 16px;
+  height: 16px;
+  color: var(--desk-subtle);
+  flex: none;
+}
+
+.desk-add-search {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--desk-ink);
+  font: inherit;
+  font-size: 13.5px;
+  padding: 8px 0;
+  outline: none;
+}
+
+.desk-shell .desk-add-search:focus,
+.desk-shell .desk-add-search:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.desk-add-search::-webkit-search-cancel-button,
+.desk-add-search::-webkit-search-decoration,
+.desk-add-search::-webkit-search-results-button,
+.desk-add-search::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.desk-add-search::placeholder {
+  color: var(--desk-subtle);
+}
+
+.desk-add-search-clear {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--desk-subtle);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 6px;
+  cursor: pointer;
+  flex: none;
+}
+
+.desk-add-search-clear:hover {
+  color: var(--desk-ink);
+  background: var(--desk-line);
+}
+
+.desk-add-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--desk-danger);
+  border-radius: 10px;
+  color: var(--desk-danger);
+  background: color-mix(in srgb, var(--desk-danger) 10%, transparent);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.desk-add-results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.desk-add-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.desk-add-section-head {
+  margin: 0;
+}
+
+.desk-add-subhead {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--desk-subtle);
+}
+
+.desk-add-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.desk-add-row {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--desk-line);
+  border-radius: 12px;
+  background: var(--desk-card);
+  color: var(--desk-ink);
+  min-width: 0;
+}
+
+.desk-add-row-button {
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.desk-add-row-button:hover {
+  border-color: var(--desk-accent);
+}
+
+.desk-add-row-primary {
+  background: var(--desk-review-bg);
+  border-color: var(--desk-review-border);
+}
+
+.desk-add-row-readonly {
+  background: transparent;
+  border-style: solid;
+  border-color: var(--desk-hairline);
+}
+
+.desk-add-row-main {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.desk-add-row > .desk-glyph,
+.desk-add-row-main > .desk-glyph {
+  width: 18px;
+  height: 18px;
+  color: var(--desk-subtle);
+  flex: none;
+}
+
+.desk-add-row-primary > .desk-glyph {
+  color: var(--desk-accent);
+}
+
+.desk-add-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.desk-add-row-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--desk-ink);
+  overflow-wrap: anywhere;
+}
+
+.desk-add-row-sub {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--desk-subtle);
+  overflow-wrap: anywhere;
+}
+
+.desk-add-switch {
+  flex: none;
+}
+
+.desk-add-action,
+.desk-add-chip {
+  appearance: none;
+  border: 1px solid var(--desk-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--desk-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  min-height: 32px;
+  cursor: pointer;
+  flex: none;
+  white-space: nowrap;
+}
+
+.desk-add-action {
+  border-color: var(--desk-accent);
+  color: var(--desk-accent);
+}
+
+.desk-add-action:hover,
+.desk-add-chip:hover {
+  background: var(--desk-review-bg);
+}
+
+.desk-add-chip[data-word="on"] {
+  color: var(--desk-connected);
+}
+
+.desk-add-chip[data-word="needs attention"] {
+  color: var(--desk-danger);
+  border-color: var(--desk-danger);
+}
+
+.desk-add-badge {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--desk-hairline);
+  color: var(--desk-subtle);
+  background: transparent;
+  max-width: 140px;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.desk-add-badge[data-tone="connected"] {
+  color: var(--desk-connected);
+  border-color: color-mix(in srgb, var(--desk-connected) 45%, transparent);
+  background: color-mix(in srgb, var(--desk-connected) 10%, transparent);
+}
+
+.desk-add-badge[data-tone="attention"] {
+  color: var(--desk-danger);
+  border-color: color-mix(in srgb, var(--desk-danger) 50%, transparent);
+  background: color-mix(in srgb, var(--desk-danger) 10%, transparent);
+}
+
+.desk-add-badge[data-tone="neutral"] {
+  color: var(--desk-accent);
+  border-color: var(--desk-review-border);
+  background: var(--desk-review-bg);
+}
+
+.desk-add-fallback,
+.desk-add-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--desk-hairline);
+  border-radius: 12px;
+  background: var(--desk-card);
+}
+
+.desk-add-fallback .desk-connect,
+.desk-add-empty .desk-connect {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 13px;
+  border-radius: 18px;
+  text-align: center;
+}
+
+.desk-add-note,
+.desk-add-empty-text {
+  margin: 0;
+  color: var(--desk-subtle);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

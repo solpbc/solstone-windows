@@ -160,6 +160,53 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.about.unknown": [],
+  "windows.addmore.browseall": [],
+  "windows.addmore.browsealldesc": [],
+  "windows.addmore.choosefiles": [],
+  "windows.addmore.choosefilesdesc": [],
+  "windows.addmore.devicesunavailable": [],
+  "windows.addmore.empty": [
+    [
+      "query",
+      "string"
+    ]
+  ],
+  "windows.addmore.guide": [],
+  "windows.addmore.includesfamily": [
+    [
+      "member",
+      "string"
+    ]
+  ],
+  "windows.addmore.loadingnote": [],
+  "windows.addmore.localaudiodesc": [],
+  "windows.addmore.localbrowsersdesc": [],
+  "windows.addmore.localfoldersdesc": [],
+  "windows.addmore.localobsidiandesc": [],
+  "windows.addmore.localscreendesc": [],
+  "windows.addmore.localscreenshotsdesc": [],
+  "windows.addmore.offlinenote": [],
+  "windows.addmore.openfailed": [],
+  "windows.addmore.openimports": [],
+  "windows.addmore.opensources": [],
+  "windows.addmore.refusednote": [],
+  "windows.addmore.searcharia": [],
+  "windows.addmore.searchclear": [],
+  "windows.addmore.searchplaceholder": [],
+  "windows.addmore.sectionimports": [],
+  "windows.addmore.sectionlocal": [],
+  "windows.addmore.sectionlocalactive": [],
+  "windows.addmore.sectionotherdevices": [],
+  "windows.addmore.sectionsyncs": [],
+  "windows.addmore.setup": [],
+  "windows.addmore.unpairednote": [],
+  "windows.addmore.unsupportednote": [],
+  "windows.addmore.usedon": [
+    [
+      "devices",
+      "string"
+    ]
+  ],
   "windows.browser.discarded": [],
   "windows.dashboardlock.heading": [],
   "windows.dashboardlock.locked": [],
@@ -735,6 +782,48 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.home.addmoresub": [],
+  "windows.home.discoverynotnow": [],
+  "windows.home.discoveryobsidianheading": [],
+  "windows.home.discoveryobsidianmany": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.home.discoveryobsidianone": [
+    [
+      "vault",
+      "string"
+    ]
+  ],
+  "windows.home.discoveryturnon": [],
+  "windows.home.pausedquietly": [
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.home.runningandpaused": [
+    [
+      "runningDisplay",
+      "string"
+    ],
+    [
+      "pausedDisplay",
+      "string"
+    ]
+  ],
+  "windows.home.runningquietly": [
+    [
+      "display",
+      "string"
+    ]
+  ],
   "windows.import.allhistory": [],
   "windows.import.cancelaction": [],
   "windows.import.cancelactiona11y": [
@@ -810,6 +899,50 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.import.sendagainactiona11y": [
     [
       "name",
+      "string"
+    ]
+  ],
+  "windows.import.stageddays": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.import.stagedfile": [
+    [
+      "file",
+      "string"
+    ]
+  ],
+  "windows.import.stagedthoughts": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.import.stagedthoughtsdays": [
+    [
+      "thoughts",
+      "cardinal"
+    ],
+    [
+      "thoughtsDisplay",
+      "string"
+    ],
+    [
+      "days",
+      "cardinal"
+    ],
+    [
+      "daysDisplay",
       "string"
     ]
   ],

@@ -39,6 +39,70 @@ m77696e646f77732e61626f75742e6d696e75746561676f = { $i18nCategory ->
 
 m77696e646f77732e61626f75742e756e6b6e6f776e = journal unknown
 
+m77696e646f77732e6164646d6f72652e62726f777365616c6c = browse all importers in your journal
+
+m77696e646f77732e6164646d6f72652e62726f777365616c6c64657363 = journals, blogs, AI chats, notes, and body
+
+m77696e646f77732e6164646d6f72652e63686f6f736566696c6573 = choose files on this PC
+
+m77696e646f77732e6164646d6f72652e63686f6f736566696c657364657363 = PDFs, audio, images, or an app export
+
+m77696e646f77732e6164646d6f72652e64657669636573756e617661696c61626c65 = couldn't load which of your other devices use these sources right now.
+
+m77696e646f77732e6164646d6f72652e656d707479 = nothing matched "{ $query }".
+
+m77696e646f77732e6164646d6f72652e6775696465 = guide
+
+m77696e646f77732e6164646d6f72652e696e636c7564657366616d696c79 = includes { $member }
+
+m77696e646f77732e6164646d6f72652e6c6f6164696e676e6f7465 = checking your journal…
+
+m77696e646f77732e6164646d6f72652e6c6f63616c617564696f64657363 = microphone and computer sound
+
+m77696e646f77732e6164646d6f72652e6c6f63616c62726f777365727364657363 = pages on sites you allow in your browsers
+
+m77696e646f77732e6164646d6f72652e6c6f63616c666f6c6465727364657363 = notes, documents, and pictures from chosen folders
+
+m77696e646f77732e6164646d6f72652e6c6f63616c6f6273696469616e64657363 = markdown notes from a local vault
+
+m77696e646f77732e6164646d6f72652e6c6f63616c73637265656e64657363 = screen and app activity
+
+m77696e646f77732e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = screenshots saved on this PC
+
+m77696e646f77732e6164646d6f72652e6f66666c696e656e6f7465 = couldn't reach your journal right now. sources on this PC and file imports still work.
+
+m77696e646f77732e6164646d6f72652e6f70656e6661696c6564 = couldn't open your journal right now. try again.
+
+m77696e646f77732e6164646d6f72652e6f70656e696d706f727473 = open imports in your journal
+
+m77696e646f77732e6164646d6f72652e6f70656e736f7572636573 = open sources in your journal
+
+m77696e646f77732e6164646d6f72652e726566757365646e6f7465 = your journal stopped accepting this PC. pair again to see sources connected to it, app importers, and sources on your other devices.
+
+m77696e646f77732e6164646d6f72652e73656172636861726961 = search sources, apps, and imports
+
+m77696e646f77732e6164646d6f72652e736561726368636c656172 = clear search
+
+m77696e646f77732e6164646d6f72652e736561726368706c616365686f6c646572 = search sources, apps, or exports
+
+m77696e646f77732e6164646d6f72652e73656374696f6e696d706f727473 = import from another app
+
+m77696e646f77732e6164646d6f72652e73656374696f6e6c6f63616c = on this PC
+
+m77696e646f77732e6164646d6f72652e73656374696f6e6c6f63616c616374697665 = already on this PC
+
+m77696e646f77732e6164646d6f72652e73656374696f6e6f7468657264657669636573 = available on your other devices
+
+m77696e646f77732e6164646d6f72652e73656374696f6e73796e6373 = connect to your journal
+
+m77696e646f77732e6164646d6f72652e7365747570 = set up
+
+m77696e646f77732e6164646d6f72652e756e7061697265646e6f7465 = connect a journal to see sources connected to it, app importers, and sources on your other devices.
+
+m77696e646f77732e6164646d6f72652e756e737570706f727465646e6f7465 = update your journal to browse journal sources and importers here.
+
+m77696e646f77732e6164646d6f72652e757365646f6e = used on { $devices }
+
 m77696e646f77732e62726f777365722e646973636172646564 = discarded
 
 m77696e646f77732e64617368626f6172646c6f636b2e68656164696e67 = dashboard lock
@@ -536,6 +600,27 @@ m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74 = { $i18nCategory ->
    *[other] { $display } need attention
 }
 
+m77696e646f77732e686f6d652e6164646d6f7265737562 = this PC, journal, imports
+
+m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77 = not now
+
+m77696e646f77732e686f6d652e646973636f766572796f6273696469616e68656164696e67 = found on this PC: Obsidian
+
+m77696e646f77732e686f6d652e646973636f766572796f6273696469616e6d616e79 = { $i18nCategory ->
+    [one] found { $display } Obsidian vault on this PC.
+   *[other] found { $display } Obsidian vaults on this PC.
+}
+
+m77696e646f77732e686f6d652e646973636f766572796f6273696469616e6f6e65 = turn on Obsidian to bring notes from { $vault } into your journal.
+
+m77696e646f77732e686f6d652e646973636f766572797475726e6f6e = turn on
+
+m77696e646f77732e686f6d652e70617573656471756965746c79 = paused ({ $display })
+
+m77696e646f77732e686f6d652e72756e6e696e67616e64706175736564 = { $runningDisplay } running quietly, { $pausedDisplay } paused
+
+m77696e646f77732e686f6d652e72756e6e696e6771756965746c79 = running quietly ({ $display })
+
 m77696e646f77732e696d706f72742e616c6c686973746f7279 = all import history in your journal
 
 m77696e646f77732e696d706f72742e63616e63656c616374696f6e = cancel
@@ -589,6 +674,29 @@ m77696e646f77732e696d706f72742e73656374696f6e726576696577 = waiting for your rev
 m77696e646f77732e696d706f72742e73656e64616761696e616374696f6e = send again to review
 
 m77696e646f77732e696d706f72742e73656e64616761696e616374696f6e61313179 = send { $name } again to review
+
+m77696e646f77732e696d706f72742e73746167656464617973 = { $i18nCategory ->
+    [one] { $display } day ready to review in your journal.
+   *[other] { $display } days ready to review in your journal.
+}
+
+m77696e646f77732e696d706f72742e73746167656466696c65 = { $file } is ready to review in your journal.
+
+m77696e646f77732e696d706f72742e73746167656474686f7567687473 = { $i18nCategory ->
+    [one] { $display } thought ready to review in your journal.
+   *[other] { $display } thoughts ready to review in your journal.
+}
+
+m77696e646f77732e696d706f72742e73746167656474686f756768747364617973 = { $i18nCategory ->
+    [one] { $thoughtsDisplay } thought across { $i18nCategory-days ->
+        [one] { $daysDisplay } day
+       *[other] { $daysDisplay } days
+    } ready to review in your journal.
+   *[other] { $thoughtsDisplay } thoughts across { $i18nCategory-days ->
+        [one] { $daysDisplay } day
+       *[other] { $daysDisplay } days
+    } ready to review in your journal.
+}
 
 m77696e646f77732e696d706f72742e737461747573617474656e74696f6e686561646c696e65 = imports need you
 

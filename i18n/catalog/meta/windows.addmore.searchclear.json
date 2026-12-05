@@ -1,0 +1,16 @@
+{
+  "description": "Button label to clear the search query in add more.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "752c1dfe660b67769be747c61a0a5efddf6ba7a73feaa564a59187d491b65d12",
+  "risk": "routine",
+  "auto_merge": true
+}

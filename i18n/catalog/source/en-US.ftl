@@ -1869,3 +1869,115 @@ windows.dashboardlock.reason = unlock your journal dashboard
 windows.dashboardlock.retry = unlock didn't finish. try again.
 
 windows.dashboardlock.pin = use journal PIN instead
+
+windows.home.addmoresub = this PC, journal, imports
+
+windows.home.runningquietly = running quietly ({ $display })
+
+windows.home.pausedquietly = paused ({ $display })
+
+windows.home.runningandpaused = { $runningDisplay } running quietly, { $pausedDisplay } paused
+
+windows.home.discoveryobsidianheading = found on this PC: Obsidian
+
+windows.home.discoveryobsidianone = turn on Obsidian to bring notes from { $vault } into your journal.
+
+windows.home.discoveryobsidianmany =
+    { $count ->
+        [one] found { $display } Obsidian vault on this PC.
+       *[other] found { $display } Obsidian vaults on this PC.
+    }
+
+windows.home.discoveryturnon = turn on
+
+windows.home.discoverynotnow = not now
+
+windows.import.stagedfile = { $file } is ready to review in your journal.
+
+windows.import.stagedthoughts =
+    { $count ->
+        [one] { $display } thought ready to review in your journal.
+       *[other] { $display } thoughts ready to review in your journal.
+    }
+
+windows.import.stageddays =
+    { $count ->
+        [one] { $display } day ready to review in your journal.
+       *[other] { $display } days ready to review in your journal.
+    }
+
+windows.import.stagedthoughtsdays =
+    { $thoughts ->
+        [one] { $thoughtsDisplay } thought across { $days ->
+            [one] { $daysDisplay } day
+           *[other] { $daysDisplay } days
+        } ready to review in your journal.
+       *[other] { $thoughtsDisplay } thoughts across { $days ->
+            [one] { $daysDisplay } day
+           *[other] { $daysDisplay } days
+        } ready to review in your journal.
+    }
+
+windows.addmore.searchplaceholder = search sources, apps, or exports
+
+windows.addmore.searcharia = search sources, apps, and imports
+
+windows.addmore.searchclear = clear search
+
+windows.addmore.sectionlocal = on this PC
+
+windows.addmore.sectionlocalactive = already on this PC
+
+windows.addmore.sectionsyncs = connect to your journal
+
+windows.addmore.sectionimports = import from another app
+
+windows.addmore.sectionotherdevices = available on your other devices
+
+windows.addmore.setup = set up
+
+windows.addmore.localaudiodesc = microphone and computer sound
+
+windows.addmore.localscreendesc = screen and app activity
+
+windows.addmore.localbrowsersdesc = pages on sites you allow in your browsers
+
+windows.addmore.localobsidiandesc = markdown notes from a local vault
+
+windows.addmore.localscreenshotsdesc = screenshots saved on this PC
+
+windows.addmore.localfoldersdesc = notes, documents, and pictures from chosen folders
+
+windows.addmore.choosefiles = choose files on this PC
+
+windows.addmore.choosefilesdesc = PDFs, audio, images, or an app export
+
+windows.addmore.browseall = browse all importers in your journal
+
+windows.addmore.browsealldesc = journals, blogs, AI chats, notes, and body
+
+windows.addmore.guide = guide
+
+windows.addmore.includesfamily = includes { $member }
+
+windows.addmore.usedon = used on { $devices }
+
+windows.addmore.empty = nothing matched "{ $query }".
+
+windows.addmore.unpairednote = connect a journal to see sources connected to it, app importers, and sources on your other devices.
+
+windows.addmore.refusednote = your journal stopped accepting this PC. pair again to see sources connected to it, app importers, and sources on your other devices.
+
+windows.addmore.unsupportednote = update your journal to browse journal sources and importers here.
+
+windows.addmore.offlinenote = couldn't reach your journal right now. sources on this PC and file imports still work.
+
+windows.addmore.loadingnote = checking your journal…
+
+windows.addmore.devicesunavailable = couldn't load which of your other devices use these sources right now.
+
+windows.addmore.opensources = open sources in your journal
+
+windows.addmore.openimports = open imports in your journal
+
+windows.addmore.openfailed = couldn't open your journal right now. try again.

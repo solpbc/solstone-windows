@@ -1,0 +1,16 @@
+{
+  "description": "Description for browsers in add more Section 1.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "516d6c4f5be51887f51990ed25c6177ecb57584f4216b62880e1017d0c910a95",
+  "risk": "routine",
+  "auto_merge": true
+}

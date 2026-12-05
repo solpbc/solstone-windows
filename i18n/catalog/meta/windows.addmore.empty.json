@@ -1,0 +1,21 @@
+{
+  "description": "Empty search result message in add more.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "query",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "faf586b2306c2919da8c0d87c74ff9243a8d4faabfa55b689cdf250b39147a33",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -4,6 +4,18 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- "add more" now opens a searchable pane for turning on sources on this PC and choosing files to import. once your journal supports it, the same search also covers sources connected to your journal and app importers (opening the right page in your journal in one click), and shows sources for your other devices (and which devices use them).
+- when Obsidian is off on this PC and a local vault is found, and no other paired device already brings in Obsidian, home offers a card to turn it on that you can dismiss.
+- once your journal supports it, imports waiting for review in your journal also show up in the import pane and tile, with a button to open them in your journal.
+
+### Changed
+
+- home now keeps browsers, Obsidian, screenshots, and folders inside "add more" when they're off or not yet set up. once you have several sources active, those sources, when they're on or paused with nothing needing attention, tuck under an expandable list showing what's running quietly or paused, and any source that needs attention moves back onto home on its own.
+
 ## [2.0.68] - 2026-12-04
 
 ### Changed

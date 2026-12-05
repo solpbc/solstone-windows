@@ -477,6 +477,37 @@ async fn window_bridge_one_time_token_redirects_directly_to_target_and_serves_of
         resp_str.contains("\r\nLocation: /app/import/20261122_143000\r\n"),
         "{resp_str}"
     );
+    // Cold-open bootstrap redirects preserve `#` fragments unencoded for 1-hop routes.
+    for fragment_path in ["/app/import/#guide/day_one", "/app/sources/#add"] {
+        let frag_bootstrap = handle.issue_url_for_path(fragment_path).unwrap();
+        let (_, frag_target) = frag_bootstrap
+            .split_once(&format!("127.0.0.1:{}", handle.port()))
+            .unwrap();
+        let mut frag_stream = tokio::net::TcpStream::connect(("127.0.0.1", handle.port()))
+            .await
+            .unwrap();
+        frag_stream
+            .write_all(
+                format!(
+                    "GET {frag_target} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n",
+                    handle.port()
+                )
+                .as_bytes(),
+            )
+            .await
+            .unwrap();
+        let mut frag_resp = Vec::new();
+        frag_stream.read_to_end(&mut frag_resp).await.unwrap();
+        let frag_resp_str = String::from_utf8_lossy(&frag_resp);
+        assert!(
+            frag_resp_str.starts_with("HTTP/1.1 302 Found\r\n"),
+            "{frag_resp_str}"
+        );
+        assert!(
+            frag_resp_str.contains(&format!("\r\nLocation: {fragment_path}\r\n")),
+            "expected unencoded fragment Location {fragment_path}, got: {frag_resp_str}"
+        );
+    }
     let cookie_line = resp_str
         .lines()
         .find(|line| line.to_ascii_lowercase().starts_with("set-cookie:"))

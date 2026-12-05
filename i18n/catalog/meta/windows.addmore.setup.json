@@ -1,0 +1,16 @@
+{
+  "description": "Action label for an unconfigured multi-step local source in add more.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "96eaf8a9ba2fb038de9774a74247a667d0f842942896a51314767c662d8046f5",
+  "risk": "routine",
+  "auto_merge": true
+}

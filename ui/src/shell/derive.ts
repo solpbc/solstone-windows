@@ -1184,3 +1184,169 @@ export function sortImportRows<T extends { id: string; state: string; added?: nu
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 }
+
+export const INTERACTIVE_SOURCES: readonly SourceId[] = ["audio", "screen"];
+export const BACKGROUND_SOURCES: readonly SourceId[] = [
+  "browsers",
+  "obsidian",
+  "screenshots",
+  "folders",
+];
+
+export interface HomeDeckTileLike {
+  id: string;
+  word: string;
+  switchOn: boolean | null;
+}
+
+/**
+ * Whether a steady background source (`browsers`, `obsidian`, `screenshots`, `folders`)
+ * belongs on the Home deck rather than staying tucked inside `+ add more`.
+ */
+export function isBackgroundSourceActive(tile: Pick<HomeDeckTileLike, "word" | "switchOn">): boolean {
+  if (
+    tile.word === "on" ||
+    tile.word === "paused" ||
+    tile.word === "setting up" ||
+    tile.word === "checking…" ||
+    tile.word === "needs attention"
+  ) {
+    return true;
+  }
+  return tile.word === "ready to set up" && tile.switchOn === true;
+}
+
+/** Whether a high-touch interactive source (`audio`, `screen`) is currently active. */
+export function isInteractiveSourceActive(tile: Pick<HomeDeckTileLike, "word" | "switchOn">): boolean {
+  return tile.word !== "off" && tile.word !== "ready to set up";
+}
+
+export interface HomeDeckPartition<T extends HomeDeckTileLike> {
+  visibleTiles: T[];
+  quietTiles: T[];
+  inactiveBackgroundIds: SourceId[];
+  activeCount: number;
+}
+
+/**
+ * Partition the full canonical tile list for the Active-Only Home deck:
+ * - High-touch interactive tiles (`audio`, `screen`) and utility tiles (`import`, `addMore`)
+ *   always stay visible on Home.
+ * - Unconfigured / `off` steady background feeders (`browsers`, `obsidian`, `screenshots`, `folders`)
+ *   stay out of Home inside `+ add more` until turned on or actively setting up.
+ * - Once active steady background feeders exceed 2 healthy items OR total active local sources
+ *   reach 5+, settled healthy background feeders (`on`, `paused`) tuck into `running quietly (N)`.
+ * - Any background source in `needs attention` (or mid-setup) stays promoted on the visible deck.
+ */
+export function partitionHomeDeck<T extends HomeDeckTileLike>(
+  tiles: readonly T[],
+): HomeDeckPartition<T> {
+  const byId = new Map<string, T>();
+  for (const tile of tiles) byId.set(tile.id, tile);
+
+  const interactiveSet = new Set<string>(INTERACTIVE_SOURCES);
+  const backgroundSet = new Set<string>(BACKGROUND_SOURCES);
+
+  let activeInteractiveCount = 0;
+  const promotedBackground: T[] = [];
+  const settledBackground: T[] = [];
+  const inactiveBackgroundIds: SourceId[] = [];
+
+  for (const tile of tiles) {
+    if (interactiveSet.has(tile.id)) {
+      if (isInteractiveSourceActive(tile)) activeInteractiveCount += 1;
+      continue;
+    }
+    if (backgroundSet.has(tile.id)) {
+      if (!isBackgroundSourceActive(tile)) {
+        inactiveBackgroundIds.push(tile.id as SourceId);
+      } else if (tile.word === "on" || tile.word === "paused") {
+        settledBackground.push(tile);
+      } else {
+        promotedBackground.push(tile);
+      }
+    }
+  }
+
+  const activeCount =
+    activeInteractiveCount + promotedBackground.length + settledBackground.length;
+  const shouldFoldQuiet =
+    settledBackground.length > 2 || (activeCount >= 5 && settledBackground.length > 0);
+
+  const quietIds = new Set<string>(shouldFoldQuiet ? settledBackground.map((t) => t.id) : []);
+  const inactiveSet = new Set<string>(inactiveBackgroundIds);
+
+  const visibleTiles: T[] = [];
+  for (const tile of tiles) {
+    if (inactiveSet.has(tile.id) || quietIds.has(tile.id)) continue;
+    visibleTiles.push(tile);
+  }
+
+  const quietTiles = shouldFoldQuiet ? settledBackground : [];
+  return { visibleTiles, quietTiles, inactiveBackgroundIds, activeCount };
+}
+
+export interface ObsidianDiscoveryInput {
+  obsidianState: string | null;
+  obsidianVault: string | null;
+  obsidianArmed: boolean;
+  foundCount: number;
+  remoteCount: number;
+  remotesReady: boolean;
+  dismissed: boolean;
+}
+
+/**
+ * Show one calm dismissible Obsidian discovery card on Home only when Obsidian
+ * is off locally, at least one local vault was found, no other paired device is
+ * already feeding Obsidian, and the owner hasn't dismissed it locally.
+ */
+export function shouldShowObsidianDiscovery(input: ObsidianDiscoveryInput): boolean {
+  return (
+    input.obsidianState === "off" &&
+    !input.obsidianVault &&
+    !input.obsidianArmed &&
+    input.foundCount > 0 &&
+    input.remotesReady &&
+    input.remoteCount === 0 &&
+    !input.dismissed
+  );
+}
+
+export interface StagedReviewSummary {
+  id: string;
+  source: string;
+  display_name: string;
+  file_name: string;
+  days?: number | null;
+  thoughts?: number | null;
+  href: string;
+}
+
+/**
+ * Return journal-side staged reviews not already represented in this PC's local
+ * `ready_to_review` or `review_expired` rows, keeping only valid ASCII import IDs.
+ */
+export function mergeStagedReviewsForImport<T extends StagedReviewSummary>(
+  localRows: readonly { state: string; import_id?: string | null }[],
+  catalogReviews: readonly T[],
+): T[] {
+  const seenLocal = new Set<string>();
+  for (const row of localRows) {
+    if (
+      (row.state === "ready_to_review" || row.state === "review_expired") &&
+      isValidImportId(row.import_id)
+    ) {
+      seenLocal.add(row.import_id);
+    }
+  }
+  const seenJournal = new Set<string>();
+  const extra: T[] = [];
+  for (const review of catalogReviews) {
+    if (!isValidImportId(review.id)) continue;
+    if (seenLocal.has(review.id) || seenJournal.has(review.id)) continue;
+    seenJournal.add(review.id);
+    extra.push(review);
+  }
+  return extra;
+}

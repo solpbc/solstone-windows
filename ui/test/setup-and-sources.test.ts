@@ -3468,7 +3468,6 @@ describe("audio page recovery", () => {
     app.__test__.renderSettings(deskDump({ kind: "mic", status: "no_input_device", device: null }) as never);
     openAudio();
     expect(document.body.textContent).toContain("no microphone found.");
-    expect(document.body.textContent).toContain("add the solstone extension.");
     expect(document.querySelector(".desk-reason")).not.toBeNull();
     expect(document.body.textContent).not.toContain("open windows settings");
     const button = [...document.querySelectorAll("button")].find((el) => el.textContent === "open sound settings");

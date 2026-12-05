@@ -1,0 +1,16 @@
+{
+  "description": "Search input placeholder in the universal add more pane.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "7777efd75f2932d2b45a5e04665595ff487e0582aa63aeb6976c4cae962ab884",
+  "risk": "routine",
+  "auto_merge": true
+}

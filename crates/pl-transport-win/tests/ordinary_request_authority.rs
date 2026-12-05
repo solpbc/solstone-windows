@@ -836,3 +836,116 @@ async fn social_status_probe_classifies_responses_without_following_redirects() 
         "gated social status probe must not dial while gate is closed"
     );
 }
+
+#[tokio::test]
+async fn sources_catalog_fetches_v1_catalog_over_framed_tls_and_handles_404_403_and_closed_gate() {
+    use pl_transport_win::client::SourceAdvert;
+    use pl_transport_win::sources_catalog::SourcesCatalogReply;
+
+    let body = r#"{"version":1,"waiting":{"repairs_count":0,"staged_reviews":[{"id":"20261204_120000","source":"day_one","display_name":"Day One","file_name":"DayOne.zip","days":12,"thoughts":34,"href":"/app/import/20261204_120000"}],"active_uploads_count":0},"syncs":[{"slug":"email","name":"email","description":"Gmail and IMAP","icon":"mail","status":"available","status_label":"connect","href":"/app/sources/email","synonyms":["gmail"]}],"categories":[{"slug":"popular","label":"popular"}],"importers":[{"slug":"old_blogs","name":"old blogs","description":"Blog exports","icon":"rss","scope_label":"blog export","categories":["blogs"],"synonyms":["blog"],"family":["WordPress"],"popular":false,"heavy_desktop":false,"has_guide":true,"accept":".xml,.zip","href":"/app/import/#guide/old_blogs"}],"devices":[],"devices_unavailable":false,"device_sources":[{"slug":"location","name":"location","description":"Places","icon":"map-pin","platforms":["ios","android"],"scope_label":"iphone and android","synonyms":["places"],"active_on":[]}]}"#;
+    let ok_response = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let accepts = Arc::new(AtomicUsize::new(0));
+    let server = tokio::spawn(serve_direct_once(
+        listener,
+        TlsAcceptor::from(Arc::new(server_config(cert, key))),
+        accepts.clone(),
+        ok_response.into_bytes(),
+    ));
+    let client = ObserverClient::new(
+        direct_credential(pin, port),
+        Arc::new(AtomicBool::new(true)),
+    )
+    .unwrap();
+
+    let SourcesCatalogReply::Ok(catalog) = client.sources_catalog().await else {
+        panic!("expected Ok catalog");
+    };
+    assert_eq!(catalog.version, 1);
+    assert_eq!(catalog.categories[0].slug, "popular");
+    assert_eq!(catalog.importers[0].family, vec!["WordPress"]);
+    assert_eq!(catalog.waiting.staged_reviews[0].id, "20261204_120000");
+
+    let request = server.await.unwrap();
+    assert_eq!(accepts.load(Ordering::SeqCst), 1);
+    let req_text = String::from_utf8_lossy(&request);
+    assert!(req_text.starts_with("GET /app/sources/api/catalog HTTP/1.1"));
+    assert!(req_text.contains("Accept: application/json"));
+    assert!(req_text.contains("Cache-Control: no-cache"));
+    assert_eq!(
+        req_text.matches("X-Solstone-Protocol-Version: 3").count(),
+        1
+    );
+    assert!(!req_text.contains("Authorization:"));
+    assert!(!req_text.contains("X-Solstone-Observer:"));
+
+    // 404 classifies as Unsupported without revoking source adverts.
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let accepts = Arc::new(AtomicUsize::new(0));
+    let server = tokio::spawn(serve_direct_once(
+        listener,
+        TlsAcceptor::from(Arc::new(server_config(cert, key))),
+        accepts.clone(),
+        b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".to_vec(),
+    ));
+    let client = ObserverClient::new(
+        direct_credential(pin, port),
+        Arc::new(AtomicBool::new(true)),
+    )
+    .unwrap();
+    assert_eq!(
+        client.sources_catalog().await,
+        SourcesCatalogReply::Unsupported
+    );
+    server.await.unwrap();
+    assert_ne!(client.source_advert(), Some(SourceAdvert::Revoked));
+
+    // 403 classifies as Refused and latches SourceAdvert::Revoked.
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let accepts = Arc::new(AtomicUsize::new(0));
+    let server = tokio::spawn(serve_direct_once(
+        listener,
+        TlsAcceptor::from(Arc::new(server_config(cert, key))),
+        accepts.clone(),
+        b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n".to_vec(),
+    ));
+    let client = ObserverClient::new(
+        direct_credential(pin, port),
+        Arc::new(AtomicBool::new(true)),
+    )
+    .unwrap();
+    assert_eq!(client.sources_catalog().await, SourcesCatalogReply::Refused);
+    server.await.unwrap();
+    assert_eq!(client.source_advert(), Some(SourceAdvert::Revoked));
+
+    // Closed gate refuses without dialing.
+    let (cert, _) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let client = ObserverClient::new(
+        direct_credential(pin, port),
+        Arc::new(AtomicBool::new(false)),
+    )
+    .unwrap();
+    assert_eq!(client.sources_catalog().await, SourcesCatalogReply::Offline);
+    assert!(
+        tokio::time::timeout(Duration::from_millis(50), listener.accept())
+            .await
+            .is_err(),
+        "gated sources_catalog must not dial while gate is closed"
+    );
+}

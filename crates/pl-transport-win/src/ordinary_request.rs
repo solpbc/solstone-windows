@@ -41,6 +41,7 @@ pub(crate) enum OrdinaryRequest {
     ImportSourcesGet,
     ImportUploadAbortDelete,
     SocialStatusGet,
+    SourcesCatalogGet,
 }
 
 /// One route's transport authority.
@@ -55,7 +56,7 @@ pub(crate) struct OrdinaryRequestSpec {
 }
 
 impl OrdinaryRequest {
-    pub(crate) const ALL: [Self; 27] = [
+    pub(crate) const ALL: [Self; 28] = [
         Self::ClientsListGet,
         Self::ClientsSelfGet,
         Self::ClientsSelfPut,
@@ -83,6 +84,7 @@ impl OrdinaryRequest {
         Self::FolderSupportedGet,
         Self::FolderEstimatePost,
         Self::SocialStatusGet,
+        Self::SourcesCatalogGet,
     ];
 
     pub(crate) const fn spec(self) -> OrdinaryRequestSpec {
@@ -271,6 +273,13 @@ impl OrdinaryRequest {
                 path_pattern: "/app/experiences/api/social/status",
                 replay: ReplayPolicy::ReplaySafe,
                 response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
+            Self::SourcesCatalogGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/sources/api/catalog",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
                 gated: true,
             },
         }
@@ -558,6 +567,14 @@ mod tests {
                 "/app/experiences/api/social/status",
                 ReplayPolicy::ReplaySafe,
                 MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::SourcesCatalogGet,
+                "GET",
+                "/app/sources/api/catalog",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
                 true,
             ),
         ];

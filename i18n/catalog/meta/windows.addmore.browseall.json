@@ -1,0 +1,16 @@
+{
+  "description": "Bottom row title in add more Section 3 linking to the journal catalog.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "f9d1e9dd9cfb1434726f0818ff5f63fef644667e07c09b1cfe06506b94b57bda",
+  "risk": "routine",
+  "auto_merge": true
+}

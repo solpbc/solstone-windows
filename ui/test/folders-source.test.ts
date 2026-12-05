@@ -235,11 +235,15 @@ describe("the folders page, detail view, and tile", () => {
     invokeMock.mockResolvedValue(null);
   });
 
-  it("renders a tile with no toggle switch and opens the empty add state", () => {
+  it("keeps unconfigured folders in add more with no toggle switch and opens the empty add state", () => {
     renderDesk(makeDoc());
-    expect(tile().querySelector('input[type="checkbox"]')).toBeNull();
+    expect(tile()).toBeNull();
     expect(byId(ids["settings.sources.folders.add"])).not.toBeNull();
     expect(byId(ids["settings.sources.folders.list"])).toBeNull();
+    app.__test__.openDeskSource("addMore");
+    expect(document.querySelector('[data-add-local="folders"] input[type="checkbox"]')).toBeNull();
+    renderDesk(makeDoc({ folders: [makeFolder({ mode: "on" })] }));
+    expect(tile().querySelector('input[type="checkbox"]')).toBeNull();
   });
 
   it("walks add -> overlap warning -> override -> begin_setup", async () => {

@@ -1,0 +1,16 @@
+{
+  "description": "Top row title in add more Section 3 to open the native file picker.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "a340ebc75a2e4f37015085543a6252e0fcb9e9d4fbf0f4b4b09659499f4502eb",
+  "risk": "routine",
+  "auto_merge": true
+}

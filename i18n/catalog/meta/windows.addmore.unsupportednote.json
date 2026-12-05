@@ -1,0 +1,16 @@
+{
+  "description": "Fallback note when the paired journal does not serve the catalog endpoint yet.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "42999ca800535e08303d6eb2bfc755fb5b745f1358abd3b26c7add7c2938df18",
+  "risk": "routine",
+  "auto_merge": true
+}

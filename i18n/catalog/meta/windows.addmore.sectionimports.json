@@ -1,0 +1,16 @@
+{
+  "description": "Section 3 heading in the universal add more pane.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "9343a7df648919697c17bbefad38c6c0c6434c1be576896be7043c88a5c737c6",
+  "risk": "routine",
+  "auto_merge": true
+}

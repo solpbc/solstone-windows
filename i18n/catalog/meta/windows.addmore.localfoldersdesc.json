@@ -1,0 +1,16 @@
+{
+  "description": "Description for folders in add more Section 1.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "e64110e19bc935da5aaa1b2bc789b942a4bb416cedb91b81df7f5438c82499f0",
+  "risk": "routine",
+  "auto_merge": true
+}

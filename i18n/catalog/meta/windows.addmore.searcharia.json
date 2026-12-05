@@ -1,0 +1,16 @@
+{
+  "description": "Accessible label for the search input in the universal add more pane.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "098ac8a0ef2f17334d139e2dce61e6a95c655f9a9e166758aeb0ef1fa8fe3164",
+  "risk": "routine",
+  "auto_merge": true
+}

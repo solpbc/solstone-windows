@@ -1,0 +1,16 @@
+{
+  "description": "Unpaired fallback note in add more.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "c41d8fca3088a13bc0c63b5017d874b95408008d4e372c92c01c6ca6ee216b1d",
+  "risk": "routine",
+  "auto_merge": true
+}

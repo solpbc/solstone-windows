@@ -54,6 +54,7 @@ pub mod share_intake;
 pub mod shared_sources;
 pub mod slot;
 pub mod source_upload;
+pub mod sources_catalog;
 mod streamed_request;
 pub mod unknown_journals;
 

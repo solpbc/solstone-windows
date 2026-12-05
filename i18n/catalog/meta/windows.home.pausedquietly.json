@@ -1,0 +1,21 @@
+{
+  "description": "Collapsed fold label when all folded background sources on home are paused.",
+  "context": "Windows app desktop shell home deck when all folded background sources are paused.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "15bfec3f5a7f9261bace0189e56cd169a744fe94fd7622a4068cfba66be42636",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,8 +1,8 @@
-import { t, stateWord } from "../i18n";
+import { t, stateWord, number } from "../i18n";
 // The desktop shell's document. Decisions live in derive.ts. This only paints.
 
 import { remoteHeading, deviceLine, type OtherDevice } from "./shared-sources";
-import { glyph, glyphForTile, type GlyphName } from "./glyphs";
+import { catalogGlyph, glyph, glyphForTile, type GlyphName } from "./glyphs";
 
 export interface DeskTile {
   remote?: OtherDevice[];
@@ -14,6 +14,14 @@ export interface DeskTile {
   switchOn: boolean | null;
   switchId: string | null;
   switchLabel: string;
+  selected: boolean;
+}
+
+export interface DeskQuietItem {
+  id: string;
+  name: string;
+  word: string;
+  meta: string;
   selected: boolean;
 }
 
@@ -52,6 +60,8 @@ export interface DeskView {
   pausedLine: string | null;
   badges: readonly string[];
   tiles: readonly DeskTile[];
+  quietTiles?: readonly DeskQuietItem[];
+  quietOpen?: boolean;
   rows: readonly DeskStatusRow[];
   paneTitle: string;
   titleGlyph: GlyphName | null;
@@ -76,6 +86,7 @@ export interface DeskView {
 
 export interface DeskParts {
   remoteCard?: HTMLElement | null;
+  discoveryCard?: HTMLElement | null;
   notice: HTMLElement | null;
   unread: HTMLElement | null;
   saveRetry: HTMLElement | null;
@@ -94,6 +105,7 @@ export interface DeskActions {
   onTile: (id: string) => void;
   onSwitch: (id: string, on: boolean) => void;
   onStatus: (id: string) => void;
+  onQuietToggle?: () => void;
 }
 
 const SHELF: readonly { row: DeskRow; label: string; mark: GlyphName }[] = [
@@ -234,13 +246,91 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
 
   if (parts.notice) deck.append(parts.notice);
   if (parts.saveRetry) deck.append(parts.saveRetry);
+  if (parts.discoveryCard) deck.append(parts.discoveryCard);
 
   const grid = el("div", "desk-grid");
   for (const tile of view.tiles) {
     grid.append(renderTile(tile, actions));
   }
-  deck.append(grid, journalFoot(view, actions));
+  deck.append(grid);
+  if (view.quietTiles && view.quietTiles.length > 0) {
+    deck.append(renderQuietFold(view.quietTiles, Boolean(view.quietOpen), actions));
+  }
+  deck.append(journalFoot(view, actions));
   return deck;
+}
+
+function renderQuietFold(
+  items: readonly DeskQuietItem[],
+  open: boolean,
+  actions: DeskActions,
+): HTMLElement {
+  const wrap = el("section", "desk-quiet");
+  const pausedCount = items.filter((item) => item.word === "paused").length;
+  const runningCount = items.length - pausedCount;
+  const quietState =
+    runningCount === 0 ? "paused" : pausedCount === 0 ? "running" : "mixed";
+  const toggle = el("button", "desk-quiet-toggle");
+  toggle.type = "button";
+  toggle.dataset.quietState = quietState;
+  toggle.dataset.quietCount = String(items.length);
+  toggle.dataset.quietPaused = String(pausedCount);
+  toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  toggle.setAttribute("aria-controls", "desk-quiet-list");
+  const left = el("span", "desk-quiet-toggle-left");
+  const dot = el("span", "desk-quiet-dot");
+  dot.setAttribute("aria-hidden", "true");
+  if (runningCount > 0) dot.dataset.active = "true";
+  const labelText =
+    quietState === "paused"
+      ? t("windows.home.pausedquietly", {
+          display: number(pausedCount, { useGrouping: false }),
+        })
+      : quietState === "running"
+        ? t("windows.home.runningquietly", {
+            display: number(runningCount, { useGrouping: false }),
+          })
+        : t("windows.home.runningandpaused", {
+            runningDisplay: number(runningCount, { useGrouping: false }),
+            pausedDisplay: number(pausedCount, { useGrouping: false }),
+          });
+  const label = el("span", "desk-quiet-label", labelText);
+  left.append(dot, label);
+  const chev = catalogGlyph(open ? "chevron-down" : "chevron-right");
+  chev.classList.add("desk-quiet-chevron");
+  toggle.append(left, chev);
+  toggle.onclick = () => actions.onQuietToggle?.();
+  wrap.append(toggle);
+
+  if (open) {
+    const list = el("div", "desk-quiet-list");
+    list.id = "desk-quiet-list";
+    for (const item of items) {
+      const row = el("button", "desk-quiet-row");
+      row.type = "button";
+      row.dataset.quietSource = item.id;
+      if (item.selected) row.setAttribute("aria-current", "true");
+      const rowLeft = el("span", "desk-quiet-row-left");
+      rowLeft.append(glyph(glyphForTile(item.id)));
+      const textWrap = el("span", "desk-quiet-row-text");
+      textWrap.append(el("span", "desk-quiet-row-name", item.name));
+      if (item.meta) {
+        textWrap.append(el("span", "desk-quiet-row-meta", item.meta));
+      }
+      rowLeft.append(textWrap);
+      const rowRight = el("span", "desk-quiet-row-right");
+      const word = el("span", "desk-quiet-row-word", stateWord(item.word));
+      word.dataset.word = item.word;
+      const rowChev = el("span", "desk-chevron", "\u203A");
+      rowChev.setAttribute("aria-hidden", "true");
+      rowRight.append(word, rowChev);
+      row.append(rowLeft, rowRight);
+      row.onclick = () => actions.onTile(item.id);
+      list.append(row);
+    }
+    wrap.append(list);
+  }
+  return wrap;
 }
 
 function journalFoot(view: DeskView, actions: DeskActions): HTMLButtonElement {

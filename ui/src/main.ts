@@ -18,10 +18,19 @@ import { displayableMark, MARK_CSS, renderMarkCard, type MarkRenderSpec } from "
 import setupFrameCss from "./setup-frame.css?inline";
 import shellCss from "./shell/shell.css?inline";
 import { publishCaptionColor, resetCaptionReport } from "./shell/caption";
-import { glyphForTile, type GlyphName } from "./shell/glyphs";
+import { glyph, glyphForTile, type GlyphName } from "./shell/glyphs";
+import {
+  createAddMorePage,
+  deriveAddMoreModel,
+  patchAddMorePage,
+  type AddMoreActions,
+  type AddMoreCatalogStatus,
+  type LocalSourceCandidate,
+  type SourcesCatalogData,
+  type SourcesCatalogOutcome,
+} from "./shell/add-more";
 import {
   aboutJournalValue,
-  addMoreSources,
   audioSubline,
   sourceSubline,
   audioTile,
@@ -39,13 +48,16 @@ import {
   journalPill,
   journalPillVisual,
   legacyRoute,
+  mergeStagedReviewsForImport,
   obsidianTile,
+  partitionHomeDeck,
   pauseTimeLeft,
   relativeTaken,
   restartPlace,
   screenTile,
   settingsNavigate,
   shelfBadges,
+  shouldShowObsidianDiscovery,
   sortImportRows,
   spaceOnTile,
   statusLead,
@@ -60,6 +72,7 @@ import {
   type ShelfRow,
   type SourceFacts,
   type SourceId,
+  type StagedReviewSummary,
   screenshotsTile,
   screenshotsPage,
   screenshotsConfirm,
@@ -75,8 +88,8 @@ import {
   type PathCheckResultValue,
   type PreviewSummaryValue,
 } from "./shell/derive";
-import { otherDevices, deviceLine, remoteCard, remoteHeading, updateSharedClocks, type KnownSources, type OtherDevice } from "./shell/shared-sources";
-import { patchDeskJournalFoot, patchDeskPill, patchDeskTile, renderDesk, type DeskStatusRow, type DeskTile, type DeskView } from "./shell/view";
+import { otherDevices, deviceLine, remoteCard, updateSharedClocks, type KnownSources, type OtherDevice } from "./shell/shared-sources";
+import { patchDeskJournalFoot, patchDeskPill, patchDeskTile, renderDesk, type DeskQuietItem, type DeskStatusRow, type DeskTile, type DeskView } from "./shell/view";
 
 type FrontendOrigin = "settings" | "about" | "none";
 type FrontendErrorKind = "error" | "unhandled_rejection";
@@ -544,6 +557,10 @@ let deskRow: ShelfRow = "home";
 let deskPane: Pane | "addMore" | "technical" = "status";
 let deskShelfOpen = false;
 let deskPhonePane = false;
+let deskQuietOpen = false;
+let addMoreQuery = "";
+let addMoreRoot: HTMLDivElement | null = null;
+let addMoreOpenError: string | null = null;
 let latestCounters: CounterDocument | null | undefined;
 let countersFor: HealthDump | null = null;
 let captionWatch: MutationObserver | null = null;
@@ -1124,32 +1141,209 @@ let obsidianBusy = false;
 let remoteBinding = "";
 let remoteDevices: OtherDevice[] = [];
 let remoteRequest = 0;
+let remotesCheckedBinding: string | null = null;
 let sourceViewBinding = "";
 let lastOpenDetail = false;
+
+const OBSIDIAN_DISCOVERY_DISMISSED_KEY = "solstone.discovery.dismissed.obsidian";
+const SOURCES_CATALOG_FRESH_MS = 15_000;
+let sourcesCatalogBinding = "";
+let sourcesCatalogState: AddMoreCatalogStatus = "unpaired";
+let sourcesCatalogData: SourcesCatalogData | null = null;
+let sourcesCatalogSelfCid: string | null = null;
+let sourcesCatalogRequest = 0;
+let sourcesCatalogFetchedAt = 0;
+let sourcesCatalogInFlightBinding: string | null = null;
+
+function isObsidianDiscoveryDismissed(): boolean {
+  try {
+    return localStorage.getItem(OBSIDIAN_DISCOVERY_DISMISSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function dismissObsidianDiscovery(): void {
+  try {
+    localStorage.setItem(OBSIDIAN_DISCOVERY_DISMISSED_KEY, "1");
+  } catch {
+    // Ignore storage quota / disabled storage errors.
+  }
+}
 
 function visibleRemotes(dump: HealthDump): OtherDevice[] {
   const pairing = dump.sync.pairing;
   return pairing.phase === "paired" && pairing.binding === remoteBinding ? remoteDevices : [];
 }
 
+function remotesReadyFor(dump: HealthDump): boolean {
+  const pairing = dump.sync.pairing;
+  if (pairing.phase !== "paired") return true;
+  return remotesCheckedBinding === (pairing.binding ?? "");
+}
+
 function remoteAtRest(): boolean {
   return latestObsidian?.state === "off" && !latestObsidian.vault && !obsidianWantsFolder;
 }
 
-async function refreshRemotes(refresh: "focus" | "detail" | "cached"): Promise<void> {
+function resetSourcesCatalogForPairing(dump: HealthDump | null): void {
+  const paired = dump?.sync.pairing.phase === "paired";
+  const binding = paired ? dump?.sync.pairing.binding ?? "" : "";
+  if (binding === sourcesCatalogBinding && (paired || sourcesCatalogState === "unpaired")) return;
+  sourcesCatalogRequest++;
+  sourcesCatalogBinding = binding;
+  sourcesCatalogData = null;
+  sourcesCatalogSelfCid = null;
+  sourcesCatalogFetchedAt = 0;
+  sourcesCatalogInFlightBinding = null;
+  sourcesCatalogState = paired ? "loading" : "unpaired";
+}
+
+function visibleCatalogStagedReviews(dump: HealthDump): StagedReviewSummary[] {
+  const pairing = dump.sync.pairing;
+  if (
+    pairing.phase !== "paired" ||
+    sourcesCatalogState !== "ok" ||
+    !sourcesCatalogData ||
+    sourcesCatalogBinding !== (pairing.binding ?? "")
+  ) {
+    return [];
+  }
+  return mergeStagedReviewsForImport(
+    latestImport?.rows ?? [],
+    sourcesCatalogData.waiting.staged_reviews ?? [],
+  );
+}
+
+async function refreshSourcesCatalog(force = false): Promise<void> {
+  const dump = latestHealth;
+  if (!dump || dump.sync.pairing.phase !== "paired") {
+    resetSourcesCatalogForPairing(dump);
+    if (dump && canPatchAddMoreDesk(dump)) {
+      patchAddMoreDesk(canPatchAddMoreDesk(dump)!, dump);
+    }
+    return;
+  }
+  const binding = dump.sync.pairing.binding ?? "";
+  if (!force && sourcesCatalogInFlightBinding === binding) {
+    return;
+  }
+  if (
+    !force &&
+    sourcesCatalogBinding === binding &&
+    (sourcesCatalogState === "ok" || sourcesCatalogState === "unsupported") &&
+    Date.now() - sourcesCatalogFetchedAt < SOURCES_CATALOG_FRESH_MS
+  ) {
+    return;
+  }
+  const request = ++sourcesCatalogRequest;
+  sourcesCatalogInFlightBinding = binding;
+  if (sourcesCatalogBinding !== binding || sourcesCatalogState !== "ok") {
+    sourcesCatalogBinding = binding;
+    sourcesCatalogState = "loading";
+    const shell = canPatchAddMoreDesk(dump);
+    if (shell) patchAddMoreDesk(shell, dump);
+  }
+  let outcome: SourcesCatalogOutcome | null = null;
+  try {
+    outcome = await invoke<SourcesCatalogOutcome | null>("sources_catalog");
+  } catch {
+    outcome = null;
+  } finally {
+    if (request === sourcesCatalogRequest) {
+      sourcesCatalogInFlightBinding = null;
+    }
+  }
+  if (request !== sourcesCatalogRequest) return;
+  const current = latestHealth;
+  const currentBinding = current?.sync.pairing.phase === "paired" ? current.sync.pairing.binding ?? "" : "";
+  if (!current || currentBinding !== binding) return;
+
+  const prevStagedKey = JSON.stringify(
+    sourcesCatalogState === "ok" ? sourcesCatalogData?.waiting.staged_reviews ?? [] : [],
+  );
+
+  if (!outcome) {
+    sourcesCatalogState = "offline";
+    sourcesCatalogData = null;
+    sourcesCatalogSelfCid = null;
+  } else if (outcome.status === "ok") {
+    if (outcome.binding !== binding) return;
+    sourcesCatalogBinding = outcome.binding;
+    sourcesCatalogState = "ok";
+    sourcesCatalogData = outcome.catalog;
+    sourcesCatalogSelfCid = outcome.self_cid ?? null;
+    sourcesCatalogFetchedAt = Date.now();
+  } else if (outcome.status === "unpaired") {
+    sourcesCatalogState = "unpaired";
+    sourcesCatalogData = null;
+    sourcesCatalogSelfCid = null;
+  } else if (outcome.status === "refused") {
+    sourcesCatalogState = "refused";
+    sourcesCatalogData = null;
+    sourcesCatalogSelfCid = outcome.self_cid ?? null;
+  } else if (outcome.status === "unsupported") {
+    sourcesCatalogState = "unsupported";
+    sourcesCatalogData = null;
+    sourcesCatalogSelfCid = outcome.self_cid ?? null;
+    sourcesCatalogFetchedAt = Date.now();
+  } else {
+    sourcesCatalogState = "offline";
+    sourcesCatalogData = null;
+    sourcesCatalogSelfCid = outcome.self_cid ?? null;
+  }
+
+  const nextStagedKey = JSON.stringify(
+    sourcesCatalogState === "ok" ? sourcesCatalogData?.waiting.staged_reviews ?? [] : [],
+  );
+
+  // Patch + add more or import live in place without deferring behind search input focus.
+  const addMoreShell = canPatchAddMoreDesk(current);
+  if (addMoreShell) {
+    patchAddMoreDesk(addMoreShell, current);
+    return;
+  }
+  const importShell = canPatchImportDesk(current);
+  if (importShell) {
+    patchImportDesk(importShell, current);
+    return;
+  }
+  if (deskPane === "addMore" || deskPane === "import" || prevStagedKey !== nextStagedKey) {
+    requestRerender();
+  }
+}
+
+async function refreshRemotes(
+  refresh: "focus" | "detail" | "cached",
+  shouldRerender = true,
+): Promise<void> {
   const request = ++remoteRequest;
+  const startBinding =
+    latestHealth?.sync.pairing.phase === "paired" ? latestHealth.sync.pairing.binding ?? "" : "";
   let view: KnownSources | null;
   try { view = await invoke<KnownSources | null>("known_sources", {refresh}); } catch { view = null; }
   if (request !== remoteRequest) return;
   const binding = view?.binding ?? "";
   const devices = view ? otherDevices(view) : [];
-  if (binding === remoteBinding && JSON.stringify(devices) === JSON.stringify(remoteDevices)) return;
+  const checkedChanged = remotesCheckedBinding !== startBinding;
+  remotesCheckedBinding = startBinding;
+  const devicesChanged =
+    binding !== remoteBinding || JSON.stringify(devices) !== JSON.stringify(remoteDevices);
+  if (!devicesChanged && !checkedChanged) return;
   const hadDevices = remoteDevices.length > 0;
   const lostBinding = remoteBinding !== binding;
   remoteBinding = binding;
   remoteDevices = devices;
+  if (!shouldRerender) return;
+  if (latestHealth) {
+    const addMoreShell = canPatchAddMoreDesk(latestHealth);
+    if (addMoreShell) {
+      patchAddMoreDesk(addMoreShell, latestHealth);
+      return;
+    }
+  }
   if (hadDevices && (lostBinding || !devices.length)) rerender();
-  else if (hadDevices || remoteDevices.length) requestRerender();
+  else if (hadDevices || remoteDevices.length || (checkedChanged && obsidianFound.length > 0)) requestRerender();
 }
 
 let obsidianWantsFolder = false;
@@ -5902,6 +6096,31 @@ function bindDeskKeys(): void {
   });
 }
 
+function restoreDeskFocus(closedPane: string): void {
+  const target = closedPane === "screenLeftOut" ? "screen" : closedPane;
+  const visibleTile = root.querySelector<HTMLButtonElement>(`[data-tile="${target}"] .desk-tile-open`);
+  if (visibleTile) {
+    visibleTile.focus();
+    return;
+  }
+  const quietRow = root.querySelector<HTMLButtonElement>(`[data-quiet-source="${target}"]`);
+  if (quietRow) {
+    quietRow.focus();
+    return;
+  }
+  if (latestHealth) {
+    const partition = partitionHomeDeck(deskTilesFor(latestHealth));
+    if (partition.quietTiles.some((t) => t.id === target)) {
+      const toggle = root.querySelector<HTMLButtonElement>(".desk-quiet-toggle");
+      if (toggle) {
+        toggle.focus();
+        return;
+      }
+    }
+  }
+  root.querySelector<HTMLButtonElement>('[data-tile="addMore"] .desk-tile-open')?.focus();
+}
+
 function onDeskKey(event: KeyboardEvent): void {
   if (!latestHealth || !showsDesktopShell(latestHealth)) return;
   if (
@@ -5917,11 +6136,9 @@ function onDeskKey(event: KeyboardEvent): void {
     deskPhonePane = false;
     deskShelfOpen = false;
     focusDeskPaneTitle = false;
+    addMoreOpenError = null;
     rerender();
-    const targetTile = closedPane === "screenLeftOut" ? "screen" : closedPane;
-    root
-      .querySelector<HTMLButtonElement>(`[data-tile="${targetTile}"] .desk-tile-open`)
-      ?.focus();
+    restoreDeskFocus(closedPane);
     return;
   }
   if (event.ctrlKey && event.key === ",") {
@@ -5983,10 +6200,15 @@ function deskPausedLine(dump: HealthDump): string | null {
 function deskJournalInput(dump: HealthDump): JournalPillInput {
   const phase = dump.sync.pairing.phase;
   const waiting = (dump.sync.upload.pending_segments ?? 0) + (latestImport?.waiting ?? dump.sync.imports_waiting ?? 0);
+  const extraStagedCount = visibleCatalogStagedReviews(dump).length;
   const readyFromDoc = latestImport
     ? (latestImport.ready_to_review ??
         latestImport.rows.filter((r) => r.state === "ready_to_review").length)
     : undefined;
+  const importsReadyToReview =
+    readyFromDoc !== undefined
+      ? readyFromDoc + extraStagedCount
+      : Math.max(dump.sync.imports_ready_to_review ?? 0, extraStagedCount);
   const link = dump.sync.journal_link;
   const paired = phase === "paired" || phase === "awaiting_confirmation" || phase === "pairing";
   return {
@@ -6002,7 +6224,7 @@ function deskJournalInput(dump: HealthDump): JournalPillInput {
     waiting,
     sourceNeedsAttention: false,
     importsNeedOwner: latestImport?.needs_owner ?? dump.sync.imports_need_owner ?? false,
-    importsReadyToReview: readyFromDoc ?? dump.sync.imports_ready_to_review ?? 0,
+    importsReadyToReview,
   };
 }
 
@@ -6063,10 +6285,16 @@ function openDeskSource(id: string): void {
   deskPane = id === "addMore" ? "addMore" : (id as Pane);
   deskPhonePane = true;
   deskShelfOpen = false;
+  if (deskPane === "addMore") {
+    addMoreOpenError = null;
+  }
   if (widthClass(window.innerWidth || 1180) === "phone") {
     focusDeskPaneTitle = true;
   }
   rerender();
+  if ((deskPane === "addMore" || deskPane === "import") && latestHealth?.sync.pairing.phase === "paired") {
+    void refreshSourcesCatalog(false);
+  }
 }
 
 function onDeskSwitch(id: string, on: boolean): void {
@@ -6156,8 +6384,13 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
         Boolean(latestImport?.hold_reason) ||
         phase !== "paired" ||
         dump.sync.journal_link === "offline";
+      const localSorted = latestImport ? sortImportRows(latestImport.rows) : [];
+      const extraStaged = visibleCatalogStagedReviews(dump).map((r) => ({
+        name: r.display_name || r.file_name,
+        state: "ready_to_review" as const,
+      }));
       const view = importTileView({
-        rows: latestImport ? sortImportRows(latestImport.rows) : [],
+        rows: [...localSorted, ...extraStaged],
         waitingForJournal,
         needsAttention: Boolean(
           latestImport?.needs_owner || (latestImport && !latestImport.available),
@@ -6183,7 +6416,7 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
         id,
         name: t("windows.ui.addmore"),
         word: "",
-        sub: t("windows.desktop.shared.app.sourcestitle"),
+        sub: t("windows.home.addmoresub"),
         switchOn: null,
         switchId: null,
         switchLabel: "",
@@ -6308,10 +6541,15 @@ function deskStatusRows(): DeskStatusRow[] {
         !latestImport.available ||
         importRows.some((r) => r.state === "refused" || r.state === "review_expired")),
   );
-  const readyCount = latestImport
+  const readyFromLocal = latestImport
     ? (latestImport.ready_to_review ??
         importRows.filter((r) => r.state === "ready_to_review").length)
-    : 0;
+    : undefined;
+  const extraStaged = latestHealth ? visibleCatalogStagedReviews(latestHealth).length : 0;
+  const readyCount =
+    readyFromLocal !== undefined
+      ? readyFromLocal + extraStaged
+      : Math.max(latestHealth?.sync.imports_ready_to_review ?? 0, extraStaged);
   const sendingRow = importRows.find((r) => r.state === "sending");
   const pausedRow = importRows.find((r) => r.state === "paused");
   const hasWaiting = Boolean(
@@ -6807,6 +7045,14 @@ interface ImportRowNodeState {
   row: ImportRow;
 }
 
+interface StagedReviewNodeState {
+  li: HTMLLIElement;
+  nameEl: HTMLElement;
+  detailEl: HTMLParagraphElement;
+  reviewBtn: HTMLButtonElement;
+  review: StagedReviewSummary;
+}
+
 interface ImportPageNodes {
   introEl: HTMLElement;
   actionsEl: HTMLDivElement;
@@ -6825,6 +7071,7 @@ interface ImportPageNodes {
   allHistoryBtn: HTMLButtonElement;
   factsSlot: HTMLDivElement;
   rowNodes: Map<string, ImportRowNodeState>;
+  stagedRowNodes: Map<string, StagedReviewNodeState>;
 }
 
 const importPageState = new WeakMap<HTMLDivElement, ImportPageNodes>();
@@ -7205,9 +7452,90 @@ function createImportPageNodes(): { body: HTMLDivElement; nodes: ImportPageNodes
     allHistoryBtn,
     factsSlot,
     rowNodes: new Map(),
+    stagedRowNodes: new Map(),
   };
   importPageState.set(body, nodes);
   return { body, nodes };
+}
+
+function stagedReviewDetailText(review: StagedReviewSummary): string {
+  const thoughts = typeof review.thoughts === "number" && review.thoughts > 0 ? review.thoughts : null;
+  const days = typeof review.days === "number" && review.days > 0 ? review.days : null;
+  if (thoughts !== null && days !== null) {
+    return t("windows.import.stagedthoughtsdays", {
+      thoughts,
+      thoughtsDisplay: number(thoughts, { useGrouping: false }),
+      days,
+      daysDisplay: number(days, { useGrouping: false }),
+    });
+  }
+  if (thoughts !== null) {
+    return t("windows.import.stagedthoughts", {
+      count: thoughts,
+      display: number(thoughts, { useGrouping: false }),
+    });
+  }
+  if (days !== null) {
+    return t("windows.import.stageddays", {
+      count: days,
+      display: number(days, { useGrouping: false }),
+    });
+  }
+  return t("windows.import.stagedfile", { file: review.file_name || review.display_name });
+}
+
+function reconcileStagedReviewItem(
+  nodes: ImportPageNodes,
+  review: StagedReviewSummary,
+  pairedConfirmed: boolean,
+): HTMLLIElement {
+  let item = nodes.stagedRowNodes.get(review.id);
+  const title = review.display_name || review.file_name;
+  if (!item) {
+    const li = document.createElement("li");
+    li.className = "desk-import-item";
+    li.dataset.stagedReviewId = review.id;
+    const head = document.createElement("div");
+    head.className = "desk-import-item-head";
+    const nameEl = document.createElement("strong");
+    nameEl.className = "desk-import-name";
+    const badgeEl = document.createElement("span");
+    badgeEl.className = "desk-import-badge";
+    badgeEl.dataset.state = "ready to review";
+    badgeEl.textContent = stateWord("ready to review");
+    head.append(nameEl, badgeEl);
+    const detailEl = document.createElement("p");
+    detailEl.className = "desk-import-detail";
+    const actionsEl = document.createElement("div");
+    actionsEl.className = "desk-actions";
+    const reviewBtn = document.createElement("button");
+    reviewBtn.type = "button";
+    reviewBtn.className = "desk-connect desk-import-primary";
+    reviewBtn.dataset.action = "review";
+    reviewBtn.dataset.stagedReviewJump = review.id;
+    reviewBtn.textContent = t("windows.import.reviewaction");
+    actionsEl.append(reviewBtn);
+    li.append(head, detailEl, actionsEl);
+    item = { li, nameEl, detailEl, reviewBtn, review };
+    nodes.stagedRowNodes.set(review.id, item);
+  }
+  item.review = review;
+  if (item.nameEl.textContent !== title) item.nameEl.textContent = title;
+  const detailText = stagedReviewDetailText(review);
+  if (item.detailEl.textContent !== detailText) item.detailEl.textContent = detailText;
+  const a11y = t("windows.import.reviewactiona11y", { name: title });
+  if (item.reviewBtn.getAttribute("aria-label") !== a11y) {
+    item.reviewBtn.setAttribute("aria-label", a11y);
+  }
+  const canOpen = pairedConfirmed && isValidImportId(review.id);
+  item.reviewBtn.disabled = !canOpen;
+  item.reviewBtn.onclick = () => {
+    const id = item!.review.id;
+    if (isValidImportId(id)) {
+      void importAction("open_journal_path", { path: `/app/import/${id}` });
+    }
+  };
+  return item.li;
 }
 
 function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
@@ -7275,9 +7603,19 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     if (!activeIds.has(id)) nodes.rowNodes.delete(id);
   }
 
-  // Waiting for your review
-  if (reviewRows.length > 0) {
-    const items = reviewRows.map((row) => reconcileImportRowItem(nodes, row, pairedConfirmed));
+  const extraStagedReviews = visibleCatalogStagedReviews(dump);
+  const activeStagedIds = new Set(extraStagedReviews.map((r) => r.id));
+  for (const id of Array.from(nodes.stagedRowNodes.keys())) {
+    if (!activeStagedIds.has(id)) nodes.stagedRowNodes.delete(id);
+  }
+
+  // Waiting for your review (local rows + live journal staged reviews)
+  const hasAnyReview = reviewRows.length > 0 || extraStagedReviews.length > 0;
+  if (hasAnyReview) {
+    const items: HTMLLIElement[] = [
+      ...reviewRows.map((row) => reconcileImportRowItem(nodes, row, pairedConfirmed)),
+      ...extraStagedReviews.map((review) => reconcileStagedReviewItem(nodes, review, pairedConfirmed)),
+    ];
     syncChildrenOrder(nodes.reviewList, items);
   } else {
     nodes.reviewList.replaceChildren();
@@ -7374,7 +7712,7 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
   const desiredTop: HTMLElement[] = [nodes.introEl, nodes.actionsEl];
   if (pairedConfirmed) desiredTop.push(nodes.helperEl);
   if (bannerChildren.length > 0) desiredTop.push(nodes.bannersEl);
-  if (reviewRows.length > 0) desiredTop.push(nodes.reviewSection);
+  if (hasAnyReview) desiredTop.push(nodes.reviewSection);
   if (deviceRows.length > 0) desiredTop.push(nodes.deviceSection);
   desiredTop.push(nodes.recentSection);
   if (facts) desiredTop.push(nodes.factsSlot);
@@ -7619,20 +7957,188 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
     return body;
   }
   if (deskPane === "addMore") {
-    body.append(text("h3", t("windows.ui.alreadyonhome")));
-    for (const source of addMoreSources()) {
-      const row = text("div", deskSourceName(source));
-      const others = source === "obsidian" && remoteAtRest() ? visibleRemotes(dump) : [];
-      if (others.length) row.append(remoteHeading(others.length));
-      body.append(row);
-    }
-    return body;
+    return renderAddMorePage(dump);
   }
   if (deskPane === "screenLeftOut") {
     body.append(latestExclusions ? renderExclusionsSection(latestExclusions, dump, true) : loadingCaption());
     return body;
   }
   return null;
+}
+
+function addMoreActionsFor(): AddMoreActions {
+  return {
+    onQueryChange: (next) => {
+      addMoreQuery = next;
+      addMoreOpenError = null;
+      if (addMoreRoot && latestHealth) {
+        patchAddMorePage(
+          addMoreRoot,
+          buildAddMoreModel(latestHealth),
+          addMoreOpenError,
+          addMoreActionsFor(),
+        );
+      }
+    },
+    onOpenLocal: (id) => openDeskSource(id),
+    onToggleLocal: (id, on) => onDeskSwitch(id, on),
+    onChooseFiles: () => {
+      addMoreOpenError = null;
+      openDeskSource("import");
+      void importAction("import_choose_files");
+    },
+    onOpenJournalPath: (path) => {
+      addMoreOpenError = null;
+      if (addMoreRoot && latestHealth) {
+        patchAddMorePage(
+          addMoreRoot,
+          buildAddMoreModel(latestHealth),
+          addMoreOpenError,
+          addMoreActionsFor(),
+        );
+      }
+      void invoke("open_journal_path", { path }).catch(() => {
+        addMoreOpenError = t("windows.addmore.openfailed");
+        const cur = latestHealth;
+        if (cur && addMoreRoot?.isConnected) {
+          patchAddMorePage(
+            addMoreRoot,
+            buildAddMoreModel(cur),
+            addMoreOpenError,
+            addMoreActionsFor(),
+          );
+        }
+      });
+    },
+    onRetryCatalog: () => {
+      addMoreOpenError = null;
+      void refreshSourcesCatalog(true);
+    },
+    onOpenJournalShelf: () => {
+      addMoreOpenError = null;
+      deskRow = "journal";
+      deskShelfOpen = false;
+      rerender();
+    },
+  };
+}
+
+function buildAddMoreModel(dump: HealthDump) {
+  const allTiles = deskTilesFor(dump);
+  const partition = partitionHomeDeck(allTiles);
+  const visibleSet = new Set(partition.visibleTiles.map((tile) => tile.id));
+  const localIds: readonly SourceId[] = ["audio", "screen", "browsers", "obsidian", "screenshots", "folders"];
+  const localSources: LocalSourceCandidate[] = [];
+  for (const id of localIds) {
+    const tile = allTiles.find((t) => t.id === id);
+    if (!tile) continue;
+    localSources.push({
+      id,
+      name: tile.name,
+      word: tile.word,
+      sub: tile.sub,
+      switchOn: tile.switchOn,
+      switchId: tile.switchId,
+      onHome: visibleSet.has(id),
+      remote: tile.remote,
+    });
+  }
+  const paired = dump.sync.pairing.phase === "paired";
+  const binding = paired ? dump.sync.pairing.binding ?? "" : "";
+  const matchesBinding = paired && sourcesCatalogBinding === binding;
+  const catalogStatus: AddMoreCatalogStatus = !paired
+    ? "unpaired"
+    : matchesBinding
+      ? sourcesCatalogState
+      : "loading";
+  return deriveAddMoreModel({
+    query: addMoreQuery,
+    localSources,
+    catalogStatus,
+    catalog: matchesBinding && sourcesCatalogState === "ok" ? sourcesCatalogData : null,
+    selfCid: matchesBinding ? sourcesCatalogSelfCid : null,
+    paired,
+  });
+}
+
+function renderAddMorePage(dump: HealthDump): HTMLElement {
+  const actions = addMoreActionsFor();
+  const page = createAddMorePage(addMoreQuery, actions);
+  addMoreRoot = page;
+  patchAddMorePage(page, buildAddMoreModel(dump), addMoreOpenError, actions);
+  return page;
+}
+
+function renderObsidianDiscoveryCard(dump: HealthDump): HTMLElement | null {
+  const remotes = visibleRemotes(dump);
+  const show = shouldShowObsidianDiscovery({
+    obsidianState: latestObsidian?.state ?? null,
+    obsidianVault: latestObsidian?.vault ?? null,
+    obsidianArmed: obsidianWantsFolder,
+    foundCount: obsidianFound.length,
+    remoteCount: remotes.length,
+    remotesReady: remotesReadyFor(dump),
+    dismissed: isObsidianDiscoveryDismissed(),
+  });
+  if (!show) return null;
+
+  const card = document.createElement("section");
+  card.className = "desk-discovery-card";
+  card.dataset.discoverySource = "obsidian";
+
+  const head = document.createElement("div");
+  head.className = "desk-discovery-head";
+  head.append(glyph("obsidian"), text("span", t("windows.home.discoveryobsidianheading")));
+
+  const bodyCopy =
+    obsidianFound.length === 1
+      ? t("windows.home.discoveryobsidianone", { vault: obsidianFound[0].name })
+      : t("windows.home.discoveryobsidianmany", {
+          count: obsidianFound.length,
+          display: number(obsidianFound.length, { useGrouping: false }),
+        });
+  const bodyEl = text("p", bodyCopy);
+  bodyEl.className = "desk-discovery-body";
+
+  const actionsEl = document.createElement("div");
+  actionsEl.className = "desk-discovery-actions";
+  const turnOnBtn = deskAction(t("windows.home.discoveryturnon"), () => {
+    obsidianWantsFolder = true;
+    openDeskSource("obsidian");
+  });
+  turnOnBtn.classList.add("desk-import-primary");
+  turnOnBtn.dataset.discoveryAction = "turnOn";
+
+  const dismissBtn = deskAction(t("windows.home.discoverynotnow"), () => {
+    dismissObsidianDiscovery();
+    rerender();
+  });
+  dismissBtn.classList.add("desk-import-secondary");
+  dismissBtn.dataset.discoveryAction = "dismiss";
+
+  actionsEl.append(turnOnBtn, dismissBtn);
+  card.append(head, bodyEl, actionsEl);
+  return card;
+}
+
+function deskQuietItemsFor(quietTiles: readonly DeskTile[]): DeskQuietItem[] {
+  const now = nowSecs();
+  return quietTiles.map((tile) => {
+    const fact = factFor(tile.id as CounterSourceName);
+    const freshness =
+      fact && !fact.nothingYet && fact.last !== null ? relativeTaken(fact.last, now) : "";
+    const meta =
+      tile.sub && freshness
+        ? `${tile.sub} \u00B7 ${freshness}`
+        : tile.sub || freshness;
+    return {
+      id: tile.id,
+      name: tile.name,
+      word: tile.word,
+      meta,
+      selected: tile.selected,
+    };
+  });
 }
 
 function deskShelfBody(dump: HealthDump): HTMLElement | null {
@@ -7695,7 +8201,10 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
   const lead = statusLead(journal);
   const pill = journalPill(journal);
   const pillKind = journalPillVisual(journal);
-  const tiles = deskTilesFor(dump);
+  const allTiles = deskTilesFor(dump);
+  const partition = partitionHomeDeck(allTiles);
+  const tiles = partition.visibleTiles;
+  const quietTiles = deskQuietItemsFor(partition.quietTiles);
   const pageTile =
     deskRow === "home" &&
     (deskPane === "audio" ||
@@ -7704,7 +8213,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       deskPane === "obsidian" ||
       deskPane === "screenshots" ||
       deskPane === "folders")
-      ? tiles.find((tile) => tile.id === deskPane) ?? null
+      ? allTiles.find((tile) => tile.id === deskPane) ?? null
       : null;
   const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump);
   const view: DeskView = {
@@ -7724,6 +8233,8 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       updateAvailable: (latestUpdate?.notice ?? null) !== null,
     }),
     tiles,
+    quietTiles,
+    quietOpen: deskQuietOpen,
     rows: deskStatusRows(),
     paneTitle: deskPaneTitle(),
     titleGlyph: deskTitleGlyph(),
@@ -7754,6 +8265,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       notice: dump.setup?.notice_dismissed ? null : renderSourcesNotice(dump),
       unread,
       saveRetry: retry,
+      discoveryCard: deskRow === "home" ? renderObsidianDiscoveryCard(dump) : null,
       remoteCard: deskRow === "home" && deskPane === "obsidian" && remoteAtRest() && visibleRemotes(dump).length
         ? remoteCard(visibleRemotes(dump)) : null,
       paneExtra: deskPaneExtra(dump),
@@ -7775,6 +8287,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         deskPane = "status";
         deskPhonePane = false;
         deskShelfOpen = false;
+        addMoreOpenError = null;
         rerender();
       },
       onPill: () => {
@@ -7791,11 +8304,9 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         deskPane = "status";
         deskPhonePane = false;
         focusDeskPaneTitle = false;
+        addMoreOpenError = null;
         rerender();
-        const targetTile = closedPane === "screenLeftOut" ? "screen" : closedPane;
-        root
-          .querySelector<HTMLButtonElement>(`[data-tile="${targetTile}"] .desk-tile-open`)
-          ?.focus();
+        restoreDeskFocus(closedPane);
       },
       onTechnical: () => {
         deskRow = "home";
@@ -7807,6 +8318,10 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       onTile: (id) => openDeskSource(id),
       onSwitch: (id, on) => onDeskSwitch(id, on),
       onStatus: (id) => openDeskSource(id),
+      onQuietToggle: () => {
+        deskQuietOpen = !deskQuietOpen;
+        rerender();
+      },
     },
   );
 }
@@ -7869,13 +8384,7 @@ function syncSetupSun(framed: boolean): void {
   watchCaption(ground);
 }
 
-function canPatchImportDesk(dump: HealthDump): HTMLElement | null {
-  if (startupDestination !== null) return null;
-  if (!showsDesktopShell(dump)) return null;
-  if (deskRow !== "home" || deskPane !== "import") return null;
-  if (!importPageRoot?.isConnected || !root.contains(importPageRoot)) return null;
-  const shell = root.querySelector<HTMLElement>(".desk-shell");
-  if (!shell) return null;
+function canPatchHomeDeskStructure(shell: HTMLElement, dump: HealthDump): boolean {
   const width = widthClass(window.innerWidth || 1180);
   const phoneShowsPane = width === "phone" && deskPhonePane;
   if (
@@ -7884,16 +8393,16 @@ function canPatchImportDesk(dump: HealthDump): HTMLElement | null {
     shell.dataset.shelf !== (deskShelfOpen ? "open" : "closed") ||
     shell.dataset.page !== (phoneShowsPane ? "pane" : "deck")
   ) {
-    return null;
+    return false;
   }
   const wantsPaused = deskPausedLine(dump) !== null;
-  if (wantsPaused !== (shell.querySelector(".desk-paused") !== null)) return null;
+  if (wantsPaused !== (shell.querySelector(".desk-paused") !== null)) return false;
   const wantsNotice = !dump.setup?.notice_dismissed;
   if (wantsNotice !== (shell.querySelector(`[data-automation-id="${ids["settings.home.sourcesNotice"]}"]`) !== null)) {
-    return null;
+    return false;
   }
   const wantsUnread = dump.setup?.setup_read_failed === true;
-  if (wantsUnread !== (shell.querySelector(".save-failure") !== null)) return null;
+  if (wantsUnread !== (shell.querySelector(".save-failure") !== null)) return false;
   const wantsSaveRetry = Boolean(
     (dump.setup?.failed_sources && dump.setup.failed_sources.length > 0) ||
       dump.setup?.desktop_activity_through_pause_save_failed ||
@@ -7901,12 +8410,77 @@ function canPatchImportDesk(dump: HealthDump): HTMLElement | null {
       dump.setup?.desktop_activity_page_addresses_save_failed,
   );
   if (wantsSaveRetry !== (shell.querySelector(`[data-automation-id="${ids["settings.sources.saveRetry"]}"]`) !== null)) {
-    return null;
+    return false;
   }
+  const partition = partitionHomeDeck(deskTilesFor(dump));
+  const renderedTileIds = [...shell.querySelectorAll<HTMLElement>(".desk-tile[data-tile]")]
+    .map((el) => el.dataset.tile ?? "");
+  const desiredTileIds = partition.visibleTiles.map((tile) => tile.id);
+  if (
+    renderedTileIds.length !== desiredTileIds.length ||
+    renderedTileIds.some((id, idx) => id !== desiredTileIds[idx])
+  ) {
+    return false;
+  }
+  const quietToggle = shell.querySelector<HTMLButtonElement>(".desk-quiet-toggle");
+  const wantsQuiet = partition.quietTiles.length > 0;
+  if (wantsQuiet !== (quietToggle !== null)) return false;
+  if (wantsQuiet && quietToggle) {
+    if ((quietToggle.getAttribute("aria-expanded") === "true") !== deskQuietOpen) return false;
+    const pausedQuietCount = partition.quietTiles.filter((tile) => tile.word === "paused").length;
+    const desiredQuietState =
+      pausedQuietCount === partition.quietTiles.length
+        ? "paused"
+        : pausedQuietCount === 0
+          ? "running"
+          : "mixed";
+    if (quietToggle.dataset.quietState !== desiredQuietState) return false;
+    if (quietToggle.dataset.quietCount !== String(partition.quietTiles.length)) return false;
+    if (quietToggle.dataset.quietPaused !== String(pausedQuietCount)) return false;
+    const renderedQuietIds = [...shell.querySelectorAll<HTMLElement>("[data-quiet-source]")]
+      .map((el) => el.dataset.quietSource ?? "");
+    const desiredQuietIds = deskQuietOpen ? partition.quietTiles.map((tile) => tile.id) : [];
+    if (
+      renderedQuietIds.length !== desiredQuietIds.length ||
+      renderedQuietIds.some((id, idx) => id !== desiredQuietIds[idx])
+    ) {
+      return false;
+    }
+  }
+  const wantsDiscovery = shouldShowObsidianDiscovery({
+    obsidianState: latestObsidian?.state ?? null,
+    obsidianVault: latestObsidian?.vault ?? null,
+    obsidianArmed: obsidianWantsFolder,
+    foundCount: obsidianFound.length,
+    remoteCount: visibleRemotes(dump).length,
+    remotesReady: remotesReadyFor(dump),
+    dismissed: isObsidianDiscoveryDismissed(),
+  });
+  if (wantsDiscovery !== (shell.querySelector(".desk-discovery-card") !== null)) return false;
+  return true;
+}
+
+function canPatchImportDesk(dump: HealthDump): HTMLElement | null {
+  if (startupDestination !== null) return null;
+  if (!showsDesktopShell(dump)) return null;
+  if (deskRow !== "home" || deskPane !== "import") return null;
+  if (!importPageRoot?.isConnected || !root.contains(importPageRoot)) return null;
+  const shell = root.querySelector<HTMLElement>(".desk-shell");
+  if (!shell || !canPatchHomeDeskStructure(shell, dump)) return null;
   return shell;
 }
 
-function patchImportDesk(shell: HTMLElement, dump: HealthDump): void {
+function canPatchAddMoreDesk(dump: HealthDump): HTMLElement | null {
+  if (startupDestination !== null) return null;
+  if (!showsDesktopShell(dump)) return null;
+  if (deskRow !== "home" || deskPane !== "addMore") return null;
+  if (!addMoreRoot?.isConnected || !root.contains(addMoreRoot)) return null;
+  const shell = root.querySelector<HTMLElement>(".desk-shell");
+  if (!shell || !canPatchHomeDeskStructure(shell, dump)) return null;
+  return shell;
+}
+
+function patchHomeDeskChrome(shell: HTMLElement, dump: HealthDump): void {
   ensureShellCss();
   ensureLiveRegion();
   const journal = deskJournalInput(dump);
@@ -7919,24 +8493,53 @@ function patchImportDesk(shell: HTMLElement, dump: HealthDump): void {
   const pausedEl = shell.querySelector<HTMLElement>(".desk-paused");
   const pausedLine = deskPausedLine(dump);
   if (pausedEl && pausedLine && pausedEl.textContent !== pausedLine) pausedEl.textContent = pausedLine;
-  for (const tile of deskTilesFor(dump)) {
+  const partition = partitionHomeDeck(deskTilesFor(dump));
+  for (const tile of partition.visibleTiles) {
     patchDeskTile(shell, tile);
   }
   patchDeskJournalFoot(shell, {
     journalName: deskJournalName(dump),
     journalChips: deskJournalChips(dump),
   });
+}
+
+function patchImportDesk(shell: HTMLElement, dump: HealthDump): void {
+  patchHomeDeskChrome(shell, dump);
   if (importPageRoot) {
     patchImportPage(importPageRoot, dump);
   }
 }
 
+function patchAddMoreDesk(shell: HTMLElement, dump: HealthDump): void {
+  patchHomeDeskChrome(shell, dump);
+  if (addMoreRoot) {
+    patchAddMorePage(
+      addMoreRoot,
+      buildAddMoreModel(dump),
+      addMoreOpenError,
+      addMoreActionsFor(),
+    );
+  }
+}
+
 function renderSettings(dump: HealthDump): void {
   setLatestHealth(dump);
+  resetSourcesCatalogForPairing(dump);
   ensureLiveRegion();
-  const patchableShell = canPatchImportDesk(dump);
-  if (patchableShell) {
-    patchImportDesk(patchableShell, dump);
+  const patchableImportShell = canPatchImportDesk(dump);
+  if (patchableImportShell) {
+    patchImportDesk(patchableImportShell, dump);
+    bindDeskKeys();
+    maybeRefreshCounters(dump);
+    if (focusDeskPaneTitle) {
+      focusDeskPaneTitle = false;
+      root.querySelector<HTMLElement>(".desk-pane-title")?.focus();
+    }
+    return;
+  }
+  const patchableAddMoreShell = canPatchAddMoreDesk(dump);
+  if (patchableAddMoreShell) {
+    patchAddMoreDesk(patchableAddMoreShell, dump);
     bindDeskKeys();
     maybeRefreshCounters(dump);
     if (focusDeskPaneTitle) {
@@ -7973,10 +8576,20 @@ function renderSettings(dump: HealthDump): void {
       remoteRequest++;
       remoteDevices = [];
       remoteBinding = "";
+      if (remotesCheckedBinding !== binding) {
+        remotesCheckedBinding = null;
+      }
       sourceViewBinding = binding;
     }
     if (binding && (bindingChanged || (detail && !lastOpenDetail))) {
       void refreshRemotes(detail ? "detail" : "focus");
+    }
+    if (
+      binding &&
+      (bindingChanged ||
+        (sourcesCatalogState === "loading" && sourcesCatalogInFlightBinding !== binding))
+    ) {
+      void refreshSourcesCatalog(false);
     }
     lastOpenDetail = detail;
     bindDeskKeys();
@@ -8681,6 +9294,19 @@ function rerender(): void {
       if (tile && active.matches(".desk-tile-open, .desk-tile-switch input")) {
         const control = active instanceof HTMLInputElement ? ".desk-tile-switch input" : ".desk-tile-open";
         activeSelector = `[data-tile="${tile}"] ${control}`;
+      } else if (active.matches(".desk-quiet-toggle")) {
+        activeSelector = ".desk-quiet-toggle";
+      } else if (active.matches("[data-quiet-source]")) {
+        const qid = active.getAttribute("data-quiet-source");
+        if (qid) activeSelector = `[data-quiet-source="${qid}"]`;
+      } else if (active.matches(".desk-add-search")) {
+        activeSelector = ".desk-add-search";
+      } else {
+        const addLocal = active.closest<HTMLElement>("[data-add-local]")?.dataset.addLocal;
+        if (addLocal) {
+          const control = active instanceof HTMLInputElement ? "input" : ".desk-add-row-main";
+          activeSelector = `[data-add-local="${addLocal}"] ${control}`;
+        }
       }
     }
   }
@@ -8779,6 +9405,9 @@ function scheduleRenderBeacon(): void {
   }
   const rootId = label === "about" ? ids["about.window.root"] : ids["settings.window.root"];
   requestAnimationFrame(() => {
+    if (renderBeaconFired) {
+      return;
+    }
     // Gate on OUR contract window-root being present — proves our renderer painted,
     // not a foreign error page. Fires for both the real UI and the error state
     // (both call resetRoot with the contract root id); never if our JS never runs.
@@ -8837,11 +9466,14 @@ async function refreshObsidianStatus(): Promise<void> {
     const next = doc ? doc.status : null;
     const changed = JSON.stringify(next) !== JSON.stringify(latestObsidian);
     latestObsidian = next;
+    let foundChanged = false;
     if (next?.state === "off") {
       const listed = await invoke<ObsidianVault[] | null>("obsidian_found_vaults").catch(() => null);
-      obsidianFound = listed ?? [];
+      const nextFound = listed ?? [];
+      foundChanged = JSON.stringify(nextFound) !== JSON.stringify(obsidianFound);
+      obsidianFound = nextFound;
     }
-    if (changed) {
+    if (changed || foundChanged) {
       requestRerender();
     }
   } finally {
@@ -10057,10 +10689,14 @@ async function boot(): Promise<void> {
   migrationRefreshAt = Date.now();
   await refreshBrowserStatus(false);
   await refreshObsidianStatus();
+  await refreshRemotes("cached", false);
   await refreshScreenshotsStatus();
   await refreshFoldersStatus();
   await refreshImportStatus();
   rerender();
+  if (latestHealth?.sync.pairing.phase === "paired") {
+    void refreshSourcesCatalog(false);
+  }
 }
 
 function updatePauseLabels(): void {
@@ -10253,6 +10889,7 @@ export function start(): void {
   window.addEventListener("focus", () => {
     if (label === "settings") {
       void refreshRemotes("focus");
+      void refreshSourcesCatalog(false);
       void invoke("import_reconcile").catch(() => undefined);
     }
     setProofWindowActive(true);
@@ -10263,6 +10900,7 @@ export function start(): void {
   void listen("proof://inactive", handleProofInactive);
   void listen("tauri://focus", () => {
     if (label === "settings") {
+      void refreshSourcesCatalog(false);
       void invoke("import_reconcile").catch(() => undefined);
     }
     setProofWindowActive(true);
@@ -10294,6 +10932,7 @@ export function start(): void {
 
 export const __test__ = {
   refreshRemotes,
+  refreshSourcesCatalog,
   refreshPairingPrefillOnFocus,
   lookForFoundJournal,
   lapseFoundJournalPress,
@@ -10316,6 +10955,43 @@ export const __test__ = {
     return activeRoute;
   },
   openDeskSource,
+  setQuietOpen(open: boolean) {
+    deskQuietOpen = open;
+  },
+  setRemotesChecked(binding: string | null) {
+    remotesCheckedBinding = binding;
+  },
+  setSourcesCatalog(outcome: SourcesCatalogOutcome | null) {
+    sourcesCatalogRequest++;
+    sourcesCatalogInFlightBinding = null;
+    if (!outcome) {
+      sourcesCatalogBinding = "";
+      sourcesCatalogState = "unpaired";
+      sourcesCatalogData = null;
+      sourcesCatalogSelfCid = null;
+      sourcesCatalogFetchedAt = 0;
+      return;
+    }
+    if (outcome.status === "ok") {
+      sourcesCatalogBinding = outcome.binding;
+      sourcesCatalogState = "ok";
+      sourcesCatalogData = outcome.catalog;
+      sourcesCatalogSelfCid = outcome.self_cid;
+      sourcesCatalogFetchedAt = Date.now();
+    } else if (outcome.status === "unpaired") {
+      sourcesCatalogBinding = "";
+      sourcesCatalogState = "unpaired";
+      sourcesCatalogData = null;
+      sourcesCatalogSelfCid = null;
+      sourcesCatalogFetchedAt = 0;
+    } else {
+      sourcesCatalogBinding = outcome.binding;
+      sourcesCatalogState = outcome.status;
+      sourcesCatalogData = null;
+      sourcesCatalogSelfCid = outcome.self_cid;
+      sourcesCatalogFetchedAt = Date.now();
+    }
+  },
   getDesk() {
     return { row: deskRow, pane: deskPane };
   },
@@ -10463,8 +11139,20 @@ export const __test__ = {
     remoteRequest++;
     remoteDevices = [];
     remoteBinding = "";
+    remotesCheckedBinding = null;
     sourceViewBinding = "";
     lastOpenDetail = false;
+    sourcesCatalogBinding = "";
+    sourcesCatalogState = "unpaired";
+    sourcesCatalogData = null;
+    sourcesCatalogSelfCid = null;
+    sourcesCatalogRequest++;
+    sourcesCatalogFetchedAt = 0;
+    sourcesCatalogInFlightBinding = null;
+    deskQuietOpen = false;
+    addMoreQuery = "";
+    addMoreRoot = null;
+    addMoreOpenError = null;
     obsidianWantsFolder = false;
     latestScreenshots = null;
     screenshotsBusy = false;

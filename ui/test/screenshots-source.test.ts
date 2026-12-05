@@ -173,17 +173,20 @@ describe("the screenshots page and tile", () => {
     expect(tile().textContent).not.toContain("Pictures \u203A Screenshots");
   });
 
-  it("reads a source never turned on as ready to set up, with nothing under it and nothing to do", () => {
+  it("reads a source never turned on as ready to set up in add more and on its page, with nothing to do", () => {
     renderDesk(status({ state: "not_set_up" }));
-    expect(tile().querySelector(".desk-tile-word")?.textContent).toBe("ready to set up");
-    expect(tile().querySelector(".desk-tile-sub")).toBeNull();
-    const input = tile().querySelector('input[type="checkbox"]') as HTMLInputElement;
-    expect(input.checked).toBe(false);
+    expect(tile()).toBeNull();
+    expect(pane().querySelector(".desk-verdict .desk-tile-word")?.textContent).toBe("ready to set up");
+    const pageInput = pane().querySelector('.desk-verdict input[type="checkbox"]') as HTMLInputElement;
+    expect(pageInput.checked).toBe(false);
     expect(byId(ids["settings.sources.screenshots.reason"])).toBeNull();
     expect(byId(ids["settings.sources.screenshots.tryAgain"])).toBeNull();
     expect(radios()).toHaveLength(0);
-    input.checked = true;
-    input.dispatchEvent(new Event("change"));
+    app.__test__.openDeskSource("addMore");
+    const addInput = document.querySelector('[data-add-local="screenshots"] input[type="checkbox"]') as HTMLInputElement;
+    expect(addInput.checked).toBe(false);
+    addInput.checked = true;
+    addInput.dispatchEvent(new Event("change"));
     expect(invokeMock).toHaveBeenCalledWith("screenshots_turn_on");
   });
 
@@ -285,9 +288,11 @@ describe("the screenshots page and tile", () => {
     expect(more?.open).toBe(false);
   });
 
-  it("turns on from the switch and opens the page, and turns off", () => {
+  it("turns on from the add more switch and opens the page, and turns off from home", () => {
     renderDesk(status({ state: "off" }), false);
-    const input = tile().querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(tile()).toBeNull();
+    app.__test__.openDeskSource("addMore");
+    const input = document.querySelector('[data-add-local="screenshots"] input[type="checkbox"]') as HTMLInputElement;
     input.checked = true;
     input.dispatchEvent(new Event("change"));
     expect(invokeMock).toHaveBeenCalledWith("screenshots_turn_on");
@@ -300,7 +305,8 @@ describe("the screenshots page and tile", () => {
 
   it("asks for a folder instead of turning on when none resolves", () => {
     renderDesk(status({ state: "no_folder", folder: null }), false);
-    const input = tile().querySelector('input[type="checkbox"]') as HTMLInputElement;
+    app.__test__.openDeskSource("addMore");
+    const input = document.querySelector('[data-add-local="screenshots"] input[type="checkbox"]') as HTMLInputElement;
     input.checked = true;
     input.dispatchEvent(new Event("change"));
     expect(invokeMock).not.toHaveBeenCalledWith("screenshots_turn_on");

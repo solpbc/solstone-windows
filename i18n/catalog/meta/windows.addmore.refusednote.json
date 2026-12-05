@@ -1,0 +1,16 @@
+{
+  "description": "Refused-pairing fallback note in add more.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "284a5b37bd07e9673fba39fc588812be5a103a77bd71bb046c127425864bd3e2",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,25 @@
+{
+  "description": "Collapsed fold label when some steady background sources on home are running quietly and others are paused.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "runningDisplay",
+      "type": "string"
+    },
+    {
+      "name": "pausedDisplay",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "a3b535f5b7e18539a87866e35cc1ec0fc7f136164980f8b7be94cf84eb53c8b0",
+  "risk": "routine",
+  "auto_merge": true
+}

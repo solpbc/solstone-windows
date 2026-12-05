@@ -1,0 +1,16 @@
+{
+  "description": "Sub-heading for already active local sources in add more Section 1.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "830376ca49068d557930acfce00b42408edc6c3803e29f6cff3872ced5c37c4b",
+  "risk": "routine",
+  "auto_merge": true
+}

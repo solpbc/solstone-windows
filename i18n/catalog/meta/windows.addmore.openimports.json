@@ -1,0 +1,16 @@
+{
+  "description": "Direct fallback link to /app/import/ in the journal window.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "2a535444aca09ca993585a5fcb40c5d33fed33dfeece168edfd2f2e5bf15f810",
+  "risk": "routine",
+  "auto_merge": true
+}

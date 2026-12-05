@@ -1,0 +1,16 @@
+{
+  "description": "Notice in Section 4 when the journal could not read its paired-devices ledger.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "565039bf0d27e236a9a393f53a9f7ba10f81f33bd2afc7e4bde288cdd4e5132f",
+  "risk": "routine",
+  "auto_merge": true
+}

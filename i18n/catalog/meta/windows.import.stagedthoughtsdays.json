@@ -1,0 +1,39 @@
+{
+  "description": "Detail line for a journal-staged import showing both thought and day counts.",
+  "context": "Windows app desktop shell home deck and universal add more pane.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "thoughts",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "thoughtsDisplay",
+      "type": "string"
+    },
+    {
+      "name": "days",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "daysDisplay",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 600,
+  "source_revision": "0237ae93a46828822f384d7e980daa64ba09967e196a56c9ac87adb5de56f689",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "thoughts",
+    "type": "cardinal"
+  }
+}
