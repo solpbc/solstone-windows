@@ -1,5 +1,5 @@
 {
-  "cargo_lock_sha256": "b0a9e83c442bc8aec84d2eaf5fd9b8f29cee07642b7651217dd2c817d4afb283",
+  "cargo_lock_sha256": "4308d4a5e846e3a7214b8b88bbf05e13b3cc65d6b10f573ce998fee2b5ef37d4",
   "notice_texts": [
     {
       "byte_end_exclusive": 2129,
@@ -1817,7 +1817,7 @@
   "notices_sha256": "4a6e728f4dcb433bf8f891812954b76eecd1a092f546736a4a50a37c99618d6a",
   "packages": [
     {
-      "identity": "spl-core@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=81d4efeaa6405803223c8759badec7cb875f1084#81d4efeaa6405803223c8759badec7cb875f1084)",
+      "identity": "spl-core@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=a33fb8e9490550c1578d35aafaf7177bbde65463#a33fb8e9490550c1578d35aafaf7177bbde65463)",
       "license_election": null,
       "license_expression": "AGPL-3.0-only",
       "name": "spl-core",
@@ -1829,11 +1829,11 @@
           "source_kind": "crate-archive"
         }
       ],
-      "source": "git+https://github.com/solpbc/spl-rust?rev=81d4efeaa6405803223c8759badec7cb875f1084#81d4efeaa6405803223c8759badec7cb875f1084",
+      "source": "git+https://github.com/solpbc/spl-rust?rev=a33fb8e9490550c1578d35aafaf7177bbde65463#a33fb8e9490550c1578d35aafaf7177bbde65463",
       "version": "0.1.0"
     },
     {
-      "identity": "spl-home@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=81d4efeaa6405803223c8759badec7cb875f1084#81d4efeaa6405803223c8759badec7cb875f1084)",
+      "identity": "spl-home@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=a33fb8e9490550c1578d35aafaf7177bbde65463#a33fb8e9490550c1578d35aafaf7177bbde65463)",
       "license_election": null,
       "license_expression": "AGPL-3.0-only",
       "name": "spl-home",
@@ -1845,11 +1845,11 @@
           "source_kind": "committed-override"
         }
       ],
-      "source": "git+https://github.com/solpbc/spl-rust?rev=81d4efeaa6405803223c8759badec7cb875f1084#81d4efeaa6405803223c8759badec7cb875f1084",
+      "source": "git+https://github.com/solpbc/spl-rust?rev=a33fb8e9490550c1578d35aafaf7177bbde65463#a33fb8e9490550c1578d35aafaf7177bbde65463",
       "version": "0.1.0"
     },
     {
-      "identity": "spl-transport@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=81d4efeaa6405803223c8759badec7cb875f1084#81d4efeaa6405803223c8759badec7cb875f1084)",
+      "identity": "spl-transport@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=a33fb8e9490550c1578d35aafaf7177bbde65463#a33fb8e9490550c1578d35aafaf7177bbde65463)",
       "license_election": null,
       "license_expression": "AGPL-3.0-only",
       "name": "spl-transport",
@@ -1861,7 +1861,7 @@
           "source_kind": "committed-override"
         }
       ],
-      "source": "git+https://github.com/solpbc/spl-rust?rev=81d4efeaa6405803223c8759badec7cb875f1084#81d4efeaa6405803223c8759badec7cb875f1084",
+      "source": "git+https://github.com/solpbc/spl-rust?rev=a33fb8e9490550c1578d35aafaf7177bbde65463#a33fb8e9490550c1578d35aafaf7177bbde65463",
       "version": "0.1.0"
     },
     {
