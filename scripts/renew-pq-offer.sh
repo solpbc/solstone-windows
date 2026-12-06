@@ -724,10 +724,20 @@ PY
 
     promote_result="$(jq -er '.result' "$promote_json")"
     expected_prev="$(jq -er '.expected_previous' "$promote_json")"
-    [[ "$promote_result" == "promote" ]] ||
-        die "pq-promote-refused ($phase): expected promote result for renewal, got '$promote_result'"
-    [[ "$expected_prev" == "$LIVE_OFFER_SHA256" ]] ||
-        die "pq-offer-conflict ($phase): expected_previous ($expected_prev) differs from snapshotted $PQ_OFFER_KEY ($LIVE_OFFER_SHA256)"
+    cand_prom_sha="$(jq -er '.candidate_sha256' "$promote_json")"
+    if [[ "$promote_result" == "promote" ]]; then
+        [[ "$expected_prev" == "$LIVE_OFFER_SHA256" ]] ||
+            die "pq-offer-conflict ($phase): expected_previous ($expected_prev) differs from snapshotted $PQ_OFFER_KEY ($LIVE_OFFER_SHA256)"
+        OFFER_ACTION="promote"
+    elif [[ "$promote_result" == "noop" ]]; then
+        cmp -s "$renewed_offer" "$LIVE_WIN_OFFER_FILE" ||
+            die "pq-promote-refused ($phase): promote-check returned noop but candidate bytes differ from live $PQ_OFFER_KEY"
+        [[ "$expected_prev" == "$LIVE_OFFER_SHA256" && "$cand_prom_sha" == "$LIVE_OFFER_SHA256" ]] ||
+            die "pq-offer-conflict ($phase): noop digests ($expected_prev / $cand_prom_sha) differ from snapshotted $PQ_OFFER_KEY ($LIVE_OFFER_SHA256)"
+        OFFER_ACTION="noop"
+    else
+        die "pq-promote-refused ($phase): expected promote or byte-identical noop result for renewal, got '$promote_result'"
+    fi
 }
 
 # Preflight BEFORE lock (0 writes on refusal, including 0 lock writes).
@@ -791,24 +801,36 @@ if [[ "$TRUST_ACTION" == "advance" ]]; then
 fi
 checkpoint "pq-trust"
 
-if remote_put_if_snapshot "$PQ_OFFER_KEY" "$renewed_offer" 1 "$LIVE_OFFER_ETAG" "no-store, max-age=0"; then
-    offer_status=0
+if [[ "$OFFER_ACTION" == "noop" ]]; then
+    remote_get "$PQ_OFFER_KEY" "$stage_root/readback-offer.cose" ||
+        die "origin-unreachable: $PQ_OFFER_KEY absent during noop verification"
+    cmp -s "$stage_root/readback-offer.cose" "$renewed_offer" ||
+        die "digest-mismatch: $PQ_OFFER_KEY differs during noop verification"
+    public_curl_get "$ORIGIN_URL/$PQ_OFFER_KEY" "$stage_root/public-offer.cose" ||
+        die "origin-unreachable: public GET failed for $PQ_OFFER_KEY"
+    cmp -s "$stage_root/public-offer.cose" "$renewed_offer" ||
+        die "digest-mismatch: public GET differs for $PQ_OFFER_KEY"
+    printf '  present  %s\n' "$PQ_OFFER_KEY"
 else
-    offer_status=$?
+    if remote_put_if_snapshot "$PQ_OFFER_KEY" "$renewed_offer" 1 "$LIVE_OFFER_ETAG" "no-store, max-age=0"; then
+        offer_status=0
+    else
+        offer_status=$?
+    fi
+    ((offer_status != 3)) ||
+        die "origin-conflict: mutable promotion lost snapshot at $PQ_OFFER_KEY"
+    ((offer_status == 0)) ||
+        die "origin-unreachable: conditional promotion failed for $PQ_OFFER_KEY"
+    remote_get "$PQ_OFFER_KEY" "$stage_root/readback-offer.cose" ||
+        die "origin-unreachable: $PQ_OFFER_KEY absent after renewal"
+    cmp -s "$stage_root/readback-offer.cose" "$renewed_offer" ||
+        die "digest-mismatch: $PQ_OFFER_KEY differs after renewal"
+    public_curl_get "$ORIGIN_URL/$PQ_OFFER_KEY" "$stage_root/public-offer.cose" ||
+        die "origin-unreachable: public GET failed for $PQ_OFFER_KEY"
+    cmp -s "$stage_root/public-offer.cose" "$renewed_offer" ||
+        die "digest-mismatch: public GET differs for $PQ_OFFER_KEY"
+    printf '  put      %s\n' "$PQ_OFFER_KEY"
 fi
-((offer_status != 3)) ||
-    die "origin-conflict: mutable promotion lost snapshot at $PQ_OFFER_KEY"
-((offer_status == 0)) ||
-    die "origin-unreachable: conditional promotion failed for $PQ_OFFER_KEY"
-remote_get "$PQ_OFFER_KEY" "$stage_root/readback-offer.cose" ||
-    die "origin-unreachable: $PQ_OFFER_KEY absent after renewal"
-cmp -s "$stage_root/readback-offer.cose" "$renewed_offer" ||
-    die "digest-mismatch: $PQ_OFFER_KEY differs after renewal"
-public_curl_get "$ORIGIN_URL/$PQ_OFFER_KEY" "$stage_root/public-offer.cose" ||
-    die "origin-unreachable: public GET failed for $PQ_OFFER_KEY"
-cmp -s "$stage_root/public-offer.cose" "$renewed_offer" ||
-    die "digest-mismatch: public GET differs for $PQ_OFFER_KEY"
-printf '  put      %s\n' "$PQ_OFFER_KEY"
 checkpoint "pq-offer"
 
 # Confirm public releases.win.json remained untouched (0 native PUTs).
@@ -825,6 +847,7 @@ effective_trust_sha256="$(sha256sum "$EFFECTIVE_TRUST" | awk '{print $1}')"
 jq -n --arg product "$PQ_PRODUCT" --arg lane "$PQ_LANE" --arg version "$version" \
     --arg tooling "$tooling_commit" --arg origin "$ORIGIN_URL" \
     --arg root_kid "$cand_root_kid" --arg trust_action "$TRUST_ACTION" \
+    --arg offer_action "$OFFER_ACTION" \
     --arg trust_sha "$effective_trust_sha256" --arg prev_offer_sha "$LIVE_OFFER_SHA256" \
     --arg offer_sha "$renewed_sha256" --arg offer_imm_key "$offer_imm_key" \
     --arg pkg_name "$full" --arg pkg_sha "$pkg_sha256" --arg renewed_at "$renewed_at" \
@@ -838,6 +861,7 @@ jq -n --arg product "$PQ_PRODUCT" --arg lane "$PQ_LANE" --arg version "$version"
       package:{filename:$pkg_name, bytes:$pkg_bytes, sha256:$pkg_sha},
       root_kid:$root_kid, root_generation:$root_gen, policy_generation:$policy_gen,
       trust_action:$trust_action, trust_sha256:$trust_sha,
+      offer_action:$offer_action,
       previous_offer_sha256:$prev_offer_sha,
       offer_sha256:$offer_sha, offer_immutable_key:$offer_imm_key,
       offer_sequence:$seq, offer_expires:$expires,

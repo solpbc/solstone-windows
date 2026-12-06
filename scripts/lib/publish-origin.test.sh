@@ -1709,7 +1709,7 @@ SOLSTONE_ORIGIN_TEST_URL="http://[::1]:18080" SOLSTONE_R2_TEST_ENDPOINT="http://
     --pq-policy "$PQ_DIR/policy-g2.cose" --pq-offer "$PQ_DIR/win-offer-2.cose" >/dev/null
 ASSERTIONS=$((ASSERTIONS + 1))
 
-# Non-promoting offer (identical to current live offer) refuses in preflight with 0 origin writes.
+# Backward/older-sequence offer refuses in preflight with 0 origin writes.
 ledger_before="$(ledger_digest)"
 : > "$WITNESS"
 if EXPECT_ISOLATED_AWS=1 AWS_SHARED_CREDENTIALS_FILE="$TMP_ROOT/do-not-read-creds" \
@@ -1719,13 +1719,13 @@ if EXPECT_ISOLATED_AWS=1 AWS_SHARED_CREDENTIALS_FILE="$TMP_ROOT/do-not-read-cred
     AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
     "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
     --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
-    --pq-offer "$FAKE_R2/solstone/update-auth/v1/solstone-windows-x86_64/release/offer.cose" \
+    --pq-offer "$PQ_DIR/win-offer-1.cose" \
     --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
-    --receipt "$TMP_ROOT/renew-noop.json" --now $((TEST_NOW + 3600)) >"$TMP_ROOT/renew-noop.out" 2>&1; then
-    fail "renew with already-live offer must refuse"
+    --receipt "$TMP_ROOT/renew-backward.json" --now $((TEST_NOW + 3600)) >"$TMP_ROOT/renew-backward.out" 2>&1; then
+    fail "renew with older-sequence offer must refuse"
 fi
 ASSERTIONS=$((ASSERTIONS + 1))
-assert grep -Fq 'pq-promote-refused' "$TMP_ROOT/renew-noop.out"
+assert grep -Fq 'pq-promote-refused' "$TMP_ROOT/renew-backward.out"
 assert test -z "$(awk '$1 == "put" {print}' "$WITNESS")"
 assert test "$(ledger_digest)" = "$ledger_before"
 
@@ -1757,7 +1757,7 @@ ASSERTIONS=$((ASSERTIONS + 1))
 rm -f "$TMP_ROOT/renewal.json"
 run_renew --now $((TEST_NOW + 7200)) >"$TMP_ROOT/renew-ok.out"
 assert test "$(ledger_digest)" = "$ledger_before"
-assert jq -e --argjson prev_seq "$WIN_OFFER_2_SEQ" '.schema == "solstone.windows.pq-offer-renewal.v1" and .native_feed_mutated == false and .public_byte_verification == true and .offer_sequence > $prev_seq' "$TMP_ROOT/renewal.json" >/dev/null
+assert jq -e --argjson prev_seq "$WIN_OFFER_2_SEQ" '.schema == "solstone.windows.pq-offer-renewal.v1" and .offer_action == "promote" and .native_feed_mutated == false and .public_byte_verification == true and .offer_sequence > $prev_seq' "$TMP_ROOT/renewal.json" >/dev/null
 assert test -z "$(awk '$1 == "put" && ($2 == "solstone-windows/releases.win.json" || $2 == "solstone-windows/RELEASES" || $2 == "solstone-windows/CHANGELOG.md" || $2 ~ /^solstone-windows\/(v\/|Solstone-|solstone-setup)/) {print}' "$WITNESS")"
 python3 - "$HEADER_WITNESS" <<'PY'
 import sys
@@ -1774,6 +1774,21 @@ if len(non_lock) == 2:
     assert imm[1:3] == ["application/cose", "public, max-age=31536000, immutable"], imm
 PY
 ASSERTIONS=$((ASSERTIONS + 1))
+assert cmp -s "$FAKE_R2/solstone-windows/releases.win.json" "$TMP_ROOT/feed-good.json"
+
+# Post-CAS receipt-loss retry: re-running with the SAME already-live --pq-offer confirms
+# byte-identical live/public state, performs 0 non-lock PUTs (does NOT rewrite offer.cose),
+# and emits a valid renewal receipt with offer_action == "noop".
+: > "$WITNESS"
+: > "$HEADER_WITNESS"
+rm -f "$TMP_ROOT/renewal.json"
+run_renew --now $((TEST_NOW + 7260)) >"$TMP_ROOT/renew-noop-ok.out"
+assert test "$(ledger_digest)" = "$ledger_before"
+assert jq -e --arg sha "$(sha256sum "$RENEWED_OFFER" | awk '{print $1}')" \
+    '.schema == "solstone.windows.pq-offer-renewal.v1" and .offer_action == "noop" and .offer_sha256 == $sha and .previous_offer_sha256 == $sha and .native_feed_mutated == false and .public_byte_verification == true' \
+    "$TMP_ROOT/renewal.json" >/dev/null
+assert test -z "$(awk '$1 == "put" && $2 != "solstone-windows/.publication-lock.json" {print}' "$WITNESS")"
+assert cmp -s "$FAKE_R2/solstone/update-auth/v1/solstone-windows-x86_64/release/offer.cose" "$RENEWED_OFFER"
 assert cmp -s "$FAKE_R2/solstone-windows/releases.win.json" "$TMP_ROOT/feed-good.json"
 
 # Direct inline --config / --ledger signing is disabled in BOTH production and fixture modes
