@@ -4,7 +4,10 @@
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::Instant;
 
-use journal_window::dashboard_lock::{derive_view_state, Admission, PaintCoalescer, PaintOutcome};
+use journal_window::dashboard_lock::{
+    apply_cover_and_title, derive_view_state, Admission, CoverApplyOutcome, PaintCoalescer,
+    PaintOutcome,
+};
 use journal_window::import_host::DashboardAction;
 use observer_model::i18n::message;
 use platform_win::dashboard_hello::{self as hello, Availability};
@@ -14,6 +17,8 @@ use tauri_plugin_opener::OpenerExt;
 
 struct View {
     label: String,
+    unlocked_title: String,
+    applied_title: Option<String>,
     admission: Admission,
     document: Option<String>,
     document_epoch: u64,
@@ -55,6 +60,12 @@ fn current<'a>(d: &'a mut Device, label: &str) -> Option<&'a mut View> {
 }
 fn copy(key: &str) -> String {
     message(&format!("windows.dashboardlock.{key}"), &[])
+}
+fn masked_window_title() -> String {
+    message("windows.desktop.shared.copy.setupjournalcardheading", &[])
+}
+pub fn initially_covered() -> bool {
+    device().enabled
 }
 fn window_is_dark(window: &WebviewWindow) -> bool {
     matches!(window.theme(), Ok(tauri::Theme::Dark))
@@ -306,7 +317,17 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         }
         return;
     };
-    let (protected, covered, document, state, title, button, trigger_pin_doc) = {
+    let (
+        protected,
+        covered,
+        unlocked_title,
+        mut applied_title,
+        document,
+        state,
+        title,
+        button,
+        trigger_pin_doc,
+    ) = {
         let mut d = device();
         let availability = d.availability;
         let enabled = d.enabled;
@@ -341,6 +362,8 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         (
             render.protected,
             render.covered,
+            v.unlocked_title.clone(),
+            v.applied_title.clone(),
             v.document.clone(),
             json!({
                 "version": 1,
@@ -357,18 +380,28 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         let _ = window.close();
         return;
     }
-    if !hello::show_cover(
-        &controller,
-        owner,
+    let masked = masked_window_title();
+    let heading_copy = copy(title);
+    let button_copy = copy(button);
+    let outcome = apply_cover_and_title(
         covered,
-        dark,
-        &copy(title),
-        &copy(button),
-    ) {
-        if protected {
+        protected,
+        &unlocked_title,
+        &masked,
+        &mut applied_title,
+        |outer_title| hello::set_window_title(owner, outer_title),
+        |show| hello::show_cover(&controller, owner, show, dark, &heading_copy, &button_copy),
+    );
+    if let Some(v) = current(&mut device(), window.label()) {
+        v.applied_title = applied_title;
+    }
+    match outcome {
+        CoverApplyOutcome::Applied => {}
+        CoverApplyOutcome::Stop => return,
+        CoverApplyOutcome::CloseFailClosed => {
             let _ = window.close();
+            return;
         }
-        return;
     }
     drop(controller);
     if is_dirty() {
@@ -470,7 +503,7 @@ fn clicked(window: &WebviewWindow) {
     });
 }
 
-pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
+pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<()> {
     let owner = window.hwnd()?.0 as isize;
     let dark = window_is_dark(window);
     let win = window.clone();
@@ -513,6 +546,8 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
         let mut d = device();
         d.view = Some(View {
             label: window.label().to_owned(),
+            unlocked_title: unlocked_title.clone(),
+            applied_title: None,
             admission: Admission::default(),
             document: None,
             document_epoch: 0,
@@ -524,23 +559,44 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
         });
     }
     // Construction here is on the UI STA. Require a successful synchronous
-    // cover before any real content can navigate or the outer window can show.
+    // cover and masked outer title before any real content can navigate or show.
     if device().enabled {
+        let masked = masked_window_title();
+        let heading_copy = copy("locked");
+        let button_copy = copy("toggle");
+        let mut applied_title = None;
         let ok = take_controller(window).is_some_and(|controller| {
             hello::protect_preview(owner, true)
-                && hello::show_cover(
-                    &controller,
-                    owner,
+                && apply_cover_and_title(
                     true,
-                    dark,
-                    &copy("locked"),
-                    &copy("toggle"),
-                )
+                    true,
+                    &unlocked_title,
+                    &masked,
+                    &mut applied_title,
+                    |outer_title| hello::set_window_title(owner, outer_title),
+                    |show| {
+                        hello::show_cover(
+                            &controller,
+                            owner,
+                            show,
+                            dark,
+                            &heading_copy,
+                            &button_copy,
+                        )
+                    },
+                ) == CoverApplyOutcome::Applied
         });
+        if let Some(v) = current(&mut device(), window.label()) {
+            v.applied_title = applied_title;
+        }
         if !ok {
             return Err(tauri::Error::Io(std::io::Error::other(
                 "journal cover unavailable",
             )));
+        }
+    } else if hello::set_window_title(owner, &unlocked_title) {
+        if let Some(v) = current(&mut device(), window.label()) {
+            v.applied_title = Some(unlocked_title);
         }
     }
     let w = window.clone();

@@ -215,31 +215,63 @@ pub async fn start_for_window_with_social_join(
     offline_html: Arc<dyn Fn(&str) -> String + Send + Sync>,
     social_join_html: LocalPageRenderer,
 ) -> Result<JournalBridgeHandle, BridgeStartError> {
-    let policy = BridgePolicy {
-        bootstrap_mode: BootstrapMode::OneTimeToken,
-        local_response: Arc::new(move |head, _status| {
-            if head.method != "GET" {
-                return None;
-            }
-            if head.path() == "/_solstone/offline" {
-                Some(LocalResponse {
-                    status: 200,
-                    content_type: "text/html; charset=utf-8".into(),
-                    body: offline_html(&head.target).into_bytes(),
-                })
-            } else if head.path() == "/_solstone/social-join" {
-                social_join_html(&head.target).map(|html| LocalResponse {
-                    status: 200,
-                    content_type: "text/html; charset=utf-8".into(),
-                    body: html.into_bytes(),
-                })
-            } else {
-                None
-            }
-        }),
-        ..default_policy()
+    start_for_window_with_preferred_port(access, offline_html, social_join_html, None).await
+}
+
+/// Start the journal window loopback bridge, attempting `preferred_port` first
+/// (when `Some(port)` with `port != 0`) so the paired journal keeps a stable
+/// browser origin across restarts. Any loopback bind failure falls back once to
+/// an ephemeral OS-assigned port (`port: 0`); non-bind errors never retry.
+pub async fn start_for_window_with_preferred_port(
+    access: CredentialAccess,
+    offline_html: Arc<dyn Fn(&str) -> String + Send + Sync>,
+    social_join_html: LocalPageRenderer,
+    preferred_port: Option<u16>,
+) -> Result<JournalBridgeHandle, BridgeStartError> {
+    let build_policy = |port: u16| {
+        let offline_html = Arc::clone(&offline_html);
+        let social_join_html = Arc::clone(&social_join_html);
+        BridgePolicy {
+            port,
+            bootstrap_mode: BootstrapMode::OneTimeToken,
+            local_response: Arc::new(move |head, _status| {
+                if head.method != "GET" {
+                    return None;
+                }
+                if head.path() == "/_solstone/offline" {
+                    Some(LocalResponse {
+                        status: 200,
+                        content_type: "text/html; charset=utf-8".into(),
+                        body: offline_html(&head.target).into_bytes(),
+                    })
+                } else if head.path() == "/_solstone/social-join" {
+                    social_join_html(&head.target).map(|html| LocalResponse {
+                        status: 200,
+                        content_type: "text/html; charset=utf-8".into(),
+                        body: html.into_bytes(),
+                    })
+                } else {
+                    None
+                }
+            }),
+            ..default_policy()
+        }
     };
-    start_with_policy(access, policy).await
+    if let Some(port) = preferred_port.filter(|&port| port != 0) {
+        match start_with_policy(access.clone(), build_policy(port)).await {
+            Ok(handle) => return Ok(handle),
+            Err(BridgeStartError::Bind(error)) => {
+                tracing::warn!(
+                    target: "window",
+                    preferred_port = port,
+                    error = %error,
+                    "preferred journal bridge port unavailable; falling back to ephemeral port"
+                );
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    start_with_policy(access, build_policy(0)).await
 }
 
 async fn start_with_policy(
@@ -524,10 +556,156 @@ mod tests {
     }
 
     #[test]
-    fn default_policy_uses_one_time_token_bootstrap() {
+    fn default_policy_uses_one_time_token_bootstrap_and_ephemeral_port() {
+        let policy = default_policy();
+        assert!(matches!(policy.bootstrap_mode, BootstrapMode::OneTimeToken));
+        assert_eq!(policy.port, 0);
+    }
+
+    #[tokio::test]
+    async fn preferred_port_reuses_falls_back_when_busy_and_skips_retry_when_unconfirmed() {
+        use std::sync::Mutex;
+
+        let tmp = tempfile::TempDir::new().unwrap();
+        let key = rcgen::KeyPair::generate().unwrap();
+        let mut params = rcgen::CertificateParams::new(vec!["bridge-test.local".into()]).unwrap();
+        params.distinguished_name = rcgen::DistinguishedName::new();
+        let cert = params.self_signed(&key).unwrap();
+        let cred = crate::credential::Credential {
+            client_key_pem: key.serialize_pem(),
+            client_cert_pem: cert.pem(),
+            ca_chain_pem: vec![cert.pem()],
+            ca_fp_prefix: vec![1, 2, 3, 4],
+            instance_id: "inst-bridge".into(),
+            home_label: "Home".into(),
+            endpoints: vec![crate::credential::EndpointAddr {
+                host: "127.0.0.1".into(),
+                port: 8443,
+            }],
+            relay_origin: None,
+            device_token: None,
+            device_token_expires_at: None,
+        };
+        let binding = crate::ack::JournalIdentity::from_credential(&cred).client_cert_sha256;
+        let paired = crate::credential::PairedState {
+            credential: Some(cred),
+            ..Default::default()
+        };
+        let state_path = tmp.path().join("pairing.json");
+        paired.save(&state_path).unwrap();
+
+        let confirmation = Arc::new(Mutex::new(String::new()));
+        let cfg = crate::service::SyncConfig {
+            device_label: "test".to_owned(),
+            period_secs: 300,
+            state_path: state_path.clone(),
+            segments_root: tmp.path().join("segments"),
+            local_offset: Arc::new(crate::integration::FixedOffset(0)),
+            journal_version: Arc::new(crate::journal_version::JournalVersionController::new(
+                tmp.path().join("jv.json"),
+            )),
+            on_new_confirmation: Arc::new(|| {}),
+            facts_fn: Arc::new(|| crate::device_metadata::RawDeviceFacts {
+                name: Some("test".into()),
+                platform: Some("windows".into()),
+                device_type: None,
+                app_id: Some("test".into()),
+                app_version: Some("0.1.0".into()),
+            }),
+            confirmation: confirmation.clone(),
+            tombstone: Arc::new(Mutex::new(None)),
+            liveness: Default::default(),
+            #[cfg(feature = "awaiting-hold")]
+            awaiting_hold: None,
+        };
+        let sync = Arc::new(Mutex::new(observer_model::SyncSnapshot::default()));
+        let unconfirmed_access = CredentialAccess::bind(&paired, &cfg, sync.clone(), None).unwrap();
+        let offline: Arc<dyn Fn(&str) -> String + Send + Sync> = Arc::new(|_| String::new());
+        let social: LocalPageRenderer = Arc::new(|_| None);
+
+        // Non-bind error (AwaitingConfirmation) returns immediately without retrying.
+        let unconfirmed = start_for_window_with_preferred_port(
+            unconfirmed_access,
+            offline.clone(),
+            social.clone(),
+            Some(54321),
+        )
+        .await;
         assert!(matches!(
-            default_policy().bootstrap_mode,
-            BootstrapMode::OneTimeToken
+            unconfirmed,
+            Err(BridgeStartError::AwaitingConfirmation)
         ));
+
+        // Confirm pairing and re-bind so the confirmation gate opens.
+        *confirmation.lock().unwrap() = binding.clone();
+        let access = CredentialAccess::bind(&paired, &cfg, sync, None).unwrap();
+
+        // None and Some(0) bind ephemeral non-zero ports.
+        let first = start_for_window_with_preferred_port(
+            access.clone(),
+            offline.clone(),
+            social.clone(),
+            None,
+        )
+        .await
+        .expect("ephemeral start");
+        let port = first.port();
+        assert_ne!(port, 0);
+        first.shutdown_and_wait().await;
+
+        let zero = start_for_window_with_preferred_port(
+            access.clone(),
+            offline.clone(),
+            social.clone(),
+            Some(0),
+        )
+        .await
+        .expect("Some(0) start");
+        assert_ne!(zero.port(), 0);
+        zero.shutdown_and_wait().await;
+
+        // Reopen with preferred_port reuses the exact released port (unless another
+        // process grabbed it, so hold a reservation first or bind right after drop).
+        let probe = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let wanted = probe.local_addr().unwrap().port();
+        drop(probe);
+        let reused = start_for_window_with_preferred_port(
+            access.clone(),
+            offline.clone(),
+            social.clone(),
+            Some(wanted),
+        )
+        .await
+        .expect("preferred port start");
+        assert_eq!(reused.port(), wanted);
+        reused.shutdown_and_wait().await;
+
+        // Occupy `wanted` with a real listener -> falls back to a different non-zero port.
+        let blocker = std::net::TcpListener::bind(("127.0.0.1", wanted)).unwrap();
+        let fallback =
+            start_for_window_with_preferred_port(access.clone(), offline, social, Some(wanted))
+                .await
+                .expect("fallback start");
+        assert_ne!(fallback.port(), 0);
+        assert_ne!(fallback.port(), wanted);
+        let prepared =
+            crate::journal_origin::prepare_for_open(&state_path, &binding, "inst-bridge")
+                .unwrap()
+                .unwrap();
+        assert!(crate::journal_origin::record_port(
+            &state_path,
+            &binding,
+            "inst-bridge",
+            fallback.port(),
+        )
+        .unwrap());
+        let reloaded =
+            crate::journal_origin::prepare_for_open(&state_path, &binding, "inst-bridge")
+                .unwrap()
+                .unwrap();
+        assert_eq!(reloaded.profile_name, prepared.profile_name);
+        assert_eq!(reloaded.preferred_port, Some(fallback.port()));
+        fallback.shutdown_and_wait().await;
+        drop(blocker);
     }
 }

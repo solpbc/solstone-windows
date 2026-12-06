@@ -175,6 +175,83 @@ pub fn scale_px(px_at_96: i32, dpi: u32) -> i32 {
     ((px_at_96 as i64 * dpi + 48) / 96) as i32
 }
 
+/// Return the outer journal window title for the current lock-cover state:
+/// the localized generic label while covered, and the journal's resolved mark
+/// title (or localized unavailable label) when unlocked.
+pub fn effective_window_title<'a>(
+    covered: bool,
+    unlocked_title: &'a str,
+    masked_title: &'a str,
+) -> &'a str {
+    if covered {
+        masked_title
+    } else {
+        unlocked_title
+    }
+}
+
+/// Result of applying both the outer window title and the native lock cover.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CoverApplyOutcome {
+    /// Cover and (when required) masked title are applied.
+    Applied,
+    /// Uncovered update could not be shown while unprotected; skip page eval.
+    Stop,
+    /// Masking or covering failed while the window must remain covered or protected.
+    CloseFailClosed,
+}
+
+/// Apply the outer journal window title and native lock cover in fail-closed order:
+/// - Locking (`covered == true`): mask the outer title *before* showing the cover.
+///   If masking fails, still invoke `show_cover(true)` so the DOM is never left
+///   uncovered, leave `applied_title` unchanged, and return `CloseFailClosed`
+///   regardless of `protected` (covering PIN handoff when `covered && !protected`).
+/// - Unlocking (`covered == false`): drop the cover *before* restoring the mark
+///   title so the mark is never revealed while covered. A failed unlocked title
+///   write leaves `applied_title` uncached so the next paint retries.
+pub fn apply_cover_and_title<SetTitle, ShowCover>(
+    covered: bool,
+    protected: bool,
+    unlocked_title: &str,
+    masked_title: &str,
+    applied_title: &mut Option<String>,
+    mut set_title: SetTitle,
+    mut show_cover: ShowCover,
+) -> CoverApplyOutcome
+where
+    SetTitle: FnMut(&str) -> bool,
+    ShowCover: FnMut(bool) -> bool,
+{
+    let desired = effective_window_title(covered, unlocked_title, masked_title);
+    let title_matches = applied_title.as_deref() == Some(desired);
+    if covered {
+        if !title_matches {
+            if set_title(desired) {
+                *applied_title = Some(desired.to_owned());
+            } else {
+                let _ = show_cover(true);
+                return CoverApplyOutcome::CloseFailClosed;
+            }
+        }
+        if !show_cover(true) {
+            return CoverApplyOutcome::CloseFailClosed;
+        }
+        CoverApplyOutcome::Applied
+    } else {
+        if !show_cover(false) {
+            return if protected {
+                CoverApplyOutcome::CloseFailClosed
+            } else {
+                CoverApplyOutcome::Stop
+            };
+        }
+        if !title_matches && set_title(desired) {
+            *applied_title = Some(desired.to_owned());
+        }
+        CoverApplyOutcome::Applied
+    }
+}
+
 /// One mounted journal window. Admission is never written to disk.
 #[derive(Default)]
 pub struct Admission {
@@ -634,5 +711,183 @@ mod tests {
         let mut after_panic = 0;
         assert_eq!(coalescer.run(|| after_panic += 1), PaintOutcome::Settled);
         assert_eq!(after_panic, 1);
+    }
+
+    #[test]
+    fn effective_window_title_masks_mark_and_unavailable_titles_while_covered() {
+        assert_eq!(
+            effective_window_title(true, "amber\u{00B7}cedar", "your journal"),
+            "your journal"
+        );
+        assert_eq!(
+            effective_window_title(false, "amber\u{00B7}cedar", "your journal"),
+            "amber\u{00B7}cedar"
+        );
+        assert_eq!(
+            effective_window_title(true, "mark\u{00B7}unavailable", "your journal"),
+            "your journal"
+        );
+        assert_eq!(
+            effective_window_title(false, "mark\u{00B7}unavailable", "your journal"),
+            "mark\u{00B7}unavailable"
+        );
+    }
+
+    #[test]
+    fn apply_cover_and_title_orders_transitions_retries_and_fails_closed() {
+        let mut applied = None;
+        let events = std::cell::RefCell::new(Vec::new());
+        let outcome = apply_cover_and_title(
+            true,
+            true,
+            "amber\u{00B7}cedar",
+            "your journal",
+            &mut applied,
+            |title| {
+                events.borrow_mut().push(format!("title:{title}"));
+                true
+            },
+            |covered| {
+                events.borrow_mut().push(format!("cover:{covered}"));
+                true
+            },
+        );
+        assert_eq!(outcome, CoverApplyOutcome::Applied);
+        assert_eq!(
+            events.borrow().as_slice(),
+            &["title:your journal", "cover:true"]
+        );
+        assert_eq!(applied.as_deref(), Some("your journal"));
+
+        // Redundant covered repaint skips WM_SETTEXT churn once cached.
+        events.borrow_mut().clear();
+        let outcome = apply_cover_and_title(
+            true,
+            true,
+            "amber\u{00B7}cedar",
+            "your journal",
+            &mut applied,
+            |title| {
+                events.borrow_mut().push(format!("title:{title}"));
+                true
+            },
+            |covered| {
+                events.borrow_mut().push(format!("cover:{covered}"));
+                true
+            },
+        );
+        assert_eq!(outcome, CoverApplyOutcome::Applied);
+        assert_eq!(events.borrow().as_slice(), &["cover:true"]);
+
+        // Unlock drops the cover *before* restoring the mark title.
+        events.borrow_mut().clear();
+        let outcome = apply_cover_and_title(
+            false,
+            true,
+            "amber\u{00B7}cedar",
+            "your journal",
+            &mut applied,
+            |title| {
+                events.borrow_mut().push(format!("title:{title}"));
+                false
+            },
+            |covered| {
+                events.borrow_mut().push(format!("cover:{covered}"));
+                true
+            },
+        );
+        assert_eq!(outcome, CoverApplyOutcome::Applied);
+        assert_eq!(
+            events.borrow().as_slice(),
+            &["cover:false", "title:amber\u{00B7}cedar"]
+        );
+        // Failed unlocked title write does not cache, so next paint retries.
+        assert_eq!(applied.as_deref(), Some("your journal"));
+
+        events.borrow_mut().clear();
+        let outcome = apply_cover_and_title(
+            false,
+            true,
+            "amber\u{00B7}cedar",
+            "your journal",
+            &mut applied,
+            |title| {
+                events.borrow_mut().push(format!("title:{title}"));
+                true
+            },
+            |covered| {
+                events.borrow_mut().push(format!("cover:{covered}"));
+                true
+            },
+        );
+        assert_eq!(outcome, CoverApplyOutcome::Applied);
+        assert_eq!(
+            events.borrow().as_slice(),
+            &["cover:false", "title:amber\u{00B7}cedar"]
+        );
+        assert_eq!(applied.as_deref(), Some("amber\u{00B7}cedar"));
+
+        // Failed cover hide when unlocking never reveals the mark title.
+        let mut locked_applied = Some("your journal".to_owned());
+        events.borrow_mut().clear();
+        let outcome = apply_cover_and_title(
+            false,
+            true,
+            "amber\u{00B7}cedar",
+            "your journal",
+            &mut locked_applied,
+            |title| {
+                events.borrow_mut().push(format!("title:{title}"));
+                true
+            },
+            |covered| {
+                events.borrow_mut().push(format!("cover:{covered}"));
+                false
+            },
+        );
+        assert_eq!(outcome, CoverApplyOutcome::CloseFailClosed);
+        assert_eq!(events.borrow().as_slice(), &["cover:false"]);
+        assert_eq!(locked_applied.as_deref(), Some("your journal"));
+
+        // Failed mask write while covered closes fail-closed even when protected == false
+        // (lost-Hello PIN handoff), and still invokes show_cover(true) so the DOM stays hidden.
+        for protected in [true, false] {
+            let mut unlocked_applied = Some("amber\u{00B7}cedar".to_owned());
+            events.borrow_mut().clear();
+            let outcome = apply_cover_and_title(
+                true,
+                protected,
+                "amber\u{00B7}cedar",
+                "your journal",
+                &mut unlocked_applied,
+                |title| {
+                    events.borrow_mut().push(format!("title:{title}"));
+                    false
+                },
+                |covered| {
+                    events.borrow_mut().push(format!("cover:{covered}"));
+                    true
+                },
+            );
+            assert_eq!(outcome, CoverApplyOutcome::CloseFailClosed);
+            assert_eq!(
+                events.borrow().as_slice(),
+                &["title:your journal", "cover:true"]
+            );
+            assert_eq!(unlocked_applied.as_deref(), Some("amber\u{00B7}cedar"));
+        }
+
+        // Failed cover show while covered && !protected also closes fail-closed.
+        let mut pin_applied = None;
+        let outcome = apply_cover_and_title(
+            true,
+            false,
+            "amber\u{00B7}cedar",
+            "your journal",
+            &mut pin_applied,
+            |_| true,
+            |_| false,
+        );
+        assert_eq!(outcome, CoverApplyOutcome::CloseFailClosed);
     }
 }

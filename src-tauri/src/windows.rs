@@ -9,7 +9,9 @@
 //! from the contract SoT (`observer_contract::settings::WINDOW_ROOT`,
 //! `observer_contract::about::WINDOW_ROOT`); the journal is external content.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 use std::time::Instant;
@@ -29,9 +31,12 @@ const JOURNAL_READY_TIMEOUT: Duration = Duration::from_secs(45);
 /// Every window here shares one WebView2 user data folder, and WebView2 refuses to
 /// start a webview whose environment options differ from a webview already running
 /// in that folder. Every window takes its options from here so they always match.
+/// Pass `Some(profile_name)` for the paired journal window's persistent named profile
+/// inside that single shared environment; pass `None` for Settings and About (`Default`).
 fn shared_webview_environment<'a>(
     app: &tauri::AppHandle,
     builder: WebviewWindowBuilder<'a, tauri::Wry, tauri::AppHandle>,
+    profile_name: Option<&str>,
 ) -> tauri::Result<WebviewWindowBuilder<'a, tauri::Wry, tauri::AppHandle>> {
     let builder = builder
         .additional_browser_args(WEBVIEW_ARGS)
@@ -47,13 +52,210 @@ fn shared_webview_environment<'a>(
         // Tauri's default WebView2 UDF is appLocalDataDir. Keep it shared by all
         // windows, matching the prior factory's profile and browser flags.
         let directory = app.path().app_local_data_dir()?;
-        let environment = platform_win::locale::webview_environment(&directory, WEBVIEW_ARGS)
-            .map_err(|error| tauri::Error::Io(std::io::Error::other(error.to_string())))?;
+        let environment = match profile_name {
+            Some(name) => platform_win::locale::webview_environment_with_profile(
+                &directory,
+                WEBVIEW_ARGS,
+                name,
+            ),
+            None => platform_win::locale::webview_environment(&directory, WEBVIEW_ARGS),
+        }
+        .map_err(|error| tauri::Error::Io(std::io::Error::other(error.to_string())))?;
         builder.with_environment(environment)
     };
     #[cfg(not(windows))]
-    let _ = app;
+    let _ = (app, profile_name);
     Ok(builder)
+}
+
+fn prepared_journal_profiles() -> &'static std::sync::Mutex<HashMap<PathBuf, String>> {
+    static PREPARED: OnceLock<std::sync::Mutex<HashMap<PathBuf, String>>> = OnceLock::new();
+    PREPARED.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+struct PreparedProfileGuard {
+    state_path: PathBuf,
+}
+
+impl PreparedProfileGuard {
+    fn set(state_path: PathBuf, profile_name: String) -> Self {
+        prepared_journal_profiles()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(state_path.clone(), profile_name);
+        Self { state_path }
+    }
+}
+
+impl Drop for PreparedProfileGuard {
+    fn drop(&mut self) {
+        prepared_journal_profiles()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&self.state_path);
+    }
+}
+
+fn take_prepared_journal_profile(state_path: &Path) -> Option<String> {
+    prepared_journal_profiles()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(state_path)
+}
+
+fn live_journal_profiles() -> &'static std::sync::Mutex<HashMap<String, String>> {
+    static LIVE: OnceLock<std::sync::Mutex<HashMap<String, String>>> = OnceLock::new();
+    LIVE.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+#[cfg(windows)]
+fn remember_live_journal_profile(label: &str, profile_name: &str) {
+    live_journal_profiles()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(label.to_owned(), profile_name.to_owned());
+}
+
+fn live_journal_profile(label: &str) -> Option<String> {
+    live_journal_profiles()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(label)
+        .cloned()
+}
+
+#[cfg(windows)]
+fn forget_live_journal_profile(label: &str) -> Option<String> {
+    live_journal_profiles()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(label)
+}
+
+fn snapshot_live_journal_profiles() -> BTreeSet<String> {
+    live_journal_profiles()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .values()
+        .cloned()
+        .collect()
+}
+
+type BridgeShutdownMap =
+    std::sync::Mutex<HashMap<PathBuf, Vec<tauri::async_runtime::JoinHandle<()>>>>;
+
+fn draining_journal_bridges() -> &'static BridgeShutdownMap {
+    static DRAINING: OnceLock<BridgeShutdownMap> = OnceLock::new();
+    DRAINING.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+fn active_bridge_generations() -> &'static std::sync::Mutex<HashMap<PathBuf, u64>> {
+    static GENERATIONS: OnceLock<std::sync::Mutex<HashMap<PathBuf, u64>>> = OnceLock::new();
+    GENERATIONS.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
+fn next_bridge_generation(state_path: &Path) -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    let generation = NEXT.fetch_add(1, Ordering::Relaxed);
+    active_bridge_generations()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(state_path.to_path_buf(), generation);
+    generation
+}
+
+fn current_bridge_generation(state_path: &Path) -> Option<u64> {
+    active_bridge_generations()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(state_path)
+        .copied()
+}
+
+pub(crate) fn enqueue_draining_journal_bridge(
+    state_path: PathBuf,
+    handle: pl_transport_win::journal_bridge::JournalBridgeHandle,
+) {
+    let task = tauri::async_runtime::spawn(async move {
+        handle.shutdown_and_wait().await;
+    });
+    draining_journal_bridges()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .entry(state_path)
+        .or_default()
+        .push(task);
+}
+
+#[cfg(windows)]
+fn take_journal_controller(
+    window: &WebviewWindow,
+) -> Option<platform_win::dashboard_hello::WebViewController> {
+    thread_local! {
+        static SLOT: std::cell::RefCell<Option<platform_win::dashboard_hello::WebViewController>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    if window
+        .with_webview(|webview| {
+            let controller = webview.controller();
+            SLOT.with(|slot| *slot.borrow_mut() = Some(controller));
+        })
+        .is_err()
+    {
+        return None;
+    }
+    SLOT.with(|slot| slot.borrow_mut().take())
+}
+
+/// Sweep retired and orphaned pairing-scoped journal WebView2 profiles under
+/// Tauri's `app_local_data_dir()` (plus `WEBVIEW2_USER_DATA_FOLDER` if set).
+pub(crate) fn sweep_pending_journal_origins(app: &tauri::AppHandle) {
+    let Some(state) = app.try_state::<crate::app::AppState>() else {
+        return;
+    };
+    let default_udf = match app.path().app_local_data_dir() {
+        Ok(dir) => dir,
+        Err(error) => {
+            tracing::warn!(
+                target: "window",
+                error = %error,
+                "unable to resolve app_local_data_dir for journal profile sweep"
+            );
+            return;
+        }
+    };
+    let roots = pl_transport_win::journal_origin::effective_udf_roots(&default_udf);
+    let live = snapshot_live_journal_profiles();
+    let report = pl_transport_win::journal_origin::sweep_pending_under(
+        &state.sync_config.state_path,
+        &roots,
+        &live,
+    );
+    if !report.removed.is_empty() || !report.retained.is_empty() {
+        tracing::info!(
+            target: "window",
+            removed = report.removed.len(),
+            retained = report.retained.len(),
+            "journal profile sweep"
+        );
+    }
+}
+
+fn spawn_journal_origin_sweep(app: &tauri::AppHandle) {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        sweep_pending_journal_origins(&handle);
+    });
+}
+
+fn sweep_if_no_other_windows(app: &tauri::AppHandle, closing_label: &str) {
+    let other_open = app
+        .webview_windows()
+        .keys()
+        .any(|label| label != closing_label);
+    if !other_open {
+        spawn_journal_origin_sweep(app);
+    }
 }
 
 fn caption_is_dark(window: &WebviewWindow) -> bool {
@@ -246,12 +448,13 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
 
     // Native decorations stay. This window is opaque, so the webview's ground
     // is the ground. About uses this same caption.
-    let window = shared_webview_environment(app, WebviewWindowBuilder::new(app, "settings", url))?
-        .title("solstone")
-        .inner_size(1180.0, 760.0)
-        .min_inner_size(360.0, 480.0)
-        .visible(true)
-        .build()?;
+    let window =
+        shared_webview_environment(app, WebviewWindowBuilder::new(app, "settings", url), None)?
+            .title("solstone")
+            .inner_size(1180.0, 760.0)
+            .min_inner_size(360.0, 480.0)
+            .visible(true)
+            .build()?;
     bind_caption(&window);
 
     let teardown_app = app.clone();
@@ -267,6 +470,7 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
         }
         if matches!(event, tauri::WindowEvent::Destroyed) {
             crate::import::cancel_remove(None);
+            sweep_if_no_other_windows(&teardown_app, "settings");
         }
         if matches!(event, tauri::WindowEvent::Destroyed)
             || (matches!(event, tauri::WindowEvent::Focused(false))
@@ -375,7 +579,50 @@ impl JournalSurface for tauri::AppHandle {
 
     fn close_journal(&self) {
         if let Some(window) = opened_journal_window(self) {
+            let profile_name = live_journal_profile(window.label());
+            let retire = profile_name
+                .as_deref()
+                .zip(self.try_state::<crate::app::AppState>())
+                .is_some_and(|(name, state)| {
+                    pl_transport_win::journal_origin::should_retire_live_profile(
+                        &state.sync_config.state_path,
+                        name,
+                    )
+                });
+            #[cfg(windows)]
+            if retire {
+                if let Some(name) = profile_name {
+                    let close_win = window.clone();
+                    if self
+                        .run_on_main_thread(move || {
+                            // Extract the controller so `with_webview` returns and drops
+                            // Tauri's `window_id` lock before `Delete()` / `close()`.
+                            if let Some(controller) = take_journal_controller(&close_win) {
+                                let deleted = platform_win::locale::delete_webview_profile(
+                                    &controller,
+                                    &name,
+                                );
+                                tracing::info!(
+                                    target: "window",
+                                    label = "journal",
+                                    deleted,
+                                    "retired live journal webview profile"
+                                );
+                            }
+                            close_win.close().ok();
+                        })
+                        .is_err()
+                    {
+                        window.close().ok();
+                    }
+                    return;
+                }
+            }
+            #[cfg(not(windows))]
+            let _ = retire;
             window.close().ok();
+        } else {
+            spawn_journal_origin_sweep(self);
         }
     }
 }
@@ -427,8 +674,12 @@ fn journal_window_title(mark: Option<&observer_model::MarkRenderSpec>) -> String
             '\u{00B7}',
             mark.words[1].to_lowercase()
         ),
-        None => format!("mark{}unavailable", '\u{00B7}'),
+        None => observer_model::i18n::message("windows.ui.markunavailable", &[]),
     }
+}
+
+fn journal_masked_window_title() -> String {
+    observer_model::i18n::message("windows.desktop.shared.copy.setupjournalcardheading", &[])
 }
 
 /// Open (or focus) the paired journal window.
@@ -810,15 +1061,47 @@ where
                     return Err(OpenJournalError::ConnectionChanged);
                 }
             }
+            let client = access.client_slot().load();
+            if !client.gate_open() {
+                if expected_binding.is_some() {
+                    return Err(OpenJournalError::ConnectionChanged);
+                }
+                let _ = surface.open_settings();
+                return Ok(OpenOutcome::OpenedSettings);
+            }
+            let cred = client.credential();
+            let binding = pl_transport_win::ack::JournalIdentity::from_credential(cred)
+                .client_cert_sha256;
+            let instance_id = cred.instance_id.clone();
+
             // The window is titled by the mark of the pairing the bridge serves. A
             // cold `--open-journal` gets here before sync has read the pairing
             // state, so the mark comes from that credential, not from sync.
             let title = journal_window_title(
-                pl_transport_win::unknown_journals::mark_spec_for_jid(
-                    &access.client_slot().load().credential().instance_id,
-                )
-                .as_ref(),
+                pl_transport_win::unknown_journals::mark_spec_for_jid(&instance_id).as_ref(),
             );
+
+            let prepared_origin = match pl_transport_win::journal_origin::prepare_for_open(
+                &state.sync_config.state_path,
+                &binding,
+                &instance_id,
+            ) {
+                Ok(Some(origin)) => origin,
+                Ok(None) => return Err(OpenJournalError::ConnectionChanged),
+                Err(error) => {
+                    tracing::warn!(
+                        target: "window",
+                        label = "journal",
+                        error = %error,
+                        "journal origin preparation failed"
+                    );
+                    log_journal_open_failed();
+                    return Err(OpenJournalError::OpenFailed);
+                }
+            };
+            // Wait for any previous bridge (including a closing window's async teardown)
+            // before attempting to re-bind the pairing's preferred loopback port.
+            drain_journal_bridges(state).await;
 
             let offline_html: Arc<dyn Fn(&str) -> String + Send + Sync> = Arc::new(|target| {
                 let next = journal_window::offline_next_from_target(target);
@@ -833,10 +1116,11 @@ where
                 Arc::new(|target| Some(social_join_page_for_target(target)));
 
             let handle =
-                match pl_transport_win::journal_bridge::start_for_window_with_social_join(
+                match pl_transport_win::journal_bridge::start_for_window_with_preferred_port(
                     access.clone(),
                     offline_html,
                     social_join_html,
+                    prepared_origin.preferred_port,
                 )
                 .await
                 {
@@ -872,6 +1156,30 @@ where
                 }
             }
 
+            if prepared_origin.preferred_port != Some(handle.port()) {
+                match pl_transport_win::journal_origin::record_port(
+                    &state.sync_config.state_path,
+                    &binding,
+                    &instance_id,
+                    handle.port(),
+                ) {
+                    Ok(true) => {}
+                    Ok(false) => {
+                        handle.shutdown_and_wait().await;
+                        return Err(OpenJournalError::ConnectionChanged);
+                    }
+                    Err(error) => {
+                        tracing::warn!(
+                            target: "window",
+                            label = "journal",
+                            bridge_port = handle.port(),
+                            error = %error,
+                            "failed to persist preferred journal bridge port"
+                        );
+                    }
+                }
+            }
+
             let initial_path = target_path.as_deref().unwrap_or("/");
             let url = match handle.issue_url_for_path(initial_path) {
                 Ok(url) => url,
@@ -888,7 +1196,11 @@ where
                 "journal bridge started"
             );
             let replace_result = match state.journal_bridge.lock() {
-                Ok(mut guard) => Ok(guard.replace(handle)),
+                Ok(mut guard) => {
+                    let previous = guard.replace(handle);
+                    next_bridge_generation(&state.sync_config.state_path);
+                    Ok(previous)
+                }
                 Err(_) => Err(handle),
             };
             let previous_bridge = match replace_result {
@@ -903,7 +1215,13 @@ where
                 old.shutdown_and_wait().await;
             }
 
-            match launch(title, url).await {
+            let _profile_guard = PreparedProfileGuard::set(
+                state.sync_config.state_path.clone(),
+                prepared_origin.profile_name,
+            );
+            let launch_result = launch(title, url).await;
+            drop(_profile_guard);
+            match launch_result {
                 Ok(LaunchOutcome::Opened) => {}
                 Ok(LaunchOutcome::HeadlessTest) => return Ok(OpenOutcome::Created),
                 Err(error) => {
@@ -940,6 +1258,19 @@ pub(crate) async fn launch_webview_journal_window(
     title: String,
     url: String,
 ) -> Result<LaunchOutcome, OpenJournalError> {
+    let Some(profile_name) = take_prepared_journal_profile(&state.sync_config.state_path)
+        .filter(|name| pl_transport_win::journal_origin::is_valid_profile_name(name))
+    else {
+        tracing::warn!(
+            target: "window",
+            label = "journal",
+            "missing or invalid prepared journal webview profile"
+        );
+        log_journal_open_failed();
+        return Err(OpenJournalError::OpenFailed);
+    };
+    sweep_pending_journal_origins(app);
+    let expected_bridge_generation = current_bridge_generation(&state.sync_config.state_path);
     let page_loaded = Arc::new(Notify::new());
     let page_load_started = Arc::new(AtomicBool::new(false));
     let label = state
@@ -950,6 +1281,7 @@ pub(crate) async fn launch_webview_journal_window(
     let window = match build_journal_window_on_main_thread(
         app,
         label.clone(),
+        profile_name,
         title,
         url,
         page_loaded.clone(),
@@ -1022,8 +1354,18 @@ pub(crate) async fn launch_webview_journal_window(
         if matches!(event, tauri::WindowEvent::Destroyed) {
             if let Some(state) = teardown_app.try_state::<crate::app::AppState>() {
                 if let Ok(mut guard) = state.journal_bridge.lock() {
-                    if let Some(handle) = guard.take() {
-                        handle.begin_shutdown();
+                    let matches_window = expected_bridge_generation.is_some_and(|generation| {
+                        current_bridge_generation(&state.sync_config.state_path) == Some(generation)
+                    });
+                    if matches_window {
+                        if let Some(handle) = guard.take() {
+                            // Enqueue while holding `journal_bridge` so a racing
+                            // `open_journal_locked` cannot observe both empty.
+                            enqueue_draining_journal_bridge(
+                                state.sync_config.state_path.clone(),
+                                handle,
+                            );
+                        }
                     }
                 }
             }
@@ -1045,6 +1387,18 @@ async fn shutdown_journal_bridge_and_wait(state: &crate::app::AppState) {
         .and_then(|mut guard| guard.take());
     if let Some(handle) = handle {
         handle.shutdown_and_wait().await;
+    }
+}
+
+async fn drain_journal_bridges(state: &crate::app::AppState) {
+    shutdown_journal_bridge_and_wait(state).await;
+    let tasks = draining_journal_bridges()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(&state.sync_config.state_path)
+        .unwrap_or_default();
+    for task in tasks {
+        let _ = task.await;
     }
 }
 
@@ -1103,6 +1457,7 @@ fn log_journal_window_state(window: &WebviewWindow, stage: &'static str) {
 async fn build_journal_window_on_main_thread(
     app: &tauri::AppHandle,
     label: String,
+    profile_name: String,
     title: String,
     url: String,
     page_loaded: Arc<Notify>,
@@ -1114,6 +1469,7 @@ async fn build_journal_window_on_main_thread(
         let res = build_journal_window(
             &app_for_main,
             &label,
+            &profile_name,
             &title,
             &url,
             page_loaded,
@@ -1128,24 +1484,37 @@ async fn build_journal_window_on_main_thread(
 fn build_journal_window(
     app: &tauri::AppHandle,
     label: &str,
+    profile_name: &str,
     title: &str,
     url: &str,
     page_loaded: Arc<Notify>,
     page_load_started: Arc<AtomicBool>,
 ) -> tauri::Result<WebviewWindow> {
+    if !pl_transport_win::journal_origin::is_valid_profile_name(profile_name) {
+        return Err(tauri::Error::InvalidWebviewUrl("journal profile"));
+    }
     let parsed: tauri::Url = url.parse().map_err(tauri::Error::InvalidUrl)?;
     let origin = journal_window::JournalOrigin::from_url(&parsed)
         .ok_or(tauri::Error::InvalidWebviewUrl("journal bootstrap origin"))?;
     #[cfg(windows)]
     let bootstrap_url = parsed.clone();
+    #[cfg(windows)]
+    let initial_title = if crate::dashboard_lock::initially_covered() {
+        journal_masked_window_title()
+    } else {
+        title.to_string()
+    };
+    #[cfg(not(windows))]
+    let initial_title = title.to_string();
     // wry Navigates during build, before with_webview; construct on about:blank,
     // then navigate the bootstrap URL only after comprehensive filtering is installed.
     let placeholder = tauri::Url::parse("about:blank").expect("valid placeholder URL");
     let builder = shared_webview_environment(
         app,
         WebviewWindowBuilder::new(app, label, WebviewUrl::External(placeholder)),
+        Some(profile_name),
     )?
-    .title(title)
+    .title(&initial_title)
     .inner_size(1100.0, 800.0)
     .min_inner_size(640.0, 480.0)
     .visible(false);
@@ -1306,6 +1675,17 @@ fn build_journal_window(
     #[cfg(windows)]
     {
         let window = builder.build()?;
+        remember_live_journal_profile(label, profile_name);
+        {
+            let cleanup_app = app.clone();
+            let cleanup_label = label.to_owned();
+            window.on_window_event(move |event| {
+                if matches!(event, tauri::WindowEvent::Destroyed) {
+                    forget_live_journal_profile(&cleanup_label);
+                    spawn_journal_origin_sweep(&cleanup_app);
+                }
+            });
+        }
         if initiating_window.set(window.clone()).is_err() {
             return Err(journal_build_stopped(
                 &window,
@@ -1315,6 +1695,9 @@ fn build_journal_window(
         }
         let installed = Arc::new(std::sync::Mutex::new(None));
         let installed_for_callback = Arc::clone(&installed);
+        let profile_verified = Arc::new(std::sync::Mutex::new(None));
+        let profile_verified_for_callback = Arc::clone(&profile_verified);
+        let expected_profile = profile_name.to_owned();
         let window_for_callback = window.clone();
         let import_origin = origin.clone();
         let offline_origin = origin.clone();
@@ -1322,6 +1705,13 @@ fn build_journal_window(
         let import_label = label.to_string();
         let import_for_view = import_host.as_ref().map(|(host, _)| host.clone());
         let with_webview_result = window.with_webview(move |webview| {
+            let verified_path = platform_win::locale::verify_webview_profile(
+                &webview.controller(),
+                &expected_profile,
+            );
+            *profile_verified_for_callback
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(verified_path);
             let offline_installed = platform_win::journal_document_filter::install_offline_handler(
                 &webview.controller(),
                 offline_origin,
@@ -1402,6 +1792,18 @@ fn build_journal_window(
                 None,
             ));
         };
+        let verified_profile_path = profile_verified
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+            .flatten();
+        if verified_profile_path.is_none() {
+            return Err(journal_build_stopped(
+                &window,
+                journal_window::BuildFault::ProfileMismatch,
+                Some(install),
+            ));
+        }
         if !effect.navigate {
             return Err(journal_build_stopped(
                 &window,
@@ -1424,7 +1826,7 @@ fn build_journal_window(
                 _ => {}
             });
         }
-        if let Err(error) = crate::dashboard_lock::install(&window) {
+        if let Err(error) = crate::dashboard_lock::install(&window, title.to_string()) {
             let _ = window.close();
             return Err(error);
         }
@@ -1512,6 +1914,7 @@ fn build_about(app: &tauri::AppHandle) -> tauri::Result<()> {
     let window = shared_webview_environment(
         app,
         WebviewWindowBuilder::new(app, "about", WebviewUrl::App("index.html".into())),
+        None,
     )?
     .title(observer_model::i18n::message(
         "windows.desktop.shared.app.aboutsolstone",
@@ -1521,6 +1924,12 @@ fn build_about(app: &tauri::AppHandle) -> tauri::Result<()> {
     .visible(true)
     .build()?;
     bind_caption(&window);
+    let teardown_app = app.clone();
+    window.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::Destroyed) {
+            sweep_if_no_other_windows(&teardown_app, "about");
+        }
+    });
     tracing::info!(
         target: "window",
         label = "about",
@@ -1528,4 +1937,38 @@ fn build_about(app: &tauri::AppHandle) -> tauri::Result<()> {
         "window open"
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn journal_titles_format_mark_unavailable_and_masked_copy() {
+        let mark = pl_transport_win::unknown_journals::mark_spec_for_jid(
+            "f30ed159-ef46-8e9c-913f-e49f0fe7d201",
+        )
+        .expect("mark spec for canonical jid");
+        let rendered = journal_window_title(Some(&mark));
+        let expected = format!(
+            "{}\u{00B7}{}",
+            mark.words[0].to_lowercase(),
+            mark.words[1].to_lowercase()
+        );
+        assert_eq!(rendered, expected);
+        assert_ne!(rendered.to_lowercase(), "solstone");
+        assert_eq!(
+            journal_window_title(None),
+            observer_model::i18n::message("windows.ui.markunavailable", &[])
+        );
+        assert_eq!(
+            journal_masked_window_title(),
+            observer_model::i18n::message(
+                "windows.desktop.shared.copy.setupjournalcardheading",
+                &[]
+            )
+        );
+        assert_ne!(journal_masked_window_title(), rendered);
+        assert_ne!(journal_masked_window_title().to_lowercase(), "solstone");
+    }
 }

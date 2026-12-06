@@ -726,6 +726,13 @@ impl PairedState {
         publish_staged_file(path, &destination)?;
         #[cfg(not(windows))]
         sync_published_path(&destination).map_err(TransportError::Io)?;
+        if let Err(error) = crate::journal_origin::forget_locked(path) {
+            tracing::warn!(
+                target: "window",
+                error = %error,
+                "failed to retire journal origin sidecar after archiving refused pairing"
+            );
+        }
         Ok(true)
     }
 
@@ -853,7 +860,7 @@ impl PairedState {
                 }
             }
         }
-        if let Some(previous) = previous {
+        let forget_journal_origin = if let Some(previous) = previous {
             let same_activation = previous.setup_activation == state.setup_activation;
             let same_credential = previous
                 .credential
@@ -863,6 +870,14 @@ impl PairedState {
                     .credential
                     .as_ref()
                     .map(|credential| &credential.client_cert_pem);
+            let same_instance = previous
+                .credential
+                .as_ref()
+                .map(|credential| &credential.instance_id)
+                == state
+                    .credential
+                    .as_ref()
+                    .map(|credential| &credential.instance_id);
             if !same_credential || state.retirement_intent.is_some() {
                 crate::shared_sources::forget(path).map_err(StorageError::WriteFailed)?;
             }
@@ -874,10 +889,15 @@ impl PairedState {
                     state.retired_setup_handoffs.insert(activation.handoff_id);
                 }
             }
+            !same_credential
+                || !same_instance
+                || state.credential.is_none()
+                || state.retirement_intent.is_some()
         } else {
             // A new installation may still have an orphaned registry file.
             crate::shared_sources::forget(path).map_err(StorageError::WriteFailed)?;
-        }
+            true
+        };
         if state.setup_browser_opened
             || state.credential.is_none()
             || state.retirement_intent.is_some()
@@ -921,6 +941,15 @@ impl PairedState {
         }
 
         publish_staged_file(&tmp, path)?;
+        if forget_journal_origin {
+            if let Err(error) = crate::journal_origin::forget_locked(path) {
+                tracing::warn!(
+                    target: "window",
+                    error = %error,
+                    "failed to retire journal origin sidecar after publishing pairing state"
+                );
+            }
+        }
 
         #[cfg(test)]
         if FS_FAIL_POINT.with(|f| f.get()) == 2 {
@@ -2048,24 +2077,41 @@ mod tests {
         assert!(!refused_pairing_path(&path).exists());
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
 
-        // A refused client key without its durable evidence stays an error.
+        // A refused client key without its durable evidence stays an error, and the
+        // journal origin sidecar stays intact until archival actually commits.
         let path = temp_pairing_path("set-aside-no-evidence");
         let state = paired_state_with(&format!("{CREDENTIAL_WRAP_MARKER}S0s="), None);
+        let binding =
+            crate::ack::JournalIdentity::from_credential(state.credential.as_ref().unwrap())
+                .client_cert_sha256;
         write_raw_state(&path, &state);
+        let origin = crate::journal_origin::prepare_for_open(&path, &binding, "inst")
+            .unwrap()
+            .unwrap();
+        assert!(crate::journal_origin::record_port(&path, &binding, "inst", 48888).unwrap());
         let refusing = TestProtector::new(TestMode::AlwaysFail);
         assert!(matches!(
             PairedState::set_aside_refused_client_key_with(&refusing, &path),
             Err(TransportError::CredentialRecoveryRequired)
         ));
         assert!(path.is_file());
+        assert!(!crate::journal_origin::is_pending_removal(
+            &path,
+            &origin.profile_name
+        ));
 
-        // Once the load has persisted the evidence, the pairing is set aside.
+        // Once the load has persisted the evidence, the pairing is set aside and the
+        // journal origin sidecar moves the profile into pending_removals.
         assert!(matches!(
             PairedState::load_with(&refusing, &path),
             Err(TransportError::ClientKeyProtectionRefused)
         ));
         let before = std::fs::read(&path).unwrap();
         assert!(PairedState::set_aside_refused_client_key_with(&refusing, &path).unwrap());
+        assert!(crate::journal_origin::is_pending_removal(
+            &path,
+            &origin.profile_name
+        ));
         assert!(!path.exists());
         assert_eq!(std::fs::read(refused_pairing_path(&path)).unwrap(), before);
         assert_eq!(

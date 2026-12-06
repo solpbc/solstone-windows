@@ -1096,6 +1096,7 @@ pub fn run(
             if observer_model::setup::SETUP_SEQUENCE_ENABLED {
                 crate::ipc::recover_setup_browser_completion(&app.state::<AppState>());
             }
+            crate::windows::sweep_pending_journal_origins(app.handle());
 
             // The browser extension's native host (compiled in only with the
             // `browser-host` feature): endpoint, custody, gate and delivery.

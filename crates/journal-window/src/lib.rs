@@ -202,16 +202,18 @@ pub enum BuildFault {
     WindowGone,
     FilterRefused,
     NavigateFailed,
+    ProfileMismatch,
 }
 
 impl BuildFault {
-    pub const ALL: [BuildFault; 6] = [
+    pub const ALL: [BuildFault; 7] = [
         Self::InitiatingWindowSet,
         Self::WebviewUnavailable,
         Self::InstallNotRun,
         Self::WindowGone,
         Self::FilterRefused,
         Self::NavigateFailed,
+        Self::ProfileMismatch,
     ];
 
     pub fn token(self) -> &'static str {
@@ -222,6 +224,7 @@ impl BuildFault {
             Self::WindowGone => "window_gone",
             Self::FilterRefused => "filter_refused",
             Self::NavigateFailed => "navigate_failed",
+            Self::ProfileMismatch => "profile_mismatch",
         }
     }
 
@@ -234,6 +237,7 @@ impl BuildFault {
             Self::WindowGone => 4,
             Self::FilterRefused => 5,
             Self::NavigateFailed => 6,
+            Self::ProfileMismatch => 7,
         }
     }
 }

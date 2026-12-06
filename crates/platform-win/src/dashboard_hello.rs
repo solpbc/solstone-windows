@@ -407,6 +407,10 @@ pub fn protect_preview(owner: isize, protected: bool) -> bool {
         })
 }
 
+pub fn set_window_title(owner: isize, title: &str) -> bool {
+    unsafe { SetWindowTextW(HWND(owner as _), &HSTRING::from(title)).is_ok() }
+}
+
 pub fn show_cover(
     controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
     owner: isize,
@@ -487,6 +491,38 @@ mod tests {
                 LPARAM(0),
             );
             assert_ne!(SendMessageW(title, WM_GETFONT, WPARAM(0), LPARAM(0)).0, 0);
+            let _ = DestroyWindow(parent);
+        }
+    }
+
+    #[test]
+    fn set_window_title_masks_and_restores_real_hwnd_caption() {
+        unsafe {
+            let parent = CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("STATIC"),
+                w!("your journal"),
+                WS_OVERLAPPEDWINDOW,
+                0,
+                0,
+                640,
+                480,
+                None,
+                None,
+                None,
+                None,
+            )
+            .expect("host window");
+            let read_title = |hwnd: HWND| -> String {
+                let mut buf = [0u16; 128];
+                let len = GetWindowTextW(hwnd, &mut buf) as usize;
+                String::from_utf16_lossy(&buf[..len])
+            };
+            assert_eq!(read_title(parent), "your journal");
+            assert!(set_window_title(parent.0 as isize, "amber\u{00B7}cedar"));
+            assert_eq!(read_title(parent), "amber\u{00B7}cedar");
+            assert!(set_window_title(parent.0 as isize, "your journal"));
+            assert_eq!(read_title(parent), "your journal");
             let _ = DestroyWindow(parent);
         }
     }

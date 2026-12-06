@@ -28,6 +28,10 @@ tracing.workspace = true
 journal-window.workspace = true
 webview2-com = "=0.38.2"
 windows-core = "=0.61.2"
+windows-webview = { package = "windows", version = "=0.61.3", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+] }
 windows = { version = "0.58", features = [
     "Win32_Foundation",
     "Win32_Globalization",

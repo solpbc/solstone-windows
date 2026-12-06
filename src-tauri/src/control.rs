@@ -2298,4 +2298,119 @@ mod tests {
         state.uploader_slot.lock().await.stop().await;
         stop_native_browser(&state).await;
     }
+
+    #[tokio::test]
+    async fn open_journal_persists_reuses_drains_bridge_and_fences_unconfirmed_and_stale_pairing() {
+        let (state, binding) = native_browser_fixture().await;
+        let surface = FakeJournalSurface::new();
+        let state_path = state.sync_config.state_path.clone();
+        let sidecar = pl_transport_win::journal_origin::sidecar_path(&state_path);
+
+        // Pre-confirmation (!gate_open) routes to Settings without touching journal-origin.json.
+        let paired_for_bind = pl_transport_win::credential::PairedState::load(&state_path).unwrap();
+        state.sync_config.confirmation.lock().unwrap().clear();
+        let unconfirmed_access = pl_transport_win::CredentialAccess::bind(
+            &paired_for_bind,
+            &state.sync_config,
+            state.sync.clone(),
+            None,
+        )
+        .unwrap();
+        *state.credential_access.lock().await = Some(unconfirmed_access);
+        assert!(crate::windows::open_journal(&state, &surface, None)
+            .await
+            .is_ok());
+        assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 1);
+        assert!(!sidecar.exists());
+        assert!(state.journal_bridge.lock().unwrap().is_none());
+
+        // Confirmed open creates the sidecar and records the bound loopback port.
+        *state.sync_config.confirmation.lock().unwrap() = binding.clone();
+        let confirmed_access = pl_transport_win::CredentialAccess::bind(
+            &paired_for_bind,
+            &state.sync_config,
+            state.sync.clone(),
+            None,
+        )
+        .unwrap();
+        *state.credential_access.lock().await = Some(confirmed_access);
+        assert!(crate::windows::open_journal(&state, &surface, None)
+            .await
+            .is_ok());
+        let first_port = state
+            .journal_bridge
+            .lock()
+            .unwrap()
+            .as_ref()
+            .expect("bridge running")
+            .port();
+        assert_ne!(first_port, 0);
+        let prepared = pl_transport_win::journal_origin::prepare_for_open(
+            &state_path,
+            &binding,
+            "f30ed159-ef46-8e9c-913f-e49f0fe7d201",
+        )
+        .unwrap()
+        .expect("origin persisted");
+        assert_eq!(prepared.preferred_port, Some(first_port));
+
+        // Simulate WindowEvent::Destroyed async teardown and immediately reopen:
+        // open_journal drains the in-flight bridge shutdown and reuses `first_port`.
+        let old = state.journal_bridge.lock().unwrap().take().unwrap();
+        crate::windows::enqueue_draining_journal_bridge(state_path.clone(), old);
+        assert!(crate::windows::open_journal(&state, &surface, None)
+            .await
+            .is_ok());
+        let second_port = state
+            .journal_bridge
+            .lock()
+            .unwrap()
+            .as_ref()
+            .expect("reopened bridge")
+            .port();
+        assert_eq!(second_port, first_port);
+        if let Some(bridge) = state.journal_bridge.lock().unwrap().take() {
+            bridge.shutdown_and_wait().await;
+        }
+
+        // Unpaired pairing.json -> prepare_for_open returns Ok(None) -> ConnectionChanged.
+        let saved_pairing = std::fs::read(&state_path).unwrap();
+        pl_transport_win::credential::PairedState::default()
+            .save(&state_path)
+            .unwrap();
+        let stale = crate::windows::open_journal(&state, &surface, None).await;
+        assert!(matches!(
+            stale,
+            Err(crate::windows::OpenJournalError::ConnectionChanged)
+        ));
+        assert!(state.journal_bridge.lock().unwrap().is_none());
+        assert!(pl_transport_win::journal_origin::is_pending_removal(
+            &state_path,
+            &prepared.profile_name
+        ));
+
+        // Corrupt pairing.json -> prepare_for_open returns Err(_) -> OpenFailed (no Default fallback).
+        std::fs::write(&state_path, b"{corrupt").unwrap();
+        let corrupt = crate::windows::open_journal(&state, &surface, None).await;
+        assert!(matches!(
+            corrupt,
+            Err(crate::windows::OpenJournalError::OpenFailed)
+        ));
+        assert!(state.journal_bridge.lock().unwrap().is_none());
+
+        // Restore pairing.json, verify fresh open mints a new profile after unpair.
+        std::fs::write(&state_path, saved_pairing).unwrap();
+        assert!(crate::windows::open_journal(&state, &surface, None)
+            .await
+            .is_ok());
+        let next_prepared = pl_transport_win::journal_origin::prepare_for_open(
+            &state_path,
+            &binding,
+            "f30ed159-ef46-8e9c-913f-e49f0fe7d201",
+        )
+        .unwrap()
+        .expect("re-created origin");
+        assert_ne!(next_prepared.profile_name, prepared.profile_name);
+        stop_native_browser(&state).await;
+    }
 }

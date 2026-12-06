@@ -466,6 +466,19 @@ pub async fn launch_resume(
         );
         return None;
     }
+    if let Ok(Some(metadata)) = PairedState::read_setup_metadata(&cfg.state_path) {
+        if metadata.retirement_intent.is_some() {
+            if let Err(error) =
+                crate::journal_origin::reconcile_with_paired_state(&cfg.state_path, None)
+            {
+                tracing::warn!(
+                    target: "window",
+                    error = %error,
+                    "journal origin retirement launch reconciliation failed"
+                );
+            }
+        }
+    }
     if let Err(error) = crate::retirement::reconcile_on_launch(&cfg.state_path).await {
         publish_pairing(
             sync,
@@ -480,7 +493,20 @@ pub async fn launch_resume(
 
     let _ = crate::answer::settle_grandfather(&cfg.state_path, &cfg.confirmation);
     match PairedState::load(&cfg.state_path) {
-        Ok(paired) if paired.is_paired() => {
+        Ok(paired) if paired.is_paired() && paired.retirement_intent.is_none() => {
+            if let Some(cred) = paired.credential.as_ref() {
+                let binding = crate::ack::JournalIdentity::from_credential(cred).client_cert_sha256;
+                if let Err(error) = crate::journal_origin::reconcile_with_paired_state(
+                    &cfg.state_path,
+                    Some((&binding, &cred.instance_id)),
+                ) {
+                    tracing::warn!(
+                        target: "window",
+                        error = %error,
+                        "journal origin launch reconciliation failed"
+                    );
+                }
+            }
             let cfg_clone = cfg.clone();
             let sync_for_sync = sync.clone();
             match CredentialAccess::bind(&paired, cfg, sync.clone(), None) {
@@ -508,7 +534,17 @@ pub async fn launch_resume(
                 }
             }
         }
-        Ok(_) => {}
+        Ok(_) => {
+            if let Err(error) =
+                crate::journal_origin::reconcile_with_paired_state(&cfg.state_path, None)
+            {
+                tracing::warn!(
+                    target: "window",
+                    error = %error,
+                    "journal origin unpaired launch reconciliation failed"
+                );
+            }
+        }
         Err(error) => {
             let error = error.to_string();
             tracing::warn!(
@@ -1061,5 +1097,85 @@ mod tests {
             .unwrap()
             .remove("setup_browser_opened");
         assert_eq!(run_case(field_omitted).await, (false, true));
+    }
+
+    #[tokio::test]
+    async fn launch_resume_spares_journal_origin_on_malformed_state_and_clears_on_unpaired() {
+        let dir = tempfile::tempdir().unwrap();
+        let cfg = test_sync_config(dir.path());
+        let cred = fixture_credential("KEY", "CERT-MALFORMED");
+        let binding = crate::ack::JournalIdentity::from_credential(&cred).client_cert_sha256;
+        let instance_id = cred.instance_id.clone();
+        PairedState {
+            credential: Some(cred),
+            ..Default::default()
+        }
+        .save(&cfg.state_path)
+        .unwrap();
+        let origin =
+            crate::journal_origin::prepare_for_open(&cfg.state_path, &binding, &instance_id)
+                .unwrap()
+                .unwrap();
+        assert!(
+            crate::journal_origin::record_port(&cfg.state_path, &binding, &instance_id, 49123)
+                .unwrap()
+        );
+        let sidecar_before =
+            std::fs::read(crate::journal_origin::sidecar_path(&cfg.state_path)).unwrap();
+
+        // Malformed pairing.json must not wipe the sidecar.
+        std::fs::write(&cfg.state_path, b"{not json").unwrap();
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let mut slot = crate::slot::UploaderSlot::default();
+        assert!(launch_resume(&cfg, &sync, &mut slot).await.is_none());
+        assert_eq!(
+            std::fs::read(crate::journal_origin::sidecar_path(&cfg.state_path)).unwrap(),
+            sidecar_before
+        );
+
+        // External deletion of pairing.json queues the orphaned profile for deletion.
+        std::fs::remove_file(&cfg.state_path).unwrap();
+        assert!(launch_resume(&cfg, &sync, &mut slot).await.is_none());
+        assert!(crate::journal_origin::is_pending_removal(
+            &cfg.state_path,
+            &origin.profile_name
+        ));
+
+        // A pairing carrying an active retirement_intent clears journal origin when
+        // launch reconciliation finishes or sees the pending retirement.
+        let cred_ret = fixture_credential("KEY", "CERT-RETIRING");
+        let bind_ret = crate::ack::JournalIdentity::from_credential(&cred_ret).client_cert_sha256;
+        let inst_ret = cred_ret.instance_id.clone();
+        PairedState {
+            credential: Some(cred_ret.clone()),
+            ..Default::default()
+        }
+        .save(&cfg.state_path)
+        .unwrap();
+        let origin_ret =
+            crate::journal_origin::prepare_for_open(&cfg.state_path, &bind_ret, &inst_ret)
+                .unwrap()
+                .unwrap();
+        let owner_gen = crate::credential::pairing_generation(&cred_ret.client_cert_pem);
+        let raw_ret = PairedState {
+            credential: Some(cred_ret.clone()),
+            retirement_intent: Some(crate::credential::RetirementIntent {
+                schema: 1,
+                operation_id: "33333333-3333-4333-8333-333333333333".into(),
+                phase: crate::credential::RetirementPhase::Succeeded,
+                owner_generation: owner_gen,
+                access_mutation_generation: 0,
+                client_id: "cid-ret".into(),
+                credential: cred_ret,
+            }),
+            ..Default::default()
+        };
+        // Write raw JSON directly to bypass save_inner and exercise launch_resume itself.
+        std::fs::write(&cfg.state_path, serde_json::to_vec(&raw_ret).unwrap()).unwrap();
+        assert!(launch_resume(&cfg, &sync, &mut slot).await.is_none());
+        assert!(crate::journal_origin::is_pending_removal(
+            &cfg.state_path,
+            &origin_ret.profile_name
+        ));
     }
 }
