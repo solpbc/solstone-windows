@@ -2733,7 +2733,9 @@ mod boundary_tests {
     fn manager_reauthenticates_after_download_before_helper_extraction() {
         struct AfterDownload {
             source: R2FeedSource,
+            orig_sha256: String,
             corrupt: bool,
+            reauth_called: std::sync::Arc<std::sync::atomic::AtomicBool>,
         }
         impl UpdateSource for AfterDownload {
             fn get_release_feed(
@@ -2750,7 +2752,10 @@ mod boundary_tests {
                 path: &Path,
                 progress: Option<mpsc::Sender<i16>>,
             ) -> Result<(), velopack::Error> {
-                self.source.download_release_entry(asset, path, progress)?;
+                let mut dl_asset = asset.clone();
+                dl_asset.SHA256 = self.orig_sha256.clone();
+                self.source
+                    .download_release_entry(&dl_asset, path, progress)?;
                 if self.corrupt {
                     let mut bytes = std::fs::read(path)?;
                     bytes[10] ^= 1;
@@ -2763,6 +2768,8 @@ mod boundary_tests {
                 asset: &VelopackAsset,
                 path: &Path,
             ) -> Result<Option<std::fs::File>, velopack::Error> {
+                self.reauth_called
+                    .store(true, std::sync::atomic::Ordering::SeqCst);
                 let guard = self.source.open_admitted_release_entry(asset, path)?;
                 #[cfg(windows)]
                 assert!(
@@ -2779,6 +2786,7 @@ mod boundary_tests {
         let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
         let (offer_bytes, offer) =
             auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+        let orig_sha256 = hex(&sha256(&pkg)).to_ascii_uppercase();
 
         for corrupt in [false, true] {
             let root = tempfile::tempdir().unwrap();
@@ -2791,6 +2799,7 @@ mod boundary_tests {
                     http_ok(&pkg_c)
                 }
             });
+            let reauth_called = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
             let source = AfterDownload {
                 source: R2FeedSource::fixture(
                     base,
@@ -2799,7 +2808,9 @@ mod boundary_tests {
                     auth.pin.clone(),
                     TEST_NOW,
                 ),
+                orig_sha256: orig_sha256.clone(),
                 corrupt,
+                reauth_called: reauth_called.clone(),
             };
             let manager =
                 manager_with_source_version(root.path(), source, b"incumbent helper", "2.0.33");
@@ -2810,6 +2821,10 @@ mod boundary_tests {
                 info.TargetFullRelease.SHA256 = hex(&sha256(&mutated)).to_ascii_uppercase();
             }
             assert_eq!(manager.download_updates(&info, None).is_err(), corrupt);
+            assert!(
+                reauth_called.load(std::sync::atomic::Ordering::SeqCst),
+                "open_admitted_release_entry must run before helper extraction (corrupt={corrupt})"
+            );
             if corrupt {
                 assert_eq!(
                     std::fs::read(root.path().join("Update.exe")).unwrap(),
