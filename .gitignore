@@ -17,6 +17,7 @@ node_modules/
 *.nupkg
 !xtask/tests/fixtures/rust-release-manifest/manifest-mode/Solstone-0.2.11-full.nupkg
 !xtask/tests/fixtures/rust-release-manifest/release-candidate/0.2.11/Solstone-0.2.11-full.nupkg
+!crates/pl-transport-win/tests/fixtures/update-auth/windows/**/*.nupkg
 *.Setup.exe
 
 # Captured media and segments (never committed)
