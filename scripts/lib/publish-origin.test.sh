@@ -1560,7 +1560,7 @@ run_renew() {
         SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
         AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
         "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-        --config "$PQ_DIR/config.json" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+        --config "$PQ_DIR/config.json" --ledger "$PQ_LEDGER" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
         --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
         --receipt "$TMP_ROOT/renewal.json" "$@"
 }
@@ -1728,6 +1728,83 @@ assert mut[3] != "", "offer.cose renewal must use If-Match"
 PY
 ASSERTIONS=$((ASSERTIONS + 1))
 assert cmp -s "$FAKE_R2/solstone-windows/releases.win.json" "$TMP_ROOT/feed-good.json"
+
+# Mode-bound config authority and ledger isolation refusals (0 origin writes, 0 ledger writes).
+printf '{"authority":"production","ledger":"~/.local/state/solpbc/update-signer"}\n' > "$TMP_ROOT/prod-authority.json"
+LEDGER_MIX_BEFORE="$(ledger_digest)"
+: > "$WITNESS"
+if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
+    SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
+    AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+    "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
+    --config "$TMP_ROOT/prod-authority.json" --ledger "$PQ_LEDGER" \
+    --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
+    --receipt "$TMP_ROOT/renew-mix-1.json" >"$TMP_ROOT/renew-mix-1.out" 2>&1; then
+    fail "fixture renew with production-authority config must fail"
+fi
+ASSERTIONS=$((ASSERTIONS + 1))
+assert grep -Fq 'authority-mismatch' "$TMP_ROOT/renew-mix-1.out"
+assert test ! -s "$WITNESS"
+
+: > "$WITNESS"
+if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
+    SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
+    AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+    "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
+    --config "$PQ_DIR/config.json" \
+    --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
+    --receipt "$TMP_ROOT/renew-mix-2.json" >"$TMP_ROOT/renew-mix-2.out" 2>&1; then
+    fail "fixture renew without explicit --ledger must fail"
+fi
+ASSERTIONS=$((ASSERTIONS + 1))
+assert grep -Fq 'fixture-ledger-required' "$TMP_ROOT/renew-mix-2.out"
+assert test ! -s "$WITNESS"
+
+: > "$WITNESS"
+if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
+    SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
+    AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+    "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
+    --config "$PQ_DIR/config.json" --ledger "$HOME/.local/state/solpbc/update-signer" \
+    --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
+    --receipt "$TMP_ROOT/renew-mix-3.json" >"$TMP_ROOT/renew-mix-3.out" 2>&1; then
+    fail "fixture renew pointing at production ledger must fail"
+fi
+ASSERTIONS=$((ASSERTIONS + 1))
+assert grep -Fq 'fixture-ledger-forbidden' "$TMP_ROOT/renew-mix-3.out"
+assert test ! -s "$WITNESS"
+
+: > "$WITNESS"
+if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
+    SOLSTONE_R2_ACCOUNT_ID="$TEST_ACCOUNT_ID" AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+    "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
+    --config "$PQ_DIR/config.json" \
+    --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$TOOL_REPO/packaging/keys/update-pq-root.pub" \
+    --receipt "$TMP_ROOT/renew-mix-4.json" >"$TMP_ROOT/renew-mix-4.out" 2>&1; then
+    fail "production renew with test-authority config must fail"
+fi
+ASSERTIONS=$((ASSERTIONS + 1))
+assert grep -Fq 'authority-mismatch' "$TMP_ROOT/renew-mix-4.out"
+assert test ! -s "$WITNESS"
+
+: > "$WITNESS"
+if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
+    SOLSTONE_R2_ACCOUNT_ID="$TEST_ACCOUNT_ID" AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+    "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
+    --config "$TMP_ROOT/prod-authority.json" --ledger "$PQ_LEDGER" \
+    --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$TOOL_REPO/packaging/keys/update-pq-root.pub" \
+    --receipt "$TMP_ROOT/renew-mix-5.json" >"$TMP_ROOT/renew-mix-5.out" 2>&1; then
+    fail "production renew with --ledger override must fail"
+fi
+ASSERTIONS=$((ASSERTIONS + 1))
+assert grep -Fq 'authority-ledger-forbidden' "$TMP_ROOT/renew-mix-5.out"
+assert test ! -s "$WITNESS"
+assert test "$(ledger_digest)" = "$LEDGER_MIX_BEFORE"
 
 # Source HEAD mismatch check (clean checkout).
 printf mismatch > "$SOURCE/clean-mismatch"

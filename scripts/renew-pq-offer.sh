@@ -197,6 +197,40 @@ if ! $loopback_test_mode; then
         die "pq-root-pin-mismatch: --pq-root-pub SHA-256 ($pq_root_pub_sha256) does not match pinned production root ($PQ_PRODUCTION_ROOT_PUB_SHA256); non-production roots require full loopback fixture mode"
 fi
 
+# Bind signer config authority and ledger isolation strictly to mode BEFORE any
+# credential check, git inspection, lock, or origin IO.
+[[ -f "$signer_config" && ! -L "$signer_config" ]] ||
+    die "authority-config-invalid: --config must be a regular non-symlink file: $signer_config"
+config_authority="$(jq -er 'if type == "object" and (.authority | type) == "string" then .authority else empty end' "$signer_config" 2>/dev/null)" ||
+    die "authority-config-invalid: --config must be a JSON object with string .authority: $signer_config"
+if $loopback_test_mode; then
+    [[ "$config_authority" == "test" ]] ||
+        die "authority-mismatch: loopback fixture mode requires --config authority 'test', got '$config_authority'"
+    [[ -n "$signer_ledger" ]] ||
+        die "fixture-ledger-required: loopback fixture mode requires explicit isolated --ledger"
+    python3 - "$signer_ledger" "${HOME:-}" <<'PY' || die "fixture-ledger-forbidden: fixture --ledger must not overlap the default production ledger"
+import os, sys
+from pathlib import Path
+ledger = Path(os.path.realpath(os.path.expanduser(sys.argv[1])))
+home = sys.argv[2]
+if home:
+    prod_ledger = Path(os.path.realpath(os.path.join(home, ".local", "state", "solpbc", "update-signer")))
+    def under(a: Path, b: Path) -> bool:
+        try:
+            a.relative_to(b)
+            return True
+        except ValueError:
+            return False
+    if under(ledger, prod_ledger) or under(prod_ledger, ledger):
+        sys.exit(1)
+PY
+else
+    [[ -z "$signer_ledger" ]] ||
+        die "authority-ledger-forbidden: production mode refuses --ledger override"
+    [[ "$config_authority" == "production" ]] ||
+        die "authority-mismatch: production mode requires --config authority 'production', got '$config_authority'"
+fi
+
 if ! $loopback_test_mode; then
     [[ "$R2_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]] || die "origin-auth-missing: SOLSTONE_R2_ACCOUNT_ID must be lowercase 32-hex"
 fi
