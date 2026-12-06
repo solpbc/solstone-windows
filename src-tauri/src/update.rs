@@ -559,7 +559,15 @@ fn stage_full_package_with_context(
                 "package authorization expired on re-admission: {reason}"
             ))
         }
-        DualAdmission::Admitted(_) | DualAdmission::RetireInvalid(reason) => {
+        DualAdmission::Admitted(admitted) => {
+            retire_asset_and_offer(dir, ctx.state_root, file_name)
+                .map_err(|error| format!("refused package cleanup failed: {error}"))?;
+            Err(format!(
+                "package version {} did not match expected {version} on re-admission",
+                admitted.package.identity.version
+            ))
+        }
+        DualAdmission::RetireInvalid(reason) => {
             retire_asset_and_offer(dir, ctx.state_root, file_name)
                 .map_err(|error| format!("refused package cleanup failed: {error}"))?;
             Err(format!("package refused on re-admission: {reason}"))
@@ -2370,7 +2378,10 @@ mod boundary_tests {
         });
         let root2 = tempfile::tempdir().unwrap();
         let mgr2 = fixture_manager(root2.path(), &base2, &auth, b"helper", "2.0.40", TEST_NOW);
-        let err = mgr2.check_for_updates().unwrap_err().to_string();
+        let err = match mgr2.check_for_updates() {
+            Ok(_) => panic!("expected downgrade-refused error"),
+            Err(err) => err.to_string(),
+        };
         assert!(err.contains("downgrade-refused"), "got {err}");
         worker2.join().unwrap();
         let st = read_state(root2.path(), &auth.pin).unwrap().unwrap();
