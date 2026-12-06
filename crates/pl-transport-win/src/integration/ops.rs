@@ -18,7 +18,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use observer_model::SyncSnapshot;
 use observer_pl::civil;
 use observer_pl::CAP_COOKIE_NAME;
-use spl_core::bridge;
 use spl_core::ca;
 use spl_core::pairlink::{self, ParsedPairLink};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -813,6 +812,30 @@ pub async fn fetch(
     (carrier_path_failure(carrier, counts), evidence)
 }
 
+fn one_time_bootstrap_target(
+    issued: Result<String, spl_transport::journal_bridge::BrowserAuthorizationError>,
+) -> Result<String, Failure> {
+    let url = issued.map_err(|_| {
+        Failure::error(
+            Phase::BridgeStart,
+            "bootstrap_url_unavailable",
+            "the journal bridge could not issue a one-time bootstrap address",
+        )
+    })?;
+    url.split_once("://")
+        .filter(|(scheme, _)| !scheme.is_empty())
+        .and_then(|(_, rest)| rest.split_once('/'))
+        .filter(|(authority, path)| !authority.is_empty() && !path.is_empty())
+        .map(|(_, path)| format!("/{path}"))
+        .ok_or_else(|| {
+            Failure::error(
+                Phase::BridgeStart,
+                "bootstrap_url_unavailable",
+                "the journal bridge issued a malformed bootstrap address",
+            )
+        })
+}
+
 async fn fetch_through_bridge(
     budget: &OperationBudget,
     handle: &journal_bridge::JournalBridgeHandle,
@@ -825,14 +848,12 @@ async fn fetch_through_bridge(
     let port = handle.port();
     let limit = response_limit(expected_bytes);
 
-    // Bootstrap first, exactly as a browser does, and take the capability from
+    // Bootstrap first with a single-use token, and take the capability from
     // the cookie the bridge sets rather than assuming one.
-    let bootstrap_target = handle
-        .bootstrap_url()
-        .split_once("://")
-        .and_then(|(_, rest)| rest.split_once('/'))
-        .map(|(_, path)| format!("/{path}"))
-        .unwrap_or_else(|| bridge::BOOTSTRAP_ROUTE.to_string());
+    let bootstrap_target = match one_time_bootstrap_target(handle.issue_url_for_path("/")) {
+        Ok(target) => target,
+        Err(failure) => return Some(failure),
+    };
 
     progress("bootstrapping the bridge capability");
     let bootstrap = match budget
@@ -2175,6 +2196,43 @@ mod tests {
                     assert!(!guidance.contains(secret), "{secret} leaked in {guidance}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn one_time_bootstrap_target_extracts_token_path_and_refuses_errors() {
+        let target = one_time_bootstrap_target(Ok(
+            "http://127.0.0.1:41234/_bridge/bootstrap?token=abc123".to_string(),
+        ))
+        .expect("valid one-time token URL extracts target");
+        assert_eq!(target, "/_bridge/bootstrap?token=abc123");
+        assert!(!target.contains("cap="));
+
+        let err_failure = one_time_bootstrap_target(Err(
+            spl_transport::journal_bridge::BrowserAuthorizationError::InvalidPath,
+        ))
+        .expect_err("authorization error must fail closed");
+        assert_eq!(err_failure.phase(), Phase::BridgeStart);
+        assert!(
+            matches!(&err_failure, Failure::Error { reason, .. } if reason == "bootstrap_url_unavailable"),
+            "unexpected failure: {err_failure:?}"
+        );
+
+        for bad in [
+            "",
+            "no-scheme",
+            "http://127.0.0.1:41234",
+            "http://127.0.0.1:41234/",
+            "://127.0.0.1:41234/_bridge/bootstrap?token=abc",
+            "http:///_bridge/bootstrap?token=abc",
+        ] {
+            let failure = one_time_bootstrap_target(Ok(bad.to_string()))
+                .expect_err("malformed bootstrap URL must not fall back to bare bootstrap route");
+            assert_eq!(failure.phase(), Phase::BridgeStart, "url={bad:?}");
+            assert!(
+                matches!(&failure, Failure::Error { reason, .. } if reason == "bootstrap_url_unavailable"),
+                "url={bad:?}, failure={failure:?}"
+            );
         }
     }
 

@@ -24,11 +24,6 @@ use pl_transport_win::{CredentialAccess, UploaderSlot};
 use tauri::{Emitter, Manager};
 use tokio::sync::{mpsc, oneshot};
 
-pub struct SetupBrowser {
-    pub binding: String,
-    pub handle: pl_transport_win::journal_bridge::JournalBridgeHandle,
-}
-
 pub struct AppState {
     pub commands: mpsc::UnboundedSender<EngineCommand>,
     pub health: Arc<Mutex<HealthDump>>,
@@ -53,7 +48,6 @@ pub struct AppState {
     pub journal_bridge: Arc<Mutex<Option<pl_transport_win::journal_bridge::JournalBridgeHandle>>>,
     /// Native journal export download manager backing `window.solstoneJournalHost` v2.
     pub export_manager: Arc<pl_transport_win::export_download::ExportTransferManager>,
-    pub setup_browser: Arc<Mutex<Option<SetupBrowser>>>,
     pub pairing_admission: std::sync::atomic::AtomicBool,
     /// Capture-exclusion rules controller (shared with the WGC screen source).
     pub exclusions: crate::exclusions::ExclusionController,
@@ -1094,7 +1088,6 @@ pub fn run(
                 journal_window: Mutex::new(Default::default()),
                 journal_bridge: Arc::new(Mutex::new(None)),
                 export_manager: Arc::clone(&export_manager),
-                setup_browser: Arc::new(Mutex::new(None)),
                 pairing_admission,
                 exclusions,
                 #[cfg(test)]

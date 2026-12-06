@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- at the end of setup, your journal now opens inside the solstone app instead of in your browser.
+
 ### Fixed
 
 - after you sign in to a service or cancel, the browser tab now directs you back to your journal to see the result. it used to say you had signed in even when you cancelled.

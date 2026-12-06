@@ -269,11 +269,9 @@ pub async fn pair_session<S: crate::windows::JournalSurface>(
     );
 
     let journal_bridge = state.journal_bridge.clone();
-    let setup_browser = state.setup_browser.clone();
 
     let shutdown_bridge = move || {
         let journal_bridge = journal_bridge.clone();
-        let setup_browser = setup_browser.clone();
         async move {
             let bridge = journal_bridge
                 .lock()
@@ -281,13 +279,6 @@ pub async fn pair_session<S: crate::windows::JournalSurface>(
                 .and_then(|mut bridge| bridge.take());
             if let Some(bridge) = bridge {
                 bridge.shutdown_and_wait().await;
-            }
-            let s_bridge = setup_browser
-                .lock()
-                .ok()
-                .and_then(|mut bridge| bridge.take());
-            if let Some(s_bridge) = s_bridge {
-                s_bridge.handle.shutdown_and_wait().await;
             }
         }
     };
@@ -401,14 +392,6 @@ pub async fn answer_pairing_surface<S: crate::windows::JournalSurface>(
             .and_then(|mut bridge| bridge.take());
         if let Some(bridge) = bridge {
             bridge.shutdown_and_wait().await;
-        }
-        let s_bridge = state
-            .setup_browser
-            .lock()
-            .ok()
-            .and_then(|mut bridge| bridge.take());
-        if let Some(s_bridge) = s_bridge {
-            s_bridge.handle.shutdown_and_wait().await;
         }
         state.export_manager.cancel_for_unpair();
         surface.close_journal();
@@ -1404,10 +1387,8 @@ pub async fn connect_native_handoff_surface<S: crate::windows::JournalSurface>(
     let cfg = state.sync_config.clone();
     let sync = state.sync.clone();
     let journal_bridge = state.journal_bridge.clone();
-    let setup_browser = state.setup_browser.clone();
     let shutdown_bridge = move || {
         let journal_bridge = journal_bridge.clone();
-        let setup_browser = setup_browser.clone();
         async move {
             let bridge = journal_bridge
                 .lock()
@@ -1415,13 +1396,6 @@ pub async fn connect_native_handoff_surface<S: crate::windows::JournalSurface>(
                 .and_then(|mut bridge| bridge.take());
             if let Some(bridge) = bridge {
                 bridge.shutdown_and_wait().await;
-            }
-            let s_bridge = setup_browser
-                .lock()
-                .ok()
-                .and_then(|mut bridge| bridge.take());
-            if let Some(s_bridge) = s_bridge {
-                s_bridge.handle.shutdown_and_wait().await;
             }
         }
     };
@@ -1506,10 +1480,8 @@ pub async fn connect_found_journal_surface<S: crate::windows::JournalSurface>(
     let cfg = state.sync_config.clone();
     let sync = state.sync.clone();
     let journal_bridge = state.journal_bridge.clone();
-    let setup_browser = state.setup_browser.clone();
     let shutdown_bridge = move || {
         let journal_bridge = journal_bridge.clone();
-        let setup_browser = setup_browser.clone();
         async move {
             let bridge = journal_bridge
                 .lock()
@@ -1517,13 +1489,6 @@ pub async fn connect_found_journal_surface<S: crate::windows::JournalSurface>(
                 .and_then(|mut bridge| bridge.take());
             if let Some(bridge) = bridge {
                 bridge.shutdown_and_wait().await;
-            }
-            let s_bridge = setup_browser
-                .lock()
-                .ok()
-                .and_then(|mut bridge| bridge.take());
-            if let Some(s_bridge) = s_bridge {
-                s_bridge.handle.shutdown_and_wait().await;
             }
         }
     };
@@ -1662,6 +1627,14 @@ pub async fn finish_connecting(
     .map_err(|error| setup_transport_error("finish", &error))
 }
 
+pub(crate) fn setup_journal_error_token(error: &str) -> &'static str {
+    if error == "setup progress could not be saved" {
+        "setup_browser_completion_failed"
+    } else {
+        "setup_browser_failed"
+    }
+}
+
 #[tauri::command]
 pub async fn open_setup_journal(
     app: tauri::AppHandle,
@@ -1669,41 +1642,68 @@ pub async fn open_setup_journal(
     binding: String,
 ) -> Result<(), String> {
     require_setup_sequence()?;
-    use tauri_plugin_opener::OpenerExt;
-    open_setup_journal_with(&state, &binding, |url| {
-        app.opener()
-            .open_url(url, None::<&str>)
-            .map_err(|error| error.to_string())
+    open_setup_journal_inner(&app, &state, &binding, |title, url| {
+        crate::windows::launch_webview_journal_window(&app, &state, title, url)
     })
-    .await.map_err(|error| {
-        tracing::warn!(target: "setup", reason = "setup_browser_failed", "setup browser action failed");
-        if error == "setup progress could not be saved" { "setup_browser_completion_failed".to_string() }
-        else { "setup_browser_failed".to_string() }
+    .await
+    .map_err(|error| {
+        tracing::warn!(
+            target: "setup",
+            reason = "setup_browser_failed",
+            "setup browser action failed"
+        );
+        setup_journal_error_token(&error).to_string()
     })
 }
 
-/// The production browser action and its native lifecycle tests share this
-/// composition. The only injected seam is the operating system URL opener.
-pub(crate) async fn open_setup_journal_with<F>(
+/// The production first-open action and its native lifecycle tests share this
+/// composition. The only injected seam is the journal window launcher.
+#[cfg(test)]
+pub(crate) async fn open_setup_journal_with<S, F>(
+    surface: &S,
     state: &crate::app::AppState,
     expected_binding: &str,
-    open_url: F,
+    launch_window: F,
 ) -> Result<(), String>
 where
+    S: crate::windows::JournalSurface,
     F: FnOnce(&str) -> Result<(), String>,
 {
-    let _journal_open = state.journal_open_lock.lock().await;
+    open_setup_journal_inner(surface, state, expected_binding, |_title, url| async move {
+        launch_window(&url)
+            .map(|()| crate::windows::LaunchOutcome::Opened)
+            .map_err(|_| crate::windows::OpenJournalError::OpenFailed)
+    })
+    .await
+}
+
+async fn open_setup_journal_inner<S, L, LFut>(
+    surface: &S,
+    state: &crate::app::AppState,
+    expected_binding: &str,
+    launch_window: L,
+) -> Result<(), String>
+where
+    S: crate::windows::JournalSurface,
+    L: FnOnce(String, String) -> LFut,
+    LFut: std::future::Future<
+        Output = Result<crate::windows::LaunchOutcome, crate::windows::OpenJournalError>,
+    >,
+{
+    let journal_open = state.journal_open_lock.lock().await;
     let _slot = state.uploader_slot.lock().await;
-    let access = state.credential_access.lock().await;
-    let access = access
-        .as_ref()
+    let access = state
+        .credential_access
+        .lock()
+        .await
+        .clone()
         .ok_or_else(|| "no credential access".to_string())?;
-    let live_binding = access
-        .client_slot()
-        .load()
-        .journal_identity()
-        .client_cert_sha256;
+    let client = access.client_slot().load();
+    let live_binding = client.journal_identity().client_cert_sha256;
     if expected_binding.is_empty() || live_binding != expected_binding {
+        return Err("setup connection changed".into());
+    }
+    if !client.gate_open() || access.client_slot().refusal_stop().is_some() {
         return Err("setup connection changed".into());
     }
     let pairing = state
@@ -1741,54 +1741,48 @@ where
     {
         return Err("setup connection changed".into());
     }
-    let bridge_live = state
-        .setup_browser
-        .lock()
-        .map_err(|_| "browser state unavailable")?
-        .as_ref()
-        .is_some_and(|browser| browser.binding == live_binding);
-    if !paired.setup_browser_opened && !bridge_live {
-        let handle = pl_transport_win::journal_bridge::start_with_facts(access.clone())
-            .await
-            .map_err(|error| format!("{error:?}"))?;
-        #[cfg(test)]
-        if let Some(probe) = &state.probe {
-            probe.setup_bridge_started.notify_one();
-            probe.release_setup_browser.notified().await;
-        }
-        let still_paired = state
-            .sync
-            .lock()
-            .map(|sync| {
-                sync.pairing.phase == observer_model::PairingPhase::Paired
-                    && sync.pairing.binding == live_binding
-            })
-            .unwrap_or(false);
-        if !still_paired || access.client_slot().refusal_stop().is_some() {
-            handle.shutdown_and_wait().await;
-            return Err("setup connection changed".into());
-        }
-        let url = handle.bootstrap_url();
-        tracing::info!(target: "window", label = "setup_journal",
-            url = %observer_log::journal_open::strip_cap(&url), "opening setup journal in browser");
-        if let Err(error) = open_url(&url) {
-            handle.shutdown_and_wait().await;
-            return Err(error);
-        }
-        let old = state
-            .setup_browser
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .replace(crate::app::SetupBrowser {
-                binding: live_binding.clone(),
-                handle,
-            });
-        if let Some(old) = old {
-            old.handle.begin_shutdown();
+    if !paired.setup_browser_opened {
+        let outcome = crate::windows::open_journal_locked(
+            &journal_open,
+            state,
+            surface,
+            crate::windows::OpenIntent::Normal(None),
+            Some(&live_binding),
+            || crate::windows::probe_paired_social_status(state),
+            launch_window,
+        )
+        .await
+        .map_err(|error| match error {
+            crate::windows::OpenJournalError::ConnectionChanged => {
+                "setup connection changed".to_string()
+            }
+            crate::windows::OpenJournalError::Unpaired => "not paired".to_string(),
+            crate::windows::OpenJournalError::OpenFailed => {
+                "journal window failed to open".to_string()
+            }
+        })?;
+        match outcome {
+            crate::windows::OpenOutcome::Created => {
+                tracing::info!(
+                    target: "window",
+                    label = "setup_journal",
+                    "opening setup journal in window"
+                );
+            }
+            crate::windows::OpenOutcome::FocusedExisting => {}
+            crate::windows::OpenOutcome::OpenedSettings => {
+                return Err("setup connection changed".into());
+            }
         }
     }
-    PairedState::mark_setup_browser_opened(&state.sync_config.state_path, &live_binding)
-        .map_err(|error| error.to_string())?;
+    PairedState::mark_setup_browser_opened(&state.sync_config.state_path, &live_binding).map_err(
+        |error| match error {
+            pl_transport_win::StorageError::Transport(
+                pl_transport_win::TransportError::Pairing(_),
+            ) => "setup connection changed".to_string(),
+            _ => "setup progress could not be saved".to_string(),
+        },
+    )?;
     finish_setup_after_browser(state)?;
     state
         .sync

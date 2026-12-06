@@ -586,3 +586,87 @@ fn requested_carrier_uses_the_operator_cli_vocabulary() {
     assert_eq!(Carrier::Relay.as_str(), "relay");
     assert_eq!(Carrier::Direct.as_str(), "direct");
 }
+
+#[test]
+fn fetch_succeeds_under_one_time_token_bootstrap() {
+    let root = temp_root("fetch-ott");
+    let body = b"one-time-token-fetch-ok";
+    let expected_sha256 = spl_core::ca::sha256_hex(body);
+    let (cert, key) = self_signed();
+    let stored_cert = cert.clone();
+    let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let server = std::thread::spawn(move || {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async move {
+            let listener = TcpListener::from_std(listener).unwrap();
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut tls = acceptor.accept(tcp).await.unwrap();
+            let (stream_id, request) = read_framed_request(&mut tls).await;
+            let request_text = String::from_utf8_lossy(&request);
+            assert!(
+                request_text.starts_with("GET /app/probe HTTP/1.1\r\n"),
+                "unexpected upstream request: {request_text:?}"
+            );
+            assert!(
+                !request_text.contains("cap="),
+                "upstream request leaked static cap query: {request_text:?}"
+            );
+            let response = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", body.len());
+            let mut bytes = response.into_bytes();
+            bytes.extend_from_slice(body);
+            let frame = Frame::new(stream_id, FLAG_DATA | FLAG_CLOSE, bytes);
+            tls.write_all(&frame.encode().unwrap()).await.unwrap();
+            tls.flush().await.unwrap();
+            let _ = tls.shutdown().await;
+        });
+    });
+
+    let credential = readable_direct_credential(&stored_cert, port);
+    save_direct_pairing(&root, credential);
+    let env = environment(&root);
+    let command = integration::args::Command {
+        operation: integration::args::Operation::Fetch,
+        deadline: std::time::Duration::from_secs(5),
+        max_dials: None,
+        args: integration::args::OperationArgs::Fetch {
+            journal_path: "/app/probe".into(),
+            expected_bytes: body.len() as u64,
+            expected_sha256: expected_sha256.clone(),
+            expected_status: 200,
+            carrier: Carrier::Direct,
+        },
+    };
+    let observer = spl_transport::observe::OperationObserver::new();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let (failure, evidence) = runtime.block_on(integration::ops::fetch(
+        &command,
+        &env,
+        Some(observer.clone()),
+        &observer,
+        "/app/probe",
+        body.len() as u64,
+        &expected_sha256,
+        200,
+        Carrier::Direct,
+    ));
+    server.join().unwrap();
+
+    assert!(failure.is_none(), "expected fetch pass, got {failure:?}");
+    assert_eq!(evidence.bridge_contacted, Some(true));
+    assert_eq!(evidence.http_status, Some(200));
+    assert_eq!(evidence.response_bytes, Some(body.len() as u64));
+    assert_eq!(
+        evidence.response_sha256.as_deref(),
+        Some(expected_sha256.as_str())
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}

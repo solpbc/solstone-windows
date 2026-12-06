@@ -318,7 +318,6 @@ mod tests {
                     Arc::new(|| None),
                 ),
             ),
-            setup_browser: Arc::new(std::sync::Mutex::new(None)),
             pairing_admission: std::sync::atomic::AtomicBool::new(false),
             exclusions: crate::exclusions::ExclusionController::new(exclusions_path),
             probe,
@@ -1443,36 +1442,546 @@ mod tests {
     }
 
     async fn stop_native_browser(state: &crate::app::AppState) {
-        let browser = state.setup_browser.lock().unwrap().take();
-        if let Some(browser) = browser {
-            browser.handle.shutdown_and_wait().await;
+        let bridge = state.journal_bridge.lock().unwrap().take();
+        if let Some(bridge) = bridge {
+            bridge.shutdown_and_wait().await;
         }
         let _ = std::fs::remove_dir_all(state.sync_config.state_path.parent().unwrap());
+    }
+
+    fn url_port_and_target(url: &str) -> (u16, String) {
+        let rest = url
+            .strip_prefix("http://127.0.0.1:")
+            .expect("loopback bridge URL");
+        let (port, path) = rest.split_once('/').expect("bridge URL path");
+        (port.parse().expect("bridge port"), format!("/{path}"))
+    }
+
+    async fn loopback_http_get_no_cookie(port: u16, target: &str) -> String {
+        let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .expect("connect to loopback bridge");
+        let req =
+            format!("GET {target} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
+        stream.write_all(req.as_bytes()).await.unwrap();
+        let mut buf = Vec::new();
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            tokio::io::AsyncReadExt::read_to_end(&mut stream, &mut buf),
+        )
+        .await
+        .expect("bridge HTTP response before timeout")
+        .unwrap();
+        String::from_utf8_lossy(&buf).into_owned()
+    }
+
+    #[tokio::test]
+    async fn setup_first_open_mints_single_use_one_time_token_and_rejects_cap_and_replay() {
+        let (state, binding) = native_browser_fixture().await;
+        let surface = FakeJournalSurface::new();
+        let root = state.sync_config.state_path.parent().unwrap();
+        let h1 = "11111111-1111-4111-8111-111111111111";
+        let mailbox = pl_transport_win::handoff::SetupHandoffMailbox {
+            expires_at_unix_ms: u64::MAX,
+            schema: observer_contract::MAILBOX_SCHEMA.into(),
+            handoff_id: h1.into(),
+            step: observer_contract::HANDOFF_REQUIRED_STEP,
+            expected_instance_id: "journal-h1".into(),
+            expected_ca_fingerprint: "ab".repeat(32),
+            pairing_link: direct_pair_link(1, &[0xab; 16]),
+        };
+        std::fs::write(
+            root.join(observer_contract::MAILBOX_FILE_NAME),
+            serde_json::to_vec(&mailbox).unwrap(),
+        )
+        .unwrap();
+
+        let captured_url = std::sync::Mutex::new(None::<String>);
+        crate::ipc::open_setup_journal_with(&surface, &state, &binding, |url| {
+            *captured_url.lock().unwrap() = Some(url.to_string());
+            Ok(())
+        })
+        .await
+        .unwrap();
+
+        let url = captured_url.lock().unwrap().clone().expect("window opened");
+        assert!(url.starts_with("http://127.0.0.1:"), "url={url}");
+        assert!(
+            url.contains("/_bridge/bootstrap?token="),
+            "expected one-time token URL, got {url}"
+        );
+        assert!(
+            !url.contains("cap="),
+            "must never emit static cap query: {url}"
+        );
+
+        let (port, target) = url_port_and_target(&url);
+        let bridge_port = state
+            .journal_bridge
+            .lock()
+            .unwrap()
+            .as_ref()
+            .unwrap()
+            .port();
+        assert_eq!(port, bridge_port);
+
+        // First cookie-free GET consumes the one-time token and sets the capability cookie.
+        let first = loopback_http_get_no_cookie(port, &target).await;
+        let first_lower = first.to_ascii_lowercase();
+        assert!(first.starts_with("HTTP/1.1 302 "), "first={first:?}");
+        assert!(
+            first_lower.contains("\r\nset-cookie:"),
+            "missing Set-Cookie: {first:?}"
+        );
+
+        // Cookie-free replay of the exact same one-time token URL must be rejected.
+        let replay = loopback_http_get_no_cookie(port, &target).await;
+        let replay_lower = replay.to_ascii_lowercase();
+        assert!(replay.starts_with("HTTP/1.1 403 "), "replay={replay:?}");
+        assert!(
+            !replay_lower.contains("\r\nset-cookie:"),
+            "replay set cookie: {replay:?}"
+        );
+
+        // Cookie-free static capability probe must also be rejected.
+        let static_probe = loopback_http_get_no_cookie(port, "/_bridge/bootstrap?cap=probe").await;
+        let probe_lower = static_probe.to_ascii_lowercase();
+        assert!(
+            static_probe.starts_with("HTTP/1.1 403 "),
+            "probe={static_probe:?}"
+        );
+        assert!(
+            !probe_lower.contains("\r\nset-cookie:"),
+            "probe set cookie: {static_probe:?}"
+        );
+
+        assert!(
+            pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
+                .unwrap()
+                .setup_browser_opened
+        );
+        assert!(!state.sync.lock().unwrap().pairing.setup_browser_ready);
+        let proj = state.setup.lock().unwrap().projection();
+        assert_eq!(proj.wizard, observer_model::setup::WizardStep::Done);
+        assert!(proj.handoff_id.is_none());
+        assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 0);
+        stop_native_browser(&state).await;
     }
 
     #[tokio::test]
     async fn native_browser_open_failure_and_stale_binding_leave_completion_pending() {
         let (state, binding) = native_browser_fixture().await;
+        let surface = FakeJournalSurface::new();
         let opens = AtomicUsize::new(0);
-        assert!(crate::ipc::open_setup_journal_with(&state, "stale", |_| {
+        let failed_port = std::sync::Mutex::new(None::<u16>);
+        assert!(
+            crate::ipc::open_setup_journal_with(&surface, &state, "", |_| {
+                opens.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            })
+            .await
+            .is_err()
+        );
+        assert!(
+            crate::ipc::open_setup_journal_with(&surface, &state, "stale", |_| {
+                opens.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            })
+            .await
+            .is_err()
+        );
+        let err = crate::ipc::open_setup_journal_with(&surface, &state, &binding, |url| {
+            let (port, _) = url_port_and_target(url);
+            *failed_port.lock().unwrap() = Some(port);
             opens.fetch_add(1, Ordering::SeqCst);
-            Ok(())
+            Err("window refused".into())
         })
         .await
-        .is_err());
-        assert!(crate::ipc::open_setup_journal_with(&state, &binding, |_| {
-            opens.fetch_add(1, Ordering::SeqCst);
-            Err("shell refused".into())
-        })
-        .await
-        .is_err());
+        .unwrap_err();
+        assert_eq!(
+            crate::ipc::setup_journal_error_token(&err),
+            "setup_browser_failed"
+        );
         assert_eq!(opens.load(Ordering::SeqCst), 1);
+        assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 0);
+        let port = failed_port.lock().unwrap().expect("captured port");
+        assert!(
+            tokio::net::TcpStream::connect(("127.0.0.1", port))
+                .await
+                .is_err(),
+            "bridge port {port} stayed open after window launch failure"
+        );
         assert!(
             !pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
                 .unwrap()
                 .setup_browser_opened
         );
-        assert!(state.setup_browser.lock().unwrap().is_none());
+        assert!(state.sync.lock().unwrap().pairing.setup_browser_ready);
+        assert!(state.journal_bridge.lock().unwrap().is_none());
+        assert_eq!(
+            state.setup.lock().unwrap().projection().wizard,
+            observer_model::setup::WizardStep::Connection
+        );
+        stop_native_browser(&state).await;
+    }
+
+    #[tokio::test]
+    async fn setup_first_open_pre_launch_guards_refuse_without_side_effects() {
+        // 1. Unfinished wizard step (Mic).
+        {
+            let (state, binding) = native_browser_fixture().await;
+            let surface = FakeJournalSurface::new();
+            state
+                .setup
+                .lock()
+                .unwrap()
+                .set_wizard_step(observer_model::setup::WizardStep::Mic);
+            let opens = AtomicUsize::new(0);
+            assert!(
+                crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
+                    opens.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+                .await
+                .is_err()
+            );
+            assert_eq!(opens.load(Ordering::SeqCst), 0);
+            assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 0);
+            assert!(state.journal_bridge.lock().unwrap().is_none());
+            assert_eq!(
+                state.setup.lock().unwrap().projection().wizard,
+                observer_model::setup::WizardStep::Mic
+            );
+            stop_native_browser(&state).await;
+        }
+
+        // 2. Closed confirmation gate (!gate_open()), both at ipc guard and inside open_journal_locked.
+        {
+            let (state, binding) = native_browser_fixture().await;
+            let surface = FakeJournalSurface::new();
+            state.sync_config.confirmation.lock().unwrap().clear();
+            let paired =
+                pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
+                    .unwrap();
+            let unconfirmed_access = pl_transport_win::CredentialAccess::bind(
+                &paired,
+                &state.sync_config,
+                state.sync.clone(),
+                None,
+            )
+            .unwrap();
+            assert!(!unconfirmed_access.client_slot().load().gate_open());
+            *state.credential_access.lock().await = Some(unconfirmed_access);
+            let opens = AtomicUsize::new(0);
+            assert!(
+                crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
+                    opens.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+                .await
+                .is_err()
+            );
+            assert_eq!(opens.load(Ordering::SeqCst), 0);
+            assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 0);
+            assert!(state.journal_bridge.lock().unwrap().is_none());
+
+            // Also confirm open_journal_locked itself suppresses open_settings on expected_binding.
+            let guard = state.journal_open_lock.lock().await;
+            let locked = crate::windows::open_journal_locked(
+                &guard,
+                &state,
+                &surface,
+                crate::windows::OpenIntent::Normal(None),
+                Some(&binding),
+                || async { pl_transport_win::SocialJoinCapability::Unreachable },
+                |_, _| async {
+                    opens.fetch_add(1, Ordering::SeqCst);
+                    Ok(crate::windows::LaunchOutcome::Opened)
+                },
+            )
+            .await;
+            drop(guard);
+            assert!(matches!(
+                locked,
+                Err(crate::windows::OpenJournalError::ConnectionChanged)
+            ));
+            assert_eq!(opens.load(Ordering::SeqCst), 0);
+            assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 0);
+            assert!(state.journal_bridge.lock().unwrap().is_none());
+            stop_native_browser(&state).await;
+        }
+
+        // 3. Missing setup_activation, mismatched setup_activation, and active retirement_intent.
+        for case in [
+            "missing_activation",
+            "mismatched_activation",
+            "retirement_intent",
+        ] {
+            let (state, binding) = native_browser_fixture().await;
+            let surface = FakeJournalSurface::new();
+            let mut paired =
+                pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
+                    .unwrap();
+            match case {
+                "missing_activation" => paired.setup_activation = None,
+                "mismatched_activation" => {
+                    paired.setup_activation.as_mut().unwrap().binding = "other-binding".into();
+                }
+                "retirement_intent" => {
+                    paired.retirement_intent =
+                        Some(pl_transport_win::credential::RetirementIntent {
+                            schema: 1,
+                            operation_id: "op-1".into(),
+                            phase: pl_transport_win::credential::RetirementPhase::Prepared,
+                            owner_generation: [0u8; 32],
+                            access_mutation_generation: 1,
+                            client_id: "client-1".into(),
+                            credential: paired.credential.clone().unwrap(),
+                        });
+                }
+                _ => unreachable!(),
+            }
+            paired.save(&state.sync_config.state_path).unwrap();
+            let opens = AtomicUsize::new(0);
+            let res = crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
+                opens.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            })
+            .await;
+            assert!(res.is_err(), "case {case} must refuse");
+            assert_eq!(opens.load(Ordering::SeqCst), 0, "case {case}");
+            assert_eq!(
+                surface.settings_opened.load(Ordering::SeqCst),
+                0,
+                "case {case}"
+            );
+            assert!(
+                state.journal_bridge.lock().unwrap().is_none(),
+                "case {case}"
+            );
+            assert!(
+                !pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
+                    .unwrap()
+                    .setup_browser_opened,
+                "case {case}"
+            );
+            assert_eq!(
+                state.setup.lock().unwrap().projection().wizard,
+                observer_model::setup::WizardStep::Connection,
+                "case {case}"
+            );
+            stop_native_browser(&state).await;
+        }
+
+        // 4. Active refusal_stop() from TLS client-cert rejection refuses with 0 launches.
+        {
+            #[derive(Debug)]
+            struct AccessDeniedVerifier;
+            impl rustls::server::danger::ClientCertVerifier for AccessDeniedVerifier {
+                fn root_hint_subjects(&self) -> &[rustls::DistinguishedName] {
+                    &[]
+                }
+                fn verify_client_cert(
+                    &self,
+                    _end_entity: &rustls::pki_types::CertificateDer<'_>,
+                    _intermediates: &[rustls::pki_types::CertificateDer<'_>],
+                    _now: rustls::pki_types::UnixTime,
+                ) -> Result<rustls::server::danger::ClientCertVerified, rustls::Error>
+                {
+                    Err(rustls::Error::InvalidCertificate(
+                        rustls::CertificateError::ApplicationVerificationFailure,
+                    ))
+                }
+                fn verify_tls12_signature(
+                    &self,
+                    _message: &[u8],
+                    _cert: &rustls::pki_types::CertificateDer<'_>,
+                    _dss: &rustls::DigitallySignedStruct,
+                ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error>
+                {
+                    Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+                }
+                fn verify_tls13_signature(
+                    &self,
+                    _message: &[u8],
+                    _cert: &rustls::pki_types::CertificateDer<'_>,
+                    _dss: &rustls::DigitallySignedStruct,
+                ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error>
+                {
+                    Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+                }
+                fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+                    #[allow(deprecated)]
+                    rustls::crypto::ring::default_provider()
+                        .signature_verification_algorithms
+                        .supported_schemes()
+                }
+            }
+
+            let (server_cert, server_key) = journal_tls_leaf();
+            let cert_der = rustls::pki_types::CertificateDer::from(server_cert.der().to_vec());
+            let key_der = rustls::pki_types::PrivateKeyDer::Pkcs8(
+                rustls::pki_types::PrivatePkcs8KeyDer::from(server_key.serialize_der()),
+            );
+            #[allow(deprecated)]
+            let provider = Arc::new(rustls::crypto::ring::default_provider());
+            let cfg = rustls::ServerConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .unwrap()
+                .with_client_cert_verifier(Arc::new(AccessDeniedVerifier))
+                .with_single_cert(vec![cert_der], key_der)
+                .unwrap();
+            let acceptor = TlsAcceptor::from(Arc::new(cfg));
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let (stop_tx, mut stop_rx) = tokio::sync::oneshot::channel::<()>();
+            let server = tokio::spawn(async move {
+                loop {
+                    tokio::select! {
+                        _ = &mut stop_rx => break,
+                        accepted = listener.accept() => {
+                            if let Ok((tcp, _)) = accepted {
+                                let acceptor = acceptor.clone();
+                                tokio::spawn(async move {
+                                    if let Err((_, mut io)) =
+                                        acceptor.accept(tcp).into_fallible().await
+                                    {
+                                        let _ = io.shutdown().await;
+                                        let mut discard = [0_u8; 4096];
+                                        let _ = tokio::time::timeout(
+                                            Duration::from_secs(2),
+                                            async {
+                                                while matches!(
+                                                    tokio::io::AsyncReadExt::read(
+                                                        &mut io,
+                                                        &mut discard
+                                                    )
+                                                    .await,
+                                                    Ok(count) if count > 0
+                                                ) {}
+                                            },
+                                        )
+                                        .await;
+                                    }
+                                });
+                            }
+                        }
+                    }
+                }
+            });
+            let state = test_app_state(None);
+            let client_generated =
+                rcgen::generate_simple_self_signed(vec!["observer".to_string()]).unwrap();
+            let credential = pl_transport_win::credential::Credential {
+                client_key_pem: client_generated.key_pair.serialize_pem(),
+                client_cert_pem: client_generated.cert.pem(),
+                ca_chain_pem: vec![server_cert.pem()],
+                ca_fp_prefix: spl_core::ca::sha256(server_cert.der())[..16].to_vec(),
+                instance_id: "f30ed159-ef46-8e9c-913f-e49f0fe7d201".into(),
+                home_label: "journal".into(),
+                endpoints: vec![pl_transport_win::credential::EndpointAddr {
+                    host: "127.0.0.1".into(),
+                    port,
+                }],
+                relay_origin: None,
+                device_token: None,
+                device_token_expires_at: None,
+            };
+            let binding = pl_transport_win::ack::JournalIdentity::from_credential(&credential)
+                .client_cert_sha256;
+            let paired = pl_transport_win::credential::PairedState {
+                credential: Some(credential),
+                setup_activation: Some(pl_transport_win::credential::SetupActivation {
+                    handoff_id: "11111111-1111-4111-8111-111111111111".into(),
+                    binding: binding.clone(),
+                }),
+                ..Default::default()
+            };
+            paired.save(&state.sync_config.state_path).unwrap();
+            *state.sync_config.confirmation.lock().unwrap() = binding.clone();
+            let access = pl_transport_win::CredentialAccess::bind(
+                &paired,
+                &state.sync_config,
+                state.sync.clone(),
+                None,
+            )
+            .unwrap();
+            assert!(access.client_slot().load().ingest_manifest().await.is_err());
+            let _ = stop_tx.send(());
+            let _ = server.await;
+            assert!(
+                access.client_slot().refusal_stop().is_some(),
+                "expected TLS client-cert refusal to latch refusal_stop"
+            );
+            *state.credential_access.lock().await = Some(access);
+            {
+                let mut sync = state.sync.lock().unwrap();
+                sync.pairing.phase = observer_model::PairingPhase::Paired;
+                sync.pairing.binding = binding.clone();
+                sync.pairing.setup_browser_ready = true;
+            }
+            {
+                let mut setup = state.setup.lock().unwrap();
+                setup.set_root(state.sync_config.state_path.parent().unwrap().to_owned());
+                assert!(setup.set_wizard_step(observer_model::setup::WizardStep::Connection));
+            }
+            let surface = FakeJournalSurface::new();
+            let opens = AtomicUsize::new(0);
+            assert!(
+                crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
+                    opens.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                })
+                .await
+                .is_err()
+            );
+            assert_eq!(opens.load(Ordering::SeqCst), 0);
+            assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 0);
+            assert!(state.journal_bridge.lock().unwrap().is_none());
+            stop_native_browser(&state).await;
+        }
+    }
+
+    #[tokio::test]
+    async fn setup_first_open_mid_launch_refusal_closes_window_and_preserves_held_target() {
+        let (state, binding) = native_browser_fixture().await;
+        let root = state.sync_config.state_path.parent().unwrap();
+        pl_transport_win::journal_target::store(root, Some("entry-123")).unwrap();
+        let surface = FakeJournalSurface::new();
+        let launched_port = std::sync::Mutex::new(None::<u16>);
+        let opens = AtomicUsize::new(0);
+        let result = crate::ipc::open_setup_journal_with(&surface, &state, &binding, |url| {
+            let (port, _) = url_port_and_target(url);
+            *launched_port.lock().unwrap() = Some(port);
+            opens.fetch_add(1, Ordering::SeqCst);
+            state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::Failed;
+            Ok(())
+        })
+        .await;
+        assert_eq!(result.unwrap_err(), "setup connection changed");
+        assert_eq!(opens.load(Ordering::SeqCst), 1);
+        assert_eq!(surface.journal_closed.load(Ordering::SeqCst), 1);
+        assert!(state.journal_bridge.lock().unwrap().is_none());
+        let port = launched_port.lock().unwrap().expect("captured port");
+        assert!(
+            tokio::net::TcpStream::connect(("127.0.0.1", port))
+                .await
+                .is_err(),
+            "bridge port {port} stayed open after mid-launch refusal"
+        );
+        assert_eq!(
+            pl_transport_win::journal_target::read(root)
+                .unwrap()
+                .target
+                .as_deref(),
+            Some("entry-123"),
+            "mid-launch refusal must not consume a held target"
+        );
+        assert!(
+            !pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
+                .unwrap()
+                .setup_browser_opened
+        );
         assert_eq!(
             state.setup.lock().unwrap().projection().wizard,
             observer_model::setup::WizardStep::Connection
@@ -1483,40 +1992,91 @@ mod tests {
     #[tokio::test]
     async fn native_browser_save_failure_retains_bridge_and_retry_does_not_reopen() {
         let (state, binding) = native_browser_fixture().await;
+        // Non-self-certifying surface: focus starts false and only flips true inside the real launch.
+        let surface = FakeJournalSurface::new();
+        assert!(!surface.focus_returns.load(Ordering::SeqCst));
         let staging = state.sync_config.state_path.with_extension("json.tmp");
         std::fs::create_dir(&staging).unwrap();
         let opens = AtomicUsize::new(0);
-        assert!(
-            crate::ipc::open_setup_journal_with(&state, &binding, |url| {
-                assert!(url.starts_with("http://127.0.0.1:"));
-                opens.fetch_add(1, Ordering::SeqCst);
-                Ok(())
-            })
-            .await
-            .is_err()
+        let first_port = std::sync::Mutex::new(None::<u16>);
+        let err = crate::ipc::open_setup_journal_with(&surface, &state, &binding, |url| {
+            assert!(url.starts_with("http://127.0.0.1:"));
+            assert!(url.contains("/_bridge/bootstrap?token="));
+            assert!(!url.contains("cap="));
+            let (port, _) = url_port_and_target(url);
+            *first_port.lock().unwrap() = Some(port);
+            opens.fetch_add(1, Ordering::SeqCst);
+            surface.focus_returns.store(true, Ordering::SeqCst);
+            Ok(())
+        })
+        .await
+        .unwrap_err();
+        assert_eq!(
+            crate::ipc::setup_journal_error_token(&err),
+            "setup_browser_completion_failed"
         );
-        assert!(state.setup_browser.lock().unwrap().is_some());
+        let first_port = first_port.lock().unwrap().expect("captured first port");
+        assert_eq!(
+            state
+                .journal_bridge
+                .lock()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .port(),
+            first_port
+        );
         assert!(
             !pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
                 .unwrap()
                 .setup_browser_opened
         );
         std::fs::remove_dir(staging).unwrap();
-        crate::ipc::open_setup_journal_with(&state, &binding, |_| {
+        crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
             opens.fetch_add(1, Ordering::SeqCst);
             Ok(())
         })
         .await
         .unwrap();
         assert_eq!(opens.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            state
+                .journal_bridge
+                .lock()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .port(),
+            first_port
+        );
         assert!(
             pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
                 .unwrap()
                 .setup_browser_opened
         );
+        assert!(!state.sync.lock().unwrap().pairing.setup_browser_ready);
         assert_eq!(
             state.setup.lock().unwrap().projection().wizard,
             observer_model::setup::WizardStep::Done
+        );
+        stop_native_browser(&state).await;
+
+        // Binding mismatch inside mark_setup_browser_opened maps to setup_browser_failed.
+        let (state, binding) = native_browser_fixture().await;
+        let surface = FakeJournalSurface::new();
+        let err = crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
+            let mut on_disk =
+                pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
+                    .unwrap();
+            on_disk.setup_activation.as_mut().unwrap().binding = "changed-on-disk".into();
+            on_disk.save(&state.sync_config.state_path).unwrap();
+            Ok(())
+        })
+        .await
+        .unwrap_err();
+        assert_eq!(
+            crate::ipc::setup_journal_error_token(&err),
+            "setup_browser_failed"
         );
         stop_native_browser(&state).await;
     }
@@ -1524,45 +2084,107 @@ mod tests {
     #[tokio::test]
     async fn native_browser_duplicate_calls_open_once_and_crash_completion_recovers() {
         let (state, binding) = native_browser_fixture().await;
+        let surface = FakeJournalSurface::new();
         let opens = AtomicUsize::new(0);
         let (first, second) = tokio::join!(
-            crate::ipc::open_setup_journal_with(&state, &binding, |_| {
+            crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
                 opens.fetch_add(1, Ordering::SeqCst);
+                surface.focus_returns.store(true, Ordering::SeqCst);
                 Ok(())
             }),
-            crate::ipc::open_setup_journal_with(&state, &binding, |_| {
+            crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
                 opens.fetch_add(1, Ordering::SeqCst);
+                surface.focus_returns.store(true, Ordering::SeqCst);
                 Ok(())
             }),
         );
         first.unwrap();
         second.unwrap();
         assert_eq!(opens.load(Ordering::SeqCst), 1);
-        // Reproduce the durable between-file crash state, with no browser bridge.
+
+        // Repeat call after setup_browser_opened is already true is an idempotent no-op.
+        crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
+            opens.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        })
+        .await
+        .unwrap();
+        assert_eq!(opens.load(Ordering::SeqCst), 1);
+
+        // Reproduce the durable between-file crash state, with no bridge running.
         assert!(state
             .setup
             .lock()
             .unwrap()
             .set_wizard_step(observer_model::setup::WizardStep::Connection));
-        let browser = state.setup_browser.lock().unwrap().take().unwrap();
-        browser.handle.shutdown_and_wait().await;
+        let bridge = state.journal_bridge.lock().unwrap().take().unwrap();
+        bridge.shutdown_and_wait().await;
         crate::ipc::recover_setup_browser_completion(&state);
         assert_eq!(
             state.setup.lock().unwrap().projection().wizard,
             observer_model::setup::WizardStep::Done
         );
         assert!(!state.sync.lock().unwrap().pairing.setup_browser_ready);
-        assert!(state.setup_browser.lock().unwrap().is_none());
+        assert!(state.journal_bridge.lock().unwrap().is_none());
         assert_eq!(opens.load(Ordering::SeqCst), 1);
         stop_native_browser(&state).await;
     }
+
+    #[tokio::test]
+    async fn legacy_setup_browser_opened_json_recovers_without_opening_window() {
+        let (state, binding) = native_browser_fixture().await;
+        let raw = std::fs::read_to_string(&state.sync_config.state_path).unwrap();
+        let mut value: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        value
+            .as_object_mut()
+            .unwrap()
+            .insert("setup_browser_opened".into(), serde_json::Value::Bool(true));
+        std::fs::write(
+            &state.sync_config.state_path,
+            serde_json::to_vec(&value).unwrap(),
+        )
+        .unwrap();
+
+        let loaded =
+            pl_transport_win::credential::PairedState::load(&state.sync_config.state_path).unwrap();
+        assert!(loaded.setup_browser_opened);
+
+        let surface = FakeJournalSurface::new();
+        let opens = AtomicUsize::new(0);
+        crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
+            opens.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        })
+        .await
+        .unwrap();
+        assert_eq!(opens.load(Ordering::SeqCst), 0);
+        assert!(state.journal_bridge.lock().unwrap().is_none());
+
+        assert!(state
+            .setup
+            .lock()
+            .unwrap()
+            .set_wizard_step(observer_model::setup::WizardStep::Connection));
+        state.sync.lock().unwrap().pairing.setup_browser_ready = true;
+        crate::ipc::recover_setup_browser_completion(&state);
+        assert_eq!(
+            state.setup.lock().unwrap().projection().wizard,
+            observer_model::setup::WizardStep::Done
+        );
+        assert!(!state.sync.lock().unwrap().pairing.setup_browser_ready);
+        assert!(state.journal_bridge.lock().unwrap().is_none());
+        stop_native_browser(&state).await;
+    }
+
     #[tokio::test]
     async fn native_browser_refusal_after_bridge_start_never_opens_or_completes() {
         let (mut state, binding) = native_browser_fixture().await;
         let probe = Arc::new(crate::windows::OpenPairProbe::new());
         state.probe = Some(probe.clone());
+        let surface = FakeJournalSurface::new();
         let opens = AtomicUsize::new(0);
-        let open = crate::ipc::open_setup_journal_with(&state, &binding, |_| {
+        // Deliberately never notifies probe.release_open so expected_binding skips open_holds.
+        let open = crate::ipc::open_setup_journal_with(&surface, &state, &binding, |_| {
             opens.fetch_add(1, Ordering::SeqCst);
             Ok(())
         });
@@ -1577,7 +2199,7 @@ mod tests {
                 .unwrap();
         assert!(result.is_err());
         assert_eq!(opens.load(Ordering::SeqCst), 0);
-        assert!(state.setup_browser.lock().unwrap().is_none());
+        assert!(state.journal_bridge.lock().unwrap().is_none());
         assert!(
             !pl_transport_win::credential::PairedState::load(&state.sync_config.state_path)
                 .unwrap()

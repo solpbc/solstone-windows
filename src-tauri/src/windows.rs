@@ -174,6 +174,7 @@ pub(crate) fn revoke_settings_proof(app: &tauri::AppHandle, force_notice: bool) 
 pub enum OpenJournalError {
     Unpaired,
     OpenFailed,
+    ConnectionChanged,
 }
 
 impl OpenJournalError {
@@ -181,6 +182,7 @@ impl OpenJournalError {
         match self {
             Self::Unpaired => "unpaired",
             Self::OpenFailed => "open_failed",
+            Self::ConnectionChanged => "connection_changed",
         }
     }
 }
@@ -308,17 +310,32 @@ pub fn open_settings_source(app: &tauri::AppHandle, source: &str) -> tauri::Resu
     open_settings_internal(app, destination)
 }
 
+/// Outcome returned by [`open_journal_locked`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum OpenOutcome {
+    Created,
+    FocusedExisting,
+    OpenedSettings,
+}
+
+/// Outcome returned by the window-launch seam of [`open_journal_locked`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LaunchOutcome {
+    Opened,
+    HeadlessTest,
+}
+
 /// Dispatch opening journal based on pairing phase.
-pub async fn dispatch_open_journal<FSettings, FBridge, FutSettings, FutBridge>(
+pub async fn dispatch_open_journal<T, FSettings, FBridge, FutSettings, FutBridge>(
     phase: observer_model::PairingPhase,
     on_settings: FSettings,
     on_bridge: FBridge,
-) -> Result<(), OpenJournalError>
+) -> Result<T, OpenJournalError>
 where
     FSettings: FnOnce() -> FutSettings,
-    FutSettings: std::future::Future<Output = Result<(), OpenJournalError>>,
+    FutSettings: std::future::Future<Output = Result<T, OpenJournalError>>,
     FBridge: FnOnce() -> FutBridge,
-    FutBridge: std::future::Future<Output = Result<(), OpenJournalError>>,
+    FutBridge: std::future::Future<Output = Result<T, OpenJournalError>>,
 {
     match observer_model::journal_open_choice(phase) {
         observer_model::JournalOpenChoice::Settings => on_settings().await,
@@ -575,7 +592,62 @@ where
     P: FnOnce() -> Fut,
     Fut: std::future::Future<Output = pl_transport_win::SocialJoinCapability>,
 {
-    let _open_guard = state.journal_open_lock.lock().await;
+    let open_guard = state.journal_open_lock.lock().await;
+    open_journal_locked(
+        &open_guard,
+        state,
+        surface,
+        intent,
+        None,
+        probe,
+        |title, url| async move {
+            match app {
+                Some(app) => launch_webview_journal_window(app, state, title, url).await,
+                None => Ok(LaunchOutcome::HeadlessTest),
+            }
+        },
+    )
+    .await
+    .map(|_| ())
+}
+
+fn setup_binding_still_valid(
+    state: &crate::app::AppState,
+    access: &pl_transport_win::CredentialAccess,
+    expected_binding: &str,
+) -> bool {
+    let still_paired = state
+        .sync
+        .lock()
+        .map(|sync| {
+            sync.pairing.phase == observer_model::PairingPhase::Paired
+                && sync.pairing.binding == expected_binding
+        })
+        .unwrap_or(false);
+    let client = access.client_slot().load();
+    let live_matches = client.journal_identity().client_cert_sha256 == expected_binding;
+    still_paired
+        && live_matches
+        && client.gate_open()
+        && access.client_slot().refusal_stop().is_none()
+}
+
+pub(crate) async fn open_journal_locked<S, P, PFut, L, LFut>(
+    _open_guard: &tokio::sync::MutexGuard<'_, ()>,
+    state: &crate::app::AppState,
+    surface: &S,
+    intent: OpenIntent<'_>,
+    expected_binding: Option<&str>,
+    probe: P,
+    launch: L,
+) -> Result<OpenOutcome, OpenJournalError>
+where
+    S: JournalSurface,
+    P: FnOnce() -> PFut,
+    PFut: std::future::Future<Output = pl_transport_win::SocialJoinCapability>,
+    L: FnOnce(String, String) -> LFut,
+    LFut: std::future::Future<Output = Result<LaunchOutcome, OpenJournalError>>,
+{
     let phase = state
         .sync
         .lock()
@@ -585,8 +657,11 @@ where
     dispatch_open_journal(
         phase,
         || async {
+            if expected_binding.is_some() {
+                return Err(OpenJournalError::ConnectionChanged);
+            }
             let _ = surface.open_settings();
-            Ok(())
+            Ok(OpenOutcome::OpenedSettings)
         },
         || async {
             let root = state.sync_config.state_path.parent().expect("per-user state root");
@@ -625,8 +700,11 @@ where
             let has_waiting_link = pending.target.is_some()
                 || (matches!(intent, OpenIntent::SocialJoin) && held_social.space_ref.is_some());
             if has_waiting_link && phase != observer_model::PairingPhase::Paired {
+                if expected_binding.is_some() {
+                    return Err(OpenJournalError::ConnectionChanged);
+                }
                 surface.open_settings().map_err(|_| OpenJournalError::OpenFailed)?;
-                return Ok(());
+                return Ok(OpenOutcome::OpenedSettings);
             }
 
             let (target_path, clear_after) = if phase == observer_model::PairingPhase::Paired {
@@ -692,6 +770,17 @@ where
                 .focus_journal_if_present(target_path.as_deref())
                 .map_err(|_| OpenJournalError::OpenFailed)?
             {
+                if let Some(expected) = expected_binding {
+                    let access = state.credential_access.lock().await.clone();
+                    if !access
+                        .as_ref()
+                        .is_some_and(|access| setup_binding_still_valid(state, access, expected))
+                    {
+                        surface.close_journal();
+                        shutdown_journal_bridge_and_wait(state).await;
+                        return Err(OpenJournalError::ConnectionChanged);
+                    }
+                }
                 clear_pending_target(root, clear_after.as_ref())?;
                 tracing::info!(
                     target: "window",
@@ -699,11 +788,11 @@ where
                     action = "focus_existing",
                     "window open"
                 );
-                return Ok(());
+                return Ok(OpenOutcome::FocusedExisting);
             }
 
             #[cfg(test)]
-            if phase == observer_model::PairingPhase::Paired {
+            if expected_binding.is_none() && phase == observer_model::PairingPhase::Paired {
                 if let Some(probe) = &state.probe {
                     probe.open_holds.notify_one();
                     probe.release_open.notified().await;
@@ -716,6 +805,11 @@ where
                 .await
                 .clone()
                 .ok_or(OpenJournalError::Unpaired)?;
+            if let Some(expected) = expected_binding {
+                if !setup_binding_still_valid(state, &access, expected) {
+                    return Err(OpenJournalError::ConnectionChanged);
+                }
+            }
             // The window is titled by the mark of the pairing the bridge serves. A
             // cold `--open-journal` gets here before sync has read the pairing
             // state, so the mark comes from that credential, not from sync.
@@ -740,7 +834,7 @@ where
 
             let handle =
                 match pl_transport_win::journal_bridge::start_for_window_with_social_join(
-                    access,
+                    access.clone(),
                     offline_html,
                     social_join_html,
                 )
@@ -748,8 +842,11 @@ where
                 {
                     Ok(handle) => handle,
                     Err(pl_transport_win::journal_bridge::BridgeStartError::AwaitingConfirmation) => {
+                        if expected_binding.is_some() {
+                            return Err(OpenJournalError::ConnectionChanged);
+                        }
                         let _ = surface.open_settings();
-                        return Ok(());
+                        return Ok(OpenOutcome::OpenedSettings);
                     }
                     Err(pl_transport_win::journal_bridge::BridgeStartError::NotReady) => {
                         return Err(OpenJournalError::Unpaired);
@@ -758,27 +855,29 @@ where
                         pl_transport_win::journal_bridge::BridgeStartError::Bind(_)
                         | pl_transport_win::journal_bridge::BridgeStartError::Client(_),
                     ) => {
-                        tracing::warn!(
-                            target: "window",
-                            label = "journal",
-                            outcome = "open_failed",
-                            "window open"
-                        );
+                        log_journal_open_failed();
                         return Err(OpenJournalError::OpenFailed);
                     }
                 };
+
+            if let Some(expected) = expected_binding {
+                #[cfg(test)]
+                if let Some(probe) = &state.probe {
+                    probe.setup_bridge_started.notify_one();
+                    probe.release_setup_browser.notified().await;
+                }
+                if !setup_binding_still_valid(state, &access, expected) {
+                    handle.shutdown_and_wait().await;
+                    return Err(OpenJournalError::ConnectionChanged);
+                }
+            }
 
             let initial_path = target_path.as_deref().unwrap_or("/");
             let url = match handle.issue_url_for_path(initial_path) {
                 Ok(url) => url,
                 Err(_) => {
-                    handle.begin_shutdown();
-                    tracing::warn!(
-                        target: "window",
-                        label = "journal",
-                        outcome = "open_failed",
-                        "window open"
-                    );
+                    handle.shutdown_and_wait().await;
+                    log_journal_open_failed();
                     return Err(OpenJournalError::OpenFailed);
                 }
             };
@@ -788,126 +887,38 @@ where
                 bridge_port = handle.port(),
                 "journal bridge started"
             );
-            match state.journal_bridge.lock() {
-                Ok(mut guard) => {
-                    if let Some(old) = guard.take() {
-                        old.begin_shutdown();
-                    }
-                    *guard = Some(handle);
-                }
-                Err(_) => {
-                    handle.begin_shutdown();
-                    tracing::warn!(
-                        target: "window",
-                        label = "journal",
-                        outcome = "open_failed",
-                        "window open"
-                    );
-                    return Err(OpenJournalError::OpenFailed);
-                }
-            }
-
-            let app = match app {
-                Some(app) => app,
-                None => return Ok(()),
+            let replace_result = match state.journal_bridge.lock() {
+                Ok(mut guard) => Ok(guard.replace(handle)),
+                Err(_) => Err(handle),
             };
-
-            let page_loaded = Arc::new(Notify::new());
-            let page_load_started = Arc::new(AtomicBool::new(false));
-            let label = state
-                .journal_window
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .next_attempt();
-            let window = match build_journal_window_on_main_thread(
-                app,
-                label.clone(),
-                title.clone(),
-                url.clone(),
-                page_loaded.clone(),
-                page_load_started.clone(),
-            )
-            .await
-            {
-                Ok(window) => window,
-                Err(error) => {
-                    tracing::warn!(
-                        target: "window",
-                        label = "journal",
-                        error = %error,
-                        "journal window construction failed"
-                    );
-                    shutdown_journal_bridge(state);
+            let previous_bridge = match replace_result {
+                Ok(previous) => previous,
+                Err(handle) => {
+                    handle.shutdown_and_wait().await;
                     log_journal_open_failed();
                     return Err(OpenJournalError::OpenFailed);
                 }
             };
-            log_journal_window_state(&window, "built");
-            let started = Instant::now();
-            let navigated = tokio::time::timeout(JOURNAL_READY_TIMEOUT, page_loaded.notified())
-                .await
-                .is_ok();
-            let elapsed_ms = started.elapsed().as_millis() as u64;
-            let usable_reason = journal_window_is_usable(&window);
-            let usable = usable_reason.is_none();
-            if !navigated || !usable {
-                let bridge_contacted = state
-                    .journal_bridge
-                    .lock()
-                    .ok()
-                    .and_then(|guard| guard.as_ref().map(|handle| handle.contacted()))
-                    .unwrap_or(false);
-                let page_started = page_load_started.load(Ordering::Relaxed);
-                let mode = classify_journal_open_failure(navigated, page_started, bridge_contacted, usable);
-                let url = window
-                    .url()
-                    .map(|u| strip_cap(u.as_str()))
-                    .unwrap_or_else(|_| "url_error".to_string());
-                tracing::warn!(
-                    target: "window",
-                    label = "journal",
-                    mode = mode.token(),
-                    usable_failure_reason = usable_reason.as_ref().map(UsableFailureReason::token).unwrap_or("none"),
-                    bridge_contacted,
-                    page_load_started = page_started,
-                    navigated,
-                    usable,
-                    url = %url,
-                    elapsed_ms,
-                    "journal open failed"
-                );
-                log_journal_window_state(&window, "readiness_failed");
-                window.close().ok();
-                shutdown_journal_bridge(state);
-                log_journal_open_failed();
-                return Err(OpenJournalError::OpenFailed);
+            if let Some(old) = previous_bridge {
+                old.shutdown_and_wait().await;
             }
 
-            let teardown_app = app.clone();
-            window.on_window_event(move |event| {
-                if matches!(
-                    event,
-                    tauri::WindowEvent::CloseRequested { .. }
-                        | tauri::WindowEvent::Destroyed
-                        | tauri::WindowEvent::Focused(false)
-                ) {
-                    crate::import::trigger_reconcile();
+            match launch(title, url).await {
+                Ok(LaunchOutcome::Opened) => {}
+                Ok(LaunchOutcome::HeadlessTest) => return Ok(OpenOutcome::Created),
+                Err(error) => {
+                    shutdown_journal_bridge_and_wait(state).await;
+                    return Err(error);
                 }
-                if matches!(event, tauri::WindowEvent::Destroyed) {
-                    if let Some(state) = teardown_app.try_state::<crate::app::AppState>() {
-                        if let Ok(mut guard) = state.journal_bridge.lock() {
-                            if let Some(handle) = guard.take() {
-                                handle.begin_shutdown();
-                            }
-                        }
-                    }
+            }
+
+            if let Some(expected) = expected_binding {
+                if !setup_binding_still_valid(state, &access, expected) {
+                    surface.close_journal();
+                    shutdown_journal_bridge_and_wait(state).await;
+                    return Err(OpenJournalError::ConnectionChanged);
                 }
-            });
-            state
-                .journal_window
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .opened(label);
+            }
 
             clear_pending_target(root, clear_after.as_ref())?;
 
@@ -917,17 +928,123 @@ where
                 action = "create",
                 "window open"
             );
-            Ok(())
+            Ok(OpenOutcome::Created)
         },
     )
     .await
 }
 
-fn shutdown_journal_bridge(state: &crate::app::AppState) {
-    if let Ok(mut guard) = state.journal_bridge.lock() {
-        if let Some(handle) = guard.take() {
-            handle.begin_shutdown();
+pub(crate) async fn launch_webview_journal_window(
+    app: &tauri::AppHandle,
+    state: &crate::app::AppState,
+    title: String,
+    url: String,
+) -> Result<LaunchOutcome, OpenJournalError> {
+    let page_loaded = Arc::new(Notify::new());
+    let page_load_started = Arc::new(AtomicBool::new(false));
+    let label = state
+        .journal_window
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .next_attempt();
+    let window = match build_journal_window_on_main_thread(
+        app,
+        label.clone(),
+        title,
+        url,
+        page_loaded.clone(),
+        page_load_started.clone(),
+    )
+    .await
+    {
+        Ok(window) => window,
+        Err(error) => {
+            tracing::warn!(
+                target: "window",
+                label = "journal",
+                error = %error,
+                "journal window construction failed"
+            );
+            log_journal_open_failed();
+            return Err(OpenJournalError::OpenFailed);
         }
+    };
+    log_journal_window_state(&window, "built");
+    let started = Instant::now();
+    let navigated = tokio::time::timeout(JOURNAL_READY_TIMEOUT, page_loaded.notified())
+        .await
+        .is_ok();
+    let elapsed_ms = started.elapsed().as_millis() as u64;
+    let usable_reason = journal_window_is_usable(&window);
+    let usable = usable_reason.is_none();
+    if !navigated || !usable {
+        let bridge_contacted = state
+            .journal_bridge
+            .lock()
+            .ok()
+            .and_then(|guard| guard.as_ref().map(|handle| handle.contacted()))
+            .unwrap_or(false);
+        let page_started = page_load_started.load(Ordering::Relaxed);
+        let mode = classify_journal_open_failure(navigated, page_started, bridge_contacted, usable);
+        let url = window
+            .url()
+            .map(|u| strip_cap(u.as_str()))
+            .unwrap_or_else(|_| "url_error".to_string());
+        tracing::warn!(
+            target: "window",
+            label = "journal",
+            mode = mode.token(),
+            usable_failure_reason = usable_reason.as_ref().map(UsableFailureReason::token).unwrap_or("none"),
+            bridge_contacted,
+            page_load_started = page_started,
+            navigated,
+            usable,
+            url = %url,
+            elapsed_ms,
+            "journal open failed"
+        );
+        log_journal_window_state(&window, "readiness_failed");
+        window.close().ok();
+        log_journal_open_failed();
+        return Err(OpenJournalError::OpenFailed);
+    }
+
+    let teardown_app = app.clone();
+    window.on_window_event(move |event| {
+        if matches!(
+            event,
+            tauri::WindowEvent::CloseRequested { .. }
+                | tauri::WindowEvent::Destroyed
+                | tauri::WindowEvent::Focused(false)
+        ) {
+            crate::import::trigger_reconcile();
+        }
+        if matches!(event, tauri::WindowEvent::Destroyed) {
+            if let Some(state) = teardown_app.try_state::<crate::app::AppState>() {
+                if let Ok(mut guard) = state.journal_bridge.lock() {
+                    if let Some(handle) = guard.take() {
+                        handle.begin_shutdown();
+                    }
+                }
+            }
+        }
+    });
+    state
+        .journal_window
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .opened(label);
+    Ok(LaunchOutcome::Opened)
+}
+
+async fn shutdown_journal_bridge_and_wait(state: &crate::app::AppState) {
+    let handle = state
+        .journal_bridge
+        .lock()
+        .ok()
+        .and_then(|mut guard| guard.take());
+    if let Some(handle) = handle {
+        handle.shutdown_and_wait().await;
     }
 }
 

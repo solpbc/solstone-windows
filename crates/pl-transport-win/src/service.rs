@@ -977,4 +977,89 @@ mod tests {
         assert_eq!(s.pairing.phase, PairingPhase::Failed);
         assert_eq!(s.pairing.detail.as_deref(), Some(expected_code.as_str()));
     }
+
+    #[tokio::test]
+    async fn legacy_setup_browser_opened_field_drives_setup_browser_ready_derivation() {
+        let dir = tempfile::tempdir().unwrap();
+        let state_path = dir.path().join("pairing.json");
+        let generated = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
+        let credential = crate::credential::Credential {
+            client_key_pem: generated.key_pair.serialize_pem(),
+            client_cert_pem: generated.cert.pem(),
+            ca_chain_pem: vec![generated.cert.pem()],
+            ca_fp_prefix: spl_core::ca::sha256(generated.cert.der())[..16].to_vec(),
+            instance_id: "f30ed159-ef46-8e9c-913f-e49f0fe7d201".into(),
+            home_label: "journal".into(),
+            endpoints: vec![crate::credential::EndpointAddr {
+                host: "127.0.0.1".into(),
+                port: 1,
+            }],
+            relay_origin: None,
+            device_token: None,
+            device_token_expires_at: None,
+        };
+        let binding = crate::ack::JournalIdentity::from_credential(&credential).client_cert_sha256;
+        let base = PairedState {
+            credential: Some(credential),
+            setup_activation: Some(crate::credential::SetupActivation {
+                handoff_id: "11111111-1111-4111-8111-111111111111".into(),
+                binding: binding.clone(),
+            }),
+            ..Default::default()
+        };
+        base.save(&state_path).unwrap();
+        let raw = std::fs::read_to_string(&state_path).unwrap();
+
+        let run_case = |json_value: serde_json::Value| {
+            let state_path = state_path.clone();
+            let dir_path = dir.path().to_path_buf();
+            let binding = binding.clone();
+            async move {
+                std::fs::write(&state_path, serde_json::to_vec(&json_value).unwrap()).unwrap();
+                let loaded = PairedState::load(&state_path).unwrap();
+                let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+                let cfg = SyncConfig {
+                    device_label: "test".to_string(),
+                    period_secs: 300,
+                    state_path,
+                    segments_root: dir_path.join("segments"),
+                    local_offset: Arc::new(FixedOffset(0)),
+                    journal_version: Arc::new(JournalVersionController::new(
+                        dir_path.join("jv.json"),
+                    )),
+                    on_new_confirmation: Arc::new(|| {}),
+                    facts_fn: Arc::new(|| RawDeviceFacts {
+                        name: Some("test".into()),
+                        platform: Some("windows".into()),
+                        device_type: None,
+                        app_id: Some("test".into()),
+                        app_version: Some("0.1.0".into()),
+                    }),
+                    confirmation: Arc::new(Mutex::new(binding)),
+                    tombstone: Arc::new(Mutex::new(None)),
+                    liveness: Default::default(),
+                    #[cfg(feature = "awaiting-hold")]
+                    awaiting_hold: None,
+                };
+                let access = CredentialAccess::bind(&loaded, &cfg, sync.clone(), None).unwrap();
+                let _ = setup_uploader(access, cfg, sync.clone()).await.unwrap();
+                let ready = sync.lock().unwrap().pairing.setup_browser_ready;
+                (loaded.setup_browser_opened, ready)
+            }
+        };
+
+        let mut opened_true: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        opened_true
+            .as_object_mut()
+            .unwrap()
+            .insert("setup_browser_opened".into(), serde_json::Value::Bool(true));
+        assert_eq!(run_case(opened_true).await, (true, false));
+
+        let mut field_omitted: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        field_omitted
+            .as_object_mut()
+            .unwrap()
+            .remove("setup_browser_opened");
+        assert_eq!(run_case(field_omitted).await, (false, true));
+    }
 }

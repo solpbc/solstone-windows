@@ -3366,7 +3366,7 @@ mod tests {
             let mut handles = Vec::new();
             for _ in 0..2 {
                 handles.push(
-                    crate::journal_bridge::start_with_facts(old_access.clone())
+                    crate::journal_bridge::start_observed(old_access.clone())
                         .await
                         .unwrap(),
                 );

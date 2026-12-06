@@ -22,7 +22,9 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use spl_core::bridge::BridgeNames;
 use spl_core::http;
-use spl_transport::journal_bridge::{self, BridgePolicy, CarrierOpener, JournalBridgeConfig};
+use spl_transport::journal_bridge::{
+    self, BootstrapMode, BridgePolicy, CarrierOpener, JournalBridgeConfig,
+};
 use spl_transport::observe::OperationObserver;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
 use tokio::sync::watch;
@@ -1472,6 +1474,7 @@ impl ExportStreamOpener for BridgeExportOpener {
                 },
                 endpoint_hosts: Vec::new(),
                 policy: BridgePolicy {
+                    bootstrap_mode: BootstrapMode::OneTimeToken,
                     stream_response: Arc::new(|_| true),
                     local_response: Arc::new(move |head, _| {
                         if head.method == "GET" && head.target == allowed_path {

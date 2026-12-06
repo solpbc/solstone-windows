@@ -11,7 +11,9 @@ use std::time::Duration;
 
 use spl_core::bridge::BridgeNames;
 use spl_core::http::{self, HttpResponse};
-use spl_transport::journal_bridge::{self, BridgePolicy, CarrierOpener, JournalBridgeConfig};
+use spl_transport::journal_bridge::{
+    self, BootstrapMode, BridgePolicy, CarrierOpener, JournalBridgeConfig,
+};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use crate::ordinary_request::OrdinaryRequest;
@@ -212,6 +214,7 @@ pub(crate) async fn post<R: AsyncRead + Unpin>(
         },
         endpoint_hosts: Vec::new(),
         policy: BridgePolicy {
+            bootstrap_mode: BootstrapMode::OneTimeToken,
             max_request_body_bytes: REQUEST_BODY_LIMIT as usize,
             stream_response: Arc::new(|_| true),
             local_response: Arc::new(move |head, _| {
@@ -328,6 +331,7 @@ impl UploadSession {
             },
             endpoint_hosts: Vec::new(),
             policy: BridgePolicy {
+                bootstrap_mode: BootstrapMode::OneTimeToken,
                 max_request_body_bytes: UPLOAD_BRIDGE_MAX_BODY_BYTES,
                 stream_response: Arc::new(|_| true),
                 local_response: Arc::new(|head, _| {

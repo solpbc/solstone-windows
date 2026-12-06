@@ -52,6 +52,7 @@ impl JournalBridgeHandle {
             .contacted()
     }
 
+    #[cfg(feature = "transport-tests")]
     pub fn bootstrap_url(&self) -> String {
         self.inner
             .lock()
@@ -59,7 +60,7 @@ impl JournalBridgeHandle {
             .as_ref()
             .expect("journal bridge handle is live")
             .bootstrap_url()
-            .expect("Windows journal bridge always enables capability authorization")
+            .expect("static-capability test bridge enables capability authorization")
     }
 
     /// Issue a single-use bootstrap URL that redirects directly to `path`
@@ -137,20 +138,15 @@ impl From<shared_bridge::BridgeStartError> for BridgeStartError {
     }
 }
 
+#[cfg(feature = "transport-tests")]
 pub async fn start(access: CredentialAccess) -> Result<JournalBridgeHandle, BridgeStartError> {
-    start_observed(access).await
-}
-
-pub async fn start_with_facts(
-    access: CredentialAccess,
-) -> Result<JournalBridgeHandle, BridgeStartError> {
-    start_observed(access).await
+    start_observed_with_facts(access).await
 }
 
 pub async fn start_observed(
     access: CredentialAccess,
 ) -> Result<JournalBridgeHandle, BridgeStartError> {
-    start_observed_with_facts(access).await
+    start_with_policy(access, default_policy()).await
 }
 
 const JOURNAL_ARCHIVE_EXPORT_PATH: &str = "/app/import/api/journal-archive/export";
@@ -176,15 +172,25 @@ fn streams_journal_response(head: &RequestHead) -> bool {
 
 fn default_policy() -> BridgePolicy {
     BridgePolicy {
+        bootstrap_mode: BootstrapMode::OneTimeToken,
         stream_response: Arc::new(streams_journal_response),
         ..BridgePolicy::default()
     }
 }
 
+#[cfg(feature = "transport-tests")]
+fn static_capability_policy() -> BridgePolicy {
+    BridgePolicy {
+        bootstrap_mode: BootstrapMode::StaticCapability,
+        ..default_policy()
+    }
+}
+
+#[cfg(feature = "transport-tests")]
 pub async fn start_observed_with_facts(
     access: CredentialAccess,
 ) -> Result<JournalBridgeHandle, BridgeStartError> {
-    start_with_policy(access, default_policy()).await
+    start_with_policy(access, static_capability_policy()).await
 }
 
 /// Renderer for an optional local HTML page served by the journal window bridge.
@@ -515,5 +521,13 @@ mod tests {
             "/app/import/api/journal-archive/preview"
         )));
         assert!(!streams_journal_response(&req("GET", "/")));
+    }
+
+    #[test]
+    fn default_policy_uses_one_time_token_bootstrap() {
+        assert!(matches!(
+            default_policy().bootstrap_mode,
+            BootstrapMode::OneTimeToken
+        ));
     }
 }
