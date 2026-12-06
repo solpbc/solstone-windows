@@ -1187,25 +1187,17 @@ pub fn control_client_exit_code(acknowledged: bool) -> i32 {
     }
 }
 
-pub fn send_control(
-    addr: std::net::SocketAddr,
+pub fn send_control_over<S: std::io::Read + std::io::Write>(
+    mut stream: S,
     verb: &[u8],
-    connect_timeout: std::time::Duration,
-    io_timeout: std::time::Duration,
 ) -> Result<(), ControlClientError> {
-    use std::io::{Read, Write};
-    use std::net::TcpStream;
-
-    let mut stream = TcpStream::connect_timeout(&addr, connect_timeout)
-        .map_err(|_| ControlClientError::Connect)?;
-    stream
-        .set_write_timeout(Some(io_timeout))
-        .map_err(|_| ControlClientError::Io)?;
-    stream
-        .set_read_timeout(Some(io_timeout))
-        .map_err(|_| ControlClientError::Io)?;
-
-    stream.write_all(verb).map_err(|_| ControlClientError::Io)?;
+    stream.write_all(verb).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::TimedOut || e.kind() == std::io::ErrorKind::WouldBlock {
+            ControlClientError::Timeout
+        } else {
+            ControlClientError::Io
+        }
+    })?;
 
     let mut response = Vec::new();
     let mut buf = [0u8; 16];
@@ -2071,14 +2063,20 @@ mod tests {
     }
 
     #[test]
-    fn send_control_socket_round_trips() {
+    fn send_control_stream_round_trips() {
         use std::io::{Read, Write};
-        use std::net::TcpListener;
+        use std::net::{TcpListener, TcpStream};
         use std::thread;
         use std::time::Duration;
 
         let connect_timeout = Duration::from_millis(500);
         let io_timeout = Duration::from_millis(500);
+        let dial = |addr, timeout| {
+            let stream = TcpStream::connect_timeout(&addr, connect_timeout).unwrap();
+            stream.set_write_timeout(Some(timeout)).unwrap();
+            stream.set_read_timeout(Some(timeout)).unwrap();
+            stream
+        };
 
         // Success: server uses control_ack_after_dispatch
         {
@@ -2093,7 +2091,7 @@ mod tests {
                     stream.write_all(ack).unwrap();
                 }
             });
-            assert!(send_control(addr, OPEN_JOURNAL_VERB, connect_timeout, io_timeout).is_ok());
+            assert!(send_control_over(dial(addr, io_timeout), OPEN_JOURNAL_VERB).is_ok());
             handle.join().unwrap();
         }
 
@@ -2108,7 +2106,7 @@ mod tests {
                 // drop stream without writing -> empty EOF
             });
             assert_eq!(
-                send_control(addr, OPEN_JOURNAL_VERB, connect_timeout, io_timeout),
+                send_control_over(dial(addr, io_timeout), OPEN_JOURNAL_VERB),
                 Err(ControlClientError::Foreign)
             );
             handle.join().unwrap();
@@ -2125,7 +2123,7 @@ mod tests {
                 stream.write_all(b"no\n").unwrap();
             });
             assert_eq!(
-                send_control(addr, OPEN_JOURNAL_VERB, connect_timeout, io_timeout),
+                send_control_over(dial(addr, io_timeout), OPEN_JOURNAL_VERB),
                 Err(ControlClientError::Foreign)
             );
             handle.join().unwrap();
@@ -2142,7 +2140,7 @@ mod tests {
                 stream.write_all(b"ok").unwrap();
             });
             assert_eq!(
-                send_control(addr, OPEN_JOURNAL_VERB, connect_timeout, io_timeout),
+                send_control_over(dial(addr, io_timeout), OPEN_JOURNAL_VERB),
                 Err(ControlClientError::Foreign)
             );
             handle.join().unwrap();
@@ -2159,7 +2157,7 @@ mod tests {
                 stream.write_all(b"ok\nEXTRA").unwrap();
             });
             assert_eq!(
-                send_control(addr, OPEN_JOURNAL_VERB, connect_timeout, io_timeout),
+                send_control_over(dial(addr, io_timeout), OPEN_JOURNAL_VERB),
                 Err(ControlClientError::Foreign)
             );
             handle.join().unwrap();
@@ -2174,12 +2172,7 @@ mod tests {
                 thread::sleep(Duration::from_millis(200));
             });
             assert_eq!(
-                send_control(
-                    addr,
-                    OPEN_JOURNAL_VERB,
-                    connect_timeout,
-                    Duration::from_millis(50)
-                ),
+                send_control_over(dial(addr, Duration::from_millis(50)), OPEN_JOURNAL_VERB),
                 Err(ControlClientError::Timeout)
             );
             handle.join().unwrap();

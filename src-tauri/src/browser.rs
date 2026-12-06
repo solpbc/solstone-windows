@@ -242,8 +242,8 @@ mod imp {
                     return;
                 }
             };
-            let mut server = match platform_win::browser_pipe::create_server(&name, true) {
-                Ok(server) => server,
+            let mut listener = match platform_win::browser_pipe::PipeListener::bind(name) {
+                Ok(listener) => listener,
                 Err(error) => {
                     let outcome = if platform_win::browser_pipe::is_collision(&error) {
                         "collision"
@@ -256,19 +256,18 @@ mod imp {
             };
             tracing::info!(target: "browser", component = "endpoint", outcome = "listening", "browser endpoint");
             loop {
-                if let Err(error) = server.connect().await {
-                    tracing::warn!(target: "browser", component = "endpoint", outcome = "accept_failed", error = %error, "browser endpoint");
-                    tokio::time::sleep(Duration::from_millis(250)).await;
-                    continue;
-                }
-                let next = match platform_win::browser_pipe::create_server(&name, false) {
-                    Ok(next) => next,
+                let connected = match listener.accept().await {
+                    Ok(connected) => connected,
                     Err(error) => {
-                        tracing::warn!(target: "browser", component = "endpoint", outcome = "rebind_failed", error = %error, "browser endpoint");
-                        return;
+                        tracing::warn!(target: "browser", component = "endpoint", outcome = "accept_failed", error = %error, "browser endpoint");
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                        continue;
                     }
                 };
-                let connected = std::mem::replace(&mut server, next);
+                if !platform_win::browser_pipe::client_is_current_session(&connected) {
+                    tracing::warn!(target: "browser", component = "endpoint", outcome = "other_session_refused", "browser endpoint");
+                    continue;
+                }
                 tokio::spawn(Arc::clone(&server_hub).serve(connected));
             }
         });

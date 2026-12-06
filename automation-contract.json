@@ -158,13 +158,15 @@
   },
   "endpoints": {
     "control": {
-      "host": "127.0.0.1",
-      "port": 47248
+      "pipe_prefix": "\\\\.\\pipe\\solstone-windows-control-",
+      "scope": "user_session",
+      "transport": "named_pipe"
     },
     "health": {
-      "host": "127.0.0.1",
       "path": "/healthz",
-      "port": 47247
+      "pipe_prefix": "\\\\.\\pipe\\solstone-windows-health-",
+      "scope": "user_session",
+      "transport": "named_pipe"
     }
   },
   "state_tokens": {

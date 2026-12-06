@@ -64,7 +64,7 @@ Assert-True (
     $VersionIndex -lt $Tier1Index
 ) "smoke keeps kill-launch-gate-failure-version-tier1 order"
 Assert-True (-not $SmokeSource.Contains('$AppExe --dump-state')) "smoke has no explicit-app dump-state invocation"
-$FetchCatchPattern = '(?s)try\s*\{\s*\$HealthResponse = Invoke-WebRequest.*?\}\s*catch\s*\{\s*throw "' + [regex]::Escape($UnreachableDiagnostic) + '"\s*\}'
+$FetchCatchPattern = '(?s)try\s*\{\s*\$HealthResponse = Invoke-SolstoneHealthRequest.*?\}\s*catch\s*\{\s*throw "' + [regex]::Escape($UnreachableDiagnostic) + '"\s*\}'
 Assert-True ([regex]::IsMatch($SmokeSource, $FetchCatchPattern)) "fetch catch has exact unreachable diagnostic"
 
 Write-Host "smoke-version-gate.test.ps1: $Assertions assertions passed"

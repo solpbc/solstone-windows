@@ -108,10 +108,10 @@ pub fn usable_failure_reason(
     None
 }
 
-/// Mask the `cap` query value in a bridge URL, and a space invite's `join`
-/// value, preserving scheme, host, port, path, and every other query
-/// parameter - those are the diagnostic signal. A URL with no query, or
-/// neither parameter, is returned unchanged.
+/// Mask the `cap` and `token` query values in a bridge URL, and a space
+/// invite's `join` value, preserving scheme, host, port, path, and every other
+/// query parameter - those are the diagnostic signal. A URL with no query, or
+/// none of those parameters, is returned unchanged.
 pub fn strip_cap(url: &str) -> String {
     if let Some((origin, _)) = url.split_once("/app/open/") {
         return format!("{origin}/app/open/<redacted>");
@@ -124,6 +124,7 @@ pub fn strip_cap(url: &str) -> String {
         .map(|param| match param.split_once('=') {
             Some(("cap", _)) => "cap=<redacted>".to_string(),
             Some(("join", _)) => "join=<redacted>".to_string(),
+            Some(("token", _)) => "token=<redacted>".to_string(),
             _ => param.to_string(),
         })
         .collect::<Vec<_>>()
@@ -148,6 +149,14 @@ mod tests {
         assert_eq!(
             strip_cap("http://127.0.0.1:9/app/experiences/?join=at%3Aspace%2Fdid%3Aplc%3Aabc"),
             "http://127.0.0.1:9/app/experiences/?join=<redacted>"
+        );
+        assert_eq!(
+            strip_cap("http://127.0.0.1:9/app/?token=secret-one-time-token"),
+            "http://127.0.0.1:9/app/?token=<redacted>"
+        );
+        assert_eq!(
+            strip_cap("http://127.0.0.1:9/app/?view=today&token=secret-tok&cap=secret-cap&tab=1"),
+            "http://127.0.0.1:9/app/?view=today&token=<redacted>&cap=<redacted>&tab=1"
         );
     }
 

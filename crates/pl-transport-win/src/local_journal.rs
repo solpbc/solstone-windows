@@ -3,12 +3,16 @@
 
 //! The way this app reaches a journal running on this computer, in one place.
 //!
-//! Today that is unauthenticated HTTP to the journal's loopback port, the same
-//! routes the journal's own window and pages call. Nothing read here is trusted
-//! for more than an offer: the connect verifies the journal over the pinned,
+//! On Windows, the app speaks HTTP/1.1 over the account-scoped local journal
+//! named pipe (`\\.\pipe\solstone-journal-<SID>`), passing
+//! `SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION` and verifying the server's
+//! owner SID before writing any byte. Nothing read here is trusted for more
+//! than an offer: the connect verifies the journal over the pinned,
 //! authenticated connection in [`crate::session::connect_found_journal`]. This
 //! module sends the journal nothing of the owner's beyond the device label.
 
+use std::ffi::OsStr;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -21,6 +25,12 @@ use crate::TransportError;
 
 /// The port a journal listens on unless it publishes another.
 pub const DEFAULT_JOURNAL_PORT: u16 = 5015;
+
+/// Account-scoped named pipe prefix served by the local Windows journal.
+pub const JOURNAL_PIPE_PREFIX: &str = r"\\.\pipe\solstone-journal-";
+
+/// Optional environment override for the local journal endpoint (empty disables).
+pub const JOURNAL_SOCKET_ENV: &str = "SOLSTONE_JOURNAL_SOCKET";
 
 const PAIR_START_PATH: &str = "/app/network/pair-start";
 const READ_BOUND: Duration = Duration::from_secs(3);
@@ -49,6 +59,66 @@ pub struct LocalJournalDoor {
 }
 
 impl LocalJournalDoor {
+    /// Resolve an explicit `SOLSTONE_JOURNAL_SOCKET` environment value.
+    ///
+    /// Empty disables the pipe (`Ok(None)`). Non-UTF-8 or interior NUL bytes
+    /// fail closed with `InvalidInput`.
+    pub fn validate_socket_override(raw: &OsStr) -> io::Result<Option<String>> {
+        if raw.is_empty() {
+            return Ok(None);
+        }
+        let text = raw.to_str().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "journal socket path must be valid UTF-8",
+            )
+        })?;
+        if text.contains('\0') {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "journal socket path must not contain NUL bytes",
+            ));
+        }
+        Ok(Some(text.to_owned()))
+    }
+
+    /// Resolve the local journal pipe name from `SOLSTONE_JOURNAL_SOCKET` or the
+    /// default account-scoped `\\.\pipe\solstone-journal-<SID>`.
+    #[cfg(windows)]
+    pub fn default_pipe_name() -> io::Result<Option<String>> {
+        if let Some(raw) = std::env::var_os(JOURNAL_SOCKET_ENV) {
+            return Self::validate_socket_override(&raw);
+        }
+        platform_win::browser_pipe::account_pipe_name(JOURNAL_PIPE_PREFIX).map(Some)
+    }
+
+    /// Build a door over the Windows local journal named pipe.
+    ///
+    /// Every request opens a fresh handle (`is_open() == false`) with
+    /// `SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION` and verifies the server
+    /// owner SID (account-scoped, across Windows logon sessions) before writing.
+    #[cfg(windows)]
+    pub fn at_pipe(pipe_name: impl Into<String>) -> Self {
+        let config = ureq::Agent::config_builder()
+            .proxy(None)
+            .max_redirects(0)
+            .max_idle_connections(0)
+            .http_status_as_error(false)
+            .timeout_global(Some(READ_BOUND))
+            .build();
+        let agent = ureq::Agent::with_parts(
+            config,
+            win_pipe::JournalPipeConnector {
+                pipe_name: pipe_name.into(),
+            },
+            ureq::unversioned::resolver::DefaultResolver::default(),
+        );
+        Self {
+            base: "http://localhost".to_string(),
+            agent,
+        }
+    }
+
     pub fn at_port(port: u16) -> Self {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .proxy(None)
@@ -162,6 +232,105 @@ fn door_error(error: ureq::Error) -> TransportError {
     TransportError::Io(std::io::Error::other(error.to_string()))
 }
 
+#[cfg(windows)]
+mod win_pipe {
+    use std::io;
+    use std::time::Duration;
+
+    use platform_win::browser_pipe::{connect_sync, validate_pipe_name, PipeScope, SyncPipeStream};
+    use ureq::unversioned::transport::time::Duration as TransportDuration;
+    use ureq::unversioned::transport::{
+        Buffers, ConnectionDetails, Connector, LazyBuffers, NextTimeout, Transport,
+    };
+    use ureq::Error;
+
+    const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(3);
+
+    #[derive(Debug)]
+    pub(super) struct JournalPipeConnector {
+        pub(super) pipe_name: String,
+    }
+
+    fn timeout_option(timeout: NextTimeout) -> Result<Option<Duration>, Error> {
+        match timeout.after {
+            TransportDuration::NotHappening => Ok(None),
+            TransportDuration::Exact(d) if d.is_zero() => Err(Error::Timeout(timeout.reason)),
+            TransportDuration::Exact(d) => Ok(Some(d)),
+        }
+    }
+
+    fn map_io(error: io::Error, timeout: NextTimeout) -> Error {
+        match error.kind() {
+            io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock => Error::Timeout(timeout.reason),
+            _ => error.into(),
+        }
+    }
+
+    impl<In: Transport> Connector<In> for JournalPipeConnector {
+        type Out = JournalPipeTransport;
+
+        fn connect(
+            &self,
+            details: &ConnectionDetails,
+            _: Option<In>,
+        ) -> Result<Option<Self::Out>, Error> {
+            if details.uri.scheme_str() != Some("http") || details.uri.host() != Some("localhost") {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "named pipe transport requires http://localhost",
+                )
+                .into());
+            }
+            validate_pipe_name(&self.pipe_name)?;
+            let connect_timeout =
+                timeout_option(details.timeout)?.unwrap_or(DEFAULT_CONNECT_TIMEOUT);
+            let stream = connect_sync(&self.pipe_name, PipeScope::UserAccount, connect_timeout)
+                .map_err(|e| map_io(e, details.timeout))?
+                .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "journal pipe not found"))?;
+            Ok(Some(JournalPipeTransport {
+                stream,
+                buffers: LazyBuffers::new(
+                    details.config.input_buffer_size(),
+                    details.config.output_buffer_size(),
+                ),
+            }))
+        }
+    }
+
+    #[derive(Debug)]
+    pub(super) struct JournalPipeTransport {
+        stream: SyncPipeStream,
+        buffers: LazyBuffers,
+    }
+
+    impl Transport for JournalPipeTransport {
+        fn buffers(&mut self) -> &mut dyn Buffers {
+            &mut self.buffers
+        }
+
+        fn transmit_output(&mut self, amount: usize, timeout: NextTimeout) -> Result<(), Error> {
+            let bound = timeout_option(timeout)?;
+            self.stream
+                .write_all_with_timeout(&self.buffers.output()[..amount], bound)
+                .map_err(|e| map_io(e, timeout))
+        }
+
+        fn await_input(&mut self, timeout: NextTimeout) -> Result<bool, Error> {
+            let bound = timeout_option(timeout)?;
+            let n = self
+                .stream
+                .read_with_timeout(self.buffers.input_append_buf(), bound)
+                .map_err(|e| map_io(e, timeout))?;
+            self.buffers.input_appended(n);
+            Ok(n > 0)
+        }
+
+        fn is_open(&mut self) -> bool {
+            false
+        }
+    }
+}
+
 /// The port the journal under this home directory publishes, or the default.
 /// A journal's setup records its folder in the user config, and a running journal
 /// records its port in that folder. Either can be absent; the identity check
@@ -242,6 +411,47 @@ mod tests {
         assert_eq!(published_port(home.path()), 5017);
         std::fs::write(health.join("convey.port"), "not a port").unwrap();
         assert_eq!(published_port(home.path()), DEFAULT_JOURNAL_PORT);
+    }
+
+    #[test]
+    fn socket_override_rejects_embedded_nul_and_non_utf8() {
+        assert_eq!(
+            LocalJournalDoor::validate_socket_override(OsStr::new("")).unwrap(),
+            None
+        );
+        assert_eq!(
+            LocalJournalDoor::validate_socket_override(OsStr::new(r"\\.\pipe\custom")).unwrap(),
+            Some(r"\\.\pipe\custom".to_string())
+        );
+        assert_eq!(
+            LocalJournalDoor::validate_socket_override(OsStr::new("\\\\.\\pipe\\bad\0pipe"))
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let invalid = OsStr::from_bytes(b"\\\\.\\pipe\\\xff");
+            assert_eq!(
+                LocalJournalDoor::validate_socket_override(invalid)
+                    .unwrap_err()
+                    .kind(),
+                io::ErrorKind::InvalidInput
+            );
+        }
+        #[cfg(windows)]
+        {
+            use std::ffi::OsString;
+            use std::os::windows::ffi::OsStringExt;
+            let invalid = OsString::from_wide(&[0xD800]);
+            assert_eq!(
+                LocalJournalDoor::validate_socket_override(&invalid)
+                    .unwrap_err()
+                    .kind(),
+                io::ErrorKind::InvalidInput
+            );
+        }
     }
 }
 
@@ -451,5 +661,91 @@ mod door_tests {
         assert!(LocalJournalDoor::at_port(fixture.port)
             .mint_link(INSTANCE, "this pc")
             .is_err());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn pipe_door_identifies_mints_and_honors_per_call_timeout_bounds() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        static PIPE_SEQ: AtomicU64 = AtomicU64::new(0);
+        let pipe_name = format!(
+            "{}test-door-{}-{}",
+            platform_win::browser_pipe::account_pipe_name(JOURNAL_PIPE_PREFIX).unwrap(),
+            std::process::id(),
+            PIPE_SEQ.fetch_add(1, Ordering::Relaxed)
+        );
+        let answers = vec![
+            (Duration::ZERO, 200u16, identity_body(INSTANCE)),
+            (Duration::ZERO, 200u16, identity_body(INSTANCE)),
+            // Slower than READ_BOUND (3 s), faster than MINT_BOUND (10 s) -> proves per-call timeout!
+            (Duration::from_millis(3300), 200u16, minted_body()),
+            (Duration::ZERO, 200u16, identity_body(INSTANCE)),
+        ];
+        let server_pipe = pipe_name.clone();
+        let (ready_tx, ready_rx) = std::sync::mpsc::channel();
+        let server_thread = std::thread::spawn(move || {
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            rt.block_on(async move {
+                let mut listener = platform_win::browser_pipe::PipeListener::bind(&server_pipe).unwrap();
+                ready_tx.send(()).unwrap();
+                for (delay, status, body) in answers {
+                    let mut stream = listener.accept().await.unwrap();
+                    let mut req = Vec::new();
+                    let mut chunk = [0u8; 4096];
+                    loop {
+                        let n = stream.read(&mut chunk).await.unwrap_or(0);
+                        req.extend_from_slice(&chunk[..n]);
+                        let text = String::from_utf8_lossy(&req);
+                        let done = text.find("\r\n\r\n").is_some_and(|end| {
+                            let len = text[..end]
+                                .lines()
+                                .find_map(|line| {
+                                    let (k, v) = line.split_once(':')?;
+                                    k.eq_ignore_ascii_case("content-length")
+                                        .then(|| v.trim().parse::<usize>().ok())?
+                                })
+                                .unwrap_or(0);
+                            req.len() >= end + 4 + len
+                        });
+                        if n == 0 || done {
+                            break;
+                        }
+                    }
+                    if !delay.is_zero() {
+                        tokio::time::sleep(delay).await;
+                    }
+                    let head = format!(
+                        "HTTP/1.1 {status} OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream.write_all(head.as_bytes()).await;
+                    let _ = stream.write_all(body.as_bytes()).await;
+                    let _ = stream.flush().await;
+                }
+            });
+        });
+        ready_rx.recv().unwrap();
+
+        let door = LocalJournalDoor::at_pipe(&pipe_name);
+        let found = door.identify().expect("journal identified over pipe");
+        assert_eq!(found.instance_id, INSTANCE);
+        let minted = door
+            .mint_link(&found.instance_id, "this pc")
+            .expect("mint_link should honor 10 s MINT_BOUND beyond 3 s READ_BOUND");
+        assert_eq!(minted.ca_fingerprint, "ab".repeat(32));
+        server_thread.join().unwrap();
+
+        // Absent pipe maps cleanly to no offer (NotFound).
+        let absent = format!("{pipe_name}-absent");
+        assert_eq!(LocalJournalDoor::at_pipe(absent).identify(), None);
+
+        // Embedded NUL fails closed with InvalidInput.
+        let invalid = format!("{pipe_name}\0bad");
+        assert!(LocalJournalDoor::at_pipe(invalid).read_identity().is_err());
     }
 }

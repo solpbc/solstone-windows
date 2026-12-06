@@ -1424,13 +1424,14 @@ pub async fn connect_native_handoff_surface<S: crate::windows::JournalSurface>(
     .map_err(|error| setup_transport_error("connect", &error))
 }
 
-/// The way to a journal on this computer, when something under this account
-/// listens on its port. A listener this account can't be tied to is not offered.
+/// The way to a journal on this computer, when this account's local journal
+/// pipe exists. Client connection verifies server owner SID before writing.
 fn local_journal_door() -> Option<pl_transport_win::local_journal::LocalJournalDoor> {
-    let home = std::env::var_os("USERPROFILE")?;
-    let port = pl_transport_win::local_journal::published_port(std::path::Path::new(&home));
-    platform_win::local_port::listener_is_this_account(port)
-        .then(|| pl_transport_win::local_journal::LocalJournalDoor::at_port(port))
+    let pipe = pl_transport_win::local_journal::LocalJournalDoor::default_pipe_name()
+        .ok()
+        .flatten()?;
+    platform_win::browser_pipe::pipe_exists(&pipe)
+        .then(|| pl_transport_win::local_journal::LocalJournalDoor::at_pipe(pipe))
 }
 
 /// Look for a journal to offer, once. The settings window calls this only while it

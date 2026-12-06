@@ -36,11 +36,12 @@ use strum::IntoEnumIterator;
 /// Header value pinned as the first key of the generated artifact.
 pub const GENERATED_BANNER: &str = "DO NOT EDIT — run make contract";
 
-/// Fixed loopback ports outside the default Windows dynamic range.
-pub const LOOPBACK_HOST: &str = "127.0.0.1";
-pub const HEALTH_PORT: u16 = 47247;
+/// Per-user, per-session Windows named pipe endpoints.
+pub const ENDPOINT_TRANSPORT_NAMED_PIPE: &str = "named_pipe";
+pub const ENDPOINT_SCOPE_USER_SESSION: &str = "user_session";
+pub const HEALTH_PIPE_PREFIX: &str = r"\\.\pipe\solstone-windows-health-";
 pub const HEALTH_PATH: &str = "/healthz";
-pub const CONTROL_PORT: u16 = 47248;
+pub const CONTROL_PIPE_PREFIX: &str = r"\\.\pipe\solstone-windows-control-";
 
 // ── AutomationId source of truth ─────────────────────────────────────────────
 // Namespaced identifiers. Renaming any of these is a compile-time break for
@@ -690,15 +691,17 @@ fn source_status_tokens() -> Vec<String> {
 
 #[derive(Serialize)]
 struct EndpointControl {
-    host: &'static str,
-    port: u16,
+    pipe_prefix: &'static str,
+    scope: &'static str,
+    transport: &'static str,
 }
 
 #[derive(Serialize)]
 struct EndpointHealth {
-    host: &'static str,
     path: &'static str,
-    port: u16,
+    pipe_prefix: &'static str,
+    scope: &'static str,
+    transport: &'static str,
 }
 
 #[derive(Serialize)]
@@ -726,13 +729,15 @@ pub fn generate_contract() -> String {
         automation_ids: automation_ids(),
         endpoints: Endpoints {
             control: EndpointControl {
-                host: LOOPBACK_HOST,
-                port: CONTROL_PORT,
+                pipe_prefix: CONTROL_PIPE_PREFIX,
+                scope: ENDPOINT_SCOPE_USER_SESSION,
+                transport: ENDPOINT_TRANSPORT_NAMED_PIPE,
             },
             health: EndpointHealth {
-                host: LOOPBACK_HOST,
                 path: HEALTH_PATH,
-                port: HEALTH_PORT,
+                pipe_prefix: HEALTH_PIPE_PREFIX,
+                scope: ENDPOINT_SCOPE_USER_SESSION,
+                transport: ENDPOINT_TRANSPORT_NAMED_PIPE,
             },
         },
         state_tokens: state_tokens(),
@@ -1042,25 +1047,37 @@ mod tests {
         let json = generate_contract();
         let value: Value = serde_json::from_str(&json).unwrap();
         assert_eq!(
-            value["endpoints"]["control"]["host"].as_str(),
-            Some(LOOPBACK_HOST)
+            value["endpoints"]["control"]["pipe_prefix"].as_str(),
+            Some(CONTROL_PIPE_PREFIX)
         );
         assert_eq!(
-            value["endpoints"]["control"]["port"].as_u64(),
-            Some(CONTROL_PORT as u64)
+            value["endpoints"]["control"]["scope"].as_str(),
+            Some(ENDPOINT_SCOPE_USER_SESSION)
         );
         assert_eq!(
-            value["endpoints"]["health"]["host"].as_str(),
-            Some(LOOPBACK_HOST)
+            value["endpoints"]["control"]["transport"].as_str(),
+            Some(ENDPOINT_TRANSPORT_NAMED_PIPE)
         );
+        assert!(value["endpoints"]["control"].get("host").is_none());
+        assert!(value["endpoints"]["control"].get("port").is_none());
         assert_eq!(
             value["endpoints"]["health"]["path"].as_str(),
             Some(HEALTH_PATH)
         );
         assert_eq!(
-            value["endpoints"]["health"]["port"].as_u64(),
-            Some(HEALTH_PORT as u64)
+            value["endpoints"]["health"]["pipe_prefix"].as_str(),
+            Some(HEALTH_PIPE_PREFIX)
         );
+        assert_eq!(
+            value["endpoints"]["health"]["scope"].as_str(),
+            Some(ENDPOINT_SCOPE_USER_SESSION)
+        );
+        assert_eq!(
+            value["endpoints"]["health"]["transport"].as_str(),
+            Some(ENDPOINT_TRANSPORT_NAMED_PIPE)
+        );
+        assert!(value["endpoints"]["health"].get("host").is_none());
+        assert!(value["endpoints"]["health"].get("port").is_none());
         assert!(value["automation_ids"]["settings.window.root"].is_string());
         assert!(value["state_tokens"]["app_phase"]
             .as_array()

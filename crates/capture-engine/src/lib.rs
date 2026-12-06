@@ -32,8 +32,7 @@ use observer_segment::{
     seconds_until_next_boundary, segment_for, should_rotate, SegmentFs, DEFAULT_SEGMENT_SECS,
 };
 use observer_state::{reduce, AppEvent, OwnerPause, StateMachine};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::{mpsc, oneshot, watch};
 
 use observer_model::desktop_activity::{DesktopActivityRow, DesktopActivitySource};
@@ -2150,70 +2149,109 @@ fn downscale_screen_frame(frame: &ScreenFrame) -> ScreenPreviewFrame {
     }
 }
 
-/// Minimal loopback-only HTTP health responder. The caller owns binding and must
-/// bind to 127.0.0.1, never a wildcard address.
-///
-/// `admit` decides each connection from its server and client addresses, off
-/// the runtime: this names device names and paths, so only the account running
-/// the app may read it.
-pub async fn serve_health(
-    listener: TcpListener,
-    dump: Arc<Mutex<HealthDump>>,
-    admit: fn(std::net::SocketAddr, std::net::SocketAddr) -> bool,
-) -> io::Result<()> {
-    loop {
-        let (stream, client) = match listener.accept().await {
-            Ok(accepted) => accepted,
-            Err(error) => {
-                tracing::error!(target: "health", error = %error, "health server accept failed");
-                return Err(error);
-            }
-        };
-        let Ok(server) = stream.local_addr() else {
-            continue;
-        };
-        if !tokio::task::spawn_blocking(move || admit(server, client))
-            .await
-            .unwrap_or(false)
-        {
-            continue;
-        }
-        if let Err(error) = handle_health_connection(stream, &dump).await {
-            tracing::warn!(target: "health", error = %error, "health connection failed");
-        }
-    }
-}
+/// Maximum HTTP request head bytes accepted by [`handle_health_stream`].
+pub const MAX_HEALTH_REQUEST_BYTES: usize = 64 * 1024;
+/// Per-connection I/O timeout for [`handle_health_stream`].
+pub const HEALTH_IO_TIMEOUT: Duration = Duration::from_secs(2);
 
-async fn handle_health_connection(
-    mut stream: TcpStream,
+/// Minimal HTTP/1.x `/healthz` responder over an already-admitted local stream.
+///
+/// The caller owns listener binding, transport ACLs, session admission, and
+/// concurrency bounds. Only `GET /healthz HTTP/1.x` returns the JSON snapshot;
+/// other well-formed paths return `404 Not Found`, and malformed or oversized
+/// request heads (`> 64 KiB`) return `400 Bad Request`. Stalled reads/writes
+/// time out after [`HEALTH_IO_TIMEOUT`].
+pub async fn handle_health_stream<S: AsyncRead + AsyncWrite + Unpin>(
+    mut stream: S,
     dump: &Arc<Mutex<HealthDump>>,
 ) -> io::Result<()> {
     let mut request = Vec::new();
     let mut buf = [0u8; 1024];
+    let deadline = tokio::time::Instant::now() + HEALTH_IO_TIMEOUT;
+    let mut oversized = false;
     loop {
-        let n = stream.read(&mut buf).await?;
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "health request timed out",
+            ));
+        }
+        let n = tokio::time::timeout(remaining, stream.read(&mut buf))
+            .await
+            .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "health request timed out"))??;
         if n == 0 {
             break;
         }
         request.extend_from_slice(&buf[..n]);
-        if request.windows(4).any(|window| window == b"\r\n\r\n") {
+        if let Some(end) = request.windows(4).position(|window| window == b"\r\n\r\n") {
+            if end + 4 > MAX_HEALTH_REQUEST_BYTES {
+                oversized = true;
+            }
+            break;
+        }
+        if request.len() > MAX_HEALTH_REQUEST_BYTES {
+            oversized = true;
             break;
         }
     }
 
-    let body = {
-        let locked = dump
-            .lock()
-            .map_err(|_| io::Error::other("health dump mutex poisoned"))?;
-        observer_health::to_pretty_json(&locked).map_err(io::Error::other)?
+    let response = if oversized {
+        "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
+    } else if request.is_empty() {
+        return Ok(());
+    } else {
+        let head = request
+            .windows(4)
+            .position(|window| window == b"\r\n\r\n")
+            .and_then(|end| std::str::from_utf8(&request[..end]).ok());
+        match head.and_then(|text| text.split("\r\n").next()) {
+            Some(line) => {
+                let mut parts = line.split(' ');
+                let method = parts.next();
+                let target = parts.next();
+                let version = parts.next();
+                let extra = parts.next();
+                match (method, target, version, extra) {
+                    (Some("GET"), Some("/healthz"), Some(v), None)
+                        if v == "HTTP/1.0" || v == "HTTP/1.1" =>
+                    {
+                        let body = {
+                            let locked = dump
+                                .lock()
+                                .map_err(|_| io::Error::other("health dump mutex poisoned"))?;
+                            observer_health::to_pretty_json(&locked).map_err(io::Error::other)?
+                        };
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                            body.len(),
+                            body
+                        )
+                    }
+                    (Some("GET"), Some(path), Some(v), None)
+                        if path.starts_with('/') && (v == "HTTP/1.0" || v == "HTTP/1.1") =>
+                    {
+                        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            .to_string()
+                    }
+                    _ => {
+                        "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            .to_string()
+                    }
+                }
+            }
+            None => "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                .to_string(),
+        }
     };
-    let response = format!(
-            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-            body.len(),
-            body
-        );
-    stream.write_all(response.as_bytes()).await?;
-    stream.shutdown().await?;
+
+    tokio::time::timeout(HEALTH_IO_TIMEOUT, async {
+        stream.write_all(response.as_bytes()).await?;
+        stream.flush().await?;
+        stream.shutdown().await
+    })
+    .await
+    .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "health response timed out"))??;
     Ok(())
 }
 
@@ -2229,7 +2267,7 @@ mod tests {
     };
     use observer_recovery::StaleSegment;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::TcpStream;
+    use tokio::net::{TcpListener, TcpStream};
 
     #[derive(Clone)]
     struct FakeClock {
@@ -4225,9 +4263,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_connection_that_is_not_admitted_gets_nothing() {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let addr = listener.local_addr().unwrap();
+    async fn health_stream_rejects_wrong_path_oversized_malformed_and_stalled() {
         let fed = HealthDump {
             app_state: AppPhase::Idle,
             sources: Vec::new(),
@@ -4247,18 +4283,56 @@ mod tests {
             setup: SetupSnapshot::default(),
             screenshots_state: None,
         };
-        let task = tokio::spawn(serve_health(listener, Arc::new(Mutex::new(fed)), |_, _| {
-            false
-        }));
-        let mut stream = TcpStream::connect(addr).await.unwrap();
-        stream
-            .write_all(b"GET /healthz HTTP/1.1\r\nHost: x\r\n\r\n")
-            .await
-            .unwrap();
-        let mut response = Vec::new();
-        let _ = stream.read_to_end(&mut response).await;
-        assert!(response.is_empty());
-        task.abort();
+        let dump = Arc::new(Mutex::new(fed));
+        // Wrong path -> 404
+        {
+            let (mut client, server) = tokio::io::duplex(4096);
+            let dump_ref = Arc::clone(&dump);
+            let task = tokio::spawn(async move { handle_health_stream(server, &dump_ref).await });
+            client
+                .write_all(b"GET /other HTTP/1.1\r\nHost: localhost\r\n\r\n")
+                .await
+                .unwrap();
+            let mut response = Vec::new();
+            client.read_to_end(&mut response).await.unwrap();
+            task.await.unwrap().unwrap();
+            assert!(response.starts_with(b"HTTP/1.1 404 Not Found\r\n"));
+        }
+        // Oversized head (> 64 KiB) -> 400
+        {
+            let (mut client, server) = tokio::io::duplex(128 * 1024);
+            let dump_ref = Arc::clone(&dump);
+            let task = tokio::spawn(async move { handle_health_stream(server, &dump_ref).await });
+            let oversized = format!(
+                "GET /healthz HTTP/1.1\r\nX-Pad: {}\r\n\r\n",
+                "a".repeat(MAX_HEALTH_REQUEST_BYTES + 64)
+            );
+            let _ = client.write_all(oversized.as_bytes()).await;
+            let mut response = Vec::new();
+            client.read_to_end(&mut response).await.unwrap();
+            task.await.unwrap().unwrap();
+            assert!(response.starts_with(b"HTTP/1.1 400 Bad Request\r\n"));
+        }
+        // Malformed request line -> 400
+        {
+            let (mut client, server) = tokio::io::duplex(4096);
+            let dump_ref = Arc::clone(&dump);
+            let task = tokio::spawn(async move { handle_health_stream(server, &dump_ref).await });
+            client
+                .write_all(b"POST /healthz HTTP/1.1\r\nHost: localhost\r\n\r\n")
+                .await
+                .unwrap();
+            let mut response = Vec::new();
+            client.read_to_end(&mut response).await.unwrap();
+            task.await.unwrap().unwrap();
+            assert!(response.starts_with(b"HTTP/1.1 400 Bad Request\r\n"));
+        }
+        // Stalled client times out within HEALTH_IO_TIMEOUT
+        {
+            let (_client, server) = tokio::io::duplex(64);
+            let err = handle_health_stream(server, &dump).await.unwrap_err();
+            assert_eq!(err.kind(), io::ErrorKind::TimedOut);
+        }
     }
 
     #[tokio::test]
@@ -4283,11 +4357,16 @@ mod tests {
             screenshots_state: None,
         };
         let expected = observer_health::to_pretty_json(&fed).unwrap();
+        let dump = Arc::new(Mutex::new(fed));
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let task = tokio::spawn(serve_health(listener, Arc::new(Mutex::new(fed)), |_, _| {
-            true
-        }));
+        let dump_task = Arc::clone(&dump);
+        let task = tokio::spawn(async move {
+            loop {
+                let (stream, _) = listener.accept().await.unwrap();
+                let _ = handle_health_stream(stream, &dump_task).await;
+            }
+        });
 
         let mut bad = TcpStream::connect(addr).await.unwrap();
         bad.shutdown().await.unwrap();
@@ -4295,7 +4374,7 @@ mod tests {
 
         let mut stream = TcpStream::connect(addr).await.unwrap();
         stream
-            .write_all(b"GET /healthz HTTP/1.1\r\nHost: x\r\n\r\n")
+            .write_all(b"GET /healthz HTTP/1.1\r\nHost: localhost\r\n\r\n")
             .await
             .unwrap();
         let mut response = Vec::new();

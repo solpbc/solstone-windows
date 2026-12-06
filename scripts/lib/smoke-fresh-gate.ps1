@@ -29,6 +29,17 @@ function Get-SmokeHealthOwner([string]$AppExe, [int]$Port, [object[]]$Processes,
     return [int]$apps[0].ProcessId
 }
 
+# Bind a named-pipe health endpoint to the one exact app process using the
+# kernel-verified server PID from GetNamedPipeServerProcessId.
+function Get-SmokeHealthPipeOwner([string]$AppExe, [int]$ServerPid, [object[]]$Processes) {
+    $apps = @($Processes | Where-Object { $_.ExecutablePath -and
+        ([string]$_.ExecutablePath).Equals($AppExe, [StringComparison]::OrdinalIgnoreCase) })
+    if ($apps.Count -ne 1 -or $ServerPid -le 0 -or [int]$apps[0].ProcessId -ne $ServerPid) {
+        throw "health listener is not owned by the exact smoke candidate"
+    }
+    return [int]$apps[0].ProcessId
+}
+
 function Select-SmokeFreshState([object]$Setup, [bool]$RequestedFresh) {
     if ($null -eq $Setup -or $Setup.sequence_enabled -isnot [bool]) {
         throw 'candidate did not report setup activation'

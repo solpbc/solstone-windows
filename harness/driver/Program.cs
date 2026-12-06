@@ -33,9 +33,14 @@
 //                    fail-inject decision) with no live target -> exit 0/non-0.
 
 using System;
+using System.Diagnostics;
 using System.IO;
+using System.IO.Pipes;
 using System.Linq;
 using System.Net;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -70,18 +75,28 @@ namespace Solstone.Harness
                 if (opts.Selftest) return Selftest();
 
                 var contract = Contract.Load(opts.ContractPath);
-                if (string.IsNullOrEmpty(opts.HealthUrl))
+                HealthEndpoint? endpoint;
+                if (!string.IsNullOrEmpty(opts.HealthPipe))
                 {
-                    var resolved = contract.HealthUrl();
-                    if (string.IsNullOrEmpty(resolved))
+                    var path = contract.HealthPath() ?? "/healthz";
+                    endpoint = HealthEndpoint.ForPipe(opts.HealthPipe, path);
+                }
+                else if (!string.IsNullOrEmpty(opts.HealthUrl))
+                {
+                    endpoint = HealthEndpoint.ForTcp(opts.HealthUrl);
+                }
+                else
+                {
+                    endpoint = contract.ResolveHealthEndpoint();
+                    if (endpoint == null)
                     {
-                        Console.Error.WriteLine("[driver] contract has no health endpoint; pass --health-url");
+                        Console.Error.WriteLine("[driver] contract has no valid health endpoint; pass --health-pipe or --health-url");
                         return UsageError;
                     }
-                    opts.HealthUrl = resolved;
                 }
+                opts.ResolvedEndpoint = endpoint;
                 var observing = contract.ObservingToken(); // from state_tokens.app_phase
-                Log($"observing token = '{observing}'; health url = {opts.HealthUrl}; timeout = {opts.TimeoutSecs}s");
+                Log($"observing token = '{observing}'; health endpoint = {endpoint.Describe()}; timeout = {opts.TimeoutSecs}s");
 
                 if (opts.OpenJournalOnly)
                 {
@@ -210,7 +225,7 @@ namespace Solstone.Harness
             var deadline = DateTime.UtcNow.AddSeconds(opts.TimeoutSecs);
             while (DateTime.UtcNow < deadline)
             {
-                var dump = Health.Fetch(opts.HealthUrl);
+                var dump = Health.Fetch(opts.ResolvedEndpoint!);
                 if (dump != null)
                 {
                     LastState = Health.AppState(dump) ?? "(none)";
@@ -363,14 +378,52 @@ namespace Solstone.Harness
             failures += Expect("fail-inject: dishonest observing NOT a drop",
                 !(Health.AppState(observingDump) != "observing"));
 
-            failures += Expect("sample contract has no compiled health url", c.HealthUrl() == null);
-            var endpointContract = Contract.Parse(
+            failures += Expect("sample contract has no compiled health endpoint", c.ResolveHealthEndpoint() == null);
+            var tcpContract = Contract.Parse(
                 "{\"_generated\":\"x\",\"automation_ids\":{\"settings.window.root\":\"settings.window.root\"},"
                 + "\"state_tokens\":{\"app_phase\":[\"observing\"],\"view_render_state\":[\"rendered\"]},"
                 + "\"endpoints\":{\"health\":{\"host\":\"127.0.0.1\",\"port\":9,\"path\":\"/healthz\"}}}");
             failures += Expect(
-                "health url from endpoints",
-                endpointContract.HealthUrl() == "http://127.0.0.1:9/healthz");
+                "health url from legacy tcp endpoints",
+                tcpContract.HealthUrl() == "http://127.0.0.1:9/healthz");
+            var pipeContract = Contract.Parse(
+                "{\"_generated\":\"x\",\"automation_ids\":{\"settings.window.root\":\"settings.window.root\"},"
+                + "\"state_tokens\":{\"app_phase\":[\"observing\"],\"view_render_state\":[\"rendered\"]},"
+                + "\"endpoints\":{\"health\":{\"path\":\"/healthz\",\"pipe_prefix\":\"\\\\\\\\.\\\\pipe\\\\solstone-windows-health-\",\"scope\":\"user_session\",\"transport\":\"named_pipe\"}}}");
+            var pipeEp = pipeContract.ResolveHealthEndpoint("S-1-5-21-1-2-3-1001", 1);
+            failures += Expect(
+                "health pipe resolved from named_pipe contract",
+                pipeEp != null && pipeEp.IsNamedPipe
+                    && pipeEp.PipeName == "\\\\.\\pipe\\solstone-windows-health-S-1-5-21-1-2-3-1001-1"
+                    && pipeEp.Path == "/healthz");
+            var badPrefixContract = Contract.Parse(
+                "{\"_generated\":\"x\",\"automation_ids\":{\"settings.window.root\":\"settings.window.root\"},"
+                + "\"state_tokens\":{\"app_phase\":[\"observing\"],\"view_render_state\":[\"rendered\"]},"
+                + "\"endpoints\":{\"health\":{\"path\":\"/healthz\",\"pipe_prefix\":\"not-a-pipe-\",\"scope\":\"user_session\",\"transport\":\"named_pipe\"}}}");
+            failures += Expect("malformed pipe_prefix rejected", badPrefixContract.ResolveHealthEndpoint("S-1-5-1", 1) == null);
+            var badScopeContract = Contract.Parse(
+                "{\"_generated\":\"x\",\"automation_ids\":{\"settings.window.root\":\"settings.window.root\"},"
+                + "\"state_tokens\":{\"app_phase\":[\"observing\"],\"view_render_state\":[\"rendered\"]},"
+                + "\"endpoints\":{\"health\":{\"path\":\"/healthz\",\"pipe_prefix\":\"\\\\\\\\.\\\\pipe\\\\solstone-windows-health-\",\"scope\":\"machine\",\"transport\":\"named_pipe\"}}}");
+            failures += Expect("unexpected pipe scope rejected", badScopeContract.ResolveHealthEndpoint("S-1-5-1", 1) == null);
+            var badPathContract = Contract.Parse(
+                "{\"_generated\":\"x\",\"automation_ids\":{\"settings.window.root\":\"settings.window.root\"},"
+                + "\"state_tokens\":{\"app_phase\":[\"observing\"],\"view_render_state\":[\"rendered\"]},"
+                + "\"endpoints\":{\"health\":{\"path\":\"/other\",\"pipe_prefix\":\"\\\\\\\\.\\\\pipe\\\\solstone-windows-health-\",\"scope\":\"user_session\",\"transport\":\"named_pipe\"}}}");
+            failures += Expect("unexpected pipe path rejected", badPathContract.ResolveHealthEndpoint("S-1-5-1", 1) == null);
+            var bothFlags = Options.Parse(new[] { "--contract", "c.json", "--health-url", "http://127.0.0.1:9/healthz", "--health-pipe", "\\\\.\\pipe\\p" });
+            failures += Expect("--health-url and --health-pipe mutually exclusive", bothFlags == null);
+            var pipeFlagOnly = Options.Parse(new[] { "--contract", "c.json", "--health-pipe", "\\\\.\\pipe\\p" });
+            failures += Expect("--health-pipe accepted alone", pipeFlagOnly != null && pipeFlagOnly.HealthPipe == "\\\\.\\pipe\\p");
+            var utf8Body = Encoding.UTF8.GetBytes("{\"user\":\"caf\u00e9-\u65e5\u672c\"}");
+            var utf8Head = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + utf8Body.Length + "\r\n\r\n");
+            var utf8Raw = new byte[utf8Head.Length + utf8Body.Length];
+            Buffer.BlockCopy(utf8Head, 0, utf8Raw, 0, utf8Head.Length);
+            Buffer.BlockCopy(utf8Body, 0, utf8Raw, utf8Head.Length, utf8Body.Length);
+            failures += Expect("raw byte Content-Length decodes non-ASCII UTF-8", Health.ParseHttpBodyBytes(utf8Raw) == "{\"user\":\"caf\u00e9-\u65e5\u672c\"}");
+            var truncRaw = new byte[utf8Raw.Length - 1];
+            Buffer.BlockCopy(utf8Raw, 0, truncRaw, 0, truncRaw.Length);
+            failures += Expect("truncated Content-Length rejected", Health.ParseHttpBodyBytes(truncRaw) == null);
 
             if (failures == 0) { Log("SELFTEST OK"); return Ok; }
             Log($"SELFTEST FAILED ({failures} checks)");
@@ -398,6 +451,8 @@ namespace Solstone.Harness
     {
         public string ContractPath = "";
         public string HealthUrl = "";
+        public string HealthPipe = "";
+        public HealthEndpoint? ResolvedEndpoint;
         public int TimeoutSecs = 60;
         public bool FailInject;
         public bool FreshState;
@@ -417,6 +472,7 @@ namespace Solstone.Harness
                 {
                     case "--contract": o.ContractPath = Next(args, ref i); break;
                     case "--health-url": o.HealthUrl = Next(args, ref i); break;
+                    case "--health-pipe": o.HealthPipe = Next(args, ref i); break;
                     case "--timeout-secs": o.TimeoutSecs = int.Parse(Next(args, ref i)); break;
                     case "--fail-inject": o.FailInject = true; break;
                     case "--fresh-state": o.FreshState = true; break;
@@ -428,9 +484,14 @@ namespace Solstone.Harness
                     case "--render-view": o.RenderView = Next(args, ref i); break;
                     default:
                         Console.Error.WriteLine($"[driver] unknown arg '{args[i]}'");
-                        Console.Error.WriteLine("usage: solstone-driver --contract <path> [--health-url <url>] [--timeout-secs N] [--render-view settings|about] [--skip-tier1] [--tier1-only] [--open-journal-only] [--tier1-timeout-secs N] [--fail-inject | --fresh-state] | --selftest");
+                        Console.Error.WriteLine("usage: solstone-driver --contract <path> [--health-pipe <pipe> | --health-url <url>] [--timeout-secs N] [--render-view settings|about] [--skip-tier1] [--tier1-only] [--open-journal-only] [--tier1-timeout-secs N] [--fail-inject | --fresh-state] | --selftest");
                         return null;
                 }
+            }
+            if (!string.IsNullOrEmpty(o.HealthUrl) && !string.IsNullOrEmpty(o.HealthPipe))
+            {
+                Console.Error.WriteLine("[driver] --health-url and --health-pipe cannot be used together");
+                return null;
             }
             if (o.FreshState && o.FailInject)
             {
@@ -452,28 +513,86 @@ namespace Solstone.Harness
         }
     }
 
+    internal sealed class HealthEndpoint
+    {
+        public bool IsNamedPipe { get; }
+        public string PipeName { get; }
+        public string Path { get; }
+        public string Url { get; }
+
+        private HealthEndpoint(bool isNamedPipe, string pipeName, string path, string url)
+        {
+            IsNamedPipe = isNamedPipe;
+            PipeName = pipeName;
+            Path = path;
+            Url = url;
+        }
+
+        public static HealthEndpoint ForPipe(string pipeName, string path)
+            => new HealthEndpoint(true, pipeName, string.IsNullOrEmpty(path) ? "/healthz" : path, "");
+
+        public static HealthEndpoint ForTcp(string url)
+            => new HealthEndpoint(false, "", "", url);
+
+        public string Describe() => IsNamedPipe ? PipeName + " " + Path : Url;
+    }
+
     internal sealed class Contract
     {
+        private const string PipeDevicePrefix = "\\\\.\\pipe\\";
         private readonly System.Collections.Generic.Dictionary<string, object> _ids;
         private readonly object[] _appPhase;
         private readonly object[] _viewRenderState;
         private readonly string _healthUrl;
+        private readonly string _healthPipePrefix;
+        private readonly string _healthPath;
 
         private Contract(
             System.Collections.Generic.Dictionary<string, object> ids,
             object[] appPhase,
             object[] viewRenderState,
-            string healthUrl)
+            string healthUrl,
+            string healthPipePrefix,
+            string healthPath)
         {
             _ids = ids;
             _appPhase = appPhase;
             _viewRenderState = viewRenderState;
             _healthUrl = healthUrl;
+            _healthPipePrefix = healthPipePrefix;
+            _healthPath = healthPath;
         }
 
         public string? HealthUrl()
         {
             return string.IsNullOrEmpty(_healthUrl) ? null : _healthUrl;
+        }
+
+        public string? HealthPath()
+        {
+            return string.IsNullOrEmpty(_healthPath) ? null : _healthPath;
+        }
+
+        public HealthEndpoint? ResolveHealthEndpoint()
+        {
+            if (!string.IsNullOrEmpty(_healthPipePrefix))
+            {
+                var sid = WindowsIdentity.GetCurrent().User?.Value;
+                if (string.IsNullOrEmpty(sid)) return null;
+                var sessionId = Process.GetCurrentProcess().SessionId;
+                return ResolveHealthEndpoint(sid!, sessionId);
+            }
+            return string.IsNullOrEmpty(_healthUrl) ? null : HealthEndpoint.ForTcp(_healthUrl);
+        }
+
+        public HealthEndpoint? ResolveHealthEndpoint(string userSid, int sessionId)
+        {
+            if (!string.IsNullOrEmpty(_healthPipePrefix))
+            {
+                if (string.IsNullOrEmpty(userSid) || sessionId < 0) return null;
+                return HealthEndpoint.ForPipe(_healthPipePrefix + userSid + "-" + sessionId.ToString(System.Globalization.CultureInfo.InvariantCulture), _healthPath);
+            }
+            return string.IsNullOrEmpty(_healthUrl) ? null : HealthEndpoint.ForTcp(_healthUrl);
         }
 
         public static Contract Load(string path)
@@ -490,24 +609,45 @@ namespace Solstone.Harness
             var appPhase = (object[])tokens["app_phase"];
             var viewRenderState = (object[])tokens["view_render_state"];
             var healthUrl = "";
+            var healthPipePrefix = "";
+            var healthPath = "";
             if (root.TryGetValue("endpoints", out var endpointsObj)
                 && endpointsObj is System.Collections.Generic.Dictionary<string, object> endpoints
                 && endpoints.TryGetValue("health", out var healthObj)
-                && healthObj is System.Collections.Generic.Dictionary<string, object> health
-                && health.TryGetValue("host", out var hostObj)
-                && health.TryGetValue("port", out var portObj)
-                && health.TryGetValue("path", out var pathObj)
-                && hostObj != null
-                && portObj != null
-                && pathObj != null)
+                && healthObj is System.Collections.Generic.Dictionary<string, object> health)
             {
-                var port = Convert.ToInt32(portObj, System.Globalization.CultureInfo.InvariantCulture);
-                healthUrl = "http://" + hostObj
-                    + ":"
-                    + port.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + pathObj;
+                if (health.TryGetValue("transport", out var transportObj)
+                    && Equals(transportObj?.ToString(), "named_pipe"))
+                {
+                    var prefix = health.TryGetValue("pipe_prefix", out var pfxObj) ? pfxObj?.ToString() : null;
+                    var scope = health.TryGetValue("scope", out var scopeObj) ? scopeObj?.ToString() : null;
+                    var path = health.TryGetValue("path", out var pathObj) ? pathObj?.ToString() : null;
+                    if (!string.IsNullOrEmpty(prefix)
+                        && prefix!.StartsWith(PipeDevicePrefix, StringComparison.OrdinalIgnoreCase)
+                        && prefix.Length > PipeDevicePrefix.Length
+                        && scope == "user_session"
+                        && path == "/healthz")
+                    {
+                        healthPipePrefix = prefix;
+                        healthPath = path!;
+                    }
+                }
+                else if (health.TryGetValue("host", out var hostObj)
+                    && health.TryGetValue("port", out var portObj)
+                    && health.TryGetValue("path", out var pathObj)
+                    && hostObj != null
+                    && portObj != null
+                    && pathObj != null)
+                {
+                    var port = Convert.ToInt32(portObj, System.Globalization.CultureInfo.InvariantCulture);
+                    healthPath = pathObj.ToString();
+                    healthUrl = "http://" + hostObj
+                        + ":"
+                        + port.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        + healthPath;
+                }
             }
-            return new Contract(ids, appPhase, viewRenderState, healthUrl);
+            return new Contract(ids, appPhase, viewRenderState, healthUrl, healthPipePrefix, healthPath);
         }
 
         // The observing token, read from the model-derived app_phase vocabulary.
@@ -535,15 +675,50 @@ namespace Solstone.Harness
 
     internal static class Health
     {
-        // GET the loopback health endpoint; null on any connection/parse failure
-        // (treated as "not yet up" by the poller, never as a fake state).
-        public static string? Fetch(string url)
+        private const int MaxResponseBytes = 4 * 1024 * 1024;
+        private const int DefaultTimeoutMs = 2000;
+        private const uint ProcessQueryLimitedInformation = 0x1000;
+        private const uint TokenQuery = 0x0008;
+        private const int TokenUserClass = 1;
+        private const string PipeDevicePrefix = "\\\\.\\pipe\\";
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetNamedPipeServerProcessId(SafeHandle pipe, out uint serverProcessId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetNamedPipeServerSessionId(SafeHandle pipe, out uint serverSessionId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, uint processId);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess, out IntPtr tokenHandle);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool GetTokenInformation(IntPtr tokenHandle, int tokenInformationClass, IntPtr tokenInformation, uint tokenInformationLength, out uint returnLength);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr handle);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CancelIoEx(SafeHandle handle, IntPtr lpOverlapped);
+
+        // GET the health endpoint (named pipe or legacy loopback TCP); null on
+        // any connection/verification/parse failure (treated as "not yet up").
+        public static string? Fetch(HealthEndpoint endpoint)
+        {
+            return endpoint.IsNamedPipe
+                ? FetchPipe(endpoint.PipeName, endpoint.Path, DefaultTimeoutMs)
+                : FetchTcp(endpoint.Url);
+        }
+
+        public static string? FetchTcp(string url)
         {
             try
             {
                 var req = (HttpWebRequest)WebRequest.Create(url);
-                req.Timeout = 2000;
-                req.ReadWriteTimeout = 2000;
+                req.Timeout = DefaultTimeoutMs;
+                req.ReadWriteTimeout = DefaultTimeoutMs;
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 using (var stream = resp.GetResponseStream())
                 using (var reader = new StreamReader(stream))
@@ -555,6 +730,184 @@ namespace Solstone.Harness
             {
                 return null;
             }
+        }
+
+        public static string? FetchPipe(string fullPipeName, string path, int timeoutMs)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(fullPipeName)
+                    || !fullPipeName.StartsWith(PipeDevicePrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return null;
+                }
+                var shortName = fullPipeName.Substring(PipeDevicePrefix.Length);
+                if (string.IsNullOrEmpty(shortName) || shortName.IndexOf('\0') >= 0) return null;
+                var expectedSid = WindowsIdentity.GetCurrent().User;
+                if (expectedSid == null) return null;
+                var expectedSession = (uint)Process.GetCurrentProcess().SessionId;
+
+                var sw = Stopwatch.StartNew();
+                using (var client = new NamedPipeClientStream(
+                    ".",
+                    shortName,
+                    PipeDirection.InOut,
+                    PipeOptions.Asynchronous,
+                    TokenImpersonationLevel.Identification))
+                {
+                    client.Connect(Math.Max(1, timeoutMs));
+                    if (!VerifyServer(client.SafePipeHandle, expectedSid, expectedSession))
+                    {
+                        return null;
+                    }
+                    var reqBytes = Encoding.ASCII.GetBytes(
+                        "GET " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+                    WaitBounded(client.WriteAsync(reqBytes, 0, reqBytes.Length), client, sw, timeoutMs);
+
+                    var raw = new MemoryStream();
+                    var buf = new byte[8192];
+                    int headerEnd = -1;
+                    int contentLength = -1;
+                    while (true)
+                    {
+                        var readTask = client.ReadAsync(buf, 0, buf.Length);
+                        WaitBounded(readTask, client, sw, timeoutMs);
+                        var n = readTask.Result;
+                        if (n == 0) break;
+                        if (raw.Length + n > MaxResponseBytes) return null;
+                        raw.Write(buf, 0, n);
+                        if (headerEnd < 0)
+                        {
+                            var snap = raw.GetBuffer();
+                            var len = (int)raw.Length;
+                            headerEnd = FindHeaderEnd(snap, len);
+                            if (headerEnd >= 0)
+                            {
+                                contentLength = ParseContentLength(snap, headerEnd);
+                            }
+                        }
+                        if (headerEnd >= 0 && contentLength >= 0 && raw.Length >= headerEnd + 4 + contentLength)
+                        {
+                            break;
+                        }
+                    }
+                    return ParseHttpBodyBytes(raw.ToArray());
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void WaitBounded(Task ioTask, NamedPipeClientStream client, Stopwatch sw, int timeoutMs)
+        {
+            var remaining = timeoutMs - (int)sw.ElapsedMilliseconds;
+            if (remaining <= 0 || Task.WhenAny(ioTask, Task.Delay(remaining)).GetAwaiter().GetResult() != ioTask)
+            {
+                try { CancelIoEx(client.SafePipeHandle, IntPtr.Zero); } catch { }
+                try { client.Dispose(); } catch { }
+                ioTask.ContinueWith(t => { var _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                throw new TimeoutException("named pipe health I/O timed out");
+            }
+            ioTask.GetAwaiter().GetResult();
+        }
+
+        private static bool VerifyServer(SafeHandle pipeHandle, SecurityIdentifier expectedSid, uint expectedSession)
+        {
+            if (!GetNamedPipeServerSessionId(pipeHandle, out uint serverSession) || serverSession != expectedSession)
+            {
+                return false;
+            }
+            if (!GetNamedPipeServerProcessId(pipeHandle, out uint pid) || pid == 0 || pid == 4)
+            {
+                return false;
+            }
+            var proc = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+            if (proc == IntPtr.Zero) return false;
+            IntPtr token = IntPtr.Zero;
+            IntPtr buf = IntPtr.Zero;
+            try
+            {
+                if (!OpenProcessToken(proc, TokenQuery, out token) || token == IntPtr.Zero)
+                {
+                    return false;
+                }
+                GetTokenInformation(token, TokenUserClass, IntPtr.Zero, 0, out uint needed);
+                if (needed == 0) return false;
+                buf = Marshal.AllocHGlobal((int)needed);
+                if (!GetTokenInformation(token, TokenUserClass, buf, needed, out needed))
+                {
+                    return false;
+                }
+                var sidPtr = Marshal.ReadIntPtr(buf);
+                if (sidPtr == IntPtr.Zero) return false;
+                return new SecurityIdentifier(sidPtr).Equals(expectedSid);
+            }
+            finally
+            {
+                if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf);
+                if (token != IntPtr.Zero) CloseHandle(token);
+                CloseHandle(proc);
+            }
+        }
+
+        private static int FindHeaderEnd(byte[] bytes, int len)
+        {
+            for (int i = 0; i <= len - 4; i++)
+            {
+                if (bytes[i] == '\r' && bytes[i + 1] == '\n' && bytes[i + 2] == '\r' && bytes[i + 3] == '\n')
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        private static int ParseContentLength(byte[] bytes, int headerEnd)
+        {
+            var head = Encoding.ASCII.GetString(bytes, 0, headerEnd);
+            var lines = head.Split(new[] { "\r\n" }, StringSplitOptions.None);
+            for (int i = 1; i < lines.Length; i++)
+            {
+                var sep = lines[i].IndexOf(':');
+                if (sep <= 0) continue;
+                var key = lines[i].Substring(0, sep).Trim();
+                if (key.Equals("Content-Length", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (int.TryParse(lines[i].Substring(sep + 1).Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n))
+                    {
+                        return n;
+                    }
+                    return -2;
+                }
+            }
+            return -1;
+        }
+
+        internal static string? ParseHttpBodyBytes(byte[] raw)
+        {
+            if (raw.Length == 0 || raw.Length > MaxResponseBytes) return null;
+            var headerEnd = FindHeaderEnd(raw, raw.Length);
+            if (headerEnd < 0) return null;
+            var head = Encoding.ASCII.GetString(raw, 0, headerEnd);
+            var nl = head.IndexOf("\r\n", StringComparison.Ordinal);
+            var statusLine = nl >= 0 ? head.Substring(0, nl) : head;
+            var parts = statusLine.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2) return null;
+            if (parts[0] != "HTTP/1.1" && parts[0] != "HTTP/1.0") return null;
+            if (parts[1] != "200") return null;
+
+            var contentLength = ParseContentLength(raw, headerEnd);
+            if (contentLength == -2) return null;
+            var bodyOffset = headerEnd + 4;
+            var available = raw.Length - bodyOffset;
+            if (contentLength >= 0)
+            {
+                if (available < contentLength) return null;
+                return Encoding.UTF8.GetString(raw, bodyOffset, contentLength);
+            }
+            return Encoding.UTF8.GetString(raw, bodyOffset, available);
         }
 
         // Extract the app_state field from a health-dump JSON body.

@@ -24,6 +24,11 @@ Refuses { Get-SmokeHealthOwner 'C:\other\app.exe' 47247 $apps $ports }
 Refuses { Get-SmokeHealthOwner 'C:\proof\app.exe' 47247 $apps @() }
 Refuses { Get-SmokeHealthOwner 'C:\proof\app.exe' 47247 @($apps[0],$apps[0]) $ports }
 Refuses { Get-SmokeHealthOwner 'C:\proof\app.exe' 47247 $apps @([pscustomobject]@{LocalPort=47247;OwningProcess=43}) }
+Require ((Get-SmokeHealthPipeOwner 'C:\proof\app.exe' 42 $apps) -eq 42) 'matching pipe server pid'
+Refuses { Get-SmokeHealthPipeOwner 'C:\other\app.exe' 42 $apps }
+Refuses { Get-SmokeHealthPipeOwner 'C:\proof\app.exe' 0 $apps }
+Refuses { Get-SmokeHealthPipeOwner 'C:\proof\app.exe' 43 $apps }
+Refuses { Get-SmokeHealthPipeOwner 'C:\proof\app.exe' 42 @($apps[0],$apps[0]) }
 $root = Join-Path ([IO.Path]::GetTempPath()) ('smoke-fresh-'+[guid]::NewGuid().ToString('N'))
 try {
     Assert-SmokeNoMedia $root

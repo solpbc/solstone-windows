@@ -55,8 +55,6 @@ pub mod folders;
 #[allow(unsafe_code)]
 pub mod local_offset;
 #[allow(unsafe_code)]
-pub mod local_port;
-#[allow(unsafe_code)]
 pub mod log_save;
 #[allow(unsafe_code)]
 pub mod notice;
@@ -71,7 +69,7 @@ pub mod setup_restart;
 pub mod toast;
 pub mod window_focus;
 
-/// The browser native host's same-user named pipe (Win32 security calls).
+/// Same-user named-pipe endpoints and client verification (Win32 security calls).
 #[allow(unsafe_code)]
 pub mod browser_pipe;
 /// Native-messaging host registration (HKCU, safe `winreg`).

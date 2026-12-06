@@ -42,6 +42,7 @@ awaiting-hold = []
 transport-tests = ["observer-update/transport-tests"]
 
 [target.'cfg(windows)'.dependencies]
+platform-win.workspace = true
 windows = { version = "0.58", features = ["Win32_Security", "Win32_Security_Cryptography", "Win32_Foundation", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]

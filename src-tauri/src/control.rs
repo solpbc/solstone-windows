@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-use std::net::SocketAddr;
+use std::sync::Arc;
 use std::time::Duration;
 
-use observer_contract::{CONTROL_PORT, LOOPBACK_HOST};
+use observer_contract::CONTROL_PIPE_PREFIX;
 use observer_model::{
-    control_ack_after_dispatch, send_control, ControlActions, OPEN_JOURNAL_LINK_VERB,
+    control_ack_after_dispatch, send_control_over, ControlActions, OPEN_JOURNAL_LINK_VERB,
     OPEN_JOURNAL_VERB, OPEN_SOCIAL_JOIN_VERB, RELOAD_SETUP_VERB, SURFACE_ABOUT_VERB,
     SURFACE_SETTINGS_VERB,
 };
-use tokio::io::AsyncReadExt;
+use platform_win::browser_pipe::{
+    client_is_current_session, connect_sync, session_pipe_name, PipeListener, PipeScope,
+};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+
+const MAX_CONCURRENT_CONTROL_CONNECTIONS: usize = 16;
+const ACCEPT_RETRY_DELAY: Duration = Duration::from_millis(100);
 
 pub fn signal_share_ready() -> bool {
     signal(observer_model::SHARE_READY_VERB)
@@ -44,16 +50,16 @@ pub fn signal_surface_about() -> bool {
 }
 
 fn signal(verb: &[u8]) -> bool {
-    let addr: SocketAddr = format!("{LOOPBACK_HOST}:{CONTROL_PORT}")
-        .parse()
-        .expect("valid loopback socket addr");
-    send_control(
-        addr,
-        verb,
-        Duration::from_millis(500),
-        Duration::from_secs(2),
-    )
-    .is_ok()
+    let Ok(name) = session_pipe_name(CONTROL_PIPE_PREFIX) else {
+        return false;
+    };
+    let Ok(Some(mut stream)) =
+        connect_sync(&name, PipeScope::UserSession, Duration::from_millis(500))
+    else {
+        return false;
+    };
+    stream.set_io_timeout(Some(Duration::from_secs(2)));
+    send_control_over(stream, verb).is_ok()
 }
 
 #[cfg(test)]
@@ -115,23 +121,30 @@ impl ControlActions for TauriControlActions {
     }
 }
 
-pub async fn serve(
-    app: tauri::AppHandle,
-    listener: tokio::net::TcpListener,
-) -> std::io::Result<()> {
+pub async fn serve(app: tauri::AppHandle, mut listener: PipeListener) {
+    let slots = Arc::new(tokio::sync::Semaphore::new(
+        MAX_CONCURRENT_CONTROL_CONNECTIONS,
+    ));
     loop {
-        let (stream, client) = listener.accept().await?;
-        let Ok(server) = stream.local_addr() else {
-            continue;
+        let stream = match listener.accept().await {
+            Ok(stream) => stream,
+            Err(error) => {
+                tracing::warn!(target: "control", error = %error, "control pipe accept failed");
+                tokio::time::sleep(ACCEPT_RETRY_DELAY).await;
+                continue;
+            }
         };
-        if !tokio::task::spawn_blocking(move || crate::health::same_account(server, client))
-            .await
-            .unwrap_or(false)
-        {
+        if !client_is_current_session(&stream) {
+            tracing::warn!(target: "control", "refused control client from another logon session");
             continue;
         }
+        let Ok(permit) = Arc::clone(&slots).try_acquire_owned() else {
+            tracing::warn!(target: "control", "control connection limit reached");
+            continue;
+        };
         let app = app.clone();
         tokio::spawn(async move {
+            let _permit = permit;
             handle_connection(app, stream).await;
         });
     }
@@ -167,9 +180,10 @@ pub(crate) async fn open_social_join_from_control<S: crate::windows::JournalSurf
     }
 }
 
-async fn handle_connection(app: tauri::AppHandle, mut stream: tokio::net::TcpStream) {
-    use tokio::io::AsyncWriteExt;
-
+async fn handle_connection<S: AsyncRead + AsyncWrite + Unpin>(
+    app: tauri::AppHandle,
+    mut stream: S,
+) {
     let mut buf = [0_u8; 64];
     let read = tokio::time::timeout(Duration::from_secs(1), stream.read(&mut buf)).await;
     let n = match read {
@@ -178,7 +192,11 @@ async fn handle_connection(app: tauri::AppHandle, mut stream: tokio::net::TcpStr
     };
     let actions = TauriControlActions { app };
     if let Some(ack) = control_ack_after_dispatch(&buf[..n], &actions) {
-        let _ = stream.write_all(ack).await;
+        let _ = tokio::time::timeout(Duration::from_secs(2), async {
+            stream.write_all(ack).await?;
+            stream.flush().await
+        })
+        .await;
     }
 }
 

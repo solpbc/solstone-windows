@@ -87,11 +87,8 @@ $Driver = Join-Path $Root "harness\driver\Driver.csproj"
 $Contract = Join-Path $Root "automation-contract.json"
 $Publish = Join-Path $Root "harness\driver\bin\publish"
 $ContractJson = Get-Content -LiteralPath $Contract -Raw -Encoding UTF8 | ConvertFrom-Json
-$HealthEndpoint = $ContractJson.endpoints.health
-if (-not $HealthEndpoint.host -or -not $HealthEndpoint.port -or -not $HealthEndpoint.path) {
-    throw "automation contract is missing the health endpoint"
-}
-$HealthUrl = "http://$($HealthEndpoint.host):$($HealthEndpoint.port)$($HealthEndpoint.path)"
+. (Join-Path $PSScriptRoot 'lib\health-pipe.ps1')
+$ResolvedHealth = Resolve-SolstoneHealthEndpoint $ContractJson.endpoints.health
 . (Join-Path $PSScriptRoot 'lib\smoke-fresh-gate.ps1')
 $SegmentsRoot = Join-Path $env:LOCALAPPDATA 'Solstone\segments'
 
@@ -202,7 +199,11 @@ function Set-RunValue($value) {
 }
 function Get-AppProcesses { return @(Get-CimInstance Win32_Process -Filter "Name = 'solstone-windows-app.exe'") }
 function Measure-HealthOwner {
-    Get-SmokeHealthOwner -AppExe $AppExe -Port $HealthEndpoint.port -Processes @(Get-AppProcesses) -Listeners @(Get-NetTCPConnection -State Listen -ErrorAction Stop)
+    if ($ResolvedHealth.Transport -eq 'named_pipe') {
+        $probe = Invoke-SolstoneHealthRequest -Endpoint $ResolvedHealth -TimeoutMs 2000
+        return Get-SmokeHealthPipeOwner -AppExe $AppExe -ServerPid $probe.ServerPid -Processes @(Get-AppProcesses)
+    }
+    Get-SmokeHealthOwner -AppExe $AppExe -Port $ResolvedHealth.Port -Processes @(Get-AppProcesses) -Listeners @(Get-NetTCPConnection -State Listen -ErrorAction Stop)
 }
 function Assert-HealthOwner {
     if ((Measure-HealthOwner) -ne $script:CandidatePid) { throw 'smoke health owner changed during the gate' }
@@ -254,15 +255,20 @@ if ($NativeProofMode) {
     } while ((Get-Date) -lt $deadline)
     if ($null -eq $CandidatePid) { throw "candidate never owned health listener: $OwnerFailure" }
     Assert-HealthOwner
-    $Readiness = (Invoke-WebRequest -UseBasicParsing -Uri $HealthUrl -TimeoutSec 5).Content | ConvertFrom-Json
+    $Readiness = (Invoke-SolstoneHealthRequest -Endpoint $ResolvedHealth -TimeoutMs 5000 -ExpectedPid $CandidatePid).Content | ConvertFrom-Json
     Assert-HealthOwner
     $ProveFreshState = Select-SmokeFreshState -Setup $Readiness.setup -RequestedFresh ([bool]$FreshState)
     if ($ProveFreshState -and $FailInject) { throw 'fresh all-off proof cannot use fail injection' }
 }
 
+$HealthDriverArgs = if ($ResolvedHealth.Transport -eq 'named_pipe') {
+    @("--health-pipe", $ResolvedHealth.PipeName)
+} else {
+    @("--health-url", $ResolvedHealth.Url)
+}
 $GateArgs = @(
-    "--contract", $Contract,
-    "--health-url", $HealthUrl,
+    "--contract", $Contract
+) + $HealthDriverArgs + @(
     "--timeout-secs", "$TimeoutSecs",
     "--render-view", "settings",
     "--skip-tier1"
@@ -319,7 +325,7 @@ if ($NativeProofMode) {
         throw 'About secondary launch did not exit successfully'
     }
     Assert-HealthOwner
-    $AboutArgs = @('--contract', $Contract, '--health-url', $HealthUrl, '--timeout-secs', $TimeoutSecs, '--render-view', 'about', '--skip-tier1')
+    $AboutArgs = @('--contract', $Contract) + $HealthDriverArgs + @('--timeout-secs', $TimeoutSecs, '--render-view', 'about', '--skip-tier1')
     if ($ProveFreshState) { $AboutArgs += '--fresh-state' }
     & $DriverExe @AboutArgs
     if ($LASTEXITCODE -ne 0) { throw "About fresh/render gate failed ($LASTEXITCODE)" }
@@ -328,7 +334,7 @@ if ($NativeProofMode) {
     $VersionGate = Join-Path $PSScriptRoot "lib\smoke-version-gate.ps1"
     . $VersionGate
     try {
-        $HealthResponse = Invoke-WebRequest -UseBasicParsing -Uri $HealthUrl -TimeoutSec 5
+        $HealthResponse = Invoke-SolstoneHealthRequest -Endpoint $ResolvedHealth -TimeoutMs 5000 -ExpectedPid $CandidatePid
     } catch {
         throw "native-proof launched app /healthz was unreachable after the health/render gate passed; inspect the launched Session-1 app and retry"
     }

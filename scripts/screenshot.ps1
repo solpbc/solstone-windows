@@ -32,10 +32,29 @@ $Root = Split-Path -Parent $PSScriptRoot
 $ContractPath = Join-Path $Root "automation-contract.json"
 $ContractJson = Get-Content -LiteralPath $ContractPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $HealthEndpoint = $ContractJson.endpoints.health
-if (-not $HealthEndpoint.host -or -not $HealthEndpoint.port -or -not $HealthEndpoint.path) {
+$HealthTransport = ""
+$HealthPipePrefix = ""
+$HealthPath = ""
+$HealthUrl = ""
+if ($null -ne $HealthEndpoint -and $HealthEndpoint.transport -eq "named_pipe") {
+    if (-not $HealthEndpoint.pipe_prefix -or $HealthEndpoint.scope -ne "user_session" -or $HealthEndpoint.path -ne "/healthz") {
+        throw "automation contract has an invalid named_pipe health endpoint"
+    }
+    # Inject only pipe_prefix and path from Session 0; resolve user SID and
+    # session ID inside the Session 1 scheduled task body.
+    $HealthTransport = "named_pipe"
+    $HealthPipePrefix = [string]$HealthEndpoint.pipe_prefix
+    $HealthPath = [string]$HealthEndpoint.path
+} elseif ($null -ne $HealthEndpoint -and $HealthEndpoint.host -and $HealthEndpoint.port -and $HealthEndpoint.path) {
+    $HealthTransport = "tcp"
+    $HealthUrl = "http://$($HealthEndpoint.host):$($HealthEndpoint.port)$($HealthEndpoint.path)"
+} else {
     throw "automation contract is missing the health endpoint"
 }
-$HealthUrl = "http://$($HealthEndpoint.host):$($HealthEndpoint.port)$($HealthEndpoint.path)"
+$HealthPipeLib = Join-Path $PSScriptRoot "lib\health-pipe.ps1"
+$HealthPipeLibPs = $HealthPipeLib.Replace("'", "''")
+$HealthPipePrefixPs = $HealthPipePrefix.Replace("'", "''")
+$HealthPathPs = $HealthPath.Replace("'", "''")
 $HealthUrlPs = $HealthUrl.Replace("'", "''")
 if (-not $OutputDir) { $OutputDir = Join-Path $Root "target\screenshots" }
 New-Item -Path $OutputDir -ItemType Directory -Force | Out-Null
@@ -74,6 +93,16 @@ public static class W {
 }
 "@
 try { [void][W]::SetProcessDPIAware() } catch {}
+if ($HealthTransport -eq "named_pipe") {
+  . $HealthPipeLib
+}
+function Read-ScreenshotHealth {
+  if ($HealthTransport -eq "named_pipe") {
+    $resp = Invoke-SolstoneHealthPipe -PipePrefix $HealthPipePrefix -Path $HealthPath -TimeoutMs 2000
+    return ($resp.Content | ConvertFrom-Json)
+  }
+  return (Invoke-RestMethod $health -TimeoutSec 2)
+}
 $tk = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 Remove-Item "$OutputDir\DONE" -Force -ErrorAction SilentlyContinue
@@ -105,7 +134,7 @@ foreach ($t in @(@{n = "light"; v = 1 }, @{n = "dark"; v = 0 })) {
     Start-Process $AppExe -ArgumentList "--open-view", $v
     $dl = (Get-Date).AddSeconds($TimeoutSecs)
     while ((Get-Date) -lt $dl) {
-      try { $h = Invoke-RestMethod $health -TimeoutSec 2; if ($h.views."$v" -eq "rendered") { break } } catch {}
+      try { $h = Read-ScreenshotHealth; if ($h.views."$v" -eq "rendered") { break } } catch {}
       Start-Sleep -Milliseconds 500
     }
     Start-Sleep -Seconds 2
@@ -123,7 +152,7 @@ Get-Process solstone-windows-app -EA SilentlyContinue | Stop-Process -Force -EA 
 Set-Content "$OutputDir\DONE" -Value "ok" -Encoding ASCII
 '@
 
-$prelude = "`$AppExe = '$AppExe'`r`n`$OutputDir = '$OutputDir'`r`n`$TimeoutSecs = $TimeoutSecs`r`n`$health = '$HealthUrlPs'`r`n"
+$prelude = "`$AppExe = '$($AppExe.Replace("'", "''"))'`r`n`$OutputDir = '$($OutputDir.Replace("'", "''"))'`r`n`$TimeoutSecs = $TimeoutSecs`r`n`$HealthTransport = '$HealthTransport'`r`n`$HealthPipeLib = '$HealthPipeLibPs'`r`n`$HealthPipePrefix = '$HealthPipePrefixPs'`r`n`$HealthPath = '$HealthPathPs'`r`n`$health = '$HealthUrlPs'`r`n"
 $s1 = Join-Path $env:TEMP "solstone-capture-session1.ps1"
 $s1cmd = Join-Path $env:TEMP "solstone-capture-session1.cmd"
 Set-Content -Path $s1 -Value ($prelude + $body) -Encoding ASCII

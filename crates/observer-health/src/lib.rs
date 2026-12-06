@@ -5,16 +5,19 @@
 //!
 //! The [`HealthDump`](observer_model::HealthDump) is rendered to JSON here, once,
 //! and that same bytes-shape is what the CLI prints for `--dump-state`, what the
-//! localhost `/healthz` endpoint returns, and what rides the `health://changed`
-//! event. Keeping the encoding in one pure crate means the three transports can
-//! never disagree about what "observing" looks like on the wire.
+//! per-session `/healthz` named-pipe endpoint returns, and what rides the
+//! `health://changed` event. Keeping the encoding in one pure crate means the
+//! three transports can never disagree about what "observing" looks like on the
+//! wire.
 
 #![forbid(unsafe_code)]
 
-use std::net::SocketAddr;
-use std::time::Duration;
+use std::io::{Read, Write};
 
 use observer_model::{HealthDump, Presence};
+
+/// Hard upper bound on a `/healthz` HTTP response read over a local stream.
+pub const MAX_HEALTH_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 
 /// Render a [`HealthDump`] as the canonical `--dump-state` / `/healthz` JSON
 /// (pretty, stable). Returns an error only on a serializer fault.
@@ -73,25 +76,12 @@ pub fn parse_health_response(bytes: &[u8]) -> Result<HealthDump, HealthParseErro
     serde_json::from_str::<HealthDump>(body).map_err(|_| HealthParseError::Malformed)
 }
 
-/// Query a health endpoint over loopback TCP with timeouts.
-pub fn fetch_health_response(
-    addr: SocketAddr,
-    connect_timeout: Duration,
-    io_timeout: Duration,
-) -> HealthQuery {
-    use std::io::{Read, Write};
-    use std::net::TcpStream;
-
-    let mut stream = match TcpStream::connect_timeout(&addr, connect_timeout) {
-        Ok(s) => s,
-        Err(_) => return HealthQuery::Unavailable,
-    };
-    if stream.set_read_timeout(Some(io_timeout)).is_err() {
-        return HealthQuery::Unavailable;
-    }
-    if stream.set_write_timeout(Some(io_timeout)).is_err() {
-        return HealthQuery::Unavailable;
-    }
+/// Query a `/healthz` endpoint over an already-connected local stream.
+///
+/// The caller enforces connect/I/O timeouts and endpoint identity on `stream`.
+/// Responses exceeding [`MAX_HEALTH_RESPONSE_BYTES`] return [`HealthQuery::Unavailable`]
+/// rather than handing truncated bytes to [`parse_health_response`].
+pub fn fetch_health_from_stream<S: Read + Write>(mut stream: S) -> HealthQuery {
     if stream
         .write_all(b"GET /healthz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
         .is_err()
@@ -99,7 +89,11 @@ pub fn fetch_health_response(
         return HealthQuery::Unavailable;
     }
     let mut response = Vec::new();
-    if stream.read_to_end(&mut response).is_err() {
+    let limit = (MAX_HEALTH_RESPONSE_BYTES as u64) + 1;
+    if stream.take(limit).read_to_end(&mut response).is_err() {
+        return HealthQuery::Unavailable;
+    }
+    if response.len() > MAX_HEALTH_RESPONSE_BYTES {
         return HealthQuery::Unavailable;
     }
     HealthQuery::Response(response)
@@ -310,13 +304,19 @@ mod tests {
     }
 
     #[test]
-    fn ephemeral_listener_fetch_health_response() {
+    fn stream_fetch_health_handles_success_nonsuccess_and_overflow() {
         use std::io::{Read, Write};
-        use std::net::TcpListener;
+        use std::net::{TcpListener, TcpStream};
         use std::thread;
+        use std::time::Duration;
 
-        let connect_timeout = Duration::from_millis(500);
         let io_timeout = Duration::from_millis(500);
+        let connect = |addr| {
+            let stream = TcpStream::connect_timeout(&addr, io_timeout).unwrap();
+            stream.set_read_timeout(Some(io_timeout)).unwrap();
+            stream.set_write_timeout(Some(io_timeout)).unwrap();
+            stream
+        };
 
         // Success response
         {
@@ -330,7 +330,7 @@ mod tests {
                     .write_all(b"HTTP/1.1 200 OK\r\n\r\n{\"status\":\"ok\"}")
                     .unwrap();
             });
-            let query = fetch_health_response(addr, connect_timeout, io_timeout);
+            let query = fetch_health_from_stream(connect(addr));
             assert!(matches!(query, HealthQuery::Response(bytes) if bytes.contains(&b'{')));
             handle.join().unwrap();
         }
@@ -347,21 +347,32 @@ mod tests {
                     .write_all(b"HTTP/1.1 503 Service Unavailable\r\n\r\n")
                     .unwrap();
             });
-            let query = fetch_health_response(addr, connect_timeout, io_timeout);
+            let query = fetch_health_from_stream(connect(addr));
             assert!(
                 matches!(query, HealthQuery::Response(bytes) if bytes.starts_with(b"HTTP/1.1 503"))
             );
             handle.join().unwrap();
         }
 
-        // Connection refused -> Unavailable
+        // Oversized response (> MAX_HEALTH_RESPONSE_BYTES) -> Unavailable (never truncated)
         {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             let addr = listener.local_addr().unwrap();
-            drop(listener);
-            let query =
-                fetch_health_response(addr, Duration::from_millis(100), Duration::from_millis(100));
+            let handle = thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut buf = [0u8; 1024];
+                let _ = stream.read(&mut buf);
+                let _ = stream.write_all(b"HTTP/1.1 200 OK\r\n\r\n");
+                let chunk = vec![b'a'; 64 * 1024];
+                for _ in 0..((MAX_HEALTH_RESPONSE_BYTES / chunk.len()) + 2) {
+                    if stream.write_all(&chunk).is_err() {
+                        break;
+                    }
+                }
+            });
+            let query = fetch_health_from_stream(connect(addr));
             assert_eq!(query, HealthQuery::Unavailable);
+            handle.join().unwrap();
         }
     }
 }

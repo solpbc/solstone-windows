@@ -1150,38 +1150,20 @@ pub fn run(
             tauri::async_runtime::spawn({
                 let health = health.clone();
                 async move {
-                    match tokio::net::TcpListener::bind((
-                        observer_contract::LOOPBACK_HOST,
-                        observer_contract::HEALTH_PORT,
-                    ))
-                    .await
+                    match platform_win::browser_pipe::session_pipe_name(
+                        observer_contract::HEALTH_PIPE_PREFIX,
+                    )
+                    .and_then(platform_win::browser_pipe::PipeListener::bind)
                     {
                         Ok(listener) => {
-                            if let Err(error) = capture_engine::serve_health(
-                                listener,
-                                health.clone(),
-                                crate::health::same_account,
-                            )
-                            .await
-                            {
-                                tracing::error!(
-                                    target: "health",
-                                    error = %error,
-                                    "health server exited"
-                                );
-                                crate::health::record_listener_fault(
-                                    &health,
-                                    crate::health::ListenerSlot::Health,
-                                    format!("serve: {error}"),
-                                );
-                            }
+                            crate::health::serve_pipe(listener, health).await;
                         }
                         Err(error) => {
                             tracing::error!(
                                 target: "health",
-                                port = observer_contract::HEALTH_PORT,
+                                pipe_prefix = observer_contract::HEALTH_PIPE_PREFIX,
                                 error = %error,
-                                "health server bind failed"
+                                "health pipe bind failed"
                             );
                             crate::health::record_listener_fault(
                                 &health,
@@ -1197,32 +1179,20 @@ pub fn run(
                 let app = app.handle().clone();
                 let health = health.clone();
                 async move {
-                    match tokio::net::TcpListener::bind((
-                        observer_contract::LOOPBACK_HOST,
-                        observer_contract::CONTROL_PORT,
-                    ))
-                    .await
+                    match platform_win::browser_pipe::session_pipe_name(
+                        observer_contract::CONTROL_PIPE_PREFIX,
+                    )
+                    .and_then(platform_win::browser_pipe::PipeListener::bind)
                     {
                         Ok(listener) => {
-                            if let Err(error) = crate::control::serve(app, listener).await {
-                                tracing::error!(
-                                    target: "control",
-                                    error = %error,
-                                    "control server exited"
-                                );
-                                crate::health::record_listener_fault(
-                                    &health,
-                                    crate::health::ListenerSlot::Control,
-                                    format!("serve: {error}"),
-                                );
-                            }
+                            crate::control::serve(app, listener).await;
                         }
                         Err(error) => {
                             tracing::error!(
                                 target: "control",
-                                port = observer_contract::CONTROL_PORT,
+                                pipe_prefix = observer_contract::CONTROL_PIPE_PREFIX,
                                 error = %error,
-                                "control server bind failed"
+                                "control pipe bind failed"
                             );
                             crate::health::record_listener_fault(
                                 &health,
