@@ -1136,7 +1136,7 @@ for mode in origin-only r2-only; do
     if env "${env_args[@]}" PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
         AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
         "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-        --config "$PQ_DIR/config.json" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+        --pq-offer "$PQ_DIR/win-offer-1.cose" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
         --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
         --receipt "$TMP_ROOT/part-renew.json" >"$TMP_ROOT/part-renew-$mode.out" 2>&1; then
         fail "renew partial fixture endpoint ($mode) must fail"
@@ -1169,7 +1169,7 @@ for bad_url in "https://updates.example.invalid:443" "http://192.0.2.1:8080" "ht
         SOLSTONE_ORIGIN_TEST_URL="$bad_url" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
         AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
         "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-        --config "$PQ_DIR/config.json" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+        --pq-offer "$PQ_DIR/win-offer-1.cose" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
         --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
         --receipt "$TMP_ROOT/bad-renew.json" >"$TMP_ROOT/bad-url-renew.out" 2>&1; then
         fail "renew non-loopback test URL must fail: $bad_url"
@@ -1201,7 +1201,7 @@ for cred_case in no-key no-secret; do
     if env "${c_args[@]}" SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
         PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
         "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-        --config "$PQ_DIR/config.json" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+        --pq-offer "$PQ_DIR/win-offer-1.cose" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
         --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
         --receipt "$TMP_ROOT/nocred-renew.json" >"$TMP_ROOT/nocred-renew-$cred_case.out" 2>&1; then
         fail "renew fixture mode without $cred_case must fail"
@@ -1232,7 +1232,7 @@ assert test ! -s "$WITNESS"
 
 if SOLSTONE_ORIGIN_FAIL_AFTER=pq-immutable PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
     "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-    --config "$PQ_DIR/config.json" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-offer "$PQ_DIR/win-offer-1.cose" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
     --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
     --receipt "$TMP_ROOT/fa-renew.json" >"$TMP_ROOT/fa-renew.out" 2>&1; then
     fail "renew SOLSTONE_ORIGIN_FAIL_AFTER outside fixture mode must fail"
@@ -1275,7 +1275,7 @@ assert test ! -s "$WITNESS"
 if env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u SOLSTONE_R2_ACCOUNT_ID \
     PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
     "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-    --config "$PQ_DIR/config.json" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-offer "$PQ_DIR/win-offer-1.cose" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
     --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
     --receipt "$TMP_ROOT/bad-pin-renew.json" >"$TMP_ROOT/prod-bad-pin-renew.out" 2>&1; then
     fail "renew explicit non-production --pq-root-pub in production mode must fail"
@@ -1553,6 +1553,14 @@ cp "$PQ_DIR/win-offer-2.cose" "$FAKE_R2/solstone/update-auth/v1/solstone-windows
 
 # ── Quiet-lane renewal helper (scripts/renew-pq-offer.sh) ────────────────────
 
+# Pre-sign renewal offer externally (mirrors operator signing wrapper flow).
+RENEWED_OFFER="$TMP_ROOT/win-offer-renewed.cose"
+"$SIGNER_BIN" offer --config "$PQ_DIR/config.json" --ledger "$PQ_LEDGER" \
+    --handoff "$PQ_DIR/win-handoff.json" --staged "$PQ_DIR/win-staged" \
+    --bundle "$PQ_DIR/trust-g2.cbor" \
+    --published-head "$FAKE_R2/solstone/update-auth/v1/solstone-windows-x86_64/release/offer.cose" \
+    --now $((TEST_NOW + 3600)) --renew --out "$RENEWED_OFFER" >/dev/null
+
 run_renew() {
     EXPECT_ISOLATED_AWS=1 AWS_SHARED_CREDENTIALS_FILE="$TMP_ROOT/do-not-read-creds" \
         AWS_CONFIG_FILE="$TMP_ROOT/do-not-read-config" AWS_PROFILE=prod-forbidden \
@@ -1560,7 +1568,8 @@ run_renew() {
         SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
         AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
         "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-        --config "$PQ_DIR/config.json" --ledger "$PQ_LEDGER" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+        --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+        --pq-offer "$RENEWED_OFFER" \
         --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
         --receipt "$TMP_ROOT/renewal.json" "$@"
 }
@@ -1570,7 +1579,8 @@ run_renew() {
 if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
     SOLSTONE_R2_ACCOUNT_ID="$TEST_ACCOUNT_ID" AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
     "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-    --config "$PQ_DIR/config.json" --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-offer "$RENEWED_OFFER" \
     --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
     --receipt "$TMP_ROOT/renewal.json" --now $((TEST_NOW + 3600)) >"$TMP_ROOT/renew-now-forbid.out" 2>&1; then
     fail "renew --now without loopback must fail"
@@ -1699,52 +1709,92 @@ SOLSTONE_ORIGIN_TEST_URL="http://[::1]:18080" SOLSTONE_R2_TEST_ENDPOINT="http://
     --pq-policy "$PQ_DIR/policy-g2.cose" --pq-offer "$PQ_DIR/win-offer-2.cose" >/dev/null
 ASSERTIONS=$((ASSERTIONS + 1))
 
-# Interrupted renewal after pq-immutable leaves live offer.cose unchanged; subsequent retry succeeds.
+# Non-promoting offer (identical to current live offer) refuses in preflight with 0 origin writes.
+ledger_before="$(ledger_digest)"
+: > "$WITNESS"
+if EXPECT_ISOLATED_AWS=1 AWS_SHARED_CREDENTIALS_FILE="$TMP_ROOT/do-not-read-creds" \
+    AWS_CONFIG_FILE="$TMP_ROOT/do-not-read-config" AWS_PROFILE=prod-forbidden \
+    PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
+    SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
+    AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+    "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
+    --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-offer "$FAKE_R2/solstone/update-auth/v1/solstone-windows-x86_64/release/offer.cose" \
+    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
+    --receipt "$TMP_ROOT/renew-noop.json" --now $((TEST_NOW + 3600)) >"$TMP_ROOT/renew-noop.out" 2>&1; then
+    fail "renew with already-live offer must refuse"
+fi
+ASSERTIONS=$((ASSERTIONS + 1))
+assert grep -Fq 'pq-promote-refused' "$TMP_ROOT/renew-noop.out"
+assert test -z "$(awk '$1 == "put" {print}' "$WITNESS")"
+assert test "$(ledger_digest)" = "$ledger_before"
+
+# Interrupted renewal after pq-immutable leaves live offer.cose unchanged; subsequent retry of the SAME
+# pre-signed --pq-offer succeeds idempotently with 0 ledger writes.
+ledger_before="$(ledger_digest)"
+: > "$HEADER_WITNESS"
 cp "$FAKE_R2/solstone/update-auth/v1/solstone-windows-x86_64/release/offer.cose" "$TMP_ROOT/offer-before-renew.cose"
 if SOLSTONE_ORIGIN_FAIL_AFTER=pq-immutable run_renew --now $((TEST_NOW + 3600)) >"$TMP_ROOT/renew-int.out" 2>&1; then
     fail "injected failure during renew must fail"
 fi
 ASSERTIONS=$((ASSERTIONS + 1))
 assert cmp -s "$FAKE_R2/solstone/update-auth/v1/solstone-windows-x86_64/release/offer.cose" "$TMP_ROOT/offer-before-renew.cose"
+assert test "$(ledger_digest)" = "$ledger_before"
+python3 - "$HEADER_WITNESS" <<'PY'
+import sys
+rows = [line.rstrip("\n").split("\t") for line in open(sys.argv[1]) if line.strip()]
+non_lock = [r for r in rows if r[0] != "solstone-windows/.publication-lock.json"]
+assert len(non_lock) == 1, non_lock
+imm = non_lock[0]
+assert imm[0].startswith("solstone/update-auth/v1/solstone-windows-x86_64/release/offers/")
+assert imm[1:3] == ["application/cose", "public, max-age=31536000, immutable"], imm
+PY
+ASSERTIONS=$((ASSERTIONS + 1))
 
-# Successful quiet renewal: uploads immutable offers/<sha>.cose + CAS-updates offer.cose ONLY.
+# Successful quiet renewal retry: uploads immutable offers/<sha>.cose (skipped if equal) + CAS-updates offer.cose ONLY.
 : > "$WITNESS"
 : > "$HEADER_WITNESS"
 rm -f "$TMP_ROOT/renewal.json"
 run_renew --now $((TEST_NOW + 7200)) >"$TMP_ROOT/renew-ok.out"
+assert test "$(ledger_digest)" = "$ledger_before"
 assert jq -e --argjson prev_seq "$WIN_OFFER_2_SEQ" '.schema == "solstone.windows.pq-offer-renewal.v1" and .native_feed_mutated == false and .public_byte_verification == true and .offer_sequence > $prev_seq' "$TMP_ROOT/renewal.json" >/dev/null
 assert test -z "$(awk '$1 == "put" && ($2 == "solstone-windows/releases.win.json" || $2 == "solstone-windows/RELEASES" || $2 == "solstone-windows/CHANGELOG.md" || $2 ~ /^solstone-windows\/(v\/|Solstone-|solstone-setup)/) {print}' "$WITNESS")"
 python3 - "$HEADER_WITNESS" <<'PY'
 import sys
 rows = [line.rstrip("\n").split("\t") for line in open(sys.argv[1]) if line.strip()]
 non_lock = [r for r in rows if r[0] != "solstone-windows/.publication-lock.json"]
-assert len(non_lock) == 2, non_lock
-imm, mut = non_lock
-assert imm[0].startswith("solstone/update-auth/v1/solstone-windows-x86_64/release/offers/")
-assert imm[1:3] == ["application/cose", "public, max-age=31536000, immutable"], imm
+assert len(non_lock) in (1, 2), non_lock
+mut = non_lock[-1]
 assert mut[0] == "solstone/update-auth/v1/solstone-windows-x86_64/release/offer.cose"
 assert mut[1:3] == ["application/cose", "no-store, max-age=0"], mut
 assert mut[3] != "", "offer.cose renewal must use If-Match"
+if len(non_lock) == 2:
+    imm = non_lock[0]
+    assert imm[0].startswith("solstone/update-auth/v1/solstone-windows-x86_64/release/offers/")
+    assert imm[1:3] == ["application/cose", "public, max-age=31536000, immutable"], imm
 PY
 ASSERTIONS=$((ASSERTIONS + 1))
 assert cmp -s "$FAKE_R2/solstone-windows/releases.win.json" "$TMP_ROOT/feed-good.json"
 
-# Mode-bound config authority and ledger isolation refusals (0 origin writes, 0 ledger writes).
-printf '{"authority":"production","ledger":"~/.local/state/solpbc/update-signer"}\n' > "$TMP_ROOT/prod-authority.json"
+# Direct inline --config / --ledger signing is disabled in BOTH production and fixture modes
+# (0 origin writes, 0 credential access, 0 ledger writes): signing routes exclusively through
+# the operator signing wrapper which produces --pq-offer.
+printf '{"authority":"production","ledger":"/tmp/unapproved-ledger"}\n' > "$TMP_ROOT/prod-authority.json"
 LEDGER_MIX_BEFORE="$(ledger_digest)"
+
 : > "$WITNESS"
 if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
-    SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
-    AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
+    SOLSTONE_R2_ACCOUNT_ID="$TEST_ACCOUNT_ID" AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
     "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-    --config "$TMP_ROOT/prod-authority.json" --ledger "$PQ_LEDGER" \
+    --config "$TMP_ROOT/prod-authority.json" \
     --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
-    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
+    --pq-offer "$RENEWED_OFFER" \
+    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$TOOL_REPO/packaging/keys/update-pq-root.pub" \
     --receipt "$TMP_ROOT/renew-mix-1.json" >"$TMP_ROOT/renew-mix-1.out" 2>&1; then
-    fail "fixture renew with production-authority config must fail"
+    fail "direct production renew with unapproved production-labelled --config must fail"
 fi
 ASSERTIONS=$((ASSERTIONS + 1))
-assert grep -Fq 'authority-mismatch' "$TMP_ROOT/renew-mix-1.out"
+assert grep -Fq 'authority-signing-external' "$TMP_ROOT/renew-mix-1.out"
 assert test ! -s "$WITNESS"
 
 : > "$WITNESS"
@@ -1752,14 +1802,15 @@ if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
     SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
     AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
     "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-    --config "$PQ_DIR/config.json" \
+    --config "$PQ_DIR/config.json" --ledger "$PQ_LEDGER" \
     --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-offer "$RENEWED_OFFER" \
     --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
     --receipt "$TMP_ROOT/renew-mix-2.json" >"$TMP_ROOT/renew-mix-2.out" 2>&1; then
-    fail "fixture renew without explicit --ledger must fail"
+    fail "direct fixture renew with --config must fail"
 fi
 ASSERTIONS=$((ASSERTIONS + 1))
-assert grep -Fq 'fixture-ledger-required' "$TMP_ROOT/renew-mix-2.out"
+assert grep -Fq 'authority-signing-external' "$TMP_ROOT/renew-mix-2.out"
 assert test ! -s "$WITNESS"
 
 : > "$WITNESS"
@@ -1767,42 +1818,15 @@ if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
     SOLSTONE_ORIGIN_TEST_URL="$LOOPBACK_URL" SOLSTONE_R2_TEST_ENDPOINT="$LOOPBACK_URL" \
     AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
     "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-    --config "$PQ_DIR/config.json" --ledger "$HOME/.local/state/solpbc/update-signer" \
+    --ledger "$HOME/.local/state/solpbc/update-signer" \
     --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
+    --pq-offer "$RENEWED_OFFER" \
     --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$PQ_ROOT_PUB" \
     --receipt "$TMP_ROOT/renew-mix-3.json" >"$TMP_ROOT/renew-mix-3.out" 2>&1; then
-    fail "fixture renew pointing at production ledger must fail"
+    fail "direct fixture renew with --ledger must fail"
 fi
 ASSERTIONS=$((ASSERTIONS + 1))
-assert grep -Fq 'fixture-ledger-forbidden' "$TMP_ROOT/renew-mix-3.out"
-assert test ! -s "$WITNESS"
-
-: > "$WITNESS"
-if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
-    SOLSTONE_R2_ACCOUNT_ID="$TEST_ACCOUNT_ID" AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
-    "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-    --config "$PQ_DIR/config.json" \
-    --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
-    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$TOOL_REPO/packaging/keys/update-pq-root.pub" \
-    --receipt "$TMP_ROOT/renew-mix-4.json" >"$TMP_ROOT/renew-mix-4.out" 2>&1; then
-    fail "production renew with test-authority config must fail"
-fi
-ASSERTIONS=$((ASSERTIONS + 1))
-assert grep -Fq 'authority-mismatch' "$TMP_ROOT/renew-mix-4.out"
-assert test ! -s "$WITNESS"
-
-: > "$WITNESS"
-if PATH="$FAKE_BIN:$PATH" PUBLICATION_WITNESS="$WITNESS" FAKE_R2="$FAKE_R2" \
-    SOLSTONE_R2_ACCOUNT_ID="$TEST_ACCOUNT_ID" AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
-    "$RENEWER" --version "$VERSION" --package "$CANDIDATE/$FULL" --package-signature "$SIGNATURE" \
-    --config "$TMP_ROOT/prod-authority.json" --ledger "$PQ_LEDGER" \
-    --pq-trust-bundle "$PQ_DIR/trust-g2.cbor" --pq-policy "$PQ_DIR/policy-g2.cose" \
-    --pq-signer-bin "$SIGNER_BIN" --pq-root-pub "$TOOL_REPO/packaging/keys/update-pq-root.pub" \
-    --receipt "$TMP_ROOT/renew-mix-5.json" >"$TMP_ROOT/renew-mix-5.out" 2>&1; then
-    fail "production renew with --ledger override must fail"
-fi
-ASSERTIONS=$((ASSERTIONS + 1))
-assert grep -Fq 'authority-ledger-forbidden' "$TMP_ROOT/renew-mix-5.out"
+assert grep -Fq 'authority-signing-external' "$TMP_ROOT/renew-mix-3.out"
 assert test ! -s "$WITNESS"
 assert test "$(ledger_digest)" = "$LEDGER_MIX_BEFORE"
 

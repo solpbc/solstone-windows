@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 sol pbc
 
-# Quiet-lane unchanged-release post-quantum offer renewal for solstone-windows.
+# Quiet-lane unchanged-release post-quantum offer renewal publisher for solstone-windows.
 #
-# Re-signs the currently published canonical full package at its unchanged version
-# and exact bytes (`solpbc-update-sign offer --renew`), uploads immutable
-# `offers/<sha256>.cose`, optionally advances shared `trust.cbor` via ETag CAS
-# (after confirming authenticated Linux activation), and CAS-updates `offer.cose`.
-# Makes ZERO PUTs to `releases.win.json`, `RELEASES`, or any native artifact.
+# Publishes a pre-signed `solpbc-update-auth/1` renewal offer (`--pq-offer`) over
+# the currently published canonical full package at its unchanged version and exact
+# bytes, uploads immutable `offers/<sha256>.cose`, optionally advances shared
+# `trust.cbor` via ETag CAS (after confirming authenticated Linux activation), and
+# CAS-updates `offer.cose`. Makes ZERO PUTs to `releases.win.json`, `RELEASES`, or
+# any native artifact. Signing is performed externally by the operator signing
+# wrapper; direct `--config` / `--ledger` invocation is refused before any IO.
 
 set -euo pipefail
 
@@ -44,7 +46,7 @@ die() {
 
 usage() {
     cat >&2 <<'EOF'
-usage: renew-pq-offer.sh --version <X.Y.Z> --package <nupkg> --package-signature <minisig> --config <json> [--ledger <dir>] --pq-trust-bundle <cbor> --pq-policy <cose> [--pq-transition <cbor>]... --pq-signer-bin <path> --pq-root-pub <pub> --receipt <json> [--now <unix>]
+usage: renew-pq-offer.sh --version <X.Y.Z> --package <nupkg> --package-signature <minisig> --pq-trust-bundle <cbor> --pq-policy <cose> [--pq-transition <cbor>]... --pq-offer <cose> --pq-signer-bin <path> --pq-root-pub <pub> --receipt <json> [--now <unix>]
 EOF
     exit 2
 }
@@ -90,11 +92,10 @@ fi
 version=""
 package_path=""
 package_signature=""
-signer_config=""
-signer_ledger=""
 pq_trust_bundle=""
 pq_policy=""
 pq_transitions=()
+pq_offer=""
 pq_signer_bin=""
 pq_root_pub=""
 receipt_path=""
@@ -117,15 +118,8 @@ while (($# > 0)); do
             package_signature="$2"
             shift 2
             ;;
-        --config)
-            (($# >= 2)) || usage
-            signer_config="$2"
-            shift 2
-            ;;
-        --ledger)
-            (($# >= 2)) || usage
-            signer_ledger="$2"
-            shift 2
+        --config|--ledger)
+            die "authority-signing-external: direct $1 signing is disabled; sign the renewal offer through the operator signing wrapper and pass --pq-offer"
             ;;
         --pq-trust-bundle)
             (($# >= 2)) || usage
@@ -140,6 +134,11 @@ while (($# > 0)); do
         --pq-transition)
             (($# >= 2)) || usage
             pq_transitions+=("$2")
+            shift 2
+            ;;
+        --pq-offer)
+            (($# >= 2)) || usage
+            pq_offer="$2"
             shift 2
             ;;
         --pq-signer-bin)
@@ -166,9 +165,9 @@ while (($# > 0)); do
     esac
 done
 
-[[ -n "$version" && -n "$package_path" && -n "$package_signature" && -n "$signer_config" && \
-   -n "$pq_trust_bundle" && -n "$pq_policy" && -n "$pq_signer_bin" && -n "$pq_root_pub" && \
-   -n "$receipt_path" ]] || usage
+[[ -n "$version" && -n "$package_path" && -n "$package_signature" && \
+   -n "$pq_trust_bundle" && -n "$pq_policy" && -n "$pq_offer" && \
+   -n "$pq_signer_bin" && -n "$pq_root_pub" && -n "$receipt_path" ]] || usage
 
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
     die "version-invalid: --version must be strict 3-part SemVer"
@@ -197,40 +196,6 @@ if ! $loopback_test_mode; then
         die "pq-root-pin-mismatch: --pq-root-pub SHA-256 ($pq_root_pub_sha256) does not match pinned production root ($PQ_PRODUCTION_ROOT_PUB_SHA256); non-production roots require full loopback fixture mode"
 fi
 
-# Bind signer config authority and ledger isolation strictly to mode BEFORE any
-# credential check, git inspection, lock, or origin IO.
-[[ -f "$signer_config" && ! -L "$signer_config" ]] ||
-    die "authority-config-invalid: --config must be a regular non-symlink file: $signer_config"
-config_authority="$(jq -er 'if type == "object" and (.authority | type) == "string" then .authority else empty end' "$signer_config" 2>/dev/null)" ||
-    die "authority-config-invalid: --config must be a JSON object with string .authority: $signer_config"
-if $loopback_test_mode; then
-    [[ "$config_authority" == "test" ]] ||
-        die "authority-mismatch: loopback fixture mode requires --config authority 'test', got '$config_authority'"
-    [[ -n "$signer_ledger" ]] ||
-        die "fixture-ledger-required: loopback fixture mode requires explicit isolated --ledger"
-    python3 - "$signer_ledger" "${HOME:-}" <<'PY' || die "fixture-ledger-forbidden: fixture --ledger must not overlap the default production ledger"
-import os, sys
-from pathlib import Path
-ledger = Path(os.path.realpath(os.path.expanduser(sys.argv[1])))
-home = sys.argv[2]
-if home:
-    prod_ledger = Path(os.path.realpath(os.path.join(home, ".local", "state", "solpbc", "update-signer")))
-    def under(a: Path, b: Path) -> bool:
-        try:
-            a.relative_to(b)
-            return True
-        except ValueError:
-            return False
-    if under(ledger, prod_ledger) or under(prod_ledger, ledger):
-        sys.exit(1)
-PY
-else
-    [[ -z "$signer_ledger" ]] ||
-        die "authority-ledger-forbidden: production mode refuses --ledger override"
-    [[ "$config_authority" == "production" ]] ||
-        die "authority-mismatch: production mode requires --config authority 'production', got '$config_authority'"
-fi
-
 if ! $loopback_test_mode; then
     [[ "$R2_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]] || die "origin-auth-missing: SOLSTONE_R2_ACCOUNT_ID must be lowercase 32-hex"
 fi
@@ -250,23 +215,17 @@ tooling_commit="$(git -C "$tooling_root" rev-parse HEAD)" ||
     die "pq-input-invalid: --pq-signer-bin must be an executable file"
 pq_signer_bin="$(realpath "$pq_signer_bin")"
 
-for f in "$package_path" "$package_signature" "$signer_config" "$pq_trust_bundle" "$pq_policy" "$pq_root_pub"; do
+for f in "$package_path" "$package_signature" "$pq_trust_bundle" "$pq_policy" "$pq_offer" "$pq_root_pub"; do
     [[ -f "$f" && ! -L "$f" ]] || die "input-invalid: $f must be a regular non-symlink file"
 done
 package_path="$(realpath "$package_path")"
 package_signature="$(realpath "$package_signature")"
-signer_config="$(realpath "$signer_config")"
 pq_trust_bundle="$(realpath "$pq_trust_bundle")"
 pq_policy="$(realpath "$pq_policy")"
+pq_offer="$(realpath "$pq_offer")"
 pq_root_pub="$(realpath "$pq_root_pub")"
 [[ "$(wc -c < "$pq_root_pub" | tr -d ' ')" == "$PQ_ROOT_PUB_BYTES" ]] ||
     die "pq-input-invalid: --pq-root-pub must be exactly $PQ_ROOT_PUB_BYTES bytes"
-
-if [[ -n "$signer_ledger" ]]; then
-    [[ -d "$signer_ledger" && ! -L "$signer_ledger" ]] ||
-        die "input-invalid: --ledger must be a real directory"
-    signer_ledger="$(realpath "$signer_ledger")"
-fi
 
 resolved_transitions=()
 bundle_transition_args=()
@@ -637,55 +596,32 @@ release_publication_lock() {
     printf '  unlocked %s\n' "$PUBLICATION_LOCK_KEY"
 }
 
-# Preflight BEFORE lock (0 writes on refusal).
-snapshot_and_validate_origin "preflight"
-
-acquire_publication_lock
-snapshot_and_validate_origin "locked"
-
-# Stage single package + .minisig and generate exact handoff JSON.
+# Stage single package + .minisig for offline offer verification (both preflight and under lock).
 pq_staged_dir="$stage_root/pq-staged"
 mkdir -p "$pq_staged_dir/$PREFIX"
 cp -- "$package_path" "$pq_staged_dir/$PREFIX/$full"
 cp -- "$signature_snapshot" "$pq_staged_dir/$PREFIX/$signature_name"
-
-IFS='.' read -r v_maj v_min v_pat <<<"$version"
-handoff_file="$stage_root/handoff.json"
-jq -n --arg product "$PQ_PRODUCT" --arg lane "$PQ_LANE" --arg coord "$version" \
-    --argjson maj "$((10#$v_maj))" --argjson min "$((10#$v_min))" --argjson pat "$((10#$v_pat))" \
-    --arg path "$PREFIX/$full" --arg kind "$PQ_KIND" --arg arch "$PQ_ARCH" \
-    --argjson length "$pkg_bytes" --arg sha "$pkg_sha256" \
-    '{schema:"solpbc-update-handoff/1", product:$product, lane:$lane,
-      release:{coordinate:$coord, version:[$maj,$min,$pat], revision:0},
-      targets:[{path:$path, kind:$kind, arch:$arch, length:$length, sha256:$sha}]}' > "$handoff_file"
-
-ledger_args=()
-[[ -n "$signer_ledger" ]] && ledger_args=(--ledger "$signer_ledger")
-
 renewed_offer="$stage_root/renewed-offer.cose"
-"$pq_signer_bin" offer --config "$signer_config" "${ledger_args[@]}" \
-    --handoff "$handoff_file" --staged "$pq_staged_dir" \
-    --bundle "$EFFECTIVE_TRUST" --published-head "$LIVE_WIN_OFFER_FILE" \
-    --out "$renewed_offer" --renew "${now_args[@]}" \
-    >"$stage_root/offer-renew.json" 2>"$stage_root/offer-renew.err" ||
-    die "pq-renew-failed: $(cat "$stage_root/offer-renew.err")"
+cp -- "$pq_offer" "$renewed_offer"
 
-verify_json="$stage_root/verify-renewed.json"
-"$pq_signer_bin" verify --root-pub "$pq_root_pub" --bundle "$EFFECTIVE_TRUST" \
-    --offer "$renewed_offer" --product "$PQ_PRODUCT" --lane "$PQ_LANE" \
-    --staged "$pq_staged_dir" "${now_args[@]}" \
-    >"$verify_json" 2>"$stage_root/verify-renewed.err" ||
-    die "pq-verify-failed: $(cat "$stage_root/verify-renewed.err")"
+verify_candidate_offer() {
+    local phase="$1"
+    verify_json="$stage_root/verify-renewed-$phase.json"
+    "$pq_signer_bin" verify --root-pub "$pq_root_pub" --bundle "$EFFECTIVE_TRUST" \
+        --offer "$renewed_offer" --product "$PQ_PRODUCT" --lane "$PQ_LANE" \
+        --staged "$pq_staged_dir" "${now_args[@]}" \
+        >"$verify_json" 2>"$stage_root/verify-renewed-$phase.err" ||
+        die "pq-verify-failed ($phase): $(cat "$stage_root/verify-renewed-$phase.err")"
 
-jq -e --arg version "$version" '
-    .result == "accepted" and
-    .offer.targets == 1 and
-    .offer.coordinate == $version and
-    .offer.advisory_sequence == null
-' "$verify_json" >/dev/null ||
-    die "pq-verify-failed: renewed offer report does not match single-target $version"
+    jq -e --arg version "$version" '
+        .result == "accepted" and
+        .offer.targets == 1 and
+        .offer.coordinate == $version and
+        .offer.advisory_sequence == null
+    ' "$verify_json" >/dev/null ||
+        die "pq-verify-failed ($phase): renewed offer report does not match single-target $version"
 
-python3 - "$renewed_offer" "$version" "$full" "$pkg_bytes" "$pkg_sha256" "$PQ_PRODUCT" "$PQ_LANE" "$PQ_KIND" "$PQ_ARCH" <<'PY' || die "pq-verify-failed: renewed offer CBOR target kind/arch/digest check failed"
+    python3 - "$renewed_offer" "$version" "$full" "$pkg_bytes" "$pkg_sha256" "$PQ_PRODUCT" "$PQ_LANE" "$PQ_KIND" "$PQ_ARCH" <<'PY' || die "pq-verify-failed ($phase): renewed offer CBOR target kind/arch/digest check failed"
 import sys
 
 offer_path, exp_ver, exp_full, exp_bytes_s, exp_sha, exp_prod, exp_lane, exp_kind, exp_arch = sys.argv[1:]
@@ -779,19 +715,28 @@ if not isinstance(sha, (bytes, bytearray)) or sha.hex() != exp_sha:
     raise SystemExit("unexpected target sha256")
 PY
 
-promote_json="$stage_root/promote-check.json"
-"$pq_signer_bin" promote-check --root-pub "$pq_root_pub" --bundle "$EFFECTIVE_TRUST" \
-    --product "$PQ_PRODUCT" --lane "$PQ_LANE" --candidate "$renewed_offer" \
-    --current "$LIVE_WIN_OFFER_FILE" "${now_args[@]}" \
-    >"$promote_json" 2>"$stage_root/promote-check.err" ||
-    die "pq-promote-refused: $(cat "$stage_root/promote-check.err")"
+    promote_json="$stage_root/promote-check-$phase.json"
+    "$pq_signer_bin" promote-check --root-pub "$pq_root_pub" --bundle "$EFFECTIVE_TRUST" \
+        --product "$PQ_PRODUCT" --lane "$PQ_LANE" --candidate "$renewed_offer" \
+        --current "$LIVE_WIN_OFFER_FILE" "${now_args[@]}" \
+        >"$promote_json" 2>"$stage_root/promote-check-$phase.err" ||
+        die "pq-promote-refused ($phase): $(cat "$stage_root/promote-check-$phase.err")"
 
-promote_result="$(jq -er '.result' "$promote_json")"
-expected_prev="$(jq -er '.expected_previous' "$promote_json")"
-[[ "$promote_result" == "promote" ]] ||
-    die "pq-promote-refused: expected promote result for renewal, got '$promote_result'"
-[[ "$expected_prev" == "$LIVE_OFFER_SHA256" ]] ||
-    die "pq-offer-conflict: expected_previous ($expected_prev) differs from snapshotted $PQ_OFFER_KEY ($LIVE_OFFER_SHA256)"
+    promote_result="$(jq -er '.result' "$promote_json")"
+    expected_prev="$(jq -er '.expected_previous' "$promote_json")"
+    [[ "$promote_result" == "promote" ]] ||
+        die "pq-promote-refused ($phase): expected promote result for renewal, got '$promote_result'"
+    [[ "$expected_prev" == "$LIVE_OFFER_SHA256" ]] ||
+        die "pq-offer-conflict ($phase): expected_previous ($expected_prev) differs from snapshotted $PQ_OFFER_KEY ($LIVE_OFFER_SHA256)"
+}
+
+# Preflight BEFORE lock (0 writes on refusal, including 0 lock writes).
+snapshot_and_validate_origin "preflight"
+verify_candidate_offer "preflight"
+
+acquire_publication_lock
+snapshot_and_validate_origin "locked"
+verify_candidate_offer "locked"
 
 renewed_sha256="$(sha256sum "$renewed_offer" | awk '{print $1}')"
 renewed_seq="$(jq -er '.offer.sequence' "$verify_json")"
