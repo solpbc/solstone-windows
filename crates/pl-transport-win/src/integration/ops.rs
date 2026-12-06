@@ -1281,8 +1281,8 @@ mod tests {
     #[test]
     fn upload_without_a_custody_witness_has_no_pass_shaped_terminal_outcome() {
         let root = temp_root("upload-unconfirmed");
-        let environment = environment(&root);
-        let payload = root.join("payload.bin");
+        let environment = environment(root.path());
+        let payload = root.path().join("payload.bin");
         std::fs::write(&payload, b"unconfirmed payload").unwrap();
         let (server_config, pin) = roundtrip_server_config();
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -1373,7 +1373,6 @@ mod tests {
                 "unproven upload must not emit pass-shaped {field} evidence"
             );
         }
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     fn environment(root: &Path) -> Environment {
@@ -1388,15 +1387,11 @@ mod tests {
         }
     }
 
-    fn temp_root(tag: &str) -> std::path::PathBuf {
-        let root = std::env::temp_dir().join(format!(
-            "plw-integration-{tag}-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
-        ));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).unwrap();
-        root
+    fn temp_root(tag: &str) -> tempfile::TempDir {
+        tempfile::Builder::new()
+            .prefix(&format!("plw-integration-{tag}-"))
+            .tempdir()
+            .unwrap()
     }
 
     // Deliberate build-unit-local overlap with tests/support/journal_fake.rs:
@@ -1521,7 +1516,7 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn roundtrip_budget_bounds_the_segment_list_request() {
         let root = temp_root("roundtrip-budget");
-        let environment = environment(&root);
+        let environment = environment(root.path());
         let (server_config, pin) = roundtrip_server_config();
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -1583,7 +1578,6 @@ mod tests {
         inhibitor.await.unwrap();
         server.abort();
         let _ = server.await;
-        let _ = std::fs::remove_dir_all(&root);
 
         assert!(
             !fixture_faulted.load(Ordering::SeqCst),
@@ -1605,33 +1599,30 @@ mod tests {
     #[test]
     fn an_absent_profile_is_empty() {
         let root = temp_root("empty");
-        assert!(empty_profile_failure(&environment(&root)).is_none());
-        let _ = std::fs::remove_dir_all(&root);
+        assert!(empty_profile_failure(&environment(root.path())).is_none());
     }
 
     #[test]
     fn a_present_state_file_is_not_empty_even_with_a_null_credential() {
         let root = temp_root("null-cred");
-        let environment = environment(&root);
+        let environment = environment(root.path());
         std::fs::write(&environment.state_path, br#"{"credential":null}"#).unwrap();
         let failure = empty_profile_failure(&environment).unwrap();
         assert_eq!(failure.exit_code(), super::super::report::EXIT_ERROR);
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn a_stray_tmp_sibling_alone_is_partial_and_fails_closed() {
         let root = temp_root("stray-tmp");
-        let environment = environment(&root);
+        let environment = environment(root.path());
         std::fs::write(environment.state_tmp_path(), b"{}").unwrap();
         assert!(empty_profile_failure(&environment).is_some());
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn clearing_removes_both_files_and_reports_absence() {
         let root = temp_root("clear");
-        let environment = environment(&root);
+        let environment = environment(root.path());
         std::fs::write(&environment.state_path, b"{}").unwrap();
         std::fs::write(environment.state_tmp_path(), b"{}").unwrap();
 
@@ -1642,14 +1633,12 @@ mod tests {
         assert!(!PairedState::load(&environment.state_path)
             .unwrap()
             .is_paired());
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn clearing_an_already_empty_profile_is_a_no_op_that_still_reports_true() {
         let root = temp_root("clear-empty");
-        assert!(clear_local_credential(&environment(&root)));
-        let _ = std::fs::remove_dir_all(&root);
+        assert!(clear_local_credential(&environment(root.path())));
     }
 
     #[test]
@@ -1795,7 +1784,7 @@ mod tests {
     #[test]
     fn a_failed_pair_leaves_no_loadable_credential_and_names_remote_residue() {
         let root = temp_root("failed-pair");
-        let environment = environment(&root);
+        let environment = environment(root.path());
         let link = unreachable_relay_link();
 
         let runtime = super::super::runtime().unwrap();
@@ -1825,14 +1814,12 @@ mod tests {
         let residue = evidence.remote_residue.expect("residue is reported");
         assert_eq!(residue.journal_pairing_identity, Residue::Possible);
         assert_eq!(residue.relay_device_enrollment, Residue::None);
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn a_failed_pair_never_reflects_the_link_into_its_result() {
         let root = temp_root("pair-redaction");
-        let environment = environment(&root);
+        let environment = environment(root.path());
         let link = unreachable_relay_link();
         let fragment = link.rsplit('#').next().unwrap().to_string();
 
@@ -1850,14 +1837,12 @@ mod tests {
         assert!(!rendered.contains(&link));
         assert!(!rendered.contains(&fragment));
         assert!(!rendered.contains("127.0.0.1"));
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn a_pair_link_carrier_mismatch_is_refused_before_any_network_work() {
         let root = temp_root("pair-carrier-mismatch");
-        let environment = environment(&root);
+        let environment = environment(root.path());
 
         let link = valid_direct_link();
         // The link really is a well-formed direct link, so this exercises the
@@ -1889,14 +1874,12 @@ mod tests {
             0,
             "refusal must precede every dial"
         );
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn an_unparseable_link_is_refused_with_the_sanitizer_s_own_token() {
         let root = temp_root("bad-link");
-        let environment = environment(&root);
+        let environment = environment(root.path());
         let runtime = super::super::runtime().unwrap();
 
         for link in [
@@ -1927,14 +1910,12 @@ mod tests {
             // The rejected link is never reflected back.
             assert!(!format!("{failure:?}").contains(&link));
         }
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn pair_refuses_a_non_empty_profile_before_dialing() {
         let root = temp_root("pair-nonempty");
-        let environment = environment(&root);
+        let environment = environment(root.path());
         std::fs::write(&environment.state_path, br#"{"credential":null}"#).unwrap();
 
         let runtime = super::super::runtime().unwrap();
@@ -1953,8 +1934,6 @@ mod tests {
         assert_eq!(observer.snapshot().dial_attempts, 0);
         // The precondition must not delete the operator's existing profile.
         assert!(environment.state_path.exists());
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -2239,6 +2218,8 @@ mod tests {
     #[cfg(feature = "transport-tests")]
     #[test]
     fn pair_end_to_end_unreachable_direct_and_relay_use_carrier_guidance() {
+        let direct_root = temp_root("pair-unreachable-direct");
+        let relay_root = temp_root("pair-unreachable-relay");
         let runtime = super::super::runtime().unwrap();
         let generic = failure_guidance(&pair_transport_failure(
             Carrier::Direct,
@@ -2247,8 +2228,7 @@ mod tests {
         .to_owned();
 
         // Direct link pointing at an unbound loopback port.
-        let direct_root = temp_root("pair-unreachable-direct");
-        let direct_env = environment(&direct_root);
+        let direct_env = environment(direct_root.path());
         let direct_link = {
             let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
             let port = listener.local_addr().unwrap().port();
@@ -2287,11 +2267,8 @@ mod tests {
                 )),
             )
         );
-        let _ = std::fs::remove_dir_all(&direct_root);
-
         // Relay link pointing at an unbound loopback port.
-        let relay_root = temp_root("pair-unreachable-relay");
-        let relay_env = environment(&relay_root);
+        let relay_env = environment(relay_root.path());
         let (relay_failure, _) = runtime.block_on(pair(
             &pair_command(20),
             &relay_env,
@@ -2305,6 +2282,5 @@ mod tests {
         let relay_guidance = failure_guidance(&relay_failure).to_owned();
         assert_ne!(relay_guidance, generic);
         assert_ne!(relay_guidance, direct_guidance);
-        let _ = std::fs::remove_dir_all(&relay_root);
     }
 }

@@ -402,31 +402,24 @@ mod tests {
     };
     use observer_segment::SegmentFs;
 
-    fn temp_root() -> PathBuf {
-        let root = std::env::temp_dir().join(format!(
-            "plw-sealed-{}-{:?}",
-            std::process::id(),
-            std::thread::current().id()
-        ));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).unwrap();
-        root
+    fn temp_root() -> tempfile::TempDir {
+        tempfile::tempdir().unwrap()
     }
 
     #[test]
     fn scans_sealed_dirs_skips_incomplete() {
         let root = temp_root();
         // sealed segment index 7 with two files
-        let seg = root.join("7");
+        let seg = root.path().join("7");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join(SCREEN_FILE_NAME), b"MP4").unwrap();
         std::fs::write(seg.join(AUDIO_FILE_NAME), b"FLAC").unwrap();
         // an in-flight dir that must be ignored
-        std::fs::create_dir_all(root.join("8.incomplete")).unwrap();
+        std::fs::create_dir_all(root.path().join("8.incomplete")).unwrap();
         // a stray non-numeric dir
-        std::fs::create_dir_all(root.join("quarantine")).unwrap();
+        std::fs::create_dir_all(root.path().join("quarantine")).unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         let segs = store.scan().unwrap();
         assert_eq!(segs.len(), 1);
         assert_eq!(segs[0].index, 7);
@@ -436,7 +429,6 @@ mod tests {
 
         store.remove(7).unwrap();
         assert!(store.scan().unwrap().is_empty());
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -461,7 +453,7 @@ mod tests {
     #[test]
     fn scan_skips_empty_activity_files() {
         let root = temp_root();
-        let seg = root.join("7");
+        let seg = root.path().join("7");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join(SCREEN_FILE_NAME), b"MP4").unwrap();
         std::fs::write(seg.join("000000_empty_desktop_activity.jsonl"), b"").unwrap();
@@ -471,7 +463,7 @@ mod tests {
         )
         .unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         let segs = store.scan().unwrap();
         assert_eq!(segs.len(), 1);
         assert_eq!(
@@ -481,100 +473,92 @@ mod tests {
                 SCREEN_FILE_NAME.to_string(),
             ]
         );
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn quarantine_moves_dir_aside_and_scan_ignores_it() {
         let root = temp_root();
-        let seg = root.join("7");
+        let seg = root.path().join("7");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join(SCREEN_FILE_NAME), b"MP4").unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         store.quarantine(7, "journal-a").unwrap();
 
-        assert!(!root.join("7").exists());
-        assert!(root.join("quarantine/7").is_dir());
+        assert!(!root.path().join("7").exists());
+        assert!(root.path().join("quarantine/7").is_dir());
         assert_eq!(
-            std::fs::read(root.join(format!("quarantine/7/{SCREEN_FILE_NAME}"))).unwrap(),
+            std::fs::read(root.path().join(format!("quarantine/7/{SCREEN_FILE_NAME}"))).unwrap(),
             b"MP4"
         );
         assert_eq!(
-            std::fs::read_to_string(root.join(format!("quarantine/7/{REFUSED_BY_MARKER}")))
-                .unwrap(),
+            std::fs::read_to_string(
+                root.path()
+                    .join(format!("quarantine/7/{REFUSED_BY_MARKER}"))
+            )
+            .unwrap(),
             "journal-a"
         );
         assert!(store.scan().unwrap().is_empty());
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn coordinator_uploads_renamed_mp4_filename_unchanged() {
         let root = temp_root();
-        let seg = root.join("9");
+        let seg = root.path().join("9");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join(SCREEN_FILE_NAME), b"MP4").unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         let segs = store.scan().unwrap();
 
         assert_eq!(segs.len(), 1);
         assert_eq!(segs[0].files, vec![SCREEN_FILE_NAME]);
         assert_eq!(store.read_file(9, &segs[0].files[0]).unwrap(), b"MP4");
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn scan_reads_len_sidecar_and_filters_it_from_files() {
         let root = temp_root();
-        let seg = root.join("10");
+        let seg = root.path().join("10");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join(SCREEN_FILE_NAME), b"MP4").unwrap();
         std::fs::write(seg.join(LEN_FILE_NAME), b"42\n").unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         let segs = store.scan().unwrap();
 
         assert_eq!(segs.len(), 1);
         assert_eq!(segs[0].len_secs, Some(42));
         assert_eq!(segs[0].files, vec![SCREEN_FILE_NAME]);
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn scan_filters_len_tmp_from_files() {
         let root = temp_root();
-        let seg = root.join("10");
+        let seg = root.path().join("10");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join(LEN_TMP_MARKER), b"300").unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         let segs = store.scan().unwrap();
 
         assert_eq!(segs.len(), 1);
         assert!(segs[0].files.is_empty());
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn scan_missing_len_sidecar_reports_none() {
         let root = temp_root();
-        let seg = root.join("11");
+        let seg = root.path().join("11");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join(SCREEN_FILE_NAME), b"MP4").unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         let segs = store.scan().unwrap();
 
         assert_eq!(segs.len(), 1);
         assert_eq!(segs[0].len_secs, None);
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -584,7 +568,7 @@ mod tests {
             index: 12,
             boundary_epoch_secs: 12 * 300,
         };
-        let mut fs_impl = platform_win::LocalSegmentFs::new(root.clone());
+        let mut fs_impl = platform_win::LocalSegmentFs::new(root.path().to_path_buf());
         fs_impl.open_incomplete(key).unwrap();
 
         let mut data = Vec::new();
@@ -611,7 +595,7 @@ mod tests {
         fs_impl.finalize(key, None).unwrap();
         drop(fs_impl);
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         let segs = store.scan().unwrap();
         assert_eq!(segs.len(), 1);
         assert_eq!(segs[0].len_secs, Some(3));
@@ -623,13 +607,12 @@ mod tests {
         );
         assert!(segment_key.ends_with("_3"));
         assert!(!segment_key.ends_with("_300"));
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn missing_root_scans_empty() {
-        let store = LocalSealedStore::new(std::env::temp_dir().join("plw-nope-zzz"), 300);
+        let dir = tempfile::tempdir().unwrap();
+        let store = LocalSealedStore::new(dir.path().join("missing"), 300);
         assert!(store.scan().unwrap().is_empty());
     }
 
@@ -637,11 +620,11 @@ mod tests {
     fn confirmed_marker_excludes_from_scan_and_lists_in_confirmed() {
         let root = temp_root();
         for idx in [3u64, 4] {
-            let seg = root.join(idx.to_string());
+            let seg = root.path().join(idx.to_string());
             std::fs::create_dir_all(&seg).unwrap();
             std::fs::write(seg.join(AUDIO_FILE_NAME), b"FLAC").unwrap();
         }
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
 
         // Both pending initially; none confirmed.
         assert_eq!(store.scan().unwrap().len(), 2);
@@ -663,18 +646,17 @@ mod tests {
         // A confirmed segment can still be removed (the prune path).
         store.remove(3).unwrap();
         assert!(store.confirmed().unwrap().is_empty());
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn list_entries_remove_entry_and_remove_dir() {
         let root = temp_root();
-        let seg = root.join("5");
+        let seg = root.path().join("5");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join("screen.mp4"), b"12345").unwrap();
         std::fs::write(seg.join("audio.flac"), b"123").unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         let entries = store.list_entries(5).unwrap();
         assert_eq!(entries.len(), 2);
         assert_eq!(
@@ -702,8 +684,6 @@ mod tests {
         store.remove_entry(5, "screen.mp4").unwrap();
         store.remove_dir(5).unwrap();
         assert!(!seg.exists());
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -712,11 +692,11 @@ mod tests {
         use observer_pl::ingest::FileDescriptor;
 
         let root = temp_root();
-        let seg = root.join("6");
+        let seg = root.path().join("6");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join("screen.mp4"), b"12345").unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         assert_eq!(store.read_ack(6).unwrap(), None);
 
         let ack = UploadAck::new_upload(
@@ -747,63 +727,59 @@ mod tests {
         assert!(seg.join(".uploaded.tmp").exists());
         let _ = store.scan().unwrap();
         assert!(!seg.join(".uploaded.tmp").exists());
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn quarantine_collision_naming() {
         let root = temp_root();
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
 
-        let seg7 = root.join("7");
+        let seg7 = root.path().join("7");
         std::fs::create_dir_all(&seg7).unwrap();
         std::fs::write(seg7.join("screen.mp4"), b"payload1").unwrap();
         store.quarantine(7, "journal-a").unwrap();
-        assert!(root.join("quarantine/7").is_dir());
+        assert!(root.path().join("quarantine/7").is_dir());
 
         std::fs::create_dir_all(&seg7).unwrap();
         std::fs::write(seg7.join("screen.mp4"), b"payload2").unwrap();
         store.quarantine(7, "journal-a").unwrap();
-        assert!(root.join("quarantine/7-2").is_dir());
+        assert!(root.path().join("quarantine/7-2").is_dir());
 
         std::fs::create_dir_all(&seg7).unwrap();
         std::fs::write(seg7.join("screen.mp4"), b"payload3").unwrap();
         store.quarantine(7, "journal-a").unwrap();
-        assert!(root.join("quarantine/7-3").is_dir());
-
-        let _ = std::fs::remove_dir_all(&root);
+        assert!(root.path().join("quarantine/7-3").is_dir());
     }
 
     #[test]
     fn quarantined_media_dirs_count_and_modified() {
         let root = temp_root();
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
 
         assert_eq!(store.quarantined_media_dirs().unwrap(), 0);
 
-        let q1 = root.join("quarantine/1");
+        let q1 = root.path().join("quarantine/1");
         std::fs::create_dir_all(&q1).unwrap();
         std::fs::write(q1.join("screen.mp4"), b"media").unwrap();
 
-        let q2 = root.join("quarantine/2-2");
+        let q2 = root.path().join("quarantine/2-2");
         std::fs::create_dir_all(&q2).unwrap();
         std::fs::write(q2.join("audio.flac"), b"media").unwrap();
 
         // An empty quarantine dir without media files does not count
-        let q3 = root.join("quarantine/3");
+        let q3 = root.path().join("quarantine/3");
         std::fs::create_dir_all(&q3).unwrap();
         std::fs::write(q3.join(".len"), b"300").unwrap();
 
-        let q_empty = root.join("quarantine/empty");
+        let q_empty = root.path().join("quarantine/empty");
         std::fs::create_dir_all(&q_empty).unwrap();
 
-        let q_partial = root.join("quarantine/partial");
+        let q_partial = root.path().join("quarantine/partial");
         std::fs::create_dir_all(&q_partial).unwrap();
         std::fs::write(q_partial.join("clip.partial"), b"partial").unwrap();
 
         // The refusing journal's record is not media either
-        let q4 = root.join("quarantine/4");
+        let q4 = root.path().join("quarantine/4");
         std::fs::create_dir_all(&q4).unwrap();
         std::fs::write(q4.join(REFUSED_BY_MARKER), b"journal-a").unwrap();
 
@@ -811,20 +787,18 @@ mod tests {
 
         // Test modified
         assert!(store.modified(1, "screen.mp4").is_err());
-        let seg5 = root.join("5");
+        let seg5 = root.path().join("5");
         std::fs::create_dir_all(&seg5).unwrap();
         std::fs::write(seg5.join("test.txt"), b"test").unwrap();
         assert!(store.modified(5, "test.txt").is_ok());
         assert!(store.modified(5, "missing.txt").is_err());
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn a_refused_segment_returns_to_pending_for_another_journal_only() {
         let root = temp_root();
-        let store = LocalSealedStore::new(&root, 300);
-        let seg = root.join("7");
+        let store = LocalSealedStore::new(root.path(), 300);
+        let seg = root.path().join("7");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join(SCREEN_FILE_NAME), b"MP4").unwrap();
         std::fs::write(seg.join(LEN_FILE_NAME), b"300").unwrap();
@@ -837,7 +811,7 @@ mod tests {
         // A different journal does, with the media and LEN intact and no
         // trace of the old refusal.
         assert_eq!(store.release_refused("journal-b").unwrap(), 1);
-        assert!(!root.join("quarantine/7").exists());
+        assert!(!root.path().join("quarantine/7").exists());
         let segs = store.scan().unwrap();
         assert_eq!(segs.len(), 1);
         assert_eq!(segs[0].index, 7);
@@ -848,19 +822,17 @@ mod tests {
         // Once is once: nothing left to release.
         assert_eq!(store.release_refused("journal-b").unwrap(), 0);
         assert_eq!(store.quarantined_media_dirs().unwrap(), 0);
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn release_leaves_set_asides_no_journal_refused() {
         let root = temp_root();
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         // A seal collision and a recovery quarantine carry no refusing journal.
-        let collision = root.join("quarantine/9");
+        let collision = root.path().join("quarantine/9");
         std::fs::create_dir_all(&collision).unwrap();
         std::fs::write(collision.join(SCREEN_FILE_NAME), b"MP4").unwrap();
-        let recovered = root.join("quarantine/10.incomplete");
+        let recovered = root.path().join("quarantine/10.incomplete");
         std::fs::create_dir_all(&recovered).unwrap();
         std::fs::write(recovered.join(SCREEN_FILE_NAME), b"MP4").unwrap();
 
@@ -868,22 +840,20 @@ mod tests {
         assert!(collision.is_dir());
         assert!(recovered.is_dir());
         assert!(store.scan().unwrap().is_empty());
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn release_waits_while_the_index_is_already_pending() {
         let root = temp_root();
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         for payload in [b"first".as_slice(), b"second".as_slice()] {
-            let seg = root.join("7");
+            let seg = root.path().join("7");
             std::fs::create_dir_all(&seg).unwrap();
             std::fs::write(seg.join(SCREEN_FILE_NAME), payload).unwrap();
             store.quarantine(7, "journal-a").unwrap();
         }
-        assert!(root.join("quarantine/7").is_dir());
-        assert!(root.join("quarantine/7-2").is_dir());
+        assert!(root.path().join("quarantine/7").is_dir());
+        assert!(root.path().join("quarantine/7-2").is_dir());
 
         // Only one can occupy index 7; the other waits for the next call.
         assert_eq!(store.release_refused("journal-b").unwrap(), 1);
@@ -894,23 +864,19 @@ mod tests {
         assert_eq!(store.release_refused("journal-b").unwrap(), 1);
         assert_eq!(store.scan().unwrap().len(), 1);
         assert_eq!(store.quarantined_media_dirs().unwrap(), 0);
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn scan_drops_a_stray_refusal_record_from_a_pending_dir() {
         let root = temp_root();
-        let seg = root.join("7");
+        let seg = root.path().join("7");
         std::fs::create_dir_all(&seg).unwrap();
         std::fs::write(seg.join(SCREEN_FILE_NAME), b"MP4").unwrap();
         std::fs::write(seg.join(REFUSED_BY_MARKER), b"journal-a").unwrap();
 
-        let store = LocalSealedStore::new(&root, 300);
+        let store = LocalSealedStore::new(root.path(), 300);
         let segs = store.scan().unwrap();
         assert_eq!(segs[0].files, vec![SCREEN_FILE_NAME]);
         assert!(!seg.join(REFUSED_BY_MARKER).exists());
-
-        let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -1645,17 +1645,19 @@ mod tests {
         let (pub_key, pkg, sig) = signed_canonical_fixture();
         let sig_expected = sig.clone();
 
+        type HttpsServerHandle = (
+            String,
+            Vec<u8>,
+            Arc<Mutex<Vec<NamedGroup>>>,
+            std::thread::JoinHandle<()>,
+        );
+
         fn spawn_https_server(
             provider: Arc<rustls::crypto::CryptoProvider>,
             max_requests: usize,
             sig_bytes: Vec<u8>,
             pkg_bytes: Vec<u8>,
-        ) -> (
-            String,
-            Vec<u8>,
-            Arc<Mutex<Vec<NamedGroup>>>,
-            std::thread::JoinHandle<()>,
-        ) {
+        ) -> HttpsServerHandle {
             let ca_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
             let mut ca_params = CertificateParams::new(Vec::<String>::new()).unwrap();
             ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);

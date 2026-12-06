@@ -1723,8 +1723,8 @@ mod tests {
 
     #[test]
     fn paired_state_round_trips_through_disk() {
-        let dir = std::env::temp_dir().join(format!("plw-cred-{}", std::process::id()));
-        let path = dir.join("pairing.json");
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("nested").join("pairing.json");
         let state = PairedState {
             credential: Some(Credential {
                 client_key_pem: "K".into(),
@@ -1747,13 +1747,12 @@ mod tests {
         let loaded = PairedState::load(&path).unwrap();
         assert!(loaded.is_paired());
         assert_eq!(loaded.credential.unwrap().endpoints[0].port, 7657);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn load_missing_file_is_unpaired_default() {
-        let path = std::env::temp_dir().join("plw-does-not-exist-xyz.json");
-        let _ = std::fs::remove_file(&path);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("missing.json");
         let state = PairedState::load(&path).unwrap();
         assert!(!state.is_paired());
     }

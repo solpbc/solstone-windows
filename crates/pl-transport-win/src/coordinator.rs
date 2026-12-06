@@ -2889,28 +2889,19 @@ mod tests {
     }
 
     /// A segments root under the system temp dir, removed on drop.
-    struct TestRoot(std::path::PathBuf);
+    struct TestRoot(tempfile::TempDir);
 
     impl TestRoot {
         fn new(tag: &str) -> Self {
-            let path = std::env::temp_dir().join(format!(
-                "sw-test-{tag}-{}-{}",
-                std::process::id(),
-                now_epoch_millis()
-            ));
-            let _ = std::fs::remove_dir_all(&path);
-            std::fs::create_dir_all(&path).unwrap();
-            Self(path)
+            let dir = tempfile::Builder::new()
+                .prefix(&format!("sw-test-{tag}-"))
+                .tempdir()
+                .unwrap();
+            Self(dir)
         }
 
         fn path(&self) -> &std::path::Path {
-            &self.0
-        }
-    }
-
-    impl Drop for TestRoot {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
+            self.0.path()
         }
     }
 
@@ -3180,7 +3171,7 @@ mod tests {
     fn coordinator(
         store: Box<dyn SealedStore>,
         sync: Arc<Mutex<SyncSnapshot>>,
-    ) -> UploadCoordinator {
+    ) -> (tempfile::TempDir, UploadCoordinator) {
         coordinator_with_offset(store, sync, Arc::new(FixedOffset(0)))
     }
 
@@ -3188,17 +3179,19 @@ mod tests {
         store: Box<dyn SealedStore>,
         sync: Arc<Mutex<SyncSnapshot>>,
         local_offset: Arc<dyn LocalOffset>,
-    ) -> UploadCoordinator {
-        UploadCoordinator::new(
+    ) -> (tempfile::TempDir, UploadCoordinator) {
+        let jv_dir = tempfile::tempdir().unwrap();
+        let coordinator = UploadCoordinator::new(
             dummy_client(),
             store,
             sync,
             300,
             local_offset,
             Arc::new(crate::journal_version::JournalVersionController::new(
-                std::env::temp_dir().join(format!("test-jv-{}.json", std::process::id())),
+                jv_dir.path().join("jv.json"),
             )),
-        )
+        );
+        (jv_dir, coordinator)
     }
 
     fn coordinator_with_client(
@@ -4172,7 +4165,7 @@ mod tests {
     #[tokio::test]
     async fn failed_tick_records_bounded_sanitized_reason() {
         let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
-        let coordinator = coordinator(Box::new(FailingStore), sync.clone());
+        let (_jv_dir, coordinator) = coordinator(Box::new(FailingStore), sync.clone());
 
         for _ in 0..100 {
             assert!(coordinator.tick().await.is_err());
@@ -4242,7 +4235,7 @@ mod tests {
             let mut snapshot = sync.lock().unwrap();
             snapshot.upload.record_failure("tls");
         }
-        let coordinator = coordinator(Box::new(EmptyStore), sync.clone());
+        let (_jv_dir, coordinator) = coordinator(Box::new(EmptyStore), sync.clone());
 
         let confirmed = coordinator.tick().await.unwrap();
 
@@ -5289,10 +5282,8 @@ mod tests {
     // Previous-model disclaimer: Retained under the 12.2.0 receipt model.
     #[tokio::test(start_paused = true)]
     async fn tick_failure_marks_disconnected_and_recovery_triggers_refresh() {
-        let jv_path = std::env::temp_dir().join(format!(
-            "journal-version-coord-test-{}.json",
-            std::process::id()
-        ));
+        let _jv_dir = tempfile::tempdir().unwrap();
+        let jv_path = _jv_dir.path().join("journal-version.json");
         let jv = Arc::new(crate::journal_version::JournalVersionController::new(
             jv_path,
         ));
@@ -5823,7 +5814,7 @@ mod tests {
         let bytes = b"correct payload".to_vec();
         let store = OneSegmentStore::new(boundary, file_name, bytes.clone());
         let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
-        let coordinator = coordinator(Box::new(store), sync);
+        let (_jv_dir, coordinator) = coordinator(Box::new(store), sync);
 
         let ack_file = AckFile {
             submitted: file_name.to_string(),
@@ -5873,7 +5864,7 @@ mod tests {
 
         let store = crate::sealed::LocalSealedStore::new(&temp_path, 300);
         let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
-        let coordinator = coordinator(Box::new(store), sync.clone());
+        let (_jv_dir, coordinator) = coordinator(Box::new(store), sync.clone());
         let day = "20231114";
         let segment_key = "1700000100_300";
 
@@ -6032,7 +6023,7 @@ mod tests {
 
         let store = crate::sealed::LocalSealedStore::new(&temp_path, 300);
         let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
-        let coordinator = coordinator(Box::new(store), sync.clone());
+        let (_jv_dir, coordinator) = coordinator(Box::new(store), sync.clone());
         let day = "20231114";
         let segment_key = "1700000100_300";
 
@@ -6245,7 +6236,7 @@ mod tests {
         let store =
             MultiSegmentStore::new(vec![(1, 1_700_000_100, "screen.mp4", b"data".to_vec())]);
         store.quarantine(1, "test").unwrap();
-        let coordinator = coordinator(Box::new(store), sync.clone());
+        let (_jv_dir, coordinator) = coordinator(Box::new(store), sync.clone());
 
         let res = coordinator.tick().await.unwrap();
         assert_eq!(res, 0);

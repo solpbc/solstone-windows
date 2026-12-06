@@ -879,12 +879,14 @@ mod tests {
 
     #[tokio::test]
     async fn launch_refused_client_key_becomes_unpaired_with_evidence_and_fresh_pairing_allowed() {
-        let dir =
-            std::env::temp_dir().join(format!("test-launch-key-refused-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("segments").join("12")).unwrap();
-        std::fs::write(dir.join("segments").join("12").join("screen.mp4"), b"held").unwrap();
-        let cfg = test_sync_config(&dir);
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("segments").join("12")).unwrap();
+        std::fs::write(
+            dir.path().join("segments").join("12").join("screen.mp4"),
+            b"held",
+        )
+        .unwrap();
+        let cfg = test_sync_config(dir.path());
         let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
         PairedState {
             credential: Some(fixture_credential("OLD-KEY", "OLD-CERT")),
@@ -913,7 +915,7 @@ mod tests {
         );
         assert!(crate::credential::key_recovery_evidence_path(&cfg.state_path).is_file());
         assert_eq!(
-            std::fs::read(dir.join("segments").join("12").join("screen.mp4")).unwrap(),
+            std::fs::read(dir.path().join("segments").join("12").join("screen.mp4")).unwrap(),
             b"held"
         );
 
@@ -938,21 +940,19 @@ mod tests {
             std::fs::read(crate::credential::refused_pairing_path(&cfg.state_path)).unwrap(),
             protected
         );
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]
     async fn service_pair_bad_link_publishes_failed_phase_with_pair_link_detail() {
-        let dir = std::env::temp_dir().join(format!("test-pair-bad-link-{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
+        let dir = tempfile::tempdir().unwrap();
         let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
         let cfg = SyncConfig {
             device_label: "test".to_string(),
             period_secs: 300,
-            state_path: dir.join("pairing.json"),
-            segments_root: dir.join("segments"),
+            state_path: dir.path().join("pairing.json"),
+            segments_root: dir.path().join("segments"),
             local_offset: Arc::new(FixedOffset(0)),
-            journal_version: Arc::new(JournalVersionController::new(dir.join("jv.json"))),
+            journal_version: Arc::new(JournalVersionController::new(dir.path().join("jv.json"))),
             on_new_confirmation: Arc::new(|| {}),
             facts_fn: Arc::new(|| RawDeviceFacts {
                 name: Some("test".into()),
@@ -978,17 +978,15 @@ mod tests {
     #[cfg(feature = "transport-tests")]
     #[tokio::test]
     async fn service_pair_unreachable_journal_publishes_failed_phase_with_error_code() {
-        let dir =
-            std::env::temp_dir().join(format!("test-pair-unreachable-{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
+        let dir = tempfile::tempdir().unwrap();
         let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
         let cfg = SyncConfig {
             device_label: "test".to_string(),
             period_secs: 300,
-            state_path: dir.join("pairing.json"),
-            segments_root: dir.join("segments"),
+            state_path: dir.path().join("pairing.json"),
+            segments_root: dir.path().join("segments"),
             local_offset: Arc::new(FixedOffset(0)),
-            journal_version: Arc::new(JournalVersionController::new(dir.join("jv.json"))),
+            journal_version: Arc::new(JournalVersionController::new(dir.path().join("jv.json"))),
             on_new_confirmation: Arc::new(|| {}),
             facts_fn: Arc::new(|| RawDeviceFacts {
                 name: Some("test".into()),
