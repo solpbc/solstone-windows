@@ -8,7 +8,7 @@
 
 mod support;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use pl_transport_win::credential::{Credential, PairedState};
@@ -23,15 +23,11 @@ use tokio_rustls::TlsAcceptor;
 
 use support::journal_fake::{direct_credential, read_framed_request, self_signed, server_config};
 
-fn temp_root(tag: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!(
-        "plw-mode-{tag}-{}-{:?}",
-        std::process::id(),
-        std::thread::current().id()
-    ));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(&root).unwrap();
-    root
+fn temp_root(tag: &str) -> tempfile::TempDir {
+    tempfile::Builder::new()
+        .prefix(&format!("plw-mode-{tag}-"))
+        .tempdir()
+        .unwrap()
 }
 
 fn environment(root: &Path) -> Environment {
@@ -238,7 +234,7 @@ fn every_attempted_operation_emits_one_schema_versioned_object() {
             "relay",
         ],
     ] {
-        let (value, code) = run(&argv, &root);
+        let (value, code) = run(&argv, root.path());
         assert_eq!(value["schema_version"], SCHEMA_VERSION);
         assert!(value["operation"].is_string());
         assert!(value["reason"].is_string(), "a failure names a reason");
@@ -249,7 +245,6 @@ fn every_attempted_operation_emits_one_schema_versioned_object() {
         assert!(value["dials"]["total"].is_number());
         assert_ne!(code, EXIT_PASS, "none of these can pass");
     }
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
@@ -262,13 +257,12 @@ fn a_rejected_invocation_is_an_error_verdict_with_the_error_exit_status() {
         vec!["--integration", "roundtrip", "--deadline-secs", "0"],
         vec!["--integration", "roundtrip", "--deadline-secs", "abc"],
     ] {
-        let (value, code) = run(&argv, &root);
+        let (value, code) = run(&argv, root.path());
         assert_eq!(value["verdict"], "ERROR", "{argv:?}");
         assert_eq!(value["phase"], "validate", "{argv:?}");
         assert_eq!(code, EXIT_ERROR, "{argv:?}");
         assert_eq!(value["dials"]["total"], 0, "a rejection dials nothing");
     }
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
@@ -290,13 +284,12 @@ fn a_malformed_flag_value_is_never_echoed_back_into_the_envelope() {
             "--expected-status",
             "200",
         ],
-        &root,
+        root.path(),
     );
     assert_eq!(code, EXIT_ERROR);
     let rendered = serde_json::to_string(&value).unwrap();
     assert!(!rendered.contains(secret));
     assert!(!rendered.contains("S3CRET"));
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
@@ -321,7 +314,7 @@ fn the_large_fetch_precondition_is_enforced_before_any_network_work() {
                 "--carrier",
                 "relay",
             ],
-            &root,
+            root.path(),
         );
         assert_eq!(value["reason"], "expected_bytes_not_over_window");
         assert_eq!(code, EXIT_ERROR);
@@ -347,17 +340,16 @@ fn the_large_fetch_precondition_is_enforced_before_any_network_work() {
             "--carrier",
             "relay",
         ],
-        &root,
+        root.path(),
     );
     assert_eq!(value["phase"], "precondition");
     assert_eq!(value["reason"], "paired_credential_missing");
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
 fn operations_needing_a_pairing_refuse_an_unpaired_profile() {
     let root = temp_root("unpaired");
-    let payload = root.join("payload.bin");
+    let payload = root.path().join("payload.bin");
     std::fs::write(&payload, vec![7u8; 1024]).unwrap();
 
     let cases: Vec<Vec<String>> = vec![
@@ -386,18 +378,17 @@ fn operations_needing_a_pairing_refuse_an_unpaired_profile() {
     ];
     for argv in cases {
         let borrowed: Vec<&str> = argv.iter().map(String::as_str).collect();
-        let (value, code) = run(&borrowed, &root);
+        let (value, code) = run(&borrowed, root.path());
         assert_eq!(value["phase"], "precondition", "{argv:?}");
         assert_eq!(value["reason"], "paired_credential_missing", "{argv:?}");
         assert_eq!(code, EXIT_ERROR, "{argv:?}");
     }
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
 fn a_malformed_pairing_file_is_an_error_not_a_silent_unpaired_default() {
     let root = temp_root("malformed-state");
-    let environment = environment(&root);
+    let environment = environment(root.path());
     std::fs::write(&environment.state_path, b"{ this is not json").unwrap();
 
     let (value, code) = run(
@@ -409,18 +400,17 @@ fn a_malformed_pairing_file_is_an_error_not_a_silent_unpaired_default() {
             "--carrier",
             "relay",
         ],
-        &root,
+        root.path(),
     );
     assert_eq!(value["phase"], "precondition");
     assert_eq!(value["reason"], "pairing_state_unavailable");
     assert_eq!(code, EXIT_ERROR);
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
 fn upload_refuses_an_unrepresentable_caller_named_segment() {
     let root = temp_root("bad-segment");
-    let payload = root.join("payload.bin");
+    let payload = root.path().join("payload.bin");
     std::fs::write(&payload, vec![7u8; 1024]).unwrap();
 
     // Shape-valid but not a real instant: rejected by the parser's shape check or
@@ -438,21 +428,20 @@ fn upload_refuses_an_unrepresentable_caller_named_segment() {
             "--segment",
             "143000_300",
         ],
-        &root,
+        root.path(),
     );
     assert_ne!(code, EXIT_PASS);
     assert_eq!(value["verdict"], "ERROR");
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
 fn artifact_identity_is_reported_or_honestly_absent() {
     let root = temp_root("artifact");
-    let executable = root.join("fake-app.exe");
+    let executable = root.path().join("fake-app.exe");
     std::fs::write(&executable, b"executable bytes").unwrap();
     let commit = "0123456789abcdef0123456789abcdef01234567";
 
-    let mut environment = environment(&root);
+    let mut environment = environment(root.path());
     environment.executable = Some(executable.clone());
     environment.source_commit = Some(commit.to_string());
 
@@ -469,14 +458,12 @@ fn artifact_identity_is_reported_or_honestly_absent() {
     // An unstamped build reports null rather than a placeholder.
     let mut unstamped = environment.clone();
     unstamped.source_commit = Some("not-a-commit".into());
-    unstamped.executable = Some(root.join("missing.exe"));
+    unstamped.executable = Some(root.path().join("missing.exe"));
     let selection = integration::selected(&args(&["--integration"])).unwrap();
     let outcome = integration::report_for(selection, &unstamped);
     let value: serde_json::Value = serde_json::from_str(&outcome.json()).unwrap();
     assert!(value["artifact"]["source_commit"].is_null());
     assert!(value["artifact"]["executable_sha256"].is_null());
-
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
@@ -493,11 +480,10 @@ fn a_dial_ceiling_is_reported_even_when_it_is_not_exceeded() {
             "--carrier",
             "relay",
         ],
-        &root,
+        root.path(),
     );
     assert_eq!(value["dials"]["max_allowed"], 3);
     assert_eq!(value["dials"]["total"], 0);
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 /// A full upload can earn a custody witness over direct PL but must still fail
@@ -506,10 +492,10 @@ fn a_dial_ceiling_is_reported_even_when_it_is_not_exceeded() {
 fn an_upload_carrier_mismatch_is_a_nonzero_terminal_outcome() {
     let root = temp_root("carrier-mismatch");
     let payload = b"carrier-mismatch-payload";
-    let payload_path = root.join("payload.bin");
+    let payload_path = root.path().join("payload.bin");
     std::fs::write(&payload_path, payload).unwrap();
     let (credential, server) = start_direct_upload_journal(payload);
-    save_direct_pairing(&root, credential);
+    save_direct_pairing(root.path(), credential);
 
     let argv = vec![
         "--integration".to_string(),
@@ -526,7 +512,7 @@ fn an_upload_carrier_mismatch_is_a_nonzero_terminal_outcome() {
         "relay".to_string(),
     ];
     let borrowed: Vec<&str> = argv.iter().map(String::as_str).collect();
-    let outcome = outcome_for(&borrowed, &root);
+    let outcome = outcome_for(&borrowed, root.path());
     let value = outcome_value(&outcome);
     server.join().unwrap();
 
@@ -540,7 +526,6 @@ fn an_upload_carrier_mismatch_is_a_nonzero_terminal_outcome() {
     assert_eq!(value["evidence"]["server_size"], payload.len() as u64);
     assert_eq!(value["evidence"]["server_disposition"], "written");
     assert!(value["evidence"]["server_custody_status"].is_null());
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 // Previous-model disclaimer: Retained under the 12.2.0 receipt model; tests unconfirmed upload outcome.
@@ -548,10 +533,10 @@ fn an_upload_carrier_mismatch_is_a_nonzero_terminal_outcome() {
 fn upload_without_a_custody_witness_has_no_pass_shaped_terminal_outcome() {
     let root = temp_root("unconfirmed-upload");
     let payload = b"unconfirmed-upload-payload";
-    let payload_path = root.join("payload.bin");
+    let payload_path = root.path().join("payload.bin");
     std::fs::write(&payload_path, payload).unwrap();
     let (credential, server) = start_direct_unconfirmed_upload_journal();
-    save_direct_pairing(&root, credential);
+    save_direct_pairing(root.path(), credential);
 
     let argv = vec![
         "--integration".to_string(),
@@ -568,7 +553,7 @@ fn upload_without_a_custody_witness_has_no_pass_shaped_terminal_outcome() {
         "direct".to_string(),
     ];
     let borrowed: Vec<&str> = argv.iter().map(String::as_str).collect();
-    let outcome = outcome_for(&borrowed, &root);
+    let outcome = outcome_for(&borrowed, root.path());
     let value = outcome_value(&outcome);
     server.join().unwrap();
 
@@ -578,7 +563,6 @@ fn upload_without_a_custody_witness_has_no_pass_shaped_terminal_outcome() {
     assert_eq!(value["evidence"]["confirmed"], false);
     assert!(value["evidence"]["server_disposition"].is_null());
     assert!(value["evidence"]["server_custody_status"].is_null());
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 #[test]
@@ -628,8 +612,8 @@ fn fetch_succeeds_under_one_time_token_bootstrap() {
     });
 
     let credential = readable_direct_credential(&stored_cert, port);
-    save_direct_pairing(&root, credential);
-    let env = environment(&root);
+    save_direct_pairing(root.path(), credential);
+    let env = environment(root.path());
     let command = integration::args::Command {
         operation: integration::args::Operation::Fetch,
         deadline: std::time::Duration::from_secs(5),
@@ -668,5 +652,4 @@ fn fetch_succeeds_under_one_time_token_bootstrap() {
         evidence.response_sha256.as_deref(),
         Some(expected_sha256.as_str())
     );
-    let _ = std::fs::remove_dir_all(&root);
 }

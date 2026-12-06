@@ -73,7 +73,6 @@ const CARRIER_READ_BUF_BYTES: usize = 64 * 1024;
 const LARGE_WS_FRAME_BYTES: usize = 256 * 1024;
 const LARGE_RESPONSE_BYTES: usize = 512 * 1024 + 137;
 const OBSERVER_CLIENT_PRODUCTION_DIAL_ATTEMPTS: u64 = 6;
-static TEMP_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct RelayRequestArtifacts {
@@ -176,9 +175,13 @@ fn observer_relay_only_credential(pin: Vec<u8>, relay_origin: String, token: Str
     credential
 }
 
-fn temp_pairing_path(name: &str) -> PathBuf {
-    let unique = TEMP_COUNTER.fetch_add(1, Ordering::SeqCst);
-    std::env::temp_dir().join(format!("plw-{name}-{}-{unique}.json", std::process::id()))
+fn temp_pairing_path(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::Builder::new()
+        .prefix(&format!("plw-{name}-"))
+        .tempdir()
+        .unwrap();
+    let path = dir.path().join("state.json");
+    (dir, path)
 }
 
 #[derive(Debug)]
@@ -224,20 +227,21 @@ async fn start_test_bridge(
     journal_bridge::start(access).await.unwrap()
 }
 
-fn relay_client(credential: Credential) -> ObserverClient {
-    let path = temp_pairing_path("shared-relay-client");
+fn relay_client(credential: Credential) -> (tempfile::TempDir, ObserverClient) {
+    let (dir, path) = temp_pairing_path("shared-relay-client");
     PairedState {
         credential: Some(credential.clone()),
         ..Default::default()
     }
     .save(&path)
     .unwrap();
-    ObserverClient::new(
+    let client = ObserverClient::new(
         credential,
         Arc::new(std::sync::atomic::AtomicBool::new(true)),
     )
     .unwrap()
-    .with_state_path(path)
+    .with_state_path(path);
+    (dir, client)
 }
 
 async fn relay_probe(client: &ObserverClient) -> Result<(), TransportError> {
@@ -1752,8 +1756,8 @@ async fn run_complete_observer_ingest(
 ) -> (RelayRequestArtifacts, CompleteClientOutcome) {
     let (pin, acceptor) = tls_pair_with_pin();
     let (origin, server) = spawn_flow_relay(acceptor).await;
-    let client =
-        relay_client(observer_relay_credential(pin, 9, origin, token)).with_observer(observer);
+    let (_dir, client) = relay_client(observer_relay_credential(pin, 9, origin, token));
+    let client = client.with_observer(observer);
     let (response, metadata) = client
         .ingest("143000_300", "20260729", production_ingest_files(), None)
         .await
@@ -1775,8 +1779,8 @@ async fn run_interrupted_observer_ingest(
 ) -> (RelayRequestArtifacts, InterruptedClientOutcome) {
     let (pin, acceptor) = tls_pair_with_pin();
     let (origin, server) = spawn_interrupted_flow_relay(acceptor).await;
-    let client =
-        relay_client(observer_relay_credential(pin, 9, origin, token)).with_observer(observer);
+    let (_dir, client) = relay_client(observer_relay_credential(pin, 9, origin, token));
+    let client = client.with_observer(observer);
     let error = client
         .ingest("143000_300", "20260729", production_ingest_files(), None)
         .await
@@ -2299,7 +2303,7 @@ async fn relay_fallbacks_after_lan_unreachable() {
     let now = epoch_secs();
     let token = mint_jwt(now, now + 10_000);
     let relay = spawn_combined_relay(acceptor, CombinedWsMode::AcceptAny, token.clone()).await;
-    let client = relay_client(observer_relay_credential(
+    let (_dir, client) = relay_client(observer_relay_credential(
         pin,
         9,
         relay.origin.clone(),
@@ -2499,7 +2503,8 @@ async fn relay_only_credential_constructs_and_reaches_relay() {
         observer_relay_credential(pin, 9, relay.origin.clone(), mint_jwt(now, now + 10_000));
     credential.endpoints.clear();
 
-    relay_probe(&relay_client(credential)).await.unwrap();
+    let (_dir, client) = relay_client(credential);
+    relay_probe(&client).await.unwrap();
     assert_eq!(relay.state.ws_dials.load(Ordering::SeqCst), 1);
     relay.abort();
 }
@@ -2516,7 +2521,7 @@ async fn relay_replay_safe_helper_retries_before_and_during_request_writes() {
         let relay = spawn_combined_relay(acceptor, mode, token.clone()).await;
         let mut credential = observer_relay_credential(pin, 9, relay.origin.clone(), token);
         credential.endpoints.clear();
-        let client = relay_client(credential);
+        let (_dir, client) = relay_client(credential);
 
         relay_probe(&client).await.unwrap();
         assert!(
@@ -2539,7 +2544,7 @@ async fn relay_forbid_after_write_put_never_retries_partial_or_complete_request(
         let relay = spawn_combined_relay(acceptor, mode, token.clone()).await;
         let mut credential = observer_relay_credential(pin, 9, relay.origin.clone(), token);
         credential.endpoints.clear();
-        let client = relay_client(credential);
+        let (_dir, client) = relay_client(credential);
 
         let error = client
             .put_clients_self(br#"{"label":"relay"}"#)
@@ -2570,7 +2575,7 @@ async fn relay_get_clients_self_accepts_exact_assembled_cap_and_rejects_cap_plus
         .await;
         let mut credential = observer_relay_credential(pin, 9, relay.origin.clone(), token);
         credential.endpoints.clear();
-        let client = relay_client(credential);
+        let (_dir, client) = relay_client(credential);
 
         let result = client.get_clients_self().await;
         if expects_success {
@@ -2624,7 +2629,8 @@ async fn shared_observer_aggregates_direct_then_relay_production_helpers() {
     direct_credential.relay_origin = None;
     direct_credential.device_token = None;
     direct_credential.device_token_expires_at = None;
-    let direct_client = relay_client(direct_credential).with_observer(Some(observer.clone()));
+    let (_direct_dir, direct_client) = relay_client(direct_credential);
+    let direct_client = direct_client.with_observer(Some(observer.clone()));
     direct_client.list_segments("20260729").await.unwrap();
     let _ = direct_server.await.unwrap();
 
@@ -2634,8 +2640,8 @@ async fn shared_observer_aggregates_direct_then_relay_production_helpers() {
         spawn_combined_relay(relay_acceptor, CombinedWsMode::AcceptAny, token.clone()).await;
     let mut relay_credential = observer_relay_credential(relay_pin, 9, relay.origin.clone(), token);
     relay_credential.endpoints.clear();
-    let relay_observer_client =
-        relay_client(relay_credential).with_observer(Some(observer.clone()));
+    let (_relay_dir, relay_observer_client) = relay_client(relay_credential);
+    let relay_observer_client = relay_observer_client.with_observer(Some(observer.clone()));
     relay_probe(&relay_observer_client).await.unwrap();
 
     let snapshot = observer.snapshot();
@@ -2658,8 +2664,8 @@ async fn shared_observer_aggregates_direct_then_relay_production_helpers() {
     let mut failing_credential =
         observer_relay_credential(failure_pin, 9, failing_relay.origin.clone(), failure_token);
     failing_credential.endpoints.clear();
-    let failing_client =
-        relay_client(failing_credential).with_observer(Some(failed_observer.clone()));
+    let (_failing_dir, failing_client) = relay_client(failing_credential);
+    let failing_client = failing_client.with_observer(Some(failed_observer.clone()));
     assert!(matches!(
         failing_client
             .put_clients_self(br#"{"label":"failed"}"#)
@@ -2679,7 +2685,7 @@ async fn relay_proactive_refresh_before_first_dial() {
     let fresh_token = mint_jwt(now, now + 10_000);
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::FreshOnly, fresh_token.clone()).await;
-    let client = relay_client(observer_relay_only_credential(
+    let (_dir, client) = relay_client(observer_relay_only_credential(
         pin,
         relay.origin.clone(),
         old_token.clone(),
@@ -2704,7 +2710,7 @@ async fn relay_unauthorized_refreshes_and_redials_once() {
     let fresh_token = mint_jwt(now, now + 20_000);
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::FreshOnly, fresh_token.clone()).await;
-    let client = relay_client(observer_relay_only_credential(
+    let (_dir, client) = relay_client(observer_relay_only_credential(
         pin,
         relay.origin.clone(),
         old_token,
@@ -2731,14 +2737,14 @@ async fn relay_bridge_carrier_refreshes_on_4401_then_succeeds() {
         spawn_combined_relay(acceptor, CombinedWsMode::FreshOnly, fresh_token.clone()).await;
     let credential = observer_relay_credential(pin, 9, relay.origin.clone(), old_token);
     let paired = relay_bridge_state(credential);
+    let (_dir, state_path) = temp_pairing_path("bridge-refresh");
     let jv_1 = Arc::new(pl_transport_win::JournalVersionController::new(
-        temp_pairing_path("bridge-refresh-jv"),
+        state_path.with_file_name("journal-version.json"),
     ));
     let sync_1 = Arc::new(std::sync::Mutex::new(
         observer_model::SyncSnapshot::default(),
     ));
-    let handle =
-        start_test_bridge(&paired, temp_pairing_path("bridge-refresh"), jv_1, sync_1).await;
+    let handle = start_test_bridge(&paired, state_path, jv_1, sync_1).await;
     let cap = capability_from(&handle);
 
     let response = raw_bridge_request(handle.port(), "/journal", &cap).await;
@@ -2777,19 +2783,14 @@ async fn relay_bridge_initial_dial_failure_returns_502_and_next_request_redials(
     let _ = tracing::dispatcher::set_global_default(tracing::Dispatch::new(subscriber.clone()));
     let credential = observer_relay_credential(pin, 9, relay.origin.clone(), old_token.clone());
     let paired = relay_bridge_state(credential);
+    let (_dir, state_path) = temp_pairing_path("bridge-relay-fail");
     let jv_2 = Arc::new(pl_transport_win::JournalVersionController::new(
-        temp_pairing_path("bridge-relay-fail-jv"),
+        state_path.with_file_name("journal-version.json"),
     ));
     let sync_2 = Arc::new(std::sync::Mutex::new(
         observer_model::SyncSnapshot::default(),
     ));
-    let handle = start_test_bridge(
-        &paired,
-        temp_pairing_path("bridge-relay-fail"),
-        jv_2,
-        sync_2,
-    )
-    .await;
+    let handle = start_test_bridge(&paired, state_path, jv_2, sync_2).await;
     let cap = capability_from(&handle);
 
     let first = raw_bridge_request(handle.port(), "/fail", &cap).await;
@@ -2827,7 +2828,7 @@ async fn relay_unauthorized_persists_after_refresh_is_terminal_no_storm() {
     let fresh_token = mint_jwt(now, now + 20_000);
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::AlwaysUnauthorized, fresh_token).await;
-    let client = relay_client(observer_relay_only_credential(
+    let (_dir, client) = relay_client(observer_relay_only_credential(
         pin,
         relay.origin.clone(),
         old_token,
@@ -2853,14 +2854,19 @@ async fn relay_refresh_persists_token_for_restart() {
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::FreshOnly, fresh_token.clone()).await;
     let credential = observer_relay_only_credential(pin, relay.origin.clone(), old_token);
-    let path = temp_pairing_path("refresh");
+    let (_dir, path) = temp_pairing_path("refresh");
     PairedState {
         credential: Some(credential.clone()),
         ..Default::default()
     }
     .save(&path)
     .unwrap();
-    let client = relay_client(credential).with_state_path(path.clone());
+    let client = ObserverClient::new(
+        credential,
+        Arc::new(std::sync::atomic::AtomicBool::new(true)),
+    )
+    .unwrap()
+    .with_state_path(path.clone());
 
     relay_probe(&client).await.unwrap();
 
@@ -2874,7 +2880,6 @@ async fn relay_refresh_persists_token_for_restart() {
         loaded_credential.device_token_expires_at,
         Some(now + 20_000)
     );
-    let _ = std::fs::remove_file(&path);
     relay.abort();
 }
 
@@ -2887,7 +2892,7 @@ async fn cancelled_shared_refresh_still_latches_windows_publication_before_next_
     let relay = spawn_combined_relay(acceptor, CombinedWsMode::FreshOnly, fresh_token).await;
     let mut credential = observer_relay_credential(pin, 9, relay.origin.clone(), old_token.clone());
     credential.endpoints.clear();
-    let path = temp_pairing_path("cancelled-windows-publication");
+    let (_dir, path) = temp_pairing_path("cancelled-windows-publication");
     PairedState {
         credential: Some(credential.clone()),
         ..Default::default()
@@ -2957,7 +2962,6 @@ async fn cancelled_shared_refresh_still_latches_windows_publication_before_next_
         persisted.credential.unwrap().device_token.as_deref(),
         Some(old_token.as_str())
     );
-    let _ = std::fs::remove_file(path);
     relay.abort();
 }
 
@@ -2970,7 +2974,7 @@ async fn concurrent_relay_only_request_after_publication_latch_makes_no_relay_di
     let relay = spawn_combined_relay(acceptor, CombinedWsMode::FreshOnly, fresh_token).await;
     let mut credential = observer_relay_credential(pin, 9, relay.origin.clone(), old_token.clone());
     credential.endpoints.clear();
-    let path = temp_pairing_path("concurrent-windows-publication");
+    let (_dir, path) = temp_pairing_path("concurrent-windows-publication");
     PairedState {
         credential: Some(credential.clone()),
         ..Default::default()
@@ -3067,10 +3071,8 @@ async fn concurrent_relay_only_request_after_publication_latch_makes_no_relay_di
     direct_credential.relay_origin = None;
     direct_credential.device_token = None;
     direct_credential.device_token_expires_at = None;
-    relay_client(direct_credential)
-        .list_segments("20260729")
-        .await
-        .unwrap();
+    let (_direct_dir, direct_client) = relay_client(direct_credential);
+    direct_client.list_segments("20260729").await.unwrap();
     let _ = direct_server.await.unwrap();
     assert_eq!(direct_dials.load(Ordering::SeqCst), 1);
 
@@ -3085,7 +3087,6 @@ async fn concurrent_relay_only_request_after_publication_latch_makes_no_relay_di
         persisted.credential.unwrap().device_token.as_deref(),
         Some(old_token.as_str())
     );
-    let _ = std::fs::remove_file(path);
     relay.abort();
 }
 
@@ -3142,14 +3143,12 @@ async fn relay_refresh_single_flight_across_concurrent_sends() {
         .await_stale_client_frame
         .store(true, Ordering::SeqCst);
     let observer = OperationObserver::new();
-    let client = Arc::new(
-        relay_client(observer_relay_only_credential(
-            pin,
-            relay.origin.clone(),
-            old_token.clone(),
-        ))
-        .with_observer(Some(observer.clone())),
-    );
+    let (_dir, raw_client) = relay_client(observer_relay_only_credential(
+        pin,
+        relay.origin.clone(),
+        old_token.clone(),
+    ));
+    let client = Arc::new(raw_client.with_observer(Some(observer.clone())));
 
     let mut tasks = Vec::new();
     for _ in 0..3 {
@@ -3204,7 +3203,7 @@ async fn relay_unpaid_is_terminal_bounded() {
     let now = epoch_secs();
     let token = mint_jwt(now, now + 10_000);
     let relay = spawn_combined_relay(acceptor, CombinedWsMode::Close(4402), token.clone()).await;
-    let client = relay_client(observer_relay_only_credential(
+    let (_dir, client) = relay_client(observer_relay_only_credential(
         pin,
         relay.origin.clone(),
         token,
@@ -3228,7 +3227,7 @@ async fn relay_reasons_map_verbatim_and_redacted() {
         let now = epoch_secs();
         let token = mint_jwt(now, now + 10_000);
         let relay = spawn_combined_relay(acceptor, mode, token.clone()).await;
-        let client = relay_client(observer_relay_only_credential(
+        let (_dir, client) = relay_client(observer_relay_only_credential(
             pin,
             relay.origin.clone(),
             token.clone(),
@@ -3252,7 +3251,7 @@ async fn test_relay_adapter_get_clients_self_and_get_relay_access() {
     let now = epoch_secs();
     let token = mint_jwt(now, now + 10_000);
     let relay = spawn_combined_relay(acceptor, CombinedWsMode::AcceptAny, token.clone()).await;
-    let client = relay_client(observer_relay_only_credential(
+    let (_dir, client) = relay_client(observer_relay_only_credential(
         pin,
         relay.origin.clone(),
         token.clone(),
@@ -3274,7 +3273,7 @@ async fn relay_adapter_stops_post_connect_response_at_64_kib() {
     let token = mint_jwt(now, now + 10_000);
     let relay =
         spawn_combined_relay(acceptor, CombinedWsMode::OversizeResponse, token.clone()).await;
-    let client = relay_client(observer_relay_only_credential(
+    let (_dir, client) = relay_client(observer_relay_only_credential(
         pin,
         relay.origin.clone(),
         token,
@@ -3488,7 +3487,7 @@ async fn stalled_lan_access_and_address_reads_reach_relay_within_post_connect_de
         host: "255.255.255.255".into(),
         port: 9,
     });
-    let state_path = temp_pairing_path("stalled-lan-address-refresh");
+    let (_dir, state_path) = temp_pairing_path("stalled-lan-address-refresh");
     PairedState {
         credential: Some(credential.clone()),
         ..Default::default()
@@ -3533,7 +3532,6 @@ async fn stalled_lan_access_and_address_reads_reach_relay_within_post_connect_de
     assert_eq!(slot.load().credential().endpoints, saved.endpoints);
     assert_eq!(saved.device_token, credential.device_token);
     assert_eq!(saved.relay_origin, credential.relay_origin);
-    std::fs::remove_file(state_path).unwrap();
     stall_task.abort();
     relay.abort();
 }
@@ -3677,7 +3675,7 @@ async fn test_adapter_local_endpoints_refresh_relay_only_and_lan_pickup() {
     let token = mint_jwt(now, now + 10_000);
     let mut cred = observer_relay_credential(pin.clone(), 9, relay.origin.clone(), token.clone());
     cred.endpoints.clear();
-    let state_path = temp_pairing_path("relay-only-lan-pickup");
+    let (_dir, state_path) = temp_pairing_path("relay-only-lan-pickup");
     let paired = PairedState {
         credential: Some(cred.clone()),
         ..Default::default()
@@ -3762,7 +3760,6 @@ async fn test_adapter_local_endpoints_refresh_relay_only_and_lan_pickup() {
 
     lan_server.abort();
     relay.abort();
-    let _ = std::fs::remove_file(&state_path);
 }
 
 #[tokio::test]
@@ -3809,7 +3806,7 @@ async fn test_adapter_local_endpoints_refresh_relay_removal() {
             port: 9,
         },
     ];
-    let state_path = temp_pairing_path("relay-removal");
+    let (_dir, state_path) = temp_pairing_path("relay-removal");
     let paired = PairedState {
         credential: Some(cred.clone()),
         ..Default::default()
@@ -3876,7 +3873,6 @@ async fn test_adapter_local_endpoints_refresh_relay_removal() {
 
     lan_task.abort();
     relay.abort();
-    let _ = std::fs::remove_file(&state_path);
 }
 
 #[tokio::test]
@@ -3938,7 +3934,7 @@ async fn test_adapter_local_endpoints_refresh_relay_eligibility() {
                 port: working_server.port,
             },
         ];
-        let state_path = temp_pairing_path(&format!("relay-eligibility-{mode}"));
+        let (_dir, state_path) = temp_pairing_path(&format!("relay-eligibility-{mode}"));
         let paired = PairedState {
             credential: Some(cred.clone()),
             ..Default::default()
@@ -4008,7 +4004,6 @@ async fn test_adapter_local_endpoints_refresh_relay_eligibility() {
 
         working_server.abort();
         relay.abort();
-        let _ = std::fs::remove_file(&state_path);
     }
 }
 

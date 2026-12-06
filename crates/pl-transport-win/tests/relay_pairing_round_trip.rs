@@ -5,7 +5,6 @@ mod support;
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use observer_model::{LocalOffset, LocalOffsetError, LocalZone, SyncSnapshot};
 use pl_transport_win::credential::EndpointAddr;
@@ -311,17 +310,13 @@ async fn actual_optional_enrollment_reports_only_possible_legacy_residue() {
     }
 }
 
-fn temp_pairing_path(name: &str) -> PathBuf {
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let dir = std::env::temp_dir().join(format!(
-        "plw-relay-pairing-{name}-{}-{nonce}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir.join("pairing.json")
+fn temp_pairing_path(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::Builder::new()
+        .prefix(&format!("plw-relay-pairing-{name}-"))
+        .tempdir()
+        .unwrap();
+    let path = dir.path().join("pairing.json");
+    (dir, path)
 }
 
 #[derive(Debug)]
@@ -385,7 +380,7 @@ async fn relay_pairing_crossed_no_usable_route_returns_no_endpoint_and_persists_
     assert!(obs.snapshot().dial_attempts > 0);
 
     // 2. Drive service::pair with temp state_path -> no credential persisted
-    let state_path = temp_pairing_path("noroute");
+    let (_dir, state_path) = temp_pairing_path("noroute");
     let cfg = service_config(state_path.clone());
     let sync = Arc::new(std::sync::Mutex::new(SyncSnapshot::default()));
     let pair_res = service::pair(&link_str, &cfg, sync.clone()).await;
@@ -401,9 +396,4 @@ async fn relay_pairing_crossed_no_usable_route_returns_no_endpoint_and_persists_
         sync.lock().unwrap().pairing.phase,
         observer_model::PairingPhase::Paired
     );
-
-    let _ = std::fs::remove_file(&state_path);
-    if let Some(parent) = state_path.parent() {
-        let _ = std::fs::remove_dir(parent);
-    }
 }

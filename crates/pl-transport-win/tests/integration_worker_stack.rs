@@ -14,12 +14,9 @@ use pl_transport_win::integration::{self, Environment};
 use support::relay_pairing::{relay_form_link, spawn_mock_relay, MockState, PAIR_SECRET};
 
 const CHILD_ENV: &str = "SOLSTONE_INTEGRATION_STACK_CHILD";
+const ROOT_ENV: &str = "SOLSTONE_INTEGRATION_STACK_ROOT";
 const APP_MAIN_STACK_BYTES: usize = 1 << 20;
 const TEST_NAME: &str = "integration_pair_emits_one_envelope_from_one_mib_caller_stack";
-
-fn temp_root(process_id: u32) -> PathBuf {
-    std::env::temp_dir().join(format!("plw-integration-stack-{process_id}"))
-}
 
 fn environment(root: &Path) -> Environment {
     Environment {
@@ -34,9 +31,9 @@ fn environment(root: &Path) -> Environment {
 }
 
 fn run_child() -> ! {
-    let root = temp_root(std::process::id());
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(&root).unwrap();
+    let root = PathBuf::from(
+        std::env::var_os(ROOT_ENV).expect("parent must set SOLSTONE_INTEGRATION_STACK_ROOT"),
+    );
     let mark = std::env::var("SOLSTONE_INTEGRATION_STACK_MARK").unwrap();
     let args = [
         "--integration".to_string(),
@@ -56,7 +53,6 @@ fn run_child() -> ! {
         .unwrap()
         .join()
         .unwrap();
-    let _ = std::fs::remove_dir_all(root);
     std::process::exit(i32::from(exit_code));
 }
 
@@ -90,28 +86,33 @@ async fn integration_pair_emits_one_envelope_from_one_mib_caller_stack() {
     let mark_spec = pl_transport_win::unknown_journals::mark_spec_for_jid(&jid).unwrap();
     let mark_arg = format!("{}.{}", mark_spec.words[0], mark_spec.words[1]);
 
-    let (output, child_id) = tokio::task::spawn_blocking(move || {
+    let root_dir = tempfile::Builder::new()
+        .prefix("plw-integration-stack-")
+        .tempdir()
+        .unwrap();
+    let child_root = root_dir.path().to_path_buf();
+    let output = tokio::task::spawn_blocking(move || {
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", TEST_NAME, "--nocapture"])
             .env(CHILD_ENV, "1")
+            .env(ROOT_ENV, &child_root)
             .env("SOLSTONE_INTEGRATION_STACK_MARK", mark_arg)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
             .unwrap();
-        let child_id = child.id();
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(child_link.as_bytes())
-            .unwrap();
-        (child.wait_with_output().unwrap(), child_id)
+        let write_res = {
+            let mut stdin = child.stdin.take().unwrap();
+            stdin.write_all(child_link.as_bytes())
+        };
+        let output = child.wait_with_output().unwrap();
+        write_res.unwrap();
+        output
     })
     .await
     .unwrap();
-    let _ = std::fs::remove_dir_all(temp_root(child_id));
+    drop(root_dir);
 
     let stdout = String::from_utf8(output.stdout).unwrap();
     let stderr = String::from_utf8(output.stderr).unwrap();

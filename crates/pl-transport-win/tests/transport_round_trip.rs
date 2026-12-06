@@ -456,16 +456,13 @@ async fn serve_sse_stream(listener: TcpListener, acceptor: TlsAcceptor, mode: Ss
     request
 }
 
-static NEXT_TEMP_PATH: AtomicUsize = AtomicUsize::new(0);
-
-fn temp_state_path(name: &str) -> PathBuf {
-    let n = NEXT_TEMP_PATH.fetch_add(1, Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!(
-        "journal-bridge-test-{}-{name}-{n}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&root).expect("create test-owned state directory");
-    root.join("state.json")
+fn temp_state_path(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::Builder::new()
+        .prefix(&format!("journal-bridge-test-{name}-"))
+        .tempdir()
+        .expect("create test-owned state directory");
+    let path = dir.path().join("state.json");
+    (dir, path)
 }
 
 fn paired_state(credential: Credential) -> PairedState {
@@ -484,14 +481,14 @@ fn capability_from(handle: &journal_bridge::JournalBridgeHandle) -> String {
 }
 
 fn test_jv_and_sync(
-    name: &str,
+    state_path: &std::path::Path,
 ) -> (
     Arc<pl_transport_win::JournalVersionController>,
     Arc<Mutex<SyncSnapshot>>,
 ) {
     (
         Arc::new(pl_transport_win::JournalVersionController::new(
-            temp_state_path(&format!("{name}-jv")),
+            state_path.with_file_name("journal-version.json"),
         )),
         Arc::new(Mutex::new(SyncSnapshot::default())),
     )
@@ -520,7 +517,11 @@ async fn start_test_bridge(
 async fn start_bridge_with_response(
     status: &'static str,
     body: &'static [u8],
-) -> (journal_bridge::JournalBridgeHandle, JoinHandle<Vec<u8>>) {
+) -> (
+    tempfile::TempDir,
+    journal_bridge::JournalBridgeHandle,
+    JoinHandle<Vec<u8>>,
+) {
     let (cert, key) = self_signed();
     let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
     let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
@@ -528,9 +529,10 @@ async fn start_bridge_with_response(
     let upstream_port = listener.local_addr().unwrap().port();
     let server = tokio::spawn(serve_one_response(listener, acceptor, status, body));
     let paired = paired_state(observer_credential(pin, upstream_port));
-    let (jv, sync) = test_jv_and_sync("response");
-    let handle = start_test_bridge(&paired, temp_state_path("response"), jv, sync).await;
-    (handle, server)
+    let (dir, state_path) = temp_state_path("response");
+    let (jv, sync) = test_jv_and_sync(&state_path);
+    let handle = start_test_bridge(&paired, state_path, jv, sync).await;
+    (dir, handle, server)
 }
 
 async fn start_client_with_response(
@@ -555,7 +557,11 @@ async fn start_bridge_with_response_content_length(
     status: &'static str,
     body: &'static [u8],
     content_length: usize,
-) -> (journal_bridge::JournalBridgeHandle, JoinHandle<Vec<u8>>) {
+) -> (
+    tempfile::TempDir,
+    journal_bridge::JournalBridgeHandle,
+    JoinHandle<Vec<u8>>,
+) {
     let (cert, key) = self_signed();
     let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
     let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
@@ -569,14 +575,19 @@ async fn start_bridge_with_response_content_length(
         content_length,
     ));
     let paired = paired_state(observer_credential(pin, upstream_port));
-    let (jv, sync) = test_jv_and_sync("response-length");
-    let handle = start_test_bridge(&paired, temp_state_path("response-length"), jv, sync).await;
-    (handle, server)
+    let (dir, state_path) = temp_state_path("response-length");
+    let (jv, sync) = test_jv_and_sync(&state_path);
+    let handle = start_test_bridge(&paired, state_path, jv, sync).await;
+    (dir, handle, server)
 }
 
 async fn start_bridge_with_sse(
     mode: SseMode,
-) -> (journal_bridge::JournalBridgeHandle, JoinHandle<Vec<u8>>) {
+) -> (
+    tempfile::TempDir,
+    journal_bridge::JournalBridgeHandle,
+    JoinHandle<Vec<u8>>,
+) {
     let (cert, key) = self_signed();
     let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
     let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
@@ -584,12 +595,14 @@ async fn start_bridge_with_sse(
     let upstream_port = listener.local_addr().unwrap().port();
     let server = tokio::spawn(serve_sse_stream(listener, acceptor, mode));
     let paired = paired_state(observer_credential(pin, upstream_port));
-    let (jv, sync) = test_jv_and_sync("sse");
-    let handle = start_test_bridge(&paired, temp_state_path("sse"), jv, sync).await;
-    (handle, server)
+    let (dir, state_path) = temp_state_path("sse");
+    let (jv, sync) = test_jv_and_sync(&state_path);
+    let handle = start_test_bridge(&paired, state_path, jv, sync).await;
+    (dir, handle, server)
 }
 
 async fn start_bridge_with_counting_upstream() -> (
+    tempfile::TempDir,
     journal_bridge::JournalBridgeHandle,
     Arc<AtomicUsize>,
     JoinHandle<()>,
@@ -613,9 +626,10 @@ async fn start_bridge_with_counting_upstream() -> (
         }
     });
     let paired = paired_state(observer_credential(pin, upstream_port));
-    let (jv, sync) = test_jv_and_sync("counting");
-    let handle = start_test_bridge(&paired, temp_state_path("counting"), jv, sync).await;
-    (handle, accepts, task)
+    let (dir, state_path) = temp_state_path("counting");
+    let (jv, sync) = test_jv_and_sync(&state_path);
+    let handle = start_test_bridge(&paired, state_path, jv, sync).await;
+    (dir, handle, accepts, task)
 }
 
 struct PersistentRequest {
@@ -693,8 +707,11 @@ impl PersistentBridgeServer {
     }
 }
 
-async fn start_bridge_with_persistent_server(
-) -> (journal_bridge::JournalBridgeHandle, PersistentBridgeServer) {
+async fn start_bridge_with_persistent_server() -> (
+    tempfile::TempDir,
+    journal_bridge::JournalBridgeHandle,
+    PersistentBridgeServer,
+) {
     let (cert, key) = self_signed();
     let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
     let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
@@ -845,9 +862,11 @@ async fn start_bridge_with_persistent_server(
         }
     });
     let paired = paired_state(observer_credential(pin, upstream_port));
-    let (jv, sync) = test_jv_and_sync("persistent");
-    let handle = start_test_bridge(&paired, temp_state_path("persistent"), jv, sync).await;
+    let (dir, state_path) = temp_state_path("persistent");
+    let (jv, sync) = test_jv_and_sync(&state_path);
+    let handle = start_test_bridge(&paired, state_path, jv, sync).await;
     (
+        dir,
         handle,
         PersistentBridgeServer {
             accepts,
@@ -1210,7 +1229,7 @@ async fn service_pair_refuses_a_peer_claiming_another_journals_id_and_pairs_a_ge
         Some("windows"),
         Some(genuine_jid.clone()),
     ));
-    let state_path = temp_state_path("service-pair-forged-id");
+    let (_dir, state_path) = temp_state_path("service-pair-forged-id");
     let cfg = service_config(state_path.clone());
     let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
 
@@ -1268,7 +1287,7 @@ async fn service_pair_persists_credential_without_register_request() {
         PairCertificateMode::SubmittedCsr,
         Some("windows"),
     ));
-    let state_path = temp_state_path("service-pair");
+    let (_dir, state_path) = temp_state_path("service-pair");
     let cfg = service_config(state_path.clone());
     let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
     let link = direct_pair_link(port, &server_pin);
@@ -1303,8 +1322,6 @@ async fn service_pair_persists_credential_without_register_request() {
             .is_err(),
         "service::pair must not make a follow-up registration connection"
     );
-
-    let _ = std::fs::remove_file(state_path);
 }
 
 #[tokio::test]
@@ -1576,7 +1593,7 @@ async fn observer_contract_authority_direct_v3_reads_fail_closed_on_non_success(
 
 #[tokio::test]
 async fn journal_bridge_bootstrap_sets_cookie_and_rejects_wrong_cap() {
-    let (handle, _accepts, upstream) = start_bridge_with_counting_upstream().await;
+    let (_dir, handle, _accepts, upstream) = start_bridge_with_counting_upstream().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1643,7 +1660,7 @@ async fn journal_bridge_bootstrap_sets_cookie_and_rejects_wrong_cap() {
 
 #[tokio::test]
 async fn journal_bridge_authority_rejects_before_upstream() {
-    let (handle, accepts, upstream) = start_bridge_with_counting_upstream().await;
+    let (_dir, handle, accepts, upstream) = start_bridge_with_counting_upstream().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1687,7 +1704,7 @@ async fn journal_bridge_authority_rejects_before_upstream() {
 
 #[tokio::test]
 async fn journal_bridge_buffered_pass_through_adds_v3_headers_and_strips_local_headers() {
-    let (handle, upstream) = start_bridge_with_response("200 OK", b"bridge ok").await;
+    let (_dir, handle, upstream) = start_bridge_with_response("200 OK", b"bridge ok").await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1726,7 +1743,7 @@ async fn journal_bridge_buffered_pass_through_adds_v3_headers_and_strips_local_h
 
 #[tokio::test]
 async fn journal_bridge_forwards_caller_locale_header_without_duplicating() {
-    let (handle, upstream) = start_bridge_with_response("200 OK", b"bridge ok").await;
+    let (_dir, handle, upstream) = start_bridge_with_response("200 OK", b"bridge ok").await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1755,7 +1772,8 @@ async fn journal_bridge_forwards_caller_locale_header_without_duplicating() {
 
 #[tokio::test]
 async fn journal_bridge_head_preserves_upstream_content_length_without_body() {
-    let (handle, upstream) = start_bridge_with_response_content_length("200 OK", b"", 42).await;
+    let (_dir, handle, upstream) =
+        start_bridge_with_response_content_length("200 OK", b"", 42).await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1784,7 +1802,7 @@ async fn journal_bridge_head_preserves_upstream_content_length_without_body() {
 
 #[tokio::test]
 async fn journal_bridge_forwards_journal_401_without_masking() {
-    let (handle, upstream) = start_bridge_with_response("401 Unauthorized", b"auth").await;
+    let (_dir, handle, upstream) = start_bridge_with_response("401 Unauthorized", b"auth").await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1807,7 +1825,7 @@ async fn journal_bridge_forwards_journal_401_without_masking() {
 
 #[tokio::test]
 async fn journal_bridge_sse_streams_without_local_framing_headers() {
-    let (handle, upstream) = start_bridge_with_sse(SseMode::Close).await;
+    let (_dir, handle, upstream) = start_bridge_with_sse(SseMode::Close).await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1838,7 +1856,7 @@ async fn journal_bridge_sse_streams_without_local_framing_headers() {
 
 #[tokio::test]
 async fn journal_bridge_sse_fail_before_head_returns_502() {
-    let (handle, upstream) = start_bridge_with_sse(SseMode::EofBeforeHead).await;
+    let (_dir, handle, upstream) = start_bridge_with_sse(SseMode::EofBeforeHead).await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1861,7 +1879,7 @@ async fn journal_bridge_sse_fail_before_head_returns_502() {
 
 #[tokio::test]
 async fn journal_bridge_sse_fail_after_head_does_not_emit_502() {
-    let (handle, upstream) = start_bridge_with_sse(SseMode::EofAfterHeadAndPartialBody).await;
+    let (_dir, handle, upstream) = start_bridge_with_sse(SseMode::EofAfterHeadAndPartialBody).await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1901,7 +1919,7 @@ async fn observer_contract_authority_root_sse_preserves_data_and_heartbeat_bytes
             format!("data: {}\n\n", serde_json::to_string(&payload).unwrap()).into_bytes()
         };
         let expected: &'static [u8] = Box::leak(expected.into_boxed_slice());
-        let (handle, upstream) = start_bridge_with_sse(SseMode::Authority(expected)).await;
+        let (_dir, handle, upstream) = start_bridge_with_sse(SseMode::Authority(expected)).await;
         let port = handle.port();
         let cap = capability_from(&handle);
         let response = raw_bridge_request(
@@ -1930,7 +1948,7 @@ async fn observer_contract_authority_root_sse_preserves_data_and_heartbeat_bytes
 
 #[tokio::test]
 async fn journal_bridge_reuses_one_carrier_for_sequential_requests() {
-    let (handle, mut server) = start_bridge_with_persistent_server().await;
+    let (_dir, handle, mut server) = start_bridge_with_persistent_server().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -1981,7 +1999,7 @@ async fn journal_bridge_reuses_one_carrier_for_sequential_requests() {
 
 #[tokio::test]
 async fn journal_bridge_first_load_concurrent_requests_coalesce_one_carrier() {
-    let (handle, mut server) = start_bridge_with_persistent_server().await;
+    let (_dir, handle, mut server) = start_bridge_with_persistent_server().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -2032,8 +2050,8 @@ async fn journal_bridge_first_load_concurrent_requests_coalesce_one_carrier() {
 
 #[tokio::test]
 async fn journal_bridge_two_handles_use_separate_caps_and_carriers() {
-    let (handle1, mut server1) = start_bridge_with_persistent_server().await;
-    let (handle2, mut server2) = start_bridge_with_persistent_server().await;
+    let (_dir1, handle1, mut server1) = start_bridge_with_persistent_server().await;
+    let (_dir2, handle2, mut server2) = start_bridge_with_persistent_server().await;
     let port1 = handle1.port();
     let port2 = handle2.port();
     let cap1 = capability_from(&handle1);
@@ -2087,7 +2105,7 @@ async fn journal_bridge_two_handles_use_separate_caps_and_carriers() {
 
 #[tokio::test]
 async fn journal_bridge_interleaves_streams_to_correct_clients_on_one_carrier() {
-    let (handle, mut server) = start_bridge_with_persistent_server().await;
+    let (_dir, handle, mut server) = start_bridge_with_persistent_server().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -2144,7 +2162,7 @@ async fn journal_bridge_interleaves_streams_to_correct_clients_on_one_carrier() 
 
 #[tokio::test]
 async fn journal_bridge_reset_isolates_one_stream_on_shared_carrier() {
-    let (handle, mut server) = start_bridge_with_persistent_server().await;
+    let (_dir, handle, mut server) = start_bridge_with_persistent_server().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -2202,7 +2220,7 @@ async fn journal_bridge_reset_isolates_one_stream_on_shared_carrier() {
 
 #[tokio::test]
 async fn journal_bridge_sse_does_not_block_second_get_on_same_carrier() {
-    let (handle, mut server) = start_bridge_with_persistent_server().await;
+    let (_dir, handle, mut server) = start_bridge_with_persistent_server().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -2266,7 +2284,7 @@ async fn journal_bridge_sse_does_not_block_second_get_on_same_carrier() {
 
 #[tokio::test]
 async fn journal_bridge_shutdown_closes_active_carrier_and_streams() {
-    let (handle, mut server) = start_bridge_with_persistent_server().await;
+    let (_dir, handle, mut server) = start_bridge_with_persistent_server().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -2316,7 +2334,7 @@ async fn journal_bridge_shutdown_closes_active_carrier_and_streams() {
 
 #[tokio::test]
 async fn journal_bridge_carrier_death_redials_without_replaying_failed_stream() {
-    let (handle, mut server) = start_bridge_with_persistent_server().await;
+    let (_dir, handle, mut server) = start_bridge_with_persistent_server().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -2400,7 +2418,7 @@ async fn journal_bridge_carrier_death_redials_without_replaying_failed_stream() 
 
 #[tokio::test]
 async fn journal_bridge_binds_loopback_and_serves_on_reported_port() {
-    let (handle, _accepts, upstream) = start_bridge_with_counting_upstream().await;
+    let (_dir, handle, _accepts, upstream) = start_bridge_with_counting_upstream().await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -2422,7 +2440,7 @@ async fn journal_bridge_binds_loopback_and_serves_on_reported_port() {
 
 #[tokio::test]
 async fn journal_bridge_shutdown_frees_port() {
-    let (handle, _accepts, upstream) = start_bridge_with_counting_upstream().await;
+    let (_dir, handle, _accepts, upstream) = start_bridge_with_counting_upstream().await;
     let port = handle.port();
 
     handle.shutdown_and_wait().await;
@@ -2444,8 +2462,9 @@ async fn journal_bridge_logs_redacted_failure_categories_only() {
     };
     tracing::dispatcher::set_global_default(tracing::Dispatch::new(subscriber))
         .expect("install journal bridge log capture subscriber");
-    let (jv, sync) = test_jv_and_sync("redaction");
-    let handle = start_test_bridge(&paired, temp_state_path("redaction"), jv, sync).await;
+    let (_dir, state_path) = temp_state_path("redaction");
+    let (jv, sync) = test_jv_and_sync(&state_path);
+    let handle = start_test_bridge(&paired, state_path, jv, sync).await;
     let port = handle.port();
     let cap = capability_from(&handle);
 
@@ -3051,7 +3070,7 @@ async fn test_adapter_metadata_get_put_on_first_send() {
     .await;
 
     let cred = observer_credential(server.pin.clone(), server.port);
-    let state_path = temp_state_path("meta-first-send");
+    let (_dir, state_path) = temp_state_path("meta-first-send");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -3114,7 +3133,6 @@ async fn test_adapter_metadata_get_put_on_first_send() {
     assert!(put_json.get("journal").is_none());
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3156,7 +3174,7 @@ async fn test_adapter_metadata_keeps_prior_publication_when_relay_is_retired() {
     credential.relay_origin = Some("http://127.0.0.1:1".into());
     credential.device_token = Some(mint_test_jwt_v2(&credential.instance_id, expiry));
     credential.device_token_expires_at = Some(expiry);
-    let state_path = temp_state_path("metadata-retired-preserves-prior");
+    let (_dir, state_path) = temp_state_path("metadata-retired-preserves-prior");
     paired_state(credential.clone()).save(&state_path).unwrap();
     let slot = pl_transport_win::client::ClientSlot::new(Arc::new(
         ObserverClient::new(
@@ -3212,8 +3230,6 @@ async fn test_adapter_metadata_keeps_prior_publication_when_relay_is_retired() {
         pl_transport_win::test_completion::Outcome::Processed
     );
     assert_eq!(controller.last_published_metadata(), published);
-
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3241,7 +3257,7 @@ async fn test_adapter_metadata_version_fallback_preserves_journal_name() {
     .await;
 
     let cred = observer_credential(server.pin.clone(), server.port);
-    let state_path = temp_state_path("metadata-version-fallback");
+    let (_dir, state_path) = temp_state_path("metadata-version-fallback");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
     let jv_path = state_path.with_file_name("journal-version.json");
@@ -3270,7 +3286,6 @@ async fn test_adapter_metadata_version_fallback_preserves_journal_name() {
     );
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3298,7 +3313,7 @@ async fn test_adapter_malformed_put_keeps_validated_get_journal_cache() {
     .await;
 
     let cred = observer_credential(server.pin.clone(), server.port);
-    let state_path = temp_state_path("metadata-malformed-put");
+    let (_dir, state_path) = temp_state_path("metadata-malformed-put");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
     let jv_path = state_path.with_file_name("journal-version.json");
@@ -3322,7 +3337,6 @@ async fn test_adapter_malformed_put_keeps_validated_get_journal_cache() {
     assert!(controller.last_published_metadata().is_none());
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3341,7 +3355,7 @@ async fn test_adapter_clients_self_404_no_put() {
     .await;
 
     let cred = observer_credential(server.pin.clone(), server.port);
-    let state_path = temp_state_path("meta-404");
+    let (_dir, state_path) = temp_state_path("meta-404");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -3389,7 +3403,6 @@ async fn test_adapter_clients_self_404_no_put() {
     assert!(controller.last_published_metadata().is_none());
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3481,7 +3494,7 @@ async fn test_adapter_metadata_409_conflict_retry() {
     .await;
 
     let cred = observer_credential(server.pin.clone(), server.port);
-    let state_path = temp_state_path("meta-409");
+    let (_dir, state_path) = temp_state_path("meta-409");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -3532,7 +3545,6 @@ async fn test_adapter_metadata_409_conflict_retry() {
     assert_eq!(second_put["expected_revision"], 6);
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3551,7 +3563,7 @@ async fn test_adapter_corrupt_json_get_no_put() {
     .await;
 
     let cred = observer_credential(server.pin.clone(), server.port);
-    let state_path = temp_state_path("meta-corrupt-json");
+    let (_dir, state_path) = temp_state_path("meta-corrupt-json");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -3602,7 +3614,6 @@ async fn test_adapter_corrupt_json_get_no_put() {
     assert!(controller.last_published_metadata().is_none());
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3660,7 +3671,7 @@ async fn test_adapter_relay_access_ready() {
     cred.device_token = None;
     cred.device_token_expires_at = None;
 
-    let state_path = temp_state_path("relay-ready");
+    let (_dir, state_path) = temp_state_path("relay-ready");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -3717,7 +3728,6 @@ async fn test_adapter_relay_access_ready() {
     assert_eq!(endpoints_requests, 0);
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3747,7 +3757,7 @@ async fn test_adapter_relay_access_404_503_and_not_configured() {
     cred.device_token = Some("cached-token".into());
     cred.device_token_expires_at = Some(1800000000);
 
-    let state_path = temp_state_path("relay-not-config");
+    let (_dir, state_path) = temp_state_path("relay-not-config");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -3841,7 +3851,6 @@ async fn test_adapter_relay_access_404_503_and_not_configured() {
         .is_none());
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3892,7 +3901,7 @@ async fn test_adapter_unchanged_snapshot_no_second_put() {
     .await;
 
     let cred = observer_credential(server.pin.clone(), server.port);
-    let state_path = temp_state_path("meta-unchanged-noop");
+    let (_dir, state_path) = temp_state_path("meta-unchanged-noop");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -3940,7 +3949,6 @@ async fn test_adapter_unchanged_snapshot_no_second_put() {
     );
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -3986,11 +3994,11 @@ async fn test_adapter_service_and_carrier_share_post_connect_authority() {
 
     let mut cred = observer_credential(server.pin.clone(), server.port);
     cred.instance_id = "inst-test-123".into();
-    let state_path = temp_state_path("shared-post-connect-authority");
+    let (_dir, state_path) = temp_state_path("shared-post-connect-authority");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
-    let (jv, sync) = test_jv_and_sync("carrier-trigger");
+    let (jv, sync) = test_jv_and_sync(&state_path);
     let mut cfg = service_config(state_path.clone());
     cfg.journal_version = jv;
     let binding = pl_transport_win::ack::JournalIdentity::from_credential(&cred).client_cert_sha256;
@@ -4071,7 +4079,6 @@ async fn test_adapter_service_and_carrier_share_post_connect_authority() {
         .expect("uploader should stop")
         .unwrap();
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -4132,7 +4139,7 @@ async fn test_adapter_local_endpoints_refresh_direct_and_relay() {
             port: 7657,
         },
     ];
-    let state_path = temp_state_path("refresh-direct");
+    let (_dir, state_path) = temp_state_path("refresh-direct");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -4176,7 +4183,6 @@ async fn test_adapter_local_endpoints_refresh_direct_and_relay() {
     assert_eq!(slot_cred.endpoints, *saved_endpoints);
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -4265,7 +4271,7 @@ async fn test_adapter_local_endpoints_refresh_two_refresh_persistence() {
             port: 9,
         },
     ];
-    let state_path = temp_state_path("refresh-two-pass");
+    let (_dir, state_path) = temp_state_path("refresh-two-pass");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -4334,7 +4340,6 @@ async fn test_adapter_local_endpoints_refresh_two_refresh_persistence() {
 
     server1.abort();
     server2.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test(start_paused = true)]
@@ -4452,7 +4457,7 @@ async fn test_adapter_local_endpoints_refresh_paused_time_and_relay_delivery() {
             port: 7657,
         },
     ];
-    let state_path = temp_state_path("refresh-paused");
+    let (_dir, state_path) = temp_state_path("refresh-paused");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -4541,7 +4546,6 @@ async fn test_adapter_local_endpoints_refresh_paused_time_and_relay_delivery() {
     assert_eq!(endpoints[2].host, "192.0.2.1");
 
     server_task.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -4600,7 +4604,7 @@ async fn test_adapter_local_endpoints_refresh_non_write_peers() {
             port: 7657,
         },
     ];
-    let state_path = temp_state_path("refresh-non-write");
+    let (_dir, state_path) = temp_state_path("refresh-non-write");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -4661,7 +4665,6 @@ async fn test_adapter_local_endpoints_refresh_non_write_peers() {
     assert!(!redirected, "client must not follow Location redirect");
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -4705,7 +4708,7 @@ async fn test_adapter_local_endpoints_refresh_direct_merge() {
             port: 7657,
         },
     ];
-    let state_path = temp_state_path("refresh-direct-merge");
+    let (_dir, state_path) = temp_state_path("refresh-direct-merge");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -4745,7 +4748,6 @@ async fn test_adapter_local_endpoints_refresh_direct_merge() {
     assert_eq!(endpoints[2].host, "192.0.2.1");
 
     server.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }
 
 #[tokio::test]
@@ -4814,7 +4816,7 @@ async fn test_adapter_local_endpoints_refresh_live_pickup() {
             port: 7657,
         },
     ];
-    let state_path = temp_state_path("refresh-live-pickup");
+    let (_dir, state_path) = temp_state_path("refresh-live-pickup");
     let paired = paired_state(cred.clone());
     paired.save(&state_path).unwrap();
 
@@ -4861,5 +4863,4 @@ async fn test_adapter_local_endpoints_refresh_live_pickup() {
 
     server_a.abort();
     server_b.abort();
-    let _ = std::fs::remove_dir_all(state_path.parent().unwrap());
 }

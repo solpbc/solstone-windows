@@ -18,8 +18,6 @@ use spl_transport::journal_bridge::{
     self as shared_bridge, BridgePolicy, CarrierOpener, JournalBridgeConfig,
 };
 
-static TEST_PATH_COUNTER: AtomicUsize = AtomicUsize::new(0);
-
 fn paired_state() -> PairedState {
     let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).unwrap();
     let params = CertificateParams::new(vec!["observer.test".to_string()]).unwrap();
@@ -60,6 +58,7 @@ impl LocalOffset for TestOffset {
 async fn start_windows_bridge(
     name: &str,
 ) -> (
+    tempfile::TempDir,
     pl_transport_win::journal_bridge::JournalBridgeHandle,
     Arc<pl_transport_win::JournalVersionController>,
     Arc<Mutex<SyncSnapshot>>,
@@ -73,18 +72,18 @@ async fn start_windows_bridge(
             pl_transport_win::ack::JournalIdentity::from_credential(credential).client_cert_sha256
         })
         .unwrap_or_default();
-    let unique = TEST_PATH_COUNTER.fetch_add(1, Ordering::SeqCst);
-    let state_path = std::env::temp_dir().join(format!(
-        "journal-bridge-contact-{name}-{}-{unique}.json",
-        std::process::id()
-    ));
-    let jv_path = state_path.with_file_name("journal-version.json");
+    let dir = tempfile::Builder::new()
+        .prefix(&format!("journal-bridge-contact-{name}-"))
+        .tempdir()
+        .expect("tempdir");
+    let state_path = dir.path().join("state.json");
+    let jv_path = dir.path().join("journal-version.json");
     let jv = Arc::new(pl_transport_win::JournalVersionController::new(jv_path));
     let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
     let cfg = SyncConfig {
         device_label: "bridge-contact-test".into(),
         period_secs: 300,
-        segments_root: state_path.with_extension("segments"),
+        segments_root: dir.path().join("segments"),
         state_path,
         local_offset: Arc::new(TestOffset),
         journal_version: jv.clone(),
@@ -100,12 +99,12 @@ async fn start_windows_bridge(
     let handle = pl_transport_win::journal_bridge::start(access.clone())
         .await
         .expect("bridge start");
-    (handle, jv, sync, access)
+    (dir, handle, jv, sync, access)
 }
 
 #[tokio::test]
 async fn contacted_flips_on_first_accept_before_http_parse() {
-    let (handle, _, _, _) = start_windows_bridge("contacted").await;
+    let (_dir, handle, _, _, _) = start_windows_bridge("contacted").await;
     // Flag starts false before any connection.
     assert!(!handle.contacted(), "flag must start false");
 
@@ -131,12 +130,12 @@ async fn contacted_flips_on_first_accept_before_http_parse() {
     );
 
     drop(stream);
-    handle.begin_shutdown();
+    handle.shutdown_and_wait().await;
 }
 
 #[tokio::test]
 async fn status_task_ignores_contact_and_active_request_noise() {
-    let (handle, journal_version, sync, _) = start_windows_bridge("noise").await;
+    let (_dir, handle, journal_version, sync, _) = start_windows_bridge("noise").await;
     let token = journal_version.current_token();
     journal_version.publish_journal_metadata(None, Some("test"), token, &sync);
     assert!(sync.lock().unwrap().journal_version_fresh);
@@ -230,7 +229,7 @@ async fn status_task_lag_marks_unknown_then_reconciles_snapshot() {
 
 #[tokio::test]
 async fn bridge_shutdown_stops_subscription_without_clearing_journal_freshness() {
-    let (handle, journal_version, sync, access) = start_windows_bridge("shutdown").await;
+    let (_dir, handle, journal_version, sync, access) = start_windows_bridge("shutdown").await;
     let token = journal_version.current_token();
     journal_version.publish_journal_metadata(None, Some("test"), token, &sync);
     access.post_connect().trigger();
@@ -253,18 +252,18 @@ async fn bridge_shutdown_stops_subscription_without_clearing_journal_freshness()
 #[tokio::test]
 async fn bridge_returns_awaiting_confirmation_when_unconfirmed() {
     let paired = paired_state();
-    let unique = TEST_PATH_COUNTER.fetch_add(1, Ordering::SeqCst);
-    let state_path = std::env::temp_dir().join(format!(
-        "journal-bridge-awaiting-{}-{unique}.json",
-        std::process::id()
-    ));
-    let jv_path = state_path.with_file_name("journal-version-awaiting.json");
+    let _dir = tempfile::Builder::new()
+        .prefix("journal-bridge-awaiting-")
+        .tempdir()
+        .expect("tempdir");
+    let state_path = _dir.path().join("state.json");
+    let jv_path = _dir.path().join("journal-version.json");
     let jv = Arc::new(pl_transport_win::JournalVersionController::new(jv_path));
     let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
     let cfg = SyncConfig {
         device_label: "bridge-awaiting-test".into(),
         period_secs: 300,
-        segments_root: state_path.with_extension("segments"),
+        segments_root: _dir.path().join("segments"),
         state_path,
         local_offset: Arc::new(TestOffset),
         journal_version: jv.clone(),

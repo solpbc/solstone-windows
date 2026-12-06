@@ -9,7 +9,6 @@ mod support;
 
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use pl_transport_win::credential::{EndpointAddr, PairedState};
 use pl_transport_win::pairing::{convert_shared_credential, windows_to_shared_credential};
@@ -19,15 +18,13 @@ use support::relay_pairing::{relay_link, spawn_mock_relay, MockState};
 
 const FIXTURE_JSON: &str = include_str!("fixtures/pre-wave-paired-state.json");
 
-fn temp_pairing_path(name: &str) -> PathBuf {
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let dir =
-        std::env::temp_dir().join(format!("plw-compat-{name}-{}-{nonce}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir.join("pairing.json")
+fn temp_pairing_path(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::Builder::new()
+        .prefix(&format!("plw-compat-{name}-"))
+        .tempdir()
+        .unwrap();
+    let path = dir.path().join("pairing.json");
+    (dir, path)
 }
 
 #[test]
@@ -89,7 +86,7 @@ fn pre_wave_paired_state_fixture_deserializes_and_round_trips_identically() {
 
 #[test]
 fn paired_state_disk_round_trip_with_fixture() {
-    let state_file = temp_pairing_path("roundtrip");
+    let (_dir, state_file) = temp_pairing_path("roundtrip");
 
     let state: PairedState = serde_json::from_str(FIXTURE_JSON).expect("valid fixture JSON");
     let cred = state.credential.as_ref().unwrap();
@@ -120,11 +117,6 @@ fn paired_state_disk_round_trip_with_fixture() {
         loaded.access_mutation_generation,
         state.access_mutation_generation
     );
-
-    let _ = std::fs::remove_file(&state_file);
-    if let Some(parent) = state_file.parent() {
-        let _ = std::fs::remove_dir_all(parent);
-    }
 }
 
 #[tokio::test]
@@ -137,7 +129,7 @@ async fn newly_generated_pairing_result_saves_and_loads_through_protector_path()
         .await
         .expect("successful pairing");
 
-    let state_file = temp_pairing_path("new-pairing");
+    let (_dir, state_file) = temp_pairing_path("new-pairing");
     let paired_state = PairedState {
         access_mutation_generation: 42,
         credential: Some(credential.clone()),
@@ -157,9 +149,4 @@ async fn newly_generated_pairing_result_saves_and_loads_through_protector_path()
     assert_eq!(loaded.access_mutation_generation, 42);
     let loaded_cred = loaded.credential.expect("credential loaded");
     assert_eq!(loaded_cred, credential);
-
-    let _ = std::fs::remove_file(&state_file);
-    if let Some(parent) = state_file.parent() {
-        let _ = std::fs::remove_dir_all(parent);
-    }
 }

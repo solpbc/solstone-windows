@@ -25,8 +25,6 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio_rustls::TlsAcceptor;
 
-static TEST_PATH_COUNTER: AtomicUsize = AtomicUsize::new(0);
-
 /// A journal that refuses every client certificate with `error`, counting the
 /// connections it receives. Like the journal's own listener, it lingers after
 /// refusing so a client that is still writing reads the refusal instead of a
@@ -162,19 +160,19 @@ async fn a_bridge_the_journal_refused_marks_the_pairing_refused() {
         credential: Some(cred),
         ..Default::default()
     };
-    let unique = TEST_PATH_COUNTER.fetch_add(1, Ordering::SeqCst);
-    let state_path = std::env::temp_dir().join(format!(
-        "handshake-refusal-{}-{unique}.json",
-        std::process::id()
-    ));
+    let _dir = tempfile::Builder::new()
+        .prefix("handshake-refusal-")
+        .tempdir()
+        .expect("tempdir");
+    let state_path = _dir.path().join("state.json");
     let journal_version = Arc::new(pl_transport_win::JournalVersionController::new(
-        state_path.with_file_name(format!("handshake-refusal-jv-{unique}.json")),
+        _dir.path().join("journal-version.json"),
     ));
     let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
     let cfg = SyncConfig {
         device_label: "handshake-refusal-test".into(),
         period_secs: 300,
-        segments_root: state_path.with_extension("segments"),
+        segments_root: _dir.path().join("segments"),
         state_path,
         local_offset: Arc::new(TestOffset),
         journal_version,
