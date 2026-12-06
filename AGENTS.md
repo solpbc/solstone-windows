@@ -35,7 +35,7 @@ history. Reference only the public charter and license.
 - **Quarantine the platform.** Direct `windows` / `windows-rs` use in shipped
   code stays in the audited, target-gated platform-tier crates
   (`capture-screen-encode`, `capture-wgc`, `capture-wasapi`, `platform-win`,
-  `pl-transport-win`). The Windows family is forbidden in each strict member's
+  `pl-transport-win`, `tile-host`). The Windows family is forbidden in each strict member's
   shipped (normal+build) graph; dev-only reachability is out of scope because
   dev-dependencies never ship. `xtask` is reviewed Windows-capable build tooling:
   its reparse support and pinned offline jsonschema validator may reach
@@ -121,7 +121,7 @@ commit the resulting `Cargo.lock`, then rerun `make ci`; rerun `make audit` with
 signed advisory packet.
 
 The workspace lint floor denies unsafe code. Item-level exceptions may exist only
-inside the five audited platform crates named above; crate-wide
+inside the six audited platform crates named above; crate-wide
 `#![allow(unsafe_code)]` is forbidden.
 
 **Off-Windows dev host:** the Rust-MSVC / windows-rs / Tauri toolchain only builds
@@ -171,6 +171,7 @@ crates/
   capture-wasapi/      WASAPI loopback system audio + eCapture mic (owns NoInputDevice)
   platform-win/        session/power pump, named-mutex, %LocalAppData%, fs impls
   pl-transport-win/    framed-mTLS transport (rustls) + observer client + upload coordinator + heartbeat
+  tile-host/           verified in-memory DASL web tile package and locked-down WebView2 host
   ── composition tier ──
   capture-engine/      orchestrator: sources→writer→rotation→state→recovery
   obsidian-source/     the Obsidian vault source: the vault engine's schedule and journal seam

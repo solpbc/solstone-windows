@@ -29,6 +29,7 @@ members = [
     "crates/folders-source",
     "crates/source-counters",
     "crates/journal-window",
+    "crates/tile-host",
     "src-tauri",
     "xtask",
 ]

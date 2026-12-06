@@ -308,6 +308,14 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         name: "unprotect",
         owner: Some("DpapiProtector"),
     },
+    // WebView2 COM setup, resource-handler callbacks, and one BCryptGenRandom
+    // fill for the tile opening id. The package verifier stays outside this boundary.
+    ApprovedNode {
+        path: "crates/tile-host/src/lib.rs",
+        kind: ApprovedKind::ModDecl,
+        name: "host",
+        owner: None,
+    },
 ];
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]

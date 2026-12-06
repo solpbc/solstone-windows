@@ -481,6 +481,7 @@ fn production_exception_set_is_exact() {
             "pl-transport-win",
             "platform-win",
             "solstone-windows-app",
+            "tile-host",
             "xtask",
         ]
     );

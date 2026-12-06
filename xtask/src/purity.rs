@@ -4,7 +4,7 @@
 //! Exhaustive workspace purity classification.
 //!
 //! Cargo metadata is the authoritative member list. Every member is inspected
-//! exactly once; only the seven Windows-capable roots are maintained by hand.
+//! exactly once; the Windows-capable roots are maintained by hand.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
@@ -77,6 +77,9 @@ pub const WINDOWS_ALLOWED_MEMBERS: &[&str] = &[
     "pl-transport-win",
     "platform-win",
     "solstone-windows-app",
+    // Verified tile package plus a target-gated WebView2 host. Direct
+    // windows-rs use stays in the host module; reviewed as Windows-capable.
+    "tile-host",
     // Build tooling: uses std::os::windows, pulls the pinned offline jsonschema
     // validator, and never ships; reviewed as Windows-capable.
     "xtask",
