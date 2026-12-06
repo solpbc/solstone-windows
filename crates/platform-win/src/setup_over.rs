@@ -61,14 +61,79 @@ fn restore_within(root: &Path, retry_for: Duration) -> Restored {
 
 /// Finish a restore that a hook couldn't: move what's still in a kept folder back
 /// into `root`. Runs on every launch, before anything reads the state.
+///
+/// Kept folders are processed newest-first. If an entry fails to move from a newer
+/// kept folder, an entry with the same name in an older kept folder is held back
+/// rather than allowed to shadow the newer state.
 pub fn finish_interrupted_restore(root: &Path) -> Restored {
     let mut restored = Restored::default();
+    let mut blocked_names = std::collections::BTreeSet::new();
     for kept in kept_folders(root) {
-        let this = finish(&kept, root, Duration::ZERO);
+        let this = finish_with_blocked(&kept, root, Duration::ZERO, &mut blocked_names);
         restored.moved += this.moved;
         restored.failed.extend(this.failed);
     }
     restored
+}
+
+/// Whether `update-auth` state may still be waiting in a kept folder from an
+/// interrupted Setup-over-install.
+///
+/// Fails closed (`true`) when `root`'s parent cannot be read (while `root` exists),
+/// when any `Solstone.kept.*` directory cannot be listed, or when any kept directory
+/// still holds an `update-auth` entry. Unrelated pending entries (such as `segments`
+/// or `logs`) return `false`.
+pub fn update_auth_restore_pending(root: &Path) -> bool {
+    let (Some(parent), Some(name)) = (root.parent(), root.file_name().and_then(OsStr::to_str))
+    else {
+        return root.exists();
+    };
+    let parent = if parent.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        parent
+    };
+    let prefix = format!("{name}.{KEPT}.").to_ascii_lowercase();
+    let entries = match fs::read_dir(parent) {
+        Ok(entries) => entries,
+        Err(err) if err.kind() == io::ErrorKind::NotFound && !root.exists() => return false,
+        Err(_) => return true,
+    };
+    for entry in entries {
+        let Ok(entry) = entry else {
+            return true;
+        };
+        let matches_prefix = entry
+            .file_name()
+            .to_str()
+            .is_some_and(|n| n.to_ascii_lowercase().starts_with(&prefix));
+        if !matches_prefix {
+            continue;
+        }
+        let path = entry.path();
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            return true;
+        };
+        if !meta.is_dir() {
+            continue;
+        }
+        let Ok(children) = fs::read_dir(&path) else {
+            return true;
+        };
+        for child in children {
+            let Ok(child) = child else {
+                return true;
+            };
+            if child
+                .file_name()
+                .to_string_lossy()
+                .eq_ignore_ascii_case("update-auth")
+            {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Uninstall removes the owner's state, and that includes a kept folder.
@@ -104,7 +169,17 @@ fn keep_out_of_setups_reach(rollback: &Path, retry_for: Duration) -> PathBuf {
 
 /// Move the state back. The folder goes only once none of it is left.
 fn finish(from: &Path, root: &Path, retry_for: Duration) -> Restored {
-    let restored = move_state(from, root, retry_for);
+    let mut blocked = std::collections::BTreeSet::new();
+    finish_with_blocked(from, root, retry_for, &mut blocked)
+}
+
+fn finish_with_blocked(
+    from: &Path,
+    root: &Path,
+    retry_for: Duration,
+    blocked_names: &mut std::collections::BTreeSet<String>,
+) -> Restored {
+    let restored = move_state(from, root, retry_for, blocked_names);
     if restored.failed.is_empty() {
         let _ = fs::remove_dir_all(from);
     }
@@ -116,11 +191,16 @@ fn kept_folders(root: &Path) -> Vec<PathBuf> {
     else {
         return Vec::new();
     };
+    let parent = if parent.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        parent
+    };
     let prefix = format!("{name}.{KEPT}.").to_ascii_lowercase();
     let Ok(entries) = fs::read_dir(parent) else {
         return Vec::new();
     };
-    entries
+    let mut folders: Vec<(SystemTime, PathBuf)> = entries
         .flatten()
         .filter(|entry| {
             entry
@@ -128,9 +208,22 @@ fn kept_folders(root: &Path) -> Vec<PathBuf> {
                 .to_str()
                 .is_some_and(|n| n.to_ascii_lowercase().starts_with(&prefix))
         })
-        .map(|entry| entry.path())
-        .filter(|path| path.is_dir())
-        .collect()
+        .filter_map(|entry| {
+            let path = entry.path();
+            if !path.is_dir() {
+                return None;
+            }
+            let modified = entry
+                .metadata()
+                .and_then(|meta| meta.modified())
+                .unwrap_or(SystemTime::UNIX_EPOCH);
+            Some((modified, path))
+        })
+        .collect();
+    // Newest first with deterministic tiebreak so an older interrupted Setup never
+    // shadows and drops a newer restore (including update-auth state).
+    folders.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+    folders.into_iter().map(|(_, path)| path).collect()
 }
 
 /// Whether `exe` is the installed app in `root`, so that Setup replaced the data
@@ -201,7 +294,12 @@ fn is_velopack_entry(name: &OsStr) -> bool {
             .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"))
 }
 
-fn move_state(rollback: &Path, root: &Path, retry_for: Duration) -> Restored {
+fn move_state(
+    rollback: &Path,
+    root: &Path,
+    retry_for: Duration,
+    blocked_names: &mut std::collections::BTreeSet<String>,
+) -> Restored {
     let mut restored = Restored::default();
     let mut remaining: Vec<PathBuf> = match fs::read_dir(rollback) {
         Ok(entries) => entries
@@ -216,6 +314,22 @@ fn move_state(rollback: &Path, root: &Path, retry_for: Duration) -> Restored {
             return restored;
         }
     };
+    let mut deferred = Vec::new();
+    remaining.retain(|from| {
+        let key = from
+            .file_name()
+            .map(|n| n.to_string_lossy().to_ascii_lowercase());
+        if key.as_ref().is_some_and(|k| blocked_names.contains(k)) {
+            deferred.push((
+                from.display().to_string(),
+                "deferred because a newer kept entry with the same name is still pending"
+                    .to_string(),
+            ));
+            false
+        } else {
+            true
+        }
+    });
     let deadline = Instant::now() + retry_for;
     loop {
         let mut errors = Vec::new();
@@ -230,10 +344,17 @@ fn move_state(rollback: &Path, root: &Path, retry_for: Duration) -> Restored {
             }
         });
         if remaining.is_empty() {
+            restored.failed = deferred;
             return restored;
         }
         if Instant::now() >= deadline {
-            restored.failed = errors;
+            for from in &remaining {
+                if let Some(name) = from.file_name() {
+                    blocked_names.insert(name.to_string_lossy().to_ascii_lowercase());
+                }
+            }
+            deferred.extend(errors);
+            restored.failed = deferred;
             return restored;
         }
         sleep(RETRY_EVERY);
@@ -477,5 +598,103 @@ mod tests {
             &scratch.0.join("Elsewhere/current/app.exe"),
             &scratch.root()
         ));
+    }
+
+    #[test]
+    fn kept_folders_restore_newest_first_preserving_newer_update_auth() {
+        let scratch = Scratch::new();
+        fresh_install(&scratch);
+        let older = "Solstone.kept.zzzzzzzzzzzzzzz1";
+        let newer = "Solstone.kept.aaaaaaaaaaaaaaa2";
+        scratch.write(
+            &format!("{older}/update-auth/state.json"),
+            r#"{"policy_generation":1}"#,
+        );
+        sleep(Duration::from_millis(60));
+        scratch.write(
+            &format!("{newer}/update-auth/state.json"),
+            r#"{"policy_generation":2}"#,
+        );
+        // Touch the newer kept folder's own mtime so directory mtime is strictly newer.
+        scratch.write(&format!("{newer}/marker.tmp"), "new");
+        fs::remove_file(scratch.0.join(format!("{newer}/marker.tmp"))).unwrap();
+
+        let ordered = kept_folders(&scratch.root());
+        assert_eq!(ordered.len(), 2);
+        assert_eq!(ordered[0].file_name().unwrap(), OsStr::new(newer));
+        assert_eq!(ordered[1].file_name().unwrap(), OsStr::new(older));
+
+        assert!(update_auth_restore_pending(&scratch.root()));
+        let finished = finish_interrupted_restore(&scratch.root());
+        assert!(finished.failed.is_empty());
+        assert_eq!(
+            scratch.read("Solstone/update-auth/state.json").unwrap(),
+            r#"{"policy_generation":2}"#
+        );
+        assert!(!update_auth_restore_pending(&scratch.root()));
+        assert!(!scratch.0.join(older).exists());
+        assert!(!scratch.0.join(newer).exists());
+    }
+
+    #[test]
+    fn update_auth_restore_pending_distinguishes_update_auth_from_unrelated_entries() {
+        let scratch = Scratch::new();
+        fresh_install(&scratch);
+        assert!(!update_auth_restore_pending(&scratch.root()));
+
+        scratch.write(
+            &format!("{KEPT_FOLDER}/segments/015000_300/screen.mp4"),
+            "held",
+        );
+        scratch.write(&format!("{KEPT_FOLDER}/logs/solstone.log"), "log");
+        assert!(
+            !update_auth_restore_pending(&scratch.root()),
+            "unrelated pending owner entries must not stall the updater"
+        );
+
+        scratch.write(
+            &format!("{KEPT_FOLDER}/update-auth/state.json"),
+            r#"{"policy_generation":2}"#,
+        );
+        assert!(
+            update_auth_restore_pending(&scratch.root()),
+            "pending update-auth entry must report restore pending"
+        );
+
+        let finished = finish_interrupted_restore(&scratch.root());
+        assert!(finished.failed.is_empty());
+        assert!(!update_auth_restore_pending(&scratch.root()));
+        assert_eq!(
+            scratch.read("Solstone/update-auth/state.json").unwrap(),
+            r#"{"policy_generation":2}"#
+        );
+    }
+
+    #[test]
+    fn setup_over_restore_preserves_gen2_update_auth_intact() {
+        let scratch = Scratch::new();
+        installed_prior(&scratch, ROLLBACK);
+        fresh_install(&scratch);
+        let gen2 = r#"{"v":1,"policy_generation":2}"#;
+        scratch.write(&format!("{ROLLBACK}/update-auth/state.json"), gen2);
+        scratch.write(
+            &format!("{ROLLBACK}/update-auth/cache/trust.cbor"),
+            "bundle-g2",
+        );
+
+        let restored = restore_state_from_rollback(&scratch.root());
+        assert_eq!(restored.moved, 1);
+        assert!(restored.failed.is_empty());
+        assert_eq!(
+            scratch.read("Solstone/update-auth/state.json").unwrap(),
+            gen2
+        );
+        assert_eq!(
+            scratch
+                .read("Solstone/update-auth/cache/trust.cbor")
+                .unwrap(),
+            "bundle-g2"
+        );
+        assert!(!update_auth_restore_pending(&scratch.root()));
     }
 }

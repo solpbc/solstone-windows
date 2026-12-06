@@ -89,3 +89,6 @@ browser-host = ["dep:browser-host"]
 # Also admit the unpacked extension's development ids. A test preview only;
 # never set by a release target.
 browser-dev-host = ["browser-host"]
+# Debug-only test update authority overrides (root pin, clock, minisign pin).
+# Refuses optimized builds via compile_error!.
+update-test-origin = ["pl-transport-win/update-test-origin"]

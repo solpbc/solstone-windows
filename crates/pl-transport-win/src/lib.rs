@@ -21,6 +21,9 @@
 
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 
+#[cfg(all(feature = "update-test-origin", not(debug_assertions)))]
+compile_error!("update-test-origin is for qualification rigs and never builds optimized");
+
 pub mod access;
 pub mod ack;
 pub mod answer;
@@ -58,6 +61,7 @@ pub mod source_upload;
 pub mod sources_catalog;
 mod streamed_request;
 pub mod unknown_journals;
+pub mod update_auth;
 
 #[cfg(any(test, feature = "transport-tests"))]
 pub mod test_completion;

@@ -14,17 +14,18 @@
 //!
 //! Cancellation: Velopack 1.2.0 exposes no cancel token for check/download, so we
 //! deliberately do NOT surface a cancel control — an in-flight check/download
-//! shows progress and runs to completion. (A future Velopack with cancellation
-//! would light up `UpdateActions::can_cancel`, which the pure model already
-//! computes; the webview simply renders no cancel button today.)
+//! shows progress and runs to completion.
 //!
-//! Privacy (Article 8): our custom [`R2FeedSource`] performs a bare, query-free
-//! first-party manifest GET to the R2 feed: no app version, no app id, no staging
-//! id. Package downloads still request package files by filename from the same
-//! first-party feed host, with same-origin enforcement in the source. This client
-//! always downloads the full asset and admits the detached signature before staging.
-//! Velopack compares versions, checks the feed checksum, promotes the package,
-//! and starts the installer. This module admits the cache before offering apply.
+//! Privacy (Article 8): our custom [`R2FeedSource`] performs bare, query-free
+//! first-party GETs to the R2 origin: no app version, no app id, no staging id,
+//! no redirects. Only canonical full packages are admitted, under mandatory dual
+//! authentication (`solpbc-update-auth/1` ML-DSA-65 trust bundle and offer plus
+//! distinct prehashed `ED` minisign with exact `package <FileName>` trusted
+//! comment). Before spawning stock Velopack `Update.exe`, this module re-verifies
+//! both the held `.nupkg` and `<root>\Update.exe` against the single `Squirrel.exe`
+//! entry hashed directly from the open `.nupkg` handle. Stock Velopack `Update.exe`
+//! reopens the package path after the parent exits, which remains an explicit
+//! post-exit same-user local boundary.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -32,19 +33,28 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use observer_update::admission::{
-    admit_cached_package, check_plain_filename, retire_asset, scan_authenticated_packages,
-    Admission, AuthenticatedPackage,
+    check_plain_filename, owned_full_version, retain_admitted_pending_many, retire_asset,
+    AuthenticatedPackage,
 };
 use observer_update::{
     classify_update_plan, format_update_plan, reduce, CheckInterval, CheckOutcome, CostDeferral,
     UpdateActivity, UpdateAssetDescriptor, UpdateEvent, UpdateNotice, UpdateOutcome, UpdateState,
     UpdateView,
 };
-use pl_transport_win::release_signature::ProductionReleaseVerifier;
+use pl_transport_win::release_signature::{
+    hash_single_squirrel_exe, path_matches_held, verify_extracted_helper,
+};
+use pl_transport_win::update_auth::{
+    active_root_pin, current_now_unix, parse_semver_tuple, prune_staged_offers_except, read_state,
+    record_installed_floor, remove_staged_offer, Root, LANE_RELEASE, PRODUCT_WINDOWS_X86_64,
+};
 use tauri::{AppHandle, Emitter};
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, UpdateOptions, VelopackAsset};
 
-use crate::update_feed::R2FeedSource;
+use crate::update_feed::{
+    admit_dual_cached_package, validate_and_derive_origin, DualAdmission, DualAdmittedPackage,
+    R2FeedSource,
+};
 
 /// The privacy-clean R2 update feed — a plain static GET surface, no identifiers,
 /// no analytics (Article 8). Channel `win` => the client GETs
@@ -56,6 +66,8 @@ const UPDATE_EVENT: &str = "update://changed";
 /// How often the timer wakes to evaluate whether a scheduled check is due. Cheap;
 /// the real cadence is `prefs.interval`, gated on `last_checked_at`.
 const TIMER_TICK: Duration = Duration::from_secs(60);
+
+const RESTORE_PENDING_MSG: &str = "update deferred while interrupted setup restore is pending";
 
 static AUTOMATIC_TRANSFER: AtomicBool = AtomicBool::new(false);
 
@@ -80,6 +92,18 @@ impl Drop for AutomaticTransferGuard {
             AUTOMATIC_TRANSFER.store(false, Ordering::SeqCst);
         }
     }
+}
+
+struct DualAuthContext<'a> {
+    state_root: &'a Path,
+    pin: &'a Root,
+    now: u64,
+    minisign_key_override: Option<&'a str>,
+}
+
+fn production_pin_and_now() -> Result<(Root, u64), String> {
+    let pin = active_root_pin().map_err(|e| e.to_string())?;
+    Ok((pin, current_now_unix()))
 }
 
 fn current_network_cost() -> observer_update::NetworkCost {
@@ -135,6 +159,7 @@ struct Inner {
     /// `None` when the app is not Velopack-installed (e.g. a dev tree) — surfaced
     /// honestly as the `Unavailable` display, never a fake "up to date".
     manager: Option<UpdateManager>,
+    state_root: PathBuf,
     app: AppHandle,
     state_path: PathBuf,
     /// Serializes the one in-flight Velopack op (check/download) against the timer.
@@ -207,9 +232,10 @@ fn prepare_manager(manager: UpdateManager) -> Result<UpdateManager, velopack::Er
     Ok(manager)
 }
 
-/// Construct the Velopack `UpdateManager` over the given feed URL. `None` when the app is
-/// not Velopack-installed (e.g. a dev tree), surfaced honestly as `Unavailable`.
-fn build_manager_with_feed(feed_url: &str) -> Option<UpdateManager> {
+/// Construct the Velopack `UpdateManager` over the given feed URL and state root.
+/// `None` when the app is not Velopack-installed (e.g. a dev tree), surfaced
+/// honestly as `Unavailable`.
+fn build_manager_with_feed(feed_url: &str, state_root: &Path) -> Option<UpdateManager> {
     let opts = UpdateOptions {
         // Explicit so feed resolution is deterministic (`releases.win.json`),
         // even though the build's default channel is already `win`.
@@ -217,9 +243,8 @@ fn build_manager_with_feed(feed_url: &str) -> Option<UpdateManager> {
         MaximumDeltasBeforeFallback: -1,
         ..Default::default()
     };
-    match UpdateManager::new(R2FeedSource::new(feed_url), Some(opts), None)
-        .and_then(prepare_manager)
-    {
+    let source = R2FeedSource::new(feed_url, state_root.to_path_buf());
+    match UpdateManager::new(source, Some(opts), None).and_then(prepare_manager) {
         Ok(m) => Some(m),
         Err(e) => {
             tracing::warn!(
@@ -233,8 +258,8 @@ fn build_manager_with_feed(feed_url: &str) -> Option<UpdateManager> {
     }
 }
 
-fn build_manager() -> Option<UpdateManager> {
-    build_manager_with_feed(FEED_URL)
+fn build_manager(state_root: &Path) -> Option<UpdateManager> {
+    build_manager_with_feed(FEED_URL, state_root)
 }
 
 fn force_full_package(info: &mut UpdateInfo) {
@@ -242,28 +267,26 @@ fn force_full_package(info: &mut UpdateInfo) {
     info.DeltasToTarget.clear();
 }
 
-fn admit_named_package(
-    dir: &Path,
-    file_name: &str,
-    expected_version: &str,
-    verifier: &impl observer_update::admission::PackageVerifier,
-) -> Admission {
-    if check_plain_filename(file_name).is_err() {
-        return Admission::Refuse;
-    }
-    match admit_cached_package(&dir.join(file_name), verifier) {
-        Ok(package) if package.identity.version.to_string() == expected_version => Admission::Ready,
-        Ok(_) => Admission::Refuse,
-        Err(reason) => reason,
-    }
-}
-
-fn stage_full_package(
+/// Seed `installed_release` monotonically when the running version is a strict
+/// 3-part `X.Y.Z` release. Defers without creating `update-auth/` when a kept
+/// `update-auth` folder from an interrupted Setup-over-install is pending.
+fn seed_installed_floor(
     manager: &UpdateManager,
-    info: &UpdateInfo,
-    progress: Option<mpsc::Sender<i16>>,
-) -> Result<VelopackAsset, String> {
-    stage_full_package_with_verifier(manager, info, progress, &ProductionReleaseVerifier)
+    state_root: &Path,
+    pin: &Root,
+) -> Result<(), String> {
+    if platform_win::setup_over::update_auth_restore_pending(state_root) {
+        return Err(RESTORE_PENDING_MSG.to_string());
+    }
+    let current = manager.get_current_version_as_string();
+    if let Some(tuple) = parse_semver_tuple(&current) {
+        record_installed_floor(state_root, pin, PRODUCT_WINDOWS_X86_64, LANE_RELEASE, tuple)
+            .map_err(|e| format!("failed to seed installed release floor: {e}"))?;
+    } else {
+        let _ = read_state(state_root, pin)
+            .map_err(|e| format!("update-auth state validation failed: {e}"))?;
+    }
+    Ok(())
 }
 
 // Covers arbitration as well as transfer across GUI and headless processes.
@@ -275,23 +298,160 @@ fn cache_operation_lock(manager: &UpdateManager) -> Result<velopack::lockfile::L
         .map_err(|error| format!("update cache is unavailable: {error}"))
 }
 
-fn retain_pending(manager: &UpdateManager, keep: Option<&str>) -> Result<(), String> {
-    let installed = manager_installed_version(manager)
-        .ok_or_else(|| "installed version is invalid".to_string())?;
-    observer_update::admission::retain_admitted_pending(
-        &manager.get_packages_dir(),
-        keep,
-        &installed,
-    )
-    .map_err(|error| format!("pending update cleanup failed: {error}"))
+fn retire_asset_and_offer(
+    packages_dir: &Path,
+    state_root: &Path,
+    file_name: &str,
+) -> Result<(), String> {
+    let pkg_res = retire_asset(packages_dir, file_name);
+    let offer_res = remove_staged_offer(state_root, file_name);
+    pkg_res.map_err(|error| error.to_string())?;
+    offer_res.map_err(|error| error.to_string())?;
+    Ok(())
 }
 
-fn stage_full_package_with_verifier(
+fn retain_pending_with_auth(
+    manager: &UpdateManager,
+    state_root: &Path,
+    keep: &[&str],
+) -> Result<(), String> {
+    let installed = manager_installed_version(manager)
+        .ok_or_else(|| "installed version is invalid".to_string())?;
+    retain_admitted_pending_many(&manager.get_packages_dir(), keep, &installed)
+        .map_err(|error| format!("pending update cleanup failed: {error}"))?;
+    prune_staged_offers_except(state_root, keep)
+        .map_err(|error| format!("staged offer cleanup failed: {error}"))?;
+    Ok(())
+}
+
+struct DualCacheScan {
+    selected: Option<DualAdmittedPackage>,
+    deferred_expired: Vec<String>,
+    rejected: bool,
+    last_deferred_reason: Option<String>,
+}
+
+fn scan_dual_packages(
+    dir: &Path,
+    installed: &semver::Version,
+    ctx: &DualAuthContext<'_>,
+) -> DualCacheScan {
+    let mut scan = DualCacheScan {
+        selected: None,
+        deferred_expired: Vec::new(),
+        rejected: false,
+        last_deferred_reason: None,
+    };
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) => {
+            scan.rejected = error.kind() != std::io::ErrorKind::NotFound;
+            return scan;
+        }
+    };
+    for entry in entries {
+        let Ok(entry) = entry else {
+            scan.rejected = true;
+            continue;
+        };
+        let path = entry.path();
+        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        if !name.ends_with("-full.nupkg") || check_plain_filename(name).is_err() {
+            continue;
+        }
+        // Setup and older clients can leave the installed package without a sidecar
+        // or PQ offer. Leave canonical packages <= installed untouched.
+        let Some(filename_version) = owned_full_version(name) else {
+            continue;
+        };
+        if filename_version <= *installed {
+            continue;
+        }
+        match admit_dual_cached_package(
+            &path,
+            ctx.state_root,
+            ctx.pin,
+            ctx.now,
+            ctx.minisign_key_override,
+            Some(installed),
+            true,
+        ) {
+            DualAdmission::Admitted(pkg) => {
+                if scan.selected.as_ref().is_none_or(|current| {
+                    pkg.package.identity.version > current.package.identity.version
+                }) {
+                    scan.selected = Some(pkg);
+                }
+            }
+            DualAdmission::DeferredExpired(reason) => {
+                scan.deferred_expired.push(name.to_string());
+                scan.last_deferred_reason = Some(reason);
+            }
+            DualAdmission::RetireInvalid(_) => {
+                scan.rejected = true;
+            }
+        }
+    }
+    scan
+}
+
+fn keep_names_for_scan(scan: &DualCacheScan) -> Vec<String> {
+    let mut keep = Vec::new();
+    if let Some(ref sel) = scan.selected {
+        keep.push(sel.file_name.clone());
+        for deferred in &scan.deferred_expired {
+            if owned_full_version(deferred).is_some_and(|v| v > sel.package.identity.version) {
+                keep.push(deferred.clone());
+            }
+        }
+    } else {
+        keep.extend(scan.deferred_expired.iter().cloned());
+    }
+    keep
+}
+
+fn reconcile_cache_only(
+    manager: &UpdateManager,
+    ctx: &DualAuthContext<'_>,
+) -> Option<DualCacheScan> {
+    let _cache_guard = cache_operation_lock(manager).ok()?;
+    let installed = manager_installed_version(manager)?;
+    let scan = scan_dual_packages(&manager.get_packages_dir(), &installed, ctx);
+    let keep = keep_names_for_scan(&scan);
+    let keep_refs: Vec<&str> = keep.iter().map(String::as_str).collect();
+    if let Err(error) = retain_pending_with_auth(manager, ctx.state_root, &keep_refs) {
+        tracing::warn!(target: "update", %error, "pending cache cleanup failed");
+    }
+    Some(scan)
+}
+
+fn stage_full_package(
+    manager: &UpdateManager,
+    state_root: &Path,
+    info: &UpdateInfo,
+    progress: Option<mpsc::Sender<i16>>,
+) -> Result<VelopackAsset, String> {
+    let (pin, now) = production_pin_and_now()?;
+    let ctx = DualAuthContext {
+        state_root,
+        pin: &pin,
+        now,
+        minisign_key_override: None,
+    };
+    stage_full_package_with_context(manager, info, progress, &ctx)
+}
+
+fn stage_full_package_with_context(
     manager: &UpdateManager,
     info: &UpdateInfo,
     progress: Option<mpsc::Sender<i16>>,
-    verifier: &impl observer_update::admission::PackageVerifier,
+    ctx: &DualAuthContext<'_>,
 ) -> Result<VelopackAsset, String> {
+    if platform_win::setup_over::update_auth_restore_pending(ctx.state_root) {
+        return Err(RESTORE_PENDING_MSG.to_string());
+    }
     let _cache_guard = cache_operation_lock(manager)?;
     let packages = manager.get_packages_dir();
     let dir = packages.as_path();
@@ -308,18 +468,28 @@ fn stage_full_package_with_verifier(
     if *file_name != format!("Solstone-{version}-full.nupkg") {
         return Err("the update feed named a package outside this app's version namespace".into());
     }
-    let requested = semver::Version::parse(version).map_err(|error| error.to_string())?;
+    let Some(requested) = owned_full_version(file_name) else {
+        return Err("the update feed version is not a strict 3-part release".to_string());
+    };
     let installed = manager_installed_version(manager)
         .ok_or_else(|| "installed version is invalid".to_string())?;
+    if requested <= installed {
+        return Err("downgrade-refused: requested package is not newer than installed".to_string());
+    }
+
     // The CLI and GUI share this boundary: an older feed offer never retires
     // a newer authenticated pending release.
     {
-        let pending = scan_authenticated_packages(dir, &installed, verifier)
+        let pending = scan_dual_packages(dir, &installed, ctx)
             .selected
-            .and_then(into_admitted);
+            .map(into_admitted);
         if let Some(pending) = pending {
             if pending.package.identity.version >= requested {
-                retain_pending(manager, Some(&pending.asset.FileName))?;
+                retain_pending_with_auth(
+                    manager,
+                    ctx.state_root,
+                    &[pending.asset.FileName.as_str()],
+                )?;
                 return Ok(pending.asset);
             }
         }
@@ -327,13 +497,29 @@ fn stage_full_package_with_verifier(
     let nupkg_path = dir.join(file_name);
 
     if nupkg_path.exists() {
-        match admit_named_package(dir, file_name, version, verifier) {
-            Admission::Ready => {
-                retain_pending(manager, Some(file_name))?;
+        match admit_dual_cached_package(
+            &nupkg_path,
+            ctx.state_root,
+            ctx.pin,
+            ctx.now,
+            ctx.minisign_key_override,
+            Some(&installed),
+            true,
+        ) {
+            DualAdmission::Admitted(admitted)
+                if admitted.package.identity.version.to_string() == *version =>
+            {
+                retain_pending_with_auth(manager, ctx.state_root, &[file_name.as_str()])?;
                 return Ok(target);
             }
-            Admission::Refuse | Admission::NotReady => {
-                retire_asset(dir, file_name)
+            DualAdmission::DeferredExpired(reason) => {
+                // Keep authentic expired package on disk for online renewal; refuse staging as Ready.
+                return Err(format!(
+                    "cached package for {file_name} authorization expired: {reason}"
+                ));
+            }
+            DualAdmission::Admitted(_) | DualAdmission::RetireInvalid(_) => {
+                retire_asset_and_offer(dir, ctx.state_root, file_name)
                     .map_err(|error| format!("rejected package cleanup failed: {error}"))?;
                 return Err(format!(
                     "cached package for {file_name} was not admitted and was retired"
@@ -344,27 +530,39 @@ fn stage_full_package_with_verifier(
 
     // Once a replacement begins, the prior pending package is retired before
     // any new full file can be promoted. A failed retirement blocks transfer.
-    retain_pending(manager, Some(file_name))?;
+    retain_pending_with_auth(manager, ctx.state_root, &[file_name.as_str()])?;
     if let Err(e) = manager.download_updates(&forced, progress) {
-        retire_asset(dir, file_name)
+        retire_asset_and_offer(dir, ctx.state_root, file_name)
             .map_err(|error| format!("download failed: {e}; cleanup failed: {error}"))?;
         return Err(format!("download_updates failed: {e}"));
     }
 
-    match admit_named_package(dir, file_name, version, verifier) {
-        Admission::Ready => {
-            retain_pending(manager, Some(file_name))?;
+    match admit_dual_cached_package(
+        &nupkg_path,
+        ctx.state_root,
+        ctx.pin,
+        ctx.now,
+        ctx.minisign_key_override,
+        Some(&installed),
+        true,
+    ) {
+        DualAdmission::Admitted(admitted)
+            if admitted.package.identity.version.to_string() == *version =>
+        {
+            retain_pending_with_auth(manager, ctx.state_root, &[file_name.as_str()])?;
             Ok(target)
         }
-        Admission::Refuse => {
-            retire_asset(dir, file_name)
-                .map_err(|error| format!("refused package cleanup failed: {error}"))?;
-            Err("package refused on re-admission".to_string())
+        DualAdmission::DeferredExpired(reason) => {
+            retire_asset_and_offer(dir, ctx.state_root, file_name)
+                .map_err(|error| format!("expired package cleanup failed: {error}"))?;
+            Err(format!(
+                "package authorization expired on re-admission: {reason}"
+            ))
         }
-        Admission::NotReady => {
-            retire_asset(dir, file_name)
-                .map_err(|error| format!("incomplete package cleanup failed: {error}"))?;
-            Err("package not ready after sidecar write (sidecar missing or unreadable)".to_string())
+        DualAdmission::Admitted(_) | DualAdmission::RetireInvalid(reason) => {
+            retire_asset_and_offer(dir, ctx.state_root, file_name)
+                .map_err(|error| format!("refused package cleanup failed: {error}"))?;
+            Err(format!("package refused on re-admission: {reason}"))
         }
     }
 }
@@ -372,33 +570,50 @@ fn stage_full_package_with_verifier(
 pub struct AdmittedPackage {
     pub asset: VelopackAsset,
     pub package: AuthenticatedPackage,
+    pub squirrel_sha256: [u8; 32],
 }
 
 fn manager_installed_version(manager: &UpdateManager) -> Option<semver::Version> {
-    semver::Version::parse(&manager.get_current_version_as_string()).ok()
+    let v = semver::Version::parse(&manager.get_current_version_as_string()).ok()?;
+    if v.pre.is_empty() && v.build.is_empty() {
+        Some(v)
+    } else {
+        None
+    }
 }
 
-fn into_admitted(package: AuthenticatedPackage) -> Option<AdmittedPackage> {
-    let name = package.path.file_name()?.to_str()?.to_string();
+fn into_admitted(dual: DualAdmittedPackage) -> AdmittedPackage {
     let asset = VelopackAsset {
-        PackageId: package.identity.id.clone(),
-        Version: package.identity.version.to_string(),
+        PackageId: dual.package.identity.id.clone(),
+        Version: dual.package.identity.version.to_string(),
         Type: "Full".to_string(),
-        FileName: name,
+        FileName: dual.file_name,
+        Size: dual.length,
+        SHA256: pl_transport_win::update_auth::hex(&dual.sha256).to_ascii_uppercase(),
         ..Default::default()
     };
-    Some(AdmittedPackage { asset, package })
+    AdmittedPackage {
+        asset,
+        package: dual.package,
+        squirrel_sha256: dual.squirrel_sha256,
+    }
 }
 
-pub fn select_admitted(manager: &UpdateManager) -> Option<AdmittedPackage> {
+pub fn select_admitted(manager: &UpdateManager, state_root: &Path) -> Option<AdmittedPackage> {
+    if platform_win::setup_over::update_auth_restore_pending(state_root) {
+        return None;
+    }
     let installed = manager_installed_version(manager)?;
-    scan_authenticated_packages(
-        &manager.get_packages_dir(),
-        &installed,
-        &ProductionReleaseVerifier,
-    )
-    .selected
-    .and_then(into_admitted)
+    let (pin, now) = production_pin_and_now().ok()?;
+    let ctx = DualAuthContext {
+        state_root,
+        pin: &pin,
+        now,
+        minisign_key_override: None,
+    };
+    scan_dual_packages(&manager.get_packages_dir(), &installed, &ctx)
+        .selected
+        .map(into_admitted)
 }
 
 #[derive(Debug)]
@@ -416,19 +631,12 @@ fn package_still_held(admitted: &AdmittedPackage) -> bool {
     {
         return false;
     }
-    #[cfg(windows)]
-    if !pl_transport_win::release_signature::windows_path_matches_held(
-        &admitted.package.path,
-        &admitted.package.held.file,
-    ) {
-        return false;
-    }
-    true
+    path_matches_held(&admitted.package.path, &admitted.package.held.file)
 }
 
 fn spawn_admitted(
     manager: &UpdateManager,
-    admitted: AdmittedPackage,
+    mut admitted: AdmittedPackage,
     quiesce: impl FnOnce(),
     resume: impl FnOnce(),
 ) -> Result<(), String> {
@@ -438,15 +646,28 @@ fn spawn_admitted(
     if !package_still_held(&admitted) {
         return Err("staged package changed before apply".to_string());
     }
+    // Hash the single Squirrel.exe entry directly from the open dual-verified
+    // package handle and verify the extracted Update.exe helper before spawn.
+    let squirrel_sha256 = hash_single_squirrel_exe(&mut admitted.package.held.file)?;
+    if squirrel_sha256 != admitted.squirrel_sha256 {
+        return Err("staged package helper digest mismatch".to_string());
+    }
+    let update_exe_path = manager.get_update_path();
+    let helper_guard = verify_extracted_helper(&update_exe_path, &squirrel_sha256)?;
+
     quiesce();
-    let result = if package_still_held(&admitted) {
+    let result = if !package_still_held(&admitted) {
+        Err("staged package changed during quiesce".to_string())
+    } else if !path_matches_held(&update_exe_path, &helper_guard) {
+        Err("extracted update helper changed during quiesce".to_string())
+    } else {
         manager
             .wait_exit_then_apply_updates(&admitted.asset, false, true, Vec::<String>::new())
             .map_err(|e| format!("apply failed: {e}"))
-    } else {
-        Err("staged package changed during quiesce".to_string())
     };
-    // The read handle lives through helper spawn, not the helper's later reopen after exit.
+    // Both read handles live through helper spawn. Stock Velopack Update.exe
+    // reopens the package path after this process exits (same-user local boundary).
+    drop(helper_guard);
     drop(admitted);
     if result.is_err() {
         resume();
@@ -456,10 +677,16 @@ fn spawn_admitted(
 
 fn apply_from_cache(
     manager: &UpdateManager,
-    verifier: &impl observer_update::admission::PackageVerifier,
+    ctx: &DualAuthContext<'_>,
     quiesce: impl FnOnce(),
     resume: impl FnOnce(),
 ) -> ApplyOutcome {
+    if platform_win::setup_over::update_auth_restore_pending(ctx.state_root) {
+        return ApplyOutcome::Failed(RESTORE_PENDING_MSG.to_string());
+    }
+    if let Err(error) = seed_installed_floor(manager, ctx.state_root, ctx.pin) {
+        return ApplyOutcome::Failed(error);
+    }
     let _cache_guard = match cache_operation_lock(manager) {
         Ok(guard) => guard,
         Err(error) => return ApplyOutcome::Failed(error),
@@ -467,17 +694,16 @@ fn apply_from_cache(
     let Some(installed) = manager_installed_version(manager) else {
         return ApplyOutcome::Failed("installed version is invalid".to_string());
     };
-    let scan = scan_authenticated_packages(&manager.get_packages_dir(), &installed, verifier);
-    let keep = scan
-        .selected
-        .as_ref()
-        .and_then(|package| package.path.file_name())
-        .and_then(|name| name.to_str());
-    if let Err(error) = retain_pending(manager, keep) {
+    let scan = scan_dual_packages(&manager.get_packages_dir(), &installed, ctx);
+    let keep = keep_names_for_scan(&scan);
+    let keep_refs: Vec<&str> = keep.iter().map(String::as_str).collect();
+    if let Err(error) = retain_pending_with_auth(manager, ctx.state_root, &keep_refs) {
         return ApplyOutcome::Failed(error);
     }
-    let Some(admitted) = scan.selected.and_then(into_admitted) else {
-        return if scan.rejected {
+    let Some(admitted) = scan.selected.map(into_admitted) else {
+        return if let Some(reason) = scan.last_deferred_reason {
+            ApplyOutcome::Failed(format!("cached update authorization expired: {reason}"))
+        } else if scan.rejected {
             ApplyOutcome::Failed("cached update could not be authenticated".to_string())
         } else {
             ApplyOutcome::NothingPending
@@ -490,14 +716,28 @@ fn apply_from_cache(
 }
 
 pub fn apply_verified_pending(feed_url: &str) -> ApplyOutcome {
-    let Some(manager) = build_manager_with_feed(feed_url) else {
+    let state_root = platform_win::local_data_root();
+    if platform_win::setup_over::update_auth_restore_pending(&state_root) {
+        return ApplyOutcome::Failed(RESTORE_PENDING_MSG.to_string());
+    }
+    let (pin, now) = match production_pin_and_now() {
+        Ok(pair) => pair,
+        Err(error) => return ApplyOutcome::Failed(error),
+    };
+    let Some(manager) = build_manager_with_feed(feed_url, &state_root) else {
         return ApplyOutcome::Failed(
             "updater unavailable (not installed via Velopack?)".to_string(),
         );
     };
+    let ctx = DualAuthContext {
+        state_root: &state_root,
+        pin: &pin,
+        now,
+        minisign_key_override: None,
+    };
     apply_from_cache(
         &manager,
-        &ProductionReleaseVerifier,
+        &ctx,
         || {
             #[cfg(feature = "browser-host")]
             crate::browser::quiesce_before_apply();
@@ -510,28 +750,39 @@ pub fn apply_verified_pending(feed_url: &str) -> ApplyOutcome {
 }
 
 pub fn startup_apply_verified() -> ApplyOutcome {
+    let state_root = platform_win::local_data_root();
+    if platform_win::setup_over::update_auth_restore_pending(&state_root) {
+        tracing::warn!(
+            target: "update",
+            step = "startup_apply",
+            "{RESTORE_PENDING_MSG}"
+        );
+        return ApplyOutcome::NothingPending;
+    }
     apply_verified_pending(FEED_URL)
 }
 
 /// Extract `--update-feed <url>` from CLI args for `--check-update` and `--apply-update`.
-/// Rejects missing, empty, equals-form (`--update-feed=...`), and query-string URLs.
-fn parse_update_feed_arg(args: &[String]) -> Result<Option<&str>, &'static str> {
+/// Rejects missing, empty, equals-form (`--update-feed=...`), userinfo, query-string,
+/// fragment, and non-http(s) URLs.
+fn parse_update_feed_arg(args: &[String]) -> Result<Option<&str>, String> {
     let mut i = 0;
     while i < args.len() {
         if args[i].starts_with("--update-feed=") {
-            return Err("--update-feed does not accept '=' form; pass '--update-feed <url>' as separate arguments");
+            return Err(
+                "--update-feed does not accept '=' form; pass '--update-feed <url>' as separate arguments"
+                    .to_string(),
+            );
         }
         if args[i] == "--update-feed" {
             let Some(val) = args.get(i + 1) else {
-                return Err("--update-feed requires a URL argument");
+                return Err("--update-feed requires a URL argument".to_string());
             };
             let trimmed = val.trim();
             if trimmed.is_empty() {
-                return Err("--update-feed URL cannot be empty");
+                return Err("--update-feed URL cannot be empty".to_string());
             }
-            if trimmed.contains('?') {
-                return Err("--update-feed URL must not contain query strings");
-            }
+            validate_and_derive_origin(trimmed)?;
             return Ok(Some(trimmed));
         }
         i += 1;
@@ -540,10 +791,10 @@ fn parse_update_feed_arg(args: &[String]) -> Result<Option<&str>, &'static str> 
 }
 
 /// Headless check + stage of an update (`--check-update`) — readies an update
-/// without the GUI: checks the feed, and if a newer version is available downloads
-/// the full package only and admits the detached signature before staging it for
-/// the next launch. Apply it with `--apply-update`. Neutralizes the staging id first
-/// (Article 8), same as the GUI boot.
+/// without the GUI: verifies the ML-DSA-65 trust bundle and offer, cross-checks
+/// `releases.win.json`, and if a newer version is available either refreshes a
+/// matching retained staged package with zero package GETs or downloads and
+/// dual-verifies the full package. Apply it with `--apply-update`.
 pub fn check_update_cli(args: &[String]) -> std::process::ExitCode {
     use std::process::ExitCode;
     let feed_override = match parse_update_feed_arg(args) {
@@ -553,10 +804,32 @@ pub fn check_update_cli(args: &[String]) -> std::process::ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    let state_root = platform_win::local_data_root();
+    if platform_win::setup_over::update_auth_restore_pending(&state_root) {
+        eprintln!("--check-update: {RESTORE_PENDING_MSG}");
+        return ExitCode::FAILURE;
+    }
+    let (pin, now) = match production_pin_and_now() {
+        Ok(pair) => pair,
+        Err(msg) => {
+            eprintln!("--check-update: {msg}");
+            return ExitCode::FAILURE;
+        }
+    };
     let feed_url = feed_override.unwrap_or(FEED_URL);
-    let Some(manager) = build_manager_with_feed(feed_url) else {
+    let Some(manager) = build_manager_with_feed(feed_url, &state_root) else {
         eprintln!("--check-update: updater unavailable (not installed via Velopack?)");
         return ExitCode::FAILURE;
+    };
+    if let Err(msg) = seed_installed_floor(&manager, &state_root, &pin) {
+        eprintln!("--check-update: {msg}");
+        return ExitCode::FAILURE;
+    }
+    let ctx = DualAuthContext {
+        state_root: &state_root,
+        pin: &pin,
+        now,
+        minisign_key_override: None,
     };
     match manager.check_for_updates() {
         Ok(UpdateCheck::UpdateAvailable(mut info)) => {
@@ -580,7 +853,7 @@ pub fn check_update_cli(args: &[String]) -> std::process::ExitCode {
 
             let v = info.TargetFullRelease.Version.clone();
             println!("--check-update: update available: {v}");
-            match stage_full_package(&manager, &info, None) {
+            match stage_full_package(&manager, &state_root, &info, None) {
                 Ok(staged) => {
                     println!(
                         "--check-update: downloaded + staged {} (apply with --apply-update)",
@@ -595,14 +868,18 @@ pub fn check_update_cli(args: &[String]) -> std::process::ExitCode {
             }
         }
         Ok(UpdateCheck::NoUpdateAvailable) => {
+            let _ = reconcile_cache_only(&manager, &ctx);
             println!("--check-update: up to date");
             ExitCode::SUCCESS
         }
         Ok(UpdateCheck::RemoteIsEmpty) => {
+            let _ = reconcile_cache_only(&manager, &ctx);
             println!("--check-update: remote feed is empty");
             ExitCode::SUCCESS
         }
         Err(e) => {
+            // Stage 1 may have persisted a newer revoking policy before Stage 2 failed.
+            let _ = reconcile_cache_only(&manager, &ctx);
             eprintln!("--check-update: check failed: {e}");
             ExitCode::FAILURE
         }
@@ -621,6 +898,11 @@ pub fn apply_pending_cli(args: &[String]) -> std::process::ExitCode {
             return ExitCode::FAILURE;
         }
     };
+    let state_root = platform_win::local_data_root();
+    if platform_win::setup_over::update_auth_restore_pending(&state_root) {
+        eprintln!("--apply-update: {RESTORE_PENDING_MSG}");
+        return ExitCode::FAILURE;
+    }
     let feed_url = feed_override.unwrap_or(FEED_URL);
     match apply_verified_pending(feed_url) {
         ApplyOutcome::Started => ExitCode::SUCCESS,
@@ -644,9 +926,11 @@ enum ScheduledDownloadAction {
 impl UpdateController {
     /// Build the controller: construct the `UpdateManager` (`None` if the app is
     /// not Velopack-installed), load persisted prefs+status, and rehydrate any
-    /// staged asset only from the authenticated manager-selected cache.
+    /// staged asset only from the dual-authenticated manager-selected cache.
     pub fn new(app: AppHandle, state_path: PathBuf, startup_apply_failed: bool) -> Self {
-        let manager = build_manager();
+        let state_root = platform_win::local_data_root();
+        let restore_pending = platform_win::setup_over::update_auth_restore_pending(&state_root);
+        let manager = build_manager(&state_root);
 
         let doc = match std::fs::read_to_string(&state_path) {
             Ok(text) => match observer_update::load_update_document(&text) {
@@ -663,52 +947,78 @@ impl UpdateController {
         state.config_valid = manager.is_some();
 
         let mut staged_asset = None;
-        let cache_guard = manager.as_ref().and_then(|manager| {
-            cache_operation_lock(manager)
-                .map_err(|error| {
-                    tracing::warn!(target: "update", %error, "cache rehydration deferred");
-                })
-                .ok()
-        });
-        if let (Some(m), Some(_cache_guard)) = (&manager, cache_guard) {
-            let installed_opt = manager_installed_version(m);
-            if let Some(installed) = installed_opt.as_ref() {
-                state.reconcile_installed_version(installed);
-            }
-            let scan = installed_opt.as_ref().map(|installed| {
-                scan_authenticated_packages(
-                    &m.get_packages_dir(),
-                    installed,
-                    &ProductionReleaseVerifier,
-                )
-            });
-            let rejected = scan.as_ref().is_some_and(|scan| scan.rejected);
-            if let Some(admitted) = scan.and_then(|scan| scan.selected).and_then(into_admitted) {
-                match retain_pending(m, Some(&admitted.asset.FileName)) {
-                    Ok(()) => {
-                        reduce(
-                            &mut state,
-                            UpdateEvent::Downloaded {
-                                version: admitted.asset.Version.clone(),
-                            },
-                        );
-                        staged_asset = Some(admitted.asset);
-                    }
-                    Err(error) => {
-                        tracing::warn!(target: "update", %error, "pending cache cleanup failed");
-                        reduce(&mut state, UpdateEvent::PendingMissing);
+        if restore_pending {
+            tracing::warn!(
+                target: "update",
+                step = "init",
+                "{RESTORE_PENDING_MSG}"
+            );
+        } else if let Some(ref m) = manager {
+            match production_pin_and_now() {
+                Ok((pin, now)) => {
+                    if let Err(error) = seed_installed_floor(m, &state_root, &pin) {
+                        tracing::warn!(target: "update", %error, "installed floor seeding failed");
+                        if matches!(
+                            state.status.last_check_outcome,
+                            Some(UpdateOutcome::Staged) | Some(UpdateOutcome::Found)
+                        ) {
+                            reduce(&mut state, UpdateEvent::PendingMissing);
+                        }
+                    } else if let Ok(_cache_guard) = cache_operation_lock(m).map_err(|error| {
+                        tracing::warn!(target: "update", %error, "cache rehydration deferred");
+                    }) {
+                        let installed_opt = manager_installed_version(m);
+                        if let Some(installed) = installed_opt.as_ref() {
+                            state.reconcile_installed_version(installed);
+                        }
+                        let ctx = DualAuthContext {
+                            state_root: &state_root,
+                            pin: &pin,
+                            now,
+                            minisign_key_override: None,
+                        };
+                        let scan = installed_opt.as_ref().map(|installed| {
+                            scan_dual_packages(&m.get_packages_dir(), installed, &ctx)
+                        });
+                        let keep = scan.as_ref().map(keep_names_for_scan).unwrap_or_default();
+                        let keep_refs: Vec<&str> = keep.iter().map(String::as_str).collect();
+                        let rejected = scan.as_ref().is_some_and(|s| s.rejected);
+                        let has_deferred = scan
+                            .as_ref()
+                            .is_some_and(|s| !s.deferred_expired.is_empty());
+                        if let Some(admitted) = scan.and_then(|s| s.selected).map(into_admitted) {
+                            match retain_pending_with_auth(m, &state_root, &keep_refs) {
+                                Ok(()) => {
+                                    reduce(
+                                        &mut state,
+                                        UpdateEvent::Downloaded {
+                                            version: admitted.asset.Version.clone(),
+                                        },
+                                    );
+                                    staged_asset = Some(admitted.asset);
+                                }
+                                Err(error) => {
+                                    tracing::warn!(target: "update", %error, "pending cache cleanup failed");
+                                    reduce(&mut state, UpdateEvent::PendingMissing);
+                                }
+                            }
+                        } else {
+                            let outcome_staged_or_found = matches!(
+                                state.status.last_check_outcome,
+                                Some(UpdateOutcome::Staged) | Some(UpdateOutcome::Found)
+                            );
+                            if let Err(error) = retain_pending_with_auth(m, &state_root, &keep_refs)
+                            {
+                                tracing::warn!(target: "update", %error, "pending cache cleanup failed");
+                            }
+                            if rejected || has_deferred || outcome_staged_or_found {
+                                reduce(&mut state, UpdateEvent::PendingMissing);
+                            }
+                        }
                     }
                 }
-            } else {
-                let outcome_staged_or_found = matches!(
-                    state.status.last_check_outcome,
-                    Some(UpdateOutcome::Staged) | Some(UpdateOutcome::Found)
-                );
-                if let Err(error) = retain_pending(m, None) {
-                    tracing::warn!(target: "update", %error, "pending cache cleanup failed");
-                }
-                if rejected || outcome_staged_or_found {
-                    reduce(&mut state, UpdateEvent::PendingMissing);
+                Err(error) => {
+                    tracing::warn!(target: "update", %error, "update root pin unavailable");
                 }
             }
         }
@@ -725,6 +1035,7 @@ impl UpdateController {
                 last_automatic_failure_at: None,
             }),
             manager,
+            state_root,
             app,
             state_path,
             busy: AtomicBool::new(false),
@@ -733,6 +1044,103 @@ impl UpdateController {
         let ctrl = Self { inner };
         ctrl.persist();
         ctrl
+    }
+
+    /// Reconcile in-memory `staged_asset` and on-disk cache against current
+    /// persisted trust state (retiring revoked/invalid packages while retaining
+    /// authentic expired packages for zero-GET online renewal).
+    fn reconcile_staged_from_disk(&self, manager: &UpdateManager) {
+        let Ok((pin, now)) = production_pin_and_now() else {
+            let mut rt = self.inner.rt.lock().expect("update rt");
+            rt.staged_asset = None;
+            rt.state.staged = None;
+            return;
+        };
+        let ctx = DualAuthContext {
+            state_root: &self.inner.state_root,
+            pin: &pin,
+            now,
+            minisign_key_override: None,
+        };
+        let Some(scan) = reconcile_cache_only(manager, &ctx) else {
+            return;
+        };
+        let has_deferred = !scan.deferred_expired.is_empty();
+        let next_staged = scan.selected.map(|dual| into_admitted(dual).asset);
+        let mut rt = self.inner.rt.lock().expect("update rt");
+        match next_staged {
+            Some(asset) => {
+                rt.state.staged = Some(observer_update::StagedUpdate {
+                    version: asset.Version.clone(),
+                });
+                rt.staged_asset = Some(asset);
+            }
+            None => {
+                let prev_ver = rt.staged_asset.take().map(|a| a.Version);
+                rt.state.staged = None;
+                if scan.rejected && !has_deferred {
+                    if let Some(prev) = prev_ver {
+                        if rt.state.status.available_version.as_deref() == Some(prev.as_str()) {
+                            rt.state.status.available_version = None;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Probe whether a retained on-disk `packages/<FileName>` matches the freshly
+    /// verified offer (including a quiet-lane renewal after offline restart where
+    /// in-memory `staged_asset` is `None`). Refreshes `staged/<FileName>.offer.cose`
+    /// and returns `Some(asset)` with zero package GETs when authentic; retires
+    /// the file if tampered/invalid.
+    fn try_refresh_retained_target(
+        &self,
+        manager: &UpdateManager,
+        target: &VelopackAsset,
+    ) -> Option<VelopackAsset> {
+        let _cache_guard = cache_operation_lock(manager).ok()?;
+        let installed = manager_installed_version(manager)?;
+        let (pin, now) = production_pin_and_now().ok()?;
+        let file_name = target.FileName.as_str();
+        if check_plain_filename(file_name).is_err() || owned_full_version(file_name).is_none() {
+            return None;
+        }
+        let pkg_dir = manager.get_packages_dir();
+        let pkg_path = pkg_dir.join(file_name);
+        if !pkg_path.exists() {
+            return None;
+        }
+        match admit_dual_cached_package(
+            &pkg_path,
+            &self.inner.state_root,
+            &pin,
+            now,
+            None,
+            Some(&installed),
+            true,
+        ) {
+            DualAdmission::Admitted(dual)
+                if dual.package.identity.version.to_string() == target.Version =>
+            {
+                if let Err(error) =
+                    retain_pending_with_auth(manager, &self.inner.state_root, &[file_name])
+                {
+                    tracing::warn!(target: "update", %error, "pending cache cleanup failed during renewal");
+                    return None;
+                }
+                Some(into_admitted(dual).asset)
+            }
+            DualAdmission::DeferredExpired(_) => None,
+            DualAdmission::Admitted(_) | DualAdmission::RetireInvalid(_) => {
+                if let Err(error) =
+                    retire_asset_and_offer(&pkg_dir, &self.inner.state_root, file_name)
+                {
+                    tracing::warn!(target: "update", %error, "failed retiring stale retained package");
+                }
+                None
+            }
+        }
     }
 
     /// The current honest snapshot (for the initial render on Settings open).
@@ -769,8 +1177,8 @@ impl UpdateController {
             }
             let temporary = self.inner.state_path.with_extension("json.tmp");
             match std::fs::remove_file(&temporary) {
-                Ok(()) => {},
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
                 Err(error) => return Err(error.to_string()),
             }
             let mut file = std::fs::File::create_new(&temporary).map_err(|e| e.to_string())?;
@@ -814,10 +1222,14 @@ impl UpdateController {
 
     // ── Intents ──────────────────────────────────────────────────────────────
 
-    /// Start a check (manual or scheduled). No-op when there is no manager or an
-    /// op is already in flight. A pending staged update does NOT block checking for
-    /// a newer offer.
+    /// Start a check (manual or scheduled). No-op when there is no manager, an
+    /// interrupted Setup restore of `update-auth/` is still pending, or an op
+    /// is already in flight.
     pub fn check(&self) {
+        if platform_win::setup_over::update_auth_restore_pending(&self.inner.state_root) {
+            tracing::warn!(target: "update", operation = "check", "{RESTORE_PENDING_MSG}");
+            return;
+        }
         let manager = match &self.inner.manager {
             Some(m) => m.clone(),
             None => return,
@@ -828,66 +1240,141 @@ impl UpdateController {
         self.signal(UpdateEvent::CheckStarted);
 
         let ctrl = self.clone();
-        std::thread::spawn(move || match manager.check_for_updates() {
-            Ok(UpdateCheck::UpdateAvailable(mut info)) => {
-                force_full_package(&mut info);
-                let version = info.TargetFullRelease.Version.clone();
-                let notes = non_empty(&info.TargetFullRelease.NotesMarkdown);
-                let staged_ver = ctrl
-                    .inner
-                    .rt
-                    .lock()
-                    .expect("update rt")
-                    .staged_asset
-                    .as_ref()
-                    .and_then(|a| semver::Version::parse(&a.Version).ok());
-                let feed_ver = semver::Version::parse(&version).ok();
-                let replaces = match feed_ver {
-                    Some(ref fv) => observer_update::feed_replaces_pending(staged_ver.as_ref(), fv),
-                    None => false,
-                };
-
-                if replaces {
-                    let base = info.BaseRelease.as_ref().map(|a| {
-                        UpdateAssetDescriptor::new(&a.FileName, a.Version.to_string(), &a.Type)
-                    });
-                    let deltas = info
-                        .DeltasToTarget
-                        .iter()
-                        .map(|a| {
-                            UpdateAssetDescriptor::new(&a.FileName, a.Version.to_string(), &a.Type)
-                        })
-                        .collect();
-                    let target = UpdateAssetDescriptor::new(
-                        &info.TargetFullRelease.FileName,
-                        info.TargetFullRelease.Version.to_string(),
-                        &info.TargetFullRelease.Type,
-                    );
-                    let plan = classify_update_plan(base, deltas, target);
-                    ctrl.inner.rt.lock().expect("update rt").available_info = Some(*info);
-                    tracing::info!(
-                        target: "update",
-                        operation = "check",
-                        result = "available",
-                        version = %version,
-                        plan = %format_update_plan(&plan),
-                        "update check result"
-                    );
-                    ctrl.apply(UpdateEvent::CheckResult {
-                        now: now_secs(),
-                        result: CheckOutcome::UpdateAvailable { version, notes },
-                    });
+        std::thread::spawn(move || {
+            if let Ok((pin, _)) = production_pin_and_now() {
+                if let Err(e) = seed_installed_floor(&manager, &ctrl.inner.state_root, &pin) {
+                    tracing::warn!(target: "update", operation = "check", error = %e, "floor check failed");
+                    ctrl.apply(UpdateEvent::CheckFailed { now: now_secs() });
                     ctrl.end();
+                    return;
+                }
+            }
+            match manager.check_for_updates() {
+                Ok(UpdateCheck::UpdateAvailable(mut info)) => {
+                    force_full_package(&mut info);
+                    let version = info.TargetFullRelease.Version.clone();
+                    let notes = non_empty(&info.TargetFullRelease.NotesMarkdown);
 
-                    ctrl.scheduled_or_post_check(true);
-                } else {
+                    // Probe retained on-disk package even when in-memory staged_asset is None
+                    // (e.g. after offline restart under DeferredExpired). Zero package GETs!
+                    if let Some(refreshed) =
+                        ctrl.try_refresh_retained_target(&manager, &info.TargetFullRelease)
+                    {
+                        {
+                            let mut rt = ctrl.inner.rt.lock().expect("update rt");
+                            rt.staged_asset = Some(refreshed);
+                            rt.available_info = None;
+                            rt.last_automatic_failure_at = None;
+                            reduce(
+                                &mut rt.state,
+                                UpdateEvent::CheckResult {
+                                    now: now_secs(),
+                                    result: CheckOutcome::UpdateAvailable {
+                                        version: version.clone(),
+                                        notes,
+                                    },
+                                },
+                            );
+                            reduce(
+                                &mut rt.state,
+                                UpdateEvent::Downloaded {
+                                    version: version.clone(),
+                                },
+                            );
+                        }
+                        tracing::info!(
+                            target: "update",
+                            operation = "check",
+                            result = "retained_package_renewed",
+                            version = %version,
+                            "renewed staged package authorization without re-downloading"
+                        );
+                        ctrl.persist();
+                        ctrl.emit();
+                        ctrl.end();
+                        return;
+                    }
+
+                    // Reconcile any other staged package under the freshly committed policy.
+                    ctrl.reconcile_staged_from_disk(&manager);
+
+                    let staged_ver = ctrl
+                        .inner
+                        .rt
+                        .lock()
+                        .expect("update rt")
+                        .staged_asset
+                        .as_ref()
+                        .and_then(|a| semver::Version::parse(&a.Version).ok());
+                    let feed_ver = semver::Version::parse(&version).ok();
+                    let replaces = match feed_ver {
+                        Some(ref fv) => {
+                            observer_update::feed_replaces_pending(staged_ver.as_ref(), fv)
+                        }
+                        None => false,
+                    };
+
+                    if replaces {
+                        let base = info.BaseRelease.as_ref().map(|a| {
+                            UpdateAssetDescriptor::new(&a.FileName, a.Version.to_string(), &a.Type)
+                        });
+                        let deltas = info
+                            .DeltasToTarget
+                            .iter()
+                            .map(|a| {
+                                UpdateAssetDescriptor::new(
+                                    &a.FileName,
+                                    a.Version.to_string(),
+                                    &a.Type,
+                                )
+                            })
+                            .collect();
+                        let target = UpdateAssetDescriptor::new(
+                            &info.TargetFullRelease.FileName,
+                            info.TargetFullRelease.Version.to_string(),
+                            &info.TargetFullRelease.Type,
+                        );
+                        let plan = classify_update_plan(base, deltas, target);
+                        ctrl.inner.rt.lock().expect("update rt").available_info = Some(*info);
+                        tracing::info!(
+                            target: "update",
+                            operation = "check",
+                            result = "available",
+                            version = %version,
+                            plan = %format_update_plan(&plan),
+                            "update check result"
+                        );
+                        ctrl.apply(UpdateEvent::CheckResult {
+                            now: now_secs(),
+                            result: CheckOutcome::UpdateAvailable { version, notes },
+                        });
+                        ctrl.end();
+
+                        ctrl.scheduled_or_post_check(true);
+                    } else {
+                        ctrl.inner.rt.lock().expect("update rt").available_info = None;
+                        tracing::info!(
+                            target: "update",
+                            operation = "check",
+                            result = "up_to_date_pending_preserved",
+                            version = %version,
+                            "feed version does not replace pending package"
+                        );
+                        ctrl.apply(UpdateEvent::CheckResult {
+                            now: now_secs(),
+                            result: CheckOutcome::UpToDate,
+                        });
+                        ctrl.end();
+                    }
+                }
+                Ok(UpdateCheck::NoUpdateAvailable) => {
+                    ctrl.reconcile_staged_from_disk(&manager);
                     ctrl.inner.rt.lock().expect("update rt").available_info = None;
                     tracing::info!(
                         target: "update",
                         operation = "check",
-                        result = "up_to_date_pending_preserved",
-                        version = %version,
-                        "feed version does not replace pending package"
+                        result = "up_to_date",
+                        "update check result"
                     );
                     ctrl.apply(UpdateEvent::CheckResult {
                         now: now_secs(),
@@ -895,50 +1382,39 @@ impl UpdateController {
                     });
                     ctrl.end();
                 }
-            }
-            Ok(UpdateCheck::NoUpdateAvailable) => {
-                ctrl.inner.rt.lock().expect("update rt").available_info = None;
-                tracing::info!(
-                    target: "update",
-                    operation = "check",
-                    result = "up_to_date",
-                    "update check result"
-                );
-                ctrl.apply(UpdateEvent::CheckResult {
-                    now: now_secs(),
-                    result: CheckOutcome::UpToDate,
-                });
-                ctrl.end();
-            }
-            Ok(UpdateCheck::RemoteIsEmpty) => {
-                ctrl.inner.rt.lock().expect("update rt").available_info = None;
-                tracing::info!(
-                    target: "update",
-                    operation = "check",
-                    result = "empty",
-                    "update check result"
-                );
-                ctrl.apply(UpdateEvent::CheckResult {
-                    now: now_secs(),
-                    result: CheckOutcome::Empty,
-                });
-                ctrl.end();
-            }
-            Err(e) => {
-                tracing::warn!(
-                    target: "update",
-                    operation = "check",
-                    error = %e,
-                    "update check failed"
-                );
-                ctrl.apply(UpdateEvent::CheckFailed { now: now_secs() });
-                ctrl.end();
+                Ok(UpdateCheck::RemoteIsEmpty) => {
+                    ctrl.reconcile_staged_from_disk(&manager);
+                    ctrl.inner.rt.lock().expect("update rt").available_info = None;
+                    tracing::info!(
+                        target: "update",
+                        operation = "check",
+                        result = "empty",
+                        "update check result"
+                    );
+                    ctrl.apply(UpdateEvent::CheckResult {
+                        now: now_secs(),
+                        result: CheckOutcome::Empty,
+                    });
+                    ctrl.end();
+                }
+                Err(e) => {
+                    tracing::warn!(
+                        target: "update",
+                        operation = "check",
+                        error = %e,
+                        "update check failed"
+                    );
+                    // Stage 1 may have committed a revoking policy before Stage 2 failed.
+                    ctrl.reconcile_staged_from_disk(&manager);
+                    ctrl.apply(UpdateEvent::CheckFailed { now: now_secs() });
+                    ctrl.end();
+                }
             }
         });
     }
 
     /// Download the currently-available update (always downloads the full asset
-    /// and admits the detached signature before staging). Explicit user action.
+    /// and enforces dual admission before staging). Explicit user action.
     pub fn download(&self) {
         let cost = current_network_cost();
         if !observer_update::explicit_download_allowed(cost) {
@@ -968,6 +1444,10 @@ impl UpdateController {
     }
 
     fn download_internal(&self, automatic: bool) {
+        if platform_win::setup_over::update_auth_restore_pending(&self.inner.state_root) {
+            tracing::warn!(target: "update", operation = "download", "{RESTORE_PENDING_MSG}");
+            return;
+        }
         let manager = match &self.inner.manager {
             Some(m) => m.clone(),
             None => return,
@@ -1003,7 +1483,7 @@ impl UpdateController {
                 rt.staged_asset = None;
                 rt.state.staged = None;
             }
-            match stage_full_package(&manager, &info, Some(tx)) {
+            match stage_full_package(&manager, &ctrl.inner.state_root, &info, Some(tx)) {
                 Ok(staged) => {
                     let version = staged.Version.clone();
                     {
@@ -1029,8 +1509,9 @@ impl UpdateController {
                         "update download failed"
                     );
                     // A retirement can fail part way through. Reconstruct only
-                    // what remains authenticated rather than retaining a stale label.
-                    let pending = select_admitted(&manager).map(|admitted| admitted.asset);
+                    // what remains dual-authenticated rather than retaining a stale label.
+                    let pending = select_admitted(&manager, &ctrl.inner.state_root)
+                        .map(|admitted| admitted.asset);
                     {
                         let mut rt = ctrl.inner.rt.lock().expect("update rt");
                         rt.state.staged =
@@ -1072,6 +1553,12 @@ impl UpdateController {
         if !self.try_begin() {
             return;
         }
+        if platform_win::setup_over::update_auth_restore_pending(&self.inner.state_root) {
+            tracing::warn!(target: "update", operation = "install", "{RESTORE_PENDING_MSG}");
+            self.apply(UpdateEvent::InstallFailed);
+            self.end();
+            return;
+        }
         let manager = match &self.inner.manager {
             Some(m) => m.clone(),
             None => {
@@ -1090,10 +1577,36 @@ impl UpdateController {
             }
         };
 
-        let admitted = match select_admitted(&manager) {
+        let (pin, now) = match production_pin_and_now() {
+            Ok(pair) => pair,
+            Err(error) => {
+                tracing::warn!(target: "update", %error, "update root pin unavailable");
+                self.apply(UpdateEvent::InstallFailed);
+                self.end();
+                return;
+            }
+        };
+        let Some(installed) = manager_installed_version(&manager) else {
+            self.apply(UpdateEvent::InstallFailed);
+            self.end();
+            return;
+        };
+        let ctx = DualAuthContext {
+            state_root: &self.inner.state_root,
+            pin: &pin,
+            now,
+            minisign_key_override: None,
+        };
+        let scan = scan_dual_packages(&manager.get_packages_dir(), &installed, &ctx);
+        let keep = keep_names_for_scan(&scan);
+        let keep_refs: Vec<&str> = keep.iter().map(String::as_str).collect();
+
+        let admitted = match scan.selected.map(into_admitted) {
             Some(a) => a,
             None => {
-                if let Err(error) = retain_pending(&manager, None) {
+                if let Err(error) =
+                    retain_pending_with_auth(&manager, &self.inner.state_root, &keep_refs)
+                {
                     tracing::warn!(target: "update", %error, "rejected cache cleanup failed");
                 }
                 self.inner.rt.lock().expect("update rt").staged_asset = None;
@@ -1103,7 +1616,7 @@ impl UpdateController {
             }
         };
 
-        if let Err(error) = retain_pending(&manager, Some(&admitted.asset.FileName)) {
+        if let Err(error) = retain_pending_with_auth(&manager, &self.inner.state_root, &keep_refs) {
             tracing::warn!(target: "update", %error, "pending cleanup blocked apply");
             self.apply(UpdateEvent::InstallFailed);
             self.end();
@@ -1277,13 +1790,399 @@ impl UpdateController {
 #[cfg(test)]
 mod boundary_tests {
     use super::*;
-    use pl_transport_win::release_signature::KeyedTestReleaseVerifier;
-    use sha2::{Digest, Sha256};
+    use pl_transport_win::release_signature::TestMinisignKey;
+    use pl_transport_win::update_auth::{
+        cached_trust_path, commit_verified_offer, commit_verified_trust,
+        expected_windows_target_path, hex, offer_origin_path_for, read_staged_offer, sha256, sign1,
+        sign_offer, verify_bundle_with_policy_bytes, write_staged_offer, Bundle, Offer, Policy,
+        PolicySigner, Release, Scope, SigningKey, Target, ARCH_X86_64, DAY, KIND_FULL_PACKAGE,
+        TRUST_BUNDLE_PATH, TYP_POLICY,
+    };
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::sync::OnceLock;
     use std::time::Instant;
     use velopack::sources::UpdateSource;
+
+    const TEST_NOW: u64 = 1_796_515_200;
+    const NAME: &str = "Solstone-2.0.34-full.nupkg";
+
+    fn crc32(data: &[u8]) -> u32 {
+        let mut crc = 0xffff_ffffu32;
+        for &byte in data {
+            crc ^= u32::from(byte);
+            for _ in 0..8 {
+                let mask = (crc & 1).wrapping_neg();
+                crc = (crc >> 1) ^ (0xedb8_8320 & mask);
+            }
+        }
+        !crc
+    }
+
+    /// Minimal valid STORE (uncompressed) ZIP writer so tests build real `.nupkg`
+    /// archives carrying `.nuspec`, `lib/app/solstone-windows-app.exe`, and `tools/Squirrel.exe`.
+    fn build_store_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut out = Vec::new();
+        let mut central = Vec::new();
+        for (name, data) in entries {
+            let name_bytes = name.as_bytes();
+            let offset = out.len() as u32;
+            let crc = crc32(data);
+            let len = data.len() as u32;
+            // Local file header
+            out.extend_from_slice(&0x0403_4b50u32.to_le_bytes());
+            out.extend_from_slice(&20u16.to_le_bytes()); // version needed
+            out.extend_from_slice(&0u16.to_le_bytes()); // flags
+            out.extend_from_slice(&0u16.to_le_bytes()); // method: store
+            out.extend_from_slice(&0u16.to_le_bytes()); // time
+            out.extend_from_slice(&0u16.to_le_bytes()); // date
+            out.extend_from_slice(&crc.to_le_bytes());
+            out.extend_from_slice(&len.to_le_bytes());
+            out.extend_from_slice(&len.to_le_bytes());
+            out.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes()); // extra len
+            out.extend_from_slice(name_bytes);
+            out.extend_from_slice(data);
+            // Central directory header
+            central.extend_from_slice(&0x0201_4b50u32.to_le_bytes());
+            central.extend_from_slice(&20u16.to_le_bytes()); // version made by
+            central.extend_from_slice(&20u16.to_le_bytes()); // version needed
+            central.extend_from_slice(&0u16.to_le_bytes()); // flags
+            central.extend_from_slice(&0u16.to_le_bytes()); // method: store
+            central.extend_from_slice(&0u16.to_le_bytes()); // time
+            central.extend_from_slice(&0u16.to_le_bytes()); // date
+            central.extend_from_slice(&crc.to_le_bytes());
+            central.extend_from_slice(&len.to_le_bytes());
+            central.extend_from_slice(&len.to_le_bytes());
+            central.extend_from_slice(&(name_bytes.len() as u16).to_le_bytes());
+            central.extend_from_slice(&0u16.to_le_bytes()); // extra len
+            central.extend_from_slice(&0u16.to_le_bytes()); // comment len
+            central.extend_from_slice(&0u16.to_le_bytes()); // disk number
+            central.extend_from_slice(&0u16.to_le_bytes()); // internal attrs
+            central.extend_from_slice(&0u32.to_le_bytes()); // external attrs
+            central.extend_from_slice(&offset.to_le_bytes());
+            central.extend_from_slice(name_bytes);
+        }
+        let cd_offset = out.len() as u32;
+        let cd_size = central.len() as u32;
+        out.extend_from_slice(&central);
+        // End of central directory
+        out.extend_from_slice(&0x0605_4b50u32.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+        out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+        out.extend_from_slice(&cd_size.to_le_bytes());
+        out.extend_from_slice(&cd_offset.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out
+    }
+
+    fn make_nupkg(version: &str, helper_bytes: &[u8]) -> Vec<u8> {
+        let nuspec = format!(
+            r#"<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+<metadata>
+<id>Solstone</id>
+<version>{version}</version>
+<channel>win</channel>
+<os>win</os>
+<rid>win-x64</rid>
+<machineArchitecture>x64</machineArchitecture>
+<mainExe>solstone-windows-app.exe</mainExe>
+</metadata>
+</package>"#
+        );
+        build_store_zip(&[
+            ("Solstone.nuspec", nuspec.as_bytes()),
+            ("lib/app/solstone-windows-app.exe", b"app-exe-payload"),
+            ("tools/Squirrel.exe", helper_bytes),
+        ])
+    }
+
+    struct TestAuthority {
+        root: SigningKey,
+        leaf1: SigningKey,
+        leaf2: SigningKey,
+        pin: Root,
+        minisign: TestMinisignKey,
+    }
+
+    impl TestAuthority {
+        fn new(seed: &str) -> Self {
+            let root = SigningKey::from_label(&format!("{seed}-root"));
+            let leaf1 = SigningKey::from_label(&format!("{seed}-leaf1"));
+            let leaf2 = SigningKey::from_label(&format!("{seed}-leaf2"));
+            let pin = Root::new(1, root.public_key.clone()).unwrap();
+            let minisign = TestMinisignKey::generate();
+            Self {
+                root,
+                leaf1,
+                leaf2,
+                pin,
+                minisign,
+            }
+        }
+
+        fn trust_bundle(
+            &self,
+            generation: u64,
+            signers: &[&SigningKey],
+            revoked: &[&SigningKey],
+            issued: u64,
+            ttl: u64,
+        ) -> Vec<u8> {
+            let mut pol_signers: Vec<PolicySigner> = signers
+                .iter()
+                .map(|k| PolicySigner {
+                    kid: k.kid,
+                    public_key: k.public_key.clone(),
+                    role: "release".to_owned(),
+                    scopes: vec![Scope {
+                        product: PRODUCT_WINDOWS_X86_64.to_owned(),
+                        lanes: vec![LANE_RELEASE.to_owned()],
+                        arches: vec![ARCH_X86_64.to_owned()],
+                    }],
+                })
+                .collect();
+            pol_signers.sort_by_key(|s| s.kid);
+            let mut rev_kids: Vec<[u8; 32]> = revoked.iter().map(|k| k.kid).collect();
+            rev_kids.sort();
+            let policy = Policy {
+                root_generation: 1,
+                root_kid: self.root.kid,
+                generation,
+                issued,
+                expires: issued + ttl,
+                signers: pol_signers,
+                revoked: rev_kids,
+            };
+            let policy_bytes = sign1(&self.root, TYP_POLICY, &policy.to_payload()).unwrap();
+            Bundle {
+                policy: policy_bytes,
+                transitions: Vec::new(),
+            }
+            .encode()
+        }
+
+        #[allow(clippy::too_many_arguments)]
+        fn sign_offer_for(
+            &self,
+            leaf: &SigningKey,
+            policy_gen: u64,
+            seq: u64,
+            version: [u64; 3],
+            issued: u64,
+            ttl: u64,
+            pkg_bytes: &[u8],
+        ) -> (Vec<u8>, Offer) {
+            let release = Release::new(version, 0);
+            let offer = Offer {
+                product: PRODUCT_WINDOWS_X86_64.to_owned(),
+                lane: LANE_RELEASE.to_owned(),
+                policy_generation: policy_gen,
+                sequence: seq,
+                issued,
+                expires: issued + ttl,
+                targets: vec![Target {
+                    path: expected_windows_target_path(&release.coordinate),
+                    kind: KIND_FULL_PACKAGE.to_owned(),
+                    arch: ARCH_X86_64.to_owned(),
+                    length: pkg_bytes.len() as u64,
+                    sha256: sha256(pkg_bytes),
+                }],
+                release,
+                advisories: Vec::new(),
+            };
+            let bytes = sign_offer(leaf, &offer).unwrap();
+            (bytes, offer)
+        }
+
+        fn commit_trust_and_offer(
+            &self,
+            state_root: &Path,
+            trust_bytes: &[u8],
+            offer_bytes: &[u8],
+            offer: &Offer,
+            now: u64,
+        ) {
+            let (vr, vp, vp_bytes) =
+                verify_bundle_with_policy_bytes(trust_bytes, &self.pin, now).unwrap();
+            commit_verified_trust(state_root, &self.pin, trust_bytes, &vr, &vp, &vp_bytes).unwrap();
+            commit_verified_offer(
+                state_root,
+                &self.pin,
+                LANE_RELEASE,
+                &vp,
+                &vp_bytes,
+                offer_bytes,
+                offer,
+            )
+            .unwrap();
+        }
+
+        fn stage_pair(&self, root: &Path, file_name: &str, pkg_bytes: &[u8], offer_bytes: &[u8]) {
+            let packages = root.join("packages");
+            std::fs::create_dir_all(&packages).unwrap();
+            std::fs::write(packages.join(file_name), pkg_bytes).unwrap();
+            let sig = self.minisign.sign_package(file_name, pkg_bytes);
+            std::fs::write(packages.join(format!("{file_name}.minisig")), sig).unwrap();
+            write_staged_offer(root, file_name, offer_bytes).unwrap();
+        }
+
+        fn ctx<'a>(&'a self, state_root: &'a Path, now: u64) -> DualAuthContext<'a> {
+            DualAuthContext {
+                state_root,
+                pin: &self.pin,
+                now,
+                minisign_key_override: Some(&self.minisign.public_key_text),
+            }
+        }
+    }
+
+    fn update_info_for(version: &str, file_name: &str, pkg: &[u8]) -> UpdateInfo {
+        UpdateInfo {
+            TargetFullRelease: VelopackAsset {
+                PackageId: "Solstone".to_string(),
+                Version: version.to_string(),
+                Type: "Full".to_string(),
+                FileName: file_name.to_string(),
+                Size: pkg.len() as u64,
+                SHA256: hex(&sha256(pkg)).to_ascii_uppercase(),
+                ..Default::default()
+            },
+            BaseRelease: None,
+            DeltasToTarget: Vec::new(),
+            IsDowngrade: false,
+        }
+    }
+
+    fn server(
+        requests: usize,
+        reply: impl Fn(&str) -> Vec<u8> + Send + 'static,
+    ) -> (String, std::thread::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let worker = std::thread::spawn(move || {
+            let deadline = Instant::now() + Duration::from_secs(10);
+            for _ in 0..requests {
+                let mut stream = loop {
+                    match listener.accept() {
+                        Ok((stream, _)) => break stream,
+                        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                            assert!(
+                                Instant::now() < deadline,
+                                "expected HTTP request did not arrive"
+                            );
+                            std::thread::sleep(Duration::from_millis(10));
+                        }
+                        Err(error) => panic!("HTTP fixture failed: {error}"),
+                    }
+                };
+                stream.set_nonblocking(false).unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                let mut request = [0u8; 4096];
+                let count = stream.read(&mut request).unwrap();
+                let request = String::from_utf8_lossy(&request[..count]);
+                stream.write_all(&reply(&request)).unwrap();
+            }
+        });
+        (base, worker)
+    }
+
+    fn http_ok(body: &[u8]) -> Vec<u8> {
+        let mut reply = format!(
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body.len()
+        )
+        .into_bytes();
+        reply.extend_from_slice(body);
+        reply
+    }
+
+    fn recorder() -> &'static Path {
+        static RECORDER: OnceLock<PathBuf> = OnceLock::new();
+        RECORDER.get_or_init(|| {
+            let root = tempfile::tempdir().unwrap().keep();
+            let source = root.join("recorder.rs");
+            std::fs::write(
+                &source,
+                r#"fn main() {
+                let destination = std::env::current_exe().unwrap().with_extension("argv");
+                std::fs::write(destination, std::env::args().skip(1).collect::<Vec<_>>().join("\n")).unwrap();
+            }"#,
+            )
+            .unwrap();
+            let executable = root.join("recorder.exe");
+            assert!(std::process::Command::new("rustc")
+                .args(["--edition=2021"])
+                .arg(source)
+                .arg("-o")
+                .arg(&executable)
+                .status()
+                .unwrap()
+                .success());
+            executable
+        })
+    }
+
+    fn manager_with_source_version(
+        root: &Path,
+        source: impl UpdateSource + 'static,
+        helper_bytes: &[u8],
+        version: &str,
+    ) -> UpdateManager {
+        let packages = root.join("packages");
+        let current = root.join("current");
+        std::fs::create_dir_all(&packages).unwrap();
+        std::fs::create_dir_all(&current).unwrap();
+        let helper = root.join("Update.exe");
+        std::fs::write(&helper, helper_bytes).unwrap();
+        let manifest = current.join("sq.version");
+        std::fs::write(
+            &manifest,
+            format!("<package><metadata><id>Solstone</id><version>{version}</version><channel>win</channel><mainExe>solstone-windows-app.exe</mainExe></metadata></package>"),
+        )
+        .unwrap();
+        UpdateManager::new(
+            source,
+            Some(UpdateOptions {
+                ExplicitChannel: Some("win".to_string()),
+                MaximumDeltasBeforeFallback: -1,
+                ..Default::default()
+            }),
+            Some(velopack::locator::VelopackLocatorConfig {
+                RootAppDir: root.to_path_buf(),
+                UpdateExePath: helper,
+                PackagesDir: packages,
+                ManifestPath: manifest,
+                CurrentBinaryDir: current,
+                IsPortable: true,
+            }),
+        )
+        .unwrap()
+    }
+
+    fn fixture_manager(
+        root: &Path,
+        base: &str,
+        auth: &TestAuthority,
+        helper_bytes: &[u8],
+        version: &str,
+        now: u64,
+    ) -> UpdateManager {
+        let source = R2FeedSource::fixture(
+            base.to_string(),
+            root.to_path_buf(),
+            auth.minisign.public_key_text.clone(),
+            auth.pin.clone(),
+            now,
+        );
+        manager_with_source_version(root, source, helper_bytes, version)
+    }
 
     #[test]
     fn persistence_holds_live_state_through_write_and_keeps_later_owner_edit() {
@@ -1350,19 +2249,24 @@ mod boundary_tests {
                 Err(velopack::Error::Other("unexpected transfer".into()))
             }
         }
+        let auth = TestAuthority::new("retire-block");
+        let pkg = make_nupkg("2.0.35", b"incumbent helper");
         let root = tempfile::tempdir().unwrap();
         let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let manager = manager_with_source(root.path(), NoDownload(calls.clone()), false);
+        let manager = manager_with_source_version(
+            root.path(),
+            NoDownload(calls.clone()),
+            b"incumbent helper",
+            "2.0.33",
+        );
         let old = root.path().join("packages").join(NAME);
         std::fs::create_dir(&old).unwrap();
-        let mut next = update_info();
-        next.TargetFullRelease.Version = "2.0.35".into();
-        next.TargetFullRelease.FileName = "Solstone-2.0.35-full.nupkg".into();
-        let error = stage_full_package_with_verifier(
+        let next = update_info_for("2.0.35", "Solstone-2.0.35-full.nupkg", &pkg);
+        let error = stage_full_package_with_context(
             &manager,
             &next,
             None,
-            &KeyedTestReleaseVerifier(PUBLIC),
+            &auth.ctx(root.path(), TEST_NOW),
         )
         .unwrap_err();
         assert!(error.contains("cleanup failed"));
@@ -1374,489 +2278,561 @@ mod boundary_tests {
         );
     }
 
-    const PACKAGE: &[u8] = include_bytes!(
-        "../../crates/pl-transport-win/tests/fixtures/update/fixture-2.0.34-full.nupkg"
-    );
-    const SIGNATURE: &str = include_str!(
-        "../../crates/pl-transport-win/tests/fixtures/update/fixture-2.0.34-full.nupkg.minisig"
-    );
-    const PUBLIC: &str =
-        include_str!("../../crates/pl-transport-win/tests/fixtures/update/fixture-pub.pub");
-    const NAME: &str = "Solstone-2.0.34-full.nupkg";
-
-    fn server(
-        requests: usize,
-        reply: impl Fn(&str) -> Vec<u8> + Send + 'static,
-    ) -> (String, std::thread::JoinHandle<()>) {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.set_nonblocking(true).unwrap();
-        let base = format!("http://{}", listener.local_addr().unwrap());
-        let worker = std::thread::spawn(move || {
-            let deadline = Instant::now() + Duration::from_secs(10);
-            for _ in 0..requests {
-                let mut stream = loop {
-                    match listener.accept() {
-                        Ok((stream, _)) => break stream,
-                        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                            assert!(
-                                Instant::now() < deadline,
-                                "expected HTTP request did not arrive"
-                            );
-                            std::thread::sleep(Duration::from_millis(10));
-                        }
-                        Err(error) => panic!("HTTP fixture failed: {error}"),
-                    }
-                };
-                stream.set_nonblocking(false).unwrap();
-                stream
-                    .set_read_timeout(Some(Duration::from_secs(5)))
-                    .unwrap();
-                let mut request = [0u8; 4096];
-                let count = stream.read(&mut request).unwrap();
-                let request = String::from_utf8_lossy(&request[..count]);
-                stream.write_all(&reply(&request)).unwrap();
-            }
-        });
-        (base, worker)
-    }
-
-    fn signed_server(requests: usize) -> (String, std::thread::JoinHandle<()>) {
-        server(requests, |request| {
-            let body = if request.lines().next().unwrap().contains(".minisig ") {
-                SIGNATURE.as_bytes()
-            } else {
-                PACKAGE
-            };
-            let mut reply = format!(
-                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                body.len()
-            )
-            .into_bytes();
-            reply.extend_from_slice(body);
-            reply
-        })
-    }
-
-    fn recorder() -> &'static Path {
-        static RECORDER: OnceLock<PathBuf> = OnceLock::new();
-        RECORDER.get_or_init(|| {
-            let root = tempfile::tempdir().unwrap().keep();
-            let source = root.join("recorder.rs");
-            std::fs::write(&source, r#"fn main() {
-                let destination = std::env::current_exe().unwrap().with_extension("argv");
-                std::fs::write(destination, std::env::args().skip(1).collect::<Vec<_>>().join("\n")).unwrap();
-            }"#).unwrap();
-            let executable = root.join("recorder.exe");
-            assert!(std::process::Command::new("rustc").args(["--edition=2024"]).arg(source).arg("-o").arg(&executable).status().unwrap().success());
-            executable
-        })
-    }
-
-    fn manager(root: &Path, base: &str, executable: bool) -> UpdateManager {
-        manager_with_source(
-            root,
-            R2FeedSource::fixture(base.to_string(), PUBLIC),
-            executable,
-        )
-    }
-
-    fn manager_with_source(
-        root: &Path,
-        source: impl UpdateSource + 'static,
-        executable: bool,
-    ) -> UpdateManager {
-        manager_with_source_version(root, source, executable, "2.0.33")
-    }
-
-    fn manager_with_source_version(
-        root: &Path,
-        source: impl UpdateSource + 'static,
-        executable: bool,
-        version: &str,
-    ) -> UpdateManager {
-        let packages = root.join("packages");
-        let current = root.join("current");
-        std::fs::create_dir_all(&packages).unwrap();
-        std::fs::create_dir_all(&current).unwrap();
-        let helper = root.join("Update.exe");
-        if executable {
-            std::fs::copy(recorder(), &helper).unwrap();
-        } else {
-            std::fs::write(&helper, b"incumbent helper").unwrap();
-        }
-        let manifest = current.join("sq.version");
-        std::fs::write(&manifest, format!("<package><metadata><id>Solstone</id><version>{version}</version><channel>win</channel><mainExe>solstone-windows-app.exe</mainExe></metadata></package>")).unwrap();
-        UpdateManager::new(
-            source,
-            Some(UpdateOptions {
-                ExplicitChannel: Some("win".to_string()),
-                MaximumDeltasBeforeFallback: -1,
-                ..Default::default()
-            }),
-            Some(velopack::locator::VelopackLocatorConfig {
-                RootAppDir: root.to_path_buf(),
-                UpdateExePath: helper,
-                PackagesDir: packages,
-                ManifestPath: manifest,
-                CurrentBinaryDir: current,
-                IsPortable: true,
-            }),
-        )
-        .unwrap()
-    }
-
-    fn update_info() -> UpdateInfo {
-        UpdateInfo {
-            TargetFullRelease: VelopackAsset {
-                PackageId: "Solstone".to_string(),
-                Version: "2.0.34".to_string(),
-                Type: "Full".to_string(),
-                FileName: NAME.to_string(),
-                Size: PACKAGE.len() as u64,
-                SHA256: format!("{:X}", Sha256::digest(PACKAGE)),
-                ..Default::default()
-            },
-            BaseRelease: None,
-            DeltasToTarget: Vec::new(),
-            IsDowngrade: false,
-        }
-    }
-
-    fn pair(dir: &Path, name: &str) {
-        std::fs::write(dir.join(name), PACKAGE).unwrap();
-        std::fs::write(dir.join(format!("{name}.minisig")), SIGNATURE).unwrap();
-    }
-
     #[test]
     fn shared_staging_keeps_a_newer_authenticated_pending_release() {
+        let auth = TestAuthority::new("keep-newer");
+        let pkg = make_nupkg("2.0.34", b"incumbent helper");
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer_bytes, offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
         let root = tempfile::tempdir().unwrap();
-        let manager = manager_with_source_version(
+        let manager = fixture_manager(
             root.path(),
-            R2FeedSource::fixture("http://127.0.0.1:9".into(), PUBLIC),
-            false,
+            "http://127.0.0.1:9",
+            &auth,
+            b"incumbent helper",
             "2.0.32",
+            TEST_NOW,
         );
-        let packages = root.path().join("packages");
-        pair(&packages, NAME);
-        let mut older_offer = update_info();
-        older_offer.TargetFullRelease.Version = "2.0.33".into();
-        older_offer.TargetFullRelease.FileName = "Solstone-2.0.33-full.nupkg".into();
-        let staged = stage_full_package_with_verifier(
+        auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
+        auth.stage_pair(root.path(), NAME, &pkg, &offer_bytes);
+
+        let older_pkg = make_nupkg("2.0.33", b"incumbent helper");
+        let older_offer = update_info_for("2.0.33", "Solstone-2.0.33-full.nupkg", &older_pkg);
+        let staged = stage_full_package_with_context(
             &manager,
             &older_offer,
             None,
-            &KeyedTestReleaseVerifier(PUBLIC),
+            &auth.ctx(root.path(), TEST_NOW),
         )
         .unwrap();
         assert_eq!(staged.Version, "2.0.34");
-        assert_eq!(std::fs::read(packages.join(NAME)).unwrap(), PACKAGE);
-        assert!(!packages
+        assert_eq!(
+            std::fs::read(root.path().join("packages").join(NAME)).unwrap(),
+            pkg
+        );
+        assert!(!root
+            .path()
+            .join("packages")
             .join(&older_offer.TargetFullRelease.FileName)
             .exists());
-        assert_eq!(
-            std::fs::read(root.path().join("Update.exe")).unwrap(),
-            b"incumbent helper"
-        );
     }
 
-    #[cfg(windows)]
     #[test]
-    fn staging_arbitration_and_apply_share_the_process_wide_cache_lock() {
+    fn manager_check_ignores_delta_and_refuses_downgrade_without_committing_watermark() {
+        let auth = TestAuthority::new("check-delta-down");
+        let pkg35 = make_nupkg("2.0.35", b"helper");
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer35, _) =
+            auth.sign_offer_for(&auth.leaf1, 1, 10, [2, 0, 35], TEST_NOW, 10 * DAY, &pkg35);
+        let asset =
+            update_info_for("2.0.35", "Solstone-2.0.35-full.nupkg", &pkg35).TargetFullRelease;
+        let mut delta = asset.clone();
+        delta.Type = "Delta".to_string();
+        delta.FileName = "Solstone-2.0.35-delta.nupkg".to_string();
+        let feed_body = serde_json::to_vec(&serde_json::json!({"Assets": [asset, delta]})).unwrap();
+        let offer_path = offer_origin_path_for(PRODUCT_WINDOWS_X86_64, LANE_RELEASE);
+
+        let (t1, o1, f1, op1) = (
+            trust.clone(),
+            offer35.clone(),
+            feed_body.clone(),
+            offer_path.clone(),
+        );
+        let (base, worker) = server(3, move |req| {
+            let line = req.lines().next().unwrap_or("");
+            if line.contains(TRUST_BUNDLE_PATH) {
+                http_ok(&t1)
+            } else if line.contains(&op1) {
+                http_ok(&o1)
+            } else {
+                http_ok(&f1)
+            }
+        });
         let root = tempfile::tempdir().unwrap();
-        let manager = manager_with_source_version(
+        let manager = fixture_manager(root.path(), &base, &auth, b"helper", "2.0.33", TEST_NOW);
+        let UpdateCheck::UpdateAvailable(info) = manager.check_for_updates().unwrap() else {
+            panic!("new full release expected");
+        };
+        assert!(info.BaseRelease.is_none());
+        assert!(info.DeltasToTarget.is_empty());
+        worker.join().unwrap();
+
+        // Fresh install at 2.0.40 seeing valid 2.0.35 offer returns downgrade-refused
+        // AND does not record sequence 10 or accepted_release in state.json.
+        let (base2, worker2) = server(2, move |req| {
+            let line = req.lines().next().unwrap_or("");
+            if line.contains(TRUST_BUNDLE_PATH) {
+                http_ok(&trust)
+            } else {
+                http_ok(&offer35)
+            }
+        });
+        let root2 = tempfile::tempdir().unwrap();
+        let mgr2 = fixture_manager(root2.path(), &base2, &auth, b"helper", "2.0.40", TEST_NOW);
+        let err = mgr2.check_for_updates().unwrap_err().to_string();
+        assert!(err.contains("downgrade-refused"), "got {err}");
+        worker2.join().unwrap();
+        let st = read_state(root2.path(), &auth.pin).unwrap().unwrap();
+        assert_eq!(st.policy_generation, 1);
+        assert!(st
+            .lane_state(PRODUCT_WINDOWS_X86_64, LANE_RELEASE)
+            .is_none());
+    }
+
+    #[test]
+    fn startup_and_cli_apply_enforce_dual_auth_helper_hash_and_retire_pre_bridge_only_above_installed(
+    ) {
+        let auth = TestAuthority::new("apply-dual");
+        let rec_bytes = std::fs::read(recorder()).unwrap();
+        let pkg = make_nupkg("2.0.34", &rec_bytes);
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer_bytes, offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+
+        let root = tempfile::tempdir().unwrap();
+        let manager = fixture_manager(
             root.path(),
-            R2FeedSource::fixture("http://127.0.0.1:9".into(), PUBLIC),
-            false,
-            "2.0.32",
+            "http://127.0.0.1:9",
+            &auth,
+            &rec_bytes,
+            "2.0.33",
+            TEST_NOW,
         );
         let packages = root.path().join("packages");
-        let guard = cache_operation_lock(&manager).unwrap();
-        pair(&packages, NAME);
-        let mut older_offer = update_info();
-        older_offer.TargetFullRelease.Version = "2.0.33".into();
-        older_offer.TargetFullRelease.FileName = "Solstone-2.0.33-full.nupkg".into();
-        let key = KeyedTestReleaseVerifier(PUBLIC);
-        assert!(stage_full_package_with_verifier(&manager, &older_offer, None, &key).is_err());
+        let installed_pkg = packages.join("Solstone-2.0.33-full.nupkg");
+        std::fs::write(&installed_pkg, b"retained installed cache").unwrap();
+
+        // Pre-bridge staged package (> installed) with valid minisign but no PQ offer -> retired.
+        let pre_bridge = packages.join("Solstone-2.0.99-full.nupkg");
+        let pre_pkg = make_nupkg("2.0.99", &rec_bytes);
+        std::fs::write(&pre_bridge, &pre_pkg).unwrap();
+        std::fs::write(
+            packages.join("Solstone-2.0.99-full.nupkg.minisig"),
+            auth.minisign
+                .sign_package("Solstone-2.0.99-full.nupkg", &pre_pkg),
+        )
+        .unwrap();
+        let quiesced = std::cell::Cell::new(0);
         assert!(matches!(
             apply_from_cache(
                 &manager,
-                &key,
-                || panic!("must not quiesce"),
-                || panic!("must not resume")
+                &auth.ctx(root.path(), TEST_NOW),
+                || quiesced.set(quiesced.get() + 1),
+                || {}
             ),
             ApplyOutcome::Failed(_)
         ));
-        assert_eq!(std::fs::read(packages.join(NAME)).unwrap(), PACKAGE);
-        drop(guard);
-        let staged = stage_full_package_with_verifier(&manager, &older_offer, None, &key).unwrap();
-        assert_eq!(staged.Version, "2.0.34");
+        assert_eq!(quiesced.get(), 0);
+        assert!(
+            !pre_bridge.exists(),
+            "pre-bridge staged > installed must retire"
+        );
+        assert!(
+            installed_pkg.exists(),
+            "installed <= running must remain untouched"
+        );
+
+        // Tampered Update.exe refuses before quiesce or spawn.
+        auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
+        auth.stage_pair(root.path(), NAME, &pkg, &offer_bytes);
+        let mut tampered_helper = rec_bytes.clone();
+        tampered_helper[0] ^= 0xff;
+        std::fs::write(root.path().join("Update.exe"), &tampered_helper).unwrap();
+        assert!(matches!(
+            apply_from_cache(
+                &manager,
+                &auth.ctx(root.path(), TEST_NOW),
+                || quiesced.set(quiesced.get() + 1),
+                || {}
+            ),
+            ApplyOutcome::Failed(_)
+        ));
+        assert_eq!(quiesced.get(), 0);
+        assert!(!root.path().join("Update.argv").exists());
+
+        // Restore exact matching Update.exe -> spawns helper.
+        std::fs::write(root.path().join("Update.exe"), &rec_bytes).unwrap();
+        assert!(matches!(
+            apply_from_cache(
+                &manager,
+                &auth.ctx(root.path(), TEST_NOW),
+                || quiesced.set(quiesced.get() + 1),
+                || {}
+            ),
+            ApplyOutcome::Started
+        ));
+        assert_eq!(quiesced.get(), 1);
     }
 
-    struct AfterDownload {
-        source: R2FeedSource,
-        corrupt: bool,
-    }
+    #[test]
+    fn deferred_expired_survives_offline_restart_and_renews_with_zero_package_gets() {
+        let auth = TestAuthority::new("expired-renew");
+        let pkg = make_nupkg("2.0.34", b"helper");
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 90 * DAY);
+        let (offer1_bytes, offer1) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+        let root = tempfile::tempdir().unwrap();
+        let later = TEST_NOW + 11 * DAY;
 
-    impl UpdateSource for AfterDownload {
-        fn get_release_feed(
-            &self,
-            channel: &str,
-            app: &velopack::bundle::Manifest,
-            staged: &str,
-        ) -> Result<velopack::VelopackAssetFeed, velopack::Error> {
-            self.source.get_release_feed(channel, app, staged)
-        }
-        fn download_release_entry(
-            &self,
-            asset: &VelopackAsset,
-            path: &Path,
-            progress: Option<mpsc::Sender<i16>>,
-        ) -> Result<(), velopack::Error> {
-            self.source.download_release_entry(asset, path, progress)?;
-            if self.corrupt {
-                let mut bytes = std::fs::read(path)?;
-                bytes[10] ^= 1;
-                std::fs::write(path, bytes)?;
+        auth.commit_trust_and_offer(root.path(), &trust, &offer1_bytes, &offer1, TEST_NOW);
+        auth.stage_pair(root.path(), NAME, &pkg, &offer1_bytes);
+
+        let mgr_offline = fixture_manager(
+            root.path(),
+            "http://127.0.0.1:9",
+            &auth,
+            b"helper",
+            "2.0.33",
+            later,
+        );
+        let outcome = apply_from_cache(&mgr_offline, &auth.ctx(root.path(), later), || {}, || {});
+        assert!(matches!(outcome, ApplyOutcome::Failed(ref m) if m.contains("expired")));
+        // Retained intact for online renewal!
+        assert!(root.path().join("packages").join(NAME).exists());
+        assert!(root
+            .path()
+            .join("packages")
+            .join(format!("{NAME}.minisig"))
+            .exists());
+        assert!(read_staged_offer(root.path(), NAME).unwrap().is_some());
+
+        // Online check brings renewed offer seq 2 for the exact same bytes.
+        let (offer2_bytes, _) =
+            auth.sign_offer_for(&auth.leaf1, 1, 2, [2, 0, 34], later, 10 * DAY, &pkg);
+        let asset = update_info_for("2.0.34", NAME, &pkg).TargetFullRelease;
+        let feed_body = serde_json::to_vec(&serde_json::json!({"Assets": [asset]})).unwrap();
+        let offer_path = offer_origin_path_for(PRODUCT_WINDOWS_X86_64, LANE_RELEASE);
+        let pkg_gets = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let pkg_gets_c = pkg_gets.clone();
+        let (t1, o2, f1, op1) = (trust, offer2_bytes.clone(), feed_body, offer_path);
+        let (base, worker) = server(3, move |req| {
+            let line = req.lines().next().unwrap_or("");
+            if line.contains(".nupkg") {
+                pkg_gets_c.fetch_add(1, Ordering::SeqCst);
             }
-            Ok(())
+            if line.contains(TRUST_BUNDLE_PATH) {
+                http_ok(&t1)
+            } else if line.contains(&op1) {
+                http_ok(&o2)
+            } else {
+                http_ok(&f1)
+            }
+        });
+        let mgr_online = fixture_manager(root.path(), &base, &auth, b"helper", "2.0.33", later);
+        let UpdateCheck::UpdateAvailable(info) = mgr_online.check_for_updates().unwrap() else {
+            panic!("expected update available");
+        };
+        let staged = stage_full_package_with_context(
+            &mgr_online,
+            &info,
+            None,
+            &auth.ctx(root.path(), later),
+        )
+        .unwrap();
+        worker.join().unwrap();
+        assert_eq!(staged.Version, "2.0.34");
+        assert_eq!(
+            pkg_gets.load(Ordering::SeqCst),
+            0,
+            "renewal must make 0 .nupkg GETs"
+        );
+        assert_eq!(
+            read_staged_offer(root.path(), NAME).unwrap().unwrap(),
+            offer2_bytes
+        );
+    }
+
+    #[test]
+    fn interrupted_setup_restore_orders_before_apply_and_defers_when_update_auth_pending() {
+        let auth = TestAuthority::new("kept-restore");
+        let pkg = make_nupkg("2.0.34", b"helper");
+        let g1_trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let g2_trust = auth.trust_bundle(2, &[&auth.leaf2], &[&auth.leaf1], TEST_NOW, 30 * DAY);
+        let (offer_leaf1, o1) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+
+        let parent = tempfile::tempdir().unwrap();
+        let root = parent.path().join("Solstone");
+        std::fs::create_dir_all(&root).unwrap();
+
+        // Populate a kept folder carrying gen-2 trust (revoking leaf-1).
+        let kept_new = parent.path().join("Solstone.kept.bbbbbbbbbbbbbbb2");
+        let kept_old = parent.path().join("Solstone.kept.aaaaaaaaaaaaaaa1");
+        std::fs::create_dir_all(&kept_old).unwrap();
+        auth.commit_trust_and_offer(&kept_old, &g1_trust, &offer_leaf1, &o1, TEST_NOW);
+        std::thread::sleep(Duration::from_millis(60));
+        std::fs::create_dir_all(&kept_new).unwrap();
+        let (vr2, vp2, vp2_bytes) =
+            verify_bundle_with_policy_bytes(&g2_trust, &auth.pin, TEST_NOW).unwrap();
+        commit_verified_trust(&kept_new, &auth.pin, &g2_trust, &vr2, &vp2, &vp2_bytes).unwrap();
+        // Also ensure kept_new directory mtime is strictly newer.
+        let marker = kept_new.join("m.tmp");
+        std::fs::write(&marker, b"1").unwrap();
+        std::fs::remove_file(&marker).unwrap();
+
+        // While update-auth is still inside kept folder, apply_from_cache MUST defer
+        // without creating Solstone/update-auth/.
+        let manager = fixture_manager(
+            &root,
+            "http://127.0.0.1:9",
+            &auth,
+            b"helper",
+            "2.0.33",
+            TEST_NOW,
+        );
+        let deferred = apply_from_cache(&manager, &auth.ctx(&root, TEST_NOW), || {}, || {});
+        assert!(
+            matches!(deferred, ApplyOutcome::Failed(ref m) if m.contains("restore is pending"))
+        );
+        assert!(
+            !root.join("update-auth").exists(),
+            "update-auth must not be created while kept restore is pending"
+        );
+
+        // Once finish_interrupted_restore runs (newest-first), gen-2 wins over gen-1
+        // and refuses a staged leaf-1 package as signer-revoked!
+        let restored = platform_win::setup_over::finish_interrupted_restore(&root);
+        assert!(restored.failed.is_empty());
+        assert!(!platform_win::setup_over::update_auth_restore_pending(
+            &root
+        ));
+        assert_eq!(
+            read_state(&root, &auth.pin)
+                .unwrap()
+                .unwrap()
+                .policy_generation,
+            2
+        );
+        auth.stage_pair(&root, NAME, &pkg, &offer_leaf1);
+        let refused = apply_from_cache(&manager, &auth.ctx(&root, TEST_NOW), || {}, || {});
+        assert!(matches!(refused, ApplyOutcome::Failed(_)));
+        assert!(!root.join("packages").join(NAME).exists());
+
+        // Cached-bundle rollback back to gen-1 under gen-2 state fails closed.
+        std::fs::write(cached_trust_path(&root), &g1_trust).unwrap();
+        auth.stage_pair(&root, NAME, &pkg, &offer_leaf1);
+        let rollback = apply_from_cache(&manager, &auth.ctx(&root, TEST_NOW), || {}, || {});
+        assert!(matches!(rollback, ApplyOutcome::Failed(_)));
+        std::fs::write(cached_trust_path(&root), &g2_trust).unwrap();
+
+        // Unrelated kept folder containing only segments/ does NOT stall updater.
+        let kept_seg = parent.path().join("Solstone.kept.ccccccccccccccc3");
+        std::fs::create_dir_all(kept_seg.join("segments")).unwrap();
+        std::fs::write(kept_seg.join("segments/seg.mp4"), b"data").unwrap();
+        assert!(!platform_win::setup_over::update_auth_restore_pending(
+            &root
+        ));
+        let clean = apply_from_cache(&manager, &auth.ctx(&root, TEST_NOW), || {}, || {});
+        assert!(matches!(clean, ApplyOutcome::NothingPending));
+    }
+
+    #[test]
+    fn staging_rejects_traversal_before_cleanup_and_authenticates_the_cache_shortcut() {
+        let auth = TestAuthority::new("traversal");
+        let pkg = make_nupkg("2.0.34", b"incumbent helper");
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer_bytes, offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+        let root = tempfile::tempdir().unwrap();
+        let manager = fixture_manager(
+            root.path(),
+            "http://127.0.0.1:9",
+            &auth,
+            b"incumbent helper",
+            "2.0.33",
+            TEST_NOW,
+        );
+        auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
+        let packages = root.path().join("packages");
+        let sentinel = root.path().join("pairing.json");
+        std::fs::write(&sentinel, b"keep pairing").unwrap();
+        let ctx = auth.ctx(root.path(), TEST_NOW);
+        for name in ["../pairing.json", r"..\pairing.json"] {
+            let mut info = update_info_for("2.0.34", NAME, &pkg);
+            info.TargetFullRelease.FileName = name.to_string();
+            assert!(stage_full_package_with_context(&manager, &info, None, &ctx).is_err());
+            assert_eq!(std::fs::read(&sentinel).unwrap(), b"keep pairing");
         }
-        fn open_admitted_release_entry(
-            &self,
-            asset: &VelopackAsset,
-            path: &Path,
-        ) -> Result<Option<std::fs::File>, velopack::Error> {
-            let guard = self.source.open_admitted_release_entry(asset, path)?;
-            #[cfg(windows)]
-            assert!(
-                std::fs::OpenOptions::new().write(true).open(path).is_err(),
-                "admitted file must deny concurrent writes through extraction"
-            );
-            Ok(guard)
-        }
+        std::fs::write(packages.join(NAME), &pkg).unwrap();
+        let info = update_info_for("2.0.34", NAME, &pkg);
+        assert!(stage_full_package_with_context(&manager, &info, None, &ctx).is_err());
+        assert!(!packages.join(NAME).exists());
+        assert!(read_staged_offer(root.path(), NAME).unwrap().is_none());
+        auth.stage_pair(root.path(), NAME, &pkg, &offer_bytes);
+        assert!(stage_full_package_with_context(&manager, &info, None, &ctx).is_ok());
+    }
+
+    #[test]
+    fn occupied_staging_id_refuses_manager_preparation() {
+        let auth = TestAuthority::new("occupied-beta");
+        let root = tempfile::tempdir().unwrap();
+        let manager = fixture_manager(
+            root.path(),
+            "http://127.0.0.1:9",
+            &auth,
+            b"incumbent helper",
+            "2.0.33",
+            TEST_NOW,
+        );
+        let occupied = manager.get_packages_dir().join(".betaId");
+        std::fs::create_dir(&occupied).unwrap();
+        assert!(prepare_manager(manager.clone()).is_err());
+        assert!(occupied.is_dir());
+        std::fs::remove_dir(occupied).unwrap();
+        assert!(prepare_manager(manager).is_ok());
+    }
+
+    #[test]
+    fn helper_spawn_failure_resumes_and_retains_the_authenticated_pair() {
+        let auth = TestAuthority::new("spawn-fail");
+        let helper = b"not a valid executable image";
+        let pkg = make_nupkg("2.0.34", helper);
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer_bytes, offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+        let root = tempfile::tempdir().unwrap();
+        let manager = fixture_manager(
+            root.path(),
+            "http://127.0.0.1:9",
+            &auth,
+            helper,
+            "2.0.33",
+            TEST_NOW,
+        );
+        auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
+        auth.stage_pair(root.path(), NAME, &pkg, &offer_bytes);
+        let quiesced = std::cell::Cell::new(false);
+        let resumed = std::cell::Cell::new(false);
+        assert!(matches!(
+            apply_from_cache(
+                &manager,
+                &auth.ctx(root.path(), TEST_NOW),
+                || quiesced.set(true),
+                || resumed.set(true)
+            ),
+            ApplyOutcome::Failed(_)
+        ));
+        assert!(quiesced.get() && resumed.get());
+        assert!(root.path().join("packages").join(NAME).exists());
+        assert!(read_staged_offer(root.path(), NAME).unwrap().is_some());
     }
 
     #[test]
     fn manager_reauthenticates_after_download_before_helper_extraction() {
+        struct AfterDownload {
+            source: R2FeedSource,
+            corrupt: bool,
+        }
+        impl UpdateSource for AfterDownload {
+            fn get_release_feed(
+                &self,
+                channel: &str,
+                app: &velopack::bundle::Manifest,
+                staged: &str,
+            ) -> Result<velopack::VelopackAssetFeed, velopack::Error> {
+                self.source.get_release_feed(channel, app, staged)
+            }
+            fn download_release_entry(
+                &self,
+                asset: &VelopackAsset,
+                path: &Path,
+                progress: Option<mpsc::Sender<i16>>,
+            ) -> Result<(), velopack::Error> {
+                self.source.download_release_entry(asset, path, progress)?;
+                if self.corrupt {
+                    let mut bytes = std::fs::read(path)?;
+                    bytes[10] ^= 1;
+                    std::fs::write(path, bytes)?;
+                }
+                Ok(())
+            }
+            fn open_admitted_release_entry(
+                &self,
+                asset: &VelopackAsset,
+                path: &Path,
+            ) -> Result<Option<std::fs::File>, velopack::Error> {
+                let guard = self.source.open_admitted_release_entry(asset, path)?;
+                #[cfg(windows)]
+                assert!(
+                    std::fs::OpenOptions::new().write(true).open(path).is_err(),
+                    "admitted file must deny concurrent writes through extraction"
+                );
+                Ok(guard)
+            }
+        }
+        let auth = TestAuthority::new("reauth-dl");
+        let new_helper = b"extracted-helper-2.0.34";
+        let pkg = make_nupkg("2.0.34", new_helper);
+        let sig = auth.minisign.sign_package(NAME, &pkg);
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer_bytes, offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+
         for corrupt in [false, true] {
             let root = tempfile::tempdir().unwrap();
-            let (base, worker) = signed_server(2);
+            auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
+            let (pkg_c, sig_c) = (pkg.clone(), sig.clone());
+            let (base, worker) = server(2, move |req| {
+                if req.lines().next().unwrap_or("").contains(".minisig ") {
+                    http_ok(sig_c.as_bytes())
+                } else {
+                    http_ok(&pkg_c)
+                }
+            });
             let source = AfterDownload {
-                source: R2FeedSource::fixture(base, PUBLIC),
+                source: R2FeedSource::fixture(
+                    base,
+                    root.path().to_path_buf(),
+                    auth.minisign.public_key_text.clone(),
+                    auth.pin.clone(),
+                    TEST_NOW,
+                ),
                 corrupt,
             };
-            let manager = manager_with_source(root.path(), source, false);
-            let helper = std::fs::read(root.path().join("Update.exe")).unwrap();
-            let mut info = update_info();
+            let manager =
+                manager_with_source_version(root.path(), source, b"incumbent helper", "2.0.33");
+            let mut info = update_info_for("2.0.34", NAME, &pkg);
             if corrupt {
-                let mut bytes = PACKAGE.to_vec();
-                bytes[10] ^= 1;
-                info.TargetFullRelease.SHA256 = format!("{:X}", Sha256::digest(bytes));
+                let mut mutated = pkg.clone();
+                mutated[10] ^= 1;
+                info.TargetFullRelease.SHA256 = hex(&sha256(&mutated)).to_ascii_uppercase();
             }
             assert_eq!(manager.download_updates(&info, None).is_err(), corrupt);
-            assert_eq!(
-                std::fs::read(root.path().join("Update.exe")).unwrap(),
-                helper
-            );
+            if corrupt {
+                assert_eq!(
+                    std::fs::read(root.path().join("Update.exe")).unwrap(),
+                    b"incumbent helper"
+                );
+            } else {
+                #[cfg(windows)]
+                assert_eq!(
+                    std::fs::read(root.path().join("Update.exe")).unwrap(),
+                    new_helper
+                );
+            }
             worker.join().unwrap();
         }
     }
 
     #[test]
-    fn manager_check_ignores_unsigned_cached_delta_base() {
-        let root = tempfile::tempdir().unwrap();
-        let mut asset = update_info().TargetFullRelease;
-        asset.Version = "2.0.35".to_string();
-        asset.FileName = "Solstone-2.0.35-full.nupkg".to_string();
-        let mut delta = asset.clone();
-        delta.Type = "Delta".to_string();
-        delta.FileName = "Solstone-2.0.35-delta.nupkg".to_string();
-        let body = serde_json::to_vec(&serde_json::json!({"Assets": [asset, delta]})).unwrap();
-        let (base, worker) = server(1, move |_| {
-            let mut response = format!(
-                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                body.len()
-            )
-            .into_bytes();
-            response.extend_from_slice(&body);
-            response
-        });
-        let manager = manager(root.path(), &base, false);
-        std::fs::write(root.path().join("packages").join(NAME), PACKAGE).unwrap();
-        let UpdateCheck::UpdateAvailable(info) = manager.check_for_updates().unwrap() else {
-            panic!("new full release expected")
-        };
-        assert!(info.BaseRelease.is_none());
-        assert!(info.DeltasToTarget.is_empty());
-        worker.join().unwrap();
-    }
-
-    #[test]
-    fn sidecar_persistence_failure_keeps_prior_pending_and_retry_readies_a_pair() {
-        let root = tempfile::tempdir().unwrap();
-        let (base, worker) = signed_server(4);
-        let manager = manager(root.path(), &base, false);
-        let packages = root.path().join("packages");
-        let prior = "Solstone-prior-full.nupkg";
-        pair(&packages, prior);
-        let blocked = packages.join(format!("{NAME}.minisig"));
-        std::fs::create_dir(&blocked).unwrap();
-        let helper = std::fs::read(root.path().join("Update.exe")).unwrap();
-        let key = KeyedTestReleaseVerifier(PUBLIC);
-        assert!(stage_full_package_with_verifier(&manager, &update_info(), None, &key).is_err());
-        assert!(admit_cached_package(&packages.join(prior), &key).is_ok());
-        assert_eq!(
-            std::fs::read(root.path().join("Update.exe")).unwrap(),
-            helper
-        );
-        assert!(!packages.join(NAME).exists());
-        std::fs::remove_dir(blocked).unwrap();
-        assert!(stage_full_package_with_verifier(&manager, &update_info(), None, &key).is_ok());
-        assert!(admit_cached_package(&packages.join(NAME), &key).is_ok());
-        worker.join().unwrap();
-    }
-
-    #[test]
-    fn staging_rejects_traversal_before_cleanup_and_authenticates_the_cache_shortcut() {
-        let root = tempfile::tempdir().unwrap();
-        let manager = manager(root.path(), "http://127.0.0.1:9", false);
-        let packages = root.path().join("packages");
-        let sentinel = root.path().join("pairing.json");
-        std::fs::write(&sentinel, b"keep pairing").unwrap();
-        let key = KeyedTestReleaseVerifier(PUBLIC);
-        for name in ["../pairing.json", r"..\pairing.json"] {
-            let mut info = update_info();
-            info.TargetFullRelease.FileName = name.to_string();
-            assert!(stage_full_package_with_verifier(&manager, &info, None, &key).is_err());
-            assert_eq!(std::fs::read(&sentinel).unwrap(), b"keep pairing");
-        }
-        std::fs::write(packages.join(NAME), PACKAGE).unwrap();
-        assert!(stage_full_package_with_verifier(&manager, &update_info(), None, &key).is_err());
-        assert!(!packages.join(NAME).exists());
-        pair(&packages, NAME);
-        assert!(stage_full_package_with_verifier(&manager, &update_info(), None, &key).is_ok());
-    }
-
-    #[test]
-    fn startup_and_cli_apply_refuse_before_quiesce_and_select_the_verified_package() {
-        let root = tempfile::tempdir().unwrap();
-        let manager = manager(root.path(), "http://127.0.0.1:9", true);
-        let packages = root.path().join("packages");
-        let higher = "Solstone-2.0.99-full.nupkg";
-        std::fs::write(packages.join(higher), PACKAGE).unwrap();
-        let key = KeyedTestReleaseVerifier(PUBLIC);
-        let quiesced = std::cell::Cell::new(0);
-        let resumed = std::cell::Cell::new(0);
-        let mut short: Vec<_> = SIGNATURE.lines().collect();
-        short[3] = "AA==";
-        for sidecar in [
-            None,
-            Some("invalid signature".to_string()),
-            Some(short.join("\n") + "\n"),
-        ] {
-            std::fs::write(packages.join(higher), PACKAGE).unwrap();
-            let signature = packages.join(format!("{higher}.minisig"));
-            if let Some(text) = sidecar {
-                std::fs::write(&signature, text).unwrap();
-            } else if signature.exists() {
-                std::fs::remove_file(&signature).unwrap();
-            }
-            assert!(matches!(
-                apply_from_cache(
-                    &manager,
-                    &key,
-                    || quiesced.set(quiesced.get() + 1),
-                    || resumed.set(resumed.get() + 1)
-                ),
-                ApplyOutcome::Failed(_)
-            ));
-            assert_eq!(quiesced.get(), 0);
-            assert_eq!(resumed.get(), 0);
-            assert!(!root.path().join("Update.argv").exists());
-            assert!(!packages.join(higher).exists());
-            assert!(!signature.exists());
-        }
-        pair(&packages, NAME);
-        assert!(matches!(
-            apply_from_cache(
-                &manager,
-                &key,
-                || quiesced.set(quiesced.get() + 1),
-                || resumed.set(resumed.get() + 1)
-            ),
-            ApplyOutcome::Started
-        ));
-        assert_eq!(quiesced.get(), 1);
-        assert_eq!(resumed.get(), 0);
-        let argv = root.path().join("Update.argv");
-        let deadline = Instant::now() + Duration::from_secs(5);
-        while !argv.exists() {
-            assert!(Instant::now() < deadline);
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        let args = std::fs::read_to_string(argv).unwrap();
-        let args: Vec<_> = args.lines().collect();
-        assert!(args
-            .windows(2)
-            .any(|args| args[0] == "--package" && Path::new(args[1]) == packages.join(NAME)));
-        assert!(
-            !packages.join(higher).exists(),
-            "the unsigned higher sibling is retired before helper handoff"
-        );
-    }
-
-    #[test]
-    fn admission_from_another_cache_refuses_before_quiesce_or_helper() {
-        let root = tempfile::tempdir().unwrap();
-        let other_cache = tempfile::tempdir().unwrap();
-        let manager = manager(root.path(), "http://127.0.0.1:9", true);
-        assert_eq!(manager.get_packages_dir(), root.path().join("packages"));
-        let helper = std::fs::read(root.path().join("Update.exe")).unwrap();
-        std::fs::hard_link(
-            root.path().join("Update.exe"),
-            manager.get_packages_dir().join(".betaId"),
-        )
-        .unwrap();
-        neutralize_staging_id(&manager.get_packages_dir()).unwrap();
-        assert_eq!(
-            std::fs::read(root.path().join("Update.exe")).unwrap(),
-            helper
-        );
-        assert_eq!(
-            std::fs::read(manager.get_packages_dir().join(".betaId")).unwrap(),
-            b""
-        );
-        pair(other_cache.path(), NAME);
-        std::fs::write(
-            manager.get_packages_dir().join(NAME),
-            b"unsigned package at the helper's actual path",
-        )
-        .unwrap();
-        let key = KeyedTestReleaseVerifier(PUBLIC);
-        let admitted =
-            into_admitted(admit_cached_package(&other_cache.path().join(NAME), &key).unwrap())
-                .unwrap();
-        let quiesced = std::cell::Cell::new(false);
-        assert!(spawn_admitted(&manager, admitted, || quiesced.set(true), || {}).is_err());
-        assert!(!quiesced.get());
-        assert!(!root.path().join("Update.argv").exists());
-        assert!(matches!(
-            apply_from_cache(&manager, &key, || quiesced.set(true), || {}),
-            ApplyOutcome::Failed(_)
-        ));
-        assert!(!quiesced.get());
-    }
-
-    #[test]
     fn first_launch_updater_preparation_still_opens_setup_with_nothing_on() {
-        // The real first-launch order: startup prepares the updater over the install
-        // root, finds nothing pending, then the window classifies setup on the same root.
+        let auth = TestAuthority::new("first-launch");
         let root = tempfile::tempdir().unwrap();
-        let manager = prepare_manager(manager(root.path(), "http://127.0.0.1:9", false)).unwrap();
+        let manager = prepare_manager(fixture_manager(
+            root.path(),
+            "http://127.0.0.1:9",
+            &auth,
+            b"incumbent helper",
+            "2.0.33",
+            TEST_NOW,
+        ))
+        .unwrap();
         let staging_id = root.path().join("packages").join(".betaId");
         assert_eq!(manager.get_packages_dir().join(".betaId"), staging_id);
         assert_eq!(std::fs::read(&staging_id).unwrap(), b"");
         assert!(matches!(
-            apply_from_cache(&manager, &ProductionReleaseVerifier, || {}, || {}),
+            apply_from_cache(&manager, &auth.ctx(root.path(), TEST_NOW), || {}, || {}),
             ApplyOutcome::NothingPending
         ));
 
@@ -1873,39 +2849,6 @@ mod boundary_tests {
     }
 
     #[test]
-    fn occupied_staging_id_refuses_manager_preparation() {
-        let root = tempfile::tempdir().unwrap();
-        let manager = manager(root.path(), "http://127.0.0.1:9", false);
-        let occupied = manager.get_packages_dir().join(".betaId");
-        std::fs::create_dir(&occupied).unwrap();
-        assert!(prepare_manager(manager.clone()).is_err());
-        assert!(occupied.is_dir());
-        assert_eq!(
-            std::fs::read(root.path().join("Update.exe")).unwrap(),
-            b"incumbent helper"
-        );
-        std::fs::remove_dir(occupied).unwrap();
-        assert!(prepare_manager(manager).is_ok());
-    }
-
-    #[test]
-    fn helper_spawn_failure_resumes_and_retains_the_authenticated_pair() {
-        let root = tempfile::tempdir().unwrap();
-        let manager = manager(root.path(), "http://127.0.0.1:9", false);
-        let packages = root.path().join("packages");
-        pair(&packages, NAME);
-        let key = KeyedTestReleaseVerifier(PUBLIC);
-        let quiesced = std::cell::Cell::new(false);
-        let resumed = std::cell::Cell::new(false);
-        assert!(matches!(
-            apply_from_cache(&manager, &key, || quiesced.set(true), || resumed.set(true)),
-            ApplyOutcome::Failed(_)
-        ));
-        assert!(quiesced.get() && resumed.get());
-        assert!(admit_cached_package(&packages.join(NAME), &key).is_ok());
-    }
-
-    #[test]
     fn feed_redirect_never_contacts_the_destination() {
         let destination = TcpListener::bind("127.0.0.1:0").unwrap();
         destination.set_nonblocking(true).unwrap();
@@ -1915,7 +2858,9 @@ mod boundary_tests {
             while Instant::now() < deadline {
                 match destination.accept() {
                     Ok((mut stream, _)) => {
-                        let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 13\r\nConnection: close\r\n\r\n{\"Assets\":[]}");
+                        let _ = stream.write_all(
+                            b"HTTP/1.1 200 OK\r\nContent-Length: 13\r\nConnection: close\r\n\r\n{\"Assets\":[]}",
+                        );
                         return true;
                     }
                     Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -1927,10 +2872,14 @@ mod boundary_tests {
             false
         });
         let (base, origin) = server(1, move |request| {
-            assert!(request.starts_with("GET /releases.win.json "));
-            format!("HTTP/1.1 302 Found\r\nLocation: {url}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").into_bytes()
+            assert!(request.starts_with(&format!("GET {TRUST_BUNDLE_PATH} ")));
+            format!(
+                "HTTP/1.1 302 Found\r\nLocation: {url}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            )
+            .into_bytes()
         });
-        assert!(R2FeedSource::new(base)
+        let root = tempfile::tempdir().unwrap();
+        assert!(R2FeedSource::new(base, root.path())
             .get_release_feed("win", &Default::default(), "")
             .is_err());
         origin.join().unwrap();

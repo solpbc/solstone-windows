@@ -12,6 +12,9 @@
 
 #![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
+#[cfg(all(feature = "update-test-origin", not(debug_assertions)))]
+compile_error!("update-test-origin is for qualification rigs and never builds optimized");
+
 mod app;
 mod browser;
 mod control;
@@ -128,6 +131,14 @@ fn main() -> ExitCode {
         .first()
         .is_some_and(|a| a.starts_with("--veloapp-"));
 
+    // Before anything reads owner or update-auth state (including --apply-update),
+    // finish any restore a Setup hook could not complete.
+    let mut interrupted = if !is_veloapp {
+        platform_win::setup_over::finish_interrupted_restore(&platform_win::local_data_root())
+    } else {
+        platform_win::setup_over::Restored::default()
+    };
+
     if !is_veloapp
         && std::env::var_os("VELOPACK_RESTART").is_none()
         && early_args.iter().any(|a| a == "--apply-update")
@@ -184,9 +195,10 @@ fn main() -> ExitCode {
         })
         .run();
 
-    // Before anything reads the state: finish a restore a Setup hook couldn't.
-    let interrupted =
-        platform_win::setup_over::finish_interrupted_restore(&platform_win::local_data_root());
+    if is_veloapp {
+        interrupted =
+            platform_win::setup_over::finish_interrupted_restore(&platform_win::local_data_root());
+    }
 
     let args: Vec<String> = std::env::args().skip(1).collect();
 

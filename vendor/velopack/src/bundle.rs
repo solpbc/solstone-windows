@@ -85,6 +85,43 @@ pub fn load_bundle_from_memory<'a>(zip_range: &'a [u8]) -> Result<BundleZip<'a>,
     })
 }
 
+fn reject_symlink_or_reparse(path: &Path, expect_dir: bool) -> Result<(), Error> {
+    let meta = match fs::symlink_metadata(path) {
+        Ok(meta) => meta,
+        Err(err) if !expect_dir && err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(err) => return Err(err.into()),
+    };
+    if meta.file_type().is_symlink() {
+        return Err(Error::Io(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            format!("refusing symlink at {:?}", path),
+        )));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if (meta.file_attributes() & 0x0400) != 0 {
+            return Err(Error::Io(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                format!("refusing reparse point at {:?}", path),
+            )));
+        }
+    }
+    if expect_dir && !meta.file_type().is_dir() {
+        return Err(Error::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("expected directory at {:?}", path),
+        )));
+    }
+    if !expect_dir && !meta.file_type().is_file() {
+        return Err(Error::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("expected regular file at {:?}", path),
+        )));
+    }
+    Ok(())
+}
+
 #[allow(dead_code)]
 impl BundleZip<'_> {
     pub fn copy_bundle_to_file<T: AsRef<Path>>(&self, output_file_path: T) -> Result<(), Error> {
@@ -165,31 +202,85 @@ impl BundleZip<'_> {
         let path = path.as_ref();
         debug!("Extracting zip file to path: {:?}", path);
         let p = PathBuf::from(path);
-        let parent = p.parent().unwrap();
+        let parent = p
+            .parent()
+            .filter(|dir| !dir.as_os_str().is_empty())
+            .ok_or_else(|| Error::Io(std::io::Error::new(std::io::ErrorKind::InvalidInput, "extraction target has no parent directory")))?;
 
         if !parent.exists() {
             debug!("Creating parent directory: {:?}", parent);
             misc::retry_io(|| fs::create_dir_all(parent))?;
         }
+        reject_symlink_or_reparse(parent, true)?;
+        reject_symlink_or_reparse(path, false)?;
 
         let mut archive = self.zip.borrow_mut();
         let mut file = archive.by_index(index)?;
+        if file.is_dir() || file.is_symlink() {
+            return Err(Error::InvalidPackage("zip entry is not a regular file".to_owned()));
+        }
         let total_size = file.size();
-        let mut outfile = misc::retry_io(|| File::create(path))?;
-        let mut buffer = [0; 64000]; // Use a 64KB buffer; good balance for large/small files.
-        let mut bytes_written: u64 = 0;
 
-        debug!("Writing file to disk with 64k buffer: {:?}", path);
-        loop {
-            let len = file.read(&mut buffer)?;
-            if len == 0 {
-                break; // End of file
+        let base_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("extract");
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let pid = std::process::id();
+        let mut attempt: u32 = 0;
+        let (mut outfile, tmp_path) = loop {
+            let candidate = parent.join(format!(".{base_name}.tmp.{pid}.{nanos}.{attempt}"));
+            let mut opts = fs::OpenOptions::new();
+            opts.write(true).create_new(true);
+            #[cfg(windows)]
+            {
+                use std::os::windows::fs::OpenOptionsExt;
+                opts.custom_flags(0x0020_0000); // FILE_FLAG_OPEN_REPARSE_POINT
             }
-            outfile.write_all(&buffer[..len])?;
-            bytes_written += len as u64;
-            if total_size > 0 {
-                progress(((bytes_written as f64 / total_size as f64) * 100.0) as i16);
+            match opts.open(&candidate) {
+                Ok(f) => break (f, candidate),
+                Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists && attempt < 32 => {
+                    attempt += 1;
+                }
+                Err(err) => return Err(err.into()),
             }
+        };
+
+        let write_result = (|| -> Result<(), Error> {
+            let mut buffer = [0; 64000]; // Use a 64KB buffer; good balance for large/small files.
+            let mut bytes_written: u64 = 0;
+
+            debug!("Writing file atomically via temp file for: {:?}", path);
+            loop {
+                let len = file.read(&mut buffer)?;
+                if len == 0 {
+                    break; // End of file
+                }
+                outfile.write_all(&buffer[..len])?;
+                bytes_written += len as u64;
+                if total_size > 0 {
+                    progress(((bytes_written as f64 / total_size as f64) * 100.0) as i16);
+                }
+            }
+            outfile.sync_all()?;
+            Ok(())
+        })();
+        drop(outfile);
+
+        if let Err(err) = write_result {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(err);
+        }
+        if let Err(err) = reject_symlink_or_reparse(path, false) {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(err);
+        }
+        if let Err(err) = misc::retry_io(|| fs::rename(&tmp_path, path)) {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(err.into());
         }
 
         Ok(())
@@ -211,11 +302,24 @@ impl BundleZip<'_> {
     where
         F: Fn(&str) -> bool,
     {
-        let idx = self.find_zip_file(predicate);
-        if idx.is_none() {
+        let matched = {
+            let mut archive = self.zip.borrow_mut();
+            let mut found: Option<usize> = None;
+            for i in 0..archive.len() {
+                let file = archive.by_index(i)?;
+                let name = file.name()?;
+                if predicate(&name) {
+                    if found.is_some() {
+                        return Err(Error::InvalidPackage("(zip bundle predicate matched multiple entries)".to_owned()));
+                    }
+                    found = Some(i);
+                }
+            }
+            found
+        };
+        let Some(idx) = matched else {
             return Err(Error::InvalidPackage("(zip bundle predicate not found)".to_owned()));
-        }
-        let idx = idx.unwrap();
+        };
         self.extract_zip_idx_to_path_with_progress(idx, path, progress)?;
         Ok(idx)
     }

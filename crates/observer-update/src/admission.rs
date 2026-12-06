@@ -4,7 +4,7 @@
 //! Package admission policy, identity checks, and held file guards for Windows update packages.
 
 use std::fs::File;
-use std::io::{Cursor, Read, Seek, SeekFrom};
+use std::io::{Cursor, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use xml::reader::{EventReader, XmlEvent};
@@ -350,15 +350,129 @@ pub fn admit_package_reader<R: Read + Seek>(
     Admission::Ready
 }
 
-/// Retires an asset by deleting only its package, partial, and sidecar names.
-/// Never globs other packages.
-fn owned_full_version(file_name: &str) -> Option<semver::Version> {
+/// Maximum uncompressed size allowed when streaming `Squirrel.exe` from a package.
+pub const MAX_SQUIRREL_EXE_BYTES: u64 = 128 * 1024 * 1024;
+
+/// Canonical minisign trusted comment for a signed release package file.
+pub fn expected_package_trusted_comment(file_name: &str) -> String {
+    format!("package {file_name}")
+}
+
+/// Validates that a 4-line minisign sidecar carries the exact canonical trusted
+/// comment `trusted comment: package <file_name>`.
+pub fn check_minisign_package_trusted_comment(
+    sidecar_text: &str,
+    file_name: &str,
+) -> Result<(), String> {
+    check_plain_filename(file_name).map_err(str::to_owned)?;
+    let lines: Vec<&str> = sidecar_text.lines().collect();
+    if lines.len() != 4 {
+        return Err(format!(
+            "detached signature must have exactly 4 lines, got {}",
+            lines.len()
+        ));
+    }
+    let expected_line = format!(
+        "trusted comment: {}",
+        expected_package_trusted_comment(file_name)
+    );
+    if lines[2] != expected_line {
+        return Err(format!(
+            "detached signature trusted comment must be exactly 'package {file_name}'"
+        ));
+    }
+    Ok(())
+}
+
+/// Returns true iff `name` names a `Squirrel.exe` archive entry at a path-segment boundary.
+pub fn is_squirrel_helper_entry(name: &str) -> bool {
+    name == "Squirrel.exe" || name.ends_with("/Squirrel.exe") || name.ends_with("\\Squirrel.exe")
+}
+
+/// Scans a zip package archive, requires exactly one `Squirrel.exe` regular-file
+/// entry (path-segment match, rejecting case-variant ambiguities), streams its
+/// bytes into `sink`, and rewinds `package` to offset 0.
+pub fn stream_single_squirrel_exe<R: Read + Seek>(
+    package: &mut R,
+    sink: &mut dyn Write,
+) -> Result<u64, String> {
+    package
+        .seek(SeekFrom::Start(0))
+        .map_err(|e| format!("failed to seek package start: {e}"))?;
+
+    let total = {
+        let mut archive =
+            zip::ZipArchive::new(&mut *package).map_err(|e| format!("invalid zip package: {e}"))?;
+        let mut helper_index: Option<usize> = None;
+        for i in 0..archive.len() {
+            let entry = archive
+                .by_index(i)
+                .map_err(|e| format!("invalid zip entry at index {i}: {e}"))?;
+            let entry_name = entry
+                .name()
+                .map_err(|e| format!("invalid entry name at index {i}: {e}"))?;
+            let leaf = entry_name.rsplit(['/', '\\']).next().unwrap_or(&entry_name);
+            if is_squirrel_helper_entry(&entry_name) {
+                if !entry.is_file() || entry.is_symlink() {
+                    return Err("Squirrel.exe archive entry is not a regular file".to_string());
+                }
+                if helper_index.is_some() {
+                    return Err("package contains multiple Squirrel.exe entries".to_string());
+                }
+                helper_index = Some(i);
+            } else if leaf.eq_ignore_ascii_case("Squirrel.exe") {
+                return Err(format!(
+                    "package contains ambiguous case-variant helper entry: {entry_name}"
+                ));
+            }
+        }
+        let idx =
+            helper_index.ok_or_else(|| "package contains no Squirrel.exe entry".to_string())?;
+        let mut helper = archive
+            .by_index(idx)
+            .map_err(|e| format!("failed to open Squirrel.exe entry: {e}"))?;
+        if helper.size() > MAX_SQUIRREL_EXE_BYTES {
+            return Err("Squirrel.exe archive entry exceeds maximum allowed size".to_string());
+        }
+        let mut buf = [0u8; 64 * 1024];
+        let mut written: u64 = 0;
+        loop {
+            let n = helper
+                .read(&mut buf)
+                .map_err(|e| format!("failed to read Squirrel.exe entry: {e}"))?;
+            if n == 0 {
+                break;
+            }
+            written = written
+                .checked_add(n as u64)
+                .ok_or_else(|| "Squirrel.exe size overflow".to_string())?;
+            if written > MAX_SQUIRREL_EXE_BYTES {
+                return Err("Squirrel.exe archive entry exceeds maximum allowed size".to_string());
+            }
+            sink.write_all(&buf[..n])
+                .map_err(|e| format!("failed to consume Squirrel.exe bytes: {e}"))?;
+        }
+        written
+    };
+
+    package
+        .seek(SeekFrom::Start(0))
+        .map_err(|e| format!("failed to rewind package after scanning Squirrel.exe: {e}"))?;
+    Ok(total)
+}
+
+/// Parses a canonical 3-part release version from an owned full-package filename
+/// (`Solstone-<X.Y.Z>-full.nupkg`), rejecting prerelease and build metadata.
+pub fn owned_full_version(file_name: &str) -> Option<semver::Version> {
     file_name
         .strip_prefix("Solstone-")
         .and_then(|name| name.strip_suffix("-full.nupkg"))
         .and_then(|version| semver::Version::parse(version).ok())
+        .filter(|version| version.pre.is_empty() && version.build.is_empty())
 }
 
+/// Retires an asset by deleting only its package, partial, and sidecar names.
+/// Never globs other packages.
 pub fn retire_asset(dir: &Path, file_name: &str) -> std::io::Result<()> {
     check_plain_filename(file_name)
         .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidInput, error))?;
@@ -459,11 +573,7 @@ pub fn scan_authenticated_packages(
         }
         // Setup and older clients can leave the installed package without a sidecar.
         // A canonical old filename only excludes a non-candidate; it never admits one.
-        let Some(filename_version) = name
-            .strip_prefix("Solstone-")
-            .and_then(|name| name.strip_suffix("-full.nupkg"))
-            .and_then(|version| semver::Version::parse(version).ok())
-        else {
+        let Some(filename_version) = owned_full_version(name) else {
             continue;
         };
         if filename_version <= *installed {
@@ -497,13 +607,26 @@ pub fn retain_admitted_pending(
     keep_file_name: Option<&str>,
     installed: &semver::Version,
 ) -> std::io::Result<()> {
-    if keep_file_name.is_some_and(|keep| {
-        check_plain_filename(keep).is_err() || owned_full_version(keep).is_none()
-    }) {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "invalid pending package name",
-        ));
+    match keep_file_name {
+        Some(keep) => retain_admitted_pending_many(dir, &[keep], installed),
+        None => retain_admitted_pending_many(dir, &[], installed),
+    }
+}
+
+/// Retains only the named pending packages and packages <= installed.
+/// Retires all other obsolete -full.nupkg packages and their temp/sidecar files.
+pub fn retain_admitted_pending_many(
+    dir: &Path,
+    keep_file_names: &[&str],
+    installed: &semver::Version,
+) -> std::io::Result<()> {
+    for keep in keep_file_names {
+        if check_plain_filename(keep).is_err() || owned_full_version(keep).is_none() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "invalid pending package name",
+            ));
+        }
     }
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -527,22 +650,18 @@ pub fn retain_admitted_pending(
         .iter()
         .find_map(|suffix| name.strip_suffix(suffix));
         let Some(stem) = stem else { continue };
-        let Some(version) = stem
-            .strip_prefix("Solstone-")
-            .and_then(|stem| stem.strip_suffix("-full"))
-            .and_then(|version| semver::Version::parse(version).ok())
-        else {
+        let package_name = format!("{stem}.nupkg");
+        let Some(version) = owned_full_version(&package_name) else {
             continue;
         };
-        let package_name = format!("{stem}.nupkg");
-        if version > *installed && keep_file_name != Some(package_name.as_str()) {
+        if version > *installed && !keep_file_names.contains(&package_name.as_str()) {
             packages.insert(package_name);
         }
     }
     for name in packages {
         retire_asset(dir, &name)?;
     }
-    if let Some(keep) = keep_file_name {
+    for keep in keep_file_names {
         for path in [
             dir.join(Path::new(keep).with_extension("partial")),
             dir.join(format!("{keep}.partial")),
@@ -582,8 +701,15 @@ impl HeldPackage {
         let Ok(meta) = std::fs::symlink_metadata(path) else {
             return false;
         };
-        if !meta.file_type().is_file() {
+        if meta.file_type().is_symlink() || !meta.file_type().is_file() {
             return false;
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if (meta.file_attributes() & 0x0400) != 0 {
+                return false;
+            }
         }
 
         #[cfg(unix)]
@@ -616,11 +742,21 @@ pub fn open_regular_package(path: &Path) -> Result<HeldPackage, String> {
     let sym_meta = std::fs::symlink_metadata(path)
         .map_err(|e| format!("failed to read metadata for {}: {e}", path.display()))?;
 
-    if !sym_meta.file_type().is_file() {
+    if sym_meta.file_type().is_symlink() || !sym_meta.file_type().is_file() {
         return Err(format!(
             "package at {} is not a regular file (symlinks/directories forbidden)",
             path.display()
         ));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if (sym_meta.file_attributes() & 0x0400) != 0 {
+            return Err(format!(
+                "package at {} is a reparse point (forbidden)",
+                path.display()
+            ));
+        }
     }
 
     let mut options = std::fs::OpenOptions::new();
@@ -642,11 +778,21 @@ pub fn open_regular_package(path: &Path) -> Result<HeldPackage, String> {
         )
     })?;
 
-    if !file_meta.file_type().is_file() {
+    if file_meta.file_type().is_symlink() || !file_meta.file_type().is_file() {
         return Err(format!(
             "opened package at {} is not a regular file",
             path.display()
         ));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        if (file_meta.file_attributes() & 0x0400) != 0 {
+            return Err(format!(
+                "opened package at {} is a reparse point (forbidden)",
+                path.display()
+            ));
+        }
     }
 
     #[cfg(unix)]
@@ -1143,5 +1289,100 @@ mod tests {
         std::fs::remove_dir(blocked).unwrap();
         retain_admitted_pending(root.path(), None, &installed).unwrap();
         assert!(!sidecar.exists());
+    }
+
+    #[test]
+    fn owned_full_version_rejects_prerelease_and_build_metadata() {
+        assert_eq!(
+            owned_full_version("Solstone-2.0.70-full.nupkg"),
+            Some(semver::Version::new(2, 0, 70))
+        );
+        assert_eq!(owned_full_version("Solstone-2.0.70-rc1-full.nupkg"), None);
+        assert_eq!(
+            owned_full_version("Solstone-2.0.70-win-arm64-full.nupkg"),
+            None
+        );
+        assert_eq!(
+            owned_full_version("Solstone-2.0.70+build1-full.nupkg"),
+            None
+        );
+        assert_eq!(owned_full_version("Solstone-2.0.70-delta.nupkg"), None);
+        assert_eq!(owned_full_version("Other-2.0.70-full.nupkg"), None);
+    }
+
+    #[test]
+    fn squirrel_helper_entry_and_streaming_require_exact_single_match() {
+        assert!(is_squirrel_helper_entry("Squirrel.exe"));
+        assert!(is_squirrel_helper_entry("tools/Squirrel.exe"));
+        assert!(is_squirrel_helper_entry(r"tools\Squirrel.exe"));
+        assert!(!is_squirrel_helper_entry("EvilSquirrel.exe"));
+        assert!(!is_squirrel_helper_entry("tools/EvilSquirrel.exe"));
+        assert!(!is_squirrel_helper_entry("tools/Squirrel.exe.bak"));
+        assert!(!is_squirrel_helper_entry("tools/Squirrel.exe/"));
+
+        fn zip_with(entries: &[(&str, &[u8])]) -> Vec<u8> {
+            let mut buf = Cursor::new(Vec::new());
+            let mut zw = zip::ZipWriter::new(&mut buf);
+            let opts = zip::write::SimpleFileOptions::default();
+            for (name, data) in entries {
+                zw.start_file(*name, opts).unwrap();
+                zw.write_all(data).unwrap();
+            }
+            zw.finish().unwrap();
+            buf.into_inner()
+        }
+
+        // 0 entries -> error
+        let none = zip_with(&[("Solstone.nuspec", b"<package/>")]);
+        let mut out = Vec::new();
+        assert!(stream_single_squirrel_exe(&mut Cursor::new(&none), &mut out).is_err());
+
+        // EvilSquirrel.exe alone -> error
+        let evil = zip_with(&[("tools/EvilSquirrel.exe", b"bad")]);
+        out.clear();
+        assert!(stream_single_squirrel_exe(&mut Cursor::new(&evil), &mut out).is_err());
+
+        // Exact 1 match (plus unrelated EvilSquirrel.exe) -> succeeds and rewinds
+        let one = zip_with(&[
+            ("tools/EvilSquirrel.exe", b"ignored"),
+            ("tools/Squirrel.exe", b"helper-bytes"),
+        ]);
+        let mut cursor = Cursor::new(&one);
+        out.clear();
+        let n = stream_single_squirrel_exe(&mut cursor, &mut out).unwrap();
+        assert_eq!(n, 12);
+        assert_eq!(out, b"helper-bytes");
+        assert_eq!(cursor.stream_position().unwrap(), 0);
+
+        // 2 matches -> error
+        let two = zip_with(&[("Squirrel.exe", b"a"), ("tools/Squirrel.exe", b"b")]);
+        out.clear();
+        assert!(stream_single_squirrel_exe(&mut Cursor::new(&two), &mut out).is_err());
+
+        // Case-variant entry -> error
+        let case_var = zip_with(&[("tools/squirrel.exe", b"a")]);
+        out.clear();
+        assert!(stream_single_squirrel_exe(&mut Cursor::new(&case_var), &mut out).is_err());
+    }
+
+    #[test]
+    fn minisign_package_trusted_comment_check_is_exact() {
+        let name = "Solstone-2.0.70-full.nupkg";
+        let ok =
+            format!("untrusted comment: sig\nRURabc\ntrusted comment: package {name}\nSIG==\n");
+        assert!(check_minisign_package_trusted_comment(&ok, name).is_ok());
+
+        for bad in [
+            "untrusted comment: sig\nRURabc\ntrusted comment: trusted comment\nSIG==\n".to_string(),
+            "untrusted comment: sig\nRURabc\ntrusted comment: package Solstone-2.0.71-full.nupkg\nSIG==\n".to_string(),
+            format!("untrusted comment: sig\nRURabc\ntrusted comment: package {name} extra\nSIG==\n"),
+            format!("untrusted comment: sig\nRURabc\ntrusted comment: package {name}\nSIG==\n\n"),
+            format!("untrusted comment: sig\nRURabc\ntrusted comment: package {name}\n"),
+        ] {
+            assert!(
+                check_minisign_package_trusted_comment(&bad, name).is_err(),
+                "expected rejection for {bad:?}"
+            );
+        }
     }
 }

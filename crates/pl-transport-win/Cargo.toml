@@ -31,6 +31,7 @@ rustls-webpki.workspace = true
 webpki-roots.workspace = true
 futures-util.workspace = true
 observer-update.workspace = true
+aws-lc-rs = { version = "=1.19.0", default-features = false, features = ["alloc", "aws-lc-sys"] }
 minisign = "=0.9.1"
 toml_edit = { version = "=0.25.12", default-features = false, features = ["parse"] }
 ureq = "=3.3.0"
@@ -38,6 +39,7 @@ tracing.workspace = true
 
 [features]
 update-test-fixtures = []
+update-test-origin = []
 awaiting-hold = []
 transport-tests = ["observer-update/transport-tests"]
 

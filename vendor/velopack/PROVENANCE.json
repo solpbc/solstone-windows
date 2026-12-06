@@ -5,9 +5,9 @@
   "archive_sha256": "bd3fd8e7b771e0d0fc4ca67249273ad4eacfabe2562617b3ca42065a5972a58c",
   "changes": {
     "Cargo.toml": "Pin zip9.0.5 with the existing default-features=false and deflate feature.",
-    "src/bundle.rs": "Backport the three fallible ZipFile::name API adaptations from upstream1.3.39-g8d2844f, commit8d2844f. Open package files at archive offset 0 before falling back to zip offset detection, which reads the whole file under zip 9.0.5.",
+    "src/bundle.rs": "Backport the three fallible ZipFile::name API adaptations from upstream1.3.39-g8d2844f, commit8d2844f. Open package files at archive offset 0 before falling back to zip offset detection, which reads the whole file under zip 9.0.5. Require unique predicate matches in extract_zip_predicate_to_path_with_progress and extract via sibling temp file, sync_all, symlink/reparse-point refusal, and atomic rename.",
     "LICENSE": "Existing upstream MIT license text reproduced from the dependency-notices override.",
-    "src/manager.rs": "Call source admission for cached and newly renamed packages and retain its read handle through helper extraction. Skip cached delta discovery when deltas are disabled and expose the selected package cache directory.",
+    "src/manager.rs": "Call source admission for cached and newly renamed packages and retain its read handle through helper extraction. Propagate bundle-load and helper-extraction errors instead of logging and ignoring them, match Squirrel.exe strictly at a path-segment boundary, skip cached delta discovery when deltas are disabled, and expose the selected package cache directory and update helper path.",
     "src/sources/mod.rs": "Add optional final-package admission to UpdateSource so custom sources can return a read handle held through helper extraction."
   },
   "omitted_package_metadata": [

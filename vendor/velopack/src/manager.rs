@@ -250,6 +250,11 @@ impl UpdateManager {
         self.inner.locator.get_packages_dir()
     }
 
+    /// Returns the update helper (`Update.exe`) path selected for this application.
+    pub fn get_update_path(&self) -> PathBuf {
+        self.inner.locator.get_update_path()
+    }
+
     /// Check if the app is in portable mode. This can be true or false on Windows.
     /// On Linux and MacOS, this will always return true.
     pub fn get_is_portable(&self) -> bool {
@@ -435,19 +440,16 @@ impl UpdateManager {
         let _package_guard = self.inner.source.open_admitted_release_entry(&update.TargetFullRelease, &final_target_file)?;
 
 
-        // extract new Update.exe on Windows only
+        // extract new Update.exe on Windows only; fail closed on bundle load or extraction errors.
         #[cfg(target_os = "windows")]
-        match crate::bundle::load_bundle_from_file(&final_target_file) {
-            Ok(bundle) => {
-                info!("Bundle loaded successfully.");
-                let update_exe_path = self.inner.locator.get_update_path();
-                if let Err(e) = bundle.extract_zip_predicate_to_path(|f| f.ends_with("Squirrel.exe"), update_exe_path) {
-                    error!("Error extracting Update.exe from bundle: {}", e);
-                }
-            }
-            Err(e) => {
-                error!("Error loading bundle: {}", e);
-            }
+        {
+            let bundle = crate::bundle::load_bundle_from_file(&final_target_file)?;
+            info!("Bundle loaded successfully.");
+            let update_exe_path = self.inner.locator.get_update_path();
+            bundle.extract_zip_predicate_to_path(
+                |f| f == "Squirrel.exe" || f.ends_with("/Squirrel.exe") || f.ends_with("\\Squirrel.exe"),
+                update_exe_path,
+            )?;
         }
 
         // The caller retires its own pending namespace before downloading. Do
