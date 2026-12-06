@@ -6,14 +6,17 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.0.70] - 2026-12-06
+
 ### Changed
 
 - at the end of setup, your journal now opens inside the solstone app instead of in your browser.
-- your journal window now keeps its own cookies, cache, and saved page data across restarts, and clears them whenever you unpair, pair again, or switch journals. while locked with Windows Hello, the window title shows "your journal" instead of your journal's mark.
+- your journal window now keeps its own cookies, cache, and saved page data across restarts, and clears them whenever you unpair, pair again, or switch journals.
+- while your journal window is locked with Windows Hello, its title now shows "your journal" instead of your journal's mark.
 
 ### Fixed
 
-- after you sign in to a service or cancel, the browser tab now directs you back to your journal to see the result. it used to say you had signed in even when you cancelled.
+- after you sign in to an outside service from your journal, or cancel, the browser tab now directs you back to your journal to see the result. it used to say you had signed in even when you cancelled.
 
 ## [2.0.69] - 2026-12-05
 
