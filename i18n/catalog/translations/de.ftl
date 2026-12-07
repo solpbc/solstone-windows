@@ -39,7 +39,97 @@ windows.about.minuteago = { $count ->
 
 windows.about.unknown = Journal unbekannt
 
+windows.addmore.browseall = alle Importer in deinem Journal durchsuchen
+
+windows.addmore.browsealldesc = Journale, Blogs, KI-Chats, Notizen und Körperdaten
+
+windows.addmore.choosefiles = Dateien auf diesem PC wählen
+
+windows.addmore.choosefilesdesc = PDFs, Audio, Bilder oder ein App-Export
+
+windows.addmore.devicesunavailable = welche deiner anderen Geräte diese Quellen nutzen, konnte gerade nicht geladen werden.
+
+windows.addmore.empty = keine Treffer für "{ $query }".
+
+windows.addmore.guide = Anleitung
+
+windows.addmore.includesfamily = umfasst { $member }
+
+windows.addmore.loadingnote = dein Journal wird geprüft…
+
+windows.addmore.localaudiodesc = Mikrofon und Computerton
+
+windows.addmore.localbrowsersdesc = Seiten auf Websites, die du in deinen Browsern erlaubst
+
+windows.addmore.localfoldersdesc = Notizen, Dokumente und Bilder aus ausgewählten Ordnern
+
+windows.addmore.localobsidiandesc = Markdown-Notizen aus einem lokalen Vault
+
+windows.addmore.localscreendesc = Bildschirm- und App-Aktivität
+
+windows.addmore.localscreenshotsdesc = Bildschirmfotos, die auf diesem PC gespeichert sind
+
+windows.addmore.offlinenote = dein Journal war gerade nicht erreichbar. Quellen auf diesem PC und Dateiimporte funktionieren weiterhin.
+
+windows.addmore.openfailed = dein Journal konnte gerade nicht geöffnet werden. versuch es noch einmal.
+
+windows.addmore.openimports = Importe in deinem Journal öffnen
+
+windows.addmore.opensources = Quellen in deinem Journal öffnen
+
+windows.addmore.refusednote = dein Journal akzeptiert diesen PC nicht mehr. kopple erneut, um verbundene Quellen, App-Importer und Quellen auf deinen anderen Geräten zu sehen.
+
+windows.addmore.searcharia = Quellen, Apps und Importe suchen
+
+windows.addmore.searchclear = Suche leeren
+
+windows.addmore.searchplaceholder = Quellen, Apps oder Exporte suchen
+
+windows.addmore.sectionimports = aus einer anderen App importieren
+
+windows.addmore.sectionlocal = auf diesem PC
+
+windows.addmore.sectionlocalactive = schon auf diesem PC
+
+windows.addmore.sectionotherdevices = auf deinen anderen Geräten verfügbar
+
+windows.addmore.sectionsyncs = mit deinem Journal verbinden
+
+windows.addmore.setup = einrichten
+
+windows.addmore.unpairednote = verbinde ein Journal, um verbundene Quellen, App-Importer und Quellen auf deinen anderen Geräten zu sehen.
+
+windows.addmore.unsupportednote = aktualisiere dein Journal, um hier Journal-Quellen und Importer zu durchsuchen.
+
+windows.addmore.usedon = genutzt auf { $devices }
+
 windows.browser.discarded = verworfen
+
+windows.dashboardlock.heading = Dashboard-Sperre
+
+windows.dashboardlock.locked = dein Journal-Dashboard ist gesperrt
+
+windows.dashboardlock.on = für das Journal-Fenster in der solstone-App auf diesem PC an. im Browser geöffnete Seiten sind nur gesperrt, wenn du auch eine Journal-PIN festlegst.
+
+windows.dashboardlock.options = Geräteeinstellungen öffnen
+
+windows.dashboardlock.paused = Dashboard-Sperre ist an, aber Windows Hello ist gerade nicht eingerichtet, sodass diese App dein Dashboard nicht sperren kann. deine Journal-PIN gilt weiter, falls du eine festgelegt hast. richte Windows Hello in den Einstellungen unter Anmeldeoptionen ein, oder schalte die Dashboard-Sperre hier aus.
+
+windows.dashboardlock.pausedunavailable = Dashboard-Sperre ist an, aber die Geräteentsperrung ist auf diesem PC gerade nicht verfügbar, sodass diese App dein Dashboard nicht sperren kann. eine Journal-PIN gilt weiter. leg eine in den Einstellungen deines Journals fest, falls noch keine gesetzt ist, oder schalte die Dashboard-Sperre hier aus.
+
+windows.dashboardlock.pin = stattdessen Journal-PIN verwenden
+
+windows.dashboardlock.reason = dein Journal-Dashboard entsperren
+
+windows.dashboardlock.retry = Entsperrung nicht abgeschlossen. versuch es noch einmal.
+
+windows.dashboardlock.setup = richte Windows Hello in den Windows-Anmeldeoptionen ein, um hier die Geräteentsperrung zu nutzen. du kannst auch eine Journal-PIN in den Einstellungen deines Journals festlegen.
+
+windows.dashboardlock.toggle = mit Windows Hello entsperren
+
+windows.dashboardlock.turnoff = Dashboard-Sperre ausschalten
+
+windows.dashboardlock.unavailable = Windows Hello ist auf diesem PC nicht verfügbar. um dein Dashboard zu sperren, leg eine Journal-PIN in den Einstellungen deines Journals fest.
 
 windows.desktop.shared.about.journalunknown = Journal unbekannt
 
@@ -510,6 +600,27 @@ windows.health.attentioncount = { $count ->
        *[other] { $display } brauchen Aufmerksamkeit
     }
 
+windows.home.addmoresub = dieser PC, Journal, Importe
+
+windows.home.discoverynotnow = nicht jetzt
+
+windows.home.discoveryobsidianheading = auf diesem PC gefunden: Obsidian
+
+windows.home.discoveryobsidianmany = { $count ->
+    [one] { $display } Obsidian-Vault auf diesem PC gefunden.
+   *[other] { $display } Obsidian-Vaults auf diesem PC gefunden.
+}
+
+windows.home.discoveryobsidianone = schalte Obsidian ein, um Notizen aus { $vault } in dein Journal zu bringen.
+
+windows.home.discoveryturnon = einschalten
+
+windows.home.pausedquietly = pausiert ({ $display })
+
+windows.home.runningandpaused = { $runningDisplay } ruhig laufend, { $pausedDisplay } pausiert
+
+windows.home.runningquietly = läuft ruhig ({ $display })
+
 windows.import.allhistory = der gesamte Importverlauf in deinem Journal
 
 windows.import.cancelaction = abbrechen
@@ -563,6 +674,29 @@ windows.import.sectionreview = wartet auf deine Prüfung
 windows.import.sendagainaction = erneut zum Prüfen senden
 
 windows.import.sendagainactiona11y = { $name } erneut zum Prüfen senden
+
+windows.import.stageddays = { $count ->
+    [one] { $display } Tag steht in deinem Journal zur Prüfung bereit.
+   *[other] { $display } Tage stehen in deinem Journal zur Prüfung bereit.
+}
+
+windows.import.stagedfile = { $file } steht in deinem Journal zur Prüfung bereit.
+
+windows.import.stagedthoughts = { $count ->
+    [one] { $display } Gedanke steht in deinem Journal zur Prüfung bereit.
+   *[other] { $display } Gedanken stehen in deinem Journal zur Prüfung bereit.
+}
+
+windows.import.stagedthoughtsdays = { $thoughts ->
+    [one] { $thoughtsDisplay } Gedanke aus { $days ->
+        [one] { $daysDisplay } Tag
+       *[other] { $daysDisplay } Tagen
+    } steht in deinem Journal zur Prüfung bereit.
+   *[other] { $thoughtsDisplay } Gedanken aus { $days ->
+        [one] { $daysDisplay } Tag
+       *[other] { $daysDisplay } Tagen
+    } stehen in deinem Journal zur Prüfung bereit.
+}
 
 windows.import.statusattentionheadline = Importe brauchen deine Aufmerksamkeit
 
@@ -715,6 +849,20 @@ windows.screenshots.unreadablecount = { $count ->
        *[other] { $display } Bildschirmfotos konnten nicht gelesen werden.
     }
 
+windows.share.close = schließen
+
+windows.share.image = geteiltes Bild
+
+windows.share.many = diese in dein Journal bringen?
+
+windows.share.one = in dein Journal bringen?
+
+windows.share.text = geteilter Text
+
+windows.share.uncertain = prüfe Importe in der solstone-App, um zu sehen, was gespeichert wurde, bevor du erneut teilst.
+
+windows.share.unsupported = teile Text, ein Bild oder eine Datei.
+
 windows.sharedsources.also = auch auf
 
 windows.sharedsources.labelage = { $label } · { $relative }
@@ -728,6 +876,26 @@ windows.sharedsources.many = von { $count } anderen Geräten
 windows.sharedsources.one = von einem anderen Gerät
 
 windows.sharedsources.stateage = { $state } · { $relative }
+
+windows.socialjoin.checking = wird geprüft…
+
+windows.socialjoin.discardinvite = Einladung verwerfen
+
+windows.socialjoin.needsupdatebody = diese Einladung braucht eine neuere Version deines Journals, die Teilen unterstützt. die Einladung bleibt auf diesem Gerät gespeichert, damit sie nicht erneut gesendet werden muss. sobald dein Journal aktualisiert ist, versuch es noch einmal.
+
+windows.socialjoin.needsupdatetitle = dein Journal kann diese Einladung noch nicht öffnen
+
+windows.socialjoin.notreadybody = dein Journal wird gerade noch eingerichtet oder wiederhergestellt. die Einladung bleibt auf diesem Gerät gespeichert, damit sie nicht erneut gesendet werden muss. schließ das in deinem Journal ab und versuch es dann noch einmal.
+
+windows.socialjoin.notreadytitle = dein Journal ist noch nicht bereit
+
+windows.socialjoin.openyourjournal = dein Journal öffnen
+
+windows.socialjoin.stillneedsupdate = gerade eben geprüft. dein Journal kann diese Einladung immer noch nicht öffnen.
+
+windows.socialjoin.stillnotready = gerade eben geprüft. dein Journal wird immer noch eingerichtet oder wiederhergestellt.
+
+windows.socialjoin.unreachable = dein Journal konnte gerade nicht geprüft werden. die Einladung bleibt auf diesem Gerät gespeichert. versuch es in einem Moment noch einmal.
 
 windows.time.checkedday = { $count ->
         [one] vor { $display } Tag geprüft
