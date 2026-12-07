@@ -36,7 +36,97 @@ windows.about.minuteago = { $count ->
 
 windows.about.unknown = ไม่ทราบว่าเป็น journal ใด
 
+windows.addmore.browseall = เลือกดูตัวนำเข้าทั้งหมดใน journal ของคุณ
+
+windows.addmore.browsealldesc = บันทึกประจำวัน บล็อก แชต AI บันทึกย่อ และข้อมูลร่างกาย
+
+windows.addmore.choosefiles = เลือกไฟล์บนพีซีเครื่องนี้
+
+windows.addmore.choosefilesdesc = PDF เสียง รูปภาพ หรือข้อมูลส่งออกจากแอป
+
+windows.addmore.devicesunavailable = โหลดไม่ได้ว่าอุปกรณ์อื่นของคุณเครื่องใดใช้แหล่งข้อมูลเหล่านี้อยู่ในตอนนี้
+
+windows.addmore.empty = ไม่พบรายการที่ตรงกับ "{ $query }"
+
+windows.addmore.guide = คู่มือ
+
+windows.addmore.includesfamily = รวมถึง { $member }
+
+windows.addmore.loadingnote = กำลังตรวจสอบ journal ของคุณ…
+
+windows.addmore.localaudiodesc = ไมโครโฟนและเสียงจากคอมพิวเตอร์
+
+windows.addmore.localbrowsersdesc = หน้าเว็บในเว็บไซต์ที่คุณอนุญาตในเบราว์เซอร์
+
+windows.addmore.localfoldersdesc = โน้ต เอกสาร และรูปภาพจากโฟลเดอร์ที่เลือก
+
+windows.addmore.localobsidiandesc = โน้ต Markdown จาก vault บนเครื่องนี้
+
+windows.addmore.localscreendesc = กิจกรรมหน้าจอและแอป
+
+windows.addmore.localscreenshotsdesc = ภาพหน้าจอที่บันทึกไว้บนพีซีเครื่องนี้
+
+windows.addmore.offlinenote = เชื่อมต่อกับ journal ของคุณไม่ได้ในตอนนี้ แหล่งข้อมูลบนพีซีเครื่องนี้และการนำเข้าไฟล์ยังทำงานได้
+
+windows.addmore.openfailed = เปิด journal ของคุณไม่ได้ในตอนนี้ ลองอีกครั้ง
+
+windows.addmore.openimports = เปิดรายการนำเข้าใน journal ของคุณ
+
+windows.addmore.opensources = เปิดแหล่งข้อมูลใน journal ของคุณ
+
+windows.addmore.refusednote = journal ของคุณหยุดรับข้อมูลจากพีซีเครื่องนี้แล้ว จับคู่อีกครั้งเพื่อดูแหล่งข้อมูลที่เชื่อมต่อกับ journal ตัวนำเข้าแอป และแหล่งข้อมูลบนอุปกรณ์อื่นของคุณ
+
+windows.addmore.searcharia = ค้นหาแหล่งข้อมูล แอป และรายการนำเข้า
+
+windows.addmore.searchclear = ล้างการค้นหา
+
+windows.addmore.searchplaceholder = ค้นหาแหล่งข้อมูล แอป หรือข้อมูลส่งออก
+
+windows.addmore.sectionimports = นำเข้าจากแอปอื่น
+
+windows.addmore.sectionlocal = บนพีซีเครื่องนี้
+
+windows.addmore.sectionlocalactive = ใช้งานอยู่แล้วบนพีซีเครื่องนี้
+
+windows.addmore.sectionotherdevices = ใช้ได้บนอุปกรณ์อื่นของคุณ
+
+windows.addmore.sectionsyncs = เชื่อมต่อกับ journal ของคุณ
+
+windows.addmore.setup = ตั้งค่า
+
+windows.addmore.unpairednote = เชื่อมต่อ journal เพื่อดูแหล่งข้อมูลที่เชื่อมต่อกับ journal ตัวนำเข้าแอป และแหล่งข้อมูลบนอุปกรณ์อื่นของคุณ
+
+windows.addmore.unsupportednote = อัปเดต journal ของคุณเพื่อเลือกดูแหล่งข้อมูลของ journal และตัวนำเข้าที่นี่
+
+windows.addmore.usedon = ใช้งานบน { $devices }
+
 windows.browser.discarded = ละทิ้งแล้ว
+
+windows.dashboardlock.heading = การล็อกแดชบอร์ด
+
+windows.dashboardlock.locked = แดชบอร์ด journal ของคุณล็อกอยู่
+
+windows.dashboardlock.on = เปิดใช้สำหรับหน้าต่าง journal ในแอป solstone บนพีซีเครื่องนี้ หน้าที่เปิดในเบราว์เซอร์จะล็อกก็ต่อเมื่อคุณตั้ง PIN ของ journal ไว้ด้วย
+
+windows.dashboardlock.options = เปิดการตั้งค่าอุปกรณ์
+
+windows.dashboardlock.paused = การล็อกแดชบอร์ดเปิดอยู่ แต่ตอนนี้ยังไม่ได้ตั้งค่า Windows Hello แอปนี้จึงล็อกแดชบอร์ดไม่ได้ ส่วน PIN ของ journal ยังล็อกอยู่ หากคุณตั้งไว้ ตั้งค่า Windows Hello ในการตั้งค่า › ตัวเลือกการลงชื่อเข้าใช้ หรือปิดการล็อกแดชบอร์ดที่นี่
+
+windows.dashboardlock.pausedunavailable = การล็อกแดชบอร์ดเปิดอยู่ แต่ตอนนี้การปลดล็อกอุปกรณ์ไม่พร้อมใช้งานบนพีซีเครื่องนี้ แอปนี้จึงล็อกแดชบอร์ดไม่ได้ PIN ของ journal ยังล็อกอยู่ ตั้งค่า PIN ในการตั้งค่าของ journal หากยังไม่ได้ตั้ง หรือปิดการล็อกแดชบอร์ดที่นี่
+
+windows.dashboardlock.pin = ใช้ PIN ของ journal แทน
+
+windows.dashboardlock.reason = ปลดล็อกแดชบอร์ด journal ของคุณ
+
+windows.dashboardlock.retry = การปลดล็อกยังไม่เสร็จ ลองอีกครั้ง
+
+windows.dashboardlock.setup = ตั้งค่า Windows Hello ในตัวเลือกการลงชื่อเข้าใช้ของ windows เพื่อใช้การปลดล็อกอุปกรณ์ที่นี่ คุณยังตั้ง PIN ของ journal ในการตั้งค่าของ journal ได้ด้วย
+
+windows.dashboardlock.toggle = ปลดล็อกด้วย Windows Hello
+
+windows.dashboardlock.turnoff = ปิดการล็อกแดชบอร์ด
+
+windows.dashboardlock.unavailable = Windows Hello ไม่พร้อมใช้งานบนพีซีเครื่องนี้ หากต้องการล็อกแดชบอร์ด ให้ตั้ง PIN ของ journal ในการตั้งค่าของ journal
 
 windows.desktop.shared.about.journalunknown = ไม่ทราบว่าเป็น journal ใด
 
@@ -362,29 +452,29 @@ windows.folders.intro = เมื่อเปิดใช้ แอป solstone 
 
 windows.folders.journalupdate = รอการอัปเดต journal ข้อมูลที่เปลี่ยนแปลงยังรออยู่บนพีซีเครื่องนี้
 
-windows.folders.kind.documents = เอกสาร
-
 windows.folders.kind.documents.desc = ไฟล์อย่าง PDF และเอกสารข้อความขนาดยาว การแก้ไขจะเข้ามาหลังจากเนื้อหาเอกสารไม่เปลี่ยนเป็นเวลา 1 ชั่วโมง
 
-windows.folders.kind.notes = โน้ต
+windows.folders.kind.documents = เอกสาร
 
 windows.folders.kind.notes.desc = โน้ต markdown และโน้ตข้อความ ระบบจะรับการเปลี่ยนแปลงเมื่อคุณแก้ไข
 
-windows.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
+windows.folders.kind.notes = โน้ต
 
 windows.folders.kind.other.desc = ตัวติดตั้ง ไฟล์เสียง วิดีโอ และไฟล์อื่น ๆ ระบบจะรับเฉพาะชื่อ ขนาด และรายละเอียดไฟล์ โดยไม่รับเนื้อหาไฟล์
 
-windows.folders.kind.photos = รูปภาพ
+windows.folders.kind.other = ไฟล์อื่น (เฉพาะชื่อและรายละเอียด)
 
 windows.folders.kind.photos.desc = ภาพถ่ายและรูปภาพอื่น ๆ
 
-windows.folders.kind.screenshots = ภาพหน้าจอ
+windows.folders.kind.photos = รูปภาพ
 
 windows.folders.kind.screenshots.desc = ภาพหน้าจอที่บันทึกไว้ในโฟลเดอร์นี้
 
-windows.folders.kind.transcripts = ข้อความถอดเสียง
+windows.folders.kind.screenshots = ภาพหน้าจอ
 
 windows.folders.kind.transcripts.desc = คำบรรยายและข้อความถอดเสียงที่บันทึกไว้
+
+windows.folders.kind.transcripts = ข้อความถอดเสียง
 
 windows.folders.kindsgoingforward = การเปลี่ยนประเภทไฟล์จะมีผลต่อจากนี้ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
@@ -504,6 +594,27 @@ windows.health.attentioncount = { $count ->
    *[other] ต้องตรวจสอบ { $display } รายการ
 }
 
+windows.home.addmoresub = พีซีเครื่องนี้ journal รายการนำเข้า
+
+windows.home.discoverynotnow = ไว้ทีหลัง
+
+windows.home.discoveryobsidianheading = พบบนพีซีเครื่องนี้: Obsidian
+
+windows.home.discoveryobsidianmany = {
+    $count ->
+   *[other] พบ Obsidian vault จำนวน { $display } แห่งบนพีซีเครื่องนี้
+}
+
+windows.home.discoveryobsidianone = เปิดใช้ Obsidian เพื่อนำโน้ตจาก { $vault } เข้า journal ของคุณ
+
+windows.home.discoveryturnon = เปิดใช้
+
+windows.home.pausedquietly = พักอยู่ ({ $display })
+
+windows.home.runningandpaused = { $runningDisplay } ทำงานเงียบ ๆ · { $pausedDisplay } พักอยู่
+
+windows.home.runningquietly = ทำงานเงียบ ๆ ({ $display })
+
 windows.import.allhistory = ประวัติการนำเข้าทั้งหมดใน journal ของคุณ
 
 windows.import.cancelaction = ยกเลิก
@@ -557,6 +668,25 @@ windows.import.sectionreview = รอให้คุณตรวจทาน
 windows.import.sendagainaction = ส่งอีกครั้งเพื่อตรวจทาน
 
 windows.import.sendagainactiona11y = ส่ง { $name } อีกครั้งเพื่อตรวจทาน
+
+windows.import.stageddays = {
+    $count ->
+   *[other] { $display } วัน พร้อมให้ตรวจทานใน journal ของคุณ
+}
+
+windows.import.stagedfile = { $file } พร้อมให้ตรวจทานใน journal ของคุณ
+
+windows.import.stagedthoughts = {
+    $count ->
+   *[other] { $display } งานคิด พร้อมให้ตรวจทานใน journal ของคุณ
+}
+
+windows.import.stagedthoughtsdays = {
+    $thoughts ->
+   *[other] { $thoughtsDisplay } งานคิด ครอบคลุม { $days ->
+       *[other] { $daysDisplay } วัน
+    } พร้อมให้ตรวจทานใน journal ของคุณ
+}
 
 windows.import.statusattentionheadline = ต้องตรวจสอบรายการนำเข้า
 
@@ -698,6 +828,20 @@ windows.screenshots.unreadablecount = { $count ->
    *[other] อ่านภาพหน้าจอ { $display } รูปไม่ได้
 }
 
+windows.share.close = ปิด
+
+windows.share.image = รูปภาพที่แชร์
+
+windows.share.many = นำรายการเหล่านี้เข้า journal ของคุณไหม?
+
+windows.share.one = นำรายการนี้เข้า journal ของคุณไหม?
+
+windows.share.text = ข้อความที่แชร์
+
+windows.share.uncertain = ตรวจสอบรายการนำเข้าในแอป solstone เพื่อดูว่าบันทึกอะไรไว้แล้วก่อนแชร์อีกครั้ง
+
+windows.share.unsupported = แชร์ข้อความ รูปภาพ หรือไฟล์
+
 windows.sharedsources.also = มีบนอุปกรณ์อื่นด้วย
 
 windows.sharedsources.labelage = { $label } · { $relative }
@@ -711,6 +855,26 @@ windows.sharedsources.many = จากอุปกรณ์อื่น { $count
 windows.sharedsources.one = จากอุปกรณ์อีกเครื่อง
 
 windows.sharedsources.stateage = { $state } · { $relative }
+
+windows.socialjoin.checking = กำลังตรวจสอบ…
+
+windows.socialjoin.discardinvite = ละทิ้งคำเชิญ
+
+windows.socialjoin.needsupdatebody = คำเชิญนี้ต้องใช้ journal เวอร์ชันใหม่กว่าที่รองรับการแชร์ คำเชิญจะยังบันทึกอยู่บนอุปกรณ์นี้ จึงไม่ต้องให้ส่งใหม่ เมื่ออัปเดต journal ของคุณแล้ว ลองอีกครั้ง
+
+windows.socialjoin.needsupdatetitle = journal ของคุณยังเปิดคำเชิญนี้ไม่ได้
+
+windows.socialjoin.notreadybody = journal ของคุณยังอยู่ระหว่างการตั้งค่าหรือกู้คืน คำเชิญจะยังบันทึกอยู่บนอุปกรณ์นี้ จึงไม่ต้องให้ส่งใหม่ ดำเนินการให้เสร็จใน journal แล้วลองอีกครั้ง
+
+windows.socialjoin.notreadytitle = journal ของคุณยังไม่พร้อม
+
+windows.socialjoin.openyourjournal = เปิด journal ของคุณ
+
+windows.socialjoin.stillneedsupdate = ตรวจสอบเมื่อสักครู่ journal ของคุณยังเปิดคำเชิญนี้ไม่ได้
+
+windows.socialjoin.stillnotready = ตรวจสอบเมื่อสักครู่ journal ของคุณยังอยู่ระหว่างการตั้งค่าหรือกู้คืน
+
+windows.socialjoin.unreachable = ตรวจสอบ journal ของคุณไม่ได้ในตอนนี้ คำเชิญยังบันทึกอยู่บนอุปกรณ์นี้ ลองอีกครั้งในอีกสักครู่
 
 windows.time.checkedday = { $count ->
    *[other] ตรวจสอบเมื่อ { $display } วันที่แล้ว
