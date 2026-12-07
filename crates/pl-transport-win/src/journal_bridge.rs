@@ -150,6 +150,7 @@ pub async fn start_observed(
 }
 
 const JOURNAL_ARCHIVE_EXPORT_PATH: &str = "/app/import/api/journal-archive/export";
+const MEDIA_SERVE_PREFIX: &str = "/app/transcripts/api/serve_file/";
 
 pub fn is_export_download_path(path: &str) -> bool {
     let Some(rest) = path.strip_prefix("/app/export/api/ready/") else {
@@ -165,14 +166,25 @@ pub fn is_export_download_path(path: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
 }
 
+pub fn is_media_serve_path(path: &str) -> bool {
+    let Some(rest) = path.strip_prefix(MEDIA_SERVE_PREFIX) else {
+        return false;
+    };
+    !rest.is_empty() && !rest.split('/').any(|segment| matches!(segment, "." | ".."))
+}
+
 fn streams_journal_response(head: &RequestHead) -> bool {
-    (head.method == "GET" && matches!(head.path(), "/sse/events" | JOURNAL_ARCHIVE_EXPORT_PATH))
+    (head.method == "GET"
+        && (matches!(head.path(), "/sse/events" | JOURNAL_ARCHIVE_EXPORT_PATH)
+            || is_media_serve_path(head.path())))
         || (matches!(head.method.as_str(), "GET" | "HEAD") && is_export_download_path(head.path()))
 }
 
 fn default_policy() -> BridgePolicy {
     BridgePolicy {
         bootstrap_mode: BootstrapMode::OneTimeToken,
+        max_request_body_bytes: usize::try_from(crate::streamed_request::REQUEST_BODY_LIMIT)
+            .unwrap_or(usize::MAX),
         stream_response: Arc::new(streams_journal_response),
         ..BridgePolicy::default()
     }
@@ -552,6 +564,33 @@ mod tests {
             "GET",
             "/app/import/api/journal-archive/preview"
         )));
+        assert!(streams_journal_response(&req(
+            "GET",
+            "/app/transcripts/api/serve_file/20261201/090000_300/audio.m4a"
+        )));
+        assert!(streams_journal_response(&req(
+            "GET",
+            "/app/transcripts/api/serve_file/20261201/090000_300/audio.m4a?download=1"
+        )));
+        for method in ["HEAD", "POST", "PUT", "DELETE"] {
+            assert!(!streams_journal_response(&req(
+                method,
+                "/app/transcripts/api/serve_file/20261201/090000_300/audio.m4a"
+            )));
+        }
+        for rejected in [
+            "/app/transcripts/api/serve_file/",
+            "/app/transcripts/api/serve_file/?download=1",
+            "/app/transcripts/api/serve_file",
+            "/app/transcripts/api/serve_file_other/a",
+            "/app/transcripts/api/serve_file/../other",
+            "/app/transcripts/api/serve_file/20261201/./a.m4a",
+        ] {
+            assert!(
+                !streams_journal_response(&req("GET", rejected)),
+                "expected non-streaming route: {rejected}"
+            );
+        }
         assert!(!streams_journal_response(&req("GET", "/")));
     }
 
@@ -560,6 +599,23 @@ mod tests {
         let policy = default_policy();
         assert!(matches!(policy.bootstrap_mode, BootstrapMode::OneTimeToken));
         assert_eq!(policy.port, 0);
+        #[cfg(target_pointer_width = "64")]
+        {
+            assert_eq!(
+                policy.max_request_body_bytes,
+                crate::streamed_request::REQUEST_BODY_LIMIT as usize
+            );
+            assert_eq!(policy.max_request_body_bytes, 4_296_015_872);
+            #[cfg(feature = "transport-tests")]
+            {
+                let static_policy = static_capability_policy();
+                assert_eq!(
+                    static_policy.max_request_body_bytes,
+                    crate::streamed_request::REQUEST_BODY_LIMIT as usize
+                );
+                assert_eq!(static_policy.max_request_body_bytes, 4_296_015_872);
+            }
+        }
     }
 
     #[tokio::test]

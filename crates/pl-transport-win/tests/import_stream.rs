@@ -9,7 +9,9 @@ use std::time::Duration;
 
 use pl_transport_win::import_client::{ImportFile, ImportReply};
 use pl_transport_win::ObserverClient;
-use spl_core::frame::{Frame, FrameDecoder, FLAG_CLOSE, FLAG_DATA};
+use spl_core::frame::{
+    Frame, FrameDecoder, FLAG_CLOSE, FLAG_DATA, FLAG_RESET, FLAG_WINDOW, RESET_CANCEL,
+};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio_rustls::TlsAcceptor;
@@ -1411,6 +1413,732 @@ async fn window_bridge_truncated_export_closes_short_while_other_routes_return_5
     assert!(
         other_str.starts_with("HTTP/1.1 502 Bad Gateway\r\n"),
         "{other_str}"
+    );
+
+    handle.shutdown_and_wait().await;
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn window_bridge_streams_12_mib_post_body_without_413() {
+    const PAYLOAD_LEN: usize = 12 * 1024 * 1024;
+    let payload: Vec<u8> = (0..PAYLOAD_LEN)
+        .map(|i| (i.wrapping_mul(31).wrapping_add(i >> 8) & 0xff) as u8)
+        .collect();
+    let expected_digest = spl_core::ca::sha256(&payload);
+
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+
+    let server = tokio::spawn(async move {
+        let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut tls = acceptor.accept(tcp).await.unwrap();
+        let mut decoder = FrameDecoder::new();
+        let mut raw = Vec::with_capacity(PAYLOAD_LEN + 512);
+        let mut buf = vec![0_u8; 64 * 1024];
+        let stream_id = 'req: loop {
+            let n = tls.read(&mut buf).await.unwrap();
+            assert_ne!(n, 0);
+            decoder.feed(&buf[..n]);
+            for frame in decoder.drain().unwrap() {
+                if let Some(pong) = frame.control_pong() {
+                    tls.write_all(&pong.encode().unwrap()).await.unwrap();
+                    tls.flush().await.unwrap();
+                    continue;
+                }
+                if frame.flags & FLAG_DATA != 0 {
+                    raw.extend_from_slice(&frame.payload);
+                    tls.write_all(
+                        &Frame::window(frame.stream_id, frame.payload.len() as u32)
+                            .encode()
+                            .unwrap(),
+                    )
+                    .await
+                    .unwrap();
+                    tls.flush().await.unwrap();
+                }
+                if frame.flags & FLAG_CLOSE != 0 {
+                    break 'req frame.stream_id;
+                }
+            }
+        };
+        let header_end = raw
+            .windows(4)
+            .position(|w| w == b"\r\n\r\n")
+            .expect("request header terminator")
+            + 4;
+        let body = &raw[header_end..];
+        let digest = spl_core::ca::sha256(body);
+        let body_len = body.len();
+        let resp = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+        tls.write_all(
+            &Frame::new(stream_id, FLAG_DATA | FLAG_CLOSE, resp.to_vec())
+                .encode()
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+        tls.flush().await.unwrap();
+        (body_len, digest)
+    });
+
+    let (_dir, handle, cookie) = bind_window_bridge_for_test(pin, port).await;
+    let mut client = tokio::net::TcpStream::connect(("127.0.0.1", handle.port()))
+        .await
+        .unwrap();
+    let head = format!(
+        "POST /app/import/api/upload HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie}\r\nContent-Type: application/octet-stream\r\nContent-Length: {PAYLOAD_LEN}\r\nConnection: close\r\n\r\n",
+        handle.port()
+    );
+    let (mut client_rd, mut client_wr) = client.split();
+    let write_fut = async {
+        client_wr.write_all(head.as_bytes()).await.unwrap();
+        client_wr.write_all(&payload).await.unwrap();
+        client_wr.flush().await.unwrap();
+    };
+    let mut resp = Vec::new();
+    let read_fut = async {
+        client_rd.read_to_end(&mut resp).await.unwrap();
+    };
+    tokio::time::timeout(Duration::from_secs(30), async {
+        tokio::join!(write_fut, read_fut);
+    })
+    .await
+    .expect("12 MiB POST completes within timeout");
+    let resp_str = String::from_utf8_lossy(&resp);
+    assert!(resp_str.starts_with("HTTP/1.1 200 OK\r\n"), "{resp_str}");
+    assert!(resp_str.ends_with("\r\n\r\nok"), "{resp_str}");
+
+    let (received_len, received_digest) = server.await.unwrap();
+    assert_eq!(received_len, PAYLOAD_LEN);
+    assert_eq!(received_digest, expected_digest);
+    handle.shutdown_and_wait().await;
+}
+
+#[tokio::test]
+async fn window_bridge_rejects_content_length_one_byte_over_request_body_limit_with_413() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let (cert, key) = self_signed();
+    let _ = key;
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let accepted = Arc::new(AtomicUsize::new(0));
+    let accepted_task = Arc::clone(&accepted);
+    let accept_guard = tokio::spawn(async move {
+        if listener.accept().await.is_ok() {
+            accepted_task.fetch_add(1, Ordering::SeqCst);
+        }
+    });
+
+    let (_dir, handle, cookie) = bind_window_bridge_for_test(pin, port).await;
+    let over_limit = 4_296_015_872_u64 + 1;
+    assert_eq!(over_limit, 4_296_015_873);
+
+    let mut client = tokio::net::TcpStream::connect(("127.0.0.1", handle.port()))
+        .await
+        .unwrap();
+    let req = format!(
+        "POST /app/import/api/upload HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie}\r\nContent-Type: application/octet-stream\r\nContent-Length: {over_limit}\r\nConnection: close\r\n\r\n",
+        handle.port()
+    );
+    client.write_all(req.as_bytes()).await.unwrap();
+    client.flush().await.unwrap();
+
+    let mut resp = Vec::new();
+    tokio::time::timeout(Duration::from_secs(5), client.read_to_end(&mut resp))
+        .await
+        .expect("413 returned immediately without waiting for body")
+        .unwrap();
+    let resp_str = String::from_utf8_lossy(&resp);
+    assert!(
+        resp_str.starts_with("HTTP/1.1 413 Payload Too Large\r\n"),
+        "{resp_str}"
+    );
+    let body_start = resp_str.find("\r\n\r\n").expect("header separator") + 4;
+    assert_eq!(&resp_str[body_start..], "payload too large");
+    assert_eq!(
+        accepted.load(Ordering::SeqCst),
+        0,
+        "over-limit request must not open an upstream carrier"
+    );
+
+    handle.shutdown_and_wait().await;
+    accept_guard.abort();
+}
+
+#[tokio::test]
+async fn window_bridge_streams_206_partial_content_media_over_1_mib_before_tail() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    const TOTAL_LEN: usize = 2 * 1024 * 1024;
+    const FIRST_CHUNK_LEN: usize = 16 * 1024;
+    const CHUNK_SIZE: usize = 32 * 1024;
+    const INITIAL_WINDOW: usize = 1024 * 1024;
+
+    let expected: Vec<u8> = (0..TOTAL_LEN)
+        .map(|i| (i.wrapping_mul(17).wrapping_add(i >> 9) ^ 0x5a) as u8)
+        .collect();
+    let held_last = *expected.last().unwrap();
+    let expected_digest = spl_core::ca::sha256(&expected);
+    let server_body = expected.clone();
+
+    let (release_tail_tx, release_tail_rx) = tokio::sync::oneshot::channel::<()>();
+    let (client_done_tx, client_done_rx) = tokio::sync::oneshot::channel::<()>();
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+
+    let server = tokio::spawn(async move {
+        let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
+        let (tcp, _) = listener.accept().await.unwrap();
+        let tls = acceptor.accept(tcp).await.unwrap();
+        let (mut tls_rd, tls_wr) = tokio::io::split(tls);
+        let tls_wr = Arc::new(tokio::sync::Mutex::new(tls_wr));
+        let send_credit = Arc::new(AtomicUsize::new(INITIAL_WINDOW));
+        let credit_notify = Arc::new(tokio::sync::Notify::new());
+        let (req_tx, req_rx) = tokio::sync::oneshot::channel::<(u32, String)>();
+
+        let rd_credit = Arc::clone(&send_credit);
+        let rd_notify = Arc::clone(&credit_notify);
+        let rd_wr = Arc::clone(&tls_wr);
+        let reader = tokio::spawn(async move {
+            let mut decoder = FrameDecoder::new();
+            let mut buf = [0_u8; 8192];
+            let mut req_bytes = Vec::new();
+            let mut req_tx = Some(req_tx);
+            while let Ok(n) = tls_rd.read(&mut buf).await {
+                if n == 0 {
+                    break;
+                }
+                decoder.feed(&buf[..n]);
+                for frame in decoder.drain().unwrap() {
+                    if let Some(pong) = frame.control_pong() {
+                        let mut wr = rd_wr.lock().await;
+                        let _ = wr.write_all(&pong.encode().unwrap()).await;
+                        let _ = wr.flush().await;
+                        continue;
+                    }
+                    if frame.flags & FLAG_WINDOW != 0 && frame.payload.len() == 4 {
+                        let inc = u32::from_be_bytes(frame.payload[..4].try_into().unwrap());
+                        rd_credit.fetch_add(inc as usize, Ordering::AcqRel);
+                        rd_notify.notify_waiters();
+                    }
+                    if frame.flags & FLAG_DATA != 0 {
+                        req_bytes.extend_from_slice(&frame.payload);
+                    }
+                    if frame.flags & FLAG_CLOSE != 0 {
+                        if let Some(tx) = req_tx.take() {
+                            let _ = tx.send((
+                                frame.stream_id,
+                                String::from_utf8_lossy(&req_bytes).into_owned(),
+                            ));
+                        }
+                    }
+                }
+            }
+        });
+
+        let (stream_id, req_head) = req_rx.await.unwrap();
+        assert!(
+            req_head
+                .starts_with("GET /app/transcripts/api/serve_file/20261201/090000_300/clip.mp4 "),
+            "{req_head}"
+        );
+        assert!(
+            req_head
+                .to_ascii_lowercase()
+                .contains("range: bytes=0-2097151\r\n"),
+            "missing Range header upstream: {req_head}"
+        );
+
+        let headers = format!(
+            "HTTP/1.1 206 Partial Content\r\nContent-Type: video/mp4\r\nContent-Range: bytes 0-2097151/4194304\r\nAccept-Ranges: bytes\r\nContent-Length: {TOTAL_LEN}\r\n\r\n"
+        );
+        let mut first = headers.into_bytes();
+        first.extend_from_slice(&server_body[..FIRST_CHUNK_LEN]);
+        send_credit.fetch_sub(first.len(), Ordering::AcqRel);
+        {
+            let mut wr = tls_wr.lock().await;
+            wr.write_all(&Frame::new(stream_id, FLAG_DATA, first).encode().unwrap())
+                .await
+                .unwrap();
+            wr.flush().await.unwrap();
+        }
+
+        release_tail_rx.await.unwrap();
+
+        let mut offset = FIRST_CHUNK_LEN;
+        let stop_before_last = TOTAL_LEN - 1;
+        while offset < stop_before_last {
+            let want = (stop_before_last - offset).min(CHUNK_SIZE);
+            loop {
+                let avail = send_credit.load(Ordering::Acquire);
+                if avail >= want {
+                    send_credit.fetch_sub(want, Ordering::AcqRel);
+                    break;
+                }
+                credit_notify.notified().await;
+            }
+            let slice = server_body[offset..offset + want].to_vec();
+            let mut wr = tls_wr.lock().await;
+            wr.write_all(&Frame::new(stream_id, FLAG_DATA, slice).encode().unwrap())
+                .await
+                .unwrap();
+            wr.flush().await.unwrap();
+            offset += want;
+        }
+        loop {
+            if send_credit.load(Ordering::Acquire) >= 1 {
+                send_credit.fetch_sub(1, Ordering::AcqRel);
+                break;
+            }
+            credit_notify.notified().await;
+        }
+        {
+            let mut wr = tls_wr.lock().await;
+            wr.write_all(
+                &Frame::new(stream_id, FLAG_DATA | FLAG_CLOSE, vec![held_last])
+                    .encode()
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+            wr.flush().await.unwrap();
+        }
+        let _ = client_done_rx.await;
+        reader.abort();
+    });
+
+    let (_dir, handle, cookie) = bind_window_bridge_for_test(pin, port).await;
+    let mut client = tokio::net::TcpStream::connect(("127.0.0.1", handle.port()))
+        .await
+        .unwrap();
+    client
+        .write_all(
+            format!(
+                "GET /app/transcripts/api/serve_file/20261201/090000_300/clip.mp4 HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie}\r\nRange: bytes=0-2097151\r\nConnection: close\r\n\r\n",
+                handle.port()
+            )
+            .as_bytes(),
+        )
+        .await
+        .unwrap();
+
+    let mut received = Vec::with_capacity(TOTAL_LEN + 256);
+    let mut buf = [0_u8; 8192];
+    let header_end = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let n = client.read(&mut buf).await.unwrap();
+            assert_ne!(n, 0, "stream closed before initial chunk");
+            received.extend_from_slice(&buf[..n]);
+            if let Some(pos) = received.windows(4).position(|w| w == b"\r\n\r\n") {
+                if received.len() - (pos + 4) >= FIRST_CHUNK_LEN {
+                    break pos + 4;
+                }
+            }
+        }
+    })
+    .await
+    .expect("206 headers and initial chunk must stream before tail barrier opens");
+
+    let head_lower = String::from_utf8_lossy(&received[..header_end]).to_ascii_lowercase();
+    assert!(
+        head_lower.starts_with("http/1.1 206 partial content\r\n"),
+        "{head_lower}"
+    );
+    assert!(
+        head_lower.contains("content-range: bytes 0-2097151/4194304\r\n"),
+        "{head_lower}"
+    );
+    assert!(
+        head_lower.contains("accept-ranges: bytes\r\n"),
+        "{head_lower}"
+    );
+    assert!(
+        head_lower.contains("content-length: 2097152\r\n"),
+        "{head_lower}"
+    );
+
+    release_tail_tx.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(15), client.read_to_end(&mut received))
+        .await
+        .expect("2 MiB streamed body finishes")
+        .unwrap();
+
+    let body = &received[header_end..];
+    assert_eq!(body.len(), TOTAL_LEN);
+    assert_eq!(*body.last().unwrap(), held_last);
+    assert_eq!(spl_core::ca::sha256(body), expected_digest);
+
+    let _ = client_done_tx.send(());
+    server.await.unwrap();
+    handle.shutdown_and_wait().await;
+}
+
+#[tokio::test]
+async fn window_bridge_media_client_abort_emits_reset_cancel_and_keeps_carrier_live() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    const DECLARED_LEN: usize = 8 * 1024 * 1024;
+    const CHUNK_SIZE: usize = 32 * 1024;
+    const INITIAL_WINDOW: usize = 1024 * 1024;
+
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let accept_count = Arc::new(AtomicUsize::new(0));
+    let accept_count_srv = Arc::clone(&accept_count);
+    let (reset_tx, reset_rx) = tokio::sync::oneshot::channel::<(u32, Vec<u8>)>();
+    let (media_id_tx, media_id_rx) = tokio::sync::oneshot::channel::<u32>();
+
+    let server = tokio::spawn(async move {
+        let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
+        let (tcp, _) = listener.accept().await.unwrap();
+        accept_count_srv.fetch_add(1, Ordering::SeqCst);
+        let tls = acceptor.accept(tcp).await.unwrap();
+        let (mut tls_rd, tls_wr) = tokio::io::split(tls);
+        let tls_wr = Arc::new(tokio::sync::Mutex::new(tls_wr));
+        let credit = Arc::new(AtomicUsize::new(INITIAL_WINDOW));
+        let reset_seen = Arc::new(AtomicBool::new(false));
+        let mut decoder = FrameDecoder::new();
+        let mut requests: std::collections::HashMap<u32, Vec<u8>> =
+            std::collections::HashMap::new();
+        let mut buf = [0_u8; 8192];
+        let mut reset_tx = Some(reset_tx);
+        let mut media_id_tx = Some(media_id_tx);
+        let mut media_stream_id: Option<u32> = None;
+        let mut follow_up_done = false;
+
+        while !follow_up_done {
+            let n = tls_rd.read(&mut buf).await.unwrap();
+            assert_ne!(n, 0, "carrier closed unexpectedly before follow-up request");
+            decoder.feed(&buf[..n]);
+            for frame in decoder.drain().unwrap() {
+                if let Some(pong) = frame.control_pong() {
+                    let mut wr = tls_wr.lock().await;
+                    wr.write_all(&pong.encode().unwrap()).await.unwrap();
+                    wr.flush().await.unwrap();
+                    continue;
+                }
+                if frame.flags & FLAG_WINDOW != 0 && frame.payload.len() == 4 {
+                    if Some(frame.stream_id) == media_stream_id {
+                        let inc = u32::from_be_bytes(frame.payload[..4].try_into().unwrap());
+                        credit.fetch_add(inc as usize, Ordering::AcqRel);
+                    }
+                    continue;
+                }
+                if frame.flags & FLAG_RESET != 0 {
+                    if Some(frame.stream_id) == media_stream_id {
+                        reset_seen.store(true, Ordering::Release);
+                        if let Some(tx) = reset_tx.take() {
+                            let _ = tx.send((frame.stream_id, frame.payload.clone()));
+                        }
+                    }
+                    continue;
+                }
+                if frame.flags & FLAG_DATA != 0 {
+                    requests
+                        .entry(frame.stream_id)
+                        .or_default()
+                        .extend_from_slice(&frame.payload);
+                }
+                if frame.flags & FLAG_CLOSE != 0 {
+                    let req = requests.remove(&frame.stream_id).unwrap_or_default();
+                    let head = String::from_utf8_lossy(&req);
+                    if head.starts_with(
+                        "GET /app/transcripts/api/serve_file/20261201/090000_300/video.mp4 ",
+                    ) {
+                        let sid = frame.stream_id;
+                        media_stream_id = Some(sid);
+                        if let Some(tx) = media_id_tx.take() {
+                            let _ = tx.send(sid);
+                        }
+                        let push_wr = Arc::clone(&tls_wr);
+                        let push_credit = Arc::clone(&credit);
+                        let push_stop = Arc::clone(&reset_seen);
+                        tokio::spawn(async move {
+                            let hdr = format!(
+                                "HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: {DECLARED_LEN}\r\n\r\n"
+                            );
+                            let mut first = hdr.into_bytes();
+                            first.extend(std::iter::repeat_n(b'M', 16_384));
+                            push_credit.fetch_sub(first.len(), Ordering::AcqRel);
+                            {
+                                let mut wr = push_wr.lock().await;
+                                if wr
+                                    .write_all(&Frame::new(sid, FLAG_DATA, first).encode().unwrap())
+                                    .await
+                                    .is_err()
+                                {
+                                    return;
+                                }
+                                let _ = wr.flush().await;
+                            }
+                            let mut sent = 16_384usize;
+                            while sent < DECLARED_LEN && !push_stop.load(Ordering::Acquire) {
+                                let n = (DECLARED_LEN - sent).min(CHUNK_SIZE);
+                                if push_credit.load(Ordering::Acquire) < n {
+                                    tokio::time::sleep(Duration::from_millis(5)).await;
+                                    continue;
+                                }
+                                push_credit.fetch_sub(n, Ordering::AcqRel);
+                                let mut wr = push_wr.lock().await;
+                                if wr
+                                    .write_all(
+                                        &Frame::new(sid, FLAG_DATA, vec![b'M'; n])
+                                            .encode()
+                                            .unwrap(),
+                                    )
+                                    .await
+                                    .is_err()
+                                {
+                                    return;
+                                }
+                                let _ = wr.flush().await;
+                                drop(wr);
+                                sent += n;
+                                tokio::time::sleep(Duration::from_millis(5)).await;
+                            }
+                        });
+                    } else if head.starts_with("GET /app/import/api/other ") {
+                        let resp = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+                        let mut wr = tls_wr.lock().await;
+                        wr.write_all(
+                            &Frame::new(frame.stream_id, FLAG_DATA | FLAG_CLOSE, resp.to_vec())
+                                .encode()
+                                .unwrap(),
+                        )
+                        .await
+                        .unwrap();
+                        wr.flush().await.unwrap();
+                        follow_up_done = true;
+                    } else {
+                        panic!("unexpected upstream request: {head}");
+                    }
+                }
+            }
+        }
+    });
+
+    let (_dir, handle, cookie) = bind_window_bridge_for_test(pin, port).await;
+    let mut media_client = tokio::net::TcpStream::connect(("127.0.0.1", handle.port()))
+        .await
+        .unwrap();
+    media_client
+        .write_all(
+            format!(
+                "GET /app/transcripts/api/serve_file/20261201/090000_300/video.mp4 HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie}\r\nConnection: close\r\n\r\n",
+                handle.port()
+            )
+            .as_bytes(),
+        )
+        .await
+        .unwrap();
+
+    let mut initial = [0_u8; 4096];
+    let n = tokio::time::timeout(Duration::from_secs(5), media_client.read(&mut initial))
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(n > 0);
+    assert!(
+        String::from_utf8_lossy(&initial[..n]).starts_with("HTTP/1.1 200 OK\r\n"),
+        "{}",
+        String::from_utf8_lossy(&initial[..n])
+    );
+
+    // Abort client mid-stream and assert RESET_CANCEL arrives BEFORE handle.shutdown_and_wait().
+    drop(media_client);
+    let expected_stream_id = tokio::time::timeout(Duration::from_secs(5), media_id_rx)
+        .await
+        .unwrap()
+        .unwrap();
+    let (reset_stream_id, reset_payload) = tokio::time::timeout(Duration::from_secs(10), reset_rx)
+        .await
+        .expect("upstream must receive FLAG_RESET(RESET_CANCEL) after client abort")
+        .unwrap();
+    assert_eq!(reset_stream_id, expected_stream_id);
+    assert_eq!(reset_payload, vec![RESET_CANCEL]);
+
+    // Follow-up request succeeds on the exact same live carrier.
+    let mut follow_up = tokio::net::TcpStream::connect(("127.0.0.1", handle.port()))
+        .await
+        .unwrap();
+    follow_up
+        .write_all(
+            format!(
+                "GET /app/import/api/other HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie}\r\nConnection: close\r\n\r\n",
+                handle.port()
+            )
+            .as_bytes(),
+        )
+        .await
+        .unwrap();
+    let mut follow_resp = Vec::new();
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        follow_up.read_to_end(&mut follow_resp),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    let follow_str = String::from_utf8_lossy(&follow_resp);
+    assert!(
+        follow_str.starts_with("HTTP/1.1 200 OK\r\n") && follow_str.ends_with("\r\n\r\nok"),
+        "{follow_str}"
+    );
+    assert_eq!(accept_count.load(Ordering::SeqCst), 1);
+
+    server.await.unwrap();
+    handle.shutdown_and_wait().await;
+}
+
+#[tokio::test]
+async fn window_bridge_truncated_media_stream_closes_short_while_other_routes_return_502() {
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+
+    let server = tokio::spawn(async move {
+        let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
+        let (tcp, _) = listener.accept().await.unwrap();
+        let mut tls = acceptor.accept(tcp).await.unwrap();
+        let mut decoder = FrameDecoder::new();
+        let mut requests: std::collections::HashMap<u32, Vec<u8>> =
+            std::collections::HashMap::new();
+        let mut buf = [0_u8; 4096];
+        let mut handled = 0usize;
+
+        while handled < 2 {
+            let n = tls.read(&mut buf).await.unwrap();
+            assert_ne!(n, 0);
+            decoder.feed(&buf[..n]);
+            for frame in decoder.drain().unwrap() {
+                if let Some(pong) = frame.control_pong() {
+                    tls.write_all(&pong.encode().unwrap()).await.unwrap();
+                    tls.flush().await.unwrap();
+                    continue;
+                }
+                if frame.flags & FLAG_DATA != 0 {
+                    requests
+                        .entry(frame.stream_id)
+                        .or_default()
+                        .extend_from_slice(&frame.payload);
+                }
+                if frame.flags & FLAG_CLOSE != 0 {
+                    handled += 1;
+                    let req = requests.remove(&frame.stream_id).unwrap_or_default();
+                    let head = String::from_utf8_lossy(&req);
+                    if head.starts_with(
+                        "GET /app/transcripts/api/serve_file/20261201/090000_300/audio.m4a ",
+                    ) {
+                        let mut resp = b"HTTP/1.1 200 OK\r\nContent-Type: audio/mp4\r\nContent-Length: 65536\r\n\r\n".to_vec();
+                        resp.extend(std::iter::repeat_n(b'A', 16_384));
+                        tls.write_all(
+                            &Frame::new(frame.stream_id, FLAG_DATA, resp)
+                                .encode()
+                                .unwrap(),
+                        )
+                        .await
+                        .unwrap();
+                        tls.write_all(
+                            &Frame::reset(frame.stream_id, RESET_CANCEL)
+                                .encode()
+                                .unwrap(),
+                        )
+                        .await
+                        .unwrap();
+                        tls.flush().await.unwrap();
+                    } else if head.starts_with("GET /app/import/api/other ") {
+                        let mut resp = b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 65536\r\n\r\n".to_vec();
+                        resp.extend_from_slice(b"short-body");
+                        tls.write_all(
+                            &Frame::new(frame.stream_id, FLAG_DATA | FLAG_CLOSE, resp)
+                                .encode()
+                                .unwrap(),
+                        )
+                        .await
+                        .unwrap();
+                        tls.flush().await.unwrap();
+                    } else {
+                        panic!("unexpected upstream request: {head}");
+                    }
+                }
+            }
+        }
+    });
+
+    let (_dir, handle, cookie) = bind_window_bridge_for_test(pin, port).await;
+
+    let mut media_stream = tokio::net::TcpStream::connect(("127.0.0.1", handle.port()))
+        .await
+        .unwrap();
+    media_stream
+        .write_all(
+            format!(
+                "GET /app/transcripts/api/serve_file/20261201/090000_300/audio.m4a HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie}\r\nConnection: close\r\n\r\n",
+                handle.port()
+            )
+            .as_bytes(),
+        )
+        .await
+        .unwrap();
+    let mut media_resp = Vec::new();
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        media_stream.read_to_end(&mut media_resp),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    let header_end = media_resp
+        .windows(4)
+        .position(|w| w == b"\r\n\r\n")
+        .expect("response headers")
+        + 4;
+    let head_str = String::from_utf8_lossy(&media_resp[..header_end]);
+    assert!(head_str.starts_with("HTTP/1.1 200 OK\r\n"), "{head_str}");
+    assert!(
+        head_str
+            .to_ascii_lowercase()
+            .contains("content-length: 65536\r\n"),
+        "{head_str}"
+    );
+    assert!(media_resp.len() - header_end < 65_536);
+
+    let mut other_stream = tokio::net::TcpStream::connect(("127.0.0.1", handle.port()))
+        .await
+        .unwrap();
+    other_stream
+        .write_all(
+            format!(
+                "GET /app/import/api/other HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie}\r\nConnection: close\r\n\r\n",
+                handle.port()
+            )
+            .as_bytes(),
+        )
+        .await
+        .unwrap();
+    let mut other_resp = Vec::new();
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        other_stream.read_to_end(&mut other_resp),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    assert!(
+        String::from_utf8_lossy(&other_resp).starts_with("HTTP/1.1 502 Bad Gateway\r\n"),
+        "{}",
+        String::from_utf8_lossy(&other_resp)
     );
 
     handle.shutdown_and_wait().await;

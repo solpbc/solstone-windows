@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- uploading files over 8 MB in your journal window, up to your journal's limit, no longer fails as too large, and audio and video recordings now stream as they play or download instead of loading into memory all at once.
+
 ## [2.0.70] - 2026-12-06
 
 ### Changed
