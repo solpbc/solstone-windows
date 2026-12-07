@@ -1748,3 +1748,185 @@ windows.folders.cloud.confirmbody = attivando questa opzione, scarichi i file il
 windows.folders.cloud.confirmsize = circa { $size } da scaricare.
 
 windows.folders.cloud.confirmaction = scarica i file disponibili solo in linea
+
+windows.addmore.browseall = sfoglia tutti gli importatori nel tuo diario
+
+windows.addmore.browsealldesc = diari, blog, chat di IA, note e corpo
+
+windows.addmore.choosefiles = scegli file su questo PC
+
+windows.addmore.choosefilesdesc = PDF, audio, immagini o esportazione di un'app
+
+windows.addmore.devicesunavailable = non è stato possibile caricare quali degli altri tuoi dispositivi usano queste fonti ora.
+
+windows.addmore.empty = nulla corrisponde a "{ $query }".
+
+windows.addmore.guide = guida
+
+windows.addmore.includesfamily = include { $member }
+
+windows.addmore.loadingnote = controllo del tuo diario in corso…
+
+windows.addmore.localaudiodesc = microfono e audio del computer
+
+windows.addmore.localbrowsersdesc = pagine sui siti che consenti nei tuoi browser
+
+windows.addmore.localfoldersdesc = note, documenti e immagini dalle cartelle scelte
+
+windows.addmore.localobsidiandesc = note markdown da un vault in locale
+
+windows.addmore.localscreendesc = schermo e attività delle app
+
+windows.addmore.localscreenshotsdesc = screenshot salvati su questo PC
+
+windows.addmore.offlinenote = non è stato possibile connettersi al tuo diario ora. le fonti su questo PC e le importazioni di file funzionano ancora.
+
+windows.addmore.openfailed = non è stato possibile aprire il tuo diario ora. riprova.
+
+windows.addmore.openimports = apri importazioni nel tuo diario
+
+windows.addmore.opensources = apri fonti nel tuo diario
+
+windows.addmore.refusednote = il tuo diario ha smesso di accettare questo PC. abbina di nuovo questo PC per vedere le fonti che vi sono connesse, gli importatori di app e le fonti sugli altri tuoi dispositivi.
+
+windows.addmore.searcharia = cerca fonti, app e importazioni
+
+windows.addmore.searchclear = cancella ricerca
+
+windows.addmore.searchplaceholder = cerca fonti, app o esportazioni
+
+windows.addmore.sectionimports = importa da un'altra app
+
+windows.addmore.sectionlocal = su questo PC
+
+windows.addmore.sectionlocalactive = già su questo PC
+
+windows.addmore.sectionotherdevices = disponibili sugli altri tuoi dispositivi
+
+windows.addmore.sectionsyncs = connetti al tuo diario
+
+windows.addmore.setup = configura
+
+windows.addmore.unpairednote = connetti un diario per vedere le fonti che vi sono connesse, gli importatori di app e le fonti sugli altri tuoi dispositivi.
+
+windows.addmore.unsupportednote = aggiorna il tuo diario per sfogliare qui le fonti e gli importatori del diario.
+
+windows.addmore.usedon = usato su { $devices }
+
+windows.dashboardlock.heading = blocco del pannello
+
+windows.dashboardlock.locked = il pannello del tuo diario è bloccato
+
+windows.dashboardlock.on = attivo per la finestra del diario nell'app di solstone su questo PC. le pagine aperte nel tuo browser si bloccano solo se imposti anche un PIN del diario.
+
+windows.dashboardlock.options = apri le impostazioni del dispositivo
+
+windows.dashboardlock.paused = il blocco del pannello è attivo, ma Windows Hello non è configurato ora, quindi questa app non può bloccare il pannello. il PIN del diario funziona comunque, se l'hai impostato. configura Windows Hello in Impostazioni, in Opzioni di accesso, o disattiva il blocco qui.
+
+windows.dashboardlock.pausedunavailable = il blocco del pannello è attivo, ma lo sblocco del dispositivo non è disponibile su questo PC ora, quindi questa app non può bloccarlo. un PIN del diario sì: impostane uno nelle impostazioni del tuo diario se non l'hai ancora fatto, o disattiva il blocco qui.
+
+windows.dashboardlock.pin = usa invece il PIN del diario
+
+windows.dashboardlock.reason = sblocca il pannello del tuo diario
+
+windows.dashboardlock.retry = sblocco non completato. riprova.
+
+windows.dashboardlock.setup = configura Windows Hello nelle opzioni di accesso di windows per usare lo sblocco del dispositivo qui. puoi anche impostare un PIN del diario nelle impostazioni del tuo diario.
+
+windows.dashboardlock.toggle = sblocca con Windows Hello
+
+windows.dashboardlock.turnoff = disattiva il blocco del pannello
+
+windows.dashboardlock.unavailable = Windows Hello non è disponibile su questo PC. per bloccare il pannello, imposta un PIN del diario nelle impostazioni del tuo diario.
+
+windows.home.addmoresub = questo PC, diario, importazioni
+
+windows.home.discoverynotnow = non ora
+
+windows.home.discoveryobsidianheading = trovato su questo PC: Obsidian
+
+windows.home.discoveryobsidianmany =
+    { $count ->
+         [one] trovato { $display } vault di Obsidian su questo PC.
+         [many] trovati { $display } di vault di Obsidian su questo PC.
+        *[other] trovati { $display } vault di Obsidian su questo PC.
+        }
+
+windows.home.discoveryobsidianone = attiva Obsidian per portare le note da { $vault } nel tuo diario.
+
+windows.home.discoveryturnon = attiva
+
+windows.home.pausedquietly = in pausa ({ $display })
+
+windows.home.runningandpaused = { $runningDisplay } in esecuzione in silenzio, { $pausedDisplay } in pausa
+
+windows.home.runningquietly = in esecuzione in silenzio ({ $display })
+
+windows.import.stageddays =
+    { $count ->
+         [one] { $display } giorno pronto da rivedere nel tuo diario.
+         [many] { $display } di giorni pronti da rivedere nel tuo diario.
+        *[other] { $display } giorni pronti da rivedere nel tuo diario.
+        }
+
+windows.import.stagedfile = { $file } è da rivedere nel tuo diario.
+
+windows.import.stagedthoughts =
+    { $count ->
+         [one] { $display } ragionamento pronto da rivedere nel tuo diario.
+         [many] { $display } di ragionamenti pronti da rivedere nel tuo diario.
+        *[other] { $display } ragionamenti pronti da rivedere nel tuo diario.
+        }
+
+windows.import.stagedthoughtsdays =
+    { $thoughts ->
+        [one] { $thoughtsDisplay } ragionamento in { $days ->
+            [one] { $daysDisplay } giorno
+            [many] { $daysDisplay } di giorni
+           *[other] { $daysDisplay } giorni
+        } pronto da rivedere nel tuo diario.
+        [many] { $thoughtsDisplay } di ragionamenti in { $days ->
+            [one] { $daysDisplay } giorno
+            [many] { $daysDisplay } di giorni
+           *[other] { $daysDisplay } giorni
+        } pronti da rivedere nel tuo diario.
+       *[other] { $thoughtsDisplay } ragionamenti in { $days ->
+            [one] { $daysDisplay } giorno
+            [many] { $daysDisplay } di giorni
+           *[other] { $daysDisplay } giorni
+        } pronti da rivedere nel tuo diario.
+        }
+
+windows.share.close = chiudi
+
+windows.share.image = immagine condivisa
+
+windows.share.many = portare questi elementi nel tuo diario?
+
+windows.share.one = portare questo elemento nel tuo diario?
+
+windows.share.text = testo condiviso
+
+windows.share.uncertain = controlla importazione nell'app di solstone per vedere cosa è stato salvato prima di condividere di nuovo.
+
+windows.share.unsupported = condividi testo, un'immagine o un file.
+
+windows.socialjoin.checking = controllo in corso…
+
+windows.socialjoin.discardinvite = scarta invito
+
+windows.socialjoin.needsupdatebody = questo invito richiede una versione più recente del tuo diario che supporti la condivisione. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. una volta aggiornato il tuo diario, riprova.
+
+windows.socialjoin.needsupdatetitle = il tuo diario non può ancora aprire questo invito
+
+windows.socialjoin.notreadybody = il tuo diario è ancora in fase di configurazione iniziale o ripristino. l'invito resta salvato su questo dispositivo, così non dovrai fartelo inviare di nuovo. termina nel tuo diario, poi riprova.
+
+windows.socialjoin.notreadytitle = il tuo diario non è ancora pronto
+
+windows.socialjoin.openyourjournal = apri il tuo diario
+
+windows.socialjoin.stillneedsupdate = controllato proprio ora. il tuo diario non può ancora aprire questo invito.
+
+windows.socialjoin.stillnotready = controllato proprio ora. il tuo diario è ancora in fase di configurazione iniziale o ripristino.
+
+windows.socialjoin.unreachable = non è stato possibile controllare il tuo diario ora. l'invito è ancora salvato su questo dispositivo. riprova tra poco.
