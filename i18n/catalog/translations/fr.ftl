@@ -1759,7 +1759,7 @@ windows.socialjoin.notreadybody = ton journal est encore en cours de configurati
 
 windows.socialjoin.openyourjournal = ouvrir ton journal
 
-windows.socialjoin.discardinvite = retirer l’invitation
+windows.socialjoin.discardinvite = abandonner l’invitation
 
 windows.socialjoin.checking = vérification en cours…
 
@@ -1769,9 +1769,9 @@ windows.socialjoin.stillnotready = vérifié à l’instant. ton journal est enc
 
 windows.socialjoin.unreachable = impossible de vérifier ton journal pour l’instant. l’invitation reste enregistrée sur cet appareil. réessaie dans un instant.
 
-windows.share.one = ajouter cet élément à ton journal ?
+windows.share.one = importer cet élément dans ton journal ?
 
-windows.share.many = ajouter ces éléments à ton journal ?
+windows.share.many = importer ces éléments dans ton journal ?
 
 windows.share.text = texte partagé
 
@@ -1819,7 +1819,7 @@ windows.home.runningandpaused = { $runningDisplay } en cours discrètement, { $p
 
 windows.home.discoveryobsidianheading = trouvé sur ce PC : Obsidian
 
-windows.home.discoveryobsidianone = active Obsidian pour ajouter les notes de { $vault } à ton journal.
+windows.home.discoveryobsidianone = active Obsidian pour importer les notes de { $vault } dans ton journal.
 
 windows.home.discoveryobsidianmany =
     { $count ->
