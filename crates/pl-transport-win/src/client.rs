@@ -1660,6 +1660,85 @@ impl ObserverClient {
         crate::sources_catalog::classify_sources_catalog_response(result.as_ref())
     }
 
+    /// `GET /app/tiles/api/pins`, conditional on the revision status last
+    /// gave. A `403` here only means tiles aren't available to this device
+    /// now: it never touches the pairing.
+    pub async fn tile_pins(&self, revision: Option<&str>) -> crate::tile_pins::PinsReply {
+        let mut headers = self.v3_headers();
+        headers.push(("Accept".into(), "application/json".into()));
+        headers.push(("Cache-Control".into(), "no-cache".into()));
+        if let Some(rev) = revision {
+            headers.push(("If-None-Match".into(), format!("\"{rev}\"")));
+        }
+        let result = self
+            .tile_request(OrdinaryRequest::TilePinsGet, None, headers, b"")
+            .await;
+        crate::tile_pins::classify_pins(result.as_ref())
+    }
+
+    /// One icon's bytes by CID, checked against its declared raster type and
+    /// the card's caps. `None` for anything else.
+    pub async fn tile_icon(&self, cid: &str, content_type: &str) -> Option<Vec<u8>> {
+        if !crate::tile_pins::is_cid(cid) {
+            return None;
+        }
+        let mut headers = self.v3_headers();
+        headers.push(("Accept".into(), "application/octet-stream".into()));
+        let response = self
+            .tile_request(OrdinaryRequest::TileBlobGet, Some(cid), headers, b"")
+            .await
+            .ok()?;
+        (response.status == 200 && crate::tile_pins::icon_bytes_ok(content_type, &response.body))
+            .then_some(response.body)
+    }
+
+    /// `PUT /app/tiles/api/tiles/{id}/pin` with `{"pinned": false}`.
+    pub async fn unpin_tile(&self, tile_id: &str) -> crate::tile_pins::UnpinReply {
+        if !crate::tile_pins::is_tile_id(tile_id) {
+            return crate::tile_pins::UnpinReply::Failed;
+        }
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let result = self
+            .tile_request(
+                OrdinaryRequest::TilePinPut,
+                Some(tile_id),
+                headers,
+                br#"{"pinned":false}"#,
+            )
+            .await;
+        crate::tile_pins::classify_unpin(result.as_ref())
+    }
+
+    async fn tile_request(
+        &self,
+        route: OrdinaryRequest,
+        target: Option<&str>,
+        headers: Vec<(String, String)>,
+        body: &[u8],
+    ) -> Result<HttpResponse, TransportError> {
+        let request = async {
+            match self.ordinary_request(route, target, &headers, body).await {
+                Ok((response, _)) => Ok(response),
+                Err(RouteError::Transport(e)) => Err(e),
+                Err(RouteError::AwaitingConfirmation) => {
+                    Err(TransportError::Io(std::io::Error::new(
+                        std::io::ErrorKind::PermissionDenied,
+                        "awaiting mark confirmation",
+                    )))
+                }
+            }
+        };
+        tokio::time::timeout(Duration::from_secs(10), request)
+            .await
+            .unwrap_or_else(|_| {
+                Err(TransportError::Io(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    "tiles request timed out",
+                )))
+            })
+    }
+
     fn sources_catalog_headers(&self, locale: &str) -> Vec<(String, String)> {
         let mut headers = self.v3_headers();
         headers.push(("Accept".into(), "application/json".into()));
@@ -1806,7 +1885,7 @@ impl ObserverClient {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        debug_assert_eq!(OrdinaryRequest::ALL.len(), 28);
+        debug_assert_eq!(OrdinaryRequest::ALL.len(), 31);
         let spec = route.spec();
         if spec.gated && !self.gate_open() {
             return Err(RouteError::AwaitingConfirmation);
@@ -1817,7 +1896,9 @@ impl ObserverClient {
             }
             OrdinaryRequest::ClientsRetireDelete
             | OrdinaryRequest::ImportStatusGet
-            | OrdinaryRequest::ImportUploadAbortDelete => route.path(None, target),
+            | OrdinaryRequest::ImportUploadAbortDelete
+            | OrdinaryRequest::TileBlobGet
+            | OrdinaryRequest::TilePinPut => route.path(None, target),
             _ => route.path(None, None),
         };
         let observer = self.observer.clone();
@@ -1858,16 +1939,7 @@ impl ObserverClient {
         } = result.map_err(|e| RouteError::Transport(map_request_error(e)))?;
         // A refusal from a pairing-scoped registry or status read retires
         // this pairing's registry immediately, even if another read is in flight.
-        if response.status == 403
-            && matches!(
-                route,
-                OrdinaryRequest::SelfSourcesPut
-                    | OrdinaryRequest::KnownSourcesGet
-                    | OrdinaryRequest::SystemStatusGet
-                    | OrdinaryRequest::ClientsSelfGet
-                    | OrdinaryRequest::SourcesCatalogGet
-            )
-        {
+        if response.status == 403 && forbidden_revokes_pairing(route) {
             self.note_source_advert(SourceAdvert::Revoked);
         }
         let path = map_selected_path(selected_path);
@@ -1986,6 +2058,20 @@ fn append_locale_header(headers: &mut Vec<(String, String)>, locale: &str) {
     {
         headers.push((LOCALE_HEADER.to_string(), tag.to_string()));
     }
+}
+
+/// Which routes read a `403` as this pairing being refused. The tiles routes
+/// never do: the journal refuses them to a pairing peer, and that only means
+/// tiles aren't available to this device now.
+fn forbidden_revokes_pairing(route: OrdinaryRequest) -> bool {
+    matches!(
+        route,
+        OrdinaryRequest::SelfSourcesPut
+            | OrdinaryRequest::KnownSourcesGet
+            | OrdinaryRequest::SystemStatusGet
+            | OrdinaryRequest::ClientsSelfGet
+            | OrdinaryRequest::SourcesCatalogGet
+    )
 }
 
 fn capabilities_from_status(status: &serde_json::Value) -> Vec<String> {
@@ -2226,5 +2312,27 @@ mod link_identity_tests {
         assert!(es
             .iter()
             .any(|(name, value)| name == LOCALE_HEADER && value == "es-419"));
+    }
+}
+
+#[cfg(test)]
+mod tile_route_tests {
+    use super::forbidden_revokes_pairing;
+    use crate::ordinary_request::OrdinaryRequest;
+
+    #[test]
+    fn a_tiles_403_never_revokes_the_pairing() {
+        for route in [
+            OrdinaryRequest::TilePinsGet,
+            OrdinaryRequest::TileBlobGet,
+            OrdinaryRequest::TilePinPut,
+        ] {
+            assert!(!forbidden_revokes_pairing(route), "{route:?}");
+        }
+        // The registry and status reads keep their existing refusal.
+        assert!(forbidden_revokes_pairing(OrdinaryRequest::SystemStatusGet));
+        assert!(forbidden_revokes_pairing(
+            OrdinaryRequest::SourcesCatalogGet
+        ));
     }
 }

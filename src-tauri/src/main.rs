@@ -37,9 +37,11 @@ mod screenshots;
 mod share_target;
 mod shared_sources;
 mod support;
+mod tiles;
 mod tray;
 mod update;
 mod update_feed;
+mod web_tile;
 mod windows;
 
 use std::process::ExitCode;

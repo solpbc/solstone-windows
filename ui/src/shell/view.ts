@@ -3,6 +3,25 @@ import { t, stateWord, number } from "../i18n";
 
 import { remoteHeading, deviceLine, type OtherDevice } from "./shared-sources";
 import { catalogGlyph, glyph, glyphForTile, type GlyphName } from "./glyphs";
+import { wireArrange, type ArrangeActions } from "./arrange";
+import { isMovableCard, type LetterChip } from "./tiles";
+
+const ARRANGE_KEYS = "Shift+F10 Alt+ArrowLeft Alt+ArrowRight";
+
+/** A pinned tile's card. Title, origin and glyph only: never journal data. */
+export interface PinCard {
+  tileId: string;
+  manifestCid: string;
+  title: string;
+  /** The origin line, or `opens when connected` while the journal is unreachable. */
+  sub: string;
+  /** The full spoken label: title, tile, origin. */
+  label: string;
+  /** The activation hint; null while the journal is unreachable. */
+  hint: string | null;
+  offline: boolean;
+  chip: { kind: "icon"; url: string } | LetterChip;
+}
 
 export interface DeskTile {
   remote?: OtherDevice[];
@@ -15,6 +34,7 @@ export interface DeskTile {
   switchId: string | null;
   switchLabel: string;
   selected: boolean;
+  pin?: PinCard;
 }
 
 export interface DeskQuietItem {
@@ -106,6 +126,8 @@ export interface DeskActions {
   onSwitch: (id: string, on: boolean) => void;
   onStatus: (id: string) => void;
   onQuietToggle?: () => void;
+  /** Card menus, Alt+arrow moves and drag on the home deck. */
+  arrange?: ArrangeActions;
 }
 
 const SHELF: readonly { row: DeskRow; label: string; mark: GlyphName }[] = [
@@ -252,6 +274,7 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   for (const tile of view.tiles) {
     grid.append(renderTile(tile, actions));
   }
+  if (actions.arrange) wireArrange(grid, actions.arrange);
   deck.append(grid);
   if (view.quietTiles && view.quietTiles.length > 0) {
     deck.append(renderQuietFold(view.quietTiles, Boolean(view.quietOpen), actions));
@@ -358,13 +381,89 @@ function journalFoot(view: DeskView, actions: DeskActions): HTMLButtonElement {
   return foot;
 }
 
+function pinChip(chip: PinCard["chip"]): HTMLElement {
+  const node = el("span", "desk-pin-chip");
+  node.setAttribute("aria-hidden", "true");
+  node.dataset.chip = chip.kind;
+  if (chip.kind === "icon") {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.decoding = "async";
+    img.draggable = false;
+    img.src = chip.url;
+    node.append(img);
+  } else {
+    node.textContent = chip.letter;
+    if (chip.kind === "colors") {
+      node.style.background = chip.background;
+      node.style.color = chip.ink;
+    }
+  }
+  return node;
+}
+
+function chipKey(chip: PinCard["chip"]): string {
+  return chip.kind === "icon"
+    ? `icon:${chip.url}`
+    : chip.kind === "colors"
+      ? `colors:${chip.letter}:${chip.background}:${chip.ink}`
+      : `neutral:${chip.letter}`;
+}
+
+function applyPinLabels(open: HTMLButtonElement, pin: PinCard): void {
+  open.setAttribute("aria-label", pin.label);
+  if (pin.hint) open.setAttribute("aria-description", pin.hint);
+  else open.removeAttribute("aria-description");
+}
+
+function renderPinCard(tile: DeskTile, pin: PinCard, actions: DeskActions): HTMLElement {
+  const card = el("div", "desk-tile desk-tile-pin");
+  card.dataset.tile = tile.id;
+  if (pin.offline) card.dataset.offline = "true";
+  const open = el("button", "desk-tile-open");
+  open.type = "button";
+  open.setAttribute("aria-keyshortcuts", ARRANGE_KEYS);
+  applyPinLabels(open, pin);
+  const top = el("span", "desk-pin-top");
+  const chip = pinChip(pin.chip);
+  chip.dataset.key = chipKey(pin.chip);
+  const arrow = glyph("opens");
+  arrow.classList.add("desk-pin-arrow");
+  top.append(chip, arrow);
+  open.append(top, el("span", "desk-tile-name desk-pin-name", pin.title), el("span", "desk-pin-origin", pin.sub));
+  open.onclick = () => actions.onTile(tile.id);
+  card.append(open);
+  return card;
+}
+
+function patchPinCard(card: HTMLElement, pin: PinCard): void {
+  if (pin.offline) card.dataset.offline = "true";
+  else delete card.dataset.offline;
+  const open = card.querySelector<HTMLButtonElement>(".desk-tile-open");
+  if (!open) return;
+  applyPinLabels(open, pin);
+  const name = open.querySelector<HTMLElement>(".desk-pin-name");
+  if (name && name.textContent !== pin.title) name.textContent = pin.title;
+  const origin = open.querySelector<HTMLElement>(".desk-pin-origin");
+  if (origin && origin.textContent !== pin.sub) origin.textContent = pin.sub;
+  const chip = open.querySelector<HTMLElement>(".desk-pin-chip");
+  const key = chipKey(pin.chip);
+  if (chip && chip.dataset.key !== key) {
+    const next = pinChip(pin.chip);
+    next.dataset.key = key;
+    chip.replaceWith(next);
+  }
+}
+
 function renderTile(tile: DeskTile, actions: DeskActions): HTMLElement {
+  if (tile.pin) return renderPinCard(tile, tile.pin, actions);
   const card = el("div", "desk-tile");
   card.dataset.tile = tile.id;
   if (tile.selected) card.setAttribute("aria-current", "true");
   const open = el("button", "desk-tile-open");
   open.type = "button";
   if (tile.ariaLabel) open.setAttribute("aria-label", tile.ariaLabel);
+  if (actions.arrange && isMovableCard(tile.id)) open.setAttribute("aria-keyshortcuts", ARRANGE_KEYS);
   open.append(glyph(glyphForTile(tile.id)));
   open.append(el("span", "desk-tile-name", tile.name));
   if (tile.remote?.length) {
@@ -387,6 +486,10 @@ function renderTile(tile: DeskTile, actions: DeskActions): HTMLElement {
 export function patchDeskTile(shell: HTMLElement, tile: DeskTile): void {
   const card = shell.querySelector<HTMLElement>(`.desk-tile[data-tile="${tile.id}"]`);
   if (!card) return;
+  if (tile.pin) {
+    patchPinCard(card, tile.pin);
+    return;
+  }
   if (tile.selected) card.setAttribute("aria-current", "true");
   else card.removeAttribute("aria-current");
   const open = card.querySelector<HTMLButtonElement>(".desk-tile-open");

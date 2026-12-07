@@ -785,6 +785,11 @@ pub fn run(
             crate::ipc::browser_discard_waiting,
             crate::ipc::obsidian_status,
             crate::shared_sources::known_sources,
+            crate::tiles::tiles_view,
+            crate::tiles::tiles_watch,
+            crate::tiles::tile_icon,
+            crate::tiles::tile_unpin,
+            crate::web_tile::open_web_tile,
             crate::ipc::obsidian_found_vaults,
             crate::ipc::obsidian_use_found_vault,
             crate::ipc::obsidian_choose_folder,
@@ -1115,6 +1120,8 @@ pub fn run(
             crate::folders::start(app.handle().clone(), source_counters.clone());
             crate::import::start(app.handle().clone(), source_counters.clone());
             crate::shared_sources::start(app.handle().clone(), source_counters);
+            // Pinned tiles on home: dark unless the journal advertises tiles.
+            crate::tiles::start(app.handle().clone());
 
             // In-app updater: construct the Velopack-backed controller (honest
             // state earned from the feed, persisted next to pairing.json),
@@ -1256,6 +1263,7 @@ pub fn run(
                             h.sync.journal_link = link;
                         }
                         crate::shared_sources::observe(&app, &dump, link_watch.had_network);
+                        crate::tiles::observe(&app, &dump, link_watch.had_network);
                         // After the transport copy, so a frame never becomes a real pair.
                         let now_ms = std::time::SystemTime::now()
                             .duration_since(std::time::UNIX_EPOCH)
@@ -1403,6 +1411,7 @@ pub fn run(
                         &terminal,
                         platform_win::network_available(),
                     );
+                    crate::tiles::observe(&app, &terminal, platform_win::network_available());
                     log_health_transitions(previous.as_ref(), &terminal);
                     crate::tray::apply_state(&mut tray_menu, &terminal, *update_notice.borrow());
                     let _ = app.emit("health://changed", &terminal);

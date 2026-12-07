@@ -824,6 +824,36 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.home.tile.a11y.hint": [],
+  "windows.home.tile.a11y.kind": [],
+  "windows.home.tile.a11y.moved": [
+    [
+      "position",
+      "string"
+    ],
+    [
+      "count",
+      "string"
+    ]
+  ],
+  "windows.home.tile.menu.earlier": [],
+  "windows.home.tile.menu.later": [],
+  "windows.home.tile.menu.unpin": [],
+  "windows.home.tile.offline": [],
+  "windows.home.tile.origin.agent": [
+    [
+      "agent",
+      "string"
+    ]
+  ],
+  "windows.home.tile.origin.file": [],
+  "windows.home.tile.origin.record": [
+    [
+      "handle",
+      "string"
+    ]
+  ],
+  "windows.home.tile.origin.record.nohandle": [],
   "windows.import.allhistory": [],
   "windows.import.cancelaction": [],
   "windows.import.cancelactiona11y": [

@@ -1,0 +1,21 @@
+{
+  "description": "Origin line under a pinned tile's title on the home deck when the owner added a public tile by its address and the journal knows its handle. $handle arrives without the @.",
+  "context": "Windows app desktop shell home deck, pinned tile cards.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "handle",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "08020c7fc2631fcd97084509dc0897b23b11f9bd9809874909d3ce5463909f81",
+  "risk": "routine",
+  "auto_merge": true
+}

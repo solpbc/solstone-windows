@@ -1,0 +1,16 @@
+{
+  "description": "Origin line under a pinned tile's title on the home deck when the owner added the tile from a .tile file.",
+  "context": "Windows app desktop shell home deck, pinned tile cards.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "ea92f9268ab90c2dca840d22c398be8dced65ce61fa8f734260537d0b633b1f5",
+  "risk": "routine",
+  "auto_merge": true
+}

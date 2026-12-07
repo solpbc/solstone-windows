@@ -1942,6 +1942,76 @@ const MESSAGES = {
       { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.home.tile.a11y.hint": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e613131792e68696e74",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.home.tile.a11y.kind": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e613131792e6b696e64",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.home.tile.a11y.moved": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e613131792e6d6f766564",
+    formatIntent: "text",
+    arguments: [
+      { name: "position", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.home.tile.menu.earlier": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e6d656e752e6561726c696572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.home.tile.menu.later": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e6d656e752e6c61746572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.home.tile.menu.unpin": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e6d656e752e756e70696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.home.tile.offline": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e6f66666c696e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.home.tile.origin.agent": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e6f726967696e2e6167656e74",
+    formatIntent: "text",
+    arguments: [
+      { name: "agent", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.home.tile.origin.file": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e6f726967696e2e66696c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.home.tile.origin.record": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e6f726967696e2e7265636f7264",
+    formatIntent: "text",
+    arguments: [
+      { name: "handle", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.home.tile.origin.record.nohandle": {
+    resourceKey: "m77696e646f77732e686f6d652e74696c652e6f726967696e2e7265636f72642e6e6f68616e646c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.import.allhistory": {
     resourceKey: "m77696e646f77732e696d706f72742e616c6c686973746f7279",
     formatIntent: "text",

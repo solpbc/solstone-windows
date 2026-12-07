@@ -1981,3 +1981,25 @@ windows.addmore.opensources = open sources in your journal
 windows.addmore.openimports = open imports in your journal
 
 windows.addmore.openfailed = couldn't open your journal right now. try again.
+
+windows.home.tile.origin.agent = made by { $agent }
+
+windows.home.tile.origin.file = added from a file
+
+windows.home.tile.origin.record = from @{ $handle }
+
+windows.home.tile.origin.record.nohandle = a public tile
+
+windows.home.tile.offline = opens when connected
+
+windows.home.tile.menu.earlier = move earlier
+
+windows.home.tile.menu.later = move later
+
+windows.home.tile.menu.unpin = remove from home
+
+windows.home.tile.a11y.kind = tile
+
+windows.home.tile.a11y.hint = opens this tile
+
+windows.home.tile.a11y.moved = moved to { $position } of { $count }
