@@ -338,7 +338,7 @@ windows.ui.couldntdownloadsolstone = solstone { $value } ကို ဒေါင�
 
 windows.ui.couldntdownloadupdate = အပ်ဒိတ်ကို ဒေါင်းလုဒ်လုပ်မရပါ
 
-windows.ui.couldntfinishdiscardingwhatsleft = ပယ်ဖျက်မှုကို အပြီးသတ်မရပါ။ ကျန်သမျှ ဤ PC တွင် ရှိနေဆဲ ဖြစ်သည်။
+windows.ui.couldntfinishdiscardingwhatsleft = ဖယ်ပစ်ခြင်း အပြီးသတ်မရပါ။ ကျန်သမျှ ဤ PC တွင် ရှိနေဆဲ ဖြစ်သည်။
 
 windows.ui.couldntinstallupdate = အပ်ဒိတ်ကို ထည့်သွင်းမရပါ
 
