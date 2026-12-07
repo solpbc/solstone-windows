@@ -74,7 +74,7 @@ windows.addmore.openimports = เปิดรายการนำเข้า�
 
 windows.addmore.opensources = เปิดแหล่งข้อมูลใน journal ของคุณ
 
-windows.addmore.refusednote = journal ของคุณหยุดรับข้อมูลจากพีซีเครื่องนี้แล้ว จับคู่อีกครั้งเพื่อดูแหล่งข้อมูลที่เชื่อมต่อกับ journal ตัวนำเข้าแอป และแหล่งข้อมูลบนอุปกรณ์อื่นของคุณ
+windows.addmore.refusednote = journal ของคุณหยุดรับพีซีเครื่องนี้แล้ว จับคู่อีกครั้งเพื่อดูแหล่งข้อมูลที่เชื่อมต่อกับ journal ตัวนำเข้าแอป และแหล่งข้อมูลบนอุปกรณ์อื่นของคุณ
 
 windows.addmore.searcharia = ค้นหาแหล่งข้อมูล แอป และรายการนำเข้า
 
@@ -112,13 +112,13 @@ windows.dashboardlock.options = เปิดการตั้งค่าอุ
 
 windows.dashboardlock.paused = การล็อกแดชบอร์ดเปิดอยู่ แต่ตอนนี้ยังไม่ได้ตั้งค่า Windows Hello แอปนี้จึงล็อกแดชบอร์ดไม่ได้ ส่วน PIN ของ journal ยังล็อกอยู่ หากคุณตั้งไว้ ตั้งค่า Windows Hello ในการตั้งค่า › ตัวเลือกการลงชื่อเข้าใช้ หรือปิดการล็อกแดชบอร์ดที่นี่
 
-windows.dashboardlock.pausedunavailable = การล็อกแดชบอร์ดเปิดอยู่ แต่ตอนนี้การปลดล็อกอุปกรณ์ไม่พร้อมใช้งานบนพีซีเครื่องนี้ แอปนี้จึงล็อกแดชบอร์ดไม่ได้ PIN ของ journal ยังล็อกอยู่ ตั้งค่า PIN ในการตั้งค่าของ journal หากยังไม่ได้ตั้ง หรือปิดการล็อกแดชบอร์ดที่นี่
+windows.dashboardlock.pausedunavailable = การล็อกแดชบอร์ดเปิดอยู่ แต่ตอนนี้การปลดล็อกอุปกรณ์ใช้งานไม่ได้บนพีซีเครื่องนี้ แอปนี้จึงล็อกแดชบอร์ดไม่ได้ PIN ของ journal ยังล็อกอยู่ ตั้งค่า PIN ในการตั้งค่าของ journal หากยังไม่ได้ตั้ง หรือปิดการล็อกแดชบอร์ดที่นี่
 
 windows.dashboardlock.pin = ใช้ PIN ของ journal แทน
 
 windows.dashboardlock.reason = ปลดล็อกแดชบอร์ด journal ของคุณ
 
-windows.dashboardlock.retry = การปลดล็อกยังไม่เสร็จ ลองอีกครั้ง
+windows.dashboardlock.retry = การปลดล็อกไม่เสร็จ ลองอีกครั้ง
 
 windows.dashboardlock.setup = ตั้งค่า Windows Hello ในตัวเลือกการลงชื่อเข้าใช้ของ windows เพื่อใช้การปลดล็อกอุปกรณ์ที่นี่ คุณยังตั้ง PIN ของ journal ในการตั้งค่าของ journal ได้ด้วย
 
@@ -126,7 +126,7 @@ windows.dashboardlock.toggle = ปลดล็อกด้วย Windows Hello
 
 windows.dashboardlock.turnoff = ปิดการล็อกแดชบอร์ด
 
-windows.dashboardlock.unavailable = Windows Hello ไม่พร้อมใช้งานบนพีซีเครื่องนี้ หากต้องการล็อกแดชบอร์ด ให้ตั้ง PIN ของ journal ในการตั้งค่าของ journal
+windows.dashboardlock.unavailable = Windows Hello ใช้งานไม่ได้บนพีซีเครื่องนี้ หากต้องการล็อกแดชบอร์ด ให้ตั้ง PIN ของ journal ในการตั้งค่าของ journal
 
 windows.desktop.shared.about.journalunknown = ไม่ทราบว่าเป็น journal ใด
 
