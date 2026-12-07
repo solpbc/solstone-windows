@@ -8949,7 +8949,11 @@ function nowSecs(): number {
 }
 
 function setLatestHealth(dump: HealthDump | null): void {
+  const binding = pairedBinding(latestHealth);
   latestHealth = dump;
+  // Tiles can be read before the first health report says which pairing is
+  // live; fetch their icons once it does, or an offline launch keeps letters.
+  if (pairedBinding(dump) !== binding) syncTileIcons(latestTiles);
   if (dump?.sync.pairing.phase === "paired" && dump.sync.journal_link === "connected") {
     foundJournalConnectedAt = null;
   }
@@ -11245,6 +11249,9 @@ export const __test__ = {
   },
   getDesk() {
     return { row: deskRow, pane: deskPane };
+  },
+  receiveHealth(dump: HealthDump | null) {
+    setLatestHealth(dump);
   },
   setHealth(dump: HealthDump | null, receivedAt?: number | null) {
     latestHealth = dump;

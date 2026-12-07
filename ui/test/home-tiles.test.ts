@@ -219,6 +219,29 @@ describe("home deck with pins", () => {
     expect(openButton(TILE_B).hasAttribute("aria-description")).toBe(false);
   });
 
+  it("fetches a pin's icon once health names the pairing, even when tiles were read first", async () => {
+    const iconCid = CID("e");
+    const view = tilesView({ availability: { state: "unknown" }, pins: [pin(TILE_A, { icon: { cid: iconCid, contentType: "image/png" } })] });
+    const created: string[] = [];
+    const createObjectURL = vi.fn(() => {
+      created.push(`blob:icon-${created.length}`);
+      return created[created.length - 1];
+    });
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "tiles_view") return view;
+      if (cmd === "tile_icon") return btoa("png");
+      return undefined;
+    });
+    app.__test__.receiveHealth(null);
+    await app.__test__.refreshTiles();
+    expect(invokeMock).not.toHaveBeenCalledWith("tile_icon", expect.anything());
+    app.__test__.receiveHealth(deskDump("pair-a"));
+    expect(invokeMock).toHaveBeenCalledWith("tile_icon", { cid: iconCid });
+    await vi.waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1));
+    vi.unstubAllGlobals();
+  });
+
   it("opens a tile through the app with its id, package and title", () => {
     render(tilesView());
     openButton(TILE_B).click();
