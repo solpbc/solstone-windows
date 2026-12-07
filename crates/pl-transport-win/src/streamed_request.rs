@@ -115,6 +115,7 @@ async fn upload<W: AsyncWrite + Unpin, R: AsyncRead + Unpin>(
 async fn response<R: AsyncRead + Unpin>(
     mut read: R,
     mut activity: tokio::sync::watch::Receiver<()>,
+    cap: usize,
 ) -> Result<HttpResponse, TransportError> {
     let mut bytes = Vec::new();
     let mut chunk = vec![0u8; 8192];
@@ -130,12 +131,12 @@ async fn response<R: AsyncRead + Unpin>(
         bytes.extend_from_slice(&chunk[..n]);
         let split = bytes.windows(4).position(|s| s == b"\r\n\r\n");
         if let Some(split) = split {
-            if split > HEAD_CAP || bytes.len() - split - 4 > RESPONSE_CAP {
+            if split > HEAD_CAP || bytes.len() - split - 4 > cap {
                 return Err(invalid("file response exceeds limit").into());
             }
             let (_, headers) = http::parse_head(&bytes[..split])?;
             if headers.iter().any(|(name, value)| {
-                name == "content-length" && value.parse::<usize>().is_ok_and(|n| n > RESPONSE_CAP)
+                name == "content-length" && value.parse::<usize>().is_ok_and(|n| n > cap)
             }) {
                 return Err(invalid("file response exceeds limit").into());
             }
@@ -144,7 +145,7 @@ async fn response<R: AsyncRead + Unpin>(
         }
     }
     let parsed = http::parse_response(&bytes)?;
-    if parsed.body.len() > RESPONSE_CAP {
+    if parsed.body.len() > cap {
         return Err(invalid("file response exceeds limit").into());
     }
     Ok(parsed)
@@ -161,7 +162,7 @@ async fn exchange_request<R: AsyncRead + Unpin>(
     let (activity, progress_rx) = tokio::sync::watch::channel(());
     // Keep the TCP writer alive while a credit-bound bridge drains queued bytes.
     let send = upload(&mut write, body, length, activity);
-    let receive = response(read, progress_rx);
+    let receive = response(read, progress_rx, RESPONSE_CAP);
     tokio::pin!(send, receive);
     tokio::select! {
         biased;
@@ -256,6 +257,83 @@ pub(crate) async fn post<R: AsyncRead + Unpin>(
     let bridge = guard.0.take().expect("bridge alive");
     // A local HTTP failure can arrive before the bridge publishes its TLS
     // refusal. Classify the quiescent status after every request task has ended.
+    let status = bridge.shutdown_and_wait().await;
+    let stop = client.note_streamed_attempt(&status, exchange.is_ok());
+    if let Some(stop) = stop {
+        return Err(RouteError::Transport(crate::pairing::map_shared_error(
+            stop.error(),
+        )));
+    }
+    exchange.map_err(RouteError::Transport)
+}
+
+/// One `GET` of a tile package resource larger than an assembled request
+/// carries, through the same credit-bounded bridge. The bridge answers only
+/// this exact path; the body is bounded by `cap`.
+pub(crate) async fn get(
+    client: Arc<ObserverClient>,
+    path: &str,
+    cap: usize,
+) -> Result<HttpResponse, RouteError> {
+    if !client.gate_open() {
+        return Err(RouteError::AwaitingConfirmation);
+    }
+    if let Some(stop) = client.refusal_stop() {
+        return Err(RouteError::Transport(crate::pairing::map_shared_error(
+            stop.error(),
+        )));
+    }
+    let allowed_path = path.to_owned();
+    if !allowed_path.starts_with("/app/tiles/api/blobs/") {
+        return Err(RouteError::Transport(invalid("not a tile resource").into()));
+    }
+    let bridge = journal_bridge::start(JournalBridgeConfig {
+        opener: Arc::new(Opener(client.clone())),
+        bridge_names: BridgeNames {
+            capability_cookie_name: observer_pl::CAP_COOKIE_NAME.into(),
+            upstream_cookie_prefix: observer_pl::UPSTREAM_COOKIE_PREFIX.into(),
+            observer_header_name: observer_pl::OBSERVER_HANDLE_HEADER.to_ascii_lowercase(),
+            protocol_version_header_name: observer_pl::PROTOCOL_VERSION_HEADER.to_ascii_lowercase(),
+        },
+        endpoint_hosts: Vec::new(),
+        policy: BridgePolicy {
+            bootstrap_mode: BootstrapMode::OneTimeToken,
+            stream_response: Arc::new(|_| true),
+            local_response: Arc::new(move |head, _| {
+                if head.method == "GET" && head.target == allowed_path {
+                    None
+                } else {
+                    Some(journal_bridge::LocalResponse {
+                        status: 403,
+                        content_type: "text/plain".into(),
+                        body: Vec::new(),
+                    })
+                }
+            }),
+            ..Default::default()
+        },
+    })
+    .await
+    .map_err(|_| RouteError::Transport(TransportError::NoEndpoint))?;
+    let port = bridge.port();
+    let cookie = bridge.capability_cookie().expect("capability enabled");
+    let cookie = cookie.split(';').next().expect("capability cookie");
+    let headers = vec![
+        ("Accept".into(), "application/octet-stream".into()),
+        ("Cookie".into(), cookie.into()),
+        ("Connection".into(), "close".into()),
+    ];
+    let head =
+        http::build_request_head_with_host("GET", path, &format!("127.0.0.1:{port}"), &headers, 0);
+    let mut guard = BridgeGuard(Some(bridge));
+    let exchange = async {
+        let mut stream = progress(tokio::net::TcpStream::connect(("127.0.0.1", port))).await?;
+        progress(stream.write_all(&head)).await?;
+        let (_activity, idle) = tokio::sync::watch::channel(());
+        response(stream, idle, cap).await
+    }
+    .await;
+    let bridge = guard.0.take().expect("bridge alive");
     let status = bridge.shutdown_and_wait().await;
     let stop = client.note_streamed_attempt(&status, exchange.is_ok());
     if let Some(stop) = stop {
@@ -565,8 +643,26 @@ mod tests {
             let mut bytes = head.as_bytes().to_vec();
             bytes.resize(2 * RESPONSE_CAP, b'x');
             let (_, activity) = tokio::sync::watch::channel(());
-            assert!(response(bytes.as_slice(), activity).await.is_err());
+            assert!(response(bytes.as_slice(), activity, RESPONSE_CAP)
+                .await
+                .is_err());
         }
+    }
+
+    #[tokio::test]
+    async fn a_large_tile_resource_reads_whole_up_to_its_own_cap_and_no_further() {
+        let cap = 8 * 1024 * 1024;
+        let body = vec![b'z'; 5 * 1024 * 1024];
+        let mut bytes =
+            format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", body.len()).into_bytes();
+        bytes.extend_from_slice(&body);
+        let (_keep, activity) = tokio::sync::watch::channel(());
+        let parsed = response(bytes.as_slice(), activity, cap).await.unwrap();
+        assert_eq!(parsed.body, body);
+        let (_keep, activity) = tokio::sync::watch::channel(());
+        assert!(response(bytes.as_slice(), activity, body.len() - 1)
+            .await
+            .is_err());
     }
 
     #[tokio::test(start_paused = true)]
@@ -594,7 +690,7 @@ mod tests {
         let start = tokio::time::Instant::now();
         let (sent, answer, received) = tokio::join!(
             upload(writer, &bytes[..], bytes.len() as u64, activity),
-            response(response_reader, rx),
+            response(response_reader, rx, RESPONSE_CAP),
             peer
         );
         sent.unwrap();
@@ -617,7 +713,7 @@ mod tests {
     async fn upload_progress_keeps_a_slow_response_wait_alive() {
         let (mut peer, read) = tokio::io::duplex(1024);
         let (activity, rx) = tokio::sync::watch::channel(());
-        let task = tokio::spawn(response(read, rx));
+        let task = tokio::spawn(response(read, rx, RESPONSE_CAP));
         for _ in 0..5 {
             tokio::time::advance(Duration::from_secs(200)).await;
             activity.send_replace(());
@@ -682,6 +778,6 @@ mod tests {
         let (write, read) = tokio::io::duplex(64);
         let (tx, rx) = tokio::sync::watch::channel(());
         assert_small("upload", upload(write, &b""[..], 0, tx));
-        assert_small("response", response(read, rx));
+        assert_small("response", response(read, rx, RESPONSE_CAP));
     }
 }

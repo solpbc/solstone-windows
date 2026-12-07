@@ -10,6 +10,7 @@ pub mod auth_host;
 pub mod dashboard_lock;
 pub mod export_host;
 pub mod import_host;
+pub mod tile_host;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct JournalOrigin {

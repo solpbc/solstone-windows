@@ -295,6 +295,7 @@ fn main() -> ExitCode {
     let mut reload_setup = false;
     let mut journal_link = false;
     let mut social_join_on_launch = false;
+    let mut web_tile_link: Option<String> = None;
     let data_root = platform_win::local_data_root();
     let state_path = data_root.join("pairing.json");
     let answer_path = pl_transport_win::answer::answer_path(&state_path);
@@ -318,6 +319,10 @@ fn main() -> ExitCode {
     for arg in &args {
         match observer_model::journal_target::classify(arg) {
             observer_model::journal_target::Ingress::Other => {}
+            observer_model::journal_target::Ingress::Tile(tile_id) => {
+                web_tile_link = Some(tile_id.to_owned());
+                continue;
+            }
             observer_model::journal_target::Ingress::Target(target) => {
                 if pl_transport_win::journal_target::store(&data_root, Some(target)).is_err() {
                     journal_links::show_failure();
@@ -387,6 +392,7 @@ fn main() -> ExitCode {
         reload_setup,
         journal_link,
         social_join_on_launch,
+        web_tile_link,
     );
     ExitCode::SUCCESS
 }

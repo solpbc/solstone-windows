@@ -316,6 +316,15 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         name: "host",
         owner: None,
     },
+    // The tile's top-level window: class registration, the menu bar, the
+    // window procedure and its handler box (freed at WM_NCDESTROY), and one
+    // cross-thread PostMessageW waker.
+    ApprovedNode {
+        path: "crates/tile-host/src/lib.rs",
+        kind: ApprovedKind::ModDecl,
+        name: "window",
+        owner: None,
+    },
 ];
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]

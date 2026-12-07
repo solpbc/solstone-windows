@@ -21,9 +21,13 @@ use pl_transport_win::tile_pins::{
 use pl_transport_win::ObserverClient;
 use serde::Serialize;
 use tauri::{Emitter, Manager};
+use tile_host::plan::{self, LinkKnown, ReadOrder};
 use tokio::sync::{watch, Notify};
 
 use crate::app::AppState;
+
+/// Numbers every status read, so an older answer never overwrites a newer one.
+static READS: ReadOrder = ReadOrder::new();
 
 /// The card's chip edge in CSS pixels. The icon chosen is at least twice it.
 const CHIP_PX: u32 = 34;
@@ -55,6 +59,11 @@ struct State {
     /// available here now; the pairing is untouched.
     refused: bool,
     stored: Stored,
+    /// A decoded status for this binding has been applied. Until then
+    /// `availability` is only what this pairing stored, or the default.
+    synced: bool,
+    /// The number of the status read `lock_revision` came from.
+    read: u64,
 }
 
 impl Default for State {
@@ -65,6 +74,8 @@ impl Default for State {
             lock_revision: None,
             refused: false,
             stored: Stored::default(),
+            synced: false,
+            read: 0,
         }
     }
 }
@@ -185,17 +196,32 @@ pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) {
     });
 }
 
-fn publish(app: &tauri::AppHandle, next: State) {
+fn publish(app: &tauri::AppHandle, mut next: State) {
     let shared = app.state::<Shared>();
-    let changed = {
+    let (seen, changed) = {
         let mut state = shared.state.lock().unwrap();
+        // A pass built on an older status read keeps the newer read's lock.
+        if next.binding == state.binding && next.read < state.read {
+            next.lock_revision.clone_from(&state.lock_revision);
+            next.read = state.read;
+            next.synced |= state.synced;
+        }
+        let seen = crate::web_tile::Published {
+            binding: next.binding.clone(),
+            on: next.availability != Availability::Off,
+            synced: next.synced,
+            lock_revision: next.lock_revision.clone(),
+        };
         let changed = view_of(&state) != view_of(&next);
         *state = next;
-        changed
+        (seen, changed)
     };
     if changed {
         let _ = app.emit_to("settings", "tiles://changed", ());
     }
+    // Every publish, changed or not: an open tile compares against the
+    // revision it opened under.
+    crate::web_tile::published(app, &seen);
 }
 
 fn snapshot(app: &tauri::AppHandle) -> State {
@@ -277,6 +303,7 @@ async fn sync(app: &tauri::AppHandle, input: &Input, force_pins: bool) -> bool {
     let Some(client) = current(app, &input.binding).await else {
         return false;
     };
+    let read = READS.issue();
     let status = match client.status_document().await {
         Ok(status) => pins::decode_status(&status),
         Err(_) => {
@@ -288,6 +315,8 @@ async fn sync(app: &tauri::AppHandle, input: &Input, force_pins: bool) -> bool {
         }
     };
     next.lock_revision = status.dashboard_lock_revision;
+    next.synced = true;
+    next.read = read;
     let rev = match status.availability {
         Availability::Off => {
             // The first status that says off clears what this pairing kept.
@@ -443,6 +472,138 @@ pub async fn unpin(app: &tauri::AppHandle, tile_id: &str) -> UnpinReply {
         app.state::<Shared>().wake.notify_one();
     }
     reply
+}
+
+fn paired(app: &tauri::AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let paired = state
+        .sync
+        .lock()
+        .map(|sync| sync.pairing.phase == PairingPhase::Paired)
+        .unwrap_or(false);
+    paired
+}
+
+/// What a link may do now, from what the app last knew. Reads nothing.
+pub fn link_known(app: &tauri::AppHandle) -> LinkKnown {
+    let state = snapshot(app);
+    let bound = !state.binding.is_empty();
+    plan::link_known(
+        paired(app),
+        bound && state.synced,
+        state.availability != Availability::Off,
+        bound && !state.stored.items.is_empty(),
+    )
+}
+
+/// The tile view's link check: tiles were on when this app last knew. Waits
+/// up to `within` while paired and unanswered; reads nothing itself.
+pub async fn last_known_on(app: &tauri::AppHandle, within: Duration) -> bool {
+    let deadline = tokio::time::Instant::now() + within;
+    loop {
+        match link_known(app) {
+            LinkKnown::On => return true,
+            LinkKnown::Off => return false,
+            LinkKnown::Wait if tokio::time::Instant::now() >= deadline => return false,
+            LinkKnown::Wait => tokio::time::sleep(Duration::from_millis(200)).await,
+        }
+    }
+}
+
+/// Whether `tile.open` may be offered now: only on a decoded status for this
+/// pairing, never from the state a pairing starts from. Waits up to `within`
+/// for that answer.
+pub async fn offered(app: &tauri::AppHandle, within: Duration) -> bool {
+    let deadline = tokio::time::Instant::now() + within;
+    loop {
+        let state = snapshot(app);
+        let bound = !state.binding.is_empty();
+        let known = plan::offer(
+            paired(app) && bound,
+            state.synced,
+            state.availability != Availability::Off,
+        );
+        match known {
+            Some(on) => return on,
+            None if tokio::time::Instant::now() >= deadline => return false,
+            None => tokio::time::sleep(Duration::from_millis(200)).await,
+        }
+    }
+}
+
+/// The client for the current pairing, waiting up to `within` for it to
+/// connect.
+pub async fn client(
+    app: &tauri::AppHandle,
+    within: Duration,
+) -> Option<(String, Arc<ObserverClient>)> {
+    let deadline = tokio::time::Instant::now() + within;
+    loop {
+        let binding = snapshot(app).binding;
+        if !binding.is_empty() {
+            if let Some(client) = current(app, &binding).await {
+                return Some((binding, client));
+            }
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return None;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+}
+
+/// The client for `binding` only, now.
+pub async fn client_for(app: &tauri::AppHandle, binding: &str) -> Option<Arc<ObserverClient>> {
+    current(app, binding).await
+}
+
+/// One fresh status read for a tile open or a lost session, decoded. Not a
+/// poller: one call per open or per lost session. Its answer becomes the
+/// client's own (in read order), so home, the open tile and the open's
+/// recheck all see the same revision; pins follow on the worker.
+pub async fn fresh_status(
+    app: &tauri::AppHandle,
+    binding: &str,
+    client: &ObserverClient,
+) -> Option<pins::StatusTiles> {
+    let read = READS.issue();
+    let status = pins::decode_status(&client.status_document().await.ok()?);
+    let mut next = snapshot(app);
+    // An older read finishing late never overwrites a newer one.
+    if next.binding == binding && read > next.read {
+        next.lock_revision
+            .clone_from(&status.dashboard_lock_revision);
+        next.synced = true;
+        next.read = read;
+        let pins_stale = match &status.availability {
+            Availability::On(rev) => next.stored.pins_rev.as_deref() != Some(rev.as_str()),
+            _ => true,
+        };
+        next.availability = match &status.availability {
+            Availability::Unknown => Availability::Unreadable,
+            other => other.clone(),
+        };
+        publish(app, next);
+        if pins_stale {
+            wake(app);
+        }
+    }
+    Some(status)
+}
+
+/// The dashboard lock revision this app holds now, as the tile view reads it.
+pub fn lock_revision_now(app: &tauri::AppHandle) -> tile_host::plan::LockRevision {
+    tile_host::plan::LockRevision::from_status(snapshot(app).lock_revision.as_ref())
+}
+
+/// Whether `tile_id` is on home now.
+pub fn pinned(app: &tauri::AppHandle, tile_id: &str) -> bool {
+    pins(app).iter().any(|item| item.tile_id == tile_id)
+}
+
+/// Read status again soon (after the tile view learned something changed).
+pub fn wake(app: &tauri::AppHandle) {
+    app.state::<Shared>().wake.notify_one();
 }
 
 #[tauri::command]

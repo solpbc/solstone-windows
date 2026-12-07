@@ -49,6 +49,12 @@ pub(crate) enum OrdinaryRequest {
     TilePinsGet,
     TileBlobGet,
     TilePinPut,
+    TilePackageGet,
+    TileManifestGet,
+    TileAssetGet,
+    TileSessionOpen,
+    TileSessionData,
+    TileSessionClose,
 }
 
 /// One route's transport authority.
@@ -63,7 +69,7 @@ pub(crate) struct OrdinaryRequestSpec {
 }
 
 impl OrdinaryRequest {
-    pub(crate) const ALL: [Self; 31] = [
+    pub(crate) const ALL: [Self; 37] = [
         Self::ClientsListGet,
         Self::ClientsSelfGet,
         Self::ClientsSelfPut,
@@ -95,6 +101,12 @@ impl OrdinaryRequest {
         Self::TilePinsGet,
         Self::TileBlobGet,
         Self::TilePinPut,
+        Self::TilePackageGet,
+        Self::TileManifestGet,
+        Self::TileAssetGet,
+        Self::TileSessionOpen,
+        Self::TileSessionData,
+        Self::TileSessionClose,
     ];
 
     pub(crate) const fn spec(self) -> OrdinaryRequestSpec {
@@ -313,6 +325,51 @@ impl OrdinaryRequest {
                 response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
                 gated: true,
             },
+            Self::TilePackageGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/tiles/api/tiles/<tile-id>/package",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::TileManifestGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/tiles/api/manifests/<cid>",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            // A package resource; one larger than the assembled bound streams.
+            Self::TileAssetGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/tiles/api/blobs/<cid>",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            // Opening creates journal state: never replayed after a write.
+            Self::TileSessionOpen => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: "/app/tiles/api/sessions/open",
+                replay: ReplayPolicy::ForbidAfterWrite,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
+            // A relayed tile request can be a `store.put`.
+            Self::TileSessionData => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: "/app/tiles/api/sessions/<session-id>/data",
+                replay: ReplayPolicy::ForbidAfterWrite,
+                response_cap: crate::tile_view::MAX_RELAY_RESPONSE_BYTES,
+                gated: true,
+            },
+            Self::TileSessionClose => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: "/app/tiles/api/sessions/<session-id>/close",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
         }
     }
 
@@ -350,10 +407,34 @@ impl OrdinaryRequest {
                     client_id.expect("import upload abort route requires an upload id")
                 )
             }
-            Self::TileBlobGet => {
+            Self::TileBlobGet | Self::TileAssetGet => {
                 format!(
                     "/app/tiles/api/blobs/{}",
                     client_id.expect("blob route requires a cid")
+                )
+            }
+            Self::TilePackageGet => {
+                format!(
+                    "/app/tiles/api/tiles/{}/package",
+                    client_id.expect("package route requires a tile id")
+                )
+            }
+            Self::TileManifestGet => {
+                format!(
+                    "/app/tiles/api/manifests/{}",
+                    client_id.expect("manifest route requires a cid")
+                )
+            }
+            Self::TileSessionData => {
+                format!(
+                    "/app/tiles/api/sessions/{}/data",
+                    client_id.expect("data route requires a session id")
+                )
+            }
+            Self::TileSessionClose => {
+                format!(
+                    "/app/tiles/api/sessions/{}/close",
+                    client_id.expect("close route requires a session id")
                 )
             }
             Self::TilePinPut => {
@@ -644,6 +725,54 @@ mod tests {
                 MAX_POST_CONNECT_RESPONSE_BYTES,
                 true,
             ),
+            (
+                OrdinaryRequest::TilePackageGet,
+                "GET",
+                "/app/tiles/api/tiles/<tile-id>/package",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::TileManifestGet,
+                "GET",
+                "/app/tiles/api/manifests/<cid>",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::TileAssetGet,
+                "GET",
+                "/app/tiles/api/blobs/<cid>",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::TileSessionOpen,
+                "POST",
+                "/app/tiles/api/sessions/open",
+                ReplayPolicy::ForbidAfterWrite,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::TileSessionData,
+                "POST",
+                "/app/tiles/api/sessions/<session-id>/data",
+                ReplayPolicy::ForbidAfterWrite,
+                crate::tile_view::MAX_RELAY_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::TileSessionClose,
+                "POST",
+                "/app/tiles/api/sessions/<session-id>/close",
+                ReplayPolicy::ReplaySafe,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
         ];
 
         assert_eq!(OrdinaryRequest::ALL, expected.map(|(route, ..)| route));
@@ -677,6 +806,30 @@ mod tests {
         assert_eq!(
             OrdinaryRequest::TilePinPut.path(None, Some("tl_0123456789abcdef01234567")),
             "/app/tiles/api/tiles/tl_0123456789abcdef01234567/pin"
+        );
+        assert_eq!(
+            OrdinaryRequest::TilePackageGet.path(None, Some("tl_0123456789abcdef01234567")),
+            "/app/tiles/api/tiles/tl_0123456789abcdef01234567/package"
+        );
+        assert_eq!(
+            OrdinaryRequest::TileManifestGet.path(None, Some("bafyreiabc")),
+            "/app/tiles/api/manifests/bafyreiabc"
+        );
+        assert_eq!(
+            OrdinaryRequest::TileAssetGet.path(None, Some("bafkreiabc")),
+            "/app/tiles/api/blobs/bafkreiabc"
+        );
+        assert_eq!(
+            OrdinaryRequest::TileSessionOpen.path(None, None),
+            "/app/tiles/api/sessions/open"
+        );
+        assert_eq!(
+            OrdinaryRequest::TileSessionData.path(None, Some("ts_1")),
+            "/app/tiles/api/sessions/ts_1/data"
+        );
+        assert_eq!(
+            OrdinaryRequest::TileSessionClose.path(None, Some("ts_1")),
+            "/app/tiles/api/sessions/ts_1/close"
         );
     }
 }

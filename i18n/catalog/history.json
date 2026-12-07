@@ -6803,6 +6803,141 @@
       "selector": null
     },
     {
+      "id": "windows.tile.menu.manage",
+      "resource": "m77696e646f77732e74696c652e6d656e752e6d616e616765",
+      "namespace": "windows.tile.menu",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.menu.moreoptions",
+      "resource": "m77696e646f77732e74696c652e6d656e752e6d6f72656f7074696f6e73",
+      "namespace": "windows.tile.menu",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.menu.reload",
+      "resource": "m77696e646f77732e74696c652e6d656e752e72656c6f6164",
+      "namespace": "windows.tile.menu",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.menu.reloadtile",
+      "resource": "m77696e646f77732e74696c652e6d656e752e72656c6f616474696c65",
+      "namespace": "windows.tile.menu",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.notice.busy",
+      "resource": "m77696e646f77732e74696c652e6e6f746963652e62757379",
+      "namespace": "windows.tile.notice",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.notice.caption",
+      "resource": "m77696e646f77732e74696c652e6e6f746963652e63617074696f6e",
+      "namespace": "windows.tile.notice",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.notice.closed",
+      "resource": "m77696e646f77732e74696c652e6e6f746963652e636c6f736564",
+      "namespace": "windows.tile.notice",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.notice.gate",
+      "resource": "m77696e646f77732e74696c652e6e6f746963652e67617465",
+      "namespace": "windows.tile.notice",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.notice.offline",
+      "resource": "m77696e646f77732e74696c652e6e6f746963652e6f66666c696e65",
+      "namespace": "windows.tile.notice",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.window.title",
+      "resource": "m77696e646f77732e74696c652e77696e646f772e7469746c65",
+      "namespace": "windows.tile.window",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "origin",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.time.checkedday",
       "resource": "m77696e646f77732e74696d652e636865636b6564646179",
       "namespace": "windows.time",

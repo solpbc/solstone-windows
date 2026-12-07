@@ -1,0 +1,25 @@
+{
+  "description": "Caption of a tile's own window: the tile's name, then where it came from. $name is the tile's name; $origin is an origin line such as made by Claude.",
+  "context": "Windows app tile window title bar.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "origin",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "fd4c2a457d876a8490acd6d6ce37fcd262b842692ba4a187f44561a3e7b22298",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -21,6 +21,8 @@ pub enum Ingress<'a> {
     Target(&'a str),
     /// The journal path that asks the owner to join the invited space.
     Join(String),
+    /// `solstone://tile/<tile id>`: open a tile the owner already added.
+    Tile(&'a str),
 }
 
 pub fn valid_target(target: &str) -> bool {
@@ -52,6 +54,9 @@ pub fn classify(url: &str) -> Ingress<'_> {
         .split(':')
         .next()
         .unwrap_or("");
+    if host.eq_ignore_ascii_case("tile") {
+        return classify_tile(authority, &rest[authority.len()..]);
+    }
     if host.eq_ignore_ascii_case("social")
         || rest
             .get(..6)
@@ -173,6 +178,53 @@ fn classify_social<'a>(authority: &str, after: &str) -> Ingress<'a> {
         .and_then(percent_decode)
         .filter(|space| valid_space(space))
         .map_or(Ingress::Invalid, |space| Ingress::Join(join_path(&space)))
+}
+
+/// `solstone://tile/<tile id>` and nothing else: no query, no fragment, no
+/// further path (one trailing slash, which browsers may add, is allowed). The
+/// id is `tl_` and 24 lowercase hex digits.
+/// Anything under `tile` that isn't exactly one tile id stays `Other`, what
+/// every `solstone://tile/` link was before the app opened tiles: the app
+/// comes forward and nothing else happens.
+fn classify_tile<'a>(authority: &str, after: &'a str) -> Ingress<'a> {
+    if !authority.eq_ignore_ascii_case("tile") {
+        return Ingress::Other;
+    }
+    let id = after.strip_prefix('/');
+    match id.map(|id| id.strip_suffix('/').unwrap_or(id)) {
+        Some(id) if is_tile_id(id) => Ingress::Tile(id),
+        _ => Ingress::Other,
+    }
+}
+
+/// A tile id: `tl_` and 24 lowercase hex digits.
+pub fn is_tile_id(id: &str) -> bool {
+    id.len() == 27
+        && id.starts_with("tl_")
+        && id.as_bytes()[3..]
+            .iter()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// A journal record path a tile asked the app to open (`host_action`): one
+/// `/app/` path of plain path characters, then an optional query and
+/// fragment. Never a scheme, `//`, `..`, a backslash or a control character.
+pub fn is_valid_tile_record_path(path: &str) -> bool {
+    if path.len() > 2048
+        || !path.starts_with("/app/")
+        || path.contains("//")
+        || path.contains("..")
+        || path
+            .bytes()
+            .any(|b| b < 0x20 || b == 0x7f || b == b'\\' || !b.is_ascii())
+    {
+        return false;
+    }
+    let before_fragment = path.split('#').next().unwrap_or("");
+    let route = before_fragment.split('?').next().unwrap_or("");
+    route
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'_' | b'.' | b'~' | b'-'))
 }
 
 pub fn valid_join_path(path: &str) -> bool {
@@ -605,6 +657,83 @@ mod tests {
                 !is_valid_sources_or_import_path(bad),
                 "expected rejected: {bad}"
             );
+        }
+    }
+
+    #[test]
+    fn a_tile_link_is_exactly_one_tile_id_with_no_query_or_fragment() {
+        let id = "tl_0123456789abcdef01234567";
+        assert_eq!(
+            classify(&format!("solstone://tile/{id}")),
+            Ingress::Tile(id)
+        );
+        assert_eq!(
+            classify(&format!("SOLSTONE://TILE/{id}")),
+            Ingress::Tile(id)
+        );
+        // A browser may hand the link over with one trailing slash.
+        assert_eq!(
+            classify(&format!("solstone://tile/{id}/")),
+            Ingress::Tile(id)
+        );
+        for bad in [
+            "solstone://tile/",
+            "solstone://tile",
+            "solstone://tile/tl_0123456789ABCDEF01234567",
+            "solstone://tile/tl_0123456789abcdef0123456",
+            "solstone://tile/tl_0123456789abcdef012345678",
+            "solstone://tile/tx_0123456789abcdef01234567",
+            "solstone://tile/tl_0123456789abcdef01234567//",
+            "solstone://tile//tl_0123456789abcdef01234567",
+            "solstone://tile/tl_0123456789abcdef01234567?x=1",
+            "solstone://tile/tl_0123456789abcdef01234567#x",
+            "solstone://tile/tl_0123456789abcdef01234567/package",
+            "solstone://tile/../tl_0123456789abcdef01234567",
+            "solstone://tile#tl_0123456789abcdef01234567",
+            "solstone://user@tile/tl_0123456789abcdef01234567",
+            "solstone://tile:80/tl_0123456789abcdef01234567",
+            "solstone://tile/tl_0123456789abcdef0123456%37",
+            "solstone://tile/%74l_0123456789abcdef01234567",
+        ] {
+            assert_eq!(classify(bad), Ingress::Other, "{bad}");
+        }
+        assert!(is_tile_id(id));
+        assert!(!is_tile_id("tl_0123456789abcdef0123456g"));
+    }
+
+    #[test]
+    fn a_tile_record_path_is_one_app_path_with_an_optional_query_and_fragment() {
+        for good in [
+            "/app/transcripts/20261206?stream=_default#120000_60",
+            "/app/",
+            "/app/people/p_1",
+            "/app/days/20261206#top",
+            "/app/x?a=b&c=d",
+            "/app/activities/20261206?facet=work#facet/id",
+            "/app/entities/#id",
+        ] {
+            assert!(is_valid_tile_record_path(good), "{good}");
+        }
+        for bad in [
+            "",
+            "/",
+            "/apps/x",
+            "app/x",
+            "//evil.example/app/",
+            "/app//x",
+            "/app/../settings",
+            "/app/x/..",
+            "/app\\x",
+            "/app/x\\y",
+            "/app/x\ny",
+            "/app/x\u{7f}",
+            "/app/x y",
+            "/app/x\u{e9}",
+            "https://evil.example/app/",
+            "/app/x%2F..",
+            "/app/x?q=a//b",
+        ] {
+            assert!(!is_valid_tile_record_path(bad), "{bad:?}");
         }
     }
 }

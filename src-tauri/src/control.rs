@@ -42,6 +42,11 @@ pub fn signal_reload_setup() -> bool {
     signal(RELOAD_SETUP_VERB)
 }
 
+/// Ask the running app to open a tile (`solstone://tile/<id>`).
+pub fn signal_web_tile(tile_id: &str) -> bool {
+    observer_model::open_web_tile_verb(tile_id).is_some_and(|verb| signal(&verb))
+}
+
 /// Surface About on an already-running instance. Without this, `--open-view
 /// about` against a live app fell through to the surface verb and opened
 /// Settings, so the flag silently did the wrong thing rather than failing.
@@ -101,6 +106,10 @@ impl ControlActions for TauriControlActions {
         tokio::spawn(async move {
             crate::journal_links::open_social_join(app).await;
         });
+    }
+
+    fn open_web_tile(&self, tile_id: &str) {
+        crate::web_tile::open_link(&self.app, tile_id.to_owned());
     }
 
     fn setup_sequence_enabled(&self) -> bool {

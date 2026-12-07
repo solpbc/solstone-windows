@@ -1,0 +1,16 @@
+{
+  "description": "Item in a tile window's more options menu. Opens the tiles page in the owner's journal.",
+  "context": "Windows app tile window, more options menu.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "e6f277de6f6a3990403d07def4bbd9a70706eb3a257f4762ebc88aa86dace891",
+  "risk": "routine",
+  "auto_merge": true
+}

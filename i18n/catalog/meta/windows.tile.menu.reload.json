@@ -1,0 +1,16 @@
+{
+  "description": "Menu bar item on a tile's own window. Reloads the tile in place.",
+  "context": "Windows app tile window, native menu bar.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "85eb3626f429e07d7931f52ff02570372994521644a4d44f8be6be7b80e6bfcb",
+  "risk": "routine",
+  "auto_merge": true
+}

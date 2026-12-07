@@ -709,6 +709,7 @@ pub fn run(
     reload_setup: bool,
     journal_link_on_launch: bool,
     social_join_on_launch: bool,
+    web_tile_on_launch: Option<String>,
 ) {
     tracing::info!(
         target: "lifecycle",
@@ -844,6 +845,9 @@ pub fn run(
                         crate::control::signal_social_join()
                     } else if journal_link_on_launch {
                         crate::control::signal_journal_link()
+                    } else if let Some(tile_id) = &web_tile_on_launch {
+                        // An app without tiles brought Settings forward here.
+                        crate::control::signal_web_tile(tile_id) || crate::control::signal_surface()
                     } else if reload_setup {
                         crate::control::signal_reload_setup()
                     } else if open_journal_on_launch {
@@ -882,6 +886,7 @@ pub fn run(
                 }
             }
 
+            crate::web_tile::init(app.handle());
             let share_launch = std::env::args().any(|arg| arg == "--windows-share-ready");
             // Only a genuine owning GUI start may apply a pending package.
             // Diagnostics and second-instance launches never reach this point.
@@ -1508,6 +1513,8 @@ pub fn run(
             } else if journal_link_on_launch || pending_link {
                 let handle = handle.clone();
                 tauri::async_runtime::spawn(crate::journal_links::open(handle));
+            } else if let Some(tile_id) = web_tile_on_launch.clone() {
+                crate::web_tile::open_link(handle, tile_id);
             } else if open_journal_on_launch {
                 let handle = handle.clone();
                 tauri::async_runtime::spawn(async move {

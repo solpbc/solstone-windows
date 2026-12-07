@@ -1320,6 +1320,25 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.socialjoin.stillneedsupdate": [],
   "windows.socialjoin.stillnotready": [],
   "windows.socialjoin.unreachable": [],
+  "windows.tile.menu.manage": [],
+  "windows.tile.menu.moreoptions": [],
+  "windows.tile.menu.reload": [],
+  "windows.tile.menu.reloadtile": [],
+  "windows.tile.notice.busy": [],
+  "windows.tile.notice.caption": [],
+  "windows.tile.notice.closed": [],
+  "windows.tile.notice.gate": [],
+  "windows.tile.notice.offline": [],
+  "windows.tile.window.title": [
+    [
+      "name",
+      "string"
+    ],
+    [
+      "origin",
+      "string"
+    ]
+  ],
   "windows.time.checkedday": [
     [
       "count",

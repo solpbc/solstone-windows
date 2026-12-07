@@ -35,6 +35,12 @@ struct Device {
     changing: bool,
     opened_settings_from_journal: bool,
     view: Option<View>,
+    /// The last `dashboardLock.policy` seconds any journal document sent; the
+    /// tile window's limits.
+    policy_seconds: Option<u64>,
+    /// The last Hello availability that wasn't `Busy` (a probe in flight or
+    /// one that failed), for the open tile's lock.
+    known_availability: Option<Availability>,
 }
 fn preference() -> std::path::PathBuf {
     platform_win::local_data_root().join("dashboard-hello.enabled")
@@ -48,6 +54,8 @@ static DEVICE: LazyLock<Mutex<Device>> = LazyLock::new(|| {
         changing: false,
         opened_settings_from_journal: false,
         view: None,
+        policy_seconds: None,
+        known_availability: None,
     })
 });
 fn device() -> MutexGuard<'static, Device> {
@@ -123,6 +131,15 @@ fn apply_availability(d: &mut Device, available: Availability) -> bool {
     let prev = d.availability;
     let changed = prev != available;
     d.availability = available;
+    // While Hello is enabled, a change in its last known (non-`Busy`) value
+    // moves the lock for an open tile: Available, Busy, Unavailable loses
+    // protection and closes it. The first answer after start does not.
+    if available != Availability::Busy {
+        let before = d.known_availability.replace(available);
+        if d.enabled && before.is_some_and(|before| before != available) {
+            crate::web_tile::lock_event();
+        }
+    }
     if changed {
         let lost_hello = !prev.is_unavailable() && available.is_unavailable();
         if let Some(v) = &mut d.view {
@@ -225,6 +242,7 @@ pub async fn dashboard_hello_set(window: WebviewWindow, enabled: bool) -> Result
         disk_result.map_err(|e| e.to_string())?;
         d.enabled = enabled;
         d.epoch = d.epoch.wrapping_add(1);
+        crate::web_tile::lock_event();
         let from_journal = std::mem::take(&mut d.opened_settings_from_journal);
         if let Some(v) = &mut d.view {
             if enabled && from_journal {
@@ -689,9 +707,11 @@ pub fn page(window: &WebviewWindow, epoch: u64, document: String, action: Dashbo
                 v.pin_handoff_sent = false;
             }
             v.admission.set_interval(seconds);
+            d.policy_seconds = Some(seconds);
         }
         _ if v.document.as_ref() != Some(&document) => return,
         DashboardAction::Lock => {
+            crate::web_tile::lock_event();
             v.admission.lock();
             v.failed = false;
             v.pin_handoff_pending = false;
@@ -727,6 +747,7 @@ pub fn page(window: &WebviewWindow, epoch: u64, document: String, action: Dashbo
 }
 
 pub fn screen_locked(app: &tauri::AppHandle) {
+    crate::web_tile::lock_event();
     let label = {
         let mut d = device();
         d.epoch = d.epoch.wrapping_add(1);
@@ -742,4 +763,34 @@ pub fn screen_locked(app: &tauri::AppHandle) {
         paint(&w);
         let _ = w.eval("window.solDashboardLock?.deviceScreenLocked()");
     }
+}
+
+/// The Hello side of the lock for a tile open, probing first when Hello's
+/// availability isn't known yet. Protected follows the journal view's rule.
+pub async fn tile_hello(app: &tauri::AppHandle) -> tile_host::plan::Hello {
+    if device().availability == Availability::Busy {
+        probe(app).await;
+    }
+    let d = device();
+    tile_host::plan::Hello {
+        protected: d.enabled && !d.availability.is_unavailable(),
+        journal_admitted: d.view.as_ref().is_some_and(|v| v.admission.unlocked()),
+    }
+}
+
+/// An open tile's limits under the lock: from the last policy a journal
+/// document sent this run, else the page's own default of 60 s.
+pub fn tile_limits() -> tile_host::plan::Limits {
+    tile_host::plan::Limits::from_policy(device().policy_seconds)
+}
+
+/// Whether Hello guards the dashboard now (the tile window's blur cover).
+pub fn tile_protected() -> bool {
+    let d = device();
+    d.enabled && !d.availability.is_unavailable()
+}
+
+/// The Hello prompt's reason line, shared with the journal view.
+pub fn hello_reason() -> String {
+    copy("reason")
 }

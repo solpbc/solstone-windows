@@ -919,6 +919,26 @@ m77696e646f77732e736f6369616c6a6f696e2e7374696c6c6e6f747265616479 = अभी �
 
 m77696e646f77732e736f6369616c6a6f696e2e756e726561636861626c65 = अभी आपका जर्नल जाँचा नहीं जा सका। न्योता अब भी इस डिवाइस पर सहेजा हुआ है। थोड़ी देर में फिर कोशिश करें।
 
+m77696e646f77732e74696c652e6d656e752e6d616e616765 = manage in tiles
+
+m77696e646f77732e74696c652e6d656e752e6d6f72656f7074696f6e73 = more options
+
+m77696e646f77732e74696c652e6d656e752e72656c6f6164 = reload
+
+m77696e646f77732e74696c652e6d656e752e72656c6f616474696c65 = reload tile
+
+m77696e646f77732e74696c652e6e6f746963652e62757379 = too many tiles are open on your journal. close one you're not using, or try again later.
+
+m77696e646f77732e74696c652e6e6f746963652e63617074696f6e = tiles
+
+m77696e646f77732e74696c652e6e6f746963652e636c6f736564 = this tile closed. open it again from home if it's still there.
+
+m77696e646f77732e74696c652e6e6f746963652e67617465 = tiles need a newer version of Microsoft Edge WebView2 to open.
+
+m77696e646f77732e74696c652e6e6f746963652e6f66666c696e65 = your journal isn't reachable right now. reconnect to open this tile.
+
+m77696e646f77732e74696c652e77696e646f772e7469746c65 = { $name } · { $origin }
+
 m77696e646f77732e74696d652e636865636b6564646179 = { $i18nCategory ->
     [one] { $display } दिन पहले जाँच हुई
    *[other] { $display } दिन पहले जाँच हुई

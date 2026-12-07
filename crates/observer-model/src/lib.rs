@@ -1120,6 +1120,27 @@ pub const OPEN_SOCIAL_JOIN_VERB: &[u8] = b"open-social-join\n";
 pub const SURFACE_ABOUT_VERB: &[u8] = b"surface-about\n";
 pub const SURFACE_SETTINGS_VERB: &[u8] = b"surface-settings\n";
 pub const RELOAD_SETUP_VERB: &[u8] = b"reload-setup\n";
+/// `open-web-tile <tile id>\n`: open a tile the owner already added.
+pub const OPEN_WEB_TILE_VERB_PREFIX: &[u8] = b"open-web-tile ";
+
+/// The control message asking the running app to open one tile.
+pub fn open_web_tile_verb(tile_id: &str) -> Option<Vec<u8>> {
+    journal_target::is_tile_id(tile_id).then(|| {
+        let mut verb = OPEN_WEB_TILE_VERB_PREFIX.to_vec();
+        verb.extend_from_slice(tile_id.as_bytes());
+        verb.push(b'\n');
+        verb
+    })
+}
+
+fn web_tile_from_verb(buf: &[u8]) -> Option<&str> {
+    let id = buf
+        .strip_prefix(OPEN_WEB_TILE_VERB_PREFIX)?
+        .strip_suffix(b"\n")?;
+    std::str::from_utf8(id)
+        .ok()
+        .filter(|id| journal_target::is_tile_id(id))
+}
 pub const SETUP_HANDOFF_ARG: &str = "--setup-handoff";
 
 pub trait ControlActions {
@@ -1131,6 +1152,7 @@ pub trait ControlActions {
         self.open_journal();
     }
     fn reload_setup(&self);
+    fn open_web_tile(&self, _tile_id: &str) {}
     fn setup_sequence_enabled(&self) -> bool {
         false
     }
@@ -1143,6 +1165,14 @@ pub fn dispatch_control<A: ControlActions>(buf: &[u8], actions: &A) -> bool {
     } else if buf.starts_with(OPEN_SOCIAL_JOIN_VERB) {
         actions.open_social_join();
         true
+    } else if buf.starts_with(OPEN_WEB_TILE_VERB_PREFIX) {
+        match web_tile_from_verb(buf) {
+            Some(tile_id) => {
+                actions.open_web_tile(tile_id);
+                true
+            }
+            None => false,
+        }
     } else if buf.starts_with(OPEN_JOURNAL_VERB) || buf.starts_with(OPEN_JOURNAL_LINK_VERB) {
         actions.open_journal();
         true
@@ -1961,6 +1991,39 @@ mod tests {
         fn setup_sequence_enabled(&self) -> bool {
             true
         }
+    }
+
+    #[test]
+    fn the_web_tile_verb_carries_one_valid_tile_id_and_fits_the_control_read() {
+        struct Tiles(std::sync::Mutex<Vec<String>>);
+        impl ControlActions for Tiles {
+            fn open_settings(&self) {}
+            fn open_about(&self) {}
+            fn open_journal(&self) {
+                panic!("a tile verb opened the journal");
+            }
+            fn reload_setup(&self) {}
+            fn open_web_tile(&self, tile_id: &str) {
+                self.0.lock().unwrap().push(tile_id.to_owned());
+            }
+        }
+        let tiles = Tiles(std::sync::Mutex::new(Vec::new()));
+        let id = "tl_0123456789abcdef01234567";
+        let verb = open_web_tile_verb(id).expect("valid id");
+        // The control server reads at most 64 bytes.
+        assert!(verb.len() <= 64);
+        assert_eq!(control_ack_after_dispatch(&verb, &tiles), Some(CONTROL_ACK));
+        assert_eq!(*tiles.0.lock().unwrap(), vec![id.to_owned()]);
+        assert_eq!(open_web_tile_verb("tl_0123"), None);
+        for bad in [
+            &b"open-web-tile tl_0123456789ABCDEF01234567\n"[..],
+            b"open-web-tile tl_0123456789abcdef01234567",
+            b"open-web-tile tl_0123456789abcdef01234567x\n",
+            b"open-web-tile \n",
+        ] {
+            assert_eq!(control_ack_after_dispatch(bad, &tiles), None);
+        }
+        assert_eq!(tiles.0.lock().unwrap().len(), 1);
     }
 
     #[test]

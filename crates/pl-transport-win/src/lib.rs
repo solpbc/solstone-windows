@@ -61,6 +61,7 @@ pub mod source_upload;
 pub mod sources_catalog;
 mod streamed_request;
 pub mod tile_pins;
+pub mod tile_view;
 pub mod unknown_journals;
 pub mod update_auth;
 

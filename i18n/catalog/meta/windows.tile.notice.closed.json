@@ -1,0 +1,16 @@
+{
+  "description": "Windows notification when an open tile closed because it changed, was removed, or couldn't continue.",
+  "context": "Windows app notifications about tiles.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "e9a07de3066228057010c79cd5f2ccb709c2f6a86fa6e49b805c49eb61206082",
+  "risk": "routine",
+  "auto_merge": true
+}

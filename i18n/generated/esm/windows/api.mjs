@@ -2801,6 +2801,68 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.tile.menu.manage": {
+    resourceKey: "m77696e646f77732e74696c652e6d656e752e6d616e616765",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.tile.menu.moreoptions": {
+    resourceKey: "m77696e646f77732e74696c652e6d656e752e6d6f72656f7074696f6e73",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.tile.menu.reload": {
+    resourceKey: "m77696e646f77732e74696c652e6d656e752e72656c6f6164",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.tile.menu.reloadtile": {
+    resourceKey: "m77696e646f77732e74696c652e6d656e752e72656c6f616474696c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.tile.notice.busy": {
+    resourceKey: "m77696e646f77732e74696c652e6e6f746963652e62757379",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.tile.notice.caption": {
+    resourceKey: "m77696e646f77732e74696c652e6e6f746963652e63617074696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.tile.notice.closed": {
+    resourceKey: "m77696e646f77732e74696c652e6e6f746963652e636c6f736564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.tile.notice.gate": {
+    resourceKey: "m77696e646f77732e74696c652e6e6f746963652e67617465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.tile.notice.offline": {
+    resourceKey: "m77696e646f77732e74696c652e6e6f746963652e6f66666c696e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.tile.window.title": {
+    resourceKey: "m77696e646f77732e74696c652e77696e646f772e7469746c65",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "origin", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
   "windows.time.checkedday": {
     resourceKey: "m77696e646f77732e74696d652e636865636b6564646179",
     formatIntent: "cardinal",

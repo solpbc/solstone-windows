@@ -4972,6 +4972,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-opener",
  "tempfile",
+ "tile-host",
  "tokio",
  "tokio-rustls",
  "tracing",

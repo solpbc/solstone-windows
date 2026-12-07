@@ -2003,3 +2003,23 @@ windows.home.tile.a11y.kind = tile
 windows.home.tile.a11y.hint = opens this tile
 
 windows.home.tile.a11y.moved = moved to { $position } of { $count }
+
+windows.tile.menu.reload = reload
+
+windows.tile.menu.moreoptions = more options
+
+windows.tile.menu.reloadtile = reload tile
+
+windows.tile.menu.manage = manage in tiles
+
+windows.tile.notice.caption = tiles
+
+windows.tile.notice.offline = your journal isn't reachable right now. reconnect to open this tile.
+
+windows.tile.notice.gate = tiles need a newer version of Microsoft Edge WebView2 to open.
+
+windows.tile.notice.closed = this tile closed. open it again from home if it's still there.
+
+windows.tile.notice.busy = too many tiles are open on your journal. close one you're not using, or try again later.
+
+windows.tile.window.title = { $name } · { $origin }

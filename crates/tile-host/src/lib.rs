@@ -36,11 +36,18 @@
 
 use std::collections::BTreeMap;
 
+pub mod cache;
+pub mod descriptor;
 pub mod package;
+pub mod plan;
 
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod host;
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+pub mod window;
 
 pub use package::{
     compute_cid_v1, decode_base64, verify_cid_v1, TilePackage, TilePackageInput, TileResource,
@@ -49,7 +56,7 @@ pub use package::{
 
 #[cfg(windows)]
 pub use host::{
-    new_uuid_v4, runtime_version, HostTelemetry, MemoryPinStore, OpenOptions, ReadHandler,
+    new_uuid_v4, runtime_version, HostKey, HostTelemetry, MemoryPinStore, OpenOptions, ReadHandler,
     SinkProxyPort, SolstoneTileHost, TilePinStore, TileScope, MAX_IN_FLIGHT_READS,
 };
 
@@ -93,6 +100,40 @@ pub const PERMISSIONS_POLICY: &str = "geolocation=(), camera=(), microphone=(), 
     display-capture=(), clipboard-read=(), clipboard-write=(), web-share=(), payment=(), \
     publickey-credentials-get=(), publickey-credentials-create=(), fullscreen=(), \
     usb=(), serial=(), bluetooth=(), browsing-topics=()";
+
+/// Environment variables through which WebView2 lets something outside the
+/// app replace what the tile host sets: its browser arguments (the Hardened
+/// switches), its profile folder, its runtime, or a script debugger.
+pub const WEBVIEW2_OVERRIDE_VARS: &[&str] = &[
+    "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+    "WEBVIEW2_USER_DATA_FOLDER",
+    "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER",
+    "WEBVIEW2_RELEASE_CHANNEL_PREFERENCE",
+    "WEBVIEW2_PIPE_FOR_SCRIPT_DEBUGGER",
+    "WEBVIEW2_WAIT_FOR_SCRIPT_DEBUGGER",
+];
+
+/// The same overrides as policies, under
+/// `Software\Policies\Microsoft\Edge\WebView2\<policy>` (value: the app's
+/// executable name, or `*`).
+pub const WEBVIEW2_OVERRIDE_POLICIES: &[&str] = &[
+    "AdditionalBrowserArguments",
+    "UserDataFolder",
+    "BrowserExecutableFolder",
+    "ReleaseChannelPreference",
+];
+
+/// The override variables set (non-empty) in an environment. A tile never
+/// opens while any is set: the host's own settings must be the ones in force.
+pub fn webview2_env_overrides(
+    get: impl Fn(&str) -> Option<std::ffi::OsString>,
+) -> Vec<&'static str> {
+    WEBVIEW2_OVERRIDE_VARS
+        .iter()
+        .copied()
+        .filter(|name| get(name).is_some_and(|value| !value.is_empty()))
+        .collect()
+}
 
 pub fn parse_webview2_major(version: &str) -> u32 {
     version
@@ -409,5 +450,25 @@ mod tests {
         assert!(!fits_pref_key_value("", &value));
         assert!(!fits_pref_key_value(&format!("{key}x"), "v"));
         assert!(!fits_pref_key_value("k", &format!("{value}x")));
+    }
+
+    #[test]
+    fn any_webview2_override_variable_is_found_and_an_empty_one_is_not() {
+        use std::ffi::OsString;
+        assert!(webview2_env_overrides(|_| None).is_empty());
+        let set = |name: &str| {
+            (name == "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS")
+                .then(|| OsString::from("--remote-debugging-port=9222"))
+        };
+        assert_eq!(
+            webview2_env_overrides(set),
+            ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]
+        );
+        let empty = |name: &str| (name == "WEBVIEW2_USER_DATA_FOLDER").then(OsString::new);
+        assert!(webview2_env_overrides(empty).is_empty());
+        assert_eq!(
+            webview2_env_overrides(|_| Some(OsString::from("x"))).len(),
+            WEBVIEW2_OVERRIDE_VARS.len()
+        );
     }
 }

@@ -1,0 +1,16 @@
+{
+  "description": "Windows notification when this PC's Microsoft Edge WebView2 runtime is older than tiles need. Microsoft Edge WebView2 is a product name and stays as is.",
+  "context": "Windows app notifications about tiles.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "7e075dbba025fd2ca550ef1f6e80c52622571390b62f56739d5c1933dec2b03c",
+  "risk": "routine",
+  "auto_merge": true
+}

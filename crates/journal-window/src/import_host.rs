@@ -12,6 +12,7 @@ use serde_json::{json, Map, Value};
 
 use crate::auth_host::{self, AuthContract, AuthMessage};
 use crate::export_host::{self, ExportContract, ExportMessage};
+use crate::tile_host::{self, TileContract, TileOpen};
 use crate::{HostContractError, JournalOrigin};
 
 /// The constants the journal publishes for this contract.
@@ -78,7 +79,7 @@ pub fn import_contract(bytes: &[u8]) -> Result<ImportContract, HostContractError
 /// The adapter installed in every journal document. It acts only in the top
 /// document on the paired origin: WebView2 runs initialization scripts in
 /// frames too, whatever the main-frame-only option says.
-const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, origin, nonce, path, ask, answer) => {
+const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, origin, nonce, path, ask, answer) => {
   if (window !== window.top || location.origin !== origin) return;
   if (window[contract.capability] !== undefined) return;
   const fetch = window.fetch.bind(window);
@@ -97,6 +98,14 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, origin, nonce, p
   const exportTypes = exportContract && exportContract.version === contract.version && exportContract.capability === contract.capability
     ? [exportContract.start, exportContract.status, exportContract.pause, exportContract.resume, exportContract.cancel, exportContract.reveal, exportContract.deviceSpace]
     : [];
+  // Tile opening is advertised only once the app says the paired journal has
+  // tiles on. Each document asks once, without holding up its load.
+  const tileTypes = tileContract && tileContract.version === contract.version && tileContract.capability === contract.capability
+    ? [tileContract.open]
+    : [];
+  let tilesOn = false;
+  if (tileTypes.length)
+    post({type:'host.tiles'}).then(reply => { tilesOn = reply?.on === true; }).catch(() => {});
   const lockTypes = ['dashboardLock.policy', 'dashboardLock.openSettings', 'dashboardLock.lock'];
   const documentId = crypto.randomUUID();
   // A document obtains its navigation generation once. A queued request from
@@ -114,6 +123,7 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, origin, nonce, p
     await postLock({type:'host.dashboard.pinReady', version:1, id:crypto.randomUUID()});
   }});
   const allTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...lockTypes]);
+  const withTiles = Object.freeze([...allTypes, ...tileTypes]);
   const items = new Map();
   let timer;
   let exportTimer;
@@ -176,11 +186,14 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, origin, nonce, p
     timer = items.size ? setTimeout(update, allReview ? 2000 : 400) : undefined;
   }
   Object.defineProperty(window, contract.capability, {value:Object.freeze({
-    version:contract.version, types:allTypes,
+    version:contract.version,
+    get types() { return tilesOn ? withTiles : allTypes; },
     async send(message) {
       if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
       if (lockTypes.includes(message.type)) return await postLock(message);
       if (authTypes.includes(message.type)) return await post(message);
+      if (tileTypes.includes(message.type))
+        return tilesOn ? await post(message) : {type:contract.unsupported, id:message.id};
       if (exportTypes.includes(message.type)) {
         const reply = await post(message);
         if (message.type !== exportContract.reveal && message.type !== exportContract.deviceSpace) emitExport(reply);
@@ -325,6 +338,27 @@ pub fn page_script_with_contracts(
     origin: &JournalOrigin,
     nonce: &str,
 ) -> String {
+    page_script_with_tiles(
+        contract,
+        auth_contract,
+        export_contract,
+        None,
+        origin,
+        nonce,
+    )
+}
+
+/// The page adapter with every optional contract. `tile_contract` is `Some`
+/// only when the paired journal has tiles on: the page then sees `tile.open`
+/// in `types`, and without it the page shows its own placeholder.
+pub fn page_script_with_tiles(
+    contract: &[u8],
+    auth_contract: Option<&[u8]>,
+    export_contract: Option<&[u8]>,
+    tile_contract: Option<&[u8]>,
+    origin: &JournalOrigin,
+    nonce: &str,
+) -> String {
     let contract: Value = serde_json::from_slice(contract).unwrap_or(Value::Null);
     let auth: Value = auth_contract
         .and_then(|bytes| serde_json::from_slice(bytes).ok())
@@ -332,8 +366,11 @@ pub fn page_script_with_contracts(
     let export: Value = export_contract
         .and_then(|bytes| serde_json::from_slice(bytes).ok())
         .unwrap_or(Value::Null);
+    let tiles: Value = tile_contract
+        .and_then(|bytes| serde_json::from_slice(bytes).ok())
+        .unwrap_or(Value::Null);
     format!(
-        "{PAGE_ADAPTER}({contract}, {auth}, {export}, {}, {}, {}, {}, {});",
+        "{PAGE_ADAPTER}({contract}, {auth}, {export}, {tiles}, {}, {}, {}, {}, {});",
         Value::from(origin.ascii()),
         Value::from(nonce),
         Value::from(HOST_PATH),
@@ -390,6 +427,10 @@ pub enum Request {
     SocialJoinRetry,
     /// Discard any held social space invite from this device.
     SocialJoinDiscard,
+    /// Open one tile in its own window (`tile.open`).
+    TileOpen(TileOpen),
+    /// Whether this window may offer `tile.open` now (`host.tiles`).
+    Tiles,
     /// A pick this app cannot act on as asked.
     Refused(String),
     Unsupported(String),
@@ -452,6 +493,20 @@ pub fn parse_with_contracts(
     contract: &ImportContract,
     auth: Option<&AuthContract>,
     export: Option<&ExportContract>,
+    header: &str,
+    nonce: &str,
+) -> Option<Request> {
+    parse_with_tiles(contract, auth, export, None, header, nonce)
+}
+
+/// Check one request header from the page against every host contract. A
+/// `tile.open` is a request only when `tiles` is `Some`, the same condition
+/// under which the adapter advertised it.
+pub fn parse_with_tiles(
+    contract: &ImportContract,
+    auth: Option<&AuthContract>,
+    export: Option<&ExportContract>,
+    tiles: Option<&TileContract>,
     header: &str,
     nonce: &str,
 ) -> Option<Request> {
@@ -542,6 +597,11 @@ pub fn parse_with_contracts(
         kind if kind == contract.pick => match id {
             None => Request::Unsupported(String::new()),
             Some(id) => pick(contract, id, message),
+        },
+        "host.tiles" if tiles.is_some() => Request::Tiles,
+        kind if tiles.is_some_and(|t| kind == t.open) => match id {
+            None => Request::Unsupported(String::new()),
+            Some(id) => Request::TileOpen(tile_host::parse_open(id, message)),
         },
         kind if auth.is_some_and(|a| kind == a.prepare) => match id {
             None => Request::Unsupported(String::new()),
@@ -996,6 +1056,81 @@ mod tests {
         assert!(script.contains("allReview ? 2000 : 400"));
         assert!(script.contains("/_solstone/offline?next="));
         assert!(script.contains("supported:Boolean(supported)"));
+    }
+
+    #[test]
+    fn tile_open_is_a_request_only_where_the_window_offers_it() {
+        let c = contract();
+        let tiles = tile_host::tile_contract(tile_host::bundled_tile_contract()).unwrap();
+        let parse_tiles = |message: Value, offered: bool| {
+            parse_with_tiles(
+                &c,
+                None,
+                None,
+                offered.then_some(&tiles),
+                &envelope(message),
+                "secret",
+            )
+        };
+        let open =
+            json!({"type":"tile.open","id":"tile-1-1","tileId":"tl_0123456789abcdef01234567"});
+        assert_eq!(
+            parse_tiles(open.clone(), true),
+            Some(Request::TileOpen(TileOpen {
+                id: "tile-1-1".into(),
+                tile_id: "tl_0123456789abcdef01234567".into(),
+            }))
+        );
+        // Without the tile contract it is an unknown type, answered unsupported.
+        assert_eq!(
+            parse_tiles(open, false),
+            Some(Request::Unsupported("tile-1-1".into()))
+        );
+        // No id: the J1 shape requires one. The old field never counts.
+        assert_eq!(
+            parse_tiles(
+                json!({"type":"tile.open","requestId":"r","tileId":"tl_0123456789abcdef01234567"}),
+                true
+            ),
+            Some(Request::Unsupported(String::new()))
+        );
+        assert_eq!(
+            parse_tiles(json!({"type":"host.tiles"}), true),
+            Some(Request::Tiles)
+        );
+        assert_eq!(
+            parse_tiles(json!({"type":"host.tiles"}), false),
+            Some(Request::Unsupported(String::new()))
+        );
+        // The default parse never offers tiles.
+        assert_eq!(
+            parse(&c, &envelope(json!({"type":"host.tiles"})), "secret"),
+            Some(Request::Unsupported(String::new()))
+        );
+    }
+
+    #[test]
+    fn the_adapter_carries_the_tile_contract_only_when_asked_and_advertises_it_only_when_on() {
+        let origin =
+            JournalOrigin::from_url(&Url::parse("http://127.0.0.1:61234/x").unwrap()).unwrap();
+        let plain = page_script(bundled_import_contract(), &origin, "n");
+        assert!(plain.contains(", null, \"http://127.0.0.1:61234\""));
+        let with = page_script_with_tiles(
+            bundled_import_contract(),
+            None,
+            None,
+            Some(tile_host::bundled_tile_contract()),
+            &origin,
+            "n",
+        );
+        assert!(with.contains(r#""open":"tile.open""#));
+        assert!(with.contains("get types() { return tilesOn ? withTiles : allTypes; }"));
+        assert!(with.contains(
+            "post({type:'host.tiles'}).then(reply => { tilesOn = reply?.on === true; })"
+        ));
+        assert!(with.contains(
+            "return tilesOn ? await post(message) : {type:contract.unsupported, id:message.id};"
+        ));
     }
 
     #[test]

@@ -40,6 +40,8 @@ observer-mic.workspace = true
 observer-update.workspace = true
 observer-log.workspace = true
 journal-window.workspace = true
+# The tile view: one tile in its own window, always Hardened.
+tile-host.workspace = true
 # The browser extension's native host; only in a build with `browser-host`.
 browser-host = { workspace = true, optional = true }
 # The Obsidian vault source: the shared engine and the journal seam around it.

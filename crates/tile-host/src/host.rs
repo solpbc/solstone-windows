@@ -17,22 +17,28 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Settings8, ICoreWebView2_13, ICoreWebView2_14, ICoreWebView2_18, ICoreWebView2_2,
     ICoreWebView2_4, ICoreWebView2_5,
     COREWEBVIEW2_DEFAULT_DOWNLOAD_DIALOG_CORNER_ALIGNMENT_TOP_LEFT,
-    COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, COREWEBVIEW2_PERMISSION_STATE_DENY,
+    COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC,
+    COREWEBVIEW2_PERMISSION_STATE_DENY, COREWEBVIEW2_PROCESS_FAILED_KIND,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+    COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE,
     COREWEBVIEW2_SERVER_CERTIFICATE_ERROR_ACTION_CANCEL, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
 };
 use webview2_com::{
-    take_pwstr, wait_with_pump, BasicAuthenticationRequestedEventHandler,
-    ClientCertificateRequestedEventHandler, CoreWebView2CustomSchemeRegistration,
-    CoreWebView2EnvironmentOptions, CreateCoreWebView2ControllerCompletedHandler,
-    CreateCoreWebView2EnvironmentCompletedHandler, DownloadStartingEventHandler,
-    ExecuteScriptCompletedHandler, LaunchingExternalUriSchemeEventHandler,
-    NavigationStartingEventHandler, NewWindowRequestedEventHandler,
-    NotificationReceivedEventHandler, PermissionRequestedEventHandler,
-    ScriptDialogOpeningEventHandler, ServerCertificateErrorDetectedEventHandler,
-    WebMessageReceivedEventHandler, WebResourceRequestedEventHandler,
+    take_pwstr, wait_with_pump, AcceleratorKeyPressedEventHandler,
+    BasicAuthenticationRequestedEventHandler, ClientCertificateRequestedEventHandler,
+    CoreWebView2CustomSchemeRegistration, CoreWebView2EnvironmentOptions,
+    CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
+    DownloadStartingEventHandler, ExecuteScriptCompletedHandler,
+    LaunchingExternalUriSchemeEventHandler, NavigationStartingEventHandler,
+    NewWindowRequestedEventHandler, NotificationReceivedEventHandler,
+    PermissionRequestedEventHandler, ProcessFailedEventHandler, ScriptDialogOpeningEventHandler,
+    ServerCertificateErrorDetectedEventHandler, WebMessageReceivedEventHandler,
+    WebResourceRequestedEventHandler,
 };
 use windows::core::{Interface, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{E_POINTER, HWND, RECT};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_F5, VK_W};
 use windows::Win32::UI::Shell::SHCreateMemStream;
 use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
 
@@ -175,7 +181,49 @@ impl Drop for SinkProxyPort {
     }
 }
 
+/// WebView2 policies in the registry that would replace the host's settings
+/// for this app (`policy:value`).
+fn policy_overrides() -> Vec<String> {
+    use windows::Win32::Foundation::ERROR_SUCCESS;
+    use windows::Win32::System::Registry::{
+        RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_ANY,
+    };
+    let exe = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.file_name().map(|n| n.to_string_lossy().into_owned()));
+    let mut found = Vec::new();
+    for hive in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
+        for policy in crate::WEBVIEW2_OVERRIDE_POLICIES {
+            let key = HSTRING::from(format!(
+                "Software\\Policies\\Microsoft\\Edge\\WebView2\\{policy}"
+            ));
+            for value in exe.iter().map(String::as_str).chain(["*"]) {
+                let name = HSTRING::from(value);
+                // SAFETY: an existence query: no type, data or size buffers.
+                let status =
+                    unsafe { RegGetValueW(hive, &key, &name, RRF_RT_ANY, None, None, None) };
+                if status == ERROR_SUCCESS {
+                    found.push(format!("{policy}:{value}"));
+                }
+            }
+        }
+    }
+    found
+}
+
+/// The installed WebView2 runtime version. Refuses while anything outside the
+/// app (an environment variable or a registry policy) could replace the
+/// host's browser arguments, profile folder or runtime: the Hardened profile
+/// must be the one in force.
 pub fn runtime_version() -> Result<(String, u32), String> {
+    let mut overrides: Vec<String> = crate::webview2_env_overrides(|name| std::env::var_os(name))
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    overrides.extend(policy_overrides());
+    if !overrides.is_empty() {
+        return Err(format!("webview2_overridden: {}", overrides.join(",")));
+    }
     let mut ver = PWSTR::null();
     // SAFETY: queries installed WebView2 runtime version; freed by `take_pwstr`.
     unsafe {
@@ -207,7 +255,30 @@ struct SharedState {
     on_ready_cb: Option<Box<dyn Fn() + Send + Sync>>,
 }
 
+/// A key the tile's window acts on rather than the tile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostKey {
+    /// Ctrl+W.
+    Close,
+    /// F5.
+    Reload,
+}
+
+/// A read handler's error the tile may see: a short lowercase token. Anything
+/// else reaches the tile as `denied`.
+fn error_token(error: &str) -> &str {
+    if !error.is_empty()
+        && error.len() <= 64
+        && error.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
+    {
+        error
+    } else {
+        "denied"
+    }
+}
+
 pub struct SolstoneTileHost {
+    hwnd: HWND,
     pub opening_id: String,
     pub origin: String,
     pub root_url: String,
@@ -230,6 +301,13 @@ pub struct OpenOptions {
     pub fixed_opening_id_for_testing: Option<String>,
     pub fixed_udf_for_testing: Option<PathBuf>,
     pub on_ready: Option<Box<dyn Fn() + Send + Sync>>,
+    /// Called on the worker thread after a read's reply is queued. The caller
+    /// wakes its UI thread to call [`SolstoneTileHost::flush_outgoing`].
+    pub on_reply_queued: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// The tile's renderer or browser process failed; the view is gone.
+    pub on_process_failed: Option<Box<dyn Fn() + Send + Sync>>,
+    /// A window key ([`HostKey`]) was pressed in the tile.
+    pub on_key: Option<Box<dyn Fn(HostKey) + Send + Sync>>,
 }
 
 impl SolstoneTileHost {
@@ -731,6 +809,7 @@ impl SolstoneTileHost {
             let scope_msg = scope.clone();
             let store_msg = store.clone();
             let reader_msg = read_handler.clone();
+            let wake_msg = opts.on_reply_queued.clone();
             wv.add_WebMessageReceived(
                 &WebMessageReceivedEventHandler::create(Box::new(move |sender, args| {
                     let Some(args) = args else { return Ok(()) };
@@ -804,6 +883,7 @@ impl SolstoneTileHost {
                             let st_bg = st_msg.clone();
                             let auth_bg = auth_msg.clone();
                             let scope_bg = scope_msg.clone();
+                            let wake_bg = wake_msg.clone();
                             std::thread::spawn(move || {
                                 let env = if st_bg.lock().unwrap().closed || !(auth_bg)(&scope_bg) {
                                     json!({"type":"reply","id":id,"ok":false,"error":"denied"})
@@ -818,13 +898,21 @@ impl SolstoneTileHost {
                                                 json!({"type":"reply","id":id,"ok":true,"value":reply})
                                             }
                                         }
-                                        Err(_) => json!({"type":"reply","id":id,"ok":false,"error":"denied"}),
+                                        Err(error) => json!({"type":"reply","id":id,"ok":false,"error":error_token(&error)}),
                                     }
                                 };
-                                let mut g = st_bg.lock().unwrap();
-                                g.in_flight = g.in_flight.saturating_sub(1);
-                                if !g.closed {
-                                    g.outgoing_replies.push(env.to_string());
+                                let queued = {
+                                    let mut g = st_bg.lock().unwrap();
+                                    g.in_flight = g.in_flight.saturating_sub(1);
+                                    if !g.closed {
+                                        g.outgoing_replies.push(env.to_string());
+                                    }
+                                    !g.closed
+                                };
+                                if queued {
+                                    if let Some(wake) = &wake_bg {
+                                        wake();
+                                    }
                                 }
                             });
                         }
@@ -871,6 +959,60 @@ impl SolstoneTileHost {
             )
             .map_err(|e| format!("add_msg: {e:?}"))?;
 
+            if let Some(failed) = opts.on_process_failed {
+                let st_pf = state.clone();
+                let _ = wv.add_ProcessFailed(
+                    &ProcessFailedEventHandler::create(Box::new(move |_, args| {
+                        let Some(args) = args else { return Ok(()) };
+                        let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                        // `args` is this callback's live event argument; `kind`
+                        // is a valid out pointer (inside the open's unsafe block).
+                        args.ProcessFailedKind(&mut kind)?;
+                        // Only the tile's own page going away ends it; a GPU,
+                        // utility or subframe process restarts on its own.
+                        let ends_tile = kind
+                            == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
+                            || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
+                            || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE;
+                        if ends_tile && !st_pf.lock().unwrap().closed {
+                            failed();
+                        }
+                        Ok(())
+                    })),
+                    &mut tok,
+                );
+            }
+            if let Some(on_key) = opts.on_key {
+                let _ = controller.add_AcceleratorKeyPressed(
+                    &AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
+                        let Some(args) = args else { return Ok(()) };
+                        let mut kind = Default::default();
+                        args.KeyEventKind(&mut kind)?;
+                        if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN {
+                            return Ok(());
+                        }
+                        let mut key = 0u32;
+                        args.VirtualKey(&mut key)?;
+                        // Inside the surrounding unsafe block: reads this
+                        // thread's keyboard state.
+                        let ctrl = GetKeyState(i32::from(VK_CONTROL.0)) < 0;
+                        let action = if ctrl && key == u32::from(VK_W.0) {
+                            Some(HostKey::Close)
+                        } else if !ctrl && key == u32::from(VK_F5.0) {
+                            Some(HostKey::Reload)
+                        } else {
+                            None
+                        };
+                        if let Some(action) = action {
+                            args.SetHandled(true)?;
+                            on_key(action);
+                        }
+                        Ok(())
+                    })),
+                    &mut tok,
+                );
+            }
+
             let mut rect = RECT::default();
             if GetClientRect(hwnd, &mut rect).is_ok() {
                 let _ = controller.SetBounds(rect);
@@ -883,6 +1025,7 @@ impl SolstoneTileHost {
         };
 
         Ok(Self {
+            hwnd,
             opening_id: oid,
             origin,
             root_url,
@@ -897,6 +1040,35 @@ impl SolstoneTileHost {
             state,
             _sink_proxy: sink_proxy,
         })
+    }
+
+    /// Size the view to its window's client area (after `WM_SIZE` or a DPI
+    /// change). The caller keeps any area of its own outside the client rect.
+    pub fn fit_to_client(&self) {
+        let mut rect = RECT::default();
+        // SAFETY: STA Win32 and WebView2 COM calls on the owning thread.
+        unsafe {
+            if GetClientRect(self.hwnd, &mut rect).is_ok() {
+                let _ = self.controller.SetBounds(rect);
+            }
+        }
+    }
+
+    /// Show or hide the view (the window's cover under the dashboard lock).
+    pub fn set_visible(&self, visible: bool) {
+        // SAFETY: STA WebView2 COM call.
+        unsafe {
+            let _ = self.controller.SetIsVisible(visible);
+        }
+    }
+
+    /// The window moved (`WM_MOVE`/`WM_MOVING`), so popups such as the
+    /// context menu stay with it.
+    pub fn notify_position_changed(&self) {
+        // SAFETY: STA WebView2 COM call.
+        unsafe {
+            let _ = self.controller.NotifyParentWindowPositionChanged();
+        }
     }
 
     /// Flush completed async worker-thread `tp-data` replies onto the STA thread.

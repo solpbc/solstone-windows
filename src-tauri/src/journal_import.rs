@@ -15,6 +15,7 @@ use journal_window::export_host::{self, ExportContract, ExportMessage};
 use journal_window::import_host::{
     self, Accepted, Declined, ImportContract, Outcome, Pick, Request,
 };
+use journal_window::tile_host::{self, TileContract};
 use journal_window::JournalOrigin;
 use observer_model::i18n::message;
 use pl_transport_win::export_download::StartExportParams;
@@ -27,6 +28,9 @@ pub struct Host {
     pub contract: ImportContract,
     auth: Option<Arc<AuthBroker>>,
     export: Option<ExportContract>,
+    /// The tile bridge (`tile.open`); offered to the page only while tiles
+    /// are on for this pairing.
+    tiles: Option<TileContract>,
     nonce: String,
     busy: AtomicBool,
     export_picking: AtomicBool,
@@ -84,13 +88,27 @@ impl Host {
                 None
             }
         };
+        let tiles = match tile_host::tile_contract(tile_host::bundled_tile_contract()) {
+            Ok(tile_contract) if tile_contract.capability == contract.capability => {
+                Some(tile_contract)
+            }
+            Ok(_) => {
+                tracing::warn!(target: "window", label = "journal", "journal tile contract capability mismatch");
+                None
+            }
+            Err(error) => {
+                tracing::warn!(target: "window", label = "journal", token = error.token(), "journal tile contract");
+                None
+            }
+        };
         let nonce = pl_transport_win::import_store::new_id().ok()?;
-        let script = import_host::page_script_with_contracts(
+        let script = import_host::page_script_with_tiles(
             import_host::bundled_import_contract(),
             auth.as_ref().map(|_| auth_host::bundled_auth_contract()),
             export
                 .as_ref()
                 .map(|_| export_host::bundled_export_contract()),
+            tiles.as_ref().map(|_| tile_host::bundled_tile_contract()),
             origin,
             &nonce,
         );
@@ -99,6 +117,7 @@ impl Host {
                 contract,
                 auth,
                 export,
+                tiles,
                 nonce,
                 busy: AtomicBool::new(false),
                 export_picking: AtomicBool::new(false),
@@ -129,10 +148,11 @@ pub fn receive(app: &tauri::AppHandle, label: &str, host: &Arc<Host>, id: u64, h
         }
         return;
     };
-    let Some(request) = import_host::parse_with_contracts(
+    let Some(request) = import_host::parse_with_tiles(
         &host.contract,
         host.auth.as_ref().map(|broker| broker.contract()),
         host.export.as_ref(),
+        host.tiles.as_ref(),
         &header,
         &host.nonce,
     ) else {
@@ -221,6 +241,15 @@ async fn answer(
         Request::Export(export_message) => handle_export(app, window, host, export_message).await,
         Request::SocialJoinRetry => handle_social_join_retry(app, window).await,
         Request::SocialJoinDiscard => handle_social_join_discard(app, window),
+        Request::Tiles => serde_json::json!({"on": crate::web_tile::offered(app).await}),
+        Request::TileOpen(open) => match &host.tiles {
+            Some(tiles) => {
+                let (status, reason) =
+                    crate::web_tile::open_from_dashboard(app, &open.tile_id).await;
+                tile_host::result_reply(tiles, &open.id, status, reason)
+            }
+            None => import_host::unsupported_reply(c, &open.id),
+        },
         Request::Pick(pick) => {
             // `receive` claimed the busy flag for this request.
             let reply = take_files(app, window, host, pick).await;

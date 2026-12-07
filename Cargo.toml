@@ -116,6 +116,7 @@ source-counters = { path = "crates/source-counters" }
 solstone-vault = { path = "vendor/solstone-vault" }
 solstone-folder-sync = { path = "vendor/solstone-folder-sync" }
 journal-window = { path = "crates/journal-window" }
+tile-host = { path = "crates/tile-host" }
 # Shared native-browser contract crate, vendored byte-for-byte from
 # solstone-browser (see vendor/native-browser/VENDORED.md). Outside the
 # workspace members so its upstream formatting and lints are not re-judged here.

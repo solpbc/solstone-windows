@@ -1722,19 +1722,155 @@ impl ObserverClient {
         headers: Vec<(String, String)>,
         body: &[u8],
     ) -> Result<HttpResponse, TransportError> {
+        self.tile_request_within(route, target, headers, body, Duration::from_secs(10))
+            .await
+    }
+
+    /// The tile view's package descriptor, read fresh every open.
+    pub async fn tile_package(&self, tile_id: &str) -> Result<HttpResponse, TransportError> {
+        if !crate::tile_pins::is_tile_id(tile_id) {
+            return Err(invalid_tile_target());
+        }
+        let mut headers = self.v3_headers();
+        headers.push(("Accept".into(), "application/json".into()));
+        headers.push(("Cache-Control".into(), "no-cache".into()));
+        self.tile_request(OrdinaryRequest::TilePackageGet, Some(tile_id), headers, b"")
+            .await
+    }
+
+    /// A package manifest's exact bytes by CID. The caller verifies the CID.
+    pub async fn tile_manifest(&self, cid: &str) -> Result<HttpResponse, TransportError> {
+        if !crate::tile_pins::is_cid(cid) {
+            return Err(invalid_tile_target());
+        }
+        let mut headers = self.v3_headers();
+        headers.push(("Accept".into(), "application/cbor".into()));
+        self.tile_request_within(
+            OrdinaryRequest::TileManifestGet,
+            Some(cid),
+            headers,
+            b"",
+            Duration::from_secs(30),
+        )
+        .await
+    }
+
+    /// One package resource by CID, assembled or streamed by its declared
+    /// size. The caller verifies the bytes against the CID.
+    pub async fn tile_asset(
+        self: &Arc<Self>,
+        cid: &str,
+        size: u64,
+    ) -> Result<HttpResponse, TransportError> {
+        if !crate::tile_pins::is_cid(cid) {
+            return Err(invalid_tile_target());
+        }
+        match crate::tile_view::blob_fetch(size) {
+            None => Err(invalid_tile_target()),
+            Some(crate::tile_view::BlobFetch::Assembled) => {
+                let mut headers = self.v3_headers();
+                headers.push(("Accept".into(), "application/octet-stream".into()));
+                self.tile_request_within(
+                    OrdinaryRequest::TileAssetGet,
+                    Some(cid),
+                    headers,
+                    b"",
+                    Duration::from_secs(60),
+                )
+                .await
+            }
+            Some(crate::tile_view::BlobFetch::Streamed) => {
+                let path = OrdinaryRequest::TileAssetGet.path(None, Some(cid));
+                let cap = usize::try_from(crate::tile_view::MAX_ASSET_BYTES)
+                    .expect("asset bound fits usize");
+                tokio::time::timeout(
+                    Duration::from_secs(120),
+                    crate::streamed_request::get(Arc::clone(self), &path, cap),
+                )
+                .await
+                .unwrap_or_else(|_| {
+                    Err(RouteError::Transport(TransportError::Io(
+                        std::io::Error::new(
+                            std::io::ErrorKind::TimedOut,
+                            "tiles request timed out",
+                        ),
+                    )))
+                })
+                .map_err(|error| match error {
+                    RouteError::Transport(error) => error,
+                    RouteError::AwaitingConfirmation => awaiting_confirmation(),
+                })
+            }
+        }
+    }
+
+    /// `POST /app/tiles/api/sessions/open {tile_id}`.
+    pub async fn tile_session_open(&self, tile_id: &str) -> Result<HttpResponse, TransportError> {
+        if !crate::tile_pins::is_tile_id(tile_id) {
+            return Err(invalid_tile_target());
+        }
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let body = serde_json::to_vec(&serde_json::json!({ "tile_id": tile_id }))?;
+        self.tile_request(OrdinaryRequest::TileSessionOpen, None, headers, &body)
+            .await
+    }
+
+    /// One relayed tile request, byte for byte. Never cached.
+    pub async fn tile_session_data(
+        &self,
+        session_id: &str,
+        request: &[u8],
+    ) -> Result<HttpResponse, TransportError> {
+        if !is_tile_session_id(session_id) {
+            return Err(invalid_tile_target());
+        }
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        headers.push(("Cache-Control".into(), "no-store".into()));
+        self.tile_request_within(
+            OrdinaryRequest::TileSessionData,
+            Some(session_id),
+            headers,
+            request,
+            Duration::from_secs(30),
+        )
+        .await
+    }
+
+    /// End a tile session. Best effort: the journal also expires idle ones.
+    pub async fn tile_session_close(
+        &self,
+        session_id: &str,
+    ) -> Result<HttpResponse, TransportError> {
+        if !is_tile_session_id(session_id) {
+            return Err(invalid_tile_target());
+        }
+        self.tile_request(
+            OrdinaryRequest::TileSessionClose,
+            Some(session_id),
+            self.v3_headers(),
+            b"",
+        )
+        .await
+    }
+
+    async fn tile_request_within(
+        &self,
+        route: OrdinaryRequest,
+        target: Option<&str>,
+        headers: Vec<(String, String)>,
+        body: &[u8],
+        within: Duration,
+    ) -> Result<HttpResponse, TransportError> {
         let request = async {
             match self.ordinary_request(route, target, &headers, body).await {
                 Ok((response, _)) => Ok(response),
                 Err(RouteError::Transport(e)) => Err(e),
-                Err(RouteError::AwaitingConfirmation) => {
-                    Err(TransportError::Io(std::io::Error::new(
-                        std::io::ErrorKind::PermissionDenied,
-                        "awaiting mark confirmation",
-                    )))
-                }
+                Err(RouteError::AwaitingConfirmation) => Err(awaiting_confirmation()),
             }
         };
-        tokio::time::timeout(Duration::from_secs(10), request)
+        tokio::time::timeout(within, request)
             .await
             .unwrap_or_else(|_| {
                 Err(TransportError::Io(std::io::Error::new(
@@ -1890,7 +2026,7 @@ impl ObserverClient {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        debug_assert_eq!(OrdinaryRequest::ALL.len(), 31);
+        debug_assert_eq!(OrdinaryRequest::ALL.len(), 37);
         let spec = route.spec();
         if spec.gated && !self.gate_open() {
             return Err(RouteError::AwaitingConfirmation);
@@ -1903,7 +2039,12 @@ impl ObserverClient {
             | OrdinaryRequest::ImportStatusGet
             | OrdinaryRequest::ImportUploadAbortDelete
             | OrdinaryRequest::TileBlobGet
-            | OrdinaryRequest::TilePinPut => route.path(None, target),
+            | OrdinaryRequest::TilePinPut
+            | OrdinaryRequest::TilePackageGet
+            | OrdinaryRequest::TileManifestGet
+            | OrdinaryRequest::TileAssetGet
+            | OrdinaryRequest::TileSessionData
+            | OrdinaryRequest::TileSessionClose => route.path(None, target),
             _ => route.path(None, None),
         };
         let observer = self.observer.clone();
@@ -2063,6 +2204,27 @@ fn append_locale_header(headers: &mut Vec<(String, String)>, locale: &str) {
     {
         headers.push((LOCALE_HEADER.to_string(), tag.to_string()));
     }
+}
+
+fn invalid_tile_target() -> TransportError {
+    TransportError::Io(std::io::Error::new(
+        std::io::ErrorKind::InvalidInput,
+        "invalid tiles target",
+    ))
+}
+
+fn awaiting_confirmation() -> TransportError {
+    TransportError::Io(std::io::Error::new(
+        std::io::ErrorKind::PermissionDenied,
+        "awaiting mark confirmation",
+    ))
+}
+
+fn is_tile_session_id(id: &str) -> bool {
+    (1..=128).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
 }
 
 /// Which routes read a `403` as this pairing being refused. The tiles routes
@@ -2331,6 +2493,12 @@ mod tile_route_tests {
             OrdinaryRequest::TilePinsGet,
             OrdinaryRequest::TileBlobGet,
             OrdinaryRequest::TilePinPut,
+            OrdinaryRequest::TilePackageGet,
+            OrdinaryRequest::TileManifestGet,
+            OrdinaryRequest::TileAssetGet,
+            OrdinaryRequest::TileSessionOpen,
+            OrdinaryRequest::TileSessionData,
+            OrdinaryRequest::TileSessionClose,
         ] {
             assert!(!forbidden_revokes_pairing(route), "{route:?}");
         }

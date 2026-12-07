@@ -1,0 +1,16 @@
+{
+  "description": "Title of a Windows notification about a tile, and the caption of a tile window before its name is known.",
+  "context": "Windows app notifications and tile window caption.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "3187df8ed2e6b85ac6df3af368ef6eabdf60f0205ba93de0f957e33985e7b5b9",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Windows notification when a tile can't open, or closes, because the owner's journal can't be reached.",
+  "context": "Windows app notifications about tiles.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "7f7ee44373b9058f1806a1f417d61ae298e094869f3b91dc6db075bcd512000f",
+  "risk": "routine",
+  "auto_merge": true
+}
