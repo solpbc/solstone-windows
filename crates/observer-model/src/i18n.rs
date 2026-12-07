@@ -15,13 +15,36 @@ use std::sync::OnceLock;
 include!("../i18n/locales.rs");
 static LOCALE: OnceLock<String> = OnceLock::new();
 
+fn filter_bare_zh_after_non_hans(
+    requested: &[unic_langid::LanguageIdentifier],
+) -> Vec<unic_langid::LanguageIdentifier> {
+    let mut block_bare_zh = false;
+    let mut filtered = Vec::with_capacity(requested.len());
+    for id in requested {
+        if id.language.as_str() == "zh" {
+            let is_bare = id.script.is_none() && id.region.is_none();
+            if is_bare && block_bare_zh {
+                continue;
+            }
+            let mut maximized = id.clone();
+            maximized.maximize();
+            if maximized.script.is_some_and(|s| s.as_str() != "Hans") {
+                block_bare_zh = true;
+            }
+        }
+        filtered.push(id.clone());
+    }
+    filtered
+}
+
 pub fn negotiate(preferred: &[String], supported: &[&str]) -> String {
     use fluent_langneg::{negotiate_languages, NegotiationStrategy};
     use unic_langid::LanguageIdentifier;
-    let requested: Vec<LanguageIdentifier> = preferred
+    let parsed: Vec<LanguageIdentifier> = preferred
         .iter()
         .filter_map(|tag| tag.parse().ok())
         .collect();
+    let requested = filter_bare_zh_after_non_hans(&parsed);
     let available: Vec<LanguageIdentifier> = supported
         .iter()
         .filter_map(|tag| tag.parse().ok())
@@ -103,6 +126,27 @@ mod tests {
             "zh-Hant"
         );
         assert_eq!(negotiate(&preferences(&["EN-us"]), available), "en-US");
+        let ten = &[
+            "en-US", "es-419", "de", "it", "te", "th", "hi", "my", "zh-Hans", "fr",
+        ];
+        for (input, expected) in [
+            (&["zh-TW", "zh", "en-US"][..], "en-US"),
+            (&["zh-HK", "zh-TW", "zh", "en-US"][..], "en-US"),
+            (&["zh-MO", "zh"][..], "en-US"),
+            (&["zh-Hant", "zh", "de"][..], "de"),
+            (&["zh-Hant-CN", "zh", "fr"][..], "fr"),
+            (&["zh-Latn", "zh", "it"][..], "it"),
+            (&["zh-TW", "zh-CN"][..], "zh-Hans"),
+            (&["zh-CN", "zh", "en-US"][..], "zh-Hans"),
+            (&["zh-Hans-TW", "zh", "en-US"][..], "zh-Hans"),
+            (&["zh", "en-US"][..], "zh-Hans"),
+        ] {
+            assert_eq!(negotiate(&preferences(input), ten), expected, "{input:?}");
+        }
+        assert_eq!(
+            negotiate(&preferences(&["zh-TW", "zh", "en-US"]), available),
+            "zh-Hant"
+        );
     }
     #[test]
     fn ltr_and_rtl_locales_control_bidi_isolation() {
