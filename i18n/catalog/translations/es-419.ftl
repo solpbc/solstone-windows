@@ -1748,3 +1748,185 @@ windows.folders.cloud.confirmbody = al activar esta opción, se descargan los ar
 windows.folders.cloud.confirmsize = se descargarán aproximadamente { $size }.
 
 windows.folders.cloud.confirmaction = descargar archivos solo en línea
+
+windows.socialjoin.needsupdatetitle = tu diario todavía no puede abrir esta invitación
+
+windows.socialjoin.needsupdatebody = esta invitación necesita una versión más reciente de tu diario que admita compartir. la invitación se queda guardada en este dispositivo, así que no necesitarás que te la vuelvan a enviar. cuando tu diario esté actualizado, vuelve a intentarlo.
+
+windows.socialjoin.notreadytitle = tu diario todavía no está listo
+
+windows.socialjoin.notreadybody = tu diario todavía se está configurando o restaurando. la invitación se queda guardada en este dispositivo, así que no necesitarás que te la vuelvan a enviar. termina en tu diario y luego vuelve a intentarlo.
+
+windows.socialjoin.openyourjournal = abrir tu diario
+
+windows.socialjoin.discardinvite = descartar invitación
+
+windows.socialjoin.checking = revisando…
+
+windows.socialjoin.stillneedsupdate = revisado justo ahora. tu diario todavía no puede abrir esta invitación.
+
+windows.socialjoin.stillnotready = revisado justo ahora. tu diario todavía se está configurando o restaurando.
+
+windows.socialjoin.unreachable = no se pudo revisar tu diario en este momento. la invitación sigue guardada en este dispositivo. vuelve a intentarlo en un momento.
+
+windows.share.one = ¿agregar esto a tu diario?
+
+windows.share.many = ¿agregar estos elementos a tu diario?
+
+windows.share.text = texto compartido
+
+windows.share.image = imagen compartida
+
+windows.share.close = cerrar
+
+windows.share.unsupported = comparte texto, una imagen o un archivo.
+
+windows.share.uncertain = revisa importación en la app de solstone para ver qué se guardó antes de volver a compartir.
+
+windows.dashboardlock.heading = bloqueo del panel
+
+windows.dashboardlock.toggle = desbloquear con Windows Hello
+
+windows.dashboardlock.on = activado para la ventana del diario en la app de solstone en esta PC. las páginas abiertas en tu navegador solo se bloquean si también configuras un PIN del diario.
+
+windows.dashboardlock.setup = configura Windows Hello en las opciones de inicio de sesión de windows para usar aquí el desbloqueo del dispositivo. también puedes configurar un PIN del diario en la configuración de tu diario.
+
+windows.dashboardlock.unavailable = Windows Hello no está disponible en esta PC. para bloquear tu panel, configura un PIN del diario en la configuración de tu diario.
+
+windows.dashboardlock.paused = el bloqueo del panel está activado, pero Windows Hello no está configurado ahora y esta app no puede bloquear tu panel. el PIN de tu diario sí lo hace, si configuraste uno. configura Windows Hello en Configuración, en Opciones de inicio de sesión, o desactiva aquí el bloqueo del panel.
+
+windows.dashboardlock.pausedunavailable = el bloqueo del panel está activado, pero el desbloqueo del dispositivo no está disponible en esta PC ahora y esta app no puede bloquear el panel. un PIN del diario sí. configura uno en la configuración de tu diario si no lo hiciste, o desactiva el bloqueo del panel aquí.
+
+windows.dashboardlock.turnoff = desactivar bloqueo del panel
+
+windows.dashboardlock.options = abrir configuración del dispositivo
+
+windows.dashboardlock.locked = el panel de tu diario está bloqueado
+
+windows.dashboardlock.reason = desbloquear el panel de tu diario
+
+windows.dashboardlock.retry = no se completó el desbloqueo. vuelve a intentarlo.
+
+windows.dashboardlock.pin = usar el PIN del diario en su lugar
+
+windows.home.addmoresub = esta PC, diario, importaciones
+
+windows.home.runningquietly = en curso discretamente ({ $display })
+
+windows.home.pausedquietly = en pausa ({ $display })
+
+windows.home.runningandpaused = { $runningDisplay } en curso discretamente, { $pausedDisplay } en pausa
+
+windows.home.discoveryobsidianheading = encontrado en esta PC: Obsidian
+
+windows.home.discoveryobsidianone = activa Obsidian para traer notas de { $vault } a tu diario.
+
+windows.home.discoveryobsidianmany =
+    { $count ->
+        [one] se encontró { $display } bóveda de Obsidian en esta PC.
+        [many] se encontraron { $display } de bóvedas de Obsidian en esta PC.
+       *[other] se encontraron { $display } bóvedas de Obsidian en esta PC.
+    }
+
+windows.home.discoveryturnon = activar
+
+windows.home.discoverynotnow = ahora no
+
+windows.import.stagedfile = { $file } está listo para revisar en tu diario.
+
+windows.import.stagedthoughts =
+    { $count ->
+        [one] { $display } pensamiento listo para revisar en tu diario.
+        [many] { $display } de pensamientos listos para revisar en tu diario.
+       *[other] { $display } pensamientos listos para revisar en tu diario.
+    }
+
+windows.import.stageddays =
+    { $count ->
+        [one] { $display } día listo para revisar en tu diario.
+        [many] { $display } de días listos para revisar en tu diario.
+       *[other] { $display } días listos para revisar en tu diario.
+    }
+
+windows.import.stagedthoughtsdays =
+    { $thoughts ->
+        [one] { $thoughtsDisplay } pensamiento en { $days ->
+            [one] { $daysDisplay } día
+            [many] { $daysDisplay } de días
+           *[other] { $daysDisplay } días
+        } listo para revisar en tu diario.
+        [many] { $thoughtsDisplay } de pensamientos en { $days ->
+            [one] { $daysDisplay } día
+            [many] { $daysDisplay } de días
+           *[other] { $daysDisplay } días
+        } listos para revisar en tu diario.
+       *[other] { $thoughtsDisplay } pensamientos en { $days ->
+            [one] { $daysDisplay } día
+            [many] { $daysDisplay } de días
+           *[other] { $daysDisplay } días
+        } listos para revisar en tu diario.
+    }
+
+windows.addmore.searchplaceholder = buscar fuentes, apps o exportaciones
+
+windows.addmore.searcharia = buscar fuentes, apps e importaciones
+
+windows.addmore.searchclear = limpiar búsqueda
+
+windows.addmore.sectionlocal = en esta PC
+
+windows.addmore.sectionlocalactive = ya en esta PC
+
+windows.addmore.sectionsyncs = conectar con tu diario
+
+windows.addmore.sectionimports = importar desde otra app
+
+windows.addmore.sectionotherdevices = disponibles en tus otros dispositivos
+
+windows.addmore.setup = configurar
+
+windows.addmore.localaudiodesc = micrófono y sonido de la computadora
+
+windows.addmore.localscreendesc = pantalla y actividad de apps
+
+windows.addmore.localbrowsersdesc = páginas de sitios que permites en tus navegadores
+
+windows.addmore.localobsidiandesc = notas markdown de una bóveda local
+
+windows.addmore.localscreenshotsdesc = capturas de pantalla guardadas en esta PC
+
+windows.addmore.localfoldersdesc = notas, documentos e imágenes de carpetas elegidas
+
+windows.addmore.choosefiles = elegir archivos en esta PC
+
+windows.addmore.choosefilesdesc = archivos PDF, audio, imágenes o exportación de una app
+
+windows.addmore.browseall = explorar todos los importadores en tu diario
+
+windows.addmore.browsealldesc = diarios, blogs, chats de IA, notas y cuerpo
+
+windows.addmore.guide = guía
+
+windows.addmore.includesfamily = incluye { $member }
+
+windows.addmore.usedon = usado en { $devices }
+
+windows.addmore.empty = nada coincidió con "{ $query }".
+
+windows.addmore.unpairednote = conecta un diario para ver las fuentes conectadas a él, los importadores de apps y las fuentes en tus otros dispositivos.
+
+windows.addmore.refusednote = tu diario dejó de aceptar esta PC. vuelve a vincularla para ver las fuentes conectadas a él, los importadores de apps y las fuentes en tus otros dispositivos.
+
+windows.addmore.unsupportednote = actualiza tu diario para explorar aquí sus fuentes e importadores.
+
+windows.addmore.offlinenote = no se pudo conectar con tu diario en este momento. las fuentes de esta PC y las importaciones de archivos siguen funcionando.
+
+windows.addmore.loadingnote = revisando tu diario…
+
+windows.addmore.devicesunavailable = no se pudo cargar cuáles de tus otros dispositivos usan estas fuentes en este momento.
+
+windows.addmore.opensources = abrir fuentes en tu diario
+
+windows.addmore.openimports = abrir importaciones en tu diario
+
+windows.addmore.openfailed = no se pudo abrir tu diario en este momento. vuelve a intentarlo.
