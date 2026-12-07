@@ -4,11 +4,16 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.71] - 2026-12-07
+
+### Changed
+
+- from this version on, the solstone app's own updates also check a post-quantum signature alongside sol pbc's existing signature before installing, and only ever move forward to a newer version.
 
 ### Fixed
 
-- uploading files over 8 MB in your journal window, up to your journal's limit, no longer fails as too large, and audio and video recordings now stream as they play or download instead of loading into memory all at once.
+- uploading files over 8 MB in your journal window no longer fails as too large, up to your journal's limit.
+- audio and video recordings in your journal window now stream as they play or download instead of loading into memory all at once.
 
 ## [2.0.70] - 2026-12-06
 
