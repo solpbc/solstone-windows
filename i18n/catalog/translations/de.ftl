@@ -41,13 +41,13 @@ windows.about.unknown = Journal unbekannt
 
 windows.addmore.browseall = alle Importer in deinem Journal durchsuchen
 
-windows.addmore.browsealldesc = Journale, Blogs, KI-Chats, Notizen und Körperdaten
+windows.addmore.browsealldesc = Journale, Blogs, KI-Chats, Notizen und Körper
 
 windows.addmore.choosefiles = Dateien auf diesem PC wählen
 
 windows.addmore.choosefilesdesc = PDFs, Audio, Bilder oder ein App-Export
 
-windows.addmore.devicesunavailable = welche deiner anderen Geräte diese Quellen nutzen, konnte gerade nicht geladen werden.
+windows.addmore.devicesunavailable = es konnte gerade nicht geladen werden, welche deiner anderen Geräte diese Quellen nutzen.
 
 windows.addmore.empty = keine Treffer für "{ $query }".
 
@@ -113,9 +113,9 @@ windows.dashboardlock.on = für das Journal-Fenster in der solstone-App auf dies
 
 windows.dashboardlock.options = Geräteeinstellungen öffnen
 
-windows.dashboardlock.paused = Dashboard-Sperre ist an, aber Windows Hello ist gerade nicht eingerichtet, sodass diese App dein Dashboard nicht sperren kann. deine Journal-PIN gilt weiter, falls du eine festgelegt hast. richte Windows Hello in den Einstellungen unter Anmeldeoptionen ein, oder schalte die Dashboard-Sperre hier aus.
+windows.dashboardlock.paused = Dashboard-Sperre ist an, aber Windows Hello ist gerade nicht eingerichtet, sodass diese App dein Dashboard nicht sperren kann. deine Journal-PIN sperrt dein Dashboard immer noch, falls du eine festgelegt hast. richte Windows Hello in den Einstellungen unter Anmeldeoptionen ein, oder schalte die Dashboard-Sperre hier aus.
 
-windows.dashboardlock.pausedunavailable = Dashboard-Sperre ist an, aber die Geräteentsperrung ist auf diesem PC gerade nicht verfügbar, sodass diese App dein Dashboard nicht sperren kann. eine Journal-PIN gilt weiter. leg eine in den Einstellungen deines Journals fest, falls noch keine gesetzt ist, oder schalte die Dashboard-Sperre hier aus.
+windows.dashboardlock.pausedunavailable = Dashboard-Sperre ist an, aber die Geräteentsperrung ist auf diesem PC gerade nicht verfügbar, sodass diese App dein Dashboard nicht sperren kann. eine Journal-PIN sperrt dein Dashboard immer noch. leg eine in den Einstellungen deines Journals fest, falls noch keine gesetzt ist, oder schalte die Dashboard-Sperre hier aus.
 
 windows.dashboardlock.pin = stattdessen Journal-PIN verwenden
 
@@ -123,7 +123,7 @@ windows.dashboardlock.reason = dein Journal-Dashboard entsperren
 
 windows.dashboardlock.retry = Entsperrung nicht abgeschlossen. versuch es noch einmal.
 
-windows.dashboardlock.setup = richte Windows Hello in den Windows-Anmeldeoptionen ein, um hier die Geräteentsperrung zu nutzen. du kannst auch eine Journal-PIN in den Einstellungen deines Journals festlegen.
+windows.dashboardlock.setup = richte Windows Hello in den Anmeldeoptionen von Windows ein, um hier die Geräteentsperrung zu nutzen. du kannst auch eine Journal-PIN in den Einstellungen deines Journals festlegen.
 
 windows.dashboardlock.toggle = mit Windows Hello entsperren
 
@@ -619,7 +619,7 @@ windows.home.pausedquietly = pausiert ({ $display })
 
 windows.home.runningandpaused = { $runningDisplay } ruhig laufend, { $pausedDisplay } pausiert
 
-windows.home.runningquietly = läuft ruhig ({ $display })
+windows.home.runningquietly = ruhig laufend ({ $display })
 
 windows.import.allhistory = der gesamte Importverlauf in deinem Journal
 
@@ -855,11 +855,11 @@ windows.share.image = geteiltes Bild
 
 windows.share.many = diese in dein Journal bringen?
 
-windows.share.one = in dein Journal bringen?
+windows.share.one = dieses in dein Journal bringen?
 
 windows.share.text = geteilter Text
 
-windows.share.uncertain = prüfe Importe in der solstone-App, um zu sehen, was gespeichert wurde, bevor du erneut teilst.
+windows.share.uncertain = prüfe den Import in der solstone-App, um zu sehen, was gespeichert wurde, bevor du erneut teilst.
 
 windows.share.unsupported = teile Text, ein Bild oder eine Datei.
 
