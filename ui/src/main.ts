@@ -108,6 +108,7 @@ import {
   savedOrder,
   shownPins,
   tileCardId,
+  tilesLit,
   TILE_CARD_PREFIX,
   type TilesView,
 } from "./shell/tiles";
@@ -8259,8 +8260,9 @@ function saveHomeOrder(ids: readonly string[]): void {
   }
 }
 
-/** The home deck as drawn: visible sources and pinned tiles in this PC's order, then import and add more. */
+/** The home deck as drawn: today's deck while tiles are dark, else sources and pins in this PC's order. */
 function homeVisibleTiles(dump: HealthDump, visible: readonly DeskTile[]): DeskTile[] {
+  if (!tilesLit(latestTiles, pairedBinding(dump))) return [...visible];
   return arrangeHome([...visible, ...pinCardsFor(dump)], savedHomeOrder(dump));
 }
 
@@ -8554,7 +8556,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         deskQuietOpen = !deskQuietOpen;
         rerender();
       },
-      arrange: deskRow === "home" ? deckArrangeActions() : undefined,
+      arrange: deskRow === "home" && tilesLit(latestTiles, pairedBinding(dump)) ? deckArrangeActions() : undefined,
     },
   );
 }
@@ -8645,6 +8647,8 @@ function canPatchHomeDeskStructure(shell: HTMLElement, dump: HealthDump): boolea
   if (wantsSaveRetry !== (shell.querySelector(`[data-automation-id="${ids["settings.sources.saveRetry"]}"]`) !== null)) {
     return false;
   }
+  const grid = shell.querySelector<HTMLElement>(".desk-grid");
+  if (Boolean(grid?.dataset.arrange) !== tilesLit(latestTiles, pairedBinding(dump))) return false;
   const partition = partitionHomeDeck(deskTilesFor(dump));
   const renderedTileIds = [...shell.querySelectorAll<HTMLElement>(".desk-tile[data-tile]")]
     .map((el) => el.dataset.tile ?? "");
@@ -8757,7 +8761,9 @@ function patchAddMoreDesk(shell: HTMLElement, dump: HealthDump): void {
 
 function renderSettings(dump: HealthDump): void {
   setLatestHealth(dump);
-  if (cardMenuOpen() && !showsDesktopShell(dump)) closeCardMenu(false);
+  if (cardMenuOpen() && (!showsDesktopShell(dump) || !tilesLit(latestTiles, pairedBinding(dump)))) {
+    closeCardMenu(false);
+  }
   resetSourcesCatalogForPairing(dump);
   ensureLiveRegion();
   const patchableImportShell = canPatchImportDesk(dump);

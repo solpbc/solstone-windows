@@ -274,7 +274,10 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   for (const tile of view.tiles) {
     grid.append(renderTile(tile, actions));
   }
-  if (actions.arrange) wireArrange(grid, actions.arrange);
+  if (actions.arrange) {
+    grid.dataset.arrange = "true";
+    wireArrange(grid, actions.arrange);
+  }
   deck.append(grid);
   if (view.quietTiles && view.quietTiles.length > 0) {
     deck.append(renderQuietFold(view.quietTiles, Boolean(view.quietOpen), actions));

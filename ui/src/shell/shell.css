@@ -1906,6 +1906,14 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   opacity: 0.4;
 }
 
+.desk-tile-pin[data-offline="true"] .desk-pin-origin {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.3;
+}
+
 /* Arranging. */
 .desk-tile-lifted {
   z-index: 20;

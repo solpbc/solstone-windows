@@ -19,6 +19,7 @@ import {
   originLine,
   savedOrder,
   shownPins,
+  tilesLit,
   type PinView,
   type TilesView,
 } from "../src/shell/tiles";
@@ -52,7 +53,7 @@ function tilesView(overrides: Partial<TilesView> = {}): TilesView {
     availability: { state: "on", rev: "f".repeat(64) },
     refused: false,
     pins: [
-      pin(TILE_A, { name: "Garden planner", origin: { kind: "agent", label: "sol" } }),
+      pin(TILE_A, { name: "Garden planner", origin: { kind: "agent", label: "Claude" } }),
       pin(TILE_B, { name: "Reading list", origin: { kind: "owner_file" } }),
       pin(TILE_C, { name: "Trail log", origin: { kind: "atproto_record", handle_hint: "alice.example.com" } }),
     ],
@@ -139,10 +140,14 @@ describe("pinned tile cards", () => {
     expect(shownPins(tilesView(), "pair-b")).toEqual([]);
     expect(shownPins(null, "pair-a")).toEqual([]);
     expect(shownPins(tilesView({ availability: { state: "unreadable" } }), "pair-a")).toHaveLength(3);
+    expect(tilesLit(tilesView({ availability: { state: "off" } }), "pair-a")).toBe(false);
+    expect(tilesLit(tilesView({ availability: { state: "unknown" }, pins: [] }), "pair-a")).toBe(false);
+    expect(tilesLit(tilesView({ availability: { state: "unknown" } }), "pair-a")).toBe(true);
+    expect(tilesLit(tilesView(), "pair-a")).toBe(true);
   });
 
   it("names each origin with its own line", () => {
-    expect(originLine({ kind: "agent", label: "sol" })).toBe(t("windows.home.tile.origin.agent", { agent: "sol" }));
+    expect(originLine({ kind: "agent", label: "Claude" })).toBe(t("windows.home.tile.origin.agent", { agent: "Claude" }));
     expect(originLine({ kind: "owner_file" })).toBe(t("windows.home.tile.origin.file"));
     expect(originLine({ kind: "atproto_record", handle_hint: "alice.example.com" })).toBe(
       t("windows.home.tile.origin.record", { handle: "alice.example.com" }),
@@ -177,11 +182,18 @@ describe("home deck with pins", () => {
     invokeMock.mockReset();
   });
 
-  it("shows no tile card when the journal has no tiles", () => {
+  it("shows no tile card, saved order or arrange menu when the journal has no tiles", () => {
+    localStorage.setItem(orderStorageKey("pair-a"), JSON.stringify(["source:screen", "source:audio"]));
     render(null);
     expect(document.querySelectorAll(".desk-tile-pin")).toHaveLength(0);
+    expect(deckIds().slice(0, 2)).toEqual(["audio", "screen"]);
+    const source = document.querySelector<HTMLElement>('.desk-tile[data-tile="audio"]')!;
+    expect(source.querySelector(".desk-tile-open")?.hasAttribute("aria-keyshortcuts")).toBe(false);
+    source.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, clientX: 10, clientY: 10 }));
+    expect(document.querySelector(".desk-card-menu")).toBeNull();
     render(tilesView({ availability: { state: "off" }, pins: [] }));
     expect(document.querySelectorAll(".desk-tile-pin")).toHaveLength(0);
+    expect(deckIds().slice(0, 2)).toEqual(["audio", "screen"]);
     expect(deckIds().slice(-2)).toEqual(["import", "addMore"]);
   });
 

@@ -36,11 +36,18 @@ export interface TilesView {
   pins: PinView[];
 }
 
+/** Whether home has tiles lit for this pairing. Dark, home stays exactly as before. */
+export function tilesLit(view: TilesView | null, binding: string): boolean {
+  if (!view || !binding || view.binding !== binding) return false;
+  if (view.availability.state === "off") return false;
+  if (view.availability.state === "unknown") return view.pins.length > 0;
+  return true;
+}
+
 /** The pins home draws for this pairing. None while tiles are dark. */
 export function shownPins(view: TilesView | null, binding: string): PinView[] {
-  if (!view || !binding || view.binding !== binding) return [];
-  if (view.availability.state === "off") return [];
-  return view.pins;
+  if (!tilesLit(view, binding)) return [];
+  return view!.pins;
 }
 
 /** The journal isn't reachable: cards stay, quieter. */
