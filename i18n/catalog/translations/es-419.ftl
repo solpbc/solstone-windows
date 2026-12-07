@@ -1781,7 +1781,7 @@ windows.share.close = cerrar
 
 windows.share.unsupported = comparte texto, una imagen o un archivo.
 
-windows.share.uncertain = revisa importación en la app de solstone para ver qué se guardó antes de volver a compartir.
+windows.share.uncertain = revisa la importación en la app de solstone para ver qué se guardó antes de volver a compartir.
 
 windows.dashboardlock.heading = bloqueo del panel
 
