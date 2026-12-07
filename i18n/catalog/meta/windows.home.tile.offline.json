@@ -1,0 +1,16 @@
+{
+  "description": "Replaces a pinned tile's origin line on the home deck while the journal can't be reached. The card stays and goes quieter.",
+  "context": "Windows app desktop shell home deck, pinned tile cards.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "706d42d0b9f7fecee2b62c6afa6210280f5ec2fd0c589cd531044941e5a32a90",
+  "risk": "routine",
+  "auto_merge": true
+}

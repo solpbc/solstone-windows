@@ -723,6 +723,7 @@ impl PairedState {
             Err(error) => return Err(TransportError::Io(error)),
         }
         crate::shared_sources::forget(path)?;
+        crate::tile_pins::forget(path)?;
         publish_staged_file(path, &destination)?;
         #[cfg(not(windows))]
         sync_published_path(&destination).map_err(TransportError::Io)?;
@@ -880,6 +881,7 @@ impl PairedState {
                     .map(|credential| &credential.instance_id);
             if !same_credential || state.retirement_intent.is_some() {
                 crate::shared_sources::forget(path).map_err(StorageError::WriteFailed)?;
+                crate::tile_pins::forget(path).map_err(StorageError::WriteFailed)?;
             }
             if same_activation && same_credential && previous.setup_browser_opened {
                 state.setup_browser_opened = true;
@@ -896,6 +898,7 @@ impl PairedState {
         } else {
             // A new installation may still have an orphaned registry file.
             crate::shared_sources::forget(path).map_err(StorageError::WriteFailed)?;
+            crate::tile_pins::forget(path).map_err(StorageError::WriteFailed)?;
             true
         };
         if state.setup_browser_opened
@@ -1449,6 +1452,54 @@ mod tests {
         PairedState::default().save(&path).unwrap();
         assert!(!path.with_extension("sources.json").exists());
         assert!(!shared_sources::store(&path, &new, cache()).unwrap());
+    }
+
+    #[test]
+    fn tile_pins_follow_pairing_replacement_and_unpair() {
+        use crate::tile_pins::{self, PinItem, PinOrigin, Stored};
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pairing.json");
+        let mut state = paired_state_with("KEY", None);
+        state.save(&path).unwrap();
+        let binding = |s: &PairedState| {
+            crate::ack::JournalIdentity::from_credential(s.credential.as_ref().unwrap())
+                .client_cert_sha256
+        };
+        let old = binding(&state);
+        let stored = Stored {
+            pins_rev: Some("r1".into()),
+            items: vec![PinItem {
+                tile_id: "tl_0123456789abcdef01234567".into(),
+                manifest_cid: "bafkreie2grvv6epokcwlxyj3dexqf2hkhuwxop2pg4p7koagzmg3frn4xi".into(),
+                name: "made up tile".into(),
+                short_name: None,
+                theme_color: None,
+                background_color: None,
+                icons: Vec::new(),
+                origin: PinOrigin::OwnerFile,
+                pinned_at_ms: 1,
+            }],
+            icons: Default::default(),
+        };
+        assert!(tile_pins::store(&path, &old, Some(&stored)).unwrap());
+        assert_eq!(tile_pins::read(&path, &old), Some(stored.clone()));
+        assert_eq!(tile_pins::read(&path, "another pairing"), None);
+        // Re-pair: a new certificate forgets the old list.
+        state.credential.as_mut().unwrap().client_cert_pem =
+            "new certificate at the same journal".into();
+        state.save(&path).unwrap();
+        let new = binding(&state);
+        assert!(!path.with_extension("tiles.json").exists());
+        assert!(!tile_pins::store(&path, &old, Some(&stored)).unwrap());
+        assert!(tile_pins::store(&path, &new, Some(&stored)).unwrap());
+        // Tiles turned off: the caller forgets it.
+        assert!(tile_pins::store(&path, &new, None).unwrap());
+        assert!(!path.with_extension("tiles.json").exists());
+        assert!(tile_pins::store(&path, &new, Some(&stored)).unwrap());
+        // Unpair.
+        PairedState::default().save(&path).unwrap();
+        assert!(!path.with_extension("tiles.json").exists());
+        assert!(!tile_pins::store(&path, &new, Some(&stored)).unwrap());
     }
 
     fn temp_pairing_path(name: &str) -> PathBuf {

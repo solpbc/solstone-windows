@@ -949,3 +949,103 @@ async fn sources_catalog_fetches_v1_catalog_over_framed_tls_and_handles_404_403_
         "gated sources_catalog must not dial while gate is closed"
     );
 }
+
+async fn tile_pins_once(
+    raw: &[u8],
+    revision: Option<&str>,
+) -> (
+    pl_transport_win::tile_pins::PinsReply,
+    String,
+    ObserverClient,
+) {
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let accepts = Arc::new(AtomicUsize::new(0));
+    let server = tokio::spawn(serve_direct_once(
+        listener,
+        TlsAcceptor::from(Arc::new(server_config(cert, key))),
+        accepts.clone(),
+        raw.to_vec(),
+    ));
+    let client = ObserverClient::new(
+        direct_credential(pin, port),
+        Arc::new(AtomicBool::new(true)),
+    )
+    .unwrap();
+    let reply = client.tile_pins(revision).await;
+    let request = server.await.unwrap();
+    assert_eq!(accepts.load(Ordering::SeqCst), 1);
+    (
+        reply,
+        String::from_utf8_lossy(&request).into_owned(),
+        client,
+    )
+}
+
+#[tokio::test]
+async fn tile_pins_read_conditionally_and_a_403_leaves_the_pairing_alone() {
+    use pl_transport_win::client::SourceAdvert;
+    use pl_transport_win::tile_pins::PinsReply;
+
+    let body = r#"{"pins_rev":"r2","items":[{"tile_id":"tl_0123456789abcdef01234567","manifest_cid":"bafkreie2grvv6epokcwlxyj3dexqf2hkhuwxop2pg4p7koagzmg3frn4xi","name":"a made up tile","origin":{"kind":"owner_file"},"pinned_at_ms":1,"has_pending_update":false,"has_wasm_asset":false}]}"#;
+    let ok = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nETag: \"r2\"\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+    let (reply, request, _) = tile_pins_once(ok.as_bytes(), Some("r1")).await;
+    let PinsReply::Replace(snapshot) = reply else {
+        panic!("expected a replaced list");
+    };
+    assert_eq!(snapshot.pins_rev, "r2");
+    assert_eq!(snapshot.items.len(), 1);
+    assert!(request.starts_with("GET /app/tiles/api/pins HTTP/1.1"));
+    assert!(request.contains("If-None-Match: \"r1\""));
+    assert_eq!(request.matches("X-Solstone-Protocol-Version: 3").count(), 1);
+
+    let (reply, request, _) = tile_pins_once(
+        b"HTTP/1.1 304 Not Modified\r\nETag: \"r2\"\r\nContent-Length: 0\r\n\r\n",
+        Some("r2"),
+    )
+    .await;
+    assert_eq!(reply, PinsReply::NotModified);
+    assert!(request.contains("If-None-Match: \"r2\""));
+
+    let (reply, _, client) =
+        tile_pins_once(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n", None).await;
+    assert_eq!(reply, PinsReply::Unavailable);
+    assert_ne!(client.source_advert(), Some(SourceAdvert::Revoked));
+    assert!(client.refusal_stop().is_none());
+
+    let corrupt =
+        r#"{"error":"registry unreadable","reason_code":"registry_corrupt","detail":"x"}"#;
+    let raw = format!(
+        "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{corrupt}",
+        corrupt.len()
+    );
+    let (reply, _, _) = tile_pins_once(raw.as_bytes(), Some("r2")).await;
+    assert_eq!(reply, PinsReply::Corrupt);
+
+    let (reply, _, _) =
+        tile_pins_once(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", None).await;
+    assert_eq!(reply, PinsReply::Off);
+
+    // Closed gate refuses without dialing.
+    let (cert, _) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let client = ObserverClient::new(
+        direct_credential(pin, port),
+        Arc::new(AtomicBool::new(false)),
+    )
+    .unwrap();
+    assert_eq!(client.tile_pins(None).await, PinsReply::Failed);
+    assert!(
+        tokio::time::timeout(Duration::from_millis(50), listener.accept())
+            .await
+            .is_err(),
+        "gated tile pins must not dial while the gate is closed"
+    );
+}

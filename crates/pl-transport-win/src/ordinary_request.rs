@@ -11,6 +11,10 @@ use spl_transport::request::ReplayPolicy;
 
 use crate::client::MAX_POST_CONNECT_RESPONSE_BYTES;
 
+/// An icon is at most [`crate::tile_pins::ICON_MAX_BYTES`]; the rest is room
+/// for the response head.
+const TILE_ICON_RESPONSE_CAP: usize = crate::tile_pins::ICON_MAX_BYTES + 8 * 1024;
+
 /// The complete, closed set of ordinary Windows request routes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum OrdinaryRequest {
@@ -42,6 +46,9 @@ pub(crate) enum OrdinaryRequest {
     ImportUploadAbortDelete,
     SocialStatusGet,
     SourcesCatalogGet,
+    TilePinsGet,
+    TileBlobGet,
+    TilePinPut,
 }
 
 /// One route's transport authority.
@@ -56,7 +63,7 @@ pub(crate) struct OrdinaryRequestSpec {
 }
 
 impl OrdinaryRequest {
-    pub(crate) const ALL: [Self; 28] = [
+    pub(crate) const ALL: [Self; 31] = [
         Self::ClientsListGet,
         Self::ClientsSelfGet,
         Self::ClientsSelfPut,
@@ -85,6 +92,9 @@ impl OrdinaryRequest {
         Self::FolderEstimatePost,
         Self::SocialStatusGet,
         Self::SourcesCatalogGet,
+        Self::TilePinsGet,
+        Self::TileBlobGet,
+        Self::TilePinPut,
     ];
 
     pub(crate) const fn spec(self) -> OrdinaryRequestSpec {
@@ -282,6 +292,27 @@ impl OrdinaryRequest {
                 response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
                 gated: true,
             },
+            Self::TilePinsGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/tiles/api/pins",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::TileBlobGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/tiles/api/blobs/<cid>",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: TILE_ICON_RESPONSE_CAP,
+                gated: true,
+            },
+            Self::TilePinPut => OrdinaryRequestSpec {
+                method: "PUT",
+                path_pattern: "/app/tiles/api/tiles/<tile-id>/pin",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
         }
     }
 
@@ -317,6 +348,18 @@ impl OrdinaryRequest {
                 format!(
                     "/app/import/api/uploads/{}",
                     client_id.expect("import upload abort route requires an upload id")
+                )
+            }
+            Self::TileBlobGet => {
+                format!(
+                    "/app/tiles/api/blobs/{}",
+                    client_id.expect("blob route requires a cid")
+                )
+            }
+            Self::TilePinPut => {
+                format!(
+                    "/app/tiles/api/tiles/{}/pin",
+                    client_id.expect("pin route requires a tile id")
                 )
             }
             _ => self.spec().path_pattern.to_string(),
@@ -577,6 +620,30 @@ mod tests {
                 spl_core::mux::MAX_ASSEMBLED_BYTES,
                 true,
             ),
+            (
+                OrdinaryRequest::TilePinsGet,
+                "GET",
+                "/app/tiles/api/pins",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::TileBlobGet,
+                "GET",
+                "/app/tiles/api/blobs/<cid>",
+                ReplayPolicy::ReplaySafe,
+                TILE_ICON_RESPONSE_CAP,
+                true,
+            ),
+            (
+                OrdinaryRequest::TilePinPut,
+                "PUT",
+                "/app/tiles/api/tiles/<tile-id>/pin",
+                ReplayPolicy::ReplaySafe,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
         ];
 
         assert_eq!(OrdinaryRequest::ALL, expected.map(|(route, ..)| route));
@@ -602,6 +669,14 @@ mod tests {
         assert_eq!(
             OrdinaryRequest::ImportUploadAbortDelete.path(None, Some("upload-123")),
             "/app/import/api/uploads/upload-123"
+        );
+        assert_eq!(
+            OrdinaryRequest::TileBlobGet.path(None, Some("bafkreiabc")),
+            "/app/tiles/api/blobs/bafkreiabc"
+        );
+        assert_eq!(
+            OrdinaryRequest::TilePinPut.path(None, Some("tl_0123456789abcdef01234567")),
+            "/app/tiles/api/tiles/tl_0123456789abcdef01234567/pin"
         );
     }
 }

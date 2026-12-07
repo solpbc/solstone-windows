@@ -1,0 +1,16 @@
+{
+  "description": "Card menu item and accessibility action on the home deck. Moves the card one place earlier in this PC's order.",
+  "context": "Windows app desktop shell home deck, pinned tile cards.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "3d8aaf704a706790b7f338e15f29448dce5bc959e30b00d7715a0b1156e423ce",
+  "risk": "routine",
+  "auto_merge": true
+}

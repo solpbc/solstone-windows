@@ -16,7 +16,8 @@ export type GlyphName =
   | "device"
   | "updates"
   | "help"
-  | "side";
+  | "side"
+  | "opens";
 
 const PATHS: Record<GlyphName, string> = {
   audio: '<path d="M3 11v2M7 8v8M11 4v16M15 8v8M19 11v2"/>',
@@ -38,6 +39,7 @@ const PATHS: Record<GlyphName, string> = {
   device: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2.5 19.5h19"/>',
   updates: '<path d="M12 4v10M8 10.5l4 4 4-4"/><path d="M4 12a8 8 0 1 0 16 0"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.1 1-1.1 1.7M12 17h.01"/>',
+  opens: '<path d="M8 16L16 8M9.5 8H16v6.5"/>',
   side: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M9 5v14"/>',
 };
 

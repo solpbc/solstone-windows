@@ -90,6 +90,28 @@ import {
 } from "./shell/derive";
 import { otherDevices, deviceLine, remoteCard, updateSharedClocks, type KnownSources, type OtherDevice } from "./shell/shared-sources";
 import { patchDeskJournalFoot, patchDeskPill, patchDeskTile, renderDesk, type DeskQuietItem, type DeskStatusRow, type DeskTile, type DeskView } from "./shell/view";
+import {
+  arrangeHome,
+  isMovableCard,
+  isTileCardId,
+  letterChip,
+  moveCard,
+  moveOptions,
+  movedAnnouncement,
+  orderStorageKey,
+  parseSavedOrder,
+  pinHint,
+  pinLabel,
+  pinSubline,
+  pinTitle,
+  pinsOffline,
+  savedOrder,
+  shownPins,
+  tileCardId,
+  TILE_CARD_PREFIX,
+  type TilesView,
+} from "./shell/tiles";
+import { cardMenuOpen, closeCardMenu, type ArrangeActions } from "./shell/arrange";
 
 type FrontendOrigin = "settings" | "about" | "none";
 type FrontendErrorKind = "error" | "unhandled_rejection";
@@ -558,6 +580,14 @@ let deskPane: Pane | "addMore" | "technical" = "status";
 let deskShelfOpen = false;
 let deskPhonePane = false;
 let deskQuietOpen = false;
+// Pinned tiles on home, from the tiles client. Null until the first read.
+let latestTiles: TilesView | null = null;
+let tilesRequest = 0;
+let tilesWatchSent: boolean | null = null;
+const tileIconUrls = new Map<string, string>();
+const tileIconPending = new Set<string>();
+// A card menu is open or a card is being dragged: no full rerender until done.
+let deckArranging = false;
 let addMoreQuery = "";
 let addMoreRoot: HTMLDivElement | null = null;
 let addMoreOpenError: string | null = null;
@@ -1818,7 +1848,8 @@ function isInteractiveControlActive(): boolean {
     active instanceof HTMLSelectElement ||
     (active instanceof HTMLInputElement && active.type !== "checkbox" && active.type !== "radio") ||
     active instanceof HTMLTextAreaElement ||
-    hotkeyCapturing
+    hotkeyCapturing ||
+    deckArranging
   );
 }
 
@@ -6150,6 +6181,8 @@ function onDeskKey(event: KeyboardEvent): void {
     rerender();
     return;
   }
+  // Alt+arrow and the card menu belong to arranging.
+  if (event.defaultPrevented || event.altKey || cardMenuOpen()) return;
   const tiles = [...document.querySelectorAll<HTMLButtonElement>(".desk-tile-open")];
   const index = tiles.indexOf(document.activeElement as HTMLButtonElement);
   if (index < 0) return;
@@ -8121,6 +8154,205 @@ function renderObsidianDiscoveryCard(dump: HealthDump): HTMLElement | null {
   return card;
 }
 
+function pairedBinding(dump: HealthDump | null): string {
+  return dump?.sync.pairing.phase === "paired" ? dump.sync.pairing.binding ?? "" : "";
+}
+
+async function refreshTiles(): Promise<void> {
+  const request = ++tilesRequest;
+  let view: TilesView | null;
+  try {
+    view = (await invoke<TilesView | null>("tiles_view")) ?? null;
+  } catch {
+    view = null;
+  }
+  if (request !== tilesRequest) return;
+  const changed = JSON.stringify(view) !== JSON.stringify(latestTiles);
+  latestTiles = view;
+  syncTileIcons(view);
+  if (changed && latestHealth) requestRerender();
+}
+
+/** Turn stored icon bytes into blob URLs once per CID, and let go of the rest. */
+function syncTileIcons(view: TilesView | null): void {
+  const wanted = new Map<string, string>();
+  for (const pin of shownPins(view, pairedBinding(latestHealth))) {
+    if (pin.icon) wanted.set(pin.icon.cid, pin.icon.contentType);
+  }
+  for (const [cid, url] of tileIconUrls) {
+    if (!wanted.has(cid)) {
+      URL.revokeObjectURL(url);
+      tileIconUrls.delete(cid);
+    }
+  }
+  for (const [cid, contentType] of wanted) {
+    if (tileIconUrls.has(cid) || tileIconPending.has(cid)) continue;
+    tileIconPending.add(cid);
+    void Promise.resolve(invoke<string | null>("tile_icon", { cid }))
+      .then((encoded) => {
+        if (!encoded) return;
+        const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+        tileIconUrls.set(cid, URL.createObjectURL(new Blob([bytes], { type: contentType })));
+        if (latestHealth) requestRerender();
+      })
+      .catch(() => undefined)
+      .finally(() => tileIconPending.delete(cid));
+  }
+}
+
+/** Tell the tiles client whether home is on screen. Focus reads status again. */
+function syncTilesWatch(force = false): void {
+  if (label !== "settings") return;
+  const home =
+    document.visibilityState !== "hidden" && showsDesktopShell(latestHealth) && deskRow === "home";
+  if (!force && home === tilesWatchSent) return;
+  tilesWatchSent = home;
+  void Promise.resolve(invoke("tiles_watch", { home })).catch(() => undefined);
+}
+
+function pinCardsFor(dump: HealthDump): DeskTile[] {
+  const offline = pinsOffline(latestTiles);
+  return shownPins(latestTiles, pairedBinding(dump)).map((pin) => {
+    const url = pin.icon ? tileIconUrls.get(pin.icon.cid) : undefined;
+    const title = pinTitle(pin);
+    const sub = pinSubline(pin, offline);
+    return {
+      id: tileCardId(pin.tileId),
+      name: title,
+      word: "",
+      sub,
+      switchOn: null,
+      switchId: null,
+      switchLabel: "",
+      selected: false,
+      pin: {
+        tileId: pin.tileId,
+        manifestCid: pin.manifestCid,
+        title,
+        sub,
+        label: pinLabel(pin, offline),
+        hint: pinHint(offline),
+        offline,
+        chip: url ? { kind: "icon", url } : letterChip(pin),
+      },
+    };
+  });
+}
+
+function homeOrderKey(dump: HealthDump | null): string {
+  return orderStorageKey(pairedBinding(dump) || "local");
+}
+
+function savedHomeOrder(dump: HealthDump): string[] {
+  try {
+    return parseSavedOrder(localStorage.getItem(homeOrderKey(dump)));
+  } catch {
+    return [];
+  }
+}
+
+function saveHomeOrder(ids: readonly string[]): void {
+  try {
+    localStorage.setItem(homeOrderKey(latestHealth), JSON.stringify(savedOrder(ids)));
+  } catch {
+    // A full or unavailable store keeps the order for this window only.
+  }
+}
+
+/** The home deck as drawn: visible sources and pinned tiles in this PC's order, then import and add more. */
+function homeVisibleTiles(dump: HealthDump, visible: readonly DeskTile[]): DeskTile[] {
+  return arrangeHome([...visible, ...pinCardsFor(dump)], savedHomeOrder(dump));
+}
+
+function deckCardIds(): string[] {
+  return [...root.querySelectorAll<HTMLElement>(".desk-grid > .desk-tile[data-tile]")].map(
+    (card) => card.dataset.tile ?? "",
+  );
+}
+
+function announceDeck(message: string): void {
+  const region = ensureLiveRegion();
+  region.textContent = "";
+  window.setTimeout(() => {
+    region.textContent = message;
+  }, 50);
+}
+
+function focusDeckCard(id: string): void {
+  root.querySelector<HTMLElement>(`.desk-grid > [data-tile="${id}"] .desk-tile-open`)?.focus();
+}
+
+function moveDeckCard(id: string, delta: -1 | 1): void {
+  const ids = deckCardIds();
+  const next = moveCard(ids, id, delta);
+  if (!next) return;
+  saveHomeOrder(next);
+  const grid = root.querySelector<HTMLElement>(".desk-grid");
+  if (grid) {
+    const firstFixed = [...grid.children].find(
+      (child) => !isMovableCard((child as HTMLElement).dataset?.tile ?? ""),
+    );
+    for (const cardId of next) {
+      const card = grid.querySelector<HTMLElement>(`:scope > [data-tile="${cardId}"]`);
+      if (card) grid.insertBefore(card, firstFixed ?? null);
+    }
+  }
+  focusDeckCard(id);
+  announceDeck(movedAnnouncement(deckCardIds(), id));
+}
+
+async function unpinDeckCard(id: string): Promise<void> {
+  const ids = deckCardIds();
+  const at = ids.indexOf(id);
+  const neighbour = ids[at + 1] ?? ids[at - 1] ?? "addMore";
+  try {
+    await invoke("tile_unpin", { tileId: id.slice(TILE_CARD_PREFIX.length) });
+  } catch {
+    return;
+  }
+  await refreshTiles();
+  window.setTimeout(() => focusDeckCard(neighbour === id ? "addMore" : neighbour), 0);
+}
+
+function openPinnedTile(id: string): void {
+  const tileId = id.slice(TILE_CARD_PREFIX.length);
+  const pin = latestTiles?.pins.find((p) => p.tileId === tileId);
+  if (!pin) return;
+  // The tile view shows every outcome itself; the card ignores the result.
+  void Promise.resolve(
+    invoke("open_web_tile", { tileId, manifestCid: pin.manifestCid, title: pinTitle(pin) }),
+  ).catch(() => undefined);
+}
+
+function deckArrangeActions(): ArrangeActions {
+  return {
+    menu: (id) => {
+      const can = moveOptions(deckCardIds(), id);
+      const items = [
+        { label: t("windows.home.tile.menu.earlier"), disabled: !can.earlier, run: () => moveDeckCard(id, -1) },
+        { label: t("windows.home.tile.menu.later"), disabled: !can.later, run: () => moveDeckCard(id, 1) },
+      ];
+      if (isTileCardId(id)) {
+        items.push({ label: t("windows.home.tile.menu.unpin"), disabled: false, run: () => void unpinDeckCard(id) });
+      }
+      return items;
+    },
+    move: (id, delta) => moveDeckCard(id, delta),
+    drop: (ids, movedId) => {
+      saveHomeOrder(ids);
+      announceDeck(movedAnnouncement(ids, movedId));
+    },
+    busy: (on) => {
+      deckArranging = on;
+      if (!on && pendingRerender) {
+        window.setTimeout(() => {
+          if (pendingRerender && !isInteractiveControlActive()) rerender();
+        }, 0);
+      }
+    },
+  };
+}
+
 function deskQuietItemsFor(quietTiles: readonly DeskTile[]): DeskQuietItem[] {
   const now = nowSecs();
   return quietTiles.map((tile) => {
@@ -8203,7 +8435,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
   const pillKind = journalPillVisual(journal);
   const allTiles = deskTilesFor(dump);
   const partition = partitionHomeDeck(allTiles);
-  const tiles = partition.visibleTiles;
+  const tiles = homeVisibleTiles(dump, partition.visibleTiles);
   const quietTiles = deskQuietItemsFor(partition.quietTiles);
   const pageTile =
     deskRow === "home" &&
@@ -8315,13 +8547,14 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         deskShelfOpen = false;
         rerender();
       },
-      onTile: (id) => openDeskSource(id),
+      onTile: (id) => (isTileCardId(id) ? openPinnedTile(id) : openDeskSource(id)),
       onSwitch: (id, on) => onDeskSwitch(id, on),
       onStatus: (id) => openDeskSource(id),
       onQuietToggle: () => {
         deskQuietOpen = !deskQuietOpen;
         rerender();
       },
+      arrange: deskRow === "home" ? deckArrangeActions() : undefined,
     },
   );
 }
@@ -8415,7 +8648,7 @@ function canPatchHomeDeskStructure(shell: HTMLElement, dump: HealthDump): boolea
   const partition = partitionHomeDeck(deskTilesFor(dump));
   const renderedTileIds = [...shell.querySelectorAll<HTMLElement>(".desk-tile[data-tile]")]
     .map((el) => el.dataset.tile ?? "");
-  const desiredTileIds = partition.visibleTiles.map((tile) => tile.id);
+  const desiredTileIds = homeVisibleTiles(dump, partition.visibleTiles).map((tile) => tile.id);
   if (
     renderedTileIds.length !== desiredTileIds.length ||
     renderedTileIds.some((id, idx) => id !== desiredTileIds[idx])
@@ -8494,7 +8727,7 @@ function patchHomeDeskChrome(shell: HTMLElement, dump: HealthDump): void {
   const pausedLine = deskPausedLine(dump);
   if (pausedEl && pausedLine && pausedEl.textContent !== pausedLine) pausedEl.textContent = pausedLine;
   const partition = partitionHomeDeck(deskTilesFor(dump));
-  for (const tile of partition.visibleTiles) {
+  for (const tile of homeVisibleTiles(dump, partition.visibleTiles)) {
     patchDeskTile(shell, tile);
   }
   patchDeskJournalFoot(shell, {
@@ -8524,6 +8757,7 @@ function patchAddMoreDesk(shell: HTMLElement, dump: HealthDump): void {
 
 function renderSettings(dump: HealthDump): void {
   setLatestHealth(dump);
+  if (cardMenuOpen() && !showsDesktopShell(dump)) closeCardMenu(false);
   resetSourcesCatalogForPairing(dump);
   ensureLiveRegion();
   const patchableImportShell = canPatchImportDesk(dump);
@@ -9321,6 +9555,7 @@ function rerender(): void {
   } else {
     renderSettings(latestHealth);
   }
+  syncTilesWatch();
   scheduleRenderBeacon();
 
   if (!hadFocusWizardPrimary && !hadFocusDeskPaneTitle && activeSelector) {
@@ -10690,6 +10925,7 @@ async function boot(): Promise<void> {
   await refreshBrowserStatus(false);
   await refreshObsidianStatus();
   await refreshRemotes("cached", false);
+  await refreshTiles();
   await refreshScreenshotsStatus();
   await refreshFoldersStatus();
   await refreshImportStatus();
@@ -10885,17 +11121,22 @@ export function start(): void {
     requestRerender();
   });
   void listen("shared-sources://changed", () => { void refreshRemotes("cached"); });
+  void listen("tiles://changed", () => { void refreshTiles(); });
   window.addEventListener("blur", () => setProofWindowActive(false));
   window.addEventListener("focus", () => {
     if (label === "settings") {
       void refreshRemotes("focus");
       void refreshSourcesCatalog(false);
       void invoke("import_reconcile").catch(() => undefined);
+      syncTilesWatch(true);
     }
     setProofWindowActive(true);
     refreshPairingPrefillOnFocus();
   });
-  document.addEventListener("visibilitychange", () => setProofWindowActive(document.visibilityState !== "hidden"));
+  document.addEventListener("visibilitychange", () => {
+    setProofWindowActive(document.visibilityState !== "hidden");
+    syncTilesWatch();
+  });
   window.addEventListener("pagehide", () => setProofWindowActive(false));
   void listen("proof://inactive", handleProofInactive);
   void listen("tauri://focus", () => {
@@ -10932,6 +11173,10 @@ export function start(): void {
 
 export const __test__ = {
   refreshRemotes,
+  refreshTiles,
+  setTiles(view: TilesView | null) {
+    latestTiles = view;
+  },
   refreshSourcesCatalog,
   refreshPairingPrefillOnFocus,
   lookForFoundJournal,
@@ -11150,6 +11395,14 @@ export const __test__ = {
     sourcesCatalogFetchedAt = 0;
     sourcesCatalogInFlightBinding = null;
     deskQuietOpen = false;
+    closeCardMenu(false);
+    latestTiles = null;
+    tilesRequest++;
+    tilesWatchSent = null;
+    for (const url of tileIconUrls.values()) URL.revokeObjectURL(url);
+    tileIconUrls.clear();
+    tileIconPending.clear();
+    deckArranging = false;
     addMoreQuery = "";
     addMoreRoot = null;
     addMoreOpenError = null;

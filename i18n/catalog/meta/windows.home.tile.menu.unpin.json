@@ -1,0 +1,16 @@
+{
+  "description": "Card menu item on a pinned tile on the home deck. Unpins the tile; it stays in the journal's tiles.",
+  "context": "Windows app desktop shell home deck, pinned tile cards.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "bf0d4dfa18f8591e775c0344eb5e9595ebf32fb3a8b0eed62766129a22bd3135",
+  "risk": "routine",
+  "auto_merge": true
+}
