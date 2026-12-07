@@ -1703,11 +1703,11 @@ windows.folders.cloud.confirmaction = 下载仅联机文件
 
 windows.socialjoin.needsupdatetitle = 你的 journal 还无法打开这条邀请
 
-windows.socialjoin.needsupdatebody = 这条邀请需要支持共享功能的较新版本 journal。邀请会一直保存在这台设备上，不必让对方重新发送。更新你的 journal 后再试一次。
+windows.socialjoin.needsupdatebody = 这条邀请需要你的 journal 的较新版本，且该版本支持分享。邀请会一直保存在这台设备上，不必让对方重新发送。更新你的 journal 后再试一次。
 
 windows.socialjoin.notreadytitle = 你的 journal 还没准备好
 
-windows.socialjoin.notreadybody = 你的 journal 仍在设置或恢复中。邀请会一直保存在这台设备上，不必让对方重新发送。在你的 journal 中完成后再试一次。
+windows.socialjoin.notreadybody = 你的 journal 仍在设置或恢复中。邀请会一直保存在这台设备上，不必让对方重新发送。在你的 journal 里完成后再试一次。
 
 windows.socialjoin.openyourjournal = 打开你的 journal
 
@@ -1721,9 +1721,9 @@ windows.socialjoin.stillnotready = 刚刚已检查。你的 journal 仍在设置
 
 windows.socialjoin.unreachable = 暂时无法检查你的 journal。邀请仍保存在这台设备上。过一会儿再试。
 
-windows.share.one = 把这项内容导入你的 journal？
+windows.share.one = 把这项内容收进你的 journal？
 
-windows.share.many = 把这些内容导入你的 journal？
+windows.share.many = 把这些内容收进你的 journal？
 
 windows.share.text = 共享的文本
 
@@ -1741,7 +1741,7 @@ windows.dashboardlock.toggle = 用 Windows Hello 解锁
 
 windows.dashboardlock.on = 在这台 PC 上的 solstone 应用中为 journal 窗口开启。在浏览器中打开的页面只有在另外设置 journal PIN 后才会锁定。
 
-windows.dashboardlock.setup = 在 Windows 登录选项中设置 Windows Hello，即可在这里使用设备解锁。你也可以在你的 journal 设置中设置 journal PIN。
+windows.dashboardlock.setup = 在 windows 登录选项中设置 Windows Hello，即可在这里使用设备解锁。你也可以在你的 journal 设置中设置 journal PIN。
 
 windows.dashboardlock.unavailable = 这台 PC 上无法使用 Windows Hello。若要锁定你的仪表盘，在你的 journal 设置中设置 journal PIN。
 
@@ -1771,33 +1771,33 @@ windows.home.runningandpaused = { $runningDisplay } 项安静运行，{ $pausedD
 
 windows.home.discoveryobsidianheading = 在这台 PC 上发现：Obsidian
 
-windows.home.discoveryobsidianone = 开启 Obsidian，将 { $vault } 中的笔记导入你的 journal。
+windows.home.discoveryobsidianone = 打开 Obsidian，将 { $vault } 中的笔记收进你的 journal。
 
 windows.home.discoveryobsidianmany =
     { $count ->
        *[other] 在这台 PC 上找到 { $display } 个 Obsidian 仓库。
     }
 
-windows.home.discoveryturnon = 开启
+windows.home.discoveryturnon = 打开
 
 windows.home.discoverynotnow = 暂不
 
-windows.import.stagedfile = { $file } 可在你的 journal 中检查了。
+windows.import.stagedfile = { $file } 可以在你的 journal 里检查了。
 
 windows.import.stagedthoughts =
     { $count ->
-       *[other] { $display } 次思考可在你的 journal 中检查了。
+       *[other] { $display } 次思考可以在你的 journal 里检查了。
     }
 
 windows.import.stageddays =
     { $count ->
-       *[other] { $display } 天的内容可在你的 journal 中检查了。
+       *[other] { $display } 天的内容可以在你的 journal 里检查了。
     }
 
 windows.import.stagedthoughtsdays =
     { $thoughts ->
        *[other] { $days ->
-           *[other] { $daysDisplay } 天里的 { $thoughtsDisplay } 次思考可在你的 journal 中检查了。
+           *[other] { $daysDisplay } 天里的 { $thoughtsDisplay } 次思考可以在你的 journal 里检查了。
         }
     }
 
@@ -1823,7 +1823,7 @@ windows.addmore.localaudiodesc = 麦克风和电脑声音
 
 windows.addmore.localscreendesc = 屏幕和应用活动
 
-windows.addmore.localbrowsersdesc = 来自你在浏览器中所允许网站的页面
+windows.addmore.localbrowsersdesc = 来自你在浏览器中所允许的网站的页面
 
 windows.addmore.localobsidiandesc = 来自本地仓库的 Markdown 笔记
 
@@ -1835,9 +1835,9 @@ windows.addmore.choosefiles = 在这台 PC 上选择文件
 
 windows.addmore.choosefilesdesc = PDF、音频、图像或应用导出文件
 
-windows.addmore.browseall = 在你的 journal 中浏览全部导入器
+windows.addmore.browseall = 浏览你的 journal 里的全部导入器
 
-windows.addmore.browsealldesc = 手记、博客、AI 对话、笔记和身体数据
+windows.addmore.browsealldesc = 手记、博客、AI 聊天、笔记和身体数据
 
 windows.addmore.guide = 指南
 
@@ -1847,9 +1847,9 @@ windows.addmore.usedon = 已在 { $devices } 上使用
 
 windows.addmore.empty = 没有匹配“{ $query }”的内容。
 
-windows.addmore.unpairednote = 连接 journal，即可查看连接到它的来源、应用导入器以及你其他设备上的来源。
+windows.addmore.unpairednote = 连接 journal，即可查看连接到它的来源、应用导入器以及你的其他设备上的来源。
 
-windows.addmore.refusednote = 你的 journal 已停止接收这台 PC。重新配对后，即可查看连接到它的来源、应用导入器以及你其他设备上的来源。
+windows.addmore.refusednote = 你的 journal 已停止接收这台 PC。重新配对后，即可查看连接到它的来源、应用导入器以及你的其他设备上的来源。
 
 windows.addmore.unsupportednote = 更新你的 journal，即可在这里浏览 journal 来源和导入器。
 
@@ -1859,8 +1859,8 @@ windows.addmore.loadingnote = 正在检查你的 journal…
 
 windows.addmore.devicesunavailable = 暂时无法加载哪些其他设备正在使用这些来源。
 
-windows.addmore.opensources = 在你的 journal 中打开来源
+windows.addmore.opensources = 打开你的 journal 里的来源
 
-windows.addmore.openimports = 在你的 journal 中打开导入
+windows.addmore.openimports = 打开你的 journal 里的导入
 
 windows.addmore.openfailed = 暂时无法打开你的 journal。再试一次。
