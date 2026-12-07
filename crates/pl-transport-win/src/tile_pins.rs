@@ -103,6 +103,64 @@ pub fn is_cid(cid: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || (b'2'..=b'7').contains(&b))
 }
 
+/// The SHA-256 digest a raw-codec CIDv1 (`b` + lowercase base32 of
+/// `0x01 0x55 0x12 0x20` and 32 digest bytes) commits to, if it is one.
+#[must_use]
+pub fn raw_cid_digest(cid: &str) -> Option<[u8; 32]> {
+    let text = cid.strip_prefix('b')?;
+    let mut out = Vec::with_capacity(text.len() * 5 / 8);
+    let mut buffer = 0u64;
+    let mut bits = 0u32;
+    for b in text.bytes() {
+        let value = match b {
+            b'a'..=b'z' => b - b'a',
+            b'2'..=b'7' => b - b'2' + 26,
+            _ => return None,
+        };
+        buffer = (buffer << 5) | u64::from(value);
+        bits += 5;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((buffer >> bits) as u8);
+            buffer &= (1 << bits) - 1;
+        }
+    }
+    out.strip_prefix(&[0x01, 0x55, 0x12, 0x20])?.try_into().ok()
+}
+
+/// Whether `bytes` are the blob `cid` names: a raw CID whose SHA-256 digest
+/// matches them. An icon that fails this is not stored or drawn.
+#[must_use]
+pub fn icon_matches_cid(cid: &str, bytes: &[u8]) -> bool {
+    raw_cid_digest(cid).is_some_and(|digest| {
+        aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, bytes).as_ref() == digest
+    })
+}
+
+/// The raw CID of `bytes`, for tests that need an honest icon.
+#[cfg(test)]
+pub(crate) fn raw_cid_for_test(bytes: &[u8]) -> String {
+    let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, bytes);
+    let mut raw = vec![0x01, 0x55, 0x12, 0x20];
+    raw.extend_from_slice(digest.as_ref());
+    let mut out = String::from("b");
+    let (mut buffer, mut bits) = (0u32, 0u32);
+    for byte in raw {
+        buffer = (buffer << 8) | u32::from(byte);
+        bits += 8;
+        while bits >= 5 {
+            bits -= 5;
+            out.push(b"abcdefghijklmnopqrstuvwxyz234567"[((buffer >> bits) & 31) as usize] as char);
+        }
+    }
+    if bits > 0 {
+        out.push(
+            b"abcdefghijklmnopqrstuvwxyz234567"[((buffer << (5 - bits)) & 31) as usize] as char,
+        );
+    }
+    out
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PinIcon {
     pub cid: String,
@@ -446,9 +504,9 @@ pub fn read(path: &Path, binding: &str) -> Option<Stored> {
     let stored: OnDisk = serde_json::from_slice(&data).ok()?;
     let mut value = stored.value;
     // Icon bytes are rechecked on the way back in.
-    value
-        .icons
-        .retain(|_, icon| icon_bytes_ok(&icon.content_type, &icon.bytes));
+    value.icons.retain(|cid, icon| {
+        icon_bytes_ok(&icon.content_type, &icon.bytes) && icon_matches_cid(cid, &icon.bytes)
+    });
     (stored.binding == binding).then_some(value)
 }
 
@@ -709,6 +767,23 @@ mod tests {
         b.extend_from_slice(&h.to_be_bytes());
         b.extend_from_slice(&[8, 6, 0, 0, 0]);
         b
+    }
+
+    /// One (bytes, CID) pair computed outside every app (Python `hashlib`
+    /// and `base64.b32encode`), shared verbatim by each app's icon check.
+    #[test]
+    fn icon_cid_check_reads_an_independent_vector() {
+        let bytes = b"solstone tile icon cid vector 1";
+        let raw = "bafkreiamwkjl4g2rn2cjsj7jc7ibor3fld6soilu2dr6su2xdgileu5mva";
+        let dag_cbor = "bafyreiamwkjl4g2rn2cjsj7jc7ibor3fld6soilu2dr6su2xdgileu5mva";
+        assert!(icon_matches_cid(raw, bytes));
+        assert_eq!(raw_cid_for_test(bytes), raw);
+        let mut changed = bytes.to_vec();
+        changed[0] ^= 1;
+        assert!(!icon_matches_cid(raw, &changed));
+        assert!(!icon_matches_cid(dag_cbor, bytes));
+        assert!(!icon_matches_cid(&raw[..raw.len() - 4], bytes));
+        assert!(!icon_matches_cid("bafkrei!!", bytes));
     }
 
     #[test]

@@ -1676,8 +1676,8 @@ impl ObserverClient {
         crate::tile_pins::classify_pins(result.as_ref())
     }
 
-    /// One icon's bytes by CID, checked against its declared raster type and
-    /// the card's caps. `None` for anything else.
+    /// One icon's bytes by CID, checked against its declared raster type, the
+    /// card's caps and the CID itself. `None` for anything else.
     pub async fn tile_icon(&self, cid: &str, content_type: &str) -> Option<Vec<u8>> {
         if !crate::tile_pins::is_cid(cid) {
             return None;
@@ -1688,8 +1688,13 @@ impl ObserverClient {
             .tile_request(OrdinaryRequest::TileBlobGet, Some(cid), headers, b"")
             .await
             .ok()?;
-        (response.status == 200 && crate::tile_pins::icon_bytes_ok(content_type, &response.body))
-            .then_some(response.body)
+        let ok = response.status == 200
+            && crate::tile_pins::icon_bytes_ok(content_type, &response.body)
+            && crate::tile_pins::icon_matches_cid(cid, &response.body);
+        if response.status == 200 && !ok {
+            tracing::debug!(cid, "tile icon refused");
+        }
+        ok.then_some(response.body)
     }
 
     /// `PUT /app/tiles/api/tiles/{id}/pin` with `{"pinned": false}`.

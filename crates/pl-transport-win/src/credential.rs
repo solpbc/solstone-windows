@@ -1502,6 +1502,68 @@ mod tests {
         assert!(!tile_pins::store(&path, &new, Some(&stored)).unwrap());
     }
 
+    #[test]
+    fn a_stored_icon_that_does_not_match_its_cid_is_not_restored() {
+        use crate::tile_pins::{
+            self, raw_cid_for_test, PinIcon, PinItem, PinOrigin, Stored, StoredIcon,
+        };
+        fn png(w: u32, h: u32) -> Vec<u8> {
+            let mut b = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
+            b.extend_from_slice(b"IHDR");
+            b.extend_from_slice(&w.to_be_bytes());
+            b.extend_from_slice(&h.to_be_bytes());
+            b.extend_from_slice(&[8, 6, 0, 0, 0]);
+            b
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pairing.json");
+        let state = paired_state_with("KEY", None);
+        state.save(&path).unwrap();
+        let binding =
+            crate::ack::JournalIdentity::from_credential(state.credential.as_ref().unwrap())
+                .client_cert_sha256;
+        let honest = png(64, 64);
+        let honest_cid = raw_cid_for_test(&honest);
+        let other_cid = raw_cid_for_test(&png(65, 64));
+        let item = |cid: &str, id: &str| PinItem {
+            tile_id: id.into(),
+            manifest_cid: "bafkreie2grvv6epokcwlxyj3dexqf2hkhuwxop2pg4p7koagzmg3frn4xi".into(),
+            name: "made up tile".into(),
+            short_name: None,
+            theme_color: None,
+            background_color: None,
+            icons: vec![PinIcon {
+                cid: cid.into(),
+                content_type: "image/png".into(),
+                sizes: Some("128x128".into()),
+                purpose: None,
+            }],
+            origin: PinOrigin::OwnerFile,
+            pinned_at_ms: 1,
+        };
+        let mut stored = Stored {
+            pins_rev: Some("r1".into()),
+            items: vec![
+                item(&honest_cid, "tl_0123456789abcdef01234567"),
+                item(&other_cid, "tl_0123456789abcdef01234568"),
+            ],
+            icons: Default::default(),
+        };
+        // Both carry drawable bytes; only one carries the bytes its CID names.
+        for cid in [&honest_cid, &other_cid] {
+            stored.icons.insert(
+                cid.clone(),
+                StoredIcon {
+                    content_type: "image/png".into(),
+                    bytes: honest.clone(),
+                },
+            );
+        }
+        assert!(tile_pins::store(&path, &binding, Some(&stored)).unwrap());
+        let back = tile_pins::read(&path, &binding).unwrap();
+        assert_eq!(back.icons.keys().collect::<Vec<_>>(), vec![&honest_cid]);
+    }
+
     fn temp_pairing_path(name: &str) -> PathBuf {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)

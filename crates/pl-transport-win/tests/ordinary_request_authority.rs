@@ -950,6 +950,78 @@ async fn sources_catalog_fetches_v1_catalog_over_framed_tls_and_handles_404_403_
     );
 }
 
+async fn tile_icon_once(body: &[u8], cid: &str) -> (Option<Vec<u8>>, String) {
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let accepts = Arc::new(AtomicUsize::new(0));
+    let mut raw = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n\r\n",
+        body.len()
+    )
+    .into_bytes();
+    raw.extend_from_slice(body);
+    let server = tokio::spawn(serve_direct_once(
+        listener,
+        TlsAcceptor::from(Arc::new(server_config(cert, key))),
+        accepts.clone(),
+        raw,
+    ));
+    let client = ObserverClient::new(
+        direct_credential(pin, port),
+        Arc::new(AtomicBool::new(true)),
+    )
+    .unwrap();
+    let reply = client.tile_icon(cid, "image/png").await;
+    let request = server.await.unwrap();
+    (reply, String::from_utf8_lossy(&request).into_owned())
+}
+
+/// The raw CID (`b` + base32 of `01 55 12 20` and the SHA-256) of `bytes`.
+fn raw_cid(bytes: &[u8]) -> String {
+    let digest = spl_core::ca::sha256(bytes);
+    let mut raw = vec![0x01, 0x55, 0x12, 0x20];
+    raw.extend_from_slice(&digest);
+    const ALPHABET: &[u8] = b"abcdefghijklmnopqrstuvwxyz234567";
+    let mut out = String::from("b");
+    let (mut buffer, mut bits) = (0u32, 0u32);
+    for byte in raw {
+        buffer = (buffer << 8) | u32::from(byte);
+        bits += 8;
+        while bits >= 5 {
+            bits -= 5;
+            out.push(ALPHABET[((buffer >> bits) & 31) as usize] as char);
+        }
+    }
+    if bits > 0 {
+        out.push(ALPHABET[((buffer << (5 - bits)) & 31) as usize] as char);
+    }
+    out
+}
+
+fn png_header(w: u32, h: u32) -> Vec<u8> {
+    let mut b = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
+    b.extend_from_slice(b"IHDR");
+    b.extend_from_slice(&w.to_be_bytes());
+    b.extend_from_slice(&h.to_be_bytes());
+    b.extend_from_slice(&[8, 6, 0, 0, 0]);
+    b
+}
+
+#[tokio::test]
+async fn a_tile_icon_is_kept_only_when_its_bytes_are_the_cid() {
+    let honest = png_header(64, 64);
+    let cid = raw_cid(&honest);
+    let (reply, request) = tile_icon_once(&honest, &cid).await;
+    assert_eq!(reply.as_deref(), Some(honest.as_slice()));
+    assert!(request.starts_with(&format!("GET /app/tiles/api/blobs/{cid} HTTP/1.1")));
+
+    // Another drawable icon, served under the first one's CID.
+    let (reply, _) = tile_icon_once(&png_header(65, 64), &cid).await;
+    assert_eq!(reply, None);
+}
+
 async fn tile_pins_once(
     raw: &[u8],
     revision: Option<&str>,
