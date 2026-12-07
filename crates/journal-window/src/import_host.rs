@@ -122,6 +122,11 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
     await window.solDashboardLock.deviceState({version:1,supported:Boolean(supported),enabled:false,unlocked:false});
     await postLock({type:'host.dashboard.pinReady', version:1, id:crypto.randomUUID()});
   }});
+  // A real lock of this page (not a cover) closes any open tile window.
+  if (tileTypes.length)
+    window.addEventListener('sol-dashboard-lock-engaged', () => {
+      postLock({type:'host.tile.lockEngaged', version:1, id:crypto.randomUUID()}).catch(() => {});
+    });
   const allTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...lockTypes]);
   const withTiles = Object.freeze([...allTypes, ...tileTypes]);
   const items = new Map();
@@ -438,10 +443,16 @@ pub enum Request {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum DashboardAction {
-    Policy { pin: bool, seconds: u64 },
+    Policy {
+        pin: bool,
+        seconds: u64,
+    },
     OpenSettings,
     PinReady,
     Lock,
+    /// The page really locked (lock now, its deadline, or another tab's lock),
+    /// as opposed to a cover: close any open tile.
+    LockEngaged,
 }
 
 const MAX_MESSAGE_BYTES: usize = 65_536;
@@ -553,7 +564,8 @@ pub fn parse_with_tiles(
         "dashboardLock.policy"
         | "dashboardLock.openSettings"
         | "dashboardLock.lock"
-        | "host.dashboard.pinReady" => {
+        | "host.dashboard.pinReady"
+        | "host.tile.lockEngaged" => {
             if id.is_none() || message.get("version")?.as_u64()? != 1 {
                 return None;
             }
@@ -573,6 +585,7 @@ pub fn parse_with_tiles(
                 }
                 "dashboardLock.lock" => DashboardAction::Lock,
                 "host.dashboard.pinReady" => DashboardAction::PinReady,
+                "host.tile.lockEngaged" => DashboardAction::LockEngaged,
                 _ => DashboardAction::OpenSettings,
             };
             Request::Dashboard {
@@ -840,6 +853,28 @@ mod tests {
             parse(&c, &envelope(msg), "secret"),
             Some(Request::Unsupported(_))
         ));
+    }
+
+    #[test]
+    fn a_page_lock_reaches_the_app_as_its_own_versioned_document_message() {
+        let c = contract();
+        let doc = "12345678-aaaa-bbbb-cccc-123456789abc";
+        let mut msg = json!({"type":"host.tile.lockEngaged","id":"one","documentId":doc,
+            "epoch":3,"version":1});
+        assert_eq!(
+            parse(&c, &envelope(msg.clone()), "secret"),
+            Some(Request::Dashboard {
+                epoch: 3,
+                document: doc.into(),
+                action: DashboardAction::LockEngaged,
+            })
+        );
+        assert_eq!(parse(&c, &envelope(msg.clone()), "other"), None);
+        msg["version"] = json!(2);
+        assert_eq!(parse(&c, &envelope(msg.clone()), "secret"), None);
+        msg["version"] = json!(1);
+        msg["documentId"] = json!("not-a-document");
+        assert_eq!(parse(&c, &envelope(msg), "secret"), None);
     }
 
     #[test]

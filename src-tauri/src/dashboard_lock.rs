@@ -709,6 +709,13 @@ pub fn page(window: &WebviewWindow, epoch: u64, document: String, action: Dashbo
             v.admission.set_interval(seconds);
             d.policy_seconds = Some(seconds);
         }
+        // A page lock closes a tile whatever the document said before: the
+        // epoch already rules out a departed page, and closing is the safe side.
+        DashboardAction::LockEngaged => {
+            drop(d);
+            crate::web_tile::lock_event();
+            return;
+        }
         _ if v.document.as_ref() != Some(&document) => return,
         DashboardAction::Lock => {
             crate::web_tile::lock_event();
