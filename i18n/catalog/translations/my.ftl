@@ -1732,17 +1732,17 @@ windows.socialjoin.needsupdatebody = ဤဖိတ်ကြားချက်အ�
 
 windows.socialjoin.notreadytitle = ဂျာနယ် အဆင်သင့် မဖြစ်သေးပါ
 
-windows.socialjoin.notreadybody = ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်လည်ရယူနေဆဲ ဖြစ်သည်။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားသဖြင့် ပြန်ပို့ခိုင်းရန် မလိုပါ။ ဂျာနယ်ထဲတွင် အပြီးသတ်ပြီးနောက် ထပ်စမ်းပါ။
+windows.socialjoin.notreadybody = ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်ယူနေဆဲ ဖြစ်သည်။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားသဖြင့် ပြန်ပို့ခိုင်းရန် မလိုပါ။ ဂျာနယ်ထဲတွင် အပြီးသတ်ပြီးနောက် ထပ်စမ်းပါ။
 
 windows.socialjoin.openyourjournal = ဂျာနယ် ဖွင့်
 
-windows.socialjoin.discardinvite = ဖိတ်ကြားချက် ဖယ်ရှား
+windows.socialjoin.discardinvite = ဖိတ်ကြားချက် ဖယ်ပစ်
 
 windows.socialjoin.checking = စစ်ဆေးနေသည်…
 
 windows.socialjoin.stillneedsupdate = ယခုလေးတင် စစ်ဆေးပြီး။ ဂျာနယ်က ဤဖိတ်ကြားချက်ကို ဖွင့်၍မရသေးပါ။
 
-windows.socialjoin.stillnotready = ယခုလေးတင် စစ်ဆေးပြီး။ ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်လည်ရယူနေဆဲ ဖြစ်သည်။
+windows.socialjoin.stillnotready = ယခုလေးတင် စစ်ဆေးပြီး။ ဂျာနယ်ကို ကနဦး စီစဉ်သတ်မှတ်နေဆဲ သို့မဟုတ် ပြန်ယူနေဆဲ ဖြစ်သည်။
 
 windows.socialjoin.unreachable = ဂျာနယ်ကို ယခု စစ်ဆေးမရခဲ့ပါ။ ဖိတ်ကြားချက်ကို ဤစက်တွင် သိမ်းထားဆဲ ဖြစ်သည်။ ခဏကြာလျှင် ထပ်စမ်းပါ။
 
@@ -1852,7 +1852,7 @@ windows.addmore.localbrowsersdesc = ဘရောက်ဇာများတွ�
 
 windows.addmore.localobsidiandesc = စက်တွင်း vault မှ markdown မှတ်စုများ
 
-windows.addmore.localscreenshotsdesc = ဤ PC တွင် သိမ်းထားသည့် မျက်နှာပြင် ဓာတ်ပုံများ
+windows.addmore.localscreenshotsdesc = ဤ PC တွင် သိမ်းထားသည့် မျက်နှာပြင်ပုံများ
 
 windows.addmore.localfoldersdesc = ရွေးထားသည့် ဖိုင်တွဲများမှ မှတ်စုများ၊ စာရွက်စာတမ်းများနှင့် ပုံများ
 
