@@ -1823,7 +1823,7 @@ windows.dashboardlock.options = apri le impostazioni del dispositivo
 
 windows.dashboardlock.paused = il blocco del pannello è attivo, ma Windows Hello non è configurato ora, quindi questa app non può bloccare il pannello. il PIN del diario funziona comunque, se l'hai impostato. configura Windows Hello in Impostazioni, in Opzioni di accesso, o disattiva il blocco qui.
 
-windows.dashboardlock.pausedunavailable = il blocco del pannello è attivo, ma lo sblocco del dispositivo non è disponibile su questo PC ora, quindi questa app non può bloccarlo. un PIN del diario sì: impostane uno nelle impostazioni del tuo diario se non l'hai ancora fatto, o disattiva il blocco qui.
+windows.dashboardlock.pausedunavailable = il blocco del pannello è attivo, ma lo sblocco del dispositivo non è disponibile su questo PC ora, quindi questa app non può bloccare il pannello. un PIN del diario sì: impostane uno nelle impostazioni del tuo diario se non l'hai ancora fatto, o disattiva il blocco qui.
 
 windows.dashboardlock.pin = usa invece il PIN del diario
 
@@ -1907,7 +1907,7 @@ windows.share.one = portare questo elemento nel tuo diario?
 
 windows.share.text = testo condiviso
 
-windows.share.uncertain = controlla importazione nell'app di solstone per vedere cosa è stato salvato prima di condividere di nuovo.
+windows.share.uncertain = controlla l'importazione nell'app di solstone per vedere cosa è stato salvato prima di condividere di nuovo.
 
 windows.share.unsupported = condividi testo, un'immagine o un file.
 
