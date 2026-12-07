@@ -1724,3 +1724,175 @@ windows.folders.cloud.confirmbody = దీన్ని ఆన్ చేస్త
 windows.folders.cloud.confirmsize = సుమారు { $size } డౌన్‌లోడ్ అవుతుంది.
 
 windows.folders.cloud.confirmaction = ఆన్‌లైన్‌లో మాత్రమే ఉన్న ఫైళ్లను డౌన్‌లోడ్ చేయండి
+
+windows.addmore.browseall = మీ జర్నల్‌లో అన్ని ఇంపోర్టర్‌లను చూడండి
+
+windows.addmore.browsealldesc = జర్నల్‌లు, బ్లాగ్‌లు, AI చాట్‌లు, నోట్‌లు, శరీరం
+
+windows.addmore.choosefiles = ఈ PC లో ఫైళ్లను ఎంచుకోండి
+
+windows.addmore.choosefilesdesc = PDFలు, ఆడియో, చిత్రాలు లేదా యాప్ ఎక్స్‌పోర్ట్
+
+windows.addmore.devicesunavailable = ప్రస్తుతం మీ ఇతర పరికరాల్లో ఏవి ఈ మూలాలను వాడుతున్నాయో లోడ్ చేయలేకపోయింది.
+
+windows.addmore.empty = "{ $query }" తో ఏదీ సరిపోలలేదు.
+
+windows.addmore.guide = గైడ్
+
+windows.addmore.includesfamily = ఇందులో { $member } ఉంది
+
+windows.addmore.loadingnote = మీ జర్నల్‌ను సరిచూస్తోంది…
+
+windows.addmore.localaudiodesc = మైక్రోఫోన్, కంప్యూటర్ ధ్వని
+
+windows.addmore.localbrowsersdesc = మీ బ్రౌజర్‌లలో మీరు అనుమతించిన సైట్‌ల పేజీలు
+
+windows.addmore.localfoldersdesc = ఎంచుకున్న ఫోల్డర్‌ల నుండి నోట్‌లు, డాక్యుమెంట్‌లు, చిత్రాలు
+
+windows.addmore.localobsidiandesc = ఈ కంప్యూటర్‌లో ఉన్న వాల్ట్ నుండి మార్క్‌డౌన్ నోట్‌లు
+
+windows.addmore.localscreendesc = స్క్రీన్, యాప్ కార్యకలాపం
+
+windows.addmore.localscreenshotsdesc = ఈ PC లో సేవ్ చేసిన స్క్రీన్‌షాట్‌లు
+
+windows.addmore.offlinenote = ప్రస్తుతం మీ జర్నల్‌ను చేరలేకపోయింది. ఈ PC లోని మూలాలు, ఫైల్ ఇంపోర్ట్‌లు ఇంకా పనిచేస్తాయి.
+
+windows.addmore.openfailed = ప్రస్తుతం మీ జర్నల్‌ను తెరవలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
+
+windows.addmore.openimports = మీ జర్నల్‌లో ఇంపోర్ట్‌లు తెరవండి
+
+windows.addmore.opensources = మీ జర్నల్‌లో మూలాలు తెరవండి
+
+windows.addmore.refusednote = మీ జర్నల్ ఈ PC ని అంగీకరించడం ఆపింది. దానికి కనెక్ట్ అయిన మూలాలు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి మళ్ళీ పెయిరింగ్ చేయండి.
+
+windows.addmore.searcharia = మూలాలు, యాప్‌లు, ఇంపోర్ట్‌లను వెతకండి
+
+windows.addmore.searchclear = శోధన క్లియర్ చేయండి
+
+windows.addmore.searchplaceholder = మూలాలు, యాప్‌లు లేదా ఎక్స్‌పోర్ట్‌లను వెతకండి
+
+windows.addmore.sectionimports = మరో యాప్ నుండి ఇంపోర్ట్ చేయండి
+
+windows.addmore.sectionlocal = ఈ PC లో
+
+windows.addmore.sectionlocalactive = ఈ PC లో ఇప్పటికే ఉంది
+
+windows.addmore.sectionotherdevices = మీ ఇతర పరికరాల్లో అందుబాటులో ఉన్నాయి
+
+windows.addmore.sectionsyncs = మీ జర్నల్‌కు కనెక్ట్ చేయండి
+
+windows.addmore.setup = సెటప్ చేయండి
+
+windows.addmore.unpairednote = దానికి కనెక్ట్ అయిన మూలాలు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి.
+
+windows.addmore.unsupportednote = జర్నల్ మూలాలు, ఇంపోర్టర్‌లను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
+
+windows.addmore.usedon = { $devices } లో వాడుకలో ఉంది
+
+windows.dashboardlock.heading = డాష్‌బోర్డ్ లాక్
+
+windows.dashboardlock.locked = మీ జర్నల్ డాష్‌బోర్డ్ లాక్ అయి ఉంది
+
+windows.dashboardlock.on = ఈ PC లోని solstone యాప్‌లో ఉన్న జర్నల్ విండో కోసం ఆన్‌లో ఉంది. మీరు జర్నల్ PIN కూడా సెట్ చేస్తేనే మీ బ్రౌజర్‌లో తెరిచిన పేజీలు లాక్ అవుతాయి.
+
+windows.dashboardlock.options = పరికర సెట్టింగ్‌లు తెరవండి
+
+windows.dashboardlock.paused = డాష్‌బోర్డ్ లాక్ ఆన్‌లో ఉంది, కానీ Windows Hello సెటప్ కాలేదు కాబట్టి ఈ యాప్ మీ డాష్‌బోర్డ్‌ను లాక్ చేయలేకపోతోంది. మీరు జర్నల్ PIN సెట్ చేసి ఉంటే, అది ఇంకా లాక్ చేస్తుంది. Settings లో, Sign-in options కింద Windows Hello సెటప్ చేయండి, లేదా ఇక్కడ డాష్‌బోర్డ్ లాక్ ఆఫ్ చేయండి.
+
+windows.dashboardlock.pausedunavailable = డాష్‌బోర్డ్ లాక్ ఆన్‌లో ఉంది, కానీ ప్రస్తుతం ఈ PC లో పరికర అన్‌లాక్ అందుబాటులో లేదు కాబట్టి ఈ యాప్ మీ డాష్‌బోర్డ్‌ను లాక్ చేయలేకపోతోంది. జర్నల్ PIN ఇంకా లాక్ చేస్తుంది. మీ జర్నల్ సెట్టింగ్‌లలో PIN సెట్ చేయకపోతే సెట్ చేయండి, లేదా ఇక్కడ డాష్‌బోర్డ్ లాక్ ఆఫ్ చేయండి.
+
+windows.dashboardlock.pin = బదులుగా జర్నల్ PIN వాడండి
+
+windows.dashboardlock.reason = మీ జర్నల్ డాష్‌బోర్డ్ అన్‌లాక్ చేయండి
+
+windows.dashboardlock.retry = అన్‌లాక్ పూర్తి కాలేదు. మళ్ళీ ప్రయత్నించండి.
+
+windows.dashboardlock.setup = ఇక్కడ పరికర అన్‌లాక్ వాడటానికి windows sign-in options లో Windows Hello సెటప్ చేయండి. మీరు మీ జర్నల్ సెట్టింగ్‌లలో జర్నల్ PIN కూడా సెట్ చేయవచ్చు.
+
+windows.dashboardlock.toggle = Windows Hello తో అన్‌లాక్ చేయండి
+
+windows.dashboardlock.turnoff = డాష్‌బోర్డ్ లాక్ ఆఫ్ చేయండి
+
+windows.dashboardlock.unavailable = ఈ PC లో Windows Hello అందుబాటులో లేదు. మీ డాష్‌బోర్డ్‌ను లాక్ చేయడానికి, మీ జర్నల్ సెట్టింగ్‌లలో జర్నల్ PIN సెట్ చేయండి.
+
+windows.home.addmoresub = ఈ PC, జర్నల్, ఇంపోర్ట్‌లు
+
+windows.home.discoverynotnow = ఇప్పుడు కాదు
+
+windows.home.discoveryobsidianheading = ఈ PC లో దొరికింది: Obsidian
+
+windows.home.discoveryobsidianmany = {
+    $count ->
+        [one] ఈ PC లో { $display } Obsidian వాల్ట్ దొరికింది.
+       *[other] ఈ PC లో { $display } Obsidian వాల్ట్‌లు దొరికాయి.
+}
+
+windows.home.discoveryobsidianone = { $vault } నుండి మీ జర్నల్‌లోకి నోట్‌లను తీసుకురావడానికి Obsidian ఆన్ చేయండి.
+
+windows.home.discoveryturnon = ఆన్ చేయండి
+
+windows.home.pausedquietly = పాజ్ అయ్యాయి ({ $display })
+
+windows.home.runningandpaused = { $runningDisplay } నిశ్శబ్దంగా నడుస్తున్నాయి, { $pausedDisplay } పాజ్ అయ్యాయి
+
+windows.home.runningquietly = నిశ్శబ్దంగా నడుస్తున్నాయి ({ $display })
+
+windows.import.stageddays = {
+    $count ->
+        [one] { $display } రోజు మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది.
+       *[other] { $display } రోజులు మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉన్నాయి.
+}
+
+windows.import.stagedfile = { $file } మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది.
+
+windows.import.stagedthoughts = {
+    $count ->
+        [one] { $display } ఆలోచన మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది.
+       *[other] { $display } ఆలోచనలు మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉన్నాయి.
+}
+
+windows.import.stagedthoughtsdays = {
+    $thoughts ->
+        [one] { $days ->
+            [one] { $daysDisplay } రోజులో
+           *[other] { $daysDisplay } రోజుల్లో
+        } { $thoughtsDisplay } ఆలోచన మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది.
+       *[other] { $days ->
+            [one] { $daysDisplay } రోజులో
+           *[other] { $daysDisplay } రోజుల్లో
+        } { $thoughtsDisplay } ఆలోచనలు మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉన్నాయి.
+}
+
+windows.share.close = మూసివేయండి
+
+windows.share.image = పంచుకున్న చిత్రం
+
+windows.share.many = వీటిని మీ జర్నల్‌లోకి తీసుకురావాలా?
+
+windows.share.one = దీన్ని మీ జర్నల్‌లోకి తీసుకురావాలా?
+
+windows.share.text = పంచుకున్న వచనం
+
+windows.share.uncertain = మళ్ళీ పంచుకునే ముందు ఏది సేవ్ అయిందో చూడటానికి solstone యాప్‌లో ఇంపోర్ట్ సరిచూడండి.
+
+windows.share.unsupported = వచనం, చిత్రం లేదా ఫైల్‌ను పంచుకోండి.
+
+windows.socialjoin.checking = సరిచూస్తోంది…
+
+windows.socialjoin.discardinvite = ఆహ్వానాన్ని వదలండి
+
+windows.socialjoin.needsupdatebody = ఈ ఆహ్వానానికి పంచుకోవడానికి మద్దతు ఇచ్చే మీ జర్నల్ కొత్త వెర్షన్ అవసరం. ఆహ్వానం ఈ పరికరంలోనే సేవ్ అయి ఉంటుంది, కాబట్టి దాన్ని మళ్ళీ పంపాల్సిన అవసరం లేదు. మీ జర్నల్ అప్‌డేట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
+
+windows.socialjoin.needsupdatetitle = మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది
+
+windows.socialjoin.notreadybody = మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది. ఆహ్వానం ఈ పరికరంలోనే సేవ్ అయి ఉంటుంది, కాబట్టి దాన్ని మళ్ళీ పంపాల్సిన అవసరం లేదు. మీ జర్నల్‌లో పూర్తి చేసి, తర్వాత మళ్ళీ ప్రయత్నించండి.
+
+windows.socialjoin.notreadytitle = మీ జర్నల్ ఇంకా సిద్ధంగా లేదు
+
+windows.socialjoin.openyourjournal = మీ జర్నల్ తెరవండి
+
+windows.socialjoin.stillneedsupdate = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది.
+
+windows.socialjoin.stillnotready = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
+
+windows.socialjoin.unreachable = ఇప్పుడు మీ జర్నల్‌ను సరిచూడలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
