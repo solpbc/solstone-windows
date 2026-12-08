@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 
 use screenshots_source::Span;
 use serde::{Deserialize, Serialize};
+use solstone_folder_sync::photo_contract::{FolderInterpretation, PhotoCollectionStatus};
 
 /// Maximum bytes of a file whose content is eligible for device ingest.
 pub const MAX_CONTENT_BYTES: u64 = 64 * 1024 * 1024;
@@ -483,6 +484,16 @@ pub struct FolderSummary {
     pub cloud_waiting_bytes: u64,
     #[serde(default)]
     pub cloud_pause_reason: CloudDownloadPauseReason,
+    #[serde(default)]
+    pub photo_path_opted_in: bool,
+    #[serde(default)]
+    pub photo_interpretation: FolderInterpretation,
+    #[serde(default)]
+    pub keep_originals: bool,
+    #[serde(default)]
+    pub photo_history_opted_in: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo_status: Option<PhotoCollectionStatus>,
 }
 
 /// Complete folders source document returned over IPC to the settings window.
@@ -502,6 +513,8 @@ pub struct FoldersDocument {
     pub offline: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub journal_lists: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub journal_lists_folder_photos: Option<bool>,
 }
 
 /// Action request sent from the settings window to the folder worker.
@@ -554,6 +567,24 @@ pub enum FolderActionRequest {
     },
     Retry {
         id: String,
+    },
+    SetPhotoPath {
+        id: String,
+        enabled: bool,
+        #[serde(default)]
+        include_history: bool,
+    },
+    SetPhotoInterpretation {
+        id: String,
+        interpretation: FolderInterpretation,
+    },
+    SetKeepOriginals {
+        id: String,
+        enabled: bool,
+    },
+    IncludePhotoHistory {
+        id: String,
+        span: Span,
     },
     RefreshFacets,
 }

@@ -6,24 +6,31 @@
 //! generation guards, immediate snapshots, and change notifications for the
 //! tray and shared-sources publisher.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use solstone_folder_sync::photo_contract::{FolderPhotoConfigureRequest, WantedNonCopyStatus};
+use solstone_folder_sync::photo_sync::{
+    PhotoEdge, PhotoIoCounters, PhotoMetadataProbeResult, WantedPreparationOutcome,
+};
 use solstone_folder_sync::worker::{
-    self as folder_worker, CapabilityCache, CheckSchedule, Event, Wake,
+    self as folder_worker, Capability, CapabilityCache, CheckSchedule, Event, Wake,
 };
 use source_counters::SharedCounters;
 use tokio::sync::{mpsc, oneshot, watch};
 
-use crate::engine::{CLOUD_RELEASE_MAX_PER_PASS, DeliveryOutcome, Engine, OverlapContext};
-use crate::platform::FolderPlatform;
+use crate::engine::{
+    CLOUD_RELEASE_MAX_PER_PASS, DeliveryOutcome, Engine, OverlapContext,
+    record_photo_cloud_hydrated_sidecar, walk_existing_files_for_opt_in,
+};
+use crate::platform::{FolderPlatform, OnCloudHydrated, PlatformPhotoEdge};
 use crate::types::{
     CloudDownloadPauseReason, CloudReleaseOutcome, FacetOption, FacetsAvailability,
     FolderActionRequest, FolderDeclaration, FolderMode, FoldersDocument, PathCheckResult,
 };
-use crate::wire::FolderTransport;
+use crate::wire::{FolderTransport, PhotoRouteOutcome, PhotoUploadOutcome};
 
 const LOOK_EVERY: Duration = Duration::from_secs(5);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(60);
@@ -66,9 +73,17 @@ struct HandleInner {
     generation: Arc<AtomicU64>,
     wake: Arc<Wake>,
     stop_cloud: Arc<AtomicBool>,
+    photo_counters: Arc<PhotoIoCounters>,
 }
 
 impl FoldersHandle {
+    #[must_use]
+    pub fn photo_counters(&self) -> Option<Arc<PhotoIoCounters>> {
+        self.inner
+            .as_ref()
+            .map(|inner| Arc::clone(&inner.photo_counters))
+    }
+
     #[must_use]
     pub fn document(&self) -> FoldersDocument {
         let Some(ref inner) = self.inner else {
@@ -217,6 +232,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
     let generation = Arc::new(AtomicU64::new(0));
     let wake = Arc::new(Wake::default());
     let stop_cloud = Arc::new(AtomicBool::new(false));
+    let photo_counters = Arc::new(PhotoIoCounters::default());
 
     let handle = FoldersHandle {
         inner: Some(Arc::new(HandleInner {
@@ -226,13 +242,16 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
             generation: Arc::clone(&generation),
             wake: Arc::clone(&wake),
             stop_cloud: Arc::clone(&stop_cloud),
+            photo_counters: Arc::clone(&photo_counters),
         })),
     };
 
     let fut = async move {
         let release_platform = Arc::clone(&platform);
+        let state_dir_for_loop = state_dir.clone();
+        let counters_for_engine = Arc::clone(&photo_counters);
         let opened = tokio::task::spawn_blocking(move || {
-            let mut engine = Engine::open(state_dir, platform);
+            let mut engine = Engine::open_with_counters(state_dir, platform, counters_for_engine);
             if let Some(c) = counters {
                 engine.set_intake_hook(Arc::new(move |id, at_secs| {
                     let _ = c.add_folder_items(&[id.to_owned()], at_secs);
@@ -247,7 +266,9 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
         };
         run_loop(
             engine,
+            state_dir_for_loop,
             release_platform,
+            photo_counters,
             transport,
             published,
             changes_tx,
@@ -267,7 +288,9 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
 #[allow(clippy::too_many_arguments)]
 async fn run_loop<T: FolderTransport>(
     engine: Engine,
+    state_dir: PathBuf,
     platform: Arc<dyn FolderPlatform>,
+    photo_counters: Arc<PhotoIoCounters>,
     transport: Arc<T>,
     published: Arc<Mutex<Published>>,
     changes_tx: watch::Sender<u64>,
@@ -280,6 +303,7 @@ async fn run_loop<T: FolderTransport>(
 ) {
     let mut state = Some(engine);
     let mut cap_cache = CapabilityCache::default();
+    let mut photo_cap: Option<(Capability, Instant)> = None;
     let mut schedule = CheckSchedule::default();
     let mut facets: Vec<FacetOption> = Vec::new();
     let mut facets_state = FacetsAvailability::Unpaired;
@@ -304,6 +328,7 @@ async fn run_loop<T: FolderTransport>(
     loop {
         if wake.take_restart() {
             cap_cache.clear();
+            photo_cap = None;
             supported_check.defer(Duration::ZERO);
             facets.clear();
             facets_state = if transport.is_paired() {
@@ -311,12 +336,43 @@ async fn run_loop<T: FolderTransport>(
             } else {
                 FacetsAvailability::Unpaired
             };
-            let _ = folder_worker::with_state(&mut state, |eng| eng.restart_setup()).await;
+            let _ = folder_worker::with_state(&mut state, |eng| {
+                eng.set_journal_lists_folder_photos(None);
+                eng.restart_setup();
+            })
+            .await;
         }
 
         if schedule.due() {
-            let listed =
-                transport.is_paired() && cap_cache.check(&*transport, CAPABILITY_RETRY).await;
+            let paired = transport.is_paired();
+            let listed = paired && cap_cache.check(&*transport, CAPABILITY_RETRY).await;
+            let photo_listed = if paired {
+                let now_inst = Instant::now();
+                let need_photo_cap = match photo_cap {
+                    Some((Capability::Supported, _)) => false,
+                    Some((_, until)) => now_inst >= until,
+                    None => true,
+                };
+                if need_photo_cap {
+                    let gen_cap = generation.load(Ordering::Acquire);
+                    let cap = transport.folder_photos_capability().await;
+                    if generation.load(Ordering::Acquire) == gen_cap {
+                        let listed_photos = match cap {
+                            Capability::Supported => Some(true),
+                            Capability::NotListed => Some(false),
+                            Capability::Unknown => None,
+                        };
+                        photo_cap = Some((cap, now_inst + CAPABILITY_RETRY));
+                        let _ = folder_worker::with_state(&mut state, move |eng| {
+                            eng.set_journal_lists_folder_photos(listed_photos);
+                        })
+                        .await;
+                    }
+                }
+                matches!(photo_cap, Some((Capability::Supported, _)))
+            } else {
+                false
+            };
             if listed && supported_check.due() {
                 if let Some(sup) = transport.fetch_supported().await {
                     let _ = folder_worker::with_state(&mut state, move |eng| {
@@ -344,6 +400,15 @@ async fn run_loop<T: FolderTransport>(
             let _ = folder_worker::with_state(&mut state, move |eng| {
                 eng.scan_all_with_options(allow_cloud_fetch, extra_pause, Some(&stop_flag));
             })
+            .await;
+            let interrupted_probes = drain_pending_photo_probes(
+                &mut state,
+                &platform,
+                &photo_counters,
+                &stop_cloud,
+                &wake,
+                &commands,
+            )
             .await;
             drain_due_cloud_releases(&mut state, &platform, &stop_cloud, &commands).await;
             if listed {
@@ -400,7 +465,37 @@ async fn run_loop<T: FolderTransport>(
                     .await;
                 }
             }
-            schedule.defer(LOOK_EVERY);
+            if photo_listed
+                && !wake.restart_pending()
+                && !commands.is_closed()
+                && commands.is_empty()
+            {
+                sync_folder_photos(
+                    &mut state,
+                    &state_dir,
+                    &platform,
+                    &photo_counters,
+                    &transport,
+                    &published,
+                    &changes_tx,
+                    &mut rev,
+                    &facets,
+                    facets_state,
+                    &generation,
+                    &wake,
+                    &stop_cloud,
+                    &commands,
+                    &paused,
+                    cap_cache.listed(),
+                    &mut photo_cap,
+                )
+                .await;
+            }
+            if interrupted_probes {
+                schedule.defer(Duration::ZERO);
+            } else {
+                schedule.defer(LOOK_EVERY);
+            }
         }
 
         let computer_paused = paused();
@@ -472,6 +567,35 @@ async fn run_loop<T: FolderTransport>(
                             facets_state = st;
                             facets = list;
                         }
+                    }
+                    FolderActionRequest::SetPhotoPath {
+                        id,
+                        enabled: true,
+                        include_history: false,
+                    } => {
+                        let id_lookup = id.clone();
+                        let root_opt = folder_worker::with_state(&mut state, move |eng| {
+                            eng.folder_path(&id_lookup)
+                        })
+                        .await
+                        .ok()
+                        .flatten()
+                        .flatten();
+                        let extra_existing = if let Some(root) = root_opt {
+                            let plat = Arc::clone(&platform);
+                            tokio::task::spawn_blocking(move || {
+                                walk_existing_files_for_opt_in(&root, &*plat)
+                            })
+                            .await
+                            .unwrap_or_default()
+                        } else {
+                            Vec::new()
+                        };
+                        let _ = folder_worker::with_state(&mut state, move |eng| {
+                            eng.set_photo_path_with_existing(&id, true, false, extra_existing);
+                        })
+                        .await;
+                        schedule.defer(Duration::ZERO);
                     }
                     other => {
                         let _ = folder_worker::with_state(&mut state, move |eng| {
@@ -581,7 +705,729 @@ fn apply_action(engine: &mut Engine, req: FolderActionRequest) {
         FolderActionRequest::Retry { .. } => {
             engine.scan_all_with_options(false, CloudDownloadPauseReason::None, None);
         }
+        FolderActionRequest::SetPhotoPath {
+            id,
+            enabled,
+            include_history,
+        } => {
+            engine.set_photo_path(&id, enabled, include_history);
+        }
+        FolderActionRequest::SetPhotoInterpretation { id, interpretation } => {
+            engine.set_photo_interpretation(&id, interpretation);
+        }
+        FolderActionRequest::SetKeepOriginals { id, enabled } => {
+            engine.set_keep_originals(&id, enabled);
+        }
+        FolderActionRequest::IncludePhotoHistory { id, span } => {
+            engine.include_photo_history(&id, span);
+        }
         FolderActionRequest::Preview { .. } | FolderActionRequest::RefreshFacets => {}
+    }
+}
+
+/// Execute bounded local photo header probes OFF the engine lock, yielding
+/// immediately if an owner command arrives or cloud/worker cancellation fires.
+/// Returns `true` if any plan yielded early so the caller re-arms promptly.
+async fn drain_pending_photo_probes(
+    state: &mut Option<Engine>,
+    platform: &Arc<dyn FolderPlatform>,
+    photo_counters: &Arc<PhotoIoCounters>,
+    stop_cloud: &Arc<AtomicBool>,
+    wake: &Arc<Wake>,
+    commands: &mpsc::Receiver<Command>,
+) -> bool {
+    let plans = folder_worker::with_state(state, |eng| eng.take_pending_photo_probes())
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    let mut interrupted = false;
+    for plan in plans {
+        if wake.restart_pending() || commands.is_closed() || !commands.is_empty() {
+            interrupted = true;
+            break;
+        }
+        if plan.probes.is_empty() {
+            let _ = folder_worker::with_state(state, move |eng| {
+                eng.apply_photo_probe_results(plan, Vec::new());
+            })
+            .await;
+            continue;
+        }
+        let plat = Arc::clone(platform);
+        let counters = Arc::clone(photo_counters);
+        let stop_flag = Arc::clone(stop_cloud);
+        let root = plan.root.clone();
+        let probes = plan.probes.clone();
+        let expected_len = probes.len();
+        let results = tokio::task::spawn_blocking(move || {
+            let edge = PlatformPhotoEdge::new(plat, counters, None);
+            let mut out = Vec::with_capacity(probes.len());
+            for req in probes {
+                if stop_flag.load(Ordering::Acquire) {
+                    break;
+                }
+                let outcome = edge.inspect_metadata(
+                    &root,
+                    &req.rel_path,
+                    req.sidecar_path.as_deref(),
+                    req.sidecar_state,
+                    false,
+                );
+                out.push(PhotoMetadataProbeResult {
+                    request: req,
+                    outcome,
+                });
+            }
+            out
+        })
+        .await
+        .unwrap_or_default();
+        if results.len() < expected_len {
+            interrupted = true;
+        }
+        let _ = folder_worker::with_state(state, move |eng| {
+            eng.apply_photo_probe_results(plan, results);
+        })
+        .await;
+    }
+    interrupted
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn sync_folder_photos<T: FolderTransport>(
+    state: &mut Option<Engine>,
+    state_dir: &Path,
+    platform: &Arc<dyn FolderPlatform>,
+    photo_counters: &Arc<PhotoIoCounters>,
+    transport: &Arc<T>,
+    published: &Arc<Mutex<Published>>,
+    changes_tx: &watch::Sender<u64>,
+    rev: &mut u64,
+    facets: &[FacetOption],
+    facets_state: FacetsAvailability,
+    generation: &Arc<AtomicU64>,
+    wake: &Arc<Wake>,
+    stop_cloud: &Arc<AtomicBool>,
+    commands: &mpsc::Receiver<Command>,
+    paused: &Paused,
+    folder_listed: Option<bool>,
+    photo_cap: &mut Option<(Capability, Instant)>,
+) {
+    let disable_feature = |photo_cap: &mut Option<(Capability, Instant)>| {
+        *photo_cap = Some((Capability::NotListed, Instant::now() + CAPABILITY_RETRY));
+    };
+    let device_name = platform.device_name();
+
+    // 1. Flush pending turn-offs strictly scoped to each turned-off/removed folder.
+    let turn_offs = folder_worker::with_state(state, |eng| eng.pending_photo_turn_offs())
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    for folder_id in turn_offs {
+        if wake.restart_pending() || commands.is_closed() {
+            return;
+        }
+        let gen_before = generation.load(Ordering::Acquire);
+        let req = FolderPhotoConfigureRequest {
+            folder_id: folder_id.clone(),
+            turn_off: true,
+            ..FolderPhotoConfigureRequest::default()
+        };
+        let res = transport.photo_configure(req).await;
+        if generation.load(Ordering::Acquire) != gen_before {
+            return;
+        }
+        match res {
+            PhotoRouteOutcome::Ok(_)
+            | PhotoRouteOutcome::Rejected {
+                status: 400 | 404, ..
+            } => {
+                let id_done = folder_id.clone();
+                let _ = folder_worker::with_state(state, move |eng| {
+                    eng.mark_photo_turn_off_completed(&id_done);
+                })
+                .await;
+            }
+            PhotoRouteOutcome::Disabled => {
+                disable_feature(photo_cap);
+                let _ = folder_worker::with_state(state, |eng| {
+                    eng.set_journal_lists_folder_photos(Some(false));
+                })
+                .await;
+                return;
+            }
+            PhotoRouteOutcome::Forbidden => return,
+            PhotoRouteOutcome::ScanBusy
+            | PhotoRouteOutcome::ScanRestart
+            | PhotoRouteOutcome::Transient
+            | PhotoRouteOutcome::Rejected { .. } => {}
+        }
+    }
+
+    let folder_ids = folder_worker::with_state(state, |eng| eng.photo_sync_folder_ids())
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+
+    for folder_id in folder_ids {
+        if wake.restart_pending() || !commands.is_empty() || commands.is_closed() {
+            break;
+        }
+        let paused_now = paused();
+        let dev_name = device_name.clone();
+
+        // 2. Status report (missing/unreadable, recovery, or post-restart device_cid hydration).
+        let id_st = folder_id.clone();
+        let dev_st = dev_name.clone();
+        let status_req = folder_worker::with_state(state, move |eng| {
+            eng.next_photo_status_report(&id_st, &dev_st, paused_now)
+        })
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+        if let Some(req) = status_req {
+            let gen_before = generation.load(Ordering::Acquire);
+            let access_state = req.access_state.clone();
+            let attention_code = req.attention_code.clone();
+            let res = transport.photo_status(req).await;
+            if generation.load(Ordering::Acquire) != gen_before {
+                return;
+            }
+            match res {
+                PhotoRouteOutcome::Ok(resp) => {
+                    let id_ok = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_status_reported(
+                            &id_ok,
+                            access_state,
+                            attention_code,
+                            resp.status,
+                        );
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanBusy | PhotoRouteOutcome::Transient => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    continue;
+                }
+                PhotoRouteOutcome::ScanRestart => {
+                    let id_rs = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_scan_restart(&id_rs);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Rejected { .. } => {}
+            }
+        }
+
+        // 3. Initial, 0-item bootstrap, or restart full scan.
+        let id_scan = folder_id.clone();
+        let dev_scan = dev_name.clone();
+        let full_scan = folder_worker::with_state(state, move |eng| {
+            eng.next_photo_full_scan(&id_scan, &dev_scan)
+        })
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+        if let Some((start_req, batches, finish_req)) = full_scan {
+            let gen_before = generation.load(Ordering::Acquire);
+            let mut scan_ok = true;
+            let start_res = transport.photo_scan_start(start_req).await;
+            if generation.load(Ordering::Acquire) != gen_before {
+                return;
+            }
+            match start_res {
+                PhotoRouteOutcome::Ok(resp) => {
+                    let id_hy = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.hydrate_photo_collection(&id_hy, resp.collection);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanBusy
+                | PhotoRouteOutcome::Transient
+                | PhotoRouteOutcome::ScanRestart
+                | PhotoRouteOutcome::Rejected { .. } => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    scan_ok = false;
+                }
+            }
+            if scan_ok {
+                for batch in batches {
+                    if wake.restart_pending() || commands.is_closed() {
+                        scan_ok = false;
+                        break;
+                    }
+                    let batch_res = transport.photo_scan_batch(batch).await;
+                    if generation.load(Ordering::Acquire) != gen_before {
+                        return;
+                    }
+                    match batch_res {
+                        PhotoRouteOutcome::Ok(_) => {}
+                        PhotoRouteOutcome::Disabled => {
+                            disable_feature(photo_cap);
+                            let _ = folder_worker::with_state(state, |eng| {
+                                eng.set_journal_lists_folder_photos(Some(false));
+                            })
+                            .await;
+                            return;
+                        }
+                        PhotoRouteOutcome::Forbidden => return,
+                        PhotoRouteOutcome::ScanRestart => {
+                            let id_rs = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_scan_restart(&id_rs);
+                            })
+                            .await;
+                            scan_ok = false;
+                            break;
+                        }
+                        PhotoRouteOutcome::ScanBusy
+                        | PhotoRouteOutcome::Transient
+                        | PhotoRouteOutcome::Rejected { .. } => {
+                            let id_bo = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_retry_backoff(&id_bo);
+                            })
+                            .await;
+                            scan_ok = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if scan_ok {
+                let finish_res = transport.photo_scan_finish(finish_req).await;
+                if generation.load(Ordering::Acquire) != gen_before {
+                    return;
+                }
+                match finish_res {
+                    PhotoRouteOutcome::Ok(resp) => {
+                        let id_fin = folder_id.clone();
+                        let _ = folder_worker::with_state(state, move |eng| {
+                            eng.mark_photo_full_scan_completed(&id_fin, resp.status);
+                        })
+                        .await;
+                    }
+                    PhotoRouteOutcome::Disabled => {
+                        disable_feature(photo_cap);
+                        let _ = folder_worker::with_state(state, |eng| {
+                            eng.set_journal_lists_folder_photos(Some(false));
+                        })
+                        .await;
+                        return;
+                    }
+                    PhotoRouteOutcome::Forbidden => return,
+                    PhotoRouteOutcome::ScanRestart => {
+                        let id_rs = folder_id.clone();
+                        let _ = folder_worker::with_state(state, move |eng| {
+                            eng.mark_photo_scan_restart(&id_rs);
+                        })
+                        .await;
+                        continue;
+                    }
+                    PhotoRouteOutcome::ScanBusy
+                    | PhotoRouteOutcome::Transient
+                    | PhotoRouteOutcome::Rejected { .. } => {
+                        let id_bo = folder_id.clone();
+                        let _ = folder_worker::with_state(state, move |eng| {
+                            eng.mark_photo_retry_backoff(&id_bo);
+                        })
+                        .await;
+                        continue;
+                    }
+                }
+            } else {
+                continue;
+            }
+        }
+
+        // 4. Flush pending owner configuration (interpretation, keep_originals, range, pause).
+        let id_cfg = folder_id.clone();
+        let cfg_req = folder_worker::with_state(state, move |eng| {
+            eng.next_photo_configure(&id_cfg, paused_now)
+        })
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+        if let Some(req) = cfg_req {
+            let gen_before = generation.load(Ordering::Acquire);
+            let res = transport.photo_configure(req).await;
+            if generation.load(Ordering::Acquire) != gen_before {
+                return;
+            }
+            match res {
+                PhotoRouteOutcome::Ok(status) => {
+                    let id_ok = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_configure_applied(&id_ok, status);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanRestart => {
+                    let id_rs = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_scan_restart(&id_rs);
+                    })
+                    .await;
+                    continue;
+                }
+                PhotoRouteOutcome::ScanBusy
+                | PhotoRouteOutcome::Transient
+                | PhotoRouteOutcome::Rejected { .. } => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    continue;
+                }
+            }
+        }
+
+        // 5. Push chunked incremental changes (arrivals, renames, edits, removals).
+        let id_chg = folder_id.clone();
+        let changes = folder_worker::with_state(state, move |eng| eng.next_photo_changes(&id_chg))
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let mut changes_ok = true;
+        for chg in changes {
+            if wake.restart_pending() || commands.is_closed() {
+                changes_ok = false;
+                break;
+            }
+            let gen_before = generation.load(Ordering::Acquire);
+            let res = transport.photo_scan_changes(chg.clone()).await;
+            if generation.load(Ordering::Acquire) != gen_before {
+                return;
+            }
+            match res {
+                PhotoRouteOutcome::Ok(resp) => {
+                    let id_ok = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_changes_applied(&id_ok, &chg, resp.status);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanRestart => {
+                    let id_rs = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_scan_restart(&id_rs);
+                    })
+                    .await;
+                    changes_ok = false;
+                    break;
+                }
+                PhotoRouteOutcome::ScanBusy
+                | PhotoRouteOutcome::Transient
+                | PhotoRouteOutcome::Rejected { .. } => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    changes_ok = false;
+                    break;
+                }
+            }
+        }
+        if !changes_ok {
+            continue;
+        }
+
+        // 6. Poll leased wanted items when active and unpaused.
+        let id_poll = folder_id.clone();
+        let should_poll = folder_worker::with_state(state, move |eng| {
+            eng.can_poll_photo_wanted(&id_poll, paused_now)
+        })
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(false);
+        if should_poll {
+            let gen_before = generation.load(Ordering::Acquire);
+            let res = transport.photo_wanted(folder_id.clone(), 20).await;
+            if generation.load(Ordering::Acquire) != gen_before {
+                return;
+            }
+            match res {
+                PhotoRouteOutcome::Ok(resp) => {
+                    let id_w = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.record_photo_wanted(&id_w, resp.collection, resp.wanted);
+                    })
+                    .await;
+                }
+                PhotoRouteOutcome::Disabled => {
+                    disable_feature(photo_cap);
+                    let _ = folder_worker::with_state(state, |eng| {
+                        eng.set_journal_lists_folder_photos(Some(false));
+                    })
+                    .await;
+                    return;
+                }
+                PhotoRouteOutcome::Forbidden => return,
+                PhotoRouteOutcome::ScanRestart => {
+                    let id_rs = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_scan_restart(&id_rs);
+                    })
+                    .await;
+                    continue;
+                }
+                PhotoRouteOutcome::ScanBusy
+                | PhotoRouteOutcome::Transient
+                | PhotoRouteOutcome::Rejected { .. } => {
+                    let id_bo = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_retry_backoff(&id_bo);
+                    })
+                    .await;
+                    continue;
+                }
+            }
+        }
+
+        // 7. Prepare and deliver leased wanted items outside Engine lock.
+        let allow_remote_globally = !paused_now
+            && !transport.is_offline()
+            && !stop_cloud.load(Ordering::Acquire)
+            && platform.cloud_download_pause_reason() == CloudDownloadPauseReason::None;
+        let id_prep = folder_id.clone();
+        let prep_ctx = folder_worker::with_state(state, move |eng| {
+            eng.photo_wanted_prep_context(&id_prep, paused_now, allow_remote_globally)
+        })
+        .await
+        .ok()
+        .flatten()
+        .flatten();
+        let Some((root, allow_remote, folder_healthy, ps_snapshot, items)) = prep_ctx else {
+            continue;
+        };
+        for item in items {
+            if wake.restart_pending() || paused() || !commands.is_empty() || commands.is_closed() {
+                break;
+            }
+            let gen_before = generation.load(Ordering::Acquire);
+            let plat = Arc::clone(platform);
+            let counters = Arc::clone(photo_counters);
+            let sd_sidecar = state_dir.to_path_buf();
+            let fid_sidecar = folder_id.clone();
+            let on_hydrated: OnCloudHydrated = Arc::new(move |rel_path, size_bytes, mtime_ns| {
+                record_photo_cloud_hydrated_sidecar(
+                    &sd_sidecar,
+                    &fid_sidecar,
+                    rel_path,
+                    size_bytes,
+                    mtime_ns,
+                );
+            });
+            let root_prep = root.clone();
+            let mut ps_prep = ps_snapshot.clone();
+            let item_prep = item.clone();
+            let prepared = tokio::task::spawn_blocking(move || {
+                let edge = PlatformPhotoEdge::new(plat, counters, Some(on_hydrated));
+                ps_prep.prepare_wanted_upload(
+                    &edge,
+                    &root_prep,
+                    &item_prep,
+                    allow_remote,
+                    folder_healthy,
+                )
+            })
+            .await
+            .ok();
+
+            // Always absorb any crash-safe selected-photo Cloud Files hydration
+            // sidecar into `pending_cloud_releases`, regardless of whether prep
+            // produced Upload, NonCopy, or HoldOffline.
+            let id_abs = folder_id.clone();
+            let _ = folder_worker::with_state(state, move |eng| {
+                eng.absorb_photo_cloud_requested_sidecar(&id_abs);
+            })
+            .await;
+
+            if generation.load(Ordering::Acquire) != gen_before {
+                return;
+            }
+            let Some(prepared) = prepared else {
+                break;
+            };
+            match prepared {
+                WantedPreparationOutcome::NeedsCollectionHydration
+                | WantedPreparationOutcome::HoldOffline => {
+                    break;
+                }
+                WantedPreparationOutcome::Upload {
+                    filename,
+                    bytes,
+                    meta_photo,
+                    captured_at,
+                } => {
+                    let upload_res = transport
+                        .upload_collection_photo(filename, bytes, meta_photo, captured_at)
+                        .await;
+                    if generation.load(Ordering::Acquire) != gen_before {
+                        return;
+                    }
+                    match upload_res {
+                        PhotoUploadOutcome::Receipt(ack) => {
+                            let id_rcpt = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.apply_photo_receipt_ack(&id_rcpt, &ack);
+                            })
+                            .await;
+                            drain_due_cloud_releases(state, platform, stop_cloud, commands).await;
+                            let paused_snap = paused();
+                            let _ = publish_snapshot(
+                                state,
+                                published,
+                                changes_tx,
+                                rev,
+                                facets,
+                                facets_state,
+                                paused_snap,
+                                &**transport,
+                                folder_listed,
+                            )
+                            .await;
+                        }
+                        PhotoUploadOutcome::NotWanted { .. } => {
+                            let id_nw = folder_id.clone();
+                            let cand_id = item.candidate_id.clone();
+                            let wrev = item.wanted_revision.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.release_photo_wanted_not_wanted(&id_nw, &cand_id, &wrev);
+                            })
+                            .await;
+                            drain_due_cloud_releases(state, platform, stop_cloud, commands).await;
+                        }
+                        PhotoUploadOutcome::Hold { .. } | PhotoUploadOutcome::StaleCapability => {
+                            break;
+                        }
+                        PhotoUploadOutcome::Attention { .. } => {
+                            let id_bo = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_retry_backoff(&id_bo);
+                            })
+                            .await;
+                            break;
+                        }
+                        PhotoUploadOutcome::Forbidden => return,
+                    }
+                }
+                WantedPreparationOutcome::NonCopy(report) => {
+                    let rep_status = report.status;
+                    if rep_status == WantedNonCopyStatus::RevisionChanged {
+                        let id_rc = folder_id.clone();
+                        let cid = report.candidate_id.clone();
+                        let cur_rev = report.current_revision.clone();
+                        let _ = folder_worker::with_state(state, move |eng| {
+                            eng.mark_photo_revision_changed(&id_rc, &cid, cur_rev.as_deref());
+                        })
+                        .await;
+                    }
+                    let cid = report.candidate_id.clone();
+                    let wrev = report.wanted_revision.clone();
+                    let nc_res = transport.photo_non_copy(report).await;
+                    if generation.load(Ordering::Acquire) != gen_before {
+                        return;
+                    }
+                    match nc_res {
+                        PhotoRouteOutcome::Ok(_) => {
+                            let id_nc = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.release_photo_wanted_after_non_copy(
+                                    &id_nc, &cid, &wrev, rep_status,
+                                );
+                            })
+                            .await;
+                            drain_due_cloud_releases(state, platform, stop_cloud, commands).await;
+                        }
+                        PhotoRouteOutcome::Disabled => {
+                            disable_feature(photo_cap);
+                            let _ = folder_worker::with_state(state, |eng| {
+                                eng.set_journal_lists_folder_photos(Some(false));
+                            })
+                            .await;
+                            return;
+                        }
+                        PhotoRouteOutcome::Forbidden => return,
+                        PhotoRouteOutcome::ScanRestart => {
+                            let id_rs = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_scan_restart(&id_rs);
+                            })
+                            .await;
+                            break;
+                        }
+                        PhotoRouteOutcome::ScanBusy
+                        | PhotoRouteOutcome::Transient
+                        | PhotoRouteOutcome::Rejected { .. } => {
+                            let id_bo = folder_id.clone();
+                            let _ = folder_worker::with_state(state, move |eng| {
+                                eng.mark_photo_retry_backoff(&id_bo);
+                            })
+                            .await;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

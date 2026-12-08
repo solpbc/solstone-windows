@@ -72,6 +72,7 @@ pub enum FolderReply {
         status: Option<String>,
         reason_code: Option<String>,
         refused_paths: Vec<String>,
+        metadata_ack: Option<serde_json::Value>,
     },
     /// Sending is held until the owner confirms the journal mark.
     Held,
@@ -88,15 +89,17 @@ pub async fn upload_folder_segment(
     files: Vec<FilePart>,
 ) -> FolderReply {
     let response = client
-        .ingest_folder(segment, day, files, folder)
+        .ingest_folder_with_ack(segment, day, files, folder)
         .await
-        .map(|(response, _)| response);
+        .map(|(response, metadata_ack, _)| (response, metadata_ack));
     folder_reply(response)
 }
 
-fn folder_reply(response: Result<IngestResponse, RouteError>) -> FolderReply {
+fn folder_reply(
+    response: Result<(IngestResponse, Option<serde_json::Value>), RouteError>,
+) -> FolderReply {
     match response {
-        Ok(response) => FolderReply::Answered {
+        Ok((response, metadata_ack)) => FolderReply::Answered {
             http_status: match response.status {
                 IngestStatus::Ok | IngestStatus::Duplicate | IngestStatus::Collision => 200,
                 IngestStatus::Conflict => 409,
@@ -105,6 +108,7 @@ fn folder_reply(response: Result<IngestResponse, RouteError>) -> FolderReply {
             status: Some(status_word(response.status).to_string()),
             reason_code: response.reason_code,
             refused_paths: response.refused_files.into_iter().map(|r| r.path).collect(),
+            metadata_ack,
         },
         Err(RouteError::AwaitingConfirmation) => FolderReply::Held,
         Err(RouteError::Transport(TransportError::Rejected { status, body })) => {
@@ -113,9 +117,72 @@ fn folder_reply(response: Result<IngestResponse, RouteError>) -> FolderReply {
                 status: None,
                 reason_code: reason_code_of(&body),
                 refused_paths: refused_paths_of(&body),
+                metadata_ack: None,
             }
         }
         Err(_) => FolderReply::Unreachable,
+    }
+}
+
+/// Raw reply returned by the journal for one selected collection photo upload
+/// (`POST /app/devices/ingest` with `source = "photos"`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PhotoUploadReply {
+    Answered {
+        http_status: u16,
+        body: Vec<u8>,
+    },
+    /// Sending is held until the owner confirms the journal mark.
+    Held,
+    /// Terminal pairing revocation (`403`).
+    Forbidden,
+    /// The journal could not be reached.
+    Unreachable,
+}
+
+/// Send one selected collection photo (`library_photo.jpg` or `photo_original.<ext>`)
+/// into the `photos` sub-stream.
+pub async fn upload_collection_photo(
+    client: &ObserverClient,
+    day: &str,
+    segment: &str,
+    filename: &str,
+    content_type: &str,
+    bytes: Vec<u8>,
+    meta_photo: serde_json::Value,
+) -> PhotoUploadReply {
+    let part = FilePart {
+        filename: filename.to_string(),
+        content_type: content_type.to_string(),
+        bytes,
+    };
+    let response = client
+        .ingest_photo_raw(segment, day, part, meta_photo)
+        .await
+        .map(|(resp, _)| resp);
+    photo_upload_reply(response)
+}
+
+fn photo_upload_reply(
+    response: Result<spl_core::http::HttpResponse, RouteError>,
+) -> PhotoUploadReply {
+    match response {
+        Ok(resp) if resp.status == 403 => PhotoUploadReply::Forbidden,
+        Ok(resp) => PhotoUploadReply::Answered {
+            http_status: resp.status,
+            body: resp.body,
+        },
+        Err(RouteError::AwaitingConfirmation) => PhotoUploadReply::Held,
+        Err(RouteError::Transport(TransportError::Rejected { status: 403, .. })) => {
+            PhotoUploadReply::Forbidden
+        }
+        Err(RouteError::Transport(TransportError::Rejected { status, body })) => {
+            PhotoUploadReply::Answered {
+                http_status: status,
+                body: body.into_bytes(),
+            }
+        }
+        Err(_) => PhotoUploadReply::Unreachable,
     }
 }
 
@@ -296,9 +363,13 @@ pub async fn upload_source_file(
 
 #[cfg(test)]
 mod tests {
-    use super::{folder_reply, reason_code_of, screenshot_reply, FolderReply, ScreenshotReply};
+    use super::{
+        folder_reply, photo_upload_reply, reason_code_of, screenshot_reply, FolderReply,
+        PhotoUploadReply, ScreenshotReply,
+    };
     use crate::{RouteError, TransportError};
     use observer_pl::ingest::IngestResponse;
+    use spl_core::http::HttpResponse;
 
     fn answered(http_status: u16, status: Option<&str>, reason: Option<&str>) -> ScreenshotReply {
         ScreenshotReply::Answered {
@@ -315,12 +386,30 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            folder_reply(Ok(partial)),
+            folder_reply(Ok((partial, None))),
             FolderReply::Answered {
                 http_status: 200,
                 status: Some("ok".into()),
                 reason_code: None,
                 refused_paths: vec!["corrupt.pdf".into()],
+                metadata_ack: None,
+            }
+        );
+
+        let ack_json = serde_json::json!({
+            "ack_kind": "folder_activity_metadata",
+            "releases_pending_pixels": false
+        });
+        let ok_with_ack: IngestResponse =
+            serde_json::from_str(r#"{"status":"ok","segment":"140500_300"}"#).unwrap();
+        assert_eq!(
+            folder_reply(Ok((ok_with_ack, Some(ack_json.clone())))),
+            FolderReply::Answered {
+                http_status: 200,
+                status: Some("ok".into()),
+                reason_code: None,
+                refused_paths: vec![],
+                metadata_ack: Some(ack_json),
             }
         );
 
@@ -335,12 +424,37 @@ mod tests {
                 status: None,
                 reason_code: Some("folder_file_invalid".into()),
                 refused_paths: vec!["bad.pdf".into()],
+                metadata_ack: None,
             }
         );
 
         assert_eq!(
             folder_reply(Err(RouteError::AwaitingConfirmation)),
             FolderReply::Held
+        );
+
+        assert_eq!(
+            photo_upload_reply(Ok(HttpResponse {
+                status: 403,
+                headers: vec![],
+                body: b"{}".to_vec(),
+            })),
+            PhotoUploadReply::Forbidden
+        );
+        assert_eq!(
+            photo_upload_reply(Ok(HttpResponse {
+                status: 409,
+                headers: vec![],
+                body: br#"{"reason_code":"photo_not_wanted"}"#.to_vec(),
+            })),
+            PhotoUploadReply::Answered {
+                http_status: 409,
+                body: br#"{"reason_code":"photo_not_wanted"}"#.to_vec(),
+            }
+        );
+        assert_eq!(
+            photo_upload_reply(Err(RouteError::AwaitingConfirmation)),
+            PhotoUploadReply::Held
         );
     }
 

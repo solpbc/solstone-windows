@@ -53,6 +53,9 @@ struct IngestMeta {
     /// Folder identity and owner choices, for the `folder` source.
     #[serde(skip_serializing_if = "Option::is_none")]
     folder: Option<FolderMeta>,
+    /// Collection photo identity and receipt binding, for the `photos` source.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    photo: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -177,6 +180,15 @@ impl IngestMultipart {
             .meta
             .get_or_insert_with(IngestMeta::default)
             .folder = Some(folder);
+        self
+    }
+
+    /// Attach `meta.photo` metadata for a protocol-v3 selected collection photo upload.
+    pub fn with_photo(mut self, photo: serde_json::Value) -> Self {
+        self.envelope
+            .meta
+            .get_or_insert_with(IngestMeta::default)
+            .photo = Some(photo);
         self
     }
 

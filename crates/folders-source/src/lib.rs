@@ -26,10 +26,16 @@ pub use engine::{
     CLOUD_MAX_FILES_PER_CHECK, CLOUD_PER_FILE_TIMEOUT, CLOUD_RELEASE_MAX_PER_PASS,
     CLOUD_RELEASE_MAX_RETRIES, CLOUD_RELEASE_RETRY_MS, CloudReleaseJob, DeliveryOutcome, Engine,
     IntakeHook, MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS, OverlapContext, PendingEvent,
-    SegmentDelivery, StagedContentFile, stage_delivery,
+    PendingPhotoProbePlan, SegmentDelivery, StagedContentFile, record_photo_cloud_hydrated_sidecar,
+    stage_delivery, walk_existing_files_for_opt_in,
 };
-pub use platform::{ConvertedImage, FolderPlatform};
+pub use platform::{
+    ConvertedImage, FolderPlatform, MAX_PREVIEW_SOURCE_BYTES, OnCloudHydrated, PlatformPhotoEdge,
+    file_id_to_inode,
+};
 pub use screenshots_source::Span;
+pub use solstone_folder_sync::photo_contract::{FolderInterpretation, PhotoCollectionStatus};
+pub use solstone_folder_sync::photo_sync::{PhotoEdge, PhotoIoCounters, PhotoIoSnapshot};
 pub use solstone_folder_sync::worker::{BoxFuture, Capability, Journal};
 pub use stamp::{Stamp, Window};
 pub use types::{
@@ -40,8 +46,10 @@ pub use types::{
     PreviewSummary, SupportedList,
 };
 pub use wire::{
-    CAPABILITY, FolderDeliveryReply, FolderTransport, SOURCE, outcome_for, parse_estimate,
-    parse_facets, parse_supported_list,
+    CAPABILITY, FOLDER_PHOTOS_CAPABILITY, FolderDeliveryReply, FolderTransport, PHOTOS_SOURCE,
+    PhotoRouteOutcome, PhotoUploadOutcome, SOURCE, classify_photo_upload_response,
+    decode_photo_route_response, outcome_for, parse_estimate, parse_facets,
+    parse_optional_metadata_ack, parse_supported_list, photo_envelope_window,
 };
 pub use worker::{FoldersHandle, OverlapProvider, Paused};
 pub use zone_identifier::{
@@ -348,6 +356,29 @@ mod tests {
                     content_type: "image/jpeg",
                 }),
             }
+        }
+
+        fn device_name(&self) -> String {
+            "TestWinPC".to_owned()
+        }
+
+        fn prepare_photo_preview_512(
+            &self,
+            bytes: &[u8],
+            _max_edge: u32,
+            max_bytes: u64,
+        ) -> Result<Vec<u8>, solstone_folder_sync::photo_sync::PhotoPrepareFailure> {
+            let stripped = solstone_folder_sync::photo_metadata::strip_jpeg_metadata(bytes)
+                .unwrap_or_else(|| {
+                    vec![
+                        0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x0B, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01,
+                        0x01, 0x11, 0x00, 0xFF, 0xD9,
+                    ]
+                });
+            if stripped.len() as u64 > max_bytes {
+                return Err(solstone_folder_sync::photo_sync::PhotoPrepareFailure::ExceedsMaxBytes);
+            }
+            Ok(stripped)
         }
     }
 
@@ -1828,5 +1859,897 @@ mod tests {
             "modified cloud placeholder still before span_from_ms must never download"
         );
         assert_eq!(engine.folders()[0].cloud_waiting, 0);
+    }
+
+    fn minimal_jpeg_with_exif_date(dt: &str) -> Vec<u8> {
+        let mut tiff = Vec::new();
+        tiff.extend_from_slice(b"II");
+        tiff.extend_from_slice(&42u16.to_le_bytes());
+        tiff.extend_from_slice(&8u32.to_le_bytes());
+        tiff.extend_from_slice(&1u16.to_le_bytes());
+        tiff.extend_from_slice(&0x8769u16.to_le_bytes());
+        tiff.extend_from_slice(&4u16.to_le_bytes());
+        tiff.extend_from_slice(&1u32.to_le_bytes());
+        let exif_ifd_offset: u32 = 8 + 2 + 12 + 4;
+        tiff.extend_from_slice(&exif_ifd_offset.to_le_bytes());
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+
+        let mut dt_bytes = dt.as_bytes().to_vec();
+        dt_bytes.push(0);
+        let dt_offset: u32 = exif_ifd_offset + 2 + 12 + 4;
+        tiff.extend_from_slice(&1u16.to_le_bytes());
+        tiff.extend_from_slice(&0x9003u16.to_le_bytes());
+        tiff.extend_from_slice(&2u16.to_le_bytes());
+        tiff.extend_from_slice(&(dt_bytes.len() as u32).to_le_bytes());
+        tiff.extend_from_slice(&dt_offset.to_le_bytes());
+        tiff.extend_from_slice(&0u32.to_le_bytes());
+        tiff.extend_from_slice(&dt_bytes);
+
+        let mut app1_payload = b"Exif\0\0".to_vec();
+        app1_payload.extend_from_slice(&tiff);
+        let app1_len = (app1_payload.len() + 2) as u16;
+
+        let mut jpg = vec![0xFF, 0xD8, 0xFF, 0xE1];
+        jpg.extend_from_slice(&app1_len.to_be_bytes());
+        jpg.extend_from_slice(&app1_payload);
+        jpg.extend_from_slice(&[
+            0xFF, 0xC0, 0x00, 0x0B, 0x08, 0x00, 0x50, 0x00, 0x64, 0x01, 0x01, 0x11, 0x00,
+        ]);
+        jpg.extend_from_slice(&[0xFF, 0xD9]);
+        jpg
+    }
+
+    #[test]
+    fn shared_photo_path_keeps_folder_activity_metadata_only_and_never_hydrates_unselected_placeholders()
+     {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("Mixed");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let jpg_bytes = minimal_jpeg_with_exif_date("2025:06:15 10:20:30");
+        let local_photo = root.join("local.jpg");
+        let cloud_jpg = root.join("cloud_photo.jpg");
+        let cloud_png = root.join("cloud_pic.png");
+        let note = root.join("note.md");
+        let pkg_photo = root.join("My.photoslibrary").join("hidden.jpg");
+        write_settled(&local_photo, &jpg_bytes);
+        write_settled(&cloud_jpg, &jpg_bytes);
+        write_settled(&cloud_png, &jpg_bytes);
+        write_settled(&note, b"hello mixed folder\n");
+        write_settled(&pkg_photo, &jpg_bytes);
+        platform.set_placeholder(&cloud_jpg, true);
+        platform.set_placeholder(&cloud_png, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        assert_eq!(engine.folders()[0].photo_path_opted_in, Some(true));
+
+        let (preview, estimate_items) = engine
+            .preview_folder_with_items(&id, Span::All)
+            .expect("preview");
+        assert_eq!(preview.photos, 3);
+        assert_eq!(preview.notes, 1);
+        assert_eq!(preview.cloud_items, 0);
+        assert!(
+            estimate_items
+                .iter()
+                .any(|i| i.path == "note.md" && i.has_content)
+        );
+        assert!(
+            estimate_items
+                .iter()
+                .filter(|i| i.path.ends_with(".jpg") || i.path.ends_with(".png"))
+                .all(|i| !i.has_content),
+        );
+
+        engine.set_downloads_from_cloud(&id, true);
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.run_pending_photo_probes();
+
+        // Reconnect supported list must NEVER promote photos or .png placeholders to Content.
+        let negotiated = SupportedList {
+            ruleset_version: 9,
+            ..Default::default()
+        };
+        engine.set_supported_list(negotiated);
+
+        assert!(platform.take_fetched().is_empty());
+        let counters = engine.photo_counters().snapshot();
+        assert_eq!(counters.remote_hydrations, 0);
+        assert_eq!(counters.full_reads, 0);
+        assert_eq!(counters.original_hashes, 0);
+        assert_eq!(counters.header_reads, 1);
+
+        let del = engine.next_delivery(false).expect("mixed segment");
+        assert_eq!(del.content_files.len(), 1);
+        assert_eq!(del.content_files[0].rel_path, "note.md");
+        assert!(
+            del.events
+                .iter()
+                .filter(|e| e.kind == FileKind::Photo)
+                .all(|e| e.delivery == DeliveryMode::MetadataOnly)
+        );
+        assert!(
+            !del.events
+                .iter()
+                .any(|e| e.rel_path.contains(".photoslibrary")),
+        );
+
+        let (start, batches, _finish) = engine
+            .next_photo_full_scan(&id, "TestWinPC")
+            .expect("full photo scan");
+        assert_eq!(start.device_kind.as_deref(), Some("windows"));
+        assert_eq!(start.total_items, 3);
+        let cands = &batches[0].candidates;
+        assert!(cands.iter().any(|c| c.relative_path == "local.jpg"
+            && c.availability
+                == solstone_folder_sync::photo_contract::CloudAvailability::LocalAvailable
+            && !matches!(
+                c.capture_time,
+                solstone_folder_sync::photo_contract::CaptureTimeEvidence::Missing
+            )));
+        assert!(cands.iter().any(|c| c.relative_path == "cloud_photo.jpg"
+            && c.availability
+                == solstone_folder_sync::photo_contract::CloudAvailability::CloudOnly));
+        assert!(cands.iter().any(|c| c.relative_path == "cloud_pic.png"
+            && c.availability
+                == solstone_folder_sync::photo_contract::CloudAvailability::CloudOnly));
+    }
+
+    #[test]
+    fn existing_folder_opt_in_excludes_pre_existing_across_renames_until_history_unlocked() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("LegacyPhotos");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let jpg_bytes = minimal_jpeg_with_exif_date("2025:01:02 03:04:05");
+        let old_photo = root.join("old.jpg");
+        write_settled(&old_photo, &jpg_bytes);
+        platform.set_file_id(
+            "old.jpg",
+            "00000000000000000000000000000001:133000000000000000",
+        );
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        assert_eq!(engine.folders()[0].photo_path_opted_in, None);
+
+        engine.set_journal_lists_folder_photos(Some(true));
+        assert_eq!(engine.folders()[0].photo_path_opted_in, None);
+        assert!(engine.photo_sync_folder_ids().is_empty());
+
+        assert!(engine.set_photo_path(&id, true, false));
+        let (start, batches, _finish) = engine
+            .next_photo_full_scan(&id, "TestWinPC")
+            .expect("bootstrap 0-item scan");
+        assert_eq!(start.total_items, 0);
+        assert!(batches.is_empty());
+
+        let status = solstone_folder_sync::photo_contract::PhotoCollectionStatus {
+            contract_version: 1,
+            collection: solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
+                device_cid: "dev-1".to_owned(),
+                folder_id: id.clone(),
+            },
+            display_name: "LegacyPhotos".to_owned(),
+            state: solstone_folder_sync::photo_contract::PhotoCollectionState::On,
+            substate: "idle".to_owned(),
+            interpretation: Some(FolderInterpretation::Mixed),
+            keep_originals: false,
+            selection_revision: Some("sel-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: solstone_folder_sync::photo_contract::PhotoCollectionCounts::default(),
+            history_estimates: Default::default(),
+            upgrade_state:
+                solstone_folder_sync::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        engine.mark_photo_full_scan_completed(&id, status.clone());
+        let cfg = engine
+            .next_photo_configure(&id, false)
+            .expect("bootstrap configure");
+        assert_eq!(
+            cfg.range,
+            Some(solstone_folder_sync::photo_contract::RangeSpec::none())
+        );
+        engine.mark_photo_configure_applied(&id, status.clone());
+
+        fs::rename(&old_photo, root.join("old_renamed.jpg")).unwrap();
+        platform.set_file_id(
+            "old_renamed.jpg",
+            "00000000000000000000000000000001:133000000000000000",
+        );
+        let new_photo = root.join("new.jpg");
+        write_settled(&new_photo, &jpg_bytes);
+        platform.set_file_id(
+            "new.jpg",
+            "00000000000000000000000000000002:133000000000000099",
+        );
+
+        engine.scan_all();
+        let changes = engine.next_photo_changes(&id);
+        assert_eq!(changes.len(), 1);
+        assert_eq!(changes[0].added_or_updated.len(), 1);
+        assert_eq!(changes[0].added_or_updated[0].relative_path, "new.jpg");
+
+        assert!(engine.include_photo_history(&id, Span::ThirtyDays));
+        engine.scan_all();
+        let (start2, batches2, _) = engine
+            .next_photo_full_scan(&id, "TestWinPC")
+            .expect("history full scan");
+        assert_eq!(start2.total_items, 2);
+        assert!(
+            batches2[0]
+                .candidates
+                .iter()
+                .any(|c| c.relative_path == "old_renamed.jpg")
+        );
+        engine.mark_photo_full_scan_completed(&id, status);
+        let cfg2 = engine
+            .next_photo_configure(&id, false)
+            .expect("widen configure");
+        assert_eq!(
+            cfg2.widen_range,
+            Some(solstone_folder_sync::photo_contract::RangeSpec::days_30())
+        );
+    }
+
+    #[test]
+    fn cloud_sidecar_crash_recovery_and_pending_wanted_anti_thrash_work() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("OneDrive");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+
+        let jpg_bytes = minimal_jpeg_with_exif_date("2025:08:10 12:00:00");
+        let photo = root.join("cloud_selected.jpg");
+        write_settled(&photo, &jpg_bytes);
+        let meta = fs::symlink_metadata(&photo).unwrap();
+        let size = meta.len();
+        let mtime_ns = meta
+            .modified()
+            .unwrap()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos() as i128;
+
+        let mut engine = Engine::open(state.clone(), platform.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.run_pending_photo_probes();
+        // Deliver the initial MetadataOnly folder activity segment so ONLY
+        // `pending_wanted` (not `folder.pending`) guards the cloud release.
+        let seg = engine
+            .next_delivery(false)
+            .expect("initial activity segment");
+        engine.record_outcome(&seg, DeliveryOutcome::Delivered);
+        assert!(engine.folders()[0].pending.is_empty());
+
+        let cid = engine
+            .photo_state(&id)
+            .unwrap()
+            .items
+            .keys()
+            .next()
+            .unwrap()
+            .clone();
+        let collection = solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
+            device_cid: "dev-1".to_owned(),
+            folder_id: id.clone(),
+        };
+        let status = solstone_folder_sync::photo_contract::PhotoCollectionStatus {
+            contract_version: 1,
+            collection: collection.clone(),
+            display_name: "OneDrive".to_owned(),
+            state: solstone_folder_sync::photo_contract::PhotoCollectionState::On,
+            substate: "idle".to_owned(),
+            interpretation: Some(FolderInterpretation::Mixed),
+            keep_originals: false,
+            selection_revision: Some("sel-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: solstone_folder_sync::photo_contract::PhotoCollectionCounts::default(),
+            history_estimates: Default::default(),
+            upgrade_state:
+                solstone_folder_sync::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        engine.mark_photo_full_scan_completed(&id, status);
+        engine.record_photo_wanted(
+            &id,
+            collection.clone(),
+            vec![solstone_folder_sync::photo_contract::CollectionWantedItem {
+                candidate_id: cid.clone(),
+                submitter_local_id: Some(cid.clone()),
+                cloud_id: None,
+                relative_path: Some("cloud_selected.jpg".to_owned()),
+                wanted_revision: "wrev-1".to_owned(),
+                selection_revision: "sel-1".to_owned(),
+                delivery_mode: solstone_folder_sync::photo_contract::PhotoDeliveryMode::Preview512,
+                max_edge: Some(512),
+                max_bytes: 2 * 1024 * 1024,
+                captured_at: Some("2025-08-10T12:00:00Z".to_owned()),
+                reason_kind: "keep".to_owned(),
+                can_report_gone: true,
+                lease_expires_at: None,
+            }],
+        );
+
+        record_photo_cloud_hydrated_sidecar(&state, &id, "cloud_selected.jpg", size, mtime_ns);
+        drop(engine);
+
+        let persisted =
+            fs::read_to_string(state.join("photos").join(format!("{id}.json"))).unwrap();
+        assert!(!persisted.contains("dev-1"));
+
+        let mut reopened = Engine::open(state, platform.clone());
+        reopened.set_journal_lists_folder_photos(Some(true));
+        assert!(
+            reopened.take_due_cloud_releases(16).is_empty(),
+            "held pending_wanted photo must not dehydrate before delivery or release"
+        );
+
+        let meta_ack = solstone_folder_sync::photo_contract::MetadataAck::new(
+            collection.clone(),
+            solstone_folder_sync::photo_contract::PhotoSegmentCoordinate {
+                day: "20250810".to_owned(),
+                stream: "folder".to_owned(),
+                segment: "120000_300".to_owned(),
+            },
+            1,
+            1,
+        );
+        reopened.apply_photo_metadata_ack(&id, &meta_ack).unwrap();
+        assert!(!reopened.photo_state(&id).unwrap().pending_wanted.is_empty());
+
+        reopened.hydrate_photo_collection(&id, collection.clone());
+        let receipt = solstone_folder_sync::photo_contract::PixelReceiptAck {
+            ack_kind: "pixel_receipt".to_owned(),
+            collection,
+            candidate_id: cid,
+            wanted_revision: "wrev-1".to_owned(),
+            rendition: solstone_folder_sync::photo_contract::RenditionIdentity {
+                rendition_kind: solstone_folder_sync::photo_contract::RenditionKind::Preview,
+                revision: None,
+                edit_id: None,
+                parent_original_sha256: None,
+                transform_reason: None,
+            },
+            receipt_id: Some("rcpt-1".to_owned()),
+            coordinate: None,
+            digests: None,
+            client_class: solstone_folder_sync::photo_contract::PixelReceiptClientClass::Delivered,
+        };
+        assert!(reopened.apply_photo_receipt_ack(&id, &receipt));
+        assert!(reopened.photo_state(&id).unwrap().pending_wanted.is_empty());
+        let due = reopened.take_due_cloud_releases(16);
+        assert_eq!(due.len(), 1);
+        assert_eq!(due[0].rel_path, "cloud_selected.jpg");
+        reopened.flush_cloud_releases();
+        assert_eq!(platform.take_released().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn production_worker_drives_full_photo_lifecycle_preview_and_original() {
+        use solstone_folder_sync::photo_contract::{
+            CollectionWantedItem, FolderPhotoConfigureRequest, FolderPhotoNonCopyResponse,
+            FolderPhotoScanBatchRequest, FolderPhotoScanBatchResponse,
+            FolderPhotoScanChangesRequest, FolderPhotoScanChangesResponse,
+            FolderPhotoScanFinishRequest, FolderPhotoScanFinishResponse,
+            FolderPhotoScanStartRequest, FolderPhotoScanStartResponse, FolderPhotoStatusRequest,
+            FolderPhotoStatusResponse, FolderPhotoWantedResponse, MetaPhotoUpload,
+            PhotoCollectionCounts, PhotoCollectionRef, PhotoCollectionState, PhotoDeliveryMode,
+            PixelReceiptAck, PixelReceiptClientClass, RenditionIdentity, WantedNonCopyReport,
+        };
+        use std::sync::atomic::AtomicBool;
+
+        struct FakePhotoTransport {
+            scans: Mutex<Vec<String>>,
+            configures: Mutex<Vec<FolderPhotoConfigureRequest>>,
+            uploads: Mutex<Vec<(String, Vec<u8>, MetaPhotoUpload)>>,
+            non_copies: Mutex<Vec<WantedNonCopyReport>>,
+            delivered_ids: Mutex<BTreeSet<String>>,
+            deliver_original: AtomicBool,
+            hold_next_upload: AtomicBool,
+            candidate_ids: Mutex<Vec<String>>,
+        }
+
+        impl FakePhotoTransport {
+            fn make_status(folder_id: &str, keep_originals: bool) -> PhotoCollectionStatus {
+                PhotoCollectionStatus {
+                    contract_version: 1,
+                    collection: PhotoCollectionRef::Folder {
+                        device_cid: "dev-win-1".to_owned(),
+                        folder_id: folder_id.to_owned(),
+                    },
+                    display_name: "Photos".to_owned(),
+                    state: PhotoCollectionState::On,
+                    substate: "idle".to_owned(),
+                    interpretation: Some(FolderInterpretation::Mixed),
+                    keep_originals,
+                    selection_revision: Some("sel-1".to_owned()),
+                    attention: None,
+                    device_attention: Vec::new(),
+                    counts: PhotoCollectionCounts::default(),
+                    history_estimates: Default::default(),
+                    upgrade_state: solstone_folder_sync::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+                    recognized_export: None,
+                }
+            }
+        }
+
+        impl Journal for FakePhotoTransport {
+            type Upload = SegmentDelivery;
+            type Reply = Option<DeliveryOutcome>;
+
+            fn capability(&self) -> BoxFuture<'_, Capability> {
+                Box::pin(async { Capability::Supported })
+            }
+
+            fn pairing_unchanged(&self) -> BoxFuture<'_, bool> {
+                Box::pin(async { true })
+            }
+
+            fn deliver<'a>(&'a self, _upload: &'a Self::Upload) -> BoxFuture<'a, Self::Reply> {
+                Box::pin(async { Some(DeliveryOutcome::Delivered) })
+            }
+        }
+
+        impl FolderTransport for FakePhotoTransport {
+            fn is_paired(&self) -> bool {
+                true
+            }
+            fn is_offline(&self) -> bool {
+                false
+            }
+            fn fetch_facets(&self) -> BoxFuture<'_, (FacetsAvailability, Vec<FacetOption>)> {
+                Box::pin(async { (FacetsAvailability::Ready, Vec::new()) })
+            }
+            fn fetch_supported(&self) -> BoxFuture<'_, Option<SupportedList>> {
+                Box::pin(async { Some(SupportedList::default()) })
+            }
+            fn fetch_estimate(
+                &self,
+                _folder_id: String,
+                _items: Vec<EstimateItem>,
+            ) -> BoxFuture<'_, Option<BackfillEstimate>> {
+                Box::pin(async { None })
+            }
+            fn folder_photos_capability(&self) -> BoxFuture<'_, Capability> {
+                Box::pin(async { Capability::Supported })
+            }
+            fn photo_scan_start(
+                &self,
+                req: FolderPhotoScanStartRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanStartResponse>> {
+                self.scans.lock().unwrap().push(req.folder_id.clone());
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanStartResponse {
+                        ok: true,
+                        collection: PhotoCollectionRef::Folder {
+                            device_cid: "dev-win-1".to_owned(),
+                            folder_id: req.folder_id,
+                        },
+                    })
+                })
+            }
+            fn photo_scan_batch(
+                &self,
+                req: FolderPhotoScanBatchRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanBatchResponse>> {
+                let mut ids = self.candidate_ids.lock().unwrap();
+                for c in &req.candidates {
+                    if !ids.contains(&c.candidate_id) {
+                        ids.push(c.candidate_id.clone());
+                    }
+                }
+                let n = req.candidates.len() as u64;
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanBatchResponse {
+                        ok: true,
+                        accepted: n,
+                    })
+                })
+            }
+            fn photo_scan_finish(
+                &self,
+                req: FolderPhotoScanFinishRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanFinishResponse>> {
+                let keep = self.deliver_original.load(Ordering::Acquire);
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanFinishResponse {
+                        ok: true,
+                        selection_revision: "sel-1".to_owned(),
+                        status: Self::make_status(&req.folder_id, keep),
+                    })
+                })
+            }
+            fn photo_scan_changes(
+                &self,
+                req: FolderPhotoScanChangesRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanChangesResponse>> {
+                let mut ids = self.candidate_ids.lock().unwrap();
+                for c in &req.added_or_updated {
+                    if !ids.contains(&c.candidate_id) {
+                        ids.push(c.candidate_id.clone());
+                    }
+                }
+                let keep = self.deliver_original.load(Ordering::Acquire);
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanChangesResponse {
+                        ok: true,
+                        selection_revision: "sel-2".to_owned(),
+                        status: Self::make_status(&req.folder_id, keep),
+                    })
+                })
+            }
+            fn photo_status(
+                &self,
+                req: FolderPhotoStatusRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoStatusResponse>> {
+                let keep = self.deliver_original.load(Ordering::Acquire);
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoStatusResponse {
+                        ok: true,
+                        status: Self::make_status(&req.folder_id, keep),
+                    })
+                })
+            }
+            fn photo_configure(
+                &self,
+                req: FolderPhotoConfigureRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<PhotoCollectionStatus>> {
+                if let Some(ko) = req.keep_originals {
+                    self.deliver_original.store(ko, Ordering::Release);
+                }
+                self.configures.lock().unwrap().push(req.clone());
+                let keep = self.deliver_original.load(Ordering::Acquire);
+                Box::pin(
+                    async move { PhotoRouteOutcome::Ok(Self::make_status(&req.folder_id, keep)) },
+                )
+            }
+            fn photo_wanted(
+                &self,
+                folder_id: String,
+                _limit: usize,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoWantedResponse>> {
+                let ids = self.candidate_ids.lock().unwrap().clone();
+                let done = self.delivered_ids.lock().unwrap().clone();
+                let mode = if self.deliver_original.load(Ordering::Acquire) {
+                    PhotoDeliveryMode::Original
+                } else {
+                    PhotoDeliveryMode::Preview512
+                };
+                let wanted: Vec<CollectionWantedItem> = ids
+                    .into_iter()
+                    .filter(|cid| !done.contains(cid))
+                    .map(|cid| CollectionWantedItem {
+                        candidate_id: cid.clone(),
+                        submitter_local_id: Some(cid),
+                        cloud_id: None,
+                        relative_path: None,
+                        wanted_revision: "wrev-1".to_owned(),
+                        selection_revision: "sel-1".to_owned(),
+                        delivery_mode: mode,
+                        max_edge: Some(512),
+                        max_bytes: if mode == PhotoDeliveryMode::Original {
+                            64 * 1024 * 1024
+                        } else {
+                            2 * 1024 * 1024
+                        },
+                        captured_at: Some("2025-06-15T10:20:30Z".to_owned()),
+                        reason_kind: "keep".to_owned(),
+                        can_report_gone: true,
+                        lease_expires_at: None,
+                    })
+                    .collect();
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoWantedResponse {
+                        collection: PhotoCollectionRef::Folder {
+                            device_cid: "dev-win-1".to_owned(),
+                            folder_id,
+                        },
+                        selection_revision: Some("sel-1".to_owned()),
+                        backpressured: false,
+                        paused: false,
+                        range: None,
+                        remaining: wanted.len() as u64,
+                        wanted,
+                    })
+                })
+            }
+            fn photo_non_copy(
+                &self,
+                req: WantedNonCopyReport,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoNonCopyResponse>> {
+                self.non_copies.lock().unwrap().push(req.clone());
+                self.delivered_ids
+                    .lock()
+                    .unwrap()
+                    .insert(req.candidate_id.clone());
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoNonCopyResponse {
+                        ok: true,
+                        status: "ok".to_owned(),
+                        candidate_id: req.candidate_id,
+                        wanted_revision: req.wanted_revision,
+                    })
+                })
+            }
+            fn upload_collection_photo(
+                &self,
+                submitted_filename: String,
+                bytes: Vec<u8>,
+                meta_photo: MetaPhotoUpload,
+                _captured_at: Option<String>,
+            ) -> BoxFuture<'_, PhotoUploadOutcome> {
+                if self.hold_next_upload.swap(false, Ordering::AcqRel) {
+                    return Box::pin(async {
+                        PhotoUploadOutcome::Hold {
+                            status_code: Some(503),
+                            reason_code: Some("journal_busy".to_owned()),
+                        }
+                    });
+                }
+                self.uploads
+                    .lock()
+                    .unwrap()
+                    .push((submitted_filename, bytes, meta_photo.clone()));
+                self.delivered_ids
+                    .lock()
+                    .unwrap()
+                    .insert(meta_photo.asset_id.clone());
+                Box::pin(async move {
+                    PhotoUploadOutcome::Receipt(Box::new(PixelReceiptAck {
+                        ack_kind: "pixel_receipt".to_owned(),
+                        collection: meta_photo.collection,
+                        candidate_id: meta_photo.asset_id,
+                        wanted_revision: meta_photo.wanted_revision,
+                        rendition: RenditionIdentity {
+                            rendition_kind: meta_photo.rendition_kind,
+                            revision: None,
+                            edit_id: None,
+                            parent_original_sha256: None,
+                            transform_reason: None,
+                        },
+                        receipt_id: Some("rcpt-live-1".to_owned()),
+                        coordinate: None,
+                        digests: None,
+                        client_class: PixelReceiptClientClass::Delivered,
+                    }))
+                })
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("Photos");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+        let jpg_bytes = minimal_jpeg_with_exif_date("2025:06:15 10:20:30");
+        let cloud_photo = root.join("selected_cloud.jpg");
+        write_settled(&cloud_photo, &jpg_bytes);
+        platform.set_placeholder(&cloud_photo, true);
+
+        let transport = Arc::new(FakePhotoTransport {
+            scans: Mutex::new(Vec::new()),
+            configures: Mutex::new(Vec::new()),
+            uploads: Mutex::new(Vec::new()),
+            non_copies: Mutex::new(Vec::new()),
+            delivered_ids: Mutex::new(BTreeSet::new()),
+            deliver_original: AtomicBool::new(false),
+            hold_next_upload: AtomicBool::new(true),
+            candidate_ids: Mutex::new(Vec::new()),
+        });
+
+        let (handle, fut) = start(
+            state,
+            platform.clone(),
+            transport.clone(),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let worker = tokio::spawn(fut);
+
+        let mut rx = handle.state_changes();
+        for _ in 0..20 {
+            if handle.document().journal_lists_folder_photos == Some(true) {
+                break;
+            }
+            let _ = tokio::time::timeout(std::time::Duration::from_millis(200), rx.changed()).await;
+        }
+        assert_eq!(handle.document().journal_lists_folder_photos, Some(true));
+
+        let doc = handle
+            .action(FolderActionRequest::BeginSetup {
+                path: root.display().to_string(),
+                overlap: None,
+            })
+            .await;
+        let id = doc.folders[0].id.clone();
+        assert!(doc.folders[0].photo_path_opted_in);
+
+        let _ = handle
+            .action(FolderActionRequest::SetDownloadsFromCloud {
+                id: id.clone(),
+                enabled: true,
+            })
+            .await;
+        let _ = handle
+            .action(FolderActionRequest::Confirm {
+                id: id.clone(),
+                span: Span::All,
+            })
+            .await;
+
+        // First upload hits 503 Hold -> hydrated file stays local (zero dehydrate-on-Hold thrash);
+        // retry delivers and dehydrates once PixelReceiptAck arrives!
+        for _ in 0..40 {
+            if !transport.uploads.lock().unwrap().is_empty()
+                && !platform.released_paths.lock().unwrap().is_empty()
+            {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            handle.wake();
+        }
+
+        let uploads = transport.uploads.lock().unwrap().clone();
+        assert_eq!(uploads.len(), 1, "expected 1 uploaded preview_512");
+        assert_eq!(uploads[0].0, "library_photo.jpg");
+        assert!(!solstone_folder_sync::photo_metadata::jpeg_has_metadata_segments(&uploads[0].1));
+        assert!(uploads[0].2.sender_original_sha256.is_some());
+
+        assert_eq!(platform.take_fetched().len(), 1);
+        assert_eq!(platform.take_released().len(), 1);
+        let snap = handle.photo_counters().unwrap().snapshot();
+        assert_eq!(
+            snap.remote_hydrations, 1,
+            "503 Hold must keep hydrated copy local with zero re-hydration on retry"
+        );
+        assert_eq!(snap.preview_preparations, 2);
+        assert_eq!(snap.original_hashes, 2);
+
+        // Turn keep_originals ON and drop a new local photo -> uploads exact original bytes!
+        let _ = handle
+            .action(FolderActionRequest::SetKeepOriginals {
+                id: id.clone(),
+                enabled: true,
+            })
+            .await;
+        let orig_photo = root.join("orig_keep.jpg");
+        write_settled(&orig_photo, &jpg_bytes);
+        let _ = handle
+            .action(FolderActionRequest::Retry { id: id.clone() })
+            .await;
+        for _ in 0..40 {
+            if transport.uploads.lock().unwrap().len() >= 2 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            handle.wake();
+        }
+        let uploads = transport.uploads.lock().unwrap().clone();
+        assert_eq!(
+            uploads.len(),
+            2,
+            "expected second upload as photo_original.jpg"
+        );
+        assert_eq!(uploads[1].0, "photo_original.jpg");
+        assert_eq!(
+            uploads[1].1, jpg_bytes,
+            "original upload must send exact untouched bytes"
+        );
+        assert_eq!(uploads[1].2.delivery_mode, PhotoDeliveryMode::Original);
+
+        let _ = handle
+            .action(FolderActionRequest::TurnOff { id: id.clone() })
+            .await;
+        for _ in 0..20 {
+            if transport
+                .configures
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|c| c.turn_off)
+            {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        assert!(
+            transport
+                .configures
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|c| c.turn_off)
+        );
+
+        drop(handle);
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker).await;
+    }
+
+    #[test]
+    fn photo_edge_rejects_path_traversal_and_escaping_intermediate_symlinks() {
+        use crate::platform::PlatformPhotoEdge;
+        use solstone_folder_sync::photo_sync::{PhotoEdge, PhotoFileStat, PhotoIoCounters};
+
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("folder");
+        let outside = tmp.path().join("outside");
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        let secret = outside.join("secret.jpg");
+        fs::write(&secret, minimal_jpeg_with_exif_date("2025:06:01 10:00:00")).unwrap();
+        fs::write(
+            root.join("ok.jpg"),
+            minimal_jpeg_with_exif_date("2025:06:01 10:00:00"),
+        )
+        .unwrap();
+
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&outside, root.join("linkdir")).unwrap();
+
+        let platform: Arc<dyn FolderPlatform> =
+            FakePlatform::new(1_760_000_000_000, 0, tmp.path().to_path_buf());
+        let counters = Arc::new(PhotoIoCounters::default());
+        let edge = PlatformPhotoEdge::new(platform, Arc::clone(&counters), None);
+
+        assert!(matches!(
+            edge.stat_photo(&root, "ok.jpg"),
+            PhotoFileStat::Present { .. }
+        ));
+        for bad in [
+            "",
+            "../outside/secret.jpg",
+            "sub/../../outside/secret.jpg",
+            "/etc/passwd",
+            "C:\\Windows\\win.ini",
+            "a\\b.jpg",
+            "ok.jpg:Zone.Identifier",
+            ".",
+            "..",
+            "ok.jpg/",
+            "linkdir/secret.jpg",
+        ] {
+            assert_eq!(
+                edge.stat_photo(&root, bad),
+                PhotoFileStat::Missing,
+                "must reject traversal path {bad:?}"
+            );
+            assert!(
+                edge.hash_accessible_original(&root, bad, 1024 * 1024, false)
+                    .is_err(),
+                "must refuse read for {bad:?}"
+            );
+        }
+        assert_eq!(counters.snapshot().full_reads, 0);
     }
 }

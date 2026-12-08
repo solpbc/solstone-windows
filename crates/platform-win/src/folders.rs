@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -22,6 +23,11 @@ use folders_source::{
 use observer_model::LocalOffset;
 #[cfg(windows)]
 use solstone_folder_sync::files as folder_sync;
+use solstone_folder_sync::photo_sync::PhotoPrepareFailure;
+
+const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+const GAME_BAR_KEYWORD: &[u8; 18] = b"Microsoft.GameDVR.";
+const MAX_PNG_CHUNKS: usize = 4_096;
 
 #[cfg(windows)]
 const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
@@ -252,9 +258,8 @@ impl FolderPlatform for WindowsFolders {
             return true;
         }
         if extension.is_some_and(|ext| ext.eq_ignore_ascii_case("png")) {
-            if let Ok(bytes) = self.read_file(root, path, folders_source::types::MAX_CONTENT_BYTES)
-            {
-                return screenshots_source::rules::has_game_bar_marker(&bytes);
+            if let Ok(mut file) = self.open_file(root, path) {
+                return png_has_game_bar_marker_bounded(&mut file);
             }
         }
         false
@@ -350,6 +355,87 @@ impl FolderPlatform for WindowsFolders {
             _ => None,
         }
     }
+
+    fn device_name(&self) -> String {
+        std::env::var("COMPUTERNAME")
+            .ok()
+            .map(|s| s.trim().to_owned())
+            .filter(|s| !s.is_empty() && s.len() <= 64)
+            .unwrap_or_else(|| "Windows".to_owned())
+    }
+
+    fn file_id_for_path(&self, path: &Path) -> Option<String> {
+        crate::dir_file_ids::file_id_for_path(path)
+    }
+
+    fn prepare_photo_preview_512(
+        &self,
+        bytes: &[u8],
+        max_edge: u32,
+        max_bytes: u64,
+    ) -> Result<Vec<u8>, PhotoPrepareFailure> {
+        crate::screenshots::prepare_photo_preview_512(bytes, max_edge, max_bytes)
+    }
+}
+
+/// Scan PNG chunk headers sequentially using `Seek` to skip pixel payloads (`IDAT`)
+/// and check only the 18-byte keyword prefix of `iTXt` chunks for Windows Game Bar's
+/// `Microsoft.GameDVR.` marker. Bounded at `MAX_PNG_CHUNKS` chunks with checked
+/// arithmetic so multi-MB non-Game-Bar PNG photos incur `< 4 KiB` of reads.
+pub(crate) fn png_has_game_bar_marker_bounded<R: Read + Seek>(reader: &mut R) -> bool {
+    let Ok(file_len) = reader.seek(SeekFrom::End(0)) else {
+        return false;
+    };
+    if file_len < 8 || reader.seek(SeekFrom::Start(0)).is_err() {
+        return false;
+    }
+    let mut sig = [0u8; 8];
+    if reader.read_exact(&mut sig).is_err() || &sig != PNG_SIGNATURE {
+        return false;
+    }
+    let mut pos: u64 = 8;
+    for _ in 0..MAX_PNG_CHUNKS {
+        if pos.checked_add(8).is_none_or(|end| end > file_len) {
+            return false;
+        }
+        let mut header = [0u8; 8];
+        if reader.read_exact(&mut header).is_err() {
+            return false;
+        }
+        let chunk_len = u64::from(u32::from_be_bytes([
+            header[0], header[1], header[2], header[3],
+        ]));
+        let kind = [header[4], header[5], header[6], header[7]];
+        let Some(data_start) = pos.checked_add(8) else {
+            return false;
+        };
+        let Some(next_pos) = data_start
+            .checked_add(chunk_len)
+            .and_then(|end| end.checked_add(4))
+        else {
+            return false;
+        };
+        if next_pos > file_len {
+            return false;
+        }
+        if &kind == b"iTXt" && chunk_len >= GAME_BAR_KEYWORD.len() as u64 {
+            let mut prefix = [0u8; 18];
+            if reader.read_exact(&mut prefix).is_err() {
+                return false;
+            }
+            if &prefix == GAME_BAR_KEYWORD {
+                return true;
+            }
+        }
+        if &kind == b"IEND" {
+            return false;
+        }
+        if reader.seek(SeekFrom::Start(next_pos)).is_err() {
+            return false;
+        }
+        pos = next_pos;
+    }
+    false
 }
 
 #[cfg(windows)]
@@ -1221,6 +1307,193 @@ mod win_tests {
                     engine.folders()[0].pending
                 );
                 println!("CHILD_SCAN_OK");
+            }
+            "photo_placeholders_scan_and_select" => {
+                let root = PathBuf::from(std::env::var(CHILD_ROOT_ENV).unwrap());
+                let state_dir = PathBuf::from(std::env::var(CHILD_STATE_ENV).unwrap());
+                let platform = Arc::new(WindowsFolders);
+                let mut engine = folders_source::Engine::open(state_dir.clone(), platform.clone());
+                engine.set_journal_lists_folder_photos(Some(true));
+                let id = engine.begin_setup(&root, None).unwrap();
+                engine.set_downloads_from_cloud(&id, true);
+
+                // file_id_for_path matches file_ids_in_dir on dehydrated placeholders without hydrating.
+                let dir_ids = platform.file_ids_in_dir(&root);
+                for name in ["unselected.jpg", "unselected.png", "selected.jpg"] {
+                    let expected = dir_ids
+                        .get(std::ffi::OsStr::new(name))
+                        .expect("placeholder dir file_id");
+                    assert_eq!(
+                        platform.file_id_for_path(&root.join(name)).as_deref(),
+                        Some(expected.as_str())
+                    );
+                }
+
+                let (preview, items) = engine
+                    .preview_folder_with_items(&id, folders_source::Span::All)
+                    .unwrap();
+                assert_eq!(preview.cloud_items, 0);
+                assert!(items.iter().all(|i| !i.has_content));
+
+                engine
+                    .confirm_folder(&id, folders_source::Span::All)
+                    .unwrap();
+                engine.run_pending_photo_probes();
+                engine.scan_all();
+                while let Some(del) = engine.next_delivery(false) {
+                    let (_meta, _parts) =
+                        folders_source::stage_delivery(&del, &WindowsFolders).unwrap();
+                    engine.record_outcome(&del, folders_source::DeliveryOutcome::Delivered);
+                }
+
+                let before_snap = engine.photo_counters().snapshot();
+                assert_eq!(before_snap.remote_hydrations, 0);
+                assert_eq!(before_snap.full_reads, 0);
+                assert_eq!(before_snap.original_hashes, 0);
+
+                let (_start, batches, _finish) = engine
+                    .next_photo_full_scan(&id, "WinTestPC")
+                    .expect("photo full scan");
+                let cands = &batches[0].candidates;
+                let selected_cid = cands
+                    .iter()
+                    .find(|c| c.relative_path == "selected.jpg")
+                    .expect("selected.jpg candidate")
+                    .candidate_id
+                    .clone();
+                for name in ["unselected.jpg", "unselected.png", "selected.jpg"] {
+                    let c = cands.iter().find(|c| c.relative_path == name).expect(name);
+                    assert_eq!(
+                        c.availability,
+                        solstone_folder_sync::photo_contract::CloudAvailability::CloudOnly
+                    );
+                }
+
+                let collection = solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
+                    device_cid: "dev-win-cloud".to_owned(),
+                    folder_id: id.clone(),
+                };
+                let status = solstone_folder_sync::photo_contract::PhotoCollectionStatus {
+                    contract_version: 1,
+                    collection: collection.clone(),
+                    display_name: "PhotoSync".to_owned(),
+                    state: solstone_folder_sync::photo_contract::PhotoCollectionState::On,
+                    substate: "idle".to_owned(),
+                    interpretation: Some(folders_source::FolderInterpretation::Mixed),
+                    keep_originals: false,
+                    selection_revision: Some("sel-1".to_owned()),
+                    attention: None,
+                    device_attention: Vec::new(),
+                    counts: solstone_folder_sync::photo_contract::PhotoCollectionCounts::default(),
+                    history_estimates: Default::default(),
+                    upgrade_state: solstone_folder_sync::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+                    recognized_export: None,
+                };
+                engine.mark_photo_full_scan_completed(&id, status.clone());
+                engine.mark_photo_configure_applied(&id, status);
+                engine.record_photo_wanted(
+                    &id,
+                    collection.clone(),
+                    vec![solstone_folder_sync::photo_contract::CollectionWantedItem {
+                        candidate_id: selected_cid.clone(),
+                        submitter_local_id: Some(selected_cid.clone()),
+                        cloud_id: None,
+                        relative_path: Some("selected.jpg".to_owned()),
+                        wanted_revision: "wrev-cloud-1".to_owned(),
+                        selection_revision: "sel-1".to_owned(),
+                        delivery_mode:
+                            solstone_folder_sync::photo_contract::PhotoDeliveryMode::Preview512,
+                        max_edge: Some(512),
+                        max_bytes: 2 * 1024 * 1024,
+                        captured_at: Some("2025-06-15T10:20:30Z".to_owned()),
+                        reason_kind: "keep".to_owned(),
+                        can_report_gone: true,
+                        lease_expires_at: None,
+                    }],
+                );
+
+                let (prep_root, allow_remote, healthy, mut ps_snap, wanted_items) = engine
+                    .photo_wanted_prep_context(&id, false, true)
+                    .expect("prep context");
+                assert!(allow_remote && healthy && wanted_items.len() == 1);
+
+                let sd_sidecar = state_dir.clone();
+                let fid_sidecar = id.clone();
+                let edge = folders_source::PlatformPhotoEdge::new(
+                    platform.clone(),
+                    engine.photo_counters(),
+                    Some(Arc::new(move |rel, sz, mt| {
+                        folders_source::record_photo_cloud_hydrated_sidecar(
+                            &sd_sidecar,
+                            &fid_sidecar,
+                            rel,
+                            sz,
+                            mt,
+                        );
+                    })),
+                );
+                let prepared = ps_snap.prepare_wanted_upload(
+                    &edge,
+                    &prep_root,
+                    &wanted_items[0],
+                    allow_remote,
+                    healthy,
+                );
+                engine.absorb_photo_cloud_requested_sidecar(&id);
+                match prepared {
+                    solstone_folder_sync::photo_sync::WantedPreparationOutcome::Upload {
+                        filename,
+                        bytes,
+                        meta_photo,
+                        ..
+                    } => {
+                        assert_eq!(filename, "library_photo.jpg");
+                        assert!(
+                            !solstone_folder_sync::photo_metadata::jpeg_has_metadata_segments(
+                                &bytes
+                            )
+                        );
+                        assert!(meta_photo.sender_original_sha256.is_some());
+                    }
+                    other => panic!("expected Upload for selected.jpg, got {other:?}"),
+                }
+
+                // While pending_wanted holds selected.jpg, release does NOT run (anti-thrash).
+                assert!(engine.take_due_cloud_releases(16).is_empty());
+
+                // PixelReceiptAck clears pending_wanted and allows safe dehydration.
+                let receipt = solstone_folder_sync::photo_contract::PixelReceiptAck {
+                    ack_kind: "pixel_receipt".to_owned(),
+                    collection,
+                    candidate_id: selected_cid,
+                    wanted_revision: "wrev-cloud-1".to_owned(),
+                    rendition: solstone_folder_sync::photo_contract::RenditionIdentity {
+                        rendition_kind:
+                            solstone_folder_sync::photo_contract::RenditionKind::Preview,
+                        revision: None,
+                        edit_id: None,
+                        parent_original_sha256: None,
+                        transform_reason: None,
+                    },
+                    receipt_id: Some("rcpt-cloud-1".to_owned()),
+                    coordinate: None,
+                    digests: None,
+                    client_class:
+                        solstone_folder_sync::photo_contract::PixelReceiptClientClass::Delivered,
+                };
+                assert!(engine.apply_photo_receipt_ack(&id, &receipt));
+                engine.flush_cloud_releases();
+                assert!(
+                    platform.is_cloud_placeholder(
+                        &root.join("selected.jpg"),
+                        &fs::symlink_metadata(root.join("selected.jpg")).unwrap()
+                    ),
+                    "selected.jpg must dehydrate after PixelReceiptAck"
+                );
+                let after_snap = engine.photo_counters().snapshot();
+                assert_eq!(after_snap.remote_hydrations, 1);
+                assert_eq!(after_snap.preview_preparations, 1);
+                println!("CHILD_PHOTO_CLOUD_OK");
             }
             other => panic!("unknown child mode: {other}"),
         }
@@ -2327,5 +2600,208 @@ mod win_tests {
             "expected stuck.pdf to enter the unresponsive FETCH_DATA callback"
         );
         shutdown.store(true, Ordering::Release);
+    }
+
+    #[test]
+    fn real_cloud_files_photo_placeholders_zero_hydration_until_selected() {
+        let temp = tempfile::tempdir().unwrap();
+        let sync_dir = temp.path().join("PhotoSync");
+        let engine_state = temp.path().join("engine_state");
+        let now_secs = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64
+            - 900;
+        let ticks = (now_secs + 11_644_473_600) * 10_000_000;
+
+        // Build a real 100x80 JPEG via WIC so prepare_photo_preview_512 decodes it cleanly.
+        let real_jpg = {
+            use windows::Win32::Graphics::Imaging::{
+                CLSID_WICImagingFactory, GUID_ContainerFormatJpeg, GUID_WICPixelFormat24bppBGR,
+                IWICBitmapFrameEncode, IWICImagingFactory, WICBitmapEncoderNoCache,
+            };
+            use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
+            use windows::Win32::System::Com::{
+                CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER,
+                COINIT_MULTITHREADED, STREAM_SEEK_END, STREAM_SEEK_SET,
+            };
+            unsafe {
+                let init = CoInitializeEx(None, COINIT_MULTITHREADED);
+                let factory: IWICImagingFactory =
+                    CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER).unwrap();
+                let output = CreateStreamOnHGlobal(None, true).unwrap();
+                let encoder = factory
+                    .CreateEncoder(&GUID_ContainerFormatJpeg, std::ptr::null())
+                    .unwrap();
+                encoder
+                    .Initialize(&output, WICBitmapEncoderNoCache)
+                    .unwrap();
+                let mut target: Option<IWICBitmapFrameEncode> = None;
+                encoder
+                    .CreateNewFrame(&mut target, std::ptr::null_mut())
+                    .unwrap();
+                let target = target.unwrap();
+                target.Initialize(None).unwrap();
+                target.SetSize(100, 80).unwrap();
+                let mut fmt = GUID_WICPixelFormat24bppBGR;
+                target.SetPixelFormat(&mut fmt).unwrap();
+                let bgr = vec![0x66u8; 100 * 80 * 3];
+                target.WritePixels(80, 100 * 3, &bgr).unwrap();
+                target.Commit().unwrap();
+                encoder.Commit().unwrap();
+                let mut size = 0u64;
+                output.Seek(0, STREAM_SEEK_END, Some(&mut size)).unwrap();
+                output.Seek(0, STREAM_SEEK_SET, None).unwrap();
+                let mut buf = vec![0u8; size as usize];
+                let mut read = 0u32;
+                output
+                    .Read(buf.as_mut_ptr().cast(), size as u32, Some(&mut read))
+                    .ok()
+                    .unwrap();
+                buf.truncate(read as usize);
+                if init.is_ok() {
+                    CoUninitialize();
+                }
+                buf
+            }
+        };
+
+        let mut files = BTreeMap::new();
+        files.insert("unselected.jpg".into(), real_jpg.clone());
+        files.insert(
+            "unselected.png".into(),
+            b"\x89PNG\r\n\x1a\n\0\0\0\0IEND\xaeB`\x82".to_vec(),
+        );
+        files.insert("selected.jpg".into(), real_jpg);
+        let state = Arc::new(Mutex::new(MockCloudState {
+            files: files.clone(),
+            hang_id: None,
+            ignore_cancel_id: None,
+            shutdown: Arc::new(AtomicBool::new(false)),
+            fetch_data_calls: Vec::new(),
+            fetch_placeholder_calls: Vec::new(),
+            cancel_calls: Vec::new(),
+            dehydrate_notify_calls: Vec::new(),
+            file_time_ticks: ticks,
+        }));
+
+        let _guard = setup_sync_root(&sync_dir, Arc::clone(&state), true, 0x3132_3334_3536_3738);
+        for (name, bytes) in &files {
+            create_file_placeholder(&sync_dir, name, name, bytes.len() as i64, ticks);
+        }
+
+        let root = folders_source::classify::normalize_path(&sync_dir);
+        let stdout =
+            run_child_engine_step("photo_placeholders_scan_and_select", &root, &engine_state);
+        assert!(
+            stdout.contains("CHILD_PHOTO_CLOUD_OK"),
+            "child photo cloud test output:\n{stdout}"
+        );
+        let fetches = state.lock().unwrap().fetch_data_calls.clone();
+        assert_eq!(
+            fetches,
+            vec!["selected.jpg".to_owned()],
+            "ONLY selected.jpg may incur FETCH_DATA; unselected.jpg and unselected.png must stay untouched"
+        );
+    }
+}
+
+#[cfg(test)]
+mod png_marker_tests {
+    use super::*;
+    use std::io::{Cursor, Read, Seek, SeekFrom};
+
+    struct CountingReader<R> {
+        inner: R,
+        bytes_read: u64,
+    }
+
+    impl<R: Read> Read for CountingReader<R> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            let n = self.inner.read(buf)?;
+            self.bytes_read = self.bytes_read.saturating_add(n as u64);
+            Ok(n)
+        }
+    }
+
+    impl<R: Seek> Seek for CountingReader<R> {
+        fn seek(&mut self, pos: SeekFrom) -> std::io::Result<u64> {
+            self.inner.seek(pos)
+        }
+    }
+
+    fn png_chunk(kind: &[u8; 4], data: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(12 + data.len());
+        out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+        out.extend_from_slice(kind);
+        out.extend_from_slice(data);
+        out.extend_from_slice(&[0u8; 4]); // dummy CRC
+        out
+    }
+
+    #[test]
+    fn bounded_png_scanner_detects_game_bar_before_and_after_idat_without_reading_idat() {
+        // 4 MiB IDAT payload + Game Bar iTXt before IDAT
+        let mut before = PNG_SIGNATURE.to_vec();
+        before.extend_from_slice(&png_chunk(b"IHDR", &[0u8; 13]));
+        before.extend_from_slice(&png_chunk(b"iTXt", b"Microsoft.GameDVR.Title\0hello"));
+        before.extend_from_slice(&png_chunk(b"IDAT", &vec![0xABu8; 4 * 1024 * 1024]));
+        before.extend_from_slice(&png_chunk(b"IEND", &[]));
+        let mut reader = CountingReader {
+            inner: Cursor::new(before),
+            bytes_read: 0,
+        };
+        assert!(png_has_game_bar_marker_bounded(&mut reader));
+        assert!(reader.bytes_read < 1024);
+
+        // 4 MiB IDAT payload + Game Bar iTXt AFTER IDAT (seeks over 4 MiB IDAT!)
+        let mut after = PNG_SIGNATURE.to_vec();
+        after.extend_from_slice(&png_chunk(b"IHDR", &[0u8; 13]));
+        after.extend_from_slice(&png_chunk(b"IDAT", &vec![0xCDu8; 4 * 1024 * 1024]));
+        after.extend_from_slice(&png_chunk(b"iTXt", b"Microsoft.GameDVR.App\0game"));
+        after.extend_from_slice(&png_chunk(b"IEND", &[]));
+        let mut reader = CountingReader {
+            inner: Cursor::new(after),
+            bytes_read: 0,
+        };
+        assert!(png_has_game_bar_marker_bounded(&mut reader));
+        assert!(
+            reader.bytes_read < 1024,
+            "must seek past 4 MiB IDAT, read {}",
+            reader.bytes_read
+        );
+
+        // 4 MiB non-Game-Bar PNG photo reads < 1 KiB and returns false.
+        let mut plain = PNG_SIGNATURE.to_vec();
+        plain.extend_from_slice(&png_chunk(b"IHDR", &[0u8; 13]));
+        plain.extend_from_slice(&png_chunk(b"IDAT", &vec![0xEFu8; 4 * 1024 * 1024]));
+        plain.extend_from_slice(&png_chunk(b"IEND", &[]));
+        let mut reader = CountingReader {
+            inner: Cursor::new(plain),
+            bytes_read: 0,
+        };
+        assert!(!png_has_game_bar_marker_bounded(&mut reader));
+        assert!(
+            reader.bytes_read < 1024,
+            "non-Game-Bar 4 MiB PNG read {} bytes",
+            reader.bytes_read
+        );
+    }
+
+    #[test]
+    fn bounded_png_scanner_rejects_corrupt_u32_max_length_and_excess_chunks() {
+        let mut corrupt = PNG_SIGNATURE.to_vec();
+        corrupt.extend_from_slice(&u32::MAX.to_be_bytes());
+        corrupt.extend_from_slice(b"IDAT");
+        corrupt.extend_from_slice(&[0u8; 16]);
+        assert!(!png_has_game_bar_marker_bounded(&mut Cursor::new(corrupt)));
+
+        let mut many = PNG_SIGNATURE.to_vec();
+        for _ in 0..(MAX_PNG_CHUNKS + 20) {
+            many.extend_from_slice(&png_chunk(b"tEXt", b"a"));
+        }
+        many.extend_from_slice(&png_chunk(b"iTXt", b"Microsoft.GameDVR.Late\0x"));
+        many.extend_from_slice(&png_chunk(b"IEND", &[]));
+        assert!(!png_has_game_bar_marker_bounded(&mut Cursor::new(many)));
     }
 }

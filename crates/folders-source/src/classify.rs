@@ -283,6 +283,30 @@ pub fn classify_file(
     kinds: FolderKinds,
     supported: &SupportedList,
 ) -> (FileKind, DeliveryMode) {
+    classify_file_for_photo_path(
+        extension,
+        size_bytes,
+        is_screenshot,
+        note_bytes,
+        kinds,
+        supported,
+        false,
+    )
+}
+
+/// Like [`classify_file`], intercepting `FileKind::Photo` when the shared
+/// folder-photo selection path is active so folder activity stays
+/// `MetadataOnly` (`part: null`) and full pixels flow only via journal selection.
+#[must_use]
+pub fn classify_file_for_photo_path(
+    extension: Option<&str>,
+    size_bytes: u64,
+    is_screenshot: bool,
+    note_bytes: Option<&[u8]>,
+    kinds: FolderKinds,
+    supported: &SupportedList,
+    shared_photo_path: bool,
+) -> (FileKind, DeliveryMode) {
     let ext = extension.map(str::to_ascii_lowercase);
     let ext_str = ext.as_deref().unwrap_or("");
 
@@ -312,7 +336,13 @@ pub fn classify_file(
     };
 
     let within_size = size_bytes <= supported.max_content_bytes;
-    let delivery = if file_kind == FileKind::Other {
+    let delivery = if file_kind == FileKind::Photo && shared_photo_path {
+        if kinds.photos || kinds.other {
+            DeliveryMode::MetadataOnly
+        } else {
+            DeliveryMode::Ignore
+        }
+    } else if file_kind == FileKind::Other {
         if kinds.other {
             DeliveryMode::MetadataOnly
         } else {
@@ -343,6 +373,28 @@ pub fn could_be_content(
     kinds: FolderKinds,
     supported: &SupportedList,
 ) -> bool {
+    could_be_content_for_photo_path(
+        extension,
+        size_bytes,
+        is_screenshot_by_name,
+        kinds,
+        supported,
+        false,
+    )
+}
+
+/// Like [`could_be_content`], ensuring unselected cloud-only photos (including
+/// non-screenshot `.png` placeholders) are NEVER hydrated by legacy folder
+/// downloads when the shared folder-photo selection path is active.
+#[must_use]
+pub fn could_be_content_for_photo_path(
+    extension: Option<&str>,
+    size_bytes: u64,
+    is_screenshot_by_name: bool,
+    kinds: FolderKinds,
+    supported: &SupportedList,
+    shared_photo_path: bool,
+) -> bool {
     if size_bytes > supported.max_content_bytes {
         return false;
     }
@@ -354,6 +406,9 @@ pub fn could_be_content(
     if is_image {
         if is_screenshot_by_name {
             return kinds.screenshots;
+        }
+        if shared_photo_path {
+            return false;
         }
         // Outside the Screenshots folder, a PNG may carry an Xbox Game Bar marker
         // readable only after hydration; all other image types are definitively photos.

@@ -1585,6 +1585,7 @@ dependencies = [
  "screenshots-source",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "solstone-folder-sync",
  "source-counters",
  "tempfile",
@@ -4920,6 +4921,8 @@ dependencies = [
 name = "solstone-folder-sync"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "sha2 0.10.9",
  "tokio",
 ]

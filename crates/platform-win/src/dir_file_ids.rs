@@ -20,6 +20,19 @@ pub fn file_ids_in_dir(_dir: &Path) -> HashMap<String, String> {
     HashMap::new()
 }
 
+/// Stable file id for one path on NTFS/ReFS (`"{32-hex FILE_ID_128}:{i64 CreationTime}"`),
+/// matching [`file_ids_in_dir`] identically without hydrating cloud placeholders.
+/// Returns `None` on non-NTFS/ReFS volumes or when the path cannot be queried.
+#[cfg(windows)]
+pub fn file_id_for_path(path: &Path) -> Option<String> {
+    imp::read_one(path).ok().flatten()
+}
+
+#[cfg(not(windows))]
+pub fn file_id_for_path(_path: &Path) -> Option<String> {
+    None
+}
+
 #[cfg(windows)]
 mod imp {
     use std::collections::HashMap;
@@ -31,10 +44,14 @@ mod imp {
     use std::os::windows::io::AsRawHandle;
     use std::path::Path;
 
-    use windows::Win32::Foundation::{ERROR_NO_MORE_FILES, HANDLE};
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{CloseHandle, ERROR_NO_MORE_FILES, HANDLE};
     use windows::Win32::Storage::FileSystem::{
-        FileIdExtdDirectoryInfo, GetFileInformationByHandleEx, GetVolumeInformationByHandleW,
-        FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY,
+        CreateFileW, FileBasicInfo, FileIdExtdDirectoryInfo, FileIdInfo,
+        GetFileInformationByHandleEx, GetVolumeInformationByHandleW, FILE_BASIC_INFO,
+        FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_NO_RECALL, FILE_FLAG_OPEN_REPARSE_POINT,
+        FILE_ID_INFO, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE,
+        FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
     };
 
     // Offsets in FILE_ID_EXTD_DIR_INFO.
@@ -99,6 +116,68 @@ mod imp {
         }
     }
 
+    struct OwnedHandle(HANDLE);
+
+    impl Drop for OwnedHandle {
+        fn drop(&mut self) {
+            if !self.0.is_invalid() {
+                // SAFETY: handle is exclusively owned by this guard.
+                unsafe {
+                    let _ = CloseHandle(self.0);
+                }
+            }
+        }
+    }
+
+    pub(super) fn read_one(path: &Path) -> io::Result<Option<String>> {
+        use std::ffi::c_void;
+        use std::mem::size_of;
+        use std::os::windows::ffi::OsStrExt;
+
+        let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
+        wide.push(0);
+        // SAFETY: `wide` is NUL-terminated; attribute-only reparse open never hydrates placeholders.
+        let raw = unsafe {
+            CreateFileW(
+                PCWSTR(wide.as_ptr()),
+                FILE_READ_ATTRIBUTES.0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAG_OPEN_NO_RECALL | FILE_FLAG_OPEN_REPARSE_POINT,
+                HANDLE::default(),
+            )
+        }
+        .map_err(|err| io::Error::from_raw_os_error(err.code().0))?;
+        let guard = OwnedHandle(raw);
+        if !has_stable_ids(guard.0) {
+            return Ok(None);
+        }
+        let mut id_info = FILE_ID_INFO::default();
+        let mut basic = FILE_BASIC_INFO::default();
+        // SAFETY: valid handle and exact Win32 struct buffers.
+        unsafe {
+            GetFileInformationByHandleEx(
+                guard.0,
+                FileIdInfo,
+                (&mut id_info as *mut FILE_ID_INFO).cast::<c_void>(),
+                size_of::<FILE_ID_INFO>() as u32,
+            )
+            .map_err(|err| io::Error::from_raw_os_error(err.code().0))?;
+            GetFileInformationByHandleEx(
+                guard.0,
+                FileBasicInfo,
+                (&mut basic as *mut FILE_BASIC_INFO).cast::<c_void>(),
+                size_of::<FILE_BASIC_INFO>() as u32,
+            )
+            .map_err(|err| io::Error::from_raw_os_error(err.code().0))?;
+        }
+        Ok(Some(compose(
+            &id_info.FileId.Identifier,
+            basic.CreationTime,
+        )))
+    }
+
     /// The file id, then the creation time where the file system has one: a
     /// rename keeps both, and a reused id with a new creation time is another file.
     fn compose(id: &[u8], created: i64) -> String {
@@ -148,8 +227,39 @@ mod imp {
 
     #[cfg(test)]
     mod tests {
-        use super::super::file_ids_in_dir;
+        use super::super::{file_id_for_path, file_ids_in_dir};
         use std::fs;
+
+        #[test]
+        fn file_id_for_path_matches_dir_listing_across_create_open_rename_and_recreate() {
+            let dir = tempfile::tempdir().unwrap();
+            let p = dir.path().join("photo.jpg");
+            fs::write(&p, "hello").unwrap();
+            let dir_id = file_ids_in_dir(dir.path())
+                .remove("photo.jpg")
+                .expect("dir listing id");
+            assert_eq!(file_id_for_path(&p).as_deref(), Some(dir_id.as_str()));
+
+            // Still succeeds while another handle holds the file open for reading.
+            let _open_reader = fs::File::open(&p).unwrap();
+            assert_eq!(file_id_for_path(&p).as_deref(), Some(dir_id.as_str()));
+            drop(_open_reader);
+
+            let renamed = dir.path().join("renamed.jpg");
+            fs::rename(&p, &renamed).unwrap();
+            assert_eq!(file_id_for_path(&renamed).as_deref(), Some(dir_id.as_str()));
+            assert_eq!(file_id_for_path(&p), None);
+
+            fs::remove_file(&renamed).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            fs::write(&renamed, "new").unwrap();
+            let recreated = file_id_for_path(&renamed).expect("recreated id");
+            assert_ne!(recreated, dir_id);
+            assert_ne!(
+                folders_source::file_id_to_inode(&recreated),
+                folders_source::file_id_to_inode(&dir_id)
+            );
+        }
 
         #[test]
         fn a_rename_keeps_the_id_and_a_new_file_gets_its_own() {

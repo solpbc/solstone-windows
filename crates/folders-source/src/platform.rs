@@ -8,13 +8,48 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use std::{fs, io};
 
+use sha2::{Digest, Sha256};
+use solstone_folder_sync::photo_contract::SidecarPairingState;
+use solstone_folder_sync::photo_metadata::{
+    MAX_SIDECAR_BYTES, inspect_still_header, jpeg_has_metadata_segments,
+};
+use solstone_folder_sync::photo_sync::{
+    PhotoEdge, PhotoEdgeMetadataResult, PhotoFileStat, PhotoIoCounters, PhotoPrepareFailure,
+    PreparedPhotoBytes, finalize_edge_metadata,
+};
+
+use crate::classify::{
+    normalize_path, path_starts_with_ci, strip_verbatim_prefix, symlink_stays_inside,
+};
+use crate::engine::CLOUD_PER_FILE_TIMEOUT;
 use crate::stamp::Stamp;
 use crate::types::{CloudDownloadPauseReason, CloudFetchOutcome, CloudReleaseOutcome, FileKind};
-use crate::zone_identifier::ZoneIdentifier;
+use crate::zone_identifier::{ZoneIdentifier, system_time_ms};
+
+/// Maximum source photo bytes decoded on device when preparing a `512px` preview.
+pub const MAX_PREVIEW_SOURCE_BYTES: u64 = 256 * 1024 * 1024;
+
+/// Deterministically map a platform file identity string (on Windows NTFS/ReFS,
+/// `"{32-hex FILE_ID_128}:{i64 CreationTime}"`) into a 128-bit `(u64, u64)` key
+/// for `solstone_folder_sync::photo_sync` so both the 128-bit MFT ID and the
+/// 64-bit creation timestamp distinguish reused IDs after delete+recreate.
+#[must_use]
+pub fn file_id_to_inode(file_id: &str) -> (u64, u64) {
+    let digest = Sha256::digest(file_id.as_bytes());
+    let lo = u64::from_le_bytes([
+        digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7],
+    ]);
+    let hi = u64::from_le_bytes([
+        digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14],
+        digest[15],
+    ]);
+    (lo, hi)
+}
 
 /// Converted image bytes ready to attach as a companion upload part.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -204,5 +239,406 @@ pub trait FolderPlatform: Send + Sync + 'static {
         _max_bytes: u64,
     ) -> Option<ConvertedImage> {
         None
+    }
+
+    /// Friendly host computer name sent on folder-photo collection metadata.
+    fn device_name(&self) -> String {
+        "Windows".to_owned()
+    }
+
+    /// Read the stable file identity string for a single path without hydrating
+    /// cloud placeholders. Must agree identically with [`Self::file_ids_in_dir`].
+    fn file_id_for_path(&self, path: &Path) -> Option<String> {
+        let parent = path.parent()?;
+        let name = path.file_name()?.to_os_string();
+        self.file_ids_in_dir(parent).remove(&name)
+    }
+
+    /// Decode, apply EXIF orientation, downscale (`<= max_edge`, never
+    /// upscaling), strip all metadata segments, and JPEG-encode a selected photo
+    /// within `max_bytes`.
+    fn prepare_photo_preview_512(
+        &self,
+        _bytes: &[u8],
+        _max_edge: u32,
+        _max_bytes: u64,
+    ) -> Result<Vec<u8>, PhotoPrepareFailure> {
+        Err(PhotoPrepareFailure::DecodeFailed(
+            "photo preview encoder unavailable".to_owned(),
+        ))
+    }
+}
+
+/// Callback invoked immediately when `PlatformPhotoEdge` triggers a
+/// `CloudFetchOutcome::Downloaded` hydration for a selected photo, receiving
+/// `(rel_path, size_bytes, mtime_ns)` so the caller can persist a crash-safe
+/// release record before decode or upload starts.
+pub type OnCloudHydrated = Arc<dyn Fn(&str, u64, i128) + Send + Sync>;
+
+/// Pure-tier `PhotoEdge` adapter over [`FolderPlatform`].
+///
+/// Enforces placeholder safety via `FolderPlatform::open_file` (on Windows,
+/// `FILE_FLAG_OPEN_NO_RECALL | FILE_FLAG_OPEN_REPARSE_POINT` plus handle
+/// re-validation and root confinement), guarantees ZERO hydration during
+/// `inspect_metadata`, hydrates ONLY selected wanted items when `allow_remote`
+/// is true, and records every read, hash, preview encode, and hydration on
+/// `PhotoIoCounters`.
+pub struct PlatformPhotoEdge {
+    platform: Arc<dyn FolderPlatform>,
+    counters: Arc<PhotoIoCounters>,
+    on_cloud_hydrated: Option<OnCloudHydrated>,
+}
+
+impl PlatformPhotoEdge {
+    #[must_use]
+    pub fn new(
+        platform: Arc<dyn FolderPlatform>,
+        counters: Arc<PhotoIoCounters>,
+        on_cloud_hydrated: Option<OnCloudHydrated>,
+    ) -> Self {
+        Self {
+            platform,
+            counters,
+            on_cloud_hydrated,
+        }
+    }
+
+    fn resolve_confined_file(
+        &self,
+        root: &Path,
+        rel_path: &str,
+    ) -> Result<(PathBuf, fs::Metadata, bool), PhotoPrepareFailure> {
+        let segments = validate_confined_rel_path(rel_path).ok_or(PhotoPrepareFailure::Missing)?;
+        if !root.exists() {
+            return Err(PhotoPrepareFailure::Unmounted);
+        }
+        let canonical_root = normalize_path(root);
+        let mut current = canonical_root.clone();
+        for seg in &segments[..segments.len().saturating_sub(1)] {
+            current.push(seg);
+            let dir_meta = match fs::symlink_metadata(&current) {
+                Ok(m) => m,
+                Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                    return Err(PhotoPrepareFailure::Missing);
+                }
+                Err(err) => return Err(PhotoPrepareFailure::Unavailable(err.to_string())),
+            };
+            if self.platform.is_hidden_or_system(&dir_meta) {
+                return Err(PhotoPrepareFailure::Missing);
+            }
+            let dir_link = self
+                .platform
+                .is_symlink_or_non_cloud_reparse(&current, &dir_meta)
+                .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?;
+            if dir_link && !symlink_stays_inside(&canonical_root, &current) {
+                return Err(PhotoPrepareFailure::Missing);
+            }
+        }
+        current.push(segments[segments.len() - 1]);
+        let abs_path = current;
+        let sym_meta = match fs::symlink_metadata(&abs_path) {
+            Ok(m) => m,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                return Err(PhotoPrepareFailure::Missing);
+            }
+            Err(err) => return Err(PhotoPrepareFailure::Unavailable(err.to_string())),
+        };
+        if self.platform.is_hidden_or_system(&sym_meta) {
+            return Err(PhotoPrepareFailure::Missing);
+        }
+        let is_link = self
+            .platform
+            .is_symlink_or_non_cloud_reparse(&abs_path, &sym_meta)
+            .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?;
+        if is_link && !symlink_stays_inside(&canonical_root, &abs_path) {
+            return Err(PhotoPrepareFailure::Missing);
+        }
+        let meta = if is_link {
+            fs::metadata(&abs_path).map_err(|err| {
+                if err.kind() == io::ErrorKind::NotFound {
+                    PhotoPrepareFailure::Missing
+                } else {
+                    PhotoPrepareFailure::Unavailable(err.to_string())
+                }
+            })?
+        } else {
+            sym_meta
+        };
+        if !meta.is_file() {
+            return Err(PhotoPrepareFailure::Missing);
+        }
+        if !path_starts_with_ci(&strip_verbatim_prefix(&abs_path), &canonical_root) {
+            return Err(PhotoPrepareFailure::Missing);
+        }
+        let is_placeholder = self.platform.is_cloud_placeholder(&abs_path, &meta);
+        Ok((abs_path, meta, is_placeholder))
+    }
+
+    fn ensure_local_for_selected(
+        &self,
+        root: &Path,
+        rel_path: &str,
+        allow_remote: bool,
+    ) -> Result<(PathBuf, PathBuf), PhotoPrepareFailure> {
+        let canonical_root = normalize_path(root);
+        let (abs_path, _meta, is_placeholder) =
+            self.resolve_confined_file(&canonical_root, rel_path)?;
+        if is_placeholder {
+            if !allow_remote {
+                return Err(PhotoPrepareFailure::CloudWaiting);
+            }
+            match self
+                .platform
+                .fetch_from_cloud(&canonical_root, &abs_path, CLOUD_PER_FILE_TIMEOUT)
+            {
+                CloudFetchOutcome::Downloaded => {
+                    self.counters.record_remote_hydration();
+                    if let Ok(post_meta) = fs::symlink_metadata(&abs_path)
+                        && let Some(ref hook) = self.on_cloud_hydrated
+                    {
+                        hook(rel_path, post_meta.len(), metadata_mtime_ns(&post_meta));
+                    }
+                }
+                CloudFetchOutcome::AlreadyLocal => {}
+                CloudFetchOutcome::Failed => return Err(PhotoPrepareFailure::CloudWaiting),
+            }
+        }
+        Ok((canonical_root, abs_path))
+    }
+
+    fn read_confined_bounded(
+        &self,
+        canonical_root: &Path,
+        abs_path: &Path,
+        max_bytes: u64,
+    ) -> Result<Vec<u8>, PhotoPrepareFailure> {
+        let file = self
+            .platform
+            .open_file(canonical_root, abs_path)
+            .map_err(map_open_error)?;
+        let len = file
+            .metadata()
+            .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?
+            .len();
+        if len > max_bytes {
+            return Err(PhotoPrepareFailure::ExceedsMaxBytes);
+        }
+        let mut bytes = Vec::with_capacity(usize::try_from(len).unwrap_or(0).min(8 * 1024 * 1024));
+        file.take(max_bytes.saturating_add(1))
+            .read_to_end(&mut bytes)
+            .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?;
+        if bytes.len() as u64 > max_bytes {
+            return Err(PhotoPrepareFailure::ExceedsMaxBytes);
+        }
+        Ok(bytes)
+    }
+}
+
+fn validate_confined_rel_path(rel_path: &str) -> Option<Vec<&str>> {
+    if rel_path.is_empty()
+        || rel_path.starts_with('/')
+        || rel_path.ends_with('/')
+        || rel_path.contains('\\')
+        || rel_path.contains('\0')
+        || rel_path.contains(':')
+    {
+        return None;
+    }
+    let mut out = Vec::new();
+    for seg in rel_path.split('/') {
+        if seg.is_empty() || seg == "." || seg == ".." {
+            return None;
+        }
+        let mut comps = Path::new(seg).components();
+        match (comps.next(), comps.next()) {
+            (Some(Component::Normal(_)), None) => out.push(seg),
+            _ => return None,
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+fn map_open_error(err: io::Error) -> PhotoPrepareFailure {
+    if err.kind() == io::ErrorKind::NotFound {
+        PhotoPrepareFailure::Missing
+    } else {
+        PhotoPrepareFailure::Unavailable(err.to_string())
+    }
+}
+
+fn metadata_mtime_ns(meta: &fs::Metadata) -> i128 {
+    meta.modified()
+        .ok()
+        .map(|t| match t.duration_since(UNIX_EPOCH) {
+            Ok(d) => d.as_nanos() as i128,
+            Err(e) => -(e.duration().as_nanos() as i128),
+        })
+        .unwrap_or(0)
+}
+
+impl PhotoEdge for PlatformPhotoEdge {
+    fn stat_photo(&self, root: &Path, rel_path: &str) -> PhotoFileStat {
+        match self.resolve_confined_file(root, rel_path) {
+            Ok((abs_path, meta, is_placeholder)) => {
+                let inode = self
+                    .platform
+                    .file_id_for_path(&abs_path)
+                    .map(|id| file_id_to_inode(&id));
+                let mtime_ms = meta.modified().map(system_time_ms).unwrap_or(0);
+                PhotoFileStat::Present {
+                    inode,
+                    size_bytes: meta.len(),
+                    mtime_ms,
+                    resident: !is_placeholder,
+                    is_placeholder,
+                }
+            }
+            Err(PhotoPrepareFailure::Unmounted) => PhotoFileStat::Unmounted,
+            Err(PhotoPrepareFailure::Missing) => PhotoFileStat::Missing,
+            Err(_) => PhotoFileStat::Unavailable,
+        }
+    }
+
+    fn inspect_metadata(
+        &self,
+        root: &Path,
+        rel_path: &str,
+        sidecar_rel_path: Option<&str>,
+        sidecar_state: SidecarPairingState,
+        _allow_remote: bool,
+    ) -> PhotoEdgeMetadataResult {
+        // Unselected metadata probes NEVER hydrate Cloud Files placeholders,
+        // regardless of `_allow_remote`.
+        let canonical_root = normalize_path(root);
+        let (abs_path, _meta, is_placeholder) =
+            match self.resolve_confined_file(&canonical_root, rel_path) {
+                Ok(v) => v,
+                Err(_) => return PhotoEdgeMetadataResult::Unavailable,
+            };
+        if is_placeholder {
+            return PhotoEdgeMetadataResult::CloudOnly;
+        }
+        let mut file = match self.platform.open_file(&canonical_root, &abs_path) {
+            Ok(f) => f,
+            Err(_) => return PhotoEdgeMetadataResult::Unavailable,
+        };
+        let extracted = match inspect_still_header(&mut file) {
+            Ok(Some(meta)) => meta,
+            Ok(None) => return PhotoEdgeMetadataResult::NotSupportedStill,
+            Err(_) => return PhotoEdgeMetadataResult::Unavailable,
+        };
+
+        let sidecar_bytes = if sidecar_state == SidecarPairingState::Unique
+            && let Some(sp) = sidecar_rel_path
+            && let Ok((sc_abs, _sc_meta, sc_placeholder)) =
+                self.resolve_confined_file(&canonical_root, sp)
+            && !sc_placeholder
+            && let Ok(sc_file) = self.platform.open_file(&canonical_root, &sc_abs)
+        {
+            let mut buf = Vec::new();
+            match sc_file.take(MAX_SIDECAR_BYTES + 1).read_to_end(&mut buf) {
+                Ok(_) if buf.len() as u64 <= MAX_SIDECAR_BYTES => Some(buf),
+                _ => None,
+            }
+        } else {
+            None
+        };
+
+        let merged = finalize_edge_metadata(
+            extracted,
+            sidecar_state,
+            sidecar_bytes.as_deref(),
+            &self.counters,
+        );
+        PhotoEdgeMetadataResult::Extracted(Box::new(merged))
+    }
+
+    fn hash_accessible_original(
+        &self,
+        root: &Path,
+        rel_path: &str,
+        max_bytes: u64,
+        allow_remote: bool,
+    ) -> Result<(String, u64), PhotoPrepareFailure> {
+        let (canonical_root, abs_path) =
+            self.ensure_local_for_selected(root, rel_path, allow_remote)?;
+        let mut file = self
+            .platform
+            .open_file(&canonical_root, &abs_path)
+            .map_err(map_open_error)?;
+        let len = file
+            .metadata()
+            .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?
+            .len();
+        if len > max_bytes {
+            return Err(PhotoPrepareFailure::ExceedsMaxBytes);
+        }
+        let mut hasher = Sha256::new();
+        let mut total = 0u64;
+        let mut buf = [0u8; 64 * 1024];
+        loop {
+            let n = file
+                .read(&mut buf)
+                .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?;
+            if n == 0 {
+                break;
+            }
+            total = total.saturating_add(n as u64);
+            if total > max_bytes {
+                return Err(PhotoPrepareFailure::ExceedsMaxBytes);
+            }
+            hasher.update(&buf[..n]);
+        }
+        self.counters.record_full_read();
+        self.counters.record_original_hash();
+        let digest = hasher.finalize();
+        let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+        Ok((hex, total))
+    }
+
+    fn read_original_for_upload(
+        &self,
+        root: &Path,
+        rel_path: &str,
+        max_bytes: u64,
+        allow_remote: bool,
+    ) -> Result<PreparedPhotoBytes, PhotoPrepareFailure> {
+        let (canonical_root, abs_path) =
+            self.ensure_local_for_selected(root, rel_path, allow_remote)?;
+        let bytes = self.read_confined_bounded(&canonical_root, &abs_path, max_bytes)?;
+        self.counters.record_full_read();
+        self.counters.record_original_hash();
+        self.counters.record_original_preparation();
+        let digest = Sha256::digest(&bytes);
+        let original_sha256: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+        Ok(PreparedPhotoBytes {
+            bytes,
+            original_sha256: Some(original_sha256),
+        })
+    }
+
+    fn prepare_preview_512(
+        &self,
+        root: &Path,
+        rel_path: &str,
+        max_edge: u32,
+        max_bytes: u64,
+        allow_remote: bool,
+    ) -> Result<Vec<u8>, PhotoPrepareFailure> {
+        let (canonical_root, abs_path) =
+            self.ensure_local_for_selected(root, rel_path, allow_remote)?;
+        let bytes =
+            self.read_confined_bounded(&canonical_root, &abs_path, MAX_PREVIEW_SOURCE_BYTES)?;
+        self.counters.record_full_read();
+        let preview = self
+            .platform
+            .prepare_photo_preview_512(&bytes, max_edge, max_bytes)?;
+        if preview.len() as u64 > max_bytes || jpeg_has_metadata_segments(&preview) {
+            return Err(PhotoPrepareFailure::DecodeFailed(
+                "prepared preview violated size or metadata-strip invariant".to_owned(),
+            ));
+        }
+        self.counters.record_preview_preparation();
+        Ok(preview)
     }
 }

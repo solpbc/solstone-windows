@@ -1377,6 +1377,45 @@ impl ObserverClient {
         self.send_ingest(request).await
     }
 
+    /// Upload one five-minute watched-folder segment and also return any raw
+    /// `metadata_ack` JSON value without letting a malformed `metadata_ack`
+    /// break an accepted `200` ingest response.
+    pub async fn ingest_folder_with_ack(
+        &self,
+        segment: &str,
+        day: &str,
+        files: Vec<FilePart>,
+        folder: FolderMeta,
+    ) -> Result<(IngestResponse, Option<serde_json::Value>, SendMetadata), RouteError> {
+        let request = self
+            .multipart(segment, day, files)?
+            .with_source("folder")
+            .with_folder(folder);
+        let (response, metadata) = self.send_ingest_raw(request).await?;
+        let metadata_ack = serde_json::from_slice::<serde_json::Value>(&response.body)
+            .ok()
+            .and_then(|v| v.get("metadata_ack").cloned());
+        let parsed = self.parse_ingest_response(response)?;
+        Ok((parsed, metadata_ack, metadata))
+    }
+
+    /// Upload one selected collection photo (`library_photo.jpg` or
+    /// `photo_original.<ext>`) into the `photos` sub-stream, returning the raw
+    /// HTTP status and body so receipt and conflict handling stays lossless.
+    pub async fn ingest_photo_raw(
+        &self,
+        segment: &str,
+        day: &str,
+        file: FilePart,
+        meta_photo: serde_json::Value,
+    ) -> Result<(HttpResponse, SendMetadata), RouteError> {
+        let request = self
+            .multipart(segment, day, vec![file])?
+            .with_source("photos")
+            .with_photo(meta_photo);
+        self.send_ingest_raw(request).await
+    }
+
     fn multipart(
         &self,
         segment: &str,
@@ -1388,18 +1427,24 @@ impl ObserverClient {
             .map_err(|error| TransportError::Ingest(error.to_string()))?)
     }
 
-    async fn send_ingest(
+    async fn send_ingest_raw(
         &self,
         request: IngestMultipart,
-    ) -> Result<(IngestResponse, SendMetadata), RouteError> {
+    ) -> Result<(HttpResponse, SendMetadata), RouteError> {
         let body = request.serialize().map_err(TransportError::from)?;
 
         let mut headers = self.v3_headers();
         headers.push(("Content-Type".to_string(), request.content_type()));
 
-        let (response, metadata) = self
-            .ordinary_request(OrdinaryRequest::IngestPost, None, &headers, &body)
-            .await?;
+        self.ordinary_request(OrdinaryRequest::IngestPost, None, &headers, &body)
+            .await
+    }
+
+    async fn send_ingest(
+        &self,
+        request: IngestMultipart,
+    ) -> Result<(IngestResponse, SendMetadata), RouteError> {
+        let (response, metadata) = self.send_ingest_raw(request).await?;
         let parsed = self.parse_ingest_response(response)?;
         Ok((parsed, metadata))
     }
@@ -1617,6 +1662,137 @@ impl ObserverClient {
         headers.push(("Content-Type".into(), "application/json".into()));
         let (response, _) = self
             .ordinary_request(OrdinaryRequest::FolderEstimatePost, None, &headers, body)
+            .await?;
+        Ok(response)
+    }
+
+    /// Start a shared folder-photo metadata scan (`POST /app/devices/ingest/folder/photos/scan/start`).
+    pub async fn folder_photos_scan_start(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::FolderPhotosScanStartPost,
+                None,
+                &headers,
+                body,
+            )
+            .await?;
+        Ok(response)
+    }
+
+    /// Submit one folder-photo metadata scan batch (`POST /app/devices/ingest/folder/photos/scan/batch`).
+    pub async fn folder_photos_scan_batch(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::FolderPhotosScanBatchPost,
+                None,
+                &headers,
+                body,
+            )
+            .await?;
+        Ok(response)
+    }
+
+    /// Finish a folder-photo metadata scan (`POST /app/devices/ingest/folder/photos/scan/finish`).
+    pub async fn folder_photos_scan_finish(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::FolderPhotosScanFinishPost,
+                None,
+                &headers,
+                body,
+            )
+            .await?;
+        Ok(response)
+    }
+
+    /// Submit incremental folder-photo metadata changes (`POST /app/devices/ingest/folder/photos/scan/changes`).
+    pub async fn folder_photos_scan_changes(
+        &self,
+        body: &[u8],
+    ) -> Result<HttpResponse, RouteError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::FolderPhotosScanChangesPost,
+                None,
+                &headers,
+                body,
+            )
+            .await?;
+        Ok(response)
+    }
+
+    /// Report folder-photo access/attention status or hydrate collection identity (`POST /app/devices/ingest/folder/photos/status`).
+    pub async fn folder_photos_status(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::FolderPhotosStatusPost,
+                None,
+                &headers,
+                body,
+            )
+            .await?;
+        Ok(response)
+    }
+
+    /// Apply folder-photo configuration (`POST /app/devices/ingest/folder/photos/configure`).
+    pub async fn folder_photos_configure(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::FolderPhotosConfigurePost,
+                None,
+                &headers,
+                body,
+            )
+            .await?;
+        Ok(response)
+    }
+
+    /// Poll leased wanted photo items (`GET /app/devices/ingest/folder/photos/wanted?folder_id=...&limit=...`).
+    pub async fn folder_photos_wanted(
+        &self,
+        folder_id: &str,
+        limit: usize,
+    ) -> Result<HttpResponse, RouteError> {
+        let query = format!(
+            "folder_id={}&limit={}",
+            percent_encode_query_component(folder_id),
+            limit.clamp(1, 100)
+        );
+        let headers = self.v3_headers();
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::FolderPhotosWantedGet,
+                Some(&query),
+                &headers,
+                b"",
+            )
+            .await?;
+        Ok(response)
+    }
+
+    /// Report a non-copy resolution for a leased wanted photo (`POST /app/devices/ingest/folder/photos/non-copy`).
+    pub async fn folder_photos_non_copy(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::FolderPhotosNonCopyPost,
+                None,
+                &headers,
+                body,
+            )
             .await?;
         Ok(response)
     }
@@ -2026,7 +2202,7 @@ impl ObserverClient {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        debug_assert_eq!(OrdinaryRequest::ALL.len(), 37);
+        debug_assert_eq!(OrdinaryRequest::ALL.len(), 45);
         let spec = route.spec();
         if spec.gated && !self.gate_open() {
             return Err(RouteError::AwaitingConfirmation);
@@ -2038,6 +2214,7 @@ impl ObserverClient {
             OrdinaryRequest::ClientsRetireDelete
             | OrdinaryRequest::ImportStatusGet
             | OrdinaryRequest::ImportUploadAbortDelete
+            | OrdinaryRequest::FolderPhotosWantedGet
             | OrdinaryRequest::TileBlobGet
             | OrdinaryRequest::TilePinPut
             | OrdinaryRequest::TilePackageGet
@@ -2238,7 +2415,27 @@ fn forbidden_revokes_pairing(route: OrdinaryRequest) -> bool {
             | OrdinaryRequest::SystemStatusGet
             | OrdinaryRequest::ClientsSelfGet
             | OrdinaryRequest::SourcesCatalogGet
+            | OrdinaryRequest::FolderPhotosScanStartPost
+            | OrdinaryRequest::FolderPhotosScanBatchPost
+            | OrdinaryRequest::FolderPhotosScanFinishPost
+            | OrdinaryRequest::FolderPhotosScanChangesPost
+            | OrdinaryRequest::FolderPhotosStatusPost
+            | OrdinaryRequest::FolderPhotosConfigurePost
+            | OrdinaryRequest::FolderPhotosWantedGet
+            | OrdinaryRequest::FolderPhotosNonCopyPost
     )
+}
+
+fn percent_encode_query_component(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for byte in raw.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(char::from(byte));
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
 }
 
 fn capabilities_from_status(status: &serde_json::Value) -> Vec<String> {

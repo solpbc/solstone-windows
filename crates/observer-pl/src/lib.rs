@@ -76,4 +76,24 @@ pub mod paths {
     pub const INGEST_FOLDER_SUPPORTED: &str = "/app/devices/ingest/folder/supported";
     /// Backfill work estimate for a watched folder preview (protocol v3).
     pub const INGEST_FOLDER_ESTIMATE: &str = "/app/devices/ingest/folder/estimate";
+    /// Shared folder-photo metadata scan start (protocol v3).
+    pub const INGEST_FOLDER_PHOTOS_SCAN_START: &str =
+        "/app/devices/ingest/folder/photos/scan/start";
+    /// Shared folder-photo metadata scan batch (protocol v3).
+    pub const INGEST_FOLDER_PHOTOS_SCAN_BATCH: &str =
+        "/app/devices/ingest/folder/photos/scan/batch";
+    /// Shared folder-photo metadata scan finish (protocol v3).
+    pub const INGEST_FOLDER_PHOTOS_SCAN_FINISH: &str =
+        "/app/devices/ingest/folder/photos/scan/finish";
+    /// Shared folder-photo incremental metadata changes (protocol v3).
+    pub const INGEST_FOLDER_PHOTOS_SCAN_CHANGES: &str =
+        "/app/devices/ingest/folder/photos/scan/changes";
+    /// Shared folder-photo status and post-restart hydration (protocol v3).
+    pub const INGEST_FOLDER_PHOTOS_STATUS: &str = "/app/devices/ingest/folder/photos/status";
+    /// Shared folder-photo owner configuration (protocol v3).
+    pub const INGEST_FOLDER_PHOTOS_CONFIGURE: &str = "/app/devices/ingest/folder/photos/configure";
+    /// Shared folder-photo leased wanted items (protocol v3).
+    pub const INGEST_FOLDER_PHOTOS_WANTED: &str = "/app/devices/ingest/folder/photos/wanted";
+    /// Shared folder-photo non-copy lease resolution (protocol v3).
+    pub const INGEST_FOLDER_PHOTOS_NON_COPY: &str = "/app/devices/ingest/folder/photos/non-copy";
 }

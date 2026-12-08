@@ -39,6 +39,14 @@ pub(crate) enum OrdinaryRequest {
     FolderFacetsGet,
     FolderSupportedGet,
     FolderEstimatePost,
+    FolderPhotosScanStartPost,
+    FolderPhotosScanBatchPost,
+    FolderPhotosScanFinishPost,
+    FolderPhotosScanChangesPost,
+    FolderPhotosStatusPost,
+    FolderPhotosConfigurePost,
+    FolderPhotosWantedGet,
+    FolderPhotosNonCopyPost,
     ImportSavePost,
     ImportStartPost,
     ImportStatusGet,
@@ -69,7 +77,7 @@ pub(crate) struct OrdinaryRequestSpec {
 }
 
 impl OrdinaryRequest {
-    pub(crate) const ALL: [Self; 37] = [
+    pub(crate) const ALL: [Self; 45] = [
         Self::ClientsListGet,
         Self::ClientsSelfGet,
         Self::ClientsSelfPut,
@@ -96,6 +104,14 @@ impl OrdinaryRequest {
         Self::FolderFacetsGet,
         Self::FolderSupportedGet,
         Self::FolderEstimatePost,
+        Self::FolderPhotosScanStartPost,
+        Self::FolderPhotosScanBatchPost,
+        Self::FolderPhotosScanFinishPost,
+        Self::FolderPhotosScanChangesPost,
+        Self::FolderPhotosStatusPost,
+        Self::FolderPhotosConfigurePost,
+        Self::FolderPhotosWantedGet,
+        Self::FolderPhotosNonCopyPost,
         Self::SocialStatusGet,
         Self::SourcesCatalogGet,
         Self::TilePinsGet,
@@ -290,6 +306,62 @@ impl OrdinaryRequest {
                 response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
                 gated: true,
             },
+            Self::FolderPhotosScanStartPost => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: paths::INGEST_FOLDER_PHOTOS_SCAN_START,
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::FolderPhotosScanBatchPost => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: paths::INGEST_FOLDER_PHOTOS_SCAN_BATCH,
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::FolderPhotosScanFinishPost => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: paths::INGEST_FOLDER_PHOTOS_SCAN_FINISH,
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::FolderPhotosScanChangesPost => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: paths::INGEST_FOLDER_PHOTOS_SCAN_CHANGES,
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::FolderPhotosStatusPost => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: paths::INGEST_FOLDER_PHOTOS_STATUS,
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::FolderPhotosConfigurePost => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: paths::INGEST_FOLDER_PHOTOS_CONFIGURE,
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::FolderPhotosWantedGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/devices/ingest/folder/photos/wanted?<query>",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::FolderPhotosNonCopyPost => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: paths::INGEST_FOLDER_PHOTOS_NON_COPY,
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
             Self::SocialStatusGet => OrdinaryRequestSpec {
                 method: "GET",
                 path_pattern: "/app/experiences/api/social/status",
@@ -435,6 +507,13 @@ impl OrdinaryRequest {
                 format!(
                     "/app/tiles/api/sessions/{}/close",
                     client_id.expect("close route requires a session id")
+                )
+            }
+            Self::FolderPhotosWantedGet => {
+                format!(
+                    "{}?{}",
+                    paths::INGEST_FOLDER_PHOTOS_WANTED,
+                    client_id.expect("folder photos wanted route requires a query")
                 )
             }
             Self::TilePinPut => {
@@ -686,6 +765,70 @@ mod tests {
                 true,
             ),
             (
+                OrdinaryRequest::FolderPhotosScanStartPost,
+                "POST",
+                "/app/devices/ingest/folder/photos/scan/start",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::FolderPhotosScanBatchPost,
+                "POST",
+                "/app/devices/ingest/folder/photos/scan/batch",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::FolderPhotosScanFinishPost,
+                "POST",
+                "/app/devices/ingest/folder/photos/scan/finish",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::FolderPhotosScanChangesPost,
+                "POST",
+                "/app/devices/ingest/folder/photos/scan/changes",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::FolderPhotosStatusPost,
+                "POST",
+                "/app/devices/ingest/folder/photos/status",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::FolderPhotosConfigurePost,
+                "POST",
+                "/app/devices/ingest/folder/photos/configure",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::FolderPhotosWantedGet,
+                "GET",
+                "/app/devices/ingest/folder/photos/wanted?<query>",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::FolderPhotosNonCopyPost,
+                "POST",
+                "/app/devices/ingest/folder/photos/non-copy",
+                ReplayPolicy::ReplaySafe,
+                spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
                 OrdinaryRequest::SocialStatusGet,
                 "GET",
                 "/app/experiences/api/social/status",
@@ -826,6 +969,10 @@ mod tests {
         assert_eq!(
             OrdinaryRequest::TileSessionData.path(None, Some("ts_1")),
             "/app/tiles/api/sessions/ts_1/data"
+        );
+        assert_eq!(
+            OrdinaryRequest::FolderPhotosWantedGet.path(None, Some("folder_id=fld_1&limit=20")),
+            "/app/devices/ingest/folder/photos/wanted?folder_id=fld_1&limit=20"
         );
         assert_eq!(
             OrdinaryRequest::TileSessionClose.path(None, Some("ts_1")),

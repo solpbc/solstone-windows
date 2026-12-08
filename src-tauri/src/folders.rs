@@ -17,17 +17,29 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use folders_source::{
-    outcome_for, parse_estimate, parse_facets, parse_supported_list, stage_delivery,
-    BackfillEstimate, BoxFuture, Capability, DeliveryOutcome, EstimateItem, FacetOption,
-    FacetsAvailability, FolderActionRequest, FolderDeclaration, FolderDeliveryReply,
+    classify_photo_upload_response, decode_photo_route_response, outcome_for, parse_estimate,
+    parse_facets, parse_optional_metadata_ack, parse_supported_list, photo_envelope_window,
+    stage_delivery, BackfillEstimate, BoxFuture, Capability, DeliveryOutcome, EstimateItem,
+    FacetOption, FacetsAvailability, FolderActionRequest, FolderDeclaration, FolderDeliveryReply,
     FolderPlatform, FolderTransport, FoldersHandle, Journal, OverlapContext, OverlapProvider,
-    Paused, SegmentDelivery, SupportedList, CAPABILITY,
+    Paused, PhotoRouteOutcome, PhotoUploadOutcome, SegmentDelivery, SupportedList, CAPABILITY,
+    FOLDER_PHOTOS_CAPABILITY,
 };
 use observer_model::i18n::message;
 use observer_model::{JournalLink, PairingPhase, PauseReason, ScreenshotsState};
-use pl_transport_win::source_upload::{upload_folder_segment, FolderReply};
-use pl_transport_win::{ObserverClient, TransportError};
+use pl_transport_win::source_upload::{
+    upload_collection_photo as transport_upload_collection_photo, upload_folder_segment,
+    FolderReply, PhotoUploadReply,
+};
+use pl_transport_win::{ObserverClient, RouteError, TransportError};
 use serde::Deserialize;
+use solstone_folder_sync::photo_contract::{
+    FolderPhotoConfigureRequest, FolderPhotoNonCopyResponse, FolderPhotoScanBatchRequest,
+    FolderPhotoScanBatchResponse, FolderPhotoScanChangesRequest, FolderPhotoScanChangesResponse,
+    FolderPhotoScanFinishRequest, FolderPhotoScanFinishResponse, FolderPhotoScanStartRequest,
+    FolderPhotoScanStartResponse, FolderPhotoStatusRequest, FolderPhotoStatusResponse,
+    FolderPhotoWantedResponse, MetaPhotoUpload, PhotoCollectionStatus, WantedNonCopyReport,
+};
 use tauri::Manager;
 
 static HANDLE: OnceLock<FoldersHandle> = OnceLock::new();
@@ -46,6 +58,7 @@ pub(crate) struct ClientJournal {
     paired_check: StatusFlag,
     offline_check: StatusFlag,
     asked: Mutex<Option<Arc<ObserverClient>>>,
+    last_folder_photos: Mutex<Option<Capability>>,
 }
 
 impl ClientJournal {
@@ -63,6 +76,39 @@ impl ClientJournal {
             paired_check,
             offline_check,
             asked: Mutex::new(None),
+            last_folder_photos: Mutex::new(None),
+        }
+    }
+
+    async fn current_verified_client(&self) -> Option<Arc<ObserverClient>> {
+        let client = (self.load_client)().await?;
+        let matches = self
+            .asked
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .as_ref()
+            .is_some_and(|asked| Arc::ptr_eq(asked, &client));
+        matches.then_some(client)
+    }
+
+    fn map_photo_route<T: serde::de::DeserializeOwned>(
+        &self,
+        res: Result<spl_core::http::HttpResponse, RouteError>,
+    ) -> PhotoRouteOutcome<T> {
+        match res {
+            Ok(resp) => {
+                (self.heard)();
+                decode_photo_route_response(resp.status, &resp.body)
+            }
+            Err(RouteError::Transport(TransportError::Rejected { status: 403, .. })) => {
+                (self.heard)();
+                PhotoRouteOutcome::Forbidden
+            }
+            Err(RouteError::Transport(TransportError::Rejected { status, body })) => {
+                (self.heard)();
+                decode_photo_route_response(status, body.as_bytes())
+            }
+            Err(_) => PhotoRouteOutcome::Transient,
         }
     }
 }
@@ -75,6 +121,10 @@ impl Journal for ClientJournal {
         Box::pin(async move {
             let Some(client) = (self.load_client)().await else {
                 *self.asked.lock().unwrap_or_else(|p| p.into_inner()) = None;
+                *self
+                    .last_folder_photos
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner()) = None;
                 return Capability::Unknown;
             };
             *self.asked.lock().unwrap_or_else(|p| p.into_inner()) = Some(Arc::clone(&client));
@@ -83,9 +133,29 @@ impl Journal for ClientJournal {
                 (self.heard)();
             }
             match answer {
-                Ok(listed) if listed.iter().any(|name| name == CAPABILITY) => Capability::Supported,
-                Ok(_) => Capability::NotListed,
-                Err(_) => Capability::Unknown,
+                Ok(listed) => {
+                    let photos_cap = if listed.iter().any(|name| name == FOLDER_PHOTOS_CAPABILITY) {
+                        Capability::Supported
+                    } else {
+                        Capability::NotListed
+                    };
+                    *self
+                        .last_folder_photos
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner()) = Some(photos_cap);
+                    if listed.iter().any(|name| name == CAPABILITY) {
+                        Capability::Supported
+                    } else {
+                        Capability::NotListed
+                    }
+                }
+                Err(_) => {
+                    *self
+                        .last_folder_photos
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner()) = Some(Capability::Unknown);
+                    Capability::Unknown
+                }
             }
         })
     }
@@ -221,6 +291,290 @@ impl FolderTransport for ClientJournal {
             }
         })
     }
+
+    fn folder_photos_capability(&self) -> BoxFuture<'_, Capability> {
+        Box::pin(async move {
+            // Consume any one-shot capability observed by `capability()` on the
+            // same client, then always re-query on subsequent TTL/invalidation
+            // probes so live journal upgrades or flag flips are noticed.
+            if self.current_verified_client().await.is_some() {
+                if let Some(cached) = self
+                    .last_folder_photos
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .take()
+                {
+                    if cached != Capability::Unknown {
+                        return cached;
+                    }
+                }
+            }
+            let Some(client) = (self.load_client)().await else {
+                *self.asked.lock().unwrap_or_else(|p| p.into_inner()) = None;
+                *self
+                    .last_folder_photos
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner()) = None;
+                return Capability::Unknown;
+            };
+            *self.asked.lock().unwrap_or_else(|p| p.into_inner()) = Some(Arc::clone(&client));
+            let answer = client.system_capabilities().await;
+            if matches!(answer, Ok(_) | Err(TransportError::Rejected { .. })) {
+                (self.heard)();
+            }
+            match answer {
+                Ok(listed) if listed.iter().any(|name| name == FOLDER_PHOTOS_CAPABILITY) => {
+                    Capability::Supported
+                }
+                Ok(_) => Capability::NotListed,
+                Err(_) => Capability::Unknown,
+            }
+        })
+    }
+
+    fn photo_scan_start(
+        &self,
+        req: FolderPhotoScanStartRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanStartResponse>> {
+        Box::pin(async move {
+            let Some(client) = self.current_verified_client().await else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_vec(&req) else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let res = client.folder_photos_scan_start(&body).await;
+            if !(self.load_client)()
+                .await
+                .is_some_and(|cur| Arc::ptr_eq(&cur, &client))
+            {
+                return PhotoRouteOutcome::Transient;
+            }
+            self.map_photo_route(res)
+        })
+    }
+
+    fn photo_scan_batch(
+        &self,
+        req: FolderPhotoScanBatchRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanBatchResponse>> {
+        Box::pin(async move {
+            let Some(client) = self.current_verified_client().await else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_vec(&req) else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let res = client.folder_photos_scan_batch(&body).await;
+            if !(self.load_client)()
+                .await
+                .is_some_and(|cur| Arc::ptr_eq(&cur, &client))
+            {
+                return PhotoRouteOutcome::Transient;
+            }
+            self.map_photo_route(res)
+        })
+    }
+
+    fn photo_scan_finish(
+        &self,
+        req: FolderPhotoScanFinishRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanFinishResponse>> {
+        Box::pin(async move {
+            let Some(client) = self.current_verified_client().await else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_vec(&req) else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let res = client.folder_photos_scan_finish(&body).await;
+            if !(self.load_client)()
+                .await
+                .is_some_and(|cur| Arc::ptr_eq(&cur, &client))
+            {
+                return PhotoRouteOutcome::Transient;
+            }
+            self.map_photo_route(res)
+        })
+    }
+
+    fn photo_scan_changes(
+        &self,
+        req: FolderPhotoScanChangesRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanChangesResponse>> {
+        Box::pin(async move {
+            let Some(client) = self.current_verified_client().await else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_vec(&req) else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let res = client.folder_photos_scan_changes(&body).await;
+            if !(self.load_client)()
+                .await
+                .is_some_and(|cur| Arc::ptr_eq(&cur, &client))
+            {
+                return PhotoRouteOutcome::Transient;
+            }
+            self.map_photo_route(res)
+        })
+    }
+
+    fn photo_status(
+        &self,
+        req: FolderPhotoStatusRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoStatusResponse>> {
+        Box::pin(async move {
+            let Some(client) = self.current_verified_client().await else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_vec(&req) else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let res = client.folder_photos_status(&body).await;
+            if !(self.load_client)()
+                .await
+                .is_some_and(|cur| Arc::ptr_eq(&cur, &client))
+            {
+                return PhotoRouteOutcome::Transient;
+            }
+            self.map_photo_route(res)
+        })
+    }
+
+    fn photo_configure(
+        &self,
+        req: FolderPhotoConfigureRequest,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<PhotoCollectionStatus>> {
+        Box::pin(async move {
+            let Some(client) = self.current_verified_client().await else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_vec(&req) else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let res = client.folder_photos_configure(&body).await;
+            if !(self.load_client)()
+                .await
+                .is_some_and(|cur| Arc::ptr_eq(&cur, &client))
+            {
+                return PhotoRouteOutcome::Transient;
+            }
+            self.map_photo_route(res)
+        })
+    }
+
+    fn photo_wanted(
+        &self,
+        folder_id: String,
+        limit: usize,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoWantedResponse>> {
+        Box::pin(async move {
+            let Some(client) = self.current_verified_client().await else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let res = client.folder_photos_wanted(&folder_id, limit).await;
+            if !(self.load_client)()
+                .await
+                .is_some_and(|cur| Arc::ptr_eq(&cur, &client))
+            {
+                return PhotoRouteOutcome::Transient;
+            }
+            self.map_photo_route(res)
+        })
+    }
+
+    fn photo_non_copy(
+        &self,
+        req: WantedNonCopyReport,
+    ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoNonCopyResponse>> {
+        Box::pin(async move {
+            let Some(client) = self.current_verified_client().await else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let Ok(body) = serde_json::to_vec(&req) else {
+                return PhotoRouteOutcome::Transient;
+            };
+            let res = client.folder_photos_non_copy(&body).await;
+            if !(self.load_client)()
+                .await
+                .is_some_and(|cur| Arc::ptr_eq(&cur, &client))
+            {
+                return PhotoRouteOutcome::Transient;
+            }
+            self.map_photo_route(res)
+        })
+    }
+
+    fn upload_collection_photo(
+        &self,
+        submitted_filename: String,
+        bytes: Vec<u8>,
+        meta_photo: MetaPhotoUpload,
+        captured_at: Option<String>,
+    ) -> BoxFuture<'_, PhotoUploadOutcome> {
+        Box::pin(async move {
+            let Some(client) = self.current_verified_client().await else {
+                return PhotoUploadOutcome::StaleCapability;
+            };
+            let Ok(meta_value) = serde_json::to_value(&meta_photo) else {
+                return PhotoUploadOutcome::Hold {
+                    status_code: None,
+                    reason_code: Some("meta_photo_serialize_failed".to_owned()),
+                };
+            };
+            let (day, segment) =
+                photo_envelope_window(captured_at.as_deref(), self.platform.now_ms());
+            let content_type = photo_content_type(&submitted_filename);
+            let reply = transport_upload_collection_photo(
+                &client,
+                &day,
+                &segment,
+                &submitted_filename,
+                content_type,
+                bytes,
+                meta_value,
+            )
+            .await;
+            if !(self.load_client)()
+                .await
+                .is_some_and(|cur| Arc::ptr_eq(&cur, &client))
+            {
+                return PhotoUploadOutcome::StaleCapability;
+            }
+            match reply {
+                PhotoUploadReply::Answered { http_status, body } => {
+                    (self.heard)();
+                    classify_photo_upload_response(http_status, &body)
+                }
+                PhotoUploadReply::Forbidden => {
+                    (self.heard)();
+                    PhotoUploadOutcome::Forbidden
+                }
+                PhotoUploadReply::Held | PhotoUploadReply::Unreachable => {
+                    PhotoUploadOutcome::Hold {
+                        status_code: None,
+                        reason_code: None,
+                    }
+                }
+            }
+        })
+    }
+}
+
+fn photo_content_type(filename: &str) -> &'static str {
+    let ext = filename
+        .rsplit('.')
+        .next()
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_default();
+    match ext.as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "png" => "image/png",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        _ => "application/octet-stream",
+    }
 }
 
 fn delivery_for(reply: FolderReply, heard: &Heard) -> Option<DeliveryOutcome> {
@@ -230,13 +584,16 @@ fn delivery_for(reply: FolderReply, heard: &Heard) -> Option<DeliveryOutcome> {
             status,
             reason_code,
             refused_paths,
+            metadata_ack,
         } => {
             heard();
+            let _ = parse_optional_metadata_ack(metadata_ack.as_ref());
             Some(outcome_for(&FolderDeliveryReply {
                 http_status,
                 status,
                 reason_code,
                 refused_paths,
+                metadata_ack,
             }))
         }
         FolderReply::Held | FolderReply::Unreachable => Some(DeliveryOutcome::Hold),
@@ -697,5 +1054,311 @@ mod tests {
         assert!(ingest_body.contains(r#""zone_id":3"#));
         assert!(ingest_body.contains("c_01.md"));
         assert!(ingest_body.contains("folder_"));
+    }
+
+    #[tokio::test]
+    async fn folder_photo_wire_routes_and_pixel_ingest_deliver_over_framed_mtls() {
+        use solstone_folder_sync::photo_contract::{
+            FolderInterpretation, FolderPhotoConfigureRequest, FolderPhotoScanBatchRequest,
+            FolderPhotoScanChangesRequest, FolderPhotoScanFinishRequest,
+            FolderPhotoScanStartRequest, FolderPhotoStatusRequest, MetaPhotoUpload,
+            PhotoCollectionRef, PhotoDeliveryMode, RenditionKind, WantedNonCopyReport,
+            WantedNonCopyStatus,
+        };
+
+        let dir = tempfile::tempdir().unwrap();
+        let platform: Arc<dyn FolderPlatform> = Arc::new(StubPlatform {
+            ms: 1_784_116_800_000,
+            home: dir.path().to_path_buf(),
+        });
+
+        let status_json = serde_json::json!({
+            "contract_version": 1,
+            "collection": {"kind": "folder", "device_cid": "dev-win", "folder_id": "photos-1"},
+            "display_name": "Photos",
+            "state": "on",
+            "substate": "idle",
+            "interpretation": "mixed",
+            "keep_originals": false,
+            "counts": {
+                "scanned_total": 1, "selected": 1, "received": 0, "pending_analysis": 0,
+                "in_journal": 0, "waiting_on_device": 1, "available": 1, "left_out": 0,
+                "undated": 0, "unavailable": 0, "selected_originals": 0, "moved_to_trash_by_owner": 0
+            }
+        });
+        let (client, requests) = start_journal(vec![
+            (200, r#"{"capabilities":["folder","folder_photos"]}"#.into()),
+            (
+                200,
+                serde_json::json!({
+                    "ok": true,
+                    "collection": {"kind": "folder", "device_cid": "dev-win", "folder_id": "photos-1"}
+                })
+                .to_string(),
+            ),
+            (200, r#"{"ok":true,"accepted":1}"#.into()),
+            (
+                200,
+                serde_json::json!({"ok": true, "selection_revision": "sel-1", "status": status_json})
+                    .to_string(),
+            ),
+            (200, status_json.to_string()),
+            (
+                200,
+                serde_json::json!({"ok": true, "selection_revision": "sel-2", "status": status_json})
+                    .to_string(),
+            ),
+            (
+                200,
+                serde_json::json!({"ok": true, "status": status_json}).to_string(),
+            ),
+            (
+                200,
+                serde_json::json!({
+                    "collection": {"kind": "folder", "device_cid": "dev-win", "folder_id": "photos-1"},
+                    "selection_revision": "sel-2",
+                    "backpressured": false,
+                    "paused": false,
+                    "remaining": 1,
+                    "wanted": [{
+                        "candidate_id": "fp-1",
+                        "wanted_revision": "wrev-1",
+                        "selection_revision": "sel-2",
+                        "delivery_mode": "preview_512",
+                        "max_edge": 512,
+                        "max_bytes": 2097152,
+                        "captured_at": "2025-07-04T19:30:00-06:00",
+                        "reason_kind": "keep",
+                        "can_report_gone": true
+                    }]
+                })
+                .to_string(),
+            ),
+            (
+                200,
+                r#"{"ok":true,"status":"cloud_waiting","candidate_id":"fp-1","wanted_revision":"wrev-1"}"#.into(),
+            ),
+            (
+                200,
+                serde_json::json!({
+                    "status": "ok",
+                    "segment": "193000_1",
+                    "pixel_receipt_ack": {
+                        "ack_kind": "pixel_receipt",
+                        "collection": {"kind": "folder", "device_cid": "dev-win", "folder_id": "photos-1"},
+                        "candidate_id": "fp-1",
+                        "wanted_revision": "wrev-1",
+                        "rendition": {"rendition_kind": "preview"},
+                        "client_class": "delivered"
+                    }
+                })
+                .to_string(),
+            ),
+            (200, r#"{"capabilities":["folder"]}"#.into()),
+        ])
+        .await;
+
+        let active_client = Arc::new(StdMutex::new(Some(Arc::clone(&client))));
+        let load_ref = Arc::clone(&active_client);
+        let load: LoadClient = Arc::new(move || {
+            let cur = load_ref.lock().unwrap().clone();
+            Box::pin(async move { cur })
+        });
+        let heard_count = Arc::new(AtomicUsize::new(0));
+        let heard_c = Arc::clone(&heard_count);
+        let journal = ClientJournal::new(
+            load,
+            platform,
+            Arc::new(move || {
+                heard_c.fetch_add(1, Ordering::SeqCst);
+            }),
+            Arc::new(|| true),
+            Arc::new(|| false),
+        );
+
+        assert_eq!(journal.capability().await, Capability::Supported);
+        assert_eq!(
+            journal.folder_photos_capability().await,
+            Capability::Supported
+        );
+
+        assert!(matches!(
+            journal
+                .photo_scan_start(FolderPhotoScanStartRequest {
+                    folder_id: "photos-1".into(),
+                    scan_id: Some("scan-1".into()),
+                    activate: true,
+                    display_name: Some("Photos".into()),
+                    device_name: Some("WinBox".into()),
+                    device_kind: Some("windows".into()),
+                    access_state: Some("authorized".into()),
+                    total_items: 1,
+                    interpretation: Some(FolderInterpretation::Mixed),
+                    keep_originals: Some(false),
+                    facet: None,
+                    recognized_export: None,
+                })
+                .await,
+            PhotoRouteOutcome::Ok(_)
+        ));
+        assert!(matches!(
+            journal
+                .photo_scan_batch(FolderPhotoScanBatchRequest {
+                    folder_id: "photos-1".into(),
+                    scan_id: Some("scan-1".into()),
+                    batch_index: 0,
+                    candidates: vec![],
+                    items_checked: 1,
+                })
+                .await,
+            PhotoRouteOutcome::Ok(_)
+        ));
+        assert!(matches!(
+            journal
+                .photo_scan_finish(FolderPhotoScanFinishRequest {
+                    folder_id: "photos-1".into(),
+                    scan_id: Some("scan-1".into()),
+                    items_checked: 1,
+                    earliest_item_at: None,
+                    access_state: Some("authorized".into()),
+                    waiting_count: 0,
+                    recognized_export: None,
+                })
+                .await,
+            PhotoRouteOutcome::Ok(_)
+        ));
+        assert!(matches!(
+            journal
+                .photo_configure(FolderPhotoConfigureRequest {
+                    folder_id: "photos-1".into(),
+                    ..FolderPhotoConfigureRequest::default()
+                })
+                .await,
+            PhotoRouteOutcome::Ok(_)
+        ));
+        assert!(matches!(
+            journal
+                .photo_scan_changes(FolderPhotoScanChangesRequest {
+                    folder_id: "photos-1".into(),
+                    added_or_updated: vec![],
+                    removed_ids: vec![],
+                    complete_listing: true,
+                    access_state: Some("authorized".into()),
+                    waiting_count: 0,
+                    recognized_export: None,
+                })
+                .await,
+            PhotoRouteOutcome::Ok(_)
+        ));
+        assert!(matches!(
+            journal
+                .photo_status(FolderPhotoStatusRequest {
+                    folder_id: "photos-1".into(),
+                    display_name: Some("Photos".into()),
+                    device_name: Some("WinBox".into()),
+                    device_kind: Some("windows".into()),
+                    access_state: "authorized".into(),
+                    attention_code: None,
+                    attention_detail: None,
+                    waiting_count: 0,
+                    scan_paused: false,
+                    source_enabled: true,
+                    recognized_export: None,
+                })
+                .await,
+            PhotoRouteOutcome::Ok(_)
+        ));
+        let wanted = match journal.photo_wanted("photos-1".into(), 20).await {
+            PhotoRouteOutcome::Ok(w) => w,
+            other => panic!("expected wanted Ok, got {other:?}"),
+        };
+        assert_eq!(wanted.wanted.len(), 1);
+        assert!(matches!(
+            journal
+                .photo_non_copy(WantedNonCopyReport {
+                    collection: PhotoCollectionRef::Folder {
+                        device_cid: "dev-win".into(),
+                        folder_id: "photos-1".into(),
+                    },
+                    candidate_id: "fp-1".into(),
+                    submitter_local_id: None,
+                    wanted_revision: "wrev-1".into(),
+                    status: WantedNonCopyStatus::CloudWaiting,
+                    current_revision: None,
+                    detail: None,
+                })
+                .await,
+            PhotoRouteOutcome::Ok(_)
+        ));
+
+        let upload = journal
+            .upload_collection_photo(
+                "library_photo.jpg".into(),
+                vec![0xFF, 0xD8, 0xFF, 0xD9],
+                MetaPhotoUpload {
+                    v: 1,
+                    asset_id: "fp-1".into(),
+                    cloud_id: None,
+                    collection: PhotoCollectionRef::Folder {
+                        device_cid: "dev-win".into(),
+                        folder_id: "photos-1".into(),
+                    },
+                    wanted_revision: "wrev-1".into(),
+                    delivery_mode: PhotoDeliveryMode::Preview512,
+                    rendition_kind: RenditionKind::Preview,
+                    sender_original_sha256: None,
+                    submitter_local_id: Some("fp-1".into()),
+                    rendition: None,
+                },
+                Some("2025-07-04T19:30:00-06:00".into()),
+            )
+            .await;
+        assert!(matches!(upload, PhotoUploadOutcome::Receipt(ack) if ack.candidate_id == "fp-1"));
+        assert_eq!(heard_count.load(Ordering::SeqCst), 10);
+
+        let seen = requests.lock().unwrap();
+        let wanted_req = String::from_utf8_lossy(&seen[7]);
+        assert!(wanted_req
+            .contains("/app/devices/ingest/folder/photos/wanted?folder_id=photos-1&limit=20"));
+        let ingest_req = String::from_utf8_lossy(&seen[9]);
+        assert!(ingest_req.contains(r#""source":"photos""#));
+        assert!(ingest_req.contains(r#""day":"20250704""#));
+        assert!(ingest_req.contains(r#""segment":"193000_1""#));
+        assert!(ingest_req.contains("library_photo.jpg"));
+        assert!(ingest_req.contains(r#""wanted_revision":"wrev-1""#));
+
+        // Subsequent capability re-probe on the same client must hit the server
+        // live (not return a sticky cache) so flag flips are noticed.
+        assert_eq!(
+            journal.folder_photos_capability().await,
+            Capability::NotListed
+        );
+        assert_eq!(heard_count.load(Ordering::SeqCst), 11);
+
+        // Pairing change (client disappears or replaced) returns StaleCapability.
+        *active_client.lock().unwrap() = None;
+        let stale = journal
+            .upload_collection_photo(
+                "library_photo.jpg".into(),
+                vec![0xFF, 0xD8, 0xFF, 0xD9],
+                MetaPhotoUpload {
+                    v: 1,
+                    asset_id: "fp-1".into(),
+                    cloud_id: None,
+                    collection: PhotoCollectionRef::Folder {
+                        device_cid: "dev-win".into(),
+                        folder_id: "photos-1".into(),
+                    },
+                    wanted_revision: "wrev-1".into(),
+                    delivery_mode: PhotoDeliveryMode::Preview512,
+                    rendition_kind: RenditionKind::Preview,
+                    sender_original_sha256: None,
+                    submitter_local_id: None,
+                    rendition: None,
+                },
+                None,
+            )
+            .await;
+        assert_eq!(stale, PhotoUploadOutcome::StaleCapability);
     }
 }
