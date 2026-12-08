@@ -545,7 +545,7 @@ impl FolderTransport for ClientJournal {
             match reply {
                 PhotoUploadReply::Answered { http_status, body } => {
                     (self.heard)();
-                    classify_photo_upload_response(http_status, &body)
+                    classify_photo_upload_response(http_status, &body, &meta_photo)
                 }
                 PhotoUploadReply::Forbidden => {
                     (self.heard)();

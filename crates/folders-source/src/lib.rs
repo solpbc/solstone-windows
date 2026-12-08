@@ -2234,6 +2234,18 @@ mod tests {
         assert!(!reopened.photo_state(&id).unwrap().pending_wanted.is_empty());
 
         reopened.hydrate_photo_collection(&id, collection.clone());
+        let submitted = solstone_folder_sync::photo_contract::MetaPhotoUpload {
+            v: 1,
+            asset_id: cid.clone(),
+            cloud_id: None,
+            collection: collection.clone(),
+            wanted_revision: "wrev-1".to_owned(),
+            delivery_mode: solstone_folder_sync::photo_contract::PhotoDeliveryMode::Preview512,
+            rendition_kind: solstone_folder_sync::photo_contract::RenditionKind::Preview,
+            sender_original_sha256: None,
+            submitter_local_id: Some(cid.clone()),
+            rendition: None,
+        };
         let receipt = solstone_folder_sync::photo_contract::PixelReceiptAck {
             ack_kind: "pixel_receipt".to_owned(),
             collection,
@@ -2251,7 +2263,7 @@ mod tests {
             digests: None,
             client_class: solstone_folder_sync::photo_contract::PixelReceiptClientClass::Delivered,
         };
-        assert!(reopened.apply_photo_receipt_ack(&id, &receipt));
+        assert!(reopened.apply_photo_receipt_ack(&id, &submitted, &receipt));
         assert!(reopened.photo_state(&id).unwrap().pending_wanted.is_empty());
         let due = reopened.take_due_cloud_releases(16);
         assert_eq!(due.len(), 1);
@@ -3263,5 +3275,469 @@ mod tests {
             drop(handle);
             let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker).await;
         }
+    }
+
+    #[tokio::test]
+    async fn production_worker_swapped_receipt_ack_rejects_mismatch_keeps_cloud_copy_and_recovers_on_retry()
+     {
+        use solstone_folder_sync::photo_contract::{
+            CollectionWantedItem, FolderPhotoConfigureRequest, FolderPhotoNonCopyResponse,
+            FolderPhotoScanBatchRequest, FolderPhotoScanBatchResponse,
+            FolderPhotoScanChangesRequest, FolderPhotoScanChangesResponse,
+            FolderPhotoScanFinishRequest, FolderPhotoScanFinishResponse,
+            FolderPhotoScanStartRequest, FolderPhotoScanStartResponse, FolderPhotoStatusRequest,
+            FolderPhotoStatusResponse, FolderPhotoWantedResponse, MetaPhotoUpload,
+            PhotoCollectionCounts, PhotoCollectionRef, PhotoCollectionState, PhotoDeliveryMode,
+            PixelReceiptAck, PixelReceiptClientClass, RenditionIdentity, RenditionKind,
+            WantedNonCopyReport,
+        };
+
+        struct SwappedAckTransport {
+            candidate_ids: Mutex<Vec<String>>,
+            delivered_ids: Mutex<BTreeSet<String>>,
+            upload_attempts: Mutex<Vec<(String, String)>>,
+            swapped_once: std::sync::atomic::AtomicBool,
+            swapped_http_once: std::sync::atomic::AtomicBool,
+            accepted_renditions: Mutex<std::collections::BTreeMap<String, RenditionIdentity>>,
+            platform: Arc<FakePlatform>,
+            releases_seen_before_valid_ack: Mutex<Vec<usize>>,
+        }
+
+        impl SwappedAckTransport {
+            fn make_status(folder_id: &str) -> PhotoCollectionStatus {
+                PhotoCollectionStatus {
+                    contract_version: 1,
+                    collection: PhotoCollectionRef::Folder {
+                        device_cid: "dev-win-swap".to_owned(),
+                        folder_id: folder_id.to_owned(),
+                    },
+                    display_name: "SwapPhotos".to_owned(),
+                    state: PhotoCollectionState::On,
+                    substate: "idle".to_owned(),
+                    interpretation: Some(FolderInterpretation::Mixed),
+                    keep_originals: false,
+                    selection_revision: Some("sel-swap-1".to_owned()),
+                    attention: None,
+                    device_attention: Vec::new(),
+                    counts: PhotoCollectionCounts::default(),
+                    history_estimates: Default::default(),
+                    upgrade_state: solstone_folder_sync::photo_contract::FolderPhotoUpgradeState::SharedPhotoPathActive,
+                    recognized_export: None,
+                }
+            }
+        }
+
+        impl Journal for SwappedAckTransport {
+            type Upload = SegmentDelivery;
+            type Reply = Option<DeliveryOutcome>;
+            fn capability(&self) -> BoxFuture<'_, Capability> {
+                Box::pin(async { Capability::Supported })
+            }
+            fn pairing_unchanged(&self) -> BoxFuture<'_, bool> {
+                Box::pin(async { true })
+            }
+            fn deliver<'a>(
+                &'a self,
+                _upload: &'a Self::Upload,
+            ) -> BoxFuture<'a, Option<DeliveryOutcome>> {
+                Box::pin(async { Some(DeliveryOutcome::Delivered) })
+            }
+        }
+
+        impl FolderTransport for SwappedAckTransport {
+            fn is_paired(&self) -> bool {
+                true
+            }
+            fn is_offline(&self) -> bool {
+                false
+            }
+            fn fetch_facets(&self) -> BoxFuture<'_, (FacetsAvailability, Vec<FacetOption>)> {
+                Box::pin(async { (FacetsAvailability::Ready, Vec::new()) })
+            }
+            fn fetch_supported(&self) -> BoxFuture<'_, Option<SupportedList>> {
+                Box::pin(async { None })
+            }
+            fn fetch_estimate(
+                &self,
+                _folder_id: String,
+                _items: Vec<EstimateItem>,
+            ) -> BoxFuture<'_, Option<BackfillEstimate>> {
+                Box::pin(async { None })
+            }
+            fn folder_photos_capability(&self) -> BoxFuture<'_, Capability> {
+                Box::pin(async { Capability::Supported })
+            }
+            fn photo_scan_start(
+                &self,
+                req: FolderPhotoScanStartRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanStartResponse>> {
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanStartResponse {
+                        ok: true,
+                        collection: PhotoCollectionRef::Folder {
+                            device_cid: "dev-win-swap".to_owned(),
+                            folder_id: req.folder_id,
+                        },
+                    })
+                })
+            }
+            fn photo_scan_batch(
+                &self,
+                req: FolderPhotoScanBatchRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanBatchResponse>> {
+                let mut ids = self.candidate_ids.lock().unwrap();
+                for c in &req.candidates {
+                    if !ids.contains(&c.candidate_id) {
+                        ids.push(c.candidate_id.clone());
+                    }
+                }
+                let accepted = req.candidates.len() as u64;
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanBatchResponse { ok: true, accepted })
+                })
+            }
+            fn photo_scan_finish(
+                &self,
+                req: FolderPhotoScanFinishRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanFinishResponse>> {
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanFinishResponse {
+                        ok: true,
+                        selection_revision: "sel-swap-1".to_owned(),
+                        status: Self::make_status(&req.folder_id),
+                    })
+                })
+            }
+            fn photo_scan_changes(
+                &self,
+                req: FolderPhotoScanChangesRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanChangesResponse>> {
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanChangesResponse {
+                        ok: true,
+                        selection_revision: "sel-swap-1".to_owned(),
+                        status: Self::make_status(&req.folder_id),
+                    })
+                })
+            }
+            fn photo_status(
+                &self,
+                req: FolderPhotoStatusRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoStatusResponse>> {
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoStatusResponse {
+                        ok: true,
+                        status: Self::make_status(&req.folder_id),
+                    })
+                })
+            }
+            fn photo_configure(
+                &self,
+                req: FolderPhotoConfigureRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<PhotoCollectionStatus>> {
+                Box::pin(async move { PhotoRouteOutcome::Ok(Self::make_status(&req.folder_id)) })
+            }
+            fn photo_wanted(
+                &self,
+                folder_id: String,
+                _limit: usize,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoWantedResponse>> {
+                let ids = self.candidate_ids.lock().unwrap().clone();
+                let done = self.delivered_ids.lock().unwrap().clone();
+                let wanted: Vec<CollectionWantedItem> = ids
+                    .into_iter()
+                    .filter(|cid| !done.contains(cid))
+                    .map(|cid| CollectionWantedItem {
+                        candidate_id: cid.clone(),
+                        submitter_local_id: Some(cid.clone()),
+                        cloud_id: None,
+                        relative_path: None,
+                        wanted_revision: format!("wrev-{cid}"),
+                        selection_revision: "sel-swap-1".to_owned(),
+                        delivery_mode: PhotoDeliveryMode::Preview512,
+                        max_edge: Some(512),
+                        max_bytes: 2 * 1024 * 1024,
+                        captured_at: Some("2025-06-15T10:20:30Z".to_owned()),
+                        reason_kind: "keep".to_owned(),
+                        lease_expires_at: None,
+                        can_report_gone: true,
+                    })
+                    .collect();
+                let remaining = wanted.len() as u64;
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoWantedResponse {
+                        collection: PhotoCollectionRef::Folder {
+                            device_cid: "dev-win-swap".to_owned(),
+                            folder_id,
+                        },
+                        selection_revision: Some("sel-swap-1".to_owned()),
+                        backpressured: false,
+                        paused: false,
+                        range: None,
+                        remaining,
+                        wanted,
+                    })
+                })
+            }
+            fn photo_non_copy(
+                &self,
+                req: WantedNonCopyReport,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoNonCopyResponse>> {
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoNonCopyResponse {
+                        ok: true,
+                        status: "ok".to_owned(),
+                        candidate_id: req.candidate_id,
+                        wanted_revision: req.wanted_revision,
+                    })
+                })
+            }
+            fn upload_collection_photo(
+                &self,
+                _submitted_filename: String,
+                _bytes: Vec<u8>,
+                meta_photo: MetaPhotoUpload,
+                _captured_at: Option<String>,
+            ) -> BoxFuture<'_, PhotoUploadOutcome> {
+                let ids = self.candidate_ids.lock().unwrap().clone();
+                assert_eq!(ids.len(), 2, "expected two pending candidates");
+                let other_cid = ids
+                    .iter()
+                    .find(|c| *c != &meta_photo.asset_id)
+                    .unwrap()
+                    .clone();
+                self.upload_attempts.lock().unwrap().push((
+                    meta_photo.asset_id.clone(),
+                    meta_photo.wanted_revision.clone(),
+                ));
+
+                // 1st attempt for A: return a swapped Receipt directly (exercising Engine/worker guard).
+                if !self.swapped_once.swap(true, Ordering::AcqRel) {
+                    return Box::pin(async move {
+                        PhotoUploadOutcome::Receipt(Box::new(PixelReceiptAck {
+                            ack_kind: "pixel_receipt".to_owned(),
+                            collection: meta_photo.collection,
+                            candidate_id: other_cid.clone(),
+                            wanted_revision: format!("wrev-{other_cid}"),
+                            rendition: RenditionIdentity {
+                                rendition_kind: RenditionKind::Preview,
+                                revision: None,
+                                edit_id: None,
+                                parent_original_sha256: None,
+                                transform_reason: None,
+                            },
+                            receipt_id: Some("rcpt-swapped-worker".to_owned()),
+                            coordinate: None,
+                            digests: None,
+                            client_class: PixelReceiptClientClass::Delivered,
+                        }))
+                    });
+                }
+
+                // 2nd attempt for A: swapped HTTP 200 through classify_photo_upload_response -> HOLD!
+                if !self.swapped_http_once.swap(true, Ordering::AcqRel) {
+                    self.releases_seen_before_valid_ack
+                        .lock()
+                        .unwrap()
+                        .push(self.platform.released_paths.lock().unwrap().len());
+                    let swapped_body = serde_json::json!({
+                        "status": "ok",
+                        "pixel_receipt_ack": {
+                            "ack_kind": "pixel_receipt",
+                            "collection": meta_photo.collection,
+                            "candidate_id": other_cid,
+                            "wanted_revision": format!("wrev-{other_cid}"),
+                            "rendition": { "rendition_kind": "preview" },
+                            "client_class": "delivered"
+                        }
+                    });
+                    let out = classify_photo_upload_response(
+                        200,
+                        &serde_json::to_vec(&swapped_body).unwrap(),
+                        &meta_photo,
+                    );
+                    assert_eq!(
+                        out,
+                        PhotoUploadOutcome::Hold {
+                            status_code: Some(200),
+                            reason_code: Some("mismatched_pixel_receipt_ack".to_owned()),
+                        }
+                    );
+                    return Box::pin(async move { out });
+                }
+
+                // 3rd & 4th attempts: valid duplicate (canonical Original rendition) for A, then ok for B!
+                let is_first_valid = self.delivered_ids.lock().unwrap().is_empty();
+                if is_first_valid {
+                    self.releases_seen_before_valid_ack
+                        .lock()
+                        .unwrap()
+                        .push(self.platform.released_paths.lock().unwrap().len());
+                }
+                self.delivered_ids
+                    .lock()
+                    .unwrap()
+                    .insert(meta_photo.asset_id.clone());
+                let body = if is_first_valid {
+                    serde_json::json!({
+                        "status": "duplicate",
+                        "pixel_receipt_ack": {
+                            "ack_kind": "pixel_receipt",
+                            "collection": meta_photo.collection,
+                            "candidate_id": meta_photo.asset_id,
+                            "wanted_revision": meta_photo.wanted_revision,
+                            "rendition": {
+                                "rendition_kind": "original",
+                                "revision": "rev-canonical-orig"
+                            },
+                            "client_class": "delivered"
+                        }
+                    })
+                } else {
+                    serde_json::json!({
+                        "status": "ok",
+                        "pixel_receipt_ack": {
+                            "ack_kind": "pixel_receipt",
+                            "collection": meta_photo.collection,
+                            "candidate_id": meta_photo.asset_id,
+                            "wanted_revision": meta_photo.wanted_revision,
+                            "rendition": { "rendition_kind": "preview" },
+                            "client_class": "delivered"
+                        }
+                    })
+                };
+                let outcome = classify_photo_upload_response(
+                    200,
+                    &serde_json::to_vec(&body).unwrap(),
+                    &meta_photo,
+                );
+                if let PhotoUploadOutcome::Receipt(ref ack) = outcome {
+                    self.accepted_renditions
+                        .lock()
+                        .unwrap()
+                        .insert(ack.candidate_id.clone(), ack.rendition.clone());
+                }
+                Box::pin(async move { outcome })
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("SwapPhotos");
+        let state = dir.path().join("app");
+        let base_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+        let jpg_bytes = minimal_jpeg_with_exif_date("2025:06:15 10:20:30");
+        let p1 = root.join("a.jpg");
+        let p2 = root.join("b.jpg");
+        write_settled(&p1, &jpg_bytes);
+        write_settled(&p2, &jpg_bytes);
+        platform.set_placeholder(&p1, true);
+        platform.set_placeholder(&p2, true);
+
+        let transport = Arc::new(SwappedAckTransport {
+            candidate_ids: Mutex::new(Vec::new()),
+            delivered_ids: Mutex::new(BTreeSet::new()),
+            upload_attempts: Mutex::new(Vec::new()),
+            swapped_once: std::sync::atomic::AtomicBool::new(false),
+            swapped_http_once: std::sync::atomic::AtomicBool::new(false),
+            accepted_renditions: Mutex::new(std::collections::BTreeMap::new()),
+            platform: platform.clone(),
+            releases_seen_before_valid_ack: Mutex::new(Vec::new()),
+        });
+
+        let (handle, fut) = start(
+            state,
+            platform.clone(),
+            transport.clone(),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let worker = tokio::spawn(fut);
+        for _ in 0..40 {
+            if handle.document().journal_lists_folder_photos == Some(true) {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        let doc = handle
+            .action(FolderActionRequest::BeginSetup {
+                path: root.display().to_string(),
+                overlap: None,
+            })
+            .await;
+        let id = doc.folders[0].id.clone();
+        let _ = handle
+            .action(FolderActionRequest::SetDownloadsFromCloud {
+                id: id.clone(),
+                enabled: true,
+            })
+            .await;
+        let _ = handle
+            .action(FolderActionRequest::Confirm {
+                id: id.clone(),
+                span: Span::All,
+            })
+            .await;
+
+        // Wait for BOTH items to finish after the two swapped-ACK rejections!
+        let mut last_attempts = 0usize;
+        for _ in 0..80 {
+            if transport.delivered_ids.lock().unwrap().len() == 2
+                && platform.released_paths.lock().unwrap().len() == 2
+            {
+                break;
+            }
+            let cur = transport.upload_attempts.lock().unwrap().len();
+            if cur > last_attempts {
+                last_attempts = cur;
+                let _ = handle
+                    .action(FolderActionRequest::Retry { id: id.clone() })
+                    .await;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+
+        let attempts = transport.upload_attempts.lock().unwrap().clone();
+        assert_eq!(
+            attempts.len(),
+            4,
+            "expected A (worker swapped) -> A (HTTP swapped) -> A (dup canonical) -> B (ok), got {attempts:?}"
+        );
+        assert_eq!(attempts[0].0, attempts[1].0);
+        assert_eq!(attempts[1].0, attempts[2].0);
+        assert_ne!(attempts[2].0, attempts[3].0);
+        assert_eq!(
+            *transport.releases_seen_before_valid_ack.lock().unwrap(),
+            vec![0, 0],
+            "swapped ACKs must NEVER trigger premature cloud-copy eviction before a valid matching ACK"
+        );
+        assert_eq!(platform.take_released().len(), 2);
+        // 2 initial MetadataOnly folder activity events (a.jpg + b.jpg) + 2 valid photo receipts = 4
+        // (swapped ACKs NEVER increment items_taken_in).
+        let final_doc = handle.document();
+        assert_eq!(
+            final_doc.folders[0].items_taken_in, 4,
+            "swapped ACKs must never increment items_taken_in"
+        );
+
+        let renditions = transport.accepted_renditions.lock().unwrap().clone();
+        let first_cid = &attempts[0].0;
+        assert_eq!(
+            renditions[first_cid].rendition_kind,
+            RenditionKind::Original,
+            "duplicate ACK must preserve canonical Original rendition metadata"
+        );
+        assert_eq!(
+            renditions[first_cid].revision.as_deref(),
+            Some("rev-canonical-orig")
+        );
+
+        drop(handle);
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker).await;
     }
 }

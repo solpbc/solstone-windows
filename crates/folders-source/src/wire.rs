@@ -109,11 +109,20 @@ pub enum PhotoUploadOutcome {
 /// Classify a raw HTTP status and body from `POST /app/devices/ingest` (`source = "photos"`).
 ///
 /// Only HTTP `200` with `status` in `ok|collision|duplicate` AND a valid
-/// `pixel_receipt_ack` (`client_class == Delivered`) produces `PhotoUploadOutcome::Receipt`.
-/// Any `200` without a valid `pixel_receipt_ack` (including one carrying only
-/// `metadata_ack`) HOLDs and never releases pending pixels.
+/// `pixel_receipt_ack` (`client_class == Delivered`) matching the submitted
+/// upload's `(collection, asset_id, wanted_revision)` produces
+/// `PhotoUploadOutcome::Receipt`. Canonical `ack.rendition` metadata on
+/// duplicate receipts is preserved without requiring equality with
+/// `submitted.rendition`. Any `200` without a matching valid
+/// `pixel_receipt_ack` (including one carrying only `metadata_ack` or a
+/// receipt naming a different candidate/collection/revision) HOLDs and never
+/// releases pending pixels.
 #[must_use]
-pub fn classify_photo_upload_response(http_status: u16, body: &[u8]) -> PhotoUploadOutcome {
+pub fn classify_photo_upload_response(
+    http_status: u16,
+    body: &[u8],
+    submitted: &MetaPhotoUpload,
+) -> PhotoUploadOutcome {
     let parsed = serde_json::from_slice::<serde_json::Value>(body).ok();
     let reason_code = parsed.as_ref().and_then(|val| {
         val.get("reason_code")
@@ -141,7 +150,14 @@ pub fn classify_photo_upload_response(http_status: u16, body: &[u8]) -> PhotoUpl
                             if ack.validate().is_ok()
                                 && ack.client_class == PixelReceiptClientClass::Delivered =>
                         {
-                            PhotoUploadOutcome::Receipt(Box::new(ack))
+                            if ack.matches_upload(submitted) {
+                                PhotoUploadOutcome::Receipt(Box::new(ack))
+                            } else {
+                                PhotoUploadOutcome::Hold {
+                                    status_code: Some(http_status),
+                                    reason_code: Some("mismatched_pixel_receipt_ack".to_owned()),
+                                }
+                            }
                         }
                         _ => PhotoUploadOutcome::Hold {
                             status_code: Some(http_status),
@@ -735,6 +751,21 @@ mod tests {
 
     #[test]
     fn photo_upload_and_route_classification_enforce_strict_receipt_and_window_rules() {
+        let submitted = MetaPhotoUpload {
+            v: 1,
+            asset_id: "cand-1".to_owned(),
+            cloud_id: None,
+            collection: solstone_folder_sync::photo_contract::PhotoCollectionRef::Folder {
+                device_cid: "dev-1".to_owned(),
+                folder_id: "fld-1".to_owned(),
+            },
+            wanted_revision: "wrev-1".to_owned(),
+            delivery_mode: solstone_folder_sync::photo_contract::PhotoDeliveryMode::Preview512,
+            rendition_kind: solstone_folder_sync::photo_contract::RenditionKind::Preview,
+            sender_original_sha256: None,
+            submitter_local_id: Some("cand-1".to_owned()),
+            rendition: None,
+        };
         let valid_ack = serde_json::json!({
             "status": "ok",
             "pixel_receipt_ack": {
@@ -753,9 +784,135 @@ mod tests {
             }
         });
         assert!(matches!(
-            classify_photo_upload_response(200, &serde_json::to_vec(&valid_ack).unwrap()),
+            classify_photo_upload_response(
+                200,
+                &serde_json::to_vec(&valid_ack).unwrap(),
+                &submitted
+            ),
             PhotoUploadOutcome::Receipt(ack) if ack.candidate_id == "cand-1"
         ));
+
+        // Swapped candidate_id / wanted_revision / collection MUST HOLD and never release.
+        let swapped_candidate = serde_json::json!({
+            "status": "ok",
+            "pixel_receipt_ack": {
+                "ack_kind": "pixel_receipt",
+                "collection": {
+                    "kind": "folder",
+                    "device_cid": "dev-1",
+                    "folder_id": "fld-1"
+                },
+                "candidate_id": "cand-2",
+                "wanted_revision": "wrev-1",
+                "rendition": { "rendition_kind": "preview" },
+                "client_class": "delivered"
+            }
+        });
+        assert_eq!(
+            classify_photo_upload_response(
+                200,
+                &serde_json::to_vec(&swapped_candidate).unwrap(),
+                &submitted
+            ),
+            PhotoUploadOutcome::Hold {
+                status_code: Some(200),
+                reason_code: Some("mismatched_pixel_receipt_ack".to_owned()),
+            }
+        );
+
+        let wrong_revision = serde_json::json!({
+            "status": "ok",
+            "pixel_receipt_ack": {
+                "ack_kind": "pixel_receipt",
+                "collection": {
+                    "kind": "folder",
+                    "device_cid": "dev-1",
+                    "folder_id": "fld-1"
+                },
+                "candidate_id": "cand-1",
+                "wanted_revision": "wrev-other",
+                "rendition": { "rendition_kind": "preview" },
+                "client_class": "delivered"
+            }
+        });
+        assert_eq!(
+            classify_photo_upload_response(
+                200,
+                &serde_json::to_vec(&wrong_revision).unwrap(),
+                &submitted
+            ),
+            PhotoUploadOutcome::Hold {
+                status_code: Some(200),
+                reason_code: Some("mismatched_pixel_receipt_ack".to_owned()),
+            }
+        );
+
+        let wrong_collection = serde_json::json!({
+            "status": "ok",
+            "pixel_receipt_ack": {
+                "ack_kind": "pixel_receipt",
+                "collection": {
+                    "kind": "folder",
+                    "device_cid": "dev-1",
+                    "folder_id": "fld-other"
+                },
+                "candidate_id": "cand-1",
+                "wanted_revision": "wrev-1",
+                "rendition": { "rendition_kind": "preview" },
+                "client_class": "delivered"
+            }
+        });
+        assert_eq!(
+            classify_photo_upload_response(
+                200,
+                &serde_json::to_vec(&wrong_collection).unwrap(),
+                &submitted
+            ),
+            PhotoUploadOutcome::Hold {
+                status_code: Some(200),
+                reason_code: Some("mismatched_pixel_receipt_ack".to_owned()),
+            }
+        );
+
+        // Duplicate receipt carrying canonical Original rendition metadata is accepted and preserved.
+        let dup_canonical = serde_json::json!({
+            "status": "duplicate",
+            "pixel_receipt_ack": {
+                "ack_kind": "pixel_receipt",
+                "collection": {
+                    "kind": "folder",
+                    "device_cid": "dev-1",
+                    "folder_id": "fld-1"
+                },
+                "candidate_id": "cand-1",
+                "wanted_revision": "wrev-1",
+                "rendition": {
+                    "rendition_kind": "original",
+                    "revision": "rev-canonical-orig"
+                },
+                "client_class": "delivered"
+            }
+        });
+        match classify_photo_upload_response(
+            200,
+            &serde_json::to_vec(&dup_canonical).unwrap(),
+            &submitted,
+        ) {
+            PhotoUploadOutcome::Receipt(ack) => {
+                assert_eq!(ack.candidate_id, "cand-1");
+                assert_eq!(
+                    ack.rendition.rendition_kind,
+                    solstone_folder_sync::photo_contract::RenditionKind::Original
+                );
+                assert_eq!(
+                    ack.rendition.revision.as_deref(),
+                    Some("rev-canonical-orig")
+                );
+            }
+            other => {
+                panic!("expected duplicate Receipt preserving canonical rendition, got {other:?}")
+            }
+        }
 
         // 200 carrying metadata_ack instead of pixel_receipt_ack MUST HOLD.
         let metadata_only = serde_json::json!({
@@ -778,7 +935,11 @@ mod tests {
             }
         });
         assert!(matches!(
-            classify_photo_upload_response(200, &serde_json::to_vec(&metadata_only).unwrap()),
+            classify_photo_upload_response(
+                200,
+                &serde_json::to_vec(&metadata_only).unwrap(),
+                &submitted
+            ),
             PhotoUploadOutcome::Hold {
                 status_code: Some(200),
                 ..
@@ -787,24 +948,32 @@ mod tests {
         assert!(parse_optional_metadata_ack(metadata_only.get("metadata_ack")).is_some());
 
         assert_eq!(
-            classify_photo_upload_response(409, br#"{"reason_code":"photo_not_wanted"}"#),
+            classify_photo_upload_response(
+                409,
+                br#"{"reason_code":"photo_not_wanted"}"#,
+                &submitted
+            ),
             PhotoUploadOutcome::NotWanted {
                 reason_code: Some("photo_not_wanted".into()),
             }
         );
         assert!(matches!(
-            classify_photo_upload_response(409, br#"{"reason_code":"journal_write_failed"}"#),
+            classify_photo_upload_response(
+                409,
+                br#"{"reason_code":"journal_write_failed"}"#,
+                &submitted
+            ),
             PhotoUploadOutcome::Hold {
                 status_code: Some(409),
                 ..
             }
         ));
         assert_eq!(
-            classify_photo_upload_response(403, br#"{}"#),
+            classify_photo_upload_response(403, br#"{}"#, &submitted),
             PhotoUploadOutcome::Forbidden
         );
         assert!(matches!(
-            classify_photo_upload_response(400, br#"{"reason_code":"photo_invalid"}"#),
+            classify_photo_upload_response(400, br#"{"reason_code":"photo_invalid"}"#, &submitted),
             PhotoUploadOutcome::Attention {
                 status_code: Some(400),
                 ..

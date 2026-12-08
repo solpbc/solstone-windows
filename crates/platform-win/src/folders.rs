@@ -1440,7 +1440,7 @@ mod win_tests {
                     healthy,
                 );
                 engine.absorb_photo_cloud_requested_sidecar(&id);
-                match prepared {
+                let submitted_meta = match prepared {
                     solstone_folder_sync::photo_sync::WantedPreparationOutcome::Upload {
                         filename,
                         bytes,
@@ -1454,9 +1454,10 @@ mod win_tests {
                             )
                         );
                         assert!(meta_photo.sender_original_sha256.is_some());
+                        meta_photo
                     }
                     other => panic!("expected Upload for selected.jpg, got {other:?}"),
-                }
+                };
 
                 // While pending_wanted holds selected.jpg, release does NOT run (anti-thrash).
                 assert!(engine.take_due_cloud_releases(16).is_empty());
@@ -1481,7 +1482,7 @@ mod win_tests {
                     client_class:
                         solstone_folder_sync::photo_contract::PixelReceiptClientClass::Delivered,
                 };
-                assert!(engine.apply_photo_receipt_ack(&id, &receipt));
+                assert!(engine.apply_photo_receipt_ack(&id, &submitted_meta, &receipt));
                 engine.flush_cloud_releases();
                 assert!(
                     platform.is_cloud_placeholder(

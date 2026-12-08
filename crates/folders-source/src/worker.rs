@@ -1331,6 +1331,7 @@ async fn sync_folder_photos<T: FolderTransport>(
                     meta_photo,
                     captured_at,
                 } => {
+                    let submitted = meta_photo.clone();
                     let upload_res = transport
                         .upload_collection_photo(filename, bytes, meta_photo, captured_at)
                         .await;
@@ -1340,10 +1341,16 @@ async fn sync_folder_photos<T: FolderTransport>(
                     match upload_res {
                         PhotoUploadOutcome::Receipt(ack) => {
                             let id_rcpt = folder_id.clone();
-                            let _ = folder_worker::with_state(state, move |eng| {
-                                eng.apply_photo_receipt_ack(&id_rcpt, &ack);
+                            let released = folder_worker::with_state(state, move |eng| {
+                                eng.apply_photo_receipt_ack(&id_rcpt, &submitted, &ack)
                             })
-                            .await;
+                            .await
+                            .ok()
+                            .flatten()
+                            .unwrap_or(false);
+                            if !released {
+                                break;
+                            }
                             drain_due_cloud_releases(state, platform, stop_cloud, commands).await;
                             let paused_snap = paused();
                             let _ = publish_snapshot(

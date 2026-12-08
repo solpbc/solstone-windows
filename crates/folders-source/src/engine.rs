@@ -3944,12 +3944,19 @@ impl Engine {
         ps.apply_metadata_ack(ack)
     }
 
-    /// Apply a verified `PixelReceiptAck` from `POST /app/devices/ingest` (`source = "photos"`).
-    pub fn apply_photo_receipt_ack(&mut self, folder_id: &str, ack: &PixelReceiptAck) -> bool {
+    /// Apply a verified `PixelReceiptAck` from `POST /app/devices/ingest` (`source = "photos"`),
+    /// validating that the receipt binds to the submitted upload's collection, candidate, and
+    /// wanted revision before releasing any pending lease or counting intake.
+    pub fn apply_photo_receipt_ack(
+        &mut self,
+        folder_id: &str,
+        submitted: &solstone_folder_sync::photo_contract::MetaPhotoUpload,
+        ack: &PixelReceiptAck,
+    ) -> bool {
         let released = self
             .photo_states
             .get_mut(folder_id)
-            .is_some_and(|ps| ps.apply_pixel_receipt_ack(ack));
+            .is_some_and(|ps| ps.apply_pixel_receipt_ack(submitted, ack));
         if released {
             self.save_photo_state(folder_id);
             let now_ms = self.platform.now_ms();
