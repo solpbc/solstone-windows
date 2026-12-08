@@ -108,6 +108,7 @@ mod tests {
         busy_releases: Mutex<BTreeSet<PathBuf>>,
         fetched_paths: Mutex<Vec<PathBuf>>,
         released_paths: Mutex<Vec<PathBuf>>,
+        on_prepare_preview: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     }
 
     impl FakePlatform {
@@ -128,7 +129,12 @@ mod tests {
                 busy_releases: Mutex::new(BTreeSet::new()),
                 fetched_paths: Mutex::new(Vec::new()),
                 released_paths: Mutex::new(Vec::new()),
+                on_prepare_preview: Mutex::new(None),
             })
+        }
+
+        fn set_on_prepare_preview(&self, hook: Option<Arc<dyn Fn() + Send + Sync>>) {
+            *self.on_prepare_preview.lock().unwrap() = hook;
         }
 
         fn set_busy_release(&self, path: &Path, busy: bool) {
@@ -368,6 +374,10 @@ mod tests {
             _max_edge: u32,
             max_bytes: u64,
         ) -> Result<Vec<u8>, solstone_folder_sync::photo_sync::PhotoPrepareFailure> {
+            let hook = self.on_prepare_preview.lock().unwrap().clone();
+            if let Some(hook) = hook {
+                hook();
+            }
             let stripped = solstone_folder_sync::photo_metadata::strip_jpeg_metadata(bytes)
                 .unwrap_or_else(|| {
                     vec![
@@ -2751,5 +2761,507 @@ mod tests {
             );
         }
         assert_eq!(counters.snapshot().full_reads, 0);
+    }
+
+    #[tokio::test]
+    async fn photo_worker_rechecks_pause_and_photo_opt_out_after_blocked_prepare_before_upload() {
+        use solstone_folder_sync::photo_contract::{
+            CollectionWantedItem, FolderPhotoConfigureRequest, FolderPhotoNonCopyResponse,
+            FolderPhotoScanBatchRequest, FolderPhotoScanBatchResponse,
+            FolderPhotoScanChangesRequest, FolderPhotoScanChangesResponse,
+            FolderPhotoScanFinishRequest, FolderPhotoScanFinishResponse,
+            FolderPhotoScanStartRequest, FolderPhotoScanStartResponse, FolderPhotoStatusRequest,
+            FolderPhotoStatusResponse, FolderPhotoWantedResponse, MetaPhotoUpload,
+            PhotoCollectionCounts, PhotoCollectionRef, PhotoCollectionState, PhotoCollectionStatus,
+            PhotoDeliveryMode, PixelReceiptAck, PixelReceiptClientClass, RenditionIdentity,
+            RenditionKind, WantedNonCopyReport,
+        };
+        use std::sync::atomic::AtomicBool;
+        use std::sync::mpsc as std_mpsc;
+
+        struct BlockingPhotoTransport {
+            configures: Mutex<Vec<FolderPhotoConfigureRequest>>,
+            uploads: Mutex<Vec<(String, Vec<u8>, MetaPhotoUpload)>>,
+            delivered_ids: Mutex<BTreeSet<String>>,
+            candidate_ids: Mutex<Vec<String>>,
+        }
+
+        impl BlockingPhotoTransport {
+            fn make_status(folder_id: &str) -> PhotoCollectionStatus {
+                PhotoCollectionStatus {
+                    contract_version: 1,
+                    collection: PhotoCollectionRef::Folder {
+                        device_cid: "dev-win".to_owned(),
+                        folder_id: folder_id.to_owned(),
+                    },
+                    display_name: "Photos".to_owned(),
+                    state: PhotoCollectionState::On,
+                    substate: "idle".to_owned(),
+                    interpretation: Some(FolderInterpretation::PersonalPhotoCollection),
+                    keep_originals: false,
+                    selection_revision: Some("sel-1".to_owned()),
+                    attention: None,
+                    device_attention: Vec::new(),
+                    counts: PhotoCollectionCounts::default(),
+                    history_estimates: Default::default(),
+                    upgrade_state: Default::default(),
+                    recognized_export: None,
+                }
+            }
+        }
+
+        impl Journal for BlockingPhotoTransport {
+            type Upload = SegmentDelivery;
+            type Reply = Option<DeliveryOutcome>;
+            fn capability(&self) -> BoxFuture<'_, Capability> {
+                Box::pin(async { Capability::Supported })
+            }
+            fn pairing_unchanged(&self) -> BoxFuture<'_, bool> {
+                Box::pin(async { true })
+            }
+            fn deliver<'a>(
+                &'a self,
+                _upload: &'a Self::Upload,
+            ) -> BoxFuture<'a, Option<DeliveryOutcome>> {
+                Box::pin(async { Some(DeliveryOutcome::Delivered) })
+            }
+        }
+
+        impl FolderTransport for BlockingPhotoTransport {
+            fn is_paired(&self) -> bool {
+                true
+            }
+            fn is_offline(&self) -> bool {
+                false
+            }
+            fn fetch_facets(&self) -> BoxFuture<'_, (FacetsAvailability, Vec<FacetOption>)> {
+                Box::pin(async { (FacetsAvailability::Ready, Vec::new()) })
+            }
+            fn fetch_supported(&self) -> BoxFuture<'_, Option<SupportedList>> {
+                Box::pin(async { None })
+            }
+            fn fetch_estimate(
+                &self,
+                _folder_id: String,
+                _items: Vec<EstimateItem>,
+            ) -> BoxFuture<'_, Option<BackfillEstimate>> {
+                Box::pin(async { None })
+            }
+            fn folder_photos_capability(&self) -> BoxFuture<'_, Capability> {
+                Box::pin(async { Capability::Supported })
+            }
+            fn photo_scan_start(
+                &self,
+                req: FolderPhotoScanStartRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanStartResponse>> {
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanStartResponse {
+                        ok: true,
+                        collection: PhotoCollectionRef::Folder {
+                            device_cid: "dev-win".to_owned(),
+                            folder_id: req.folder_id,
+                        },
+                    })
+                })
+            }
+            fn photo_scan_batch(
+                &self,
+                req: FolderPhotoScanBatchRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanBatchResponse>> {
+                let mut ids = self.candidate_ids.lock().unwrap();
+                for c in &req.candidates {
+                    if !ids.contains(&c.candidate_id) {
+                        ids.push(c.candidate_id.clone());
+                    }
+                }
+                let accepted = req.candidates.len() as u64;
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanBatchResponse { ok: true, accepted })
+                })
+            }
+            fn photo_scan_finish(
+                &self,
+                req: FolderPhotoScanFinishRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanFinishResponse>> {
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanFinishResponse {
+                        ok: true,
+                        selection_revision: "sel-1".to_owned(),
+                        status: Self::make_status(&req.folder_id),
+                    })
+                })
+            }
+            fn photo_scan_changes(
+                &self,
+                req: FolderPhotoScanChangesRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanChangesResponse>> {
+                let mut ids = self.candidate_ids.lock().unwrap();
+                for c in &req.added_or_updated {
+                    if !ids.contains(&c.candidate_id) {
+                        ids.push(c.candidate_id.clone());
+                    }
+                }
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoScanChangesResponse {
+                        ok: true,
+                        selection_revision: "sel-1".to_owned(),
+                        status: Self::make_status(&req.folder_id),
+                    })
+                })
+            }
+            fn photo_status(
+                &self,
+                req: FolderPhotoStatusRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoStatusResponse>> {
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoStatusResponse {
+                        ok: true,
+                        status: Self::make_status(&req.folder_id),
+                    })
+                })
+            }
+            fn photo_configure(
+                &self,
+                req: FolderPhotoConfigureRequest,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<PhotoCollectionStatus>> {
+                let fid = req.folder_id.clone();
+                self.configures.lock().unwrap().push(req);
+                Box::pin(async move { PhotoRouteOutcome::Ok(Self::make_status(&fid)) })
+            }
+            fn photo_wanted(
+                &self,
+                folder_id: String,
+                _limit: usize,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoWantedResponse>> {
+                let ids = self.candidate_ids.lock().unwrap().clone();
+                let done = self.delivered_ids.lock().unwrap().clone();
+                let wanted: Vec<CollectionWantedItem> = ids
+                    .into_iter()
+                    .filter(|cid| !done.contains(cid))
+                    .map(|cid| CollectionWantedItem {
+                        candidate_id: cid.clone(),
+                        submitter_local_id: Some(cid),
+                        cloud_id: None,
+                        relative_path: None,
+                        wanted_revision: "wrev-1".to_owned(),
+                        selection_revision: "sel-1".to_owned(),
+                        delivery_mode: PhotoDeliveryMode::Preview512,
+                        max_edge: Some(512),
+                        max_bytes: 2 * 1024 * 1024,
+                        captured_at: Some("2025-06-15T10:20:30Z".to_owned()),
+                        reason_kind: "keep".to_owned(),
+                        lease_expires_at: None,
+                        can_report_gone: true,
+                    })
+                    .collect();
+                let remaining = wanted.len() as u64;
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoWantedResponse {
+                        collection: PhotoCollectionRef::Folder {
+                            device_cid: "dev-win".to_owned(),
+                            folder_id,
+                        },
+                        selection_revision: Some("sel-1".to_owned()),
+                        backpressured: false,
+                        paused: false,
+                        range: None,
+                        remaining,
+                        wanted,
+                    })
+                })
+            }
+            fn photo_non_copy(
+                &self,
+                req: WantedNonCopyReport,
+            ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoNonCopyResponse>> {
+                Box::pin(async move {
+                    PhotoRouteOutcome::Ok(FolderPhotoNonCopyResponse {
+                        ok: true,
+                        status: format!("{:?}", req.status),
+                        candidate_id: req.candidate_id,
+                        wanted_revision: req.wanted_revision,
+                    })
+                })
+            }
+            fn upload_collection_photo(
+                &self,
+                submitted_filename: String,
+                bytes: Vec<u8>,
+                meta_photo: MetaPhotoUpload,
+                _captured_at: Option<String>,
+            ) -> BoxFuture<'_, PhotoUploadOutcome> {
+                self.delivered_ids
+                    .lock()
+                    .unwrap()
+                    .insert(meta_photo.asset_id.clone());
+                self.uploads
+                    .lock()
+                    .unwrap()
+                    .push((submitted_filename, bytes, meta_photo.clone()));
+                Box::pin(async move {
+                    PhotoUploadOutcome::Receipt(Box::new(PixelReceiptAck {
+                        ack_kind: "pixel_receipt".to_owned(),
+                        collection: meta_photo.collection,
+                        candidate_id: meta_photo.asset_id,
+                        wanted_revision: meta_photo.wanted_revision,
+                        rendition: RenditionIdentity {
+                            rendition_kind: RenditionKind::Preview,
+                            revision: None,
+                            edit_id: None,
+                            parent_original_sha256: None,
+                            transform_reason: None,
+                        },
+                        receipt_id: Some("rcpt-1".to_owned()),
+                        coordinate: None,
+                        digests: None,
+                        client_class: PixelReceiptClientClass::Delivered,
+                    }))
+                })
+            }
+        }
+
+        // Case 1: Whole-computer pause flips to true while prepare_wanted_upload is blocked.
+        // Resuming preparation must NOT upload pixels while paused; unpausing later delivers once.
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().join("PhotosPause");
+            let state = dir.path().join("app");
+            let base_ms = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis() as i64
+                + 600_000;
+            let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+            write_settled(
+                &root.join("shot.jpg"),
+                &minimal_jpeg_with_exif_date("2025:06:15 10:20:30"),
+            );
+
+            let (entered_tx, entered_rx) = std_mpsc::channel::<()>();
+            let (release_tx, release_rx) = std_mpsc::channel::<()>();
+            let release_rx = Mutex::new(release_rx);
+            let entered_tx = Mutex::new(Some(entered_tx));
+            platform.set_on_prepare_preview(Some(Arc::new(move || {
+                if let Some(tx) = entered_tx.lock().unwrap().take() {
+                    let _ = tx.send(());
+                    let _ = release_rx.lock().unwrap().recv();
+                }
+            })));
+
+            let paused_flag = Arc::new(AtomicBool::new(false));
+            let paused_cb_flag = Arc::clone(&paused_flag);
+            let transport = Arc::new(BlockingPhotoTransport {
+                configures: Mutex::new(Vec::new()),
+                uploads: Mutex::new(Vec::new()),
+                delivered_ids: Mutex::new(BTreeSet::new()),
+                candidate_ids: Mutex::new(Vec::new()),
+            });
+            let (handle, fut) = start(
+                state,
+                platform.clone(),
+                transport.clone(),
+                Arc::new(move || paused_cb_flag.load(Ordering::Acquire)),
+                Arc::new(OverlapContext::default),
+                None,
+            );
+            let worker = tokio::spawn(fut);
+            for _ in 0..40 {
+                if handle.document().journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+            let doc = handle
+                .action(FolderActionRequest::BeginSetup {
+                    path: root.display().to_string(),
+                    overlap: None,
+                })
+                .await;
+            let id = doc.folders[0].id.clone();
+            let _ = handle
+                .action(FolderActionRequest::Confirm {
+                    id: id.clone(),
+                    span: Span::All,
+                })
+                .await;
+
+            // Wait until the worker enters prepare_photo_preview_512 inside spawn_blocking.
+            tokio::task::spawn_blocking(move || {
+                entered_rx
+                    .recv_timeout(std::time::Duration::from_secs(10))
+                    .expect("worker must enter prepare_photo_preview_512")
+            })
+            .await
+            .unwrap();
+
+            // Flip whole-computer pause ON while preparation is blocked, then release preparation.
+            paused_flag.store(true, Ordering::Release);
+            handle.wake();
+            let _ = release_tx.send(());
+
+            // Give the worker ample time to process the resume and confirm ZERO uploads occur.
+            tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+            assert!(
+                transport.uploads.lock().unwrap().is_empty(),
+                "whole-computer pause during blocked prepare must prevent upload on resume"
+            );
+
+            // Unpause and confirm the retained wanted item cleanly delivers once.
+            platform.set_on_prepare_preview(None);
+            paused_flag.store(false, Ordering::Release);
+            handle.wake();
+            for _ in 0..40 {
+                if !transport.uploads.lock().unwrap().is_empty() {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                handle.wake();
+            }
+            assert_eq!(transport.uploads.lock().unwrap().len(), 1);
+
+            drop(handle);
+            let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker).await;
+        }
+
+        // Case 2: Folder photo opt-out (SetPhotoPath { enabled: false }) AND folder Pause
+        // arriving via handle.action while prepare_wanted_upload is blocked must prevent upload.
+        for opt_out_mode in ["photo_off", "folder_pause", "kinds_photos_off"] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().join(format!("Photos_{opt_out_mode}"));
+            let state = dir.path().join("app");
+            let base_ms = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis() as i64
+                + 600_000;
+            let platform = FakePlatform::new(base_ms, 0, dir.path().to_owned());
+            write_settled(
+                &root.join("shot.jpg"),
+                &minimal_jpeg_with_exif_date("2025:06:15 10:20:30"),
+            );
+
+            let (entered_tx, entered_rx) = std_mpsc::channel::<()>();
+            let (release_tx, release_rx) = std_mpsc::channel::<()>();
+            let release_rx = Mutex::new(release_rx);
+            let entered_tx = Mutex::new(Some(entered_tx));
+            platform.set_on_prepare_preview(Some(Arc::new(move || {
+                if let Some(tx) = entered_tx.lock().unwrap().take() {
+                    let _ = tx.send(());
+                    let _ = release_rx.lock().unwrap().recv();
+                }
+            })));
+
+            let transport = Arc::new(BlockingPhotoTransport {
+                configures: Mutex::new(Vec::new()),
+                uploads: Mutex::new(Vec::new()),
+                delivered_ids: Mutex::new(BTreeSet::new()),
+                candidate_ids: Mutex::new(Vec::new()),
+            });
+            let (handle, fut) = start(
+                state,
+                platform.clone(),
+                transport.clone(),
+                Arc::new(|| false),
+                Arc::new(OverlapContext::default),
+                None,
+            );
+            let worker = tokio::spawn(fut);
+            for _ in 0..40 {
+                if handle.document().journal_lists_folder_photos == Some(true) {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+            let doc = handle
+                .action(FolderActionRequest::BeginSetup {
+                    path: root.display().to_string(),
+                    overlap: None,
+                })
+                .await;
+            let id = doc.folders[0].id.clone();
+            let _ = handle
+                .action(FolderActionRequest::Confirm {
+                    id: id.clone(),
+                    span: Span::All,
+                })
+                .await;
+
+            // Wait until the worker enters prepare_photo_preview_512 inside spawn_blocking.
+            tokio::task::spawn_blocking(move || {
+                entered_rx
+                    .recv_timeout(std::time::Duration::from_secs(10))
+                    .expect("worker must enter prepare_photo_preview_512")
+            })
+            .await
+            .unwrap();
+
+            // Enqueue the stop/opt-out action while preparation is blocked.
+            let action_req = match opt_out_mode {
+                "photo_off" => FolderActionRequest::SetPhotoPath {
+                    id: id.clone(),
+                    enabled: false,
+                    include_history: false,
+                },
+                "folder_pause" => FolderActionRequest::Pause { id: id.clone() },
+                _ => FolderActionRequest::SetKinds {
+                    id: id.clone(),
+                    kinds: FolderKinds {
+                        photos: false,
+                        ..FolderKinds::default()
+                    },
+                },
+            };
+            let handle_for_action = handle.clone();
+            let action_task =
+                tokio::spawn(async move { handle_for_action.action(action_req).await });
+
+            // Yield so action_task pushes Command::Action into the channel before release.
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            let _ = release_tx.send(());
+
+            let after_doc = tokio::time::timeout(std::time::Duration::from_secs(5), action_task)
+                .await
+                .expect("action must complete promptly after prepare unblocks")
+                .unwrap();
+
+            // Allow one extra pass to flush turn_off / verify zero uploads follow.
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            assert!(
+                transport.uploads.lock().unwrap().is_empty(),
+                "mode={opt_out_mode}: stop/opt-out during blocked prepare must prevent upload on resume"
+            );
+            match opt_out_mode {
+                "photo_off" => {
+                    assert!(!after_doc.folders[0].photo_path_opted_in);
+                    assert!(
+                        transport
+                            .configures
+                            .lock()
+                            .unwrap()
+                            .iter()
+                            .any(|c| c.turn_off),
+                        "photo_off must flush turn_off to journal"
+                    );
+                }
+                "folder_pause" => {
+                    assert_eq!(after_doc.folders[0].mode, FolderMode::Paused);
+                }
+                _ => {
+                    assert!(!after_doc.folders[0].kinds.photos);
+                    assert!(
+                        transport
+                            .configures
+                            .lock()
+                            .unwrap()
+                            .iter()
+                            .any(|c| c.turn_off),
+                        "kinds_photos_off must flush turn_off to journal"
+                    );
+                }
+            }
+
+            drop(handle);
+            let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker).await;
+        }
     }
 }

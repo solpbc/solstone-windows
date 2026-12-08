@@ -1189,9 +1189,13 @@ async fn sync_folder_photos<T: FolderTransport>(
         }
 
         // 6. Poll leased wanted items when active and unpaused.
+        if wake.restart_pending() || !commands.is_empty() || commands.is_closed() {
+            break;
+        }
+        let paused_for_wanted = paused();
         let id_poll = folder_id.clone();
         let should_poll = folder_worker::with_state(state, move |eng| {
-            eng.can_poll_photo_wanted(&id_poll, paused_now)
+            eng.can_poll_photo_wanted(&id_poll, paused_for_wanted)
         })
         .await
         .ok()
@@ -1242,13 +1246,17 @@ async fn sync_folder_photos<T: FolderTransport>(
         }
 
         // 7. Prepare and deliver leased wanted items outside Engine lock.
-        let allow_remote_globally = !paused_now
+        if wake.restart_pending() || !commands.is_empty() || commands.is_closed() {
+            break;
+        }
+        let paused_for_prep = paused();
+        let allow_remote_globally = !paused_for_prep
             && !transport.is_offline()
             && !stop_cloud.load(Ordering::Acquire)
             && platform.cloud_download_pause_reason() == CloudDownloadPauseReason::None;
         let id_prep = folder_id.clone();
         let prep_ctx = folder_worker::with_state(state, move |eng| {
-            eng.photo_wanted_prep_context(&id_prep, paused_now, allow_remote_globally)
+            eng.photo_wanted_prep_context(&id_prep, paused_for_prep, allow_remote_globally)
         })
         .await
         .ok()
@@ -1300,8 +1308,14 @@ async fn sync_folder_photos<T: FolderTransport>(
             })
             .await;
 
-            if generation.load(Ordering::Acquire) != gen_before {
+            if generation.load(Ordering::Acquire) != gen_before || wake.restart_pending() {
                 return;
+            }
+            // Recheck whole-computer pause and queued owner actions (Pause, TurnOff,
+            // SetPhotoPath(false), SetKinds(photos=false), Remove) that arrived while
+            // blocking preparation was running so resuming never uploads pixels.
+            if paused() || !commands.is_empty() || commands.is_closed() {
+                break;
             }
             let Some(prepared) = prepared else {
                 break;
