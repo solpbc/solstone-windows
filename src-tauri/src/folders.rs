@@ -1316,16 +1316,18 @@ mod tests {
         assert!(matches!(upload, PhotoUploadOutcome::Receipt(ack) if ack.candidate_id == "fp-1"));
         assert_eq!(heard_count.load(Ordering::SeqCst), 10);
 
-        let seen = requests.lock().unwrap();
-        let wanted_req = String::from_utf8_lossy(&seen[7]);
-        assert!(wanted_req
-            .contains("/app/devices/ingest/folder/photos/wanted?folder_id=photos-1&limit=20"));
-        let ingest_req = String::from_utf8_lossy(&seen[9]);
-        assert!(ingest_req.contains(r#""source":"photos""#));
-        assert!(ingest_req.contains(r#""day":"20250704""#));
-        assert!(ingest_req.contains(r#""segment":"193000_1""#));
-        assert!(ingest_req.contains("library_photo.jpg"));
-        assert!(ingest_req.contains(r#""wanted_revision":"wrev-1""#));
+        {
+            let seen = requests.lock().unwrap();
+            let wanted_req = String::from_utf8_lossy(&seen[7]);
+            assert!(wanted_req
+                .contains("/app/devices/ingest/folder/photos/wanted?folder_id=photos-1&limit=20"));
+            let ingest_req = String::from_utf8_lossy(&seen[9]);
+            assert!(ingest_req.contains(r#""source":"photos""#));
+            assert!(ingest_req.contains(r#""day":"20250704""#));
+            assert!(ingest_req.contains(r#""segment":"193000_1""#));
+            assert!(ingest_req.contains("library_photo.jpg"));
+            assert!(ingest_req.contains(r#""wanted_revision":"wrev-1""#));
+        }
 
         // Subsequent capability re-probe on the same client must hit the server
         // live (not return a sticky cache) so flag flips are noticed.
