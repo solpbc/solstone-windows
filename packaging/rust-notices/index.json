@@ -1,5 +1,5 @@
 {
-  "cargo_lock_sha256": "83345384abebafe742b342eed40c7900a1b22d30855e306ea998d12e84730043",
+  "cargo_lock_sha256": "640ca9919c3ecee60f67b8517a47687b751327e4c498bb684822c094e72246e6",
   "notice_texts": [
     {
       "byte_end_exclusive": 2129,
@@ -7817,7 +7817,7 @@
       "version": "0.29.1"
     },
     {
-      "identity": "serde_json@1.0.150 (registry+https://github.com/rust-lang/crates.io-index)",
+      "identity": "serde_json@1.0.157 (registry+https://github.com/rust-lang/crates.io-index)",
       "license_election": "MIT",
       "license_expression": "MIT OR Apache-2.0",
       "name": "serde_json",
@@ -7836,7 +7836,7 @@
         }
       ],
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "version": "1.0.150"
+      "version": "1.0.157"
     },
     {
       "identity": "serde_repr@0.1.20 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -11314,7 +11314,7 @@
     "filter_platform": "x86_64-pc-windows-msvc",
     "notice_text_count": 302,
     "query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-pc-windows-msvc; follow non-dev edges from solstone-windows-app",
-    "query_utc": "2026-12-07T19:50:39.697870+00:00",
+    "query_utc": "2026-12-08T07:21:43.817815+00:00",
     "root_package": "solstone-windows-app",
     "source": "non-dev dependency closure; conservative inclusion, not exact PE link graph",
     "workspace_package_count": 31
