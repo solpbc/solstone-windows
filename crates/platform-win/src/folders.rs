@@ -1597,10 +1597,16 @@ mod win_tests {
         file_time_ticks: i64,
     }
 
+    /// Serialize Windows Cloud Files sync-root registration/unregistration tests
+    /// within the same user profile so concurrent `CfRegisterSyncRoot` /
+    /// `CfUnregisterSyncRoot` calls never race in SyncRootManager (`0x80070490`).
+    static SYNC_ROOT_TEST_LOCK: Mutex<()> = Mutex::new(());
+
     struct TestSyncRoot {
         root_path: PathBuf,
         conn_key: Option<CF_CONNECTION_KEY>,
         state_ptr: *mut Arc<Mutex<MockCloudState>>,
+        _lock: std::sync::MutexGuard<'static, ()>,
     }
 
     impl TestSyncRoot {
@@ -1853,17 +1859,23 @@ mod win_tests {
         allow_auto_dehydration: bool,
         guid_tail: u64,
     ) -> TestSyncRoot {
+        let lock = SYNC_ROOT_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
         fs::create_dir_all(root_path).unwrap();
         let wide_root = wide_null(root_path);
-        let provider_name: Vec<u16> = "SolstoneTestCloud\0".encode_utf16().collect();
+        let provider_name: Vec<u16> = format!("SolstoneTestCloud-{guid_tail:016x}\0")
+            .encode_utf16()
+            .collect();
         let provider_ver: Vec<u16> = "1.0\0".encode_utf16().collect();
-        let sync_id = b"solstone-test-sync-root";
+        let sync_id = format!("solstone-test-sync-root-{guid_tail:016x}");
+        let sync_id_bytes = sync_id.as_bytes();
         let reg = CF_SYNC_REGISTRATION {
             StructSize: std::mem::size_of::<CF_SYNC_REGISTRATION>() as u32,
             ProviderName: PCWSTR(provider_name.as_ptr()),
             ProviderVersion: PCWSTR(provider_ver.as_ptr()),
-            SyncRootIdentity: sync_id.as_ptr().cast::<c_void>(),
-            SyncRootIdentityLength: sync_id.len() as u32,
+            SyncRootIdentity: sync_id_bytes.as_ptr().cast::<c_void>(),
+            SyncRootIdentityLength: sync_id_bytes.len() as u32,
             FileIdentity: std::ptr::null(),
             FileIdentityLength: 0,
             ProviderId: GUID::from_values(0x5015_704E, 0x2611, 0x49CF, guid_tail.to_le_bytes()),
@@ -1903,6 +1915,7 @@ mod win_tests {
             root_path: root_path.to_path_buf(),
             conn_key: None,
             state_ptr,
+            _lock: lock,
         };
 
         let mut callbacks = vec![
@@ -2626,7 +2639,16 @@ mod win_tests {
                 COINIT_MULTITHREADED, STREAM_SEEK_END, STREAM_SEEK_SET,
             };
             unsafe {
+                struct ComGuard(bool);
+                impl Drop for ComGuard {
+                    fn drop(&mut self) {
+                        if self.0 {
+                            unsafe { CoUninitialize() };
+                        }
+                    }
+                }
                 let init = CoInitializeEx(None, COINIT_MULTITHREADED);
+                let _com_guard = ComGuard(init.is_ok());
                 let factory: IWICImagingFactory =
                     CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER).unwrap();
                 let output = CreateStreamOnHGlobal(None, true).unwrap();
@@ -2659,9 +2681,6 @@ mod win_tests {
                     .ok()
                     .unwrap();
                 buf.truncate(read as usize);
-                if init.is_ok() {
-                    CoUninitialize();
-                }
                 buf
             }
         };
