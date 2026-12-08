@@ -48,6 +48,8 @@ browser-host = { workspace = true, optional = true }
 obsidian-source.workspace = true
 screenshots-source.workspace = true
 folders-source.workspace = true
+solstone-folder-sync.workspace = true
+spl-core.workspace = true
 
 serde.workspace = true
 serde_json.workspace = true
@@ -75,7 +77,6 @@ tempfile = "3"
 rcgen = { workspace = true, features = ["x509-parser"] }
 tokio-rustls.workspace = true
 rustls.workspace = true
-spl-core.workspace = true
 tokio = { workspace = true, features = ["net", "io-util", "test-util"] }
 
 [features]
