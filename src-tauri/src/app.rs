@@ -894,6 +894,8 @@ pub fn run(
             if !share_launch && std::env::var_os("VELOPACK_RESTART").is_none() {
                 match crate::update::startup_apply_verified() {
                     crate::update::ApplyOutcome::Started => {
+                        // Every way this process ends itself says so in the log.
+                        tracing::info!(target: "lifecycle", outcome = "update_handover", "exit");
                         app.handle().cleanup_before_exit();
                         std::process::exit(0);
                     }
@@ -1547,17 +1549,24 @@ pub fn run(
         .expect("error while building the observer");
 
     app.run(|app, event| {
+        if let tauri::RunEvent::Exit = event {
+            // The event loop's last word, whoever asked for it.
+            tracing::info!(target: "lifecycle", outcome = "event_loop_exit", "exit");
+            return;
+        }
         if let tauri::RunEvent::ExitRequested { code, api, .. } = event {
             let Some(code) = code else {
                 api.prevent_exit();
                 return;
             };
             let Some(state) = app.try_state::<AppState>() else {
+                tracing::info!(target: "lifecycle", outcome = "requested_before_state", code, "exit");
                 return;
             };
             if *state.shutdown_complete.borrow() {
                 return;
             }
+            tracing::info!(target: "lifecycle", outcome = "requested", code, "exit");
             api.prevent_exit();
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
