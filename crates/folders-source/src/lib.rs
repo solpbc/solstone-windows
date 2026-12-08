@@ -3765,8 +3765,9 @@ mod tests {
         );
         assert_eq!(platform.take_released().len(), 2);
         // 2 initial MetadataOnly folder activity events (a.jpg + b.jpg) + 2 valid photo receipts = 4
-        // (swapped ACKs NEVER increment items_taken_in).
-        let final_doc = handle.document();
+        // (swapped ACKs NEVER increment items_taken_in). Synchronize with the worker loop via
+        // RefreshFacets so the post-release document snapshot has been published before reading it.
+        let final_doc = handle.action(FolderActionRequest::RefreshFacets).await;
         assert_eq!(
             final_doc.folders[0].items_taken_in, 4,
             "swapped ACKs must never increment items_taken_in"
