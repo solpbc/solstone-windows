@@ -1,0 +1,16 @@
+{
+  "description": "Helper note explaining detail-first photo selection while enabled.",
+  "context": "Windows app folder detail page for capability-gated shared folder photo selection.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "77d24d3fb9eb0b9524827e15adaeb405cf76aad330c6bb876eee3b80e934d2e3",
+  "risk": "routine",
+  "auto_merge": true
+}

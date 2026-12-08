@@ -1810,6 +1810,37 @@ windows.folders.cloud.confirmsize = about { $size } to download.
 
 windows.folders.cloud.confirmaction = download online-only files
 
+windows.folders.photos.heading = photos in this folder
+
+windows.folders.photos.useselection = choose photos with your journal
+
+windows.folders.photos.useselectionoff = existing photos stay as they are. turning this on applies only to new photos added to this folder.
+
+windows.folders.photos.useselectionon = your journal chooses which photos to bring in from their details before the solstone app reads full files.
+
+windows.folders.photos.includeolder = include older photos
+
+windows.folders.photos.interpretation = what kind of folder this is
+
+windows.folders.photos.personal = personal photo folder
+
+windows.folders.photos.mixed = mixed folder
+
+windows.folders.photos.interpretationnote = a personal photo folder lets your journal choose from dated photos in this folder. a mixed folder leaves photos out unless you choose them in your journal, or they're dated and have a positive rating, caption, or keywords.
+
+windows.folders.photos.keeporiginals = keep original files
+
+windows.folders.photos.keeporiginalsnote = applies going forward to newly chosen photos in supported formats. photos already in your journal stay as they are.
+
+windows.folders.photos.status = { $count ->
+    [one] { $inJournal } of { $selected } chosen photo in your journal
+   *[other] { $inJournal } of { $selected } chosen photos in your journal
+}
+
+windows.folders.photos.statuswaiting = { $inJournal } in your journal, { $waiting } waiting
+
+windows.folders.photos.statusunavailable = { $inJournal } in your journal, { $unavailable } unavailable
+
 windows.socialjoin.needsupdatetitle = your journal can't open this invite yet
 
 windows.socialjoin.needsupdatebody = this invite needs a newer version of your journal that supports sharing. the invite stays saved on this device, so you won't need it re-sent. once your journal is updated, try again.

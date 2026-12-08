@@ -632,6 +632,51 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.folders.pausedcomputer": [],
   "windows.folders.pausedfolder": [],
   "windows.folders.pauselabel": [],
+  "windows.folders.photos.heading": [],
+  "windows.folders.photos.includeolder": [],
+  "windows.folders.photos.interpretation": [],
+  "windows.folders.photos.interpretationnote": [],
+  "windows.folders.photos.keeporiginals": [],
+  "windows.folders.photos.keeporiginalsnote": [],
+  "windows.folders.photos.mixed": [],
+  "windows.folders.photos.personal": [],
+  "windows.folders.photos.status": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "inJournal",
+      "string"
+    ],
+    [
+      "selected",
+      "string"
+    ]
+  ],
+  "windows.folders.photos.statusunavailable": [
+    [
+      "inJournal",
+      "string"
+    ],
+    [
+      "unavailable",
+      "string"
+    ]
+  ],
+  "windows.folders.photos.statuswaiting": [
+    [
+      "inJournal",
+      "string"
+    ],
+    [
+      "waiting",
+      "string"
+    ]
+  ],
+  "windows.folders.photos.useselection": [],
+  "windows.folders.photos.useselectionoff": [],
+  "windows.folders.photos.useselectionon": [],
   "windows.folders.pickertitle": [],
   "windows.folders.preview": [],
   "windows.folders.previewboth": [

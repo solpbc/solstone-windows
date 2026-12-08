@@ -147,6 +147,16 @@ pub mod settings {
     pub const SOURCES_FOLDERS_CLOUD_CONFIRM: &str = "settings.sources.folders.cloudConfirm";
     pub const SOURCES_FOLDERS_CLOUD_STATUS: &str = "settings.sources.folders.cloudStatus";
     pub const SOURCES_FOLDERS_PREVIEW_CLOUD: &str = "settings.sources.folders.previewCloud";
+    pub const SOURCES_FOLDERS_PHOTOS_SECTION: &str = "settings.sources.folders.photosSection";
+    pub const SOURCES_FOLDERS_PHOTOS_USE_SELECTION: &str =
+        "settings.sources.folders.photosUseSelection";
+    pub const SOURCES_FOLDERS_PHOTOS_INTERPRETATION: &str =
+        "settings.sources.folders.photosInterpretation";
+    pub const SOURCES_FOLDERS_PHOTOS_KEEP_ORIGINALS: &str =
+        "settings.sources.folders.photosKeepOriginals";
+    pub const SOURCES_FOLDERS_PHOTOS_INCLUDE_OLDER: &str =
+        "settings.sources.folders.photosIncludeOlder";
+    pub const SOURCES_FOLDERS_PHOTOS_STATUS: &str = "settings.sources.folders.photosStatus";
 
     pub const SETUP_STEP: &str = "settings.setup.step";
     pub const SETUP_NEXT: &str = "settings.setup.next";
@@ -515,6 +525,30 @@ fn automation_ids() -> BTreeMap<&'static str, &'static str> {
         (
             "settings.sources.folders.previewCloud",
             settings::SOURCES_FOLDERS_PREVIEW_CLOUD,
+        ),
+        (
+            "settings.sources.folders.photosSection",
+            settings::SOURCES_FOLDERS_PHOTOS_SECTION,
+        ),
+        (
+            "settings.sources.folders.photosUseSelection",
+            settings::SOURCES_FOLDERS_PHOTOS_USE_SELECTION,
+        ),
+        (
+            "settings.sources.folders.photosInterpretation",
+            settings::SOURCES_FOLDERS_PHOTOS_INTERPRETATION,
+        ),
+        (
+            "settings.sources.folders.photosKeepOriginals",
+            settings::SOURCES_FOLDERS_PHOTOS_KEEP_ORIGINALS,
+        ),
+        (
+            "settings.sources.folders.photosIncludeOlder",
+            settings::SOURCES_FOLDERS_PHOTOS_INCLUDE_OLDER,
+        ),
+        (
+            "settings.sources.folders.photosStatus",
+            settings::SOURCES_FOLDERS_PHOTOS_STATUS,
         ),
         ("settings.pairing.state", settings::PAIRING_STATE),
         ("settings.pairing.input", settings::PAIRING_INPUT),

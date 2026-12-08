@@ -1,0 +1,16 @@
+{
+  "description": "Helper note explaining personal photo folder vs mixed folder rules.",
+  "context": "Windows app folder detail page for capability-gated shared folder photo selection.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 360,
+  "source_revision": "585498bcd3ed33830e0bc585d1237be34d8f77038e3ab78e6e5457a312dcf988",
+  "risk": "routine",
+  "auto_merge": true
+}

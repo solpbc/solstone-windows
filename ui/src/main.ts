@@ -80,6 +80,8 @@ import {
   foldersTile,
   foldersTileLines,
   folderWord,
+  photoSectionVisibility,
+  type FolderInterpretationName,
   type FoldersDocumentValue,
   type FolderSummaryValue,
   type FolderKindsValue,
@@ -10526,6 +10528,136 @@ function renderFolderDetail(
     kindsCard.append(screenshotsLine(t("windows.folders.kindsgoingforward")));
   }
   body.append(kindsCard);
+
+  // Capability-gated shared folder photo selection controls.
+  const photoVis = photoSectionVisibility(doc, folder);
+  if (photoVis.showSection) {
+    const photosCard = document.createElement("section");
+    photosCard.className = "desk-folder-card";
+    automation(photosCard, ids["settings.sources.folders.photosSection"]);
+    photosCard.append(text("h3", t("windows.folders.photos.heading")));
+
+    if (photoVis.showOptInSwitch) {
+      const useRow = document.createElement("label");
+      useRow.className = "desk-folder-kind";
+      const useInput = document.createElement("input");
+      useInput.type = "checkbox";
+      automation(useInput, ids["settings.sources.folders.photosUseSelection"]);
+      useInput.checked = Boolean(folder.photo_path_opted_in);
+      useInput.disabled = foldersBusy;
+      useInput.onchange = () => {
+        void applyFoldersAction({
+          op: "set_photo_path",
+          id: folder.id,
+          enabled: useInput.checked,
+          include_history: false,
+        });
+      };
+      useRow.append(useInput, text("span", t("windows.folders.photos.useselection")));
+      photosCard.append(useRow);
+    }
+
+    photosCard.append(
+      screenshotsLine(
+        t(
+          photoVis.showOptInOffNote
+            ? "windows.folders.photos.useselectionoff"
+            : "windows.folders.photos.useselectionon",
+        ),
+      ),
+    );
+
+    if (photoVis.showControls) {
+      const interpField = document.createElement("fieldset");
+      interpField.className = "desk-choices";
+      automation(interpField, ids["settings.sources.folders.photosInterpretation"]);
+      const interpLegend = document.createElement("legend");
+      interpLegend.textContent = t("windows.folders.photos.interpretation");
+      interpField.append(interpLegend);
+
+      const currentInterp: FolderInterpretationName = folder.photo_interpretation ?? "mixed";
+      const interps: Array<[FolderInterpretationName, string]> = [
+        ["personal_photo_collection", t("windows.folders.photos.personal")],
+        ["mixed", t("windows.folders.photos.mixed")],
+      ];
+      for (const [value, labelText] of interps) {
+        const choice = document.createElement("label");
+        choice.className = "desk-choice";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = `folders-photo-interpretation-${folder.id}`;
+        radio.value = value;
+        radio.checked = currentInterp === value;
+        radio.disabled = foldersBusy;
+        radio.onchange = () => {
+          if (radio.checked) {
+            void applyFoldersAction({
+              op: "set_photo_interpretation",
+              id: folder.id,
+              interpretation: value,
+            });
+          }
+        };
+        choice.append(radio, text("span", labelText));
+        interpField.append(choice);
+      }
+      photosCard.append(interpField);
+      photosCard.append(screenshotsLine(t("windows.folders.photos.interpretationnote")));
+
+      const keepRow = document.createElement("label");
+      keepRow.className = "desk-folder-kind";
+      const keepInput = document.createElement("input");
+      keepInput.type = "checkbox";
+      automation(keepInput, ids["settings.sources.folders.photosKeepOriginals"]);
+      keepInput.checked = Boolean(folder.keep_originals);
+      keepInput.disabled = foldersBusy;
+      keepInput.onchange = () => {
+        void applyFoldersAction({
+          op: "set_keep_originals",
+          id: folder.id,
+          enabled: keepInput.checked,
+        });
+      };
+      keepRow.append(keepInput, text("span", t("windows.folders.photos.keeporiginals")));
+      photosCard.append(keepRow);
+      photosCard.append(screenshotsLine(t("windows.folders.photos.keeporiginalsnote")));
+
+      if (photoVis.showStatus && folder.photo_status) {
+        const c = folder.photo_status.counts;
+        const statusLine =
+          c.unavailable > 0
+            ? t("windows.folders.photos.statusunavailable", {
+                inJournal: number(c.in_journal),
+                unavailable: number(c.unavailable),
+              })
+            : c.waiting_on_device > 0
+              ? t("windows.folders.photos.statuswaiting", {
+                  inJournal: number(c.in_journal),
+                  waiting: number(c.waiting_on_device),
+                })
+              : t("windows.folders.photos.status", {
+                  count: c.selected,
+                  inJournal: number(c.in_journal),
+                  selected: number(c.selected),
+                });
+        const statusEl = screenshotsLine(statusLine);
+        automation(statusEl, ids["settings.sources.folders.photosStatus"]);
+        photosCard.append(statusEl);
+      }
+
+      if (photoVis.showIncludeOlder) {
+        const olderPhotosBtn = deskAction(
+          t("windows.folders.photos.includeolder"),
+          () => void applyFoldersAction({ op: "include_photo_history", id: folder.id, span: "all" }),
+          ids["settings.sources.folders.photosIncludeOlder"],
+        );
+        olderPhotosBtn.disabled = foldersBusy;
+        photosCard.append(olderPhotosBtn);
+      }
+    }
+
+    body.append(photosCard);
+  }
 
   // Cloud-backed folder downloads switch (off by default, confirmation before enabling).
   const cloudWaiting = folder.cloud_waiting ?? 0;

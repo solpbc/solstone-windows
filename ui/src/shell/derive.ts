@@ -316,6 +316,33 @@ export type FolderModeName = "setting_up" | "on" | "paused" | "off";
 export type FolderAttentionName = "missing" | "unreadable";
 export type FolderSpanName = "thirty_days" | "six_months" | "year" | "all" | "nothing";
 export type FacetsAvailabilityName = "ready" | "unpaired" | "offline";
+export type FolderInterpretationName = "personal_photo_collection" | "mixed";
+
+export type PhotoCollectionCountsValue = {
+  scanned_total: number;
+  selected: number;
+  received: number;
+  pending_analysis: number;
+  in_journal: number;
+  waiting_on_device: number;
+  waiting_on_phone?: number | null;
+  available: number;
+  left_out: number;
+  undated: number;
+  unavailable: number;
+  selected_originals: number;
+  moved_to_trash_by_owner: number;
+};
+
+export type PhotoCollectionStatusValue = {
+  contract_version: number;
+  display_name: string;
+  state: string;
+  substate: string;
+  interpretation?: FolderInterpretationName | null;
+  keep_originals: boolean;
+  counts: PhotoCollectionCountsValue;
+};
 
 export type FolderKindsValue = {
   notes: boolean;
@@ -406,6 +433,11 @@ export type FolderSummaryValue = {
   cloud_waiting?: number;
   cloud_waiting_bytes?: number;
   cloud_pause_reason?: CloudDownloadPauseReasonName;
+  photo_path_opted_in?: boolean;
+  photo_interpretation?: FolderInterpretationName;
+  keep_originals?: boolean;
+  photo_history_opted_in?: boolean;
+  photo_status?: PhotoCollectionStatusValue | null;
 };
 
 export type FoldersDocumentValue = {
@@ -417,7 +449,43 @@ export type FoldersDocumentValue = {
   paired: boolean;
   offline: boolean;
   journal_lists?: boolean | null;
+  journal_lists_folder_photos?: boolean | null;
 };
+
+export type PhotoSectionVisibility = {
+  showSection: boolean;
+  showOptInSwitch: boolean;
+  showOptInOffNote: boolean;
+  showControls: boolean;
+  showIncludeOlder: boolean;
+  showStatus: boolean;
+};
+
+export function photoSectionVisibility(
+  doc: FoldersDocumentValue,
+  folder: FolderSummaryValue,
+): PhotoSectionVisibility {
+  const showSection = doc.journal_lists_folder_photos === true && folder.kinds.photos;
+  const settingUp = folder.mode === "setting_up";
+  const optedIn = Boolean(folder.photo_path_opted_in);
+  const showOptInSwitch = showSection && !settingUp;
+  const showOptInOffNote = showOptInSwitch && !optedIn;
+  const showControls = showSection && optedIn;
+  const showIncludeOlder =
+    showControls &&
+    folder.mode === "on" &&
+    !folder.photo_history_opted_in &&
+    !folder.attention;
+  const showStatus = showControls && !settingUp && folder.photo_status != null;
+  return {
+    showSection,
+    showOptInSwitch,
+    showOptInOffNote,
+    showControls,
+    showIncludeOlder,
+    showStatus,
+  };
+}
 
 export function folderWord(folder: FolderSummaryValue): StateWord {
   if (folder.attention) return "needs attention";

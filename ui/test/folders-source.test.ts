@@ -15,6 +15,7 @@ import {
   foldersTile,
   foldersTileLines,
   folderWord,
+  photoSectionVisibility,
   settingsNavigate,
   type FolderSummary,
 } from "../src/shell/derive";
@@ -660,5 +661,149 @@ describe("the folders page, detail view, and tile", () => {
     for (const word of ["capture", "record", "watch", "monitor", "track", "collect", "observer"]) {
       expect(words.includes(word), word).toBe(false);
     }
+  });
+
+  it("gates folder-photo controls behind journal capability and wires all photo actions", async () => {
+    const baseCounts = {
+      scanned_total: 12,
+      selected: 5,
+      received: 4,
+      pending_analysis: 0,
+      in_journal: 3,
+      waiting_on_device: 0,
+      available: 7,
+      left_out: 0,
+      undated: 1,
+      unavailable: 0,
+      selected_originals: 0,
+      moved_to_trash_by_owner: 0,
+    };
+    const baseStatus = {
+      contract_version: 1,
+      display_name: "Photos",
+      state: "active",
+      substate: "steady",
+      interpretation: "mixed" as const,
+      keep_originals: false,
+      counts: baseCounts,
+    };
+
+    // 1. Hidden when journal does not advertise folder_photos (null or false).
+    const folder = makeFolder({ mode: "on", photo_path_opted_in: false });
+    expect(photoSectionVisibility(makeDoc({ journal_lists_folder_photos: null }), folder).showSection).toBe(false);
+    expect(photoSectionVisibility(makeDoc({ journal_lists_folder_photos: false }), folder).showSection).toBe(false);
+    renderDesk(makeDoc({ journal_lists_folder_photos: false, folders: [folder] }), { selected: folder.id });
+    expect(byId(ids["settings.sources.folders.photosSection"])).toBeNull();
+
+    // 2. Hidden when photos kind is unchecked even if capability is advertised.
+    const noPhotos = makeFolder({
+      mode: "on",
+      kinds: { ...DEFAULT_KINDS, photos: false },
+      photo_path_opted_in: true,
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [noPhotos] }), { selected: noPhotos.id });
+    expect(byId(ids["settings.sources.folders.photosSection"])).toBeNull();
+
+    // 3. Existing folder with capability on, opt-in off: only opt-in switch + prospective note show.
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [folder] }), { selected: folder.id });
+    expect(byId(ids["settings.sources.folders.photosSection"])).not.toBeNull();
+    const useSwitch = byId(ids["settings.sources.folders.photosUseSelection"]) as HTMLInputElement;
+    expect(useSwitch).not.toBeNull();
+    expect(useSwitch.checked).toBe(false);
+    expect(byId(ids["settings.sources.folders.photosInterpretation"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosKeepOriginals"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosIncludeOlder"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosStatus"])).toBeNull();
+
+    invokeMock.mockClear();
+    useSwitch.checked = true;
+    useSwitch.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "set_photo_path", id: folder.id, enabled: true, include_history: false },
+    });
+
+    // 4. Opted-in active folder: interpretation, keep originals, status, include older all wire cleanly.
+    const optedIn = makeFolder({
+      mode: "on",
+      photo_path_opted_in: true,
+      photo_interpretation: "mixed",
+      keep_originals: false,
+      photo_history_opted_in: false,
+      photo_status: baseStatus,
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [optedIn] }), { selected: optedIn.id });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain("3 of 5 chosen photos");
+
+    // Verify no forbidden owner words appear when all photo controls are visible.
+    const visibleText = (document.body.textContent ?? "").toLowerCase();
+    for (const word of ["capture", "record", "watch", "monitor", "track", "collect", "observer"]) {
+      expect(visibleText.includes(word), word).toBe(false);
+    }
+
+    invokeMock.mockClear();
+    const interpField = byId(ids["settings.sources.folders.photosInterpretation"])!;
+    const personalRadio = interpField.querySelector('input[value="personal_photo_collection"]') as HTMLInputElement;
+    expect(personalRadio).not.toBeNull();
+    personalRadio.checked = true;
+    personalRadio.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: {
+        op: "set_photo_interpretation",
+        id: optedIn.id,
+        interpretation: "personal_photo_collection",
+      },
+    });
+    await flush();
+
+    invokeMock.mockClear();
+    const keepOriginals = byId(ids["settings.sources.folders.photosKeepOriginals"]) as HTMLInputElement;
+    keepOriginals.checked = true;
+    keepOriginals.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "set_keep_originals", id: optedIn.id, enabled: true },
+    });
+    await flush();
+
+    invokeMock.mockClear();
+    byId(ids["settings.sources.folders.photosIncludeOlder"])?.click();
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "include_photo_history", id: optedIn.id, span: "all" },
+    });
+    await flush();
+
+    // 5. Status prioritizes unavailable > waiting > normal; history opted-in hides include older button.
+    const waitingFolder = makeFolder({
+      ...optedIn,
+      photo_history_opted_in: true,
+      photo_status: { ...baseStatus, counts: { ...baseCounts, waiting_on_device: 2 } },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [waitingFolder] }), {
+      selected: waitingFolder.id,
+    });
+    expect(byId(ids["settings.sources.folders.photosIncludeOlder"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain("2 waiting");
+
+    const unavailableFolder = makeFolder({
+      ...optedIn,
+      photo_history_opted_in: true,
+      photo_status: { ...baseStatus, counts: { ...baseCounts, waiting_on_device: 2, unavailable: 1 } },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [unavailableFolder] }), {
+      selected: unavailableFolder.id,
+    });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain("1 unavailable");
+
+    // 6. Setting-up folder hides opt-in switch and status, shows controls when opted in.
+    const settingUp = makeFolder({
+      mode: "setting_up",
+      photo_path_opted_in: true,
+      photo_status: baseStatus,
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [settingUp] }), { selected: settingUp.id });
+    expect(byId(ids["settings.sources.folders.photosUseSelection"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosInterpretation"])).not.toBeNull();
+    expect(byId(ids["settings.sources.folders.photosKeepOriginals"])).not.toBeNull();
+    expect(byId(ids["settings.sources.folders.photosIncludeOlder"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosStatus"])).toBeNull();
   });
 });

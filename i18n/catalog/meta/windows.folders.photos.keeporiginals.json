@@ -1,0 +1,16 @@
+{
+  "description": "Checkbox label to keep original photo files going forward.",
+  "context": "Windows app folder detail page for capability-gated shared folder photo selection.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "d6f6ec74a80de6cf0e2626410d6ec97961b90c203379ff697bc8d487497ba00e",
+  "risk": "routine",
+  "auto_merge": true
+}

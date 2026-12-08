@@ -1,0 +1,16 @@
+{
+  "description": "Radio label for a mixed folder containing photos and other files.",
+  "context": "Windows app folder detail page for capability-gated shared folder photo selection.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "1202cb14d187aba83b7bca817a8d4cfce0159ac698fbc761d2da5915d75543bf",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1657,6 +1657,98 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.folders.photos.heading": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.includeolder": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e696e636c7564656f6c646572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.interpretation": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e696e746572707265746174696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.interpretationnote": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e696e746572707265746174696f6e6e6f7465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.keeporiginals": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e6b6565706f726967696e616c73",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.keeporiginalsnote": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e6b6565706f726967696e616c736e6f7465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.mixed": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e6d69786564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.personal": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e706572736f6e616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.status": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e737461747573",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "inJournal", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "selected", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.photos.statusunavailable": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e737461747573756e617661696c61626c65",
+    formatIntent: "text",
+    arguments: [
+      { name: "inJournal", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "unavailable", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.photos.statuswaiting": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e73746174757377616974696e67",
+    formatIntent: "text",
+    arguments: [
+      { name: "inJournal", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "waiting", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.photos.useselection": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e75736573656c656374696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.useselectionoff": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6666",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.folders.photos.useselectionon": {
+    resourceKey: "m77696e646f77732e666f6c646572732e70686f746f732e75736573656c656374696f6e6f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.folders.pickertitle": {
     resourceKey: "m77696e646f77732e666f6c646572732e7069636b65727469746c65",
     formatIntent: "text",

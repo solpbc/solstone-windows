@@ -1,0 +1,16 @@
+{
+  "description": "Helper note explaining prospective-only opt-in while disabled.",
+  "context": "Windows app folder detail page for capability-gated shared folder photo selection.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 200,
+  "source_revision": "b0f16221afc8710dc2262b3fea94a2eb8c363203e7af87a07866c3f06dfe88c9",
+  "risk": "routine",
+  "auto_merge": true
+}
