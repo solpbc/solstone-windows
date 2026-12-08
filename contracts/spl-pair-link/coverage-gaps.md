@@ -3,7 +3,7 @@
 
 # SPL Pair-Link Coverage Gaps
 
-Engineering-internal coverage report for vendored bundle `9.0.1` conformance against `spl-core`.
+Engineering-internal coverage report for vendored bundle `10.1.0` conformance against `spl-core`.
 
 ## 1. Uncovered Predicates
 
@@ -13,6 +13,6 @@ Every one of the 48 named predicates in `vectors.json` `"covers"` is exercised b
 
 ## 2. Semantic Gap Vectors
 
-With `spl-core` pinned as the canonical authority, all 84 vectors are fully driven without gaps.
+With `spl-core` pinned as the canonical authority, all 84 legacy pair-link vectors are fully driven without gaps.
 
 - **Semantic gap count**: 0 of 84

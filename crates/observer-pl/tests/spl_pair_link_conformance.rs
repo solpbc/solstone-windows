@@ -12,11 +12,14 @@ use spl_core::crockford;
 use spl_core::pairlink::{self, PairLinkError, ParsedPairLink};
 use spl_core::relay_window;
 
-const PIN_MANIFEST_JSON: &str = "6b3ae67058a47a27a5f07e99eae3b5421260e08c7fa492f3ec1df5c56f354968";
+const PIN_MANIFEST_JSON: &str = "ca96764eca08a186e504668f42b234ece1ba9429b2ae3734124829e44f530e64";
 const PIN_DEFINITION_JSON: &str =
     "918b0ade51280205b0853d7609a2b9928d4219b7a2d72a4e6a4f5c688c190e4a";
 const PIN_DEFINITION_SCHEMA_JSON: &str =
     "2050eb864994751ba19f0ab6f5a2ab5ffbf2ce4483c0ed531a667a1e9a574f55";
+const PIN_SPL2_JSON: &str = "2a8d038b48b11e00c7e82a4dcca96c7c6add6ad0ba3325a476dd04ef20b4a261";
+const PIN_SPL2_SCHEMA_JSON: &str =
+    "f703a17dc10e7c617ea95199a51bd986af6f32ac43cec451f602e1e53eb60636";
 const PIN_VECTORS_JSON: &str = "a38bc50e1b292614495de211ad752ec78bba5e42c0a82484485d5c3d42a77d91";
 const PIN_VECTORS_SCHEMA_JSON: &str =
     "4ca9793cb383c5b393f232b63d83814c12e20c33e047ae6053800dd80e78a364";
@@ -55,6 +58,8 @@ fn bundle_files_match_authority_pins() {
         ("manifest.json", PIN_MANIFEST_JSON),
         ("definition.json", PIN_DEFINITION_JSON),
         ("definition.schema.json", PIN_DEFINITION_SCHEMA_JSON),
+        ("spl2.json", PIN_SPL2_JSON),
+        ("spl2.schema.json", PIN_SPL2_SCHEMA_JSON),
         ("vectors.json", PIN_VECTORS_JSON),
         ("vectors.schema.json", PIN_VECTORS_SCHEMA_JSON),
     ];
