@@ -3811,7 +3811,7 @@ mod tests {
             &minimal_jpeg_with_exif_date("2025:01:10 10:00:00"),
         );
 
-        let mut engine = Engine::open(state, platform);
+        let mut engine = Engine::open(state.clone(), platform.clone());
         engine.set_journal_lists_folder_photos(Some(true));
         let id = engine.begin_setup(&root, None).unwrap();
         assert!(
@@ -3963,14 +3963,63 @@ mod tests {
         assert!(engine.photo_state(&id).unwrap().interpretation_dirty);
         engine.confirm_folder(&id, Span::All).unwrap();
         engine.run_pending_photo_probes();
+        // Durable activate spend fail-closed check (cross-platform Linux + Windows NTFS):
+        // with prior activate_on_full_scan=true persisted on disk, create a blocking
+        // directory at photos/<id>.json.tmp so atomic_write_with_backup fails ->
+        // next_photo_full_scan MUST return None (zero network!), retain pending intent
+        // in memory AND on disk across reload, then succeed once cleared!
+        {
+            let photos_dir = state.join("photos");
+            let state_file = photos_dir.join(format!("{id}.json"));
+            let on_disk_before = fs::read_to_string(&state_file).unwrap();
+            assert!(
+                on_disk_before.contains("\"activate_on_full_scan\":true")
+                    || on_disk_before.contains("\"activate_on_full_scan\": true"),
+                "prior activate_on_full_scan=true must be persisted on disk before fault injection"
+            );
+            let blocker_tmp = photos_dir.join(format!("{id}.json.tmp"));
+            fs::create_dir_all(&blocker_tmp).unwrap();
+            let blocked = engine.next_photo_full_scan(&id, "WinBox");
+            assert!(
+                blocked.is_none(),
+                "failed durable spend write must return None without emitting scan/start"
+            );
+            assert!(
+                engine
+                    .next_photo_status_report(&id, "WinBox", false)
+                    .is_none()
+                    && engine.next_photo_configure(&id).is_none()
+                    && engine.next_photo_changes(&id).is_empty()
+                    && !engine.can_poll_photo_wanted(&id, false),
+                "failed durable spend write must keep all photo network producers silent"
+            );
+            assert!(
+                engine.photo_state(&id).unwrap().activate_on_full_scan,
+                "failed durable spend write must restore activate_on_full_scan=true in memory"
+            );
+            let reloaded = Engine::open(state.clone(), platform.clone());
+            assert!(
+                reloaded.photo_state(&id).unwrap().activate_on_full_scan,
+                "reloaded state after failed durable spend must retain activate_on_full_scan=true"
+            );
+            fs::remove_dir_all(&blocker_tmp).unwrap();
+        }
         let (start_re, _, _) = engine.next_photo_full_scan(&id, "WinBox").unwrap();
         assert!(
             start_re.activate,
-            "explicit turn_on_folder must send activate: true once"
+            "explicit turn_on_folder must send activate: true once after clean durable spend"
         );
         assert!(
             !engine.photo_state(&id).unwrap().activate_on_full_scan,
             "activate_on_full_scan must be durably spent before sending scan/start"
+        );
+        let reloaded_spent = Engine::open(state.clone(), platform.clone());
+        assert!(
+            !reloaded_spent
+                .photo_state(&id)
+                .unwrap()
+                .activate_on_full_scan,
+            "reloaded state after clean durable spend must have activate_on_full_scan=false"
         );
         let (start_re_retry, _, _) = engine.next_photo_full_scan(&id, "WinBox").unwrap();
         assert!(!start_re_retry.activate);

@@ -3553,16 +3553,27 @@ impl Engine {
 
     // ── Shared folder-photo worker coordination ─────────────────────────────
 
-    fn save_photo_state(&self, folder_id: &str) {
+    fn try_save_photo_state(&self, folder_id: &str) -> io::Result<()> {
         let Some(ps) = self.photo_states.get(folder_id) else {
-            return;
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "missing photo state",
+            ));
         };
         let Some(path) = photo_state_path(&self.state_dir, folder_id) else {
-            return;
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid photo state path",
+            ));
         };
-        if let Ok(bytes) = ps.to_json_bytes() {
-            let _ = atomic_write_with_backup(&path, &bytes);
-        }
+        let bytes = ps
+            .to_json_bytes()
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+        atomic_write_with_backup(&path, &bytes)
+    }
+
+    fn save_photo_state(&self, folder_id: &str) {
+        let _ = self.try_save_photo_state(folder_id);
     }
 
     fn delete_photo_state_file(&self, folder_id: &str) {
@@ -3872,7 +3883,12 @@ impl Engine {
         );
         if built.0.activate {
             ps.activate_on_full_scan = false;
-            self.save_photo_state(folder_id);
+            if self.try_save_photo_state(folder_id).is_err() {
+                if let Some(ps_restore) = self.photo_states.get_mut(folder_id) {
+                    ps_restore.activate_on_full_scan = true;
+                }
+                return None;
+            }
         }
         Some(built)
     }
