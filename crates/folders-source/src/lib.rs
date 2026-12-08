@@ -6369,4 +6369,154 @@ mod tests {
         drop(handle6);
         let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker6).await;
     }
+
+    #[test]
+    fn facet_clear_emits_explicit_null_only_on_named_to_none_and_omits_otherwise() {
+        use solstone_folder_sync::photo_contract::{
+            FolderPhotoUpgradeState, PhotoCollectionCounts, PhotoCollectionRef,
+            PhotoCollectionState, PhotoCollectionStatus,
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("FacetPhotos");
+        fs::create_dir_all(&root).unwrap();
+        let platform = FakePlatform::new(1_760_000_000_000, 0, dir.path().to_path_buf());
+        let mut engine = Engine::open(state, platform);
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.run_pending_photo_probes();
+        let col = PhotoCollectionRef::Folder {
+            device_cid: "sha256:facetwintest".to_owned(),
+            folder_id: id.clone(),
+        };
+        let status = PhotoCollectionStatus {
+            contract_version: 1,
+            collection: col.clone(),
+            display_name: "FacetPhotos".to_owned(),
+            state: PhotoCollectionState::On,
+            substate: "steady".to_owned(),
+            interpretation: Some(FolderInterpretation::Mixed),
+            keep_originals: false,
+            selection_revision: Some("srev-1".to_owned()),
+            attention: None,
+            device_attention: Vec::new(),
+            counts: PhotoCollectionCounts::default(),
+            history_estimates: std::collections::BTreeMap::new(),
+            upgrade_state: FolderPhotoUpgradeState::SharedPhotoPathActive,
+            recognized_export: None,
+        };
+        let (start, _, _) = engine.next_photo_full_scan(&id, "WinBox").unwrap();
+        assert!(start.facet.is_none());
+        engine.mark_photo_scan_started(&id, col);
+        engine.mark_photo_full_scan_completed(&id, status.clone());
+        let init_cfg = engine.next_photo_configure(&id).unwrap();
+        assert!(
+            serde_json::to_value(&init_cfg)
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .get("facet")
+                .is_none(),
+            "bootstrap configure must omit facet"
+        );
+        engine.mark_photo_configure_applied(&id, &init_cfg, status.clone());
+
+        // 1. None -> None and blank string must NOT dirty facet or emit facet:null!
+        assert!(engine.set_facet(&id, None));
+        assert!(engine.next_photo_configure(&id).is_none());
+        assert!(engine.set_facet(
+            &id,
+            Some(FacetOption {
+                name: "   ".to_owned(),
+                title: "Blank".to_owned(),
+                color: None,
+            })
+        ));
+        assert!(engine.next_photo_configure(&id).is_none());
+
+        // 2. None -> Named ("Work") sets facet_dirty and encodes "facet": "Work".
+        assert!(engine.set_facet(
+            &id,
+            Some(FacetOption {
+                name: " Work ".to_owned(),
+                title: "Work".to_owned(),
+                color: None,
+            })
+        ));
+        let set_cfg = engine.next_photo_configure(&id).unwrap();
+        assert_eq!(
+            serde_json::to_value(&set_cfg).unwrap()["facet"],
+            serde_json::json!("Work")
+        );
+        engine.mark_photo_configure_applied(&id, &set_cfg, status.clone());
+        assert!(engine.next_photo_configure(&id).is_none());
+
+        // 3. Named -> same Named ("Work") is a no-op (omits facet).
+        assert!(engine.set_facet(
+            &id,
+            Some(FacetOption {
+                name: "Work".to_owned(),
+                title: "Work".to_owned(),
+                color: None,
+            })
+        ));
+        assert!(engine.next_photo_configure(&id).is_none());
+
+        // 4. Deliberate Named -> None encodes explicit "facet": null, and concurrent re-assignment
+        //    during in-flight ACK preserves facet_dirty so "Family" still flushes!
+        assert!(engine.set_facet(&id, None));
+        let clear_cfg = engine.next_photo_configure(&id).unwrap();
+        assert_eq!(
+            serde_json::to_value(&clear_cfg)
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .get("facet"),
+            Some(&serde_json::Value::Null),
+            "deliberate named->none clear must encode explicit JSON facet: null"
+        );
+        assert!(engine.set_facet(
+            &id,
+            Some(FacetOption {
+                name: "Family".to_owned(),
+                title: "Family".to_owned(),
+                color: None,
+            })
+        ));
+        engine.mark_photo_configure_applied(&id, &clear_cfg, status.clone());
+        let fam_cfg = engine
+            .next_photo_configure(&id)
+            .expect("concurrent re-assignment during facet:null in-flight must still flush");
+        assert_eq!(
+            serde_json::to_value(&fam_cfg).unwrap()["facet"],
+            serde_json::json!("Family")
+        );
+        engine.mark_photo_configure_applied(&id, &fam_cfg, status.clone());
+
+        // 5. Clean named -> none clear clears facet_dirty on ACK; subsequent configure omits facet!
+        assert!(engine.set_facet(&id, None));
+        let clear_cfg2 = engine.next_photo_configure(&id).unwrap();
+        assert_eq!(
+            serde_json::to_value(&clear_cfg2)
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .get("facet"),
+            Some(&serde_json::Value::Null)
+        );
+        engine.mark_photo_configure_applied(&id, &clear_cfg2, status.clone());
+        assert!(engine.next_photo_configure(&id).is_none());
+        assert!(engine.pause_folder(&id));
+        let pause_cfg = engine.next_photo_configure(&id).unwrap();
+        assert!(
+            serde_json::to_value(&pause_cfg)
+                .unwrap()
+                .as_object()
+                .unwrap()
+                .get("facet")
+                .is_none(),
+            "subsequent configure after facet:null ACK must omit facet"
+        );
+    }
 }

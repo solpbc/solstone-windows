@@ -1143,15 +1143,37 @@ impl Engine {
     }
 
     /// Set or clear the optional facet on a folder.
+    /// Set or clear the optional facet on a folder.
+    /// Blank/whitespace-only facet names are normalized to `None` so blank
+    /// strings are never stored or sent downstream. Marks `facet_dirty` only on
+    /// an actual post-setup change (including deliberate named → none clears so
+    /// configure encodes `"facet": null`, while none → none omits `"facet"`).
     pub fn set_facet(&mut self, folder_id: &str, facet: Option<FacetOption>) -> bool {
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
         let is_setting_up = folder.mode == FolderMode::SettingUp;
-        let has_facet = facet.is_some();
-        folder.facet = facet;
-        if !is_setting_up && let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.facet_dirty = has_facet;
+        let clean_facet = facet.and_then(|mut opt| {
+            let trimmed = opt.name.trim().to_owned();
+            if trimmed.is_empty() {
+                None
+            } else {
+                opt.name = trimmed;
+                Some(opt)
+            }
+        });
+        let prev_name = folder
+            .facet
+            .as_ref()
+            .map(|f| f.name.trim().to_owned())
+            .filter(|s| !s.is_empty());
+        let next_name = clean_facet.as_ref().map(|f| f.name.clone());
+        folder.facet = clean_facet;
+        if !is_setting_up
+            && prev_name != next_name
+            && let Some(ps) = self.photo_states.get_mut(folder_id)
+        {
+            ps.facet_dirty = true;
             self.save_photo_state(folder_id);
         }
         let _ = self.save();
@@ -3989,10 +4011,14 @@ impl Engine {
             display_name: Some(folder.name.clone()),
             interpretation: ps.interpretation_dirty.then(|| folder.interpretation()),
             keep_originals: ps.keep_originals_dirty.then(|| folder.keeps_originals()),
-            facet: ps
-                .facet_dirty
-                .then(|| folder.facet.as_ref().map(|f| f.name.clone()))
-                .flatten(),
+            facet: ps.facet_dirty.then(|| {
+                folder
+                    .facet
+                    .as_ref()
+                    .map(|f| f.name.trim())
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            }),
             range: None,
             widen_range: None,
             initial_range: ps.pending_initial_range.clone(),
