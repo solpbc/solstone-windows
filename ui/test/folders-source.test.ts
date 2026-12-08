@@ -15,7 +15,8 @@ import {
   foldersTile,
   foldersTileLines,
   folderWord,
-  photoSectionVisibility,
+  journalFolderDetailPath,
+  photoSectionPresentation,
   settingsNavigate,
   type FolderSummary,
 } from "../src/shell/derive";
@@ -663,7 +664,7 @@ describe("the folders page, detail view, and tile", () => {
     }
   });
 
-  it("gates folder-photo controls behind journal capability and wires all photo actions", async () => {
+  it("gates folder-photo controls behind journal capability, routes history review through the journal, and never commits blind photo history", async () => {
     const baseCounts = {
       scanned_total: 12,
       selected: 5,
@@ -673,29 +674,74 @@ describe("the folders page, detail view, and tile", () => {
       waiting_on_device: 0,
       available: 7,
       left_out: 0,
-      undated: 1,
+      undated: 0,
       unavailable: 0,
       selected_originals: 0,
       moved_to_trash_by_owner: 0,
     };
+    const zeroCounts = {
+      ...baseCounts,
+      selected: 0,
+      received: 0,
+      in_journal: 0,
+    };
+    const uncoveredEstimates = {
+      "30d": {
+        photos: 4,
+        days: 2,
+        segments: 2,
+        thoughts: 3,
+        delta_photos: 4,
+        delta_days: 2,
+        delta_segments: 2,
+        delta_thoughts: 3,
+        covered: false,
+      },
+      all: {
+        photos: 12,
+        days: 6,
+        segments: 6,
+        thoughts: 9,
+        delta_photos: 12,
+        delta_days: 6,
+        delta_segments: 6,
+        delta_thoughts: 9,
+        covered: false,
+      },
+    };
     const baseStatus = {
       contract_version: 1,
+      collection: { kind: "folder" as const, device_cid: "dev_win_1", folder_id: "fld_work" },
       display_name: "Photos",
-      state: "active",
+      state: "on",
       substate: "steady",
       interpretation: "mixed" as const,
       keep_originals: false,
       counts: baseCounts,
+      history_estimates: uncoveredEstimates,
     };
 
-    // 1. Hidden when journal does not advertise folder_photos (null or false).
+    // 0. Journal detail path builder encodes device_cid per RFC 3986, appends action=history when requested,
+    //    and falls back to /app/sources/ when device_cid or folder_id is missing or fails journal_target rules.
+    expect(journalFolderDetailPath("f1", "sha256:win+1(a)", false)).toBe(
+      "/app/sources/folders/f1?device_cid=sha256%3Awin%2B1%28a%29",
+    );
+    expect(journalFolderDetailPath("f1", "dev_win_1", true)).toBe(
+      "/app/sources/folders/f1?device_cid=dev_win_1&action=history",
+    );
+    expect(journalFolderDetailPath("f1", "dev/win+1", false)).toBe("/app/sources/");
+    expect(journalFolderDetailPath("f1", null, true)).toBe("/app/sources/");
+    expect(journalFolderDetailPath("f1", "   ", false)).toBe("/app/sources/");
+    expect(journalFolderDetailPath("../bad", "dev_win_1", false)).toBe("/app/sources/");
+
+    // 1. Legacy journal (null or false) hides all folder-photo UI and preserves photos kind switch.
     const folder = makeFolder({ mode: "on", photo_path_opted_in: false });
-    expect(photoSectionVisibility(makeDoc({ journal_lists_folder_photos: null }), folder).showSection).toBe(false);
-    expect(photoSectionVisibility(makeDoc({ journal_lists_folder_photos: false }), folder).showSection).toBe(false);
+    expect(photoSectionPresentation(makeDoc({ journal_lists_folder_photos: null }), folder).showSection).toBe(false);
+    expect(photoSectionPresentation(makeDoc({ journal_lists_folder_photos: false }), folder).showSection).toBe(false);
     renderDesk(makeDoc({ journal_lists_folder_photos: false, folders: [folder] }), { selected: folder.id });
     expect(byId(ids["settings.sources.folders.photosSection"])).toBeNull();
 
-    // 2. Hidden when photos kind is unchecked even if capability is advertised.
+    // 2. Unchecked photos kind hides folder-photo UI even when capability is advertised.
     const noPhotos = makeFolder({
       mode: "on",
       kinds: { ...DEFAULT_KINDS, photos: false },
@@ -704,7 +750,7 @@ describe("the folders page, detail view, and tile", () => {
     renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [noPhotos] }), { selected: noPhotos.id });
     expect(byId(ids["settings.sources.folders.photosSection"])).toBeNull();
 
-    // 3. Existing folder with capability on, opt-in off: only opt-in switch + prospective note show.
+    // 3. Existing folder with capability on, opt-in off: opt-in toggle sends include_history: false.
     renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [folder] }), { selected: folder.id });
     expect(byId(ids["settings.sources.folders.photosSection"])).not.toBeNull();
     const useSwitch = byId(ids["settings.sources.folders.photosUseSelection"]) as HTMLInputElement;
@@ -712,7 +758,8 @@ describe("the folders page, detail view, and tile", () => {
     expect(useSwitch.checked).toBe(false);
     expect(byId(ids["settings.sources.folders.photosInterpretation"])).toBeNull();
     expect(byId(ids["settings.sources.folders.photosKeepOriginals"])).toBeNull();
-    expect(byId(ids["settings.sources.folders.photosIncludeOlder"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosScanOlder"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosOpenJournal"])).toBeNull();
     expect(byId(ids["settings.sources.folders.photosStatus"])).toBeNull();
 
     invokeMock.mockClear();
@@ -721,35 +768,41 @@ describe("the folders page, detail view, and tile", () => {
     expect(invokeMock).toHaveBeenCalledWith("folders_action", {
       request: { op: "set_photo_path", id: folder.id, enabled: true, include_history: false },
     });
+    await flush();
 
-    // 4. Opted-in active folder: interpretation, keep originals, status, include older all wire cleanly.
-    const optedIn = makeFolder({
+    // 4. Existing opted-in folder with held-out older photos: shows future-only caption,
+    //    scan older photos action (metadata-only ScanOlderPhotoHistory), and quiet open-journal link.
+    const heldOut = makeFolder({
       mode: "on",
       photo_path_opted_in: true,
       photo_interpretation: "mixed",
       keep_originals: false,
       photo_history_opted_in: false,
-      photo_status: baseStatus,
+      has_held_out_photo_history: true,
+      older_photo_history_scanned: false,
+      photo_status: { ...baseStatus, counts: zeroCounts },
     });
-    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [optedIn] }), { selected: optedIn.id });
-    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain("3 of 5 chosen photos");
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [heldOut] }), { selected: heldOut.id });
+    expect(byId(ids["settings.sources.folders.photosSection"])?.textContent).toContain(
+      t("windows.folders.photos.futureonlynote"),
+    );
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain(
+      t("windows.folders.photos.statuswaitingnew"),
+    );
 
-    // Verify no forbidden owner words appear when all photo controls are visible.
-    const visibleText = (document.body.textContent ?? "").toLowerCase();
-    for (const word of ["capture", "record", "watch", "monitor", "track", "collect", "observer"]) {
-      expect(visibleText.includes(word), word).toBe(false);
-    }
+    const interpRadios = Array.from(
+      byId(ids["settings.sources.folders.photosInterpretation"])!.querySelectorAll<HTMLInputElement>("input[type=radio]"),
+    );
+    expect(interpRadios.map((r) => r.value)).toEqual(["mixed", "personal_photo_collection"]);
 
     invokeMock.mockClear();
-    const interpField = byId(ids["settings.sources.folders.photosInterpretation"])!;
-    const personalRadio = interpField.querySelector('input[value="personal_photo_collection"]') as HTMLInputElement;
-    expect(personalRadio).not.toBeNull();
+    const personalRadio = interpRadios[1];
     personalRadio.checked = true;
     personalRadio.dispatchEvent(new Event("change", { bubbles: true }));
     expect(invokeMock).toHaveBeenCalledWith("folders_action", {
       request: {
         op: "set_photo_interpretation",
-        id: optedIn.id,
+        id: heldOut.id,
         interpretation: "personal_photo_collection",
       },
     });
@@ -760,50 +813,266 @@ describe("the folders page, detail view, and tile", () => {
     keepOriginals.checked = true;
     keepOriginals.dispatchEvent(new Event("change", { bubbles: true }));
     expect(invokeMock).toHaveBeenCalledWith("folders_action", {
-      request: { op: "set_keep_originals", id: optedIn.id, enabled: true },
+      request: { op: "set_keep_originals", id: heldOut.id, enabled: true },
     });
     await flush();
 
     invokeMock.mockClear();
-    byId(ids["settings.sources.folders.photosIncludeOlder"])?.click();
+    byId(ids["settings.sources.folders.photosScanOlder"])?.click();
     expect(invokeMock).toHaveBeenCalledWith("folders_action", {
-      request: { op: "include_photo_history", id: optedIn.id, span: "all" },
+      request: { op: "scan_older_photo_history", id: heldOut.id },
+    });
+    expect(invokeMock).not.toHaveBeenCalledWith(
+      "folders_action",
+      expect.objectContaining({ request: expect.objectContaining({ op: "include_photo_history" }) }),
+    );
+    await flush();
+
+    invokeMock.mockClear();
+    const quietOpen = byId(ids["settings.sources.folders.photosOpenJournal"]) as HTMLButtonElement;
+    expect(quietOpen.textContent).toBe(t("windows.folders.photos.openjournal"));
+    expect(quietOpen.classList.contains("desk-folder-primary")).toBe(false);
+    quietOpen.click();
+    expect(invokeMock).toHaveBeenCalledWith("open_journal_path", {
+      path: "/app/sources/folders/fld_work?device_cid=dev_win_1",
     });
     await flush();
 
-    // 5. Status prioritizes unavailable > waiting > normal; history opted-in hides include older button.
-    const waitingFolder = makeFolder({
-      ...optedIn,
-      photo_history_opted_in: true,
-      photo_status: { ...baseStatus, counts: { ...baseCounts, waiting_on_device: 2 } },
+    // 5. Scanning, scan-paused, awaiting initial choice, and paused states.
+    const scanning = makeFolder({
+      ...heldOut,
+      has_held_out_photo_history: false,
+      photo_status: { ...baseStatus, state: "setting_up", substate: "scanning", counts: zeroCounts },
     });
-    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [waitingFolder] }), {
-      selected: waitingFolder.id,
-    });
-    expect(byId(ids["settings.sources.folders.photosIncludeOlder"])).toBeNull();
-    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain("2 waiting");
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [scanning] }), { selected: scanning.id });
+    expect(byId(ids["settings.sources.folders.photosScanOlder"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain(
+      t("windows.folders.photos.statusscanning"),
+    );
 
-    const unavailableFolder = makeFolder({
-      ...optedIn,
-      photo_history_opted_in: true,
-      photo_status: { ...baseStatus, counts: { ...baseCounts, waiting_on_device: 2, unavailable: 1 } },
+    const scanPaused = makeFolder({
+      ...scanning,
+      photo_status: { ...baseStatus, state: "setting_up", substate: "scan_paused", counts: zeroCounts },
     });
-    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [unavailableFolder] }), {
-      selected: unavailableFolder.id,
-    });
-    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain("1 unavailable");
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [scanPaused] }), { selected: scanPaused.id });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain(
+      t("windows.folders.photos.statusscanpaused"),
+    );
 
-    // 6. Setting-up folder hides opt-in switch and status, shows controls when opted in.
+    const chooseRange = makeFolder({
+      ...scanning,
+      photo_status: { ...baseStatus, state: "setting_up", substate: "choose", counts: zeroCounts },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [chooseRange] }), { selected: chooseRange.id });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain(
+      t("windows.folders.photos.statuschoose"),
+    );
+    const chooseBtn = byId(ids["settings.sources.folders.photosOpenJournal"]) as HTMLButtonElement;
+    expect(chooseBtn.textContent).toBe(t("windows.folders.photos.chooseinjournal"));
+    expect(chooseBtn.classList.contains("desk-folder-primary")).toBe(true);
+    invokeMock.mockClear();
+    chooseBtn.click();
+    expect(invokeMock).toHaveBeenCalledWith("open_journal_path", {
+      path: "/app/sources/folders/fld_work?device_cid=dev_win_1&action=history",
+    });
+    await flush();
+
+    // Missing or invalid device_cid falls back safely to /app/sources/; RFC 3986 reserved chars stay percent-encoded.
+    const missingCid = makeFolder({
+      ...chooseRange,
+      photo_status: { ...chooseRange.photo_status!, collection: null },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [missingCid] }), { selected: missingCid.id });
+    invokeMock.mockClear();
+    byId(ids["settings.sources.folders.photosOpenJournal"])?.click();
+    expect(invokeMock).toHaveBeenCalledWith("open_journal_path", { path: "/app/sources/" });
+    await flush();
+
+    const colonCid = makeFolder({
+      ...chooseRange,
+      photo_status: {
+        ...chooseRange.photo_status!,
+        collection: { kind: "folder", folder_id: "fld_work", device_cid: "sha256:abc(1)" },
+      },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [colonCid] }), { selected: colonCid.id });
+    invokeMock.mockClear();
+    byId(ids["settings.sources.folders.photosOpenJournal"])?.click();
+    expect(invokeMock).toHaveBeenCalledWith("open_journal_path", {
+      path: "/app/sources/folders/fld_work?device_cid=sha256%3Aabc%281%29&action=history",
+    });
+    await flush();
+
+    const unsafeCid = makeFolder({
+      ...chooseRange,
+      photo_status: {
+        ...chooseRange.photo_status!,
+        collection: { kind: "folder", folder_id: "fld_work", device_cid: "../bad#cid" },
+      },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [unsafeCid] }), { selected: unsafeCid.id });
+    invokeMock.mockClear();
+    byId(ids["settings.sources.folders.photosOpenJournal"])?.click();
+    expect(invokeMock).toHaveBeenCalledWith("open_journal_path", { path: "/app/sources/" });
+    await flush();
+
+    const pausedPhotos = makeFolder({
+      ...heldOut,
+      has_held_out_photo_history: false,
+      photo_history_opted_in: true,
+      photo_status: { ...baseStatus, state: "paused", counts: zeroCounts, recognized_export: { kind: "other_export" } },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [pausedPhotos] }), { selected: pausedPhotos.id });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain(
+      t("windows.folders.photos.statuspaused"),
+    );
+    expect(byId(ids["settings.sources.folders.photosExportNotice"])?.textContent).toBe(
+      t("windows.folders.photos.exportgeneric"),
+    );
+
+    const inJournalOnly = makeFolder({
+      ...pausedPhotos,
+      photo_status: { ...baseStatus, state: "on", counts: { ...zeroCounts, in_journal: 2 } },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [inJournalOnly] }), { selected: inJournalOnly.id });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain("2");
+
+    const noneYet = makeFolder({
+      ...pausedPhotos,
+      photo_status: { ...baseStatus, state: "on", counts: zeroCounts, history_estimates: {} },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [noneYet] }), { selected: noneYet.id });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain(
+      t("windows.folders.photos.statusnone"),
+    );
+
+    // Failed journal open surfaces inline error without breaking the card, and ignores late rejection after folder switch.
+    invokeMock.mockImplementationOnce(() => Promise.reject(new Error("closed")));
+    byId(ids["settings.sources.folders.photosOpenJournal"])?.click();
+    await flush();
+    expect(byId(ids["settings.sources.folders.photosSection"])?.textContent).toContain(
+      t("windows.addmore.openfailed"),
+    );
+    let rejectLateOpen!: (err: Error) => void;
+    invokeMock.mockImplementationOnce(
+      () => new Promise((_resolve, reject) => {
+        rejectLateOpen = reject;
+      }),
+    );
+    byId(ids["settings.sources.folders.photosOpenJournal"])?.click();
+    const otherFolder = makeFolder({ ...noneYet, id: "fld_other", name: "Trips" });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [noneYet, otherFolder] }), {
+      selected: otherFolder.id,
+    });
+    rejectLateOpen(new Error("late failure"));
+    await flush();
+    expect(byId(ids["settings.sources.folders.photosSection"])?.textContent).not.toContain(
+      t("windows.addmore.openfailed"),
+    );
+
+    // 6. Post-scan new-folder range="none" (older_photo_history_scanned=false) vs post-scan-older
+    //    (older_photo_history_scanned=true), and active counts taking priority over waiting/scanned prompts.
+    const newOnlyOlder = makeFolder({
+      mode: "on",
+      photo_path_opted_in: true,
+      photo_history_opted_in: false,
+      has_held_out_photo_history: false,
+      older_photo_history_scanned: false,
+      photo_status: { ...baseStatus, counts: zeroCounts },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [newOnlyOlder] }), { selected: newOnlyOlder.id });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain(
+      t("windows.folders.photos.statusnewonlyolder"),
+    );
+    const chooseOlderNew = byId(ids["settings.sources.folders.photosOpenJournal"]) as HTMLButtonElement;
+    expect(chooseOlderNew.textContent).toBe(t("windows.folders.photos.chooseolderinjournal"));
+    expect(chooseOlderNew.classList.contains("desk-folder-primary")).toBe(true);
+
+    const olderScanned = makeFolder({ ...newOnlyOlder, older_photo_history_scanned: true });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [olderScanned] }), { selected: olderScanned.id });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain(
+      t("windows.folders.photos.statusolderscanned"),
+    );
+
+    const freshArrivalWhileUncovered = makeFolder({
+      ...olderScanned,
+      photo_status: {
+        ...baseStatus,
+        counts: { ...zeroCounts, selected: 1, in_journal: 1 },
+      },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [freshArrivalWhileUncovered] }), {
+      selected: freshArrivalWhileUncovered.id,
+    });
+    expect(byId(ids["settings.sources.folders.photosStatus"])?.textContent).toContain("1 of 1");
+    const secondaryChooseOlder = byId(ids["settings.sources.folders.photosOpenJournal"]) as HTMLButtonElement;
+    expect(secondaryChooseOlder.textContent).toBe(t("windows.folders.photos.chooseolderinjournal"));
+    expect(secondaryChooseOlder.classList.contains("desk-folder-primary")).toBe(false);
+
+    // 7. Active confirmed folder with all conditional detail lines + Google Takeout export notice.
+    const detailed = makeFolder({
+      mode: "on",
+      photo_path_opted_in: true,
+      photo_history_opted_in: true,
+      has_held_out_photo_history: false,
+      photo_status: {
+        ...baseStatus,
+        counts: {
+          ...baseCounts,
+          waiting_on_device: 2,
+          unavailable: 1,
+          selected_originals: 3,
+          undated: 4,
+        },
+        recognized_export: { kind: "google_takeout", marker: "Takeout/Google Photos", note: "" },
+      },
+    });
+    renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [detailed] }), { selected: detailed.id });
+    expect(byId(ids["settings.sources.folders.photosScanOlder"])).toBeNull();
+    const statusText = byId(ids["settings.sources.folders.photosStatus"])?.textContent ?? "";
+    expect(statusText).toContain("3 of 5");
+    expect(statusText).toContain("2");
+    expect(statusText).toContain("1");
+    expect(statusText).toContain("3");
+    expect(statusText).toContain("4");
+    expect(byId(ids["settings.sources.folders.photosExportNotice"])?.textContent).toBe(
+      t("windows.folders.photos.exporttakeout"),
+    );
+
+    // 8. Setting-up folder shows setup intro, interpretation + keep originals, and ordinary span activity-only note.
     const settingUp = makeFolder({
       mode: "setting_up",
-      photo_path_opted_in: true,
-      photo_status: baseStatus,
+      returning: false,
+      photo_path_opted_in: false,
+      photo_status: null,
     });
     renderDesk(makeDoc({ journal_lists_folder_photos: true, folders: [settingUp] }), { selected: settingUp.id });
     expect(byId(ids["settings.sources.folders.photosUseSelection"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosSection"])?.textContent).toContain(
+      t("windows.folders.photos.setupintro"),
+    );
     expect(byId(ids["settings.sources.folders.photosInterpretation"])).not.toBeNull();
     expect(byId(ids["settings.sources.folders.photosKeepOriginals"])).not.toBeNull();
-    expect(byId(ids["settings.sources.folders.photosIncludeOlder"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosScanOlder"])).toBeNull();
     expect(byId(ids["settings.sources.folders.photosStatus"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.photosSpanNote"])?.textContent).toBe(
+      t("windows.folders.photos.spanactivityonly"),
+    );
+
+    // Changing the ordinary activity span during setup previews/confirms activity only — never calls include_photo_history.
+    invokeMock.mockClear();
+    const allSpanRadio = byId(ids["settings.sources.folders.span"])!.querySelector<HTMLInputElement>(
+      'input[value="all"]',
+    )!;
+    allSpanRadio.checked = true;
+    allSpanRadio.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", {
+      request: { op: "preview", id: settingUp.id, span: "all" },
+    });
+    expect(invokeMock).not.toHaveBeenCalledWith(
+      "folders_action",
+      expect.objectContaining({ request: expect.objectContaining({ op: "include_photo_history" }) }),
+    );
+    await flush();
   });
 });

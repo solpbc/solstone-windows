@@ -154,8 +154,12 @@ pub mod settings {
         "settings.sources.folders.photosInterpretation";
     pub const SOURCES_FOLDERS_PHOTOS_KEEP_ORIGINALS: &str =
         "settings.sources.folders.photosKeepOriginals";
-    pub const SOURCES_FOLDERS_PHOTOS_INCLUDE_OLDER: &str =
-        "settings.sources.folders.photosIncludeOlder";
+    pub const SOURCES_FOLDERS_PHOTOS_SCAN_OLDER: &str = "settings.sources.folders.photosScanOlder";
+    pub const SOURCES_FOLDERS_PHOTOS_OPEN_JOURNAL: &str =
+        "settings.sources.folders.photosOpenJournal";
+    pub const SOURCES_FOLDERS_PHOTOS_EXPORT_NOTICE: &str =
+        "settings.sources.folders.photosExportNotice";
+    pub const SOURCES_FOLDERS_PHOTOS_SPAN_NOTE: &str = "settings.sources.folders.photosSpanNote";
     pub const SOURCES_FOLDERS_PHOTOS_STATUS: &str = "settings.sources.folders.photosStatus";
 
     pub const SETUP_STEP: &str = "settings.setup.step";
@@ -543,8 +547,20 @@ fn automation_ids() -> BTreeMap<&'static str, &'static str> {
             settings::SOURCES_FOLDERS_PHOTOS_KEEP_ORIGINALS,
         ),
         (
-            "settings.sources.folders.photosIncludeOlder",
-            settings::SOURCES_FOLDERS_PHOTOS_INCLUDE_OLDER,
+            "settings.sources.folders.photosScanOlder",
+            settings::SOURCES_FOLDERS_PHOTOS_SCAN_OLDER,
+        ),
+        (
+            "settings.sources.folders.photosOpenJournal",
+            settings::SOURCES_FOLDERS_PHOTOS_OPEN_JOURNAL,
+        ),
+        (
+            "settings.sources.folders.photosExportNotice",
+            settings::SOURCES_FOLDERS_PHOTOS_EXPORT_NOTICE,
+        ),
+        (
+            "settings.sources.folders.photosSpanNote",
+            settings::SOURCES_FOLDERS_PHOTOS_SPAN_NOTE,
         ),
         (
             "settings.sources.folders.photosStatus",

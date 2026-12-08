@@ -334,14 +334,41 @@ export type PhotoCollectionCountsValue = {
   moved_to_trash_by_owner: number;
 };
 
+export type PhotoCollectionRefValue =
+  | { kind: "library"; collection_id: string; provider: string }
+  | { kind: "folder"; device_cid: string; folder_id: string };
+
+export type CollectionRangeEstimateValue = {
+  photos: number;
+  days: number;
+  segments: number;
+  thoughts: number;
+  delta_photos: number;
+  delta_days: number;
+  delta_segments: number;
+  delta_thoughts: number;
+  covered: boolean;
+  earliest_date?: string | null;
+  left_out?: number;
+};
+
+export type RecognizedExportHintValue = {
+  kind: string;
+  marker?: string;
+  note?: string;
+};
+
 export type PhotoCollectionStatusValue = {
   contract_version: number;
+  collection?: PhotoCollectionRefValue | null;
   display_name: string;
   state: string;
   substate: string;
   interpretation?: FolderInterpretationName | null;
   keep_originals: boolean;
   counts: PhotoCollectionCountsValue;
+  history_estimates?: Record<string, CollectionRangeEstimateValue>;
+  recognized_export?: RecognizedExportHintValue | null;
 };
 
 export type FolderKindsValue = {
@@ -437,6 +464,8 @@ export type FolderSummaryValue = {
   photo_interpretation?: FolderInterpretationName;
   keep_originals?: boolean;
   photo_history_opted_in?: boolean;
+  has_held_out_photo_history?: boolean;
+  older_photo_history_scanned?: boolean;
   photo_status?: PhotoCollectionStatusValue | null;
 };
 
@@ -452,38 +481,219 @@ export type FoldersDocumentValue = {
   journal_lists_folder_photos?: boolean | null;
 };
 
-export type PhotoSectionVisibility = {
+export type PhotoPrimaryStatus =
+  | { kind: "scanning" }
+  | { kind: "scan_paused" }
+  | { kind: "choose" }
+  | { kind: "paused" }
+  | { kind: "counts"; inJournal: number; selected: number }
+  | { kind: "in_journal_only"; count: number }
+  | { kind: "older_scanned" }
+  | { kind: "new_only_older" }
+  | { kind: "waiting_new" }
+  | { kind: "none_yet" };
+
+export type PhotoExportNotice = "google_takeout" | "generic";
+
+export type PhotoJournalAction =
+  | { kind: "none" }
+  | { kind: "choose_initial"; prominent: true; path: string }
+  | { kind: "choose_older"; prominent: boolean; path: string }
+  | { kind: "open_journal"; prominent: false; path: string };
+
+export type PhotoOptInCaption = "off" | "future_only" | "on" | "setup_intro";
+
+export type PhotoSectionPresentation = {
   showSection: boolean;
   showOptInSwitch: boolean;
-  showOptInOffNote: boolean;
+  optInCaption: PhotoOptInCaption | null;
   showControls: boolean;
-  showIncludeOlder: boolean;
+  showSpanActivityOnlyNote: boolean;
+  showScanOlderAction: boolean;
   showStatus: boolean;
+  primaryStatus: PhotoPrimaryStatus | null;
+  waitingOnDevice: number;
+  unavailable: number;
+  selectedOriginals: number;
+  undated: number;
+  exportNotice: PhotoExportNotice | null;
+  journalAction: PhotoJournalAction;
 };
 
-export function photoSectionVisibility(
+const PHOTO_FOLDER_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const PHOTO_HISTORICAL_PRESETS = ["30d", "6m", "1y", "all"] as const;
+const MAX_JOURNAL_FOLDER_DETAIL_PATH_BYTES = 512;
+const MAX_JOURNAL_DEVICE_CID_BYTES = 256;
+
+function isValidJournalDeviceCid(cid: string): boolean {
+  if (!cid || cid.length > MAX_JOURNAL_DEVICE_CID_BYTES || cid.includes("..")) {
+    return false;
+  }
+  for (let i = 0; i < cid.length; i += 1) {
+    const code = cid.charCodeAt(i);
+    if (code <= 0x20 || code >= 0x7f || code === 0x23 || code === 0x2f || code === 0x5c) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function percentEncodeRfc3986QueryComponent(value: string): string {
+  return encodeURIComponent(value).replace(
+    /[!'()*]/g,
+    (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+export function photoStatusDeviceCid(status: PhotoCollectionStatusValue | null | undefined): string | null {
+  if (!status?.collection || status.collection.kind !== "folder") return null;
+  const trimmed = status.collection.device_cid.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+export function photoStatusHasUncoveredHistory(
+  status: PhotoCollectionStatusValue | null | undefined,
+): boolean {
+  const estimates = status?.history_estimates;
+  if (!estimates) return false;
+  return PHOTO_HISTORICAL_PRESETS.some((key) => {
+    const est = estimates[key];
+    return Boolean(est && !est.covered && est.delta_photos > 0);
+  });
+}
+
+export function journalFolderDetailPath(
+  folderId: string,
+  deviceCid: string | null | undefined,
+  openHistory: boolean,
+): string {
+  const trimmedCid = typeof deviceCid === "string" ? deviceCid.trim() : "";
+  if (!PHOTO_FOLDER_ID_RE.test(folderId) || !isValidJournalDeviceCid(trimmedCid)) {
+    return "/app/sources/";
+  }
+  const encodedCid = percentEncodeRfc3986QueryComponent(trimmedCid);
+  const path = openHistory
+    ? `/app/sources/folders/${folderId}?device_cid=${encodedCid}&action=history`
+    : `/app/sources/folders/${folderId}?device_cid=${encodedCid}`;
+  return path.length <= MAX_JOURNAL_FOLDER_DETAIL_PATH_BYTES ? path : "/app/sources/";
+}
+
+export function photoSectionPresentation(
   doc: FoldersDocumentValue,
   folder: FolderSummaryValue,
-): PhotoSectionVisibility {
-  const showSection = doc.journal_lists_folder_photos === true && folder.kinds.photos;
-  const settingUp = folder.mode === "setting_up";
+): PhotoSectionPresentation {
+  const isSetup = folder.mode === "setting_up";
   const optedIn = Boolean(folder.photo_path_opted_in);
-  const showOptInSwitch = showSection && !settingUp;
-  const showOptInOffNote = showOptInSwitch && !optedIn;
-  const showControls = showSection && optedIn;
-  const showIncludeOlder =
-    showControls &&
+  const wideningUnopted = isSetup && folder.returning && !optedIn;
+  const showSection =
+    doc.journal_lists_folder_photos === true &&
+    folder.kinds.photos &&
+    folder.mode !== "off" &&
+    !wideningUnopted;
+  const showOptInSwitch = showSection && !isSetup;
+  const showSetupIntro = showSection && isSetup && !folder.returning;
+  const showControls = showSection && (isSetup || optedIn);
+  const showSpanActivityOnlyNote = showSection && (isSetup || optedIn);
+
+  const status = folder.photo_status ?? null;
+  const isScanning = status?.state === "setting_up" && status.substate === "scanning";
+  const isScanPaused = status?.state === "setting_up" && status.substate === "scan_paused";
+  const awaitingChoice =
+    status?.state === "setting_up" &&
+    (status.substate === "choose" || status.substate === "awaiting_range");
+  const hasHeldOut = Boolean(folder.has_held_out_photo_history);
+  const olderScanned = Boolean(folder.older_photo_history_scanned);
+  const historyOptedIn = Boolean(folder.photo_history_opted_in);
+  const uncoveredHistory = photoStatusHasUncoveredHistory(status);
+
+  const optInCaption: PhotoOptInCaption | null = showOptInSwitch
+    ? !optedIn
+      ? "off"
+      : hasHeldOut
+        ? "future_only"
+        : "on"
+    : showSetupIntro
+      ? "setup_intro"
+      : showControls
+        ? "on"
+        : null;
+
+  const showStatus = showSection && !isSetup && optedIn && status != null;
+  const hasActiveCounts = Boolean(
+    status && (status.counts.selected > 0 || status.counts.in_journal > 0),
+  );
+  const showScanOlderAction =
+    showSection &&
+    !isSetup &&
+    optedIn &&
+    hasHeldOut &&
     folder.mode === "on" &&
-    !folder.photo_history_opted_in &&
-    !folder.attention;
-  const showStatus = showControls && !settingUp && folder.photo_status != null;
+    !folder.attention &&
+    !isScanning &&
+    !isScanPaused;
+
+  let primaryStatus: PhotoPrimaryStatus | null = null;
+  if (showStatus && status) {
+    const c = status.counts;
+    if (isScanning) {
+      primaryStatus = { kind: "scanning" };
+    } else if (isScanPaused) {
+      primaryStatus = { kind: "scan_paused" };
+    } else if (!hasHeldOut && awaitingChoice) {
+      primaryStatus = { kind: "choose" };
+    } else if (status.state === "paused") {
+      primaryStatus = { kind: "paused" };
+    } else if (c.selected > 0) {
+      primaryStatus = { kind: "counts", inJournal: c.in_journal, selected: c.selected };
+    } else if (c.in_journal > 0) {
+      primaryStatus = { kind: "in_journal_only", count: c.in_journal };
+    } else if (!hasHeldOut && !historyOptedIn && uncoveredHistory && olderScanned) {
+      primaryStatus = { kind: "older_scanned" };
+    } else if (!hasHeldOut && !historyOptedIn && uncoveredHistory) {
+      primaryStatus = { kind: "new_only_older" };
+    } else if (hasHeldOut || !historyOptedIn) {
+      primaryStatus = { kind: "waiting_new" };
+    } else {
+      primaryStatus = { kind: "none_yet" };
+    }
+  }
+
+  const exportHint = showControls ? (status?.recognized_export ?? null) : null;
+  const exportNotice: PhotoExportNotice | null = exportHint
+    ? exportHint.kind === "google_takeout"
+      ? "google_takeout"
+      : "generic"
+    : null;
+
+  let journalAction: PhotoJournalAction = { kind: "none" };
+  if (showSection && doc.paired && !isSetup && optedIn) {
+    const deviceCid = photoStatusDeviceCid(status);
+    const detailPath = journalFolderDetailPath(folder.id, deviceCid, false);
+    const historyPath = journalFolderDetailPath(folder.id, deviceCid, true);
+    if (!hasHeldOut && awaitingChoice) {
+      journalAction = { kind: "choose_initial", prominent: true, path: historyPath };
+    } else if (!isScanning && !isScanPaused && !hasHeldOut && !historyOptedIn && uncoveredHistory) {
+      journalAction = { kind: "choose_older", prominent: !hasActiveCounts, path: historyPath };
+    } else {
+      journalAction = { kind: "open_journal", prominent: false, path: detailPath };
+    }
+  }
+
   return {
     showSection,
     showOptInSwitch,
-    showOptInOffNote,
+    optInCaption,
     showControls,
-    showIncludeOlder,
+    showSpanActivityOnlyNote,
+    showScanOlderAction,
     showStatus,
+    primaryStatus,
+    waitingOnDevice: showStatus && status ? Math.max(0, status.counts.waiting_on_device) : 0,
+    unavailable: showStatus && status ? Math.max(0, status.counts.unavailable) : 0,
+    selectedOriginals: showStatus && status ? Math.max(0, status.counts.selected_originals) : 0,
+    undated: showStatus && status ? Math.max(0, status.counts.undated) : 0,
+    exportNotice,
+    journalAction,
   };
 }
 

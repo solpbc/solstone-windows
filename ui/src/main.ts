@@ -80,7 +80,7 @@ import {
   foldersTile,
   foldersTileLines,
   folderWord,
-  photoSectionVisibility,
+  photoSectionPresentation,
   type FolderInterpretationName,
   type FoldersDocumentValue,
   type FolderSummaryValue,
@@ -88,6 +88,7 @@ import {
   type FolderSpanName,
   type OverlapTargetValue,
   type PathCheckResultValue,
+  type PhotoPrimaryStatus,
   type PreviewSummaryValue,
 } from "./shell/derive";
 import { otherDevices, deviceLine, remoteCard, updateSharedClocks, type KnownSources, type OtherDevice } from "./shell/shared-sources";
@@ -1126,6 +1127,7 @@ let folderPendingCheck: PathCheckResultValue | null = null;
 let folderConfirmRemoveId: string | null = null;
 let folderConfirmCloudId: string | null = null;
 let folderPreviewLoadingId: string | null = null;
+let folderPhotoOpenError: string | null = null;
 
 interface ImportReceipt {
   filename: string;
@@ -10015,6 +10017,7 @@ async function openFolderDetail(id: string): Promise<void> {
   folderPendingCheck = null;
   folderConfirmRemoveId = null;
   folderConfirmCloudId = null;
+  folderPhotoOpenError = null;
   folderBringingOlder = false;
   requestRerender();
   const folder = latestFolders?.folders.find((f) => f.id === id);
@@ -10340,6 +10343,38 @@ function renderFoldersPage(body: HTMLElement): HTMLElement {
   return body;
 }
 
+function renderPhotoPrimaryStatus(status: PhotoPrimaryStatus): string {
+  switch (status.kind) {
+    case "scanning":
+      return t("windows.folders.photos.statusscanning");
+    case "scan_paused":
+      return t("windows.folders.photos.statusscanpaused");
+    case "choose":
+      return t("windows.folders.photos.statuschoose");
+    case "paused":
+      return t("windows.folders.photos.statuspaused");
+    case "counts":
+      return t("windows.folders.photos.status", {
+        count: status.selected,
+        inJournal: number(status.inJournal),
+        selected: number(status.selected),
+      });
+    case "in_journal_only":
+      return t("windows.folders.photos.statusinjournal", {
+        count: status.count,
+        display: number(status.count),
+      });
+    case "older_scanned":
+      return t("windows.folders.photos.statusolderscanned");
+    case "new_only_older":
+      return t("windows.folders.photos.statusnewonlyolder");
+    case "waiting_new":
+      return t("windows.folders.photos.statuswaitingnew");
+    case "none_yet":
+      return t("windows.folders.photos.statusnone");
+  }
+}
+
 function renderFolderDetail(
   body: HTMLElement,
   doc: FoldersDocumentValue,
@@ -10354,6 +10389,7 @@ function renderFolderDetail(
     folderBringingOlder = false;
     folderConfirmRemoveId = null;
     folderConfirmCloudId = null;
+    folderPhotoOpenError = null;
     requestRerender();
   };
   body.append(back);
@@ -10530,14 +10566,14 @@ function renderFolderDetail(
   body.append(kindsCard);
 
   // Capability-gated shared folder photo selection controls.
-  const photoVis = photoSectionVisibility(doc, folder);
-  if (photoVis.showSection) {
+  const photoPres = photoSectionPresentation(doc, folder);
+  if (photoPres.showSection) {
     const photosCard = document.createElement("section");
     photosCard.className = "desk-folder-card";
     automation(photosCard, ids["settings.sources.folders.photosSection"]);
     photosCard.append(text("h3", t("windows.folders.photos.heading")));
 
-    if (photoVis.showOptInSwitch) {
+    if (photoPres.showOptInSwitch) {
       const useRow = document.createElement("label");
       useRow.className = "desk-folder-kind";
       const useInput = document.createElement("input");
@@ -10546,6 +10582,7 @@ function renderFolderDetail(
       useInput.checked = Boolean(folder.photo_path_opted_in);
       useInput.disabled = foldersBusy;
       useInput.onchange = () => {
+        folderPhotoOpenError = null;
         void applyFoldersAction({
           op: "set_photo_path",
           id: folder.id,
@@ -10557,17 +10594,23 @@ function renderFolderDetail(
       photosCard.append(useRow);
     }
 
-    photosCard.append(
-      screenshotsLine(
-        t(
-          photoVis.showOptInOffNote
-            ? "windows.folders.photos.useselectionoff"
-            : "windows.folders.photos.useselectionon",
-        ),
-      ),
-    );
+    if (photoPres.optInCaption) {
+      const captionKey =
+        photoPres.optInCaption === "off"
+          ? "windows.folders.photos.useselectionoff"
+          : photoPres.optInCaption === "future_only"
+            ? "windows.folders.photos.futureonlynote"
+            : photoPres.optInCaption === "setup_intro"
+              ? "windows.folders.photos.setupintro"
+              : "windows.folders.photos.useselectionon";
+      const captionEl = text("p", t(captionKey));
+      captionEl.className = "desk-folder-photo-caption";
+      photosCard.append(captionEl);
+    }
 
-    if (photoVis.showControls) {
+    if (photoPres.showControls) {
+      const interpGroup = document.createElement("div");
+      interpGroup.className = "desk-folder-photo-group";
       const interpField = document.createElement("fieldset");
       interpField.className = "desk-choices";
       automation(interpField, ids["settings.sources.folders.photosInterpretation"]);
@@ -10577,8 +10620,8 @@ function renderFolderDetail(
 
       const currentInterp: FolderInterpretationName = folder.photo_interpretation ?? "mixed";
       const interps: Array<[FolderInterpretationName, string]> = [
-        ["personal_photo_collection", t("windows.folders.photos.personal")],
         ["mixed", t("windows.folders.photos.mixed")],
+        ["personal_photo_collection", t("windows.folders.photos.personal")],
       ];
       for (const [value, labelText] of interps) {
         const choice = document.createElement("label");
@@ -10601,9 +10644,14 @@ function renderFolderDetail(
         choice.append(radio, text("span", labelText));
         interpField.append(choice);
       }
-      photosCard.append(interpField);
-      photosCard.append(screenshotsLine(t("windows.folders.photos.interpretationnote")));
+      interpGroup.append(interpField);
+      const interpNote = text("p", t("windows.folders.photos.interpretationnote"));
+      interpNote.className = "desk-folder-photo-caption";
+      interpGroup.append(interpNote);
+      photosCard.append(interpGroup);
 
+      const keepGroup = document.createElement("div");
+      keepGroup.className = "desk-folder-photo-group";
       const keepRow = document.createElement("label");
       keepRow.className = "desk-folder-kind";
       const keepInput = document.createElement("input");
@@ -10619,40 +10667,130 @@ function renderFolderDetail(
         });
       };
       keepRow.append(keepInput, text("span", t("windows.folders.photos.keeporiginals")));
-      photosCard.append(keepRow);
-      photosCard.append(screenshotsLine(t("windows.folders.photos.keeporiginalsnote")));
+      keepGroup.append(keepRow);
+      const keepNote = text("p", t("windows.folders.photos.keeporiginalsnote"));
+      keepNote.className = "desk-folder-photo-caption";
+      keepGroup.append(keepNote);
+      photosCard.append(keepGroup);
 
-      if (photoVis.showStatus && folder.photo_status) {
-        const c = folder.photo_status.counts;
-        const statusLine =
-          c.unavailable > 0
-            ? t("windows.folders.photos.statusunavailable", {
-                inJournal: number(c.in_journal),
-                unavailable: number(c.unavailable),
-              })
-            : c.waiting_on_device > 0
-              ? t("windows.folders.photos.statuswaiting", {
-                  inJournal: number(c.in_journal),
-                  waiting: number(c.waiting_on_device),
-                })
-              : t("windows.folders.photos.status", {
-                  count: c.selected,
-                  inJournal: number(c.in_journal),
-                  selected: number(c.selected),
-                });
-        const statusEl = screenshotsLine(statusLine);
-        automation(statusEl, ids["settings.sources.folders.photosStatus"]);
-        photosCard.append(statusEl);
+      if (photoPres.showStatus && photoPres.primaryStatus) {
+        const statusBox = document.createElement("div");
+        statusBox.className = "desk-folder-photo-status";
+        automation(statusBox, ids["settings.sources.folders.photosStatus"]);
+
+        const primaryEl = text("p", renderPhotoPrimaryStatus(photoPres.primaryStatus));
+        primaryEl.className = "desk-folder-photo-status-primary";
+        statusBox.append(primaryEl);
+
+        if (photoPres.waitingOnDevice > 0) {
+          const el = text(
+            "p",
+            t("windows.folders.photos.waitingdevice", {
+              count: photoPres.waitingOnDevice,
+              display: number(photoPres.waitingOnDevice),
+            }),
+          );
+          el.className = "desk-folder-photo-status-detail";
+          statusBox.append(el);
+        }
+        if (photoPres.unavailable > 0) {
+          const el = text(
+            "p",
+            t("windows.folders.photos.unavailablecount", {
+              count: photoPres.unavailable,
+              display: number(photoPres.unavailable),
+            }),
+          );
+          el.className = "desk-folder-photo-status-detail";
+          statusBox.append(el);
+        }
+        if (photoPres.selectedOriginals > 0) {
+          const el = text(
+            "p",
+            t("windows.folders.photos.statusoriginals", {
+              count: photoPres.selectedOriginals,
+              display: number(photoPres.selectedOriginals),
+            }),
+          );
+          el.className = "desk-folder-photo-status-detail";
+          statusBox.append(el);
+        }
+        if (photoPres.undated > 0) {
+          const el = text(
+            "p",
+            t("windows.folders.photos.statusundated", {
+              count: photoPres.undated,
+              display: number(photoPres.undated),
+            }),
+          );
+          el.className = "desk-folder-photo-status-detail";
+          statusBox.append(el);
+        }
+        photosCard.append(statusBox);
       }
 
-      if (photoVis.showIncludeOlder) {
-        const olderPhotosBtn = deskAction(
-          t("windows.folders.photos.includeolder"),
-          () => void applyFoldersAction({ op: "include_photo_history", id: folder.id, span: "all" }),
-          ids["settings.sources.folders.photosIncludeOlder"],
+      if (photoPres.exportNotice) {
+        const noticeEl = text(
+          "p",
+          t(
+            photoPres.exportNotice === "google_takeout"
+              ? "windows.folders.photos.exporttakeout"
+              : "windows.folders.photos.exportgeneric",
+          ),
         );
-        olderPhotosBtn.disabled = foldersBusy;
-        photosCard.append(olderPhotosBtn);
+        noticeEl.className = "desk-folder-photo-notice";
+        automation(noticeEl, ids["settings.sources.folders.photosExportNotice"]);
+        photosCard.append(noticeEl);
+      }
+
+      if (photoPres.showScanOlderAction || photoPres.journalAction.kind !== "none") {
+        const actionsRow = document.createElement("div");
+        actionsRow.className = "desk-actions desk-folder-photo-actions";
+        if (photoPres.showScanOlderAction) {
+          const scanOlderBtn = deskAction(
+            t("windows.folders.photos.scanolder"),
+            () => {
+              folderPhotoOpenError = null;
+              void applyFoldersAction({ op: "scan_older_photo_history", id: folder.id });
+            },
+            ids["settings.sources.folders.photosScanOlder"],
+          );
+          scanOlderBtn.disabled = foldersBusy;
+          actionsRow.append(scanOlderBtn);
+        }
+        if (photoPres.journalAction.kind !== "none") {
+          const journalAct = photoPres.journalAction;
+          const btnLabel =
+            journalAct.kind === "choose_initial"
+              ? t("windows.folders.photos.chooseinjournal")
+              : journalAct.kind === "choose_older"
+                ? t("windows.folders.photos.chooseolderinjournal")
+                : t("windows.folders.photos.openjournal");
+          const openBtn = deskAction(
+            btnLabel,
+            () => {
+              const targetFolderId = folder.id;
+              folderPhotoOpenError = null;
+              requestRerender();
+              void invoke("open_journal_path", { path: journalAct.path }).catch(() => {
+                if (selectedFolderId !== targetFolderId) return;
+                folderPhotoOpenError = t("windows.addmore.openfailed");
+                requestRerender();
+              });
+            },
+            ids["settings.sources.folders.photosOpenJournal"],
+          );
+          if (journalAct.prominent) {
+            openBtn.classList.add("desk-folder-primary");
+          }
+          openBtn.disabled = foldersBusy;
+          actionsRow.append(openBtn);
+        }
+        photosCard.append(actionsRow);
+      }
+
+      if (folderPhotoOpenError) {
+        photosCard.append(deskReason(folderPhotoOpenError));
       }
     }
 
@@ -10872,6 +11010,12 @@ function renderFolderDetail(
       chooser.append(choice);
     }
     body.append(chooser);
+    if (photoPres.showSpanActivityOnlyNote) {
+      const spanNote = text("p", t("windows.folders.photos.spanactivityonly"));
+      spanNote.className = "desk-folder-photo-caption";
+      automation(spanNote, ids["settings.sources.folders.photosSpanNote"]);
+      body.append(spanNote);
+    }
 
     const loadingPreview =
       folderPreviewLoadingId === folder.id ||
@@ -11443,6 +11587,7 @@ export const __test__ = {
     folderConfirmRemoveId = null;
     folderConfirmCloudId = null;
     folderPreviewLoadingId = null;
+    folderPhotoOpenError = null;
   },
   selectFolder(id: string | null) {
     selectedFolderId = id;
@@ -11566,6 +11711,7 @@ export const __test__ = {
     folderConfirmRemoveId = null;
     folderConfirmCloudId = null;
     folderPreviewLoadingId = null;
+    folderPhotoOpenError = null;
     latestImport = null;
     importActionError = null;
     importPageRoot = null;

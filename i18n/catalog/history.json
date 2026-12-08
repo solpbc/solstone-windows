@@ -3837,6 +3837,66 @@
       "selector": null
     },
     {
+      "id": "windows.folders.photos.chooseinjournal",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e63686f6f7365696e6a6f75726e616c",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.chooseolderinjournal",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e63686f6f73656f6c646572696e6a6f75726e616c",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.exportgeneric",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e6578706f727467656e65726963",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.exporttakeout",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e6578706f727474616b656f7574",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.futureonlynote",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e6675747572656f6e6c796e6f7465",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.folders.photos.heading",
       "resource": "m77696e646f77732e666f6c646572732e70686f746f732e68656164696e67",
       "namespace": "windows.folders.photos",
@@ -3853,8 +3913,8 @@
       "resource": "m77696e646f77732e666f6c646572732e70686f746f732e696e636c7564656f6c646572",
       "namespace": "windows.folders.photos",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.photos.scanolder",
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],
@@ -3921,8 +3981,56 @@
       "selector": null
     },
     {
+      "id": "windows.folders.photos.openjournal",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e6f70656e6a6f75726e616c",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.folders.photos.personal",
       "resource": "m77696e646f77732e666f6c646572732e70686f746f732e706572736f6e616c",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.scanolder",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e7363616e6f6c646572",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.setupintro",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e7365747570696e74726f",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.spanactivityonly",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79",
       "namespace": "windows.folders.photos",
       "owner": "windows",
       "tombstone": false,
@@ -3972,12 +4080,160 @@
       }
     },
     {
-      "id": "windows.folders.photos.statusunavailable",
-      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e737461747573756e617661696c61626c65",
+      "id": "windows.folders.photos.statuschoose",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e73746174757363686f6f7365",
       "namespace": "windows.folders.photos",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.statusinjournal",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e737461747573696e6a6f75726e616c",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.folders.photos.statusnewonlyolder",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e7374617475736e65776f6e6c796f6c646572",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.statusnone",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e7374617475736e6f6e65",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.statusolderscanned",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e7374617475736f6c6465727363616e6e6564",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.statusoriginals",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e7374617475736f726967696e616c73",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.folders.photos.statuspaused",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e737461747573706175736564",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.statusscanning",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e7374617475737363616e6e696e67",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.statusscanpaused",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e7374617475737363616e706175736564",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.statusunavailable",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e737461747573756e617661696c61626c65",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.folders.photos.unavailablecount",
       "format_intent": "text",
       "arguments": [
         {
@@ -3999,12 +4255,44 @@
       "selector": null
     },
     {
-      "id": "windows.folders.photos.statuswaiting",
-      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e73746174757377616974696e67",
+      "id": "windows.folders.photos.statusundated",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e737461747573756e6461746564",
       "namespace": "windows.folders.photos",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.folders.photos.statuswaiting",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e73746174757377616974696e67",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.folders.photos.waitingdevice",
       "format_intent": "text",
       "arguments": [
         {
@@ -4024,6 +4312,50 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.folders.photos.statuswaitingnew",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e73746174757377616974696e676e6577",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.photos.unavailablecount",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e756e617661696c61626c65636f756e74",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.folders.photos.useselection",
@@ -4060,6 +4392,38 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.folders.photos.waitingdevice",
+      "resource": "m77696e646f77732e666f6c646572732e70686f746f732e77616974696e67646576696365",
+      "namespace": "windows.folders.photos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.folders.pickertitle",

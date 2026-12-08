@@ -1,6 +1,6 @@
 {
-  "description": "Radio label for a personal photo folder.",
-  "context": "Windows app folder detail page for capability-gated shared folder photo selection.",
+  "description": "Radio option for a personal photo collection.",
+  "context": "Selects personal-photo-collection rules where dated photos are eligible for journal selection.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 60,
-  "source_revision": "ee1a79aa07da0aec4585d8feacc9473e18ef0210c97df057e59ede854b03f2ec",
+  "source_revision": "e8602d01d582c1021711f2cce36c7926bed56dc0c952ad3f59101a24627382ab",
   "risk": "routine",
   "auto_merge": true
 }

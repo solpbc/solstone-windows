@@ -1,0 +1,30 @@
+{
+  "description": "Conditional photo status detail line for photos waiting on this PC.",
+  "context": "Shown below the primary photo status line only when counts.waiting_on_device is greater than 0.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 100,
+  "source_revision": "878091da7774936b56e72a8e3b28c3c9559dfdac882436d89634619f72a48a6e",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "description": "Helper note explaining detail-first photo selection while enabled.",
-  "context": "Windows app folder detail page for capability-gated shared folder photo selection.",
+  "description": "Caption explaining metadata-first photo selection once active.",
+  "context": "Shown when shared folder photo selection is active without held-out pre-opt-in photos.",
   "surfaces": [
     "windows-app"
   ],
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 200,
-  "source_revision": "77d24d3fb9eb0b9524827e15adaeb405cf76aad330c6bb876eee3b80e934d2e3",
+  "max_length": 180,
+  "source_revision": "1dc9061f364026717227c82e15d4b6df947c7475a117a32af88c68fd1f3d1a70",
   "risk": "routine",
   "auto_merge": true
 }

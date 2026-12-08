@@ -632,14 +632,22 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.folders.pausedcomputer": [],
   "windows.folders.pausedfolder": [],
   "windows.folders.pauselabel": [],
+  "windows.folders.photos.chooseinjournal": [],
+  "windows.folders.photos.chooseolderinjournal": [],
+  "windows.folders.photos.exportgeneric": [],
+  "windows.folders.photos.exporttakeout": [],
+  "windows.folders.photos.futureonlynote": [],
   "windows.folders.photos.heading": [],
-  "windows.folders.photos.includeolder": [],
   "windows.folders.photos.interpretation": [],
   "windows.folders.photos.interpretationnote": [],
   "windows.folders.photos.keeporiginals": [],
   "windows.folders.photos.keeporiginalsnote": [],
   "windows.folders.photos.mixed": [],
+  "windows.folders.photos.openjournal": [],
   "windows.folders.photos.personal": [],
+  "windows.folders.photos.scanolder": [],
+  "windows.folders.photos.setupintro": [],
+  "windows.folders.photos.spanactivityonly": [],
   "windows.folders.photos.status": [
     [
       "count",
@@ -654,29 +662,67 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
-  "windows.folders.photos.statusunavailable": [
+  "windows.folders.photos.statuschoose": [],
+  "windows.folders.photos.statusinjournal": [
     [
-      "inJournal",
-      "string"
+      "count",
+      "cardinal"
     ],
     [
-      "unavailable",
+      "display",
       "string"
     ]
   ],
-  "windows.folders.photos.statuswaiting": [
+  "windows.folders.photos.statusnewonlyolder": [],
+  "windows.folders.photos.statusnone": [],
+  "windows.folders.photos.statusolderscanned": [],
+  "windows.folders.photos.statusoriginals": [
     [
-      "inJournal",
-      "string"
+      "count",
+      "cardinal"
     ],
     [
-      "waiting",
+      "display",
+      "string"
+    ]
+  ],
+  "windows.folders.photos.statuspaused": [],
+  "windows.folders.photos.statusscanning": [],
+  "windows.folders.photos.statusscanpaused": [],
+  "windows.folders.photos.statusundated": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.folders.photos.statuswaitingnew": [],
+  "windows.folders.photos.unavailablecount": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
       "string"
     ]
   ],
   "windows.folders.photos.useselection": [],
   "windows.folders.photos.useselectionoff": [],
   "windows.folders.photos.useselectionon": [],
+  "windows.folders.photos.waitingdevice": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
   "windows.folders.pickertitle": [],
   "windows.folders.preview": [],
   "windows.folders.previewboth": [

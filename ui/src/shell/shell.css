@@ -1292,6 +1292,65 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   font-weight: 600;
   margin: 0 0 4px;
 }
+.desk-folder-photo-caption {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--desk-subtle);
+}
+.desk-folder-photo-group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--desk-hairline);
+}
+.desk-folder-photo-group .desk-choices {
+  margin: 0;
+}
+.desk-folder-photo-status {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--desk-hairline);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--desk-ink) 3%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.desk-folder-photo-status-primary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--desk-ink);
+}
+.desk-folder-photo-status-detail {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--desk-subtle);
+}
+.desk-folder-photo-notice {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--desk-hairline);
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--desk-subtle);
+}
+.desk-folder-photo-actions {
+  margin-top: 12px;
+}
+.desk-folder-primary {
+  background: var(--desk-accent);
+  border-color: var(--desk-accent);
+  color: var(--desk-primary-fg);
+  border-radius: 14px;
+  padding: 8px 16px;
+  line-height: 1.3;
+}
+.desk-folder-primary:hover {
+  filter: brightness(0.96);
+}
 .desk-folder-footer {
   margin-top: 18px;
   padding-top: 12px;
