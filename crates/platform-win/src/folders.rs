@@ -1390,10 +1390,23 @@ mod win_tests {
                     recognized_export: None,
                 };
                 engine.mark_photo_full_scan_completed(&id, status.clone());
-                engine.mark_photo_configure_applied(&id, status);
+                let init_cfg =
+                    engine.next_photo_configure(&id).unwrap_or(
+                        solstone_folder_sync::photo_contract::FolderPhotoConfigureRequest {
+                            folder_id: id.clone(),
+                            initial_range: Some(
+                                solstone_folder_sync::photo_contract::RangeSpec::none(),
+                            ),
+                            ..Default::default()
+                        },
+                    );
+                engine.mark_photo_configure_applied(&id, &init_cfg, status);
                 engine.record_photo_wanted(
                     &id,
                     collection.clone(),
+                    Some("sel-1".to_owned()),
+                    false,
+                    None,
                     vec![solstone_folder_sync::photo_contract::CollectionWantedItem {
                         candidate_id: selected_cid.clone(),
                         submitter_local_id: Some(selected_cid.clone()),

@@ -492,6 +492,10 @@ pub struct FolderSummary {
     pub keep_originals: bool,
     #[serde(default)]
     pub photo_history_opted_in: bool,
+    #[serde(default)]
+    pub has_held_out_photo_history: bool,
+    #[serde(default)]
+    pub older_photo_history_scanned: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub photo_status: Option<PhotoCollectionStatus>,
 }
@@ -582,9 +586,8 @@ pub enum FolderActionRequest {
         id: String,
         enabled: bool,
     },
-    IncludePhotoHistory {
+    ScanOlderPhotoHistory {
         id: String,
-        span: Span,
     },
     RefreshFacets,
 }

@@ -129,6 +129,9 @@ pub fn is_valid_sources_or_import_path(path: &str) -> bool {
     ) {
         return true;
     }
+    if is_valid_journal_folder_detail_path(path) {
+        return true;
+    }
     if let Some(slug) = path.strip_prefix("/app/sources/") {
         return is_valid_catalog_slug(slug);
     }
@@ -139,6 +142,85 @@ pub fn is_valid_sources_or_import_path(path: &str) -> bool {
         return crate::import_id::is_valid_import_id(import_id);
     }
     false
+}
+
+const MAX_JOURNAL_FOLDER_DETAIL_PATH_BYTES: usize = 512;
+const MAX_JOURNAL_DEVICE_CID_BYTES: usize = 256;
+
+fn is_valid_journal_device_cid(cid: &str) -> bool {
+    !cid.is_empty()
+        && cid.len() <= MAX_JOURNAL_DEVICE_CID_BYTES
+        && !cid.contains("..")
+        && cid
+            .bytes()
+            .all(|b| b > 0x20 && b < 0x7f && !matches!(b, b'#' | b'/' | b'\\'))
+}
+
+fn is_rfc3986_unreserved(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~')
+}
+
+fn strict_percent_decode_unreserved_query(encoded: &str) -> Option<String> {
+    if encoded.is_empty() || encoded.len() > MAX_JOURNAL_FOLDER_DETAIL_PATH_BYTES {
+        return None;
+    }
+    let hex = |b: u8| match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    };
+    let mut bytes = Vec::with_capacity(encoded.len());
+    let mut rest = encoded.as_bytes();
+    while let Some((&byte, tail)) = rest.split_first() {
+        rest = tail;
+        if byte == b'%' {
+            let high = hex(*rest.first()?)?;
+            let low = hex(*rest.get(1)?)?;
+            bytes.push((high << 4) | low);
+            rest = &rest[2..];
+        } else if is_rfc3986_unreserved(byte) {
+            bytes.push(byte);
+        } else {
+            return None;
+        }
+    }
+    String::from_utf8(bytes).ok()
+}
+
+/// Strictly validate a watched-folder detail/history review deep link:
+/// `/app/sources/folders/<folder_id>?device_cid=<encoded_cid>[&action=history]`.
+///
+/// Mirrors `solstone_folder_sync::photo_contract::is_valid_journal_folder_detail_path`
+/// without pulling non-pure dependencies into `observer-model`.
+#[must_use]
+pub fn is_valid_journal_folder_detail_path(path: &str) -> bool {
+    if path.len() > MAX_JOURNAL_FOLDER_DETAIL_PATH_BYTES || path.contains('#') {
+        return false;
+    }
+    let Some(rest) = path.strip_prefix("/app/sources/folders/") else {
+        return false;
+    };
+    let Some((folder_id, query)) = rest.split_once('?') else {
+        return false;
+    };
+    if !is_valid_catalog_slug(folder_id) {
+        return false;
+    }
+    let Some(after_key) = query.strip_prefix("device_cid=") else {
+        return false;
+    };
+    let encoded_cid = match after_key.split_once('&') {
+        Some((cid_part, tail)) => {
+            if tail != "action=history" {
+                return false;
+            }
+            cid_part
+        }
+        None => after_key,
+    };
+    strict_percent_decode_unreserved_query(encoded_cid)
+        .is_some_and(|decoded| is_valid_journal_device_cid(&decoded))
 }
 
 fn is_valid_catalog_slug(slug: &str) -> bool {
@@ -612,6 +694,8 @@ mod tests {
             "/app/sources/email",
             "/app/sources/google-calendar",
             "/app/sources/apple_photos",
+            "/app/sources/folders/photos-1?device_cid=sha256%3A0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "/app/sources/folders/photos-1?device_cid=sha256%3A0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&action=history",
             "/app/import/",
             "/app/import/?action=drop",
             "/app/import/#guide/day_one",
@@ -641,6 +725,16 @@ mod tests {
             "/app/sources/email#x",
             "/app/sources/?add=calendar",
             "/app/sources/#other",
+            "/app/sources/folders/photos-1",
+            "/app/sources/folders/photos-1?device_cid=",
+            "/app/sources/folders/photos-1?device_cid=sha256:rawcolon",
+            "/app/sources/folders/photos-1?device_cid=dev-1&action=other",
+            "/app/sources/folders/photos-1?device_cid=dev-1&action=history&x=1",
+            "/app/sources/folders/photos-1?device_cid=dev-1#frag",
+            "/app/sources/folders/photos-1?device_cid=..%2Fbad",
+            "/app/sources/folders/photos-1?device_cid=dev%201",
+            "/app/sources/folders/photos-1?device_cid=%ZZ",
+            "/app/sources/folders/../x?device_cid=dev-1",
             "/app/import/#guide/",
             "/app/import/#guide/-bad",
             "/app/import/#guide/day_one/extra",

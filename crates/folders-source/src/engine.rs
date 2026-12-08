@@ -32,8 +32,8 @@ use solstone_folder_sync::photo_metadata::{
     SUPPORTED_STILL_EXTENSIONS, is_photo_library_package_dir,
 };
 use solstone_folder_sync::photo_sync::{
-    PhotoEdge, PhotoFolderState, PhotoIoCounters, PhotoMetadataProbeRequest,
-    PhotoMetadataProbeResult, WalkedPhotoFile,
+    PHOTO_STATUS_REFRESH_INTERVAL_MS, PhotoEdge, PhotoFolderState, PhotoIoCounters,
+    PhotoMetadataProbeRequest, PhotoMetadataProbeResult, WalkedPhotoFile,
 };
 
 use crate::classify::{
@@ -310,11 +310,6 @@ impl FolderRecord {
     #[must_use]
     pub fn keeps_originals(&self) -> bool {
         self.keep_originals == Some(true)
-    }
-
-    #[must_use]
-    pub fn has_photo_history(&self) -> bool {
-        self.photo_history_opted_in == Some(true)
     }
 }
 
@@ -869,10 +864,18 @@ impl Engine {
             ps.pre_opt_in_excluded.clear();
             ps.pending_removed_ids.clear();
             ps.pending_wanted.clear();
+            ps.bootstrap_zero_scan_pending = false;
             ps.needs_full_scan = true;
-            ps.config_dirty = true;
+            ps.activate_on_full_scan = false;
+            ps.needs_walk_before_full_scan = true;
+            ps.pending_initial_range = Some(RangeSpec::none());
+            ps.older_photo_history_scan_requested = false;
             ps.retry_after_ms = None;
             ps.last_reported_access = None;
+            ps.status_refresh_needed = false;
+            ps.last_wanted_range = None;
+            ps.last_status_refreshed_ms = None;
+            ps.journal_paused = false;
             self.save_photo_state(folder_id);
         }
         let _ = self.save();
@@ -948,10 +951,28 @@ impl Engine {
                     self.save_photo_state(folder_id);
                 }
             } else if !was_photos && kinds.photos {
-                self.ledger.pending_photo_turn_offs.remove(folder_id);
+                let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
+                let keep_orig = self.ledger.folders[idx].keep_originals == Some(true);
+                let has_interp = self.ledger.folders[idx].photo_interpretation.is_some();
                 let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+                ps.scan_completed = false;
+                ps.last_status = None;
+                ps.runtime_collection = None;
+                ps.status_refresh_needed = false;
+                ps.last_wanted_range = None;
+                ps.last_status_refreshed_ms = None;
+                ps.journal_paused = false;
+                ps.last_reported_access = None;
+                ps.retry_after_ms = None;
+                ps.older_photo_history_scan_requested = false;
                 ps.needs_full_scan = true;
-                ps.config_dirty = true;
+                ps.activate_on_full_scan = true;
+                ps.needs_walk_before_full_scan = !ps.bootstrap_zero_scan_pending;
+                ps.pending_initial_range = Some(RangeSpec::none());
+                if !was_pending_turn_off {
+                    ps.keep_originals_dirty = keep_orig;
+                    ps.interpretation_dirty = has_interp;
+                }
                 self.save_photo_state(folder_id);
             }
         }
@@ -959,12 +980,27 @@ impl Engine {
         true
     }
 
+    /// Whether `folder_id` is already opted into the shared photo path (used to
+    /// skip redundant walks on idempotent `SetPhotoPath { enabled: true }` calls).
+    #[must_use]
+    pub fn is_photo_path_opted_in(&self, folder_id: &str) -> bool {
+        self.ledger
+            .folders
+            .iter()
+            .find(|f| f.id == folder_id)
+            .is_some_and(|f| {
+                f.photo_path_opted_in == Some(true)
+                    && (f.mode == FolderMode::SettingUp
+                        || self.photo_states.contains_key(folder_id))
+            })
+    }
+
     /// Opt a folder into or out of the shared folder-photo selection path.
     ///
-    /// For an existing configured folder (`mode != SettingUp`), opting in with
-    /// `include_history == false` snapshots all pre-existing files (tracked and
-    /// live walk entries) into `pre_opt_in_excluded` and bootstraps a 0-item
-    /// scan + `range: "none"` so only future arrivals enter photo selection
+    /// For an existing configured folder (`mode != SettingUp`), opting in
+    /// snapshots all pre-existing files (tracked and live walk entries) into
+    /// `pre_opt_in_excluded` and bootstraps a 0-item scan + conditional
+    /// `initial_range: "none"` so only future arrivals enter photo selection
     /// without silent backfill.
     pub fn set_photo_path(
         &mut self,
@@ -972,7 +1008,7 @@ impl Engine {
         enabled: bool,
         include_history: bool,
     ) -> bool {
-        let extra = if enabled && !include_history {
+        let extra = if enabled && !self.is_photo_path_opted_in(folder_id) {
             self.ledger
                 .folders
                 .iter()
@@ -989,7 +1025,7 @@ impl Engine {
         &mut self,
         folder_id: &str,
         enabled: bool,
-        include_history: bool,
+        _include_history: bool,
         extra_existing: Vec<(String, Option<(u64, u64)>)>,
     ) -> bool {
         let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
@@ -1009,8 +1045,15 @@ impl Engine {
             let _ = self.save();
             return true;
         }
-        self.ledger.pending_photo_turn_offs.remove(folder_id);
         let is_existing = self.ledger.folders[idx].mode != FolderMode::SettingUp;
+        if self.ledger.folders[idx].photo_path_opted_in == Some(true)
+            && (!is_existing || self.photo_states.contains_key(folder_id))
+        {
+            // Idempotent no-op: never wipe items or re-exclude files, and never
+            // honor include_history=true to bypass journal-side range confirmation.
+            return true;
+        }
+        self.ledger.pending_photo_turn_offs.remove(folder_id);
         let mut existing_files: Vec<(String, Option<(u64, u64)>)> = self.ledger.folders[idx]
             .files
             .values()
@@ -1023,15 +1066,11 @@ impl Engine {
             .collect();
         existing_files.extend(extra_existing);
         self.ledger.folders[idx].photo_path_opted_in = Some(true);
+        self.ledger.folders[idx].photo_history_opted_in = None;
         self.ledger.folders[idx].preview = None;
         if is_existing {
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
-            if include_history {
-                self.ledger.folders[idx].photo_history_opted_in = Some(true);
-                ps.unlock_history(RangeSpec::all());
-            } else {
-                ps.opt_in_existing_folder(existing_files);
-            }
+            ps.opt_in_existing_folder(existing_files);
             self.save_photo_state(folder_id);
         }
         let _ = self.save();
@@ -1049,7 +1088,7 @@ impl Engine {
         };
         folder.photo_interpretation = Some(interpretation);
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.config_dirty = true;
+            ps.interpretation_dirty = true;
             self.save_photo_state(folder_id);
         }
         let _ = self.save();
@@ -1064,29 +1103,29 @@ impl Engine {
         };
         folder.keep_originals = enabled.then_some(true);
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.config_dirty = true;
+            ps.keep_originals_dirty = true;
             self.save_photo_state(folder_id);
         }
         let _ = self.save();
         true
     }
 
-    /// Explicitly opt into bringing in older photos from an existing folder
-    /// already using the shared photo path.
-    pub fn include_photo_history(&mut self, folder_id: &str, span: Span) -> bool {
-        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+    /// Explicitly request a metadata-only scan of held-out pre-opt-in older photos
+    /// so the journal can populate history estimates for owner review in the journal UI.
+    /// Never unlocks or sets an explicit historical range on its own.
+    pub fn scan_older_photo_history(&mut self, folder_id: &str) -> bool {
+        let Some(folder) = self.ledger.folders.iter().find(|f| f.id == folder_id) else {
             return false;
         };
-        if folder.photo_path_opted_in != Some(true) {
+        if folder.photo_path_opted_in != Some(true)
+            || !folder.kinds.photos
+            || folder.mode == FolderMode::SettingUp
+        {
             return false;
         }
-        let now_ms = self.platform.now_ms();
-        let range = span_to_range_spec(span, now_ms, &*self.platform);
-        folder.photo_history_opted_in = Some(true);
         let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
-        ps.unlock_history(range);
+        ps.scan_older_photo_history();
         self.save_photo_state(folder_id);
-        let _ = self.save();
         true
     }
 
@@ -1352,6 +1391,11 @@ impl Engine {
         let from_ms = span_start_ms(span, stamp, |seconds| self.platform.offset_s_at(seconds));
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
+        let was_setting_up = self.ledger.folders[idx].mode == FolderMode::SettingUp;
+        let was_returning = self.ledger.folders[idx].returning;
+        let restored_paused = self.ledger.folders[idx].held_paused;
+        let local_keep_orig = self.ledger.folders[idx].keep_originals == Some(true);
+        let local_has_interp = self.ledger.folders[idx].photo_interpretation.is_some();
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
         let walk =
             walk_folder(&root, &*self.platform, true).map_err(|_| "unreadable".to_owned())?;
@@ -1386,7 +1430,6 @@ impl Engine {
             None => from_ms,
         });
         if let Some(photo_walk) = photo_walk_snapshot {
-            folder.photo_history_opted_in = Some(true);
             folder.pending_photo_walk = Some(photo_walk);
         }
 
@@ -1568,12 +1611,15 @@ impl Engine {
                 .saturating_add(folder.pending.iter().filter(|ev| ev.backfill).count() as u64);
         }
         if shared_photo_path && kinds.photos {
-            let range = span_to_range_spec(span, stamp.ms, &*self.platform);
+            let is_new_photo_state = !self.photo_states.contains_key(folder_id);
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
-            if ps.scan_completed || !ps.pre_opt_in_excluded.is_empty() {
-                ps.unlock_history(range);
-            } else {
-                ps.set_initial_range(range);
+            if was_setting_up && (!was_returning || is_new_photo_state) {
+                ps.prepare_new_folder_setup();
+                ps.keep_originals_dirty = local_keep_orig;
+                ps.interpretation_dirty = local_has_interp;
+            }
+            if was_setting_up && restored_paused {
+                ps.pause_dirty = true;
             }
             self.save_photo_state(folder_id);
         }
@@ -1590,7 +1636,7 @@ impl Engine {
         if folder.mode == FolderMode::On {
             folder.mode = FolderMode::Paused;
             if let Some(ps) = self.photo_states.get_mut(folder_id) {
-                ps.config_dirty = true;
+                ps.pause_dirty = true;
                 self.save_photo_state(folder_id);
             }
             let _ = self.save();
@@ -1607,7 +1653,7 @@ impl Engine {
         if folder.mode == FolderMode::Paused {
             folder.mode = FolderMode::On;
             if let Some(ps) = self.photo_states.get_mut(folder_id) {
-                ps.config_dirty = true;
+                ps.pause_dirty = true;
                 self.save_photo_state(folder_id);
             }
             let _ = self.save();
@@ -1659,11 +1705,36 @@ impl Engine {
     /// Start turning a previously off folder back on (enters `SettingUp` with
     /// `returning = true` so the owner picks how far back to catch up).
     pub fn turn_on_folder(&mut self, folder_id: &str) -> bool {
-        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+        let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return false;
         };
-        folder.mode = FolderMode::SettingUp;
-        folder.returning = true;
+        self.ledger.folders[idx].mode = FolderMode::SettingUp;
+        self.ledger.folders[idx].returning = true;
+        let was_pending_turn_off = self.ledger.pending_photo_turn_offs.remove(folder_id);
+        if self.ledger.folders[idx].photo_path_opted_in == Some(true) {
+            let keep_orig = self.ledger.folders[idx].keep_originals == Some(true);
+            let has_interp = self.ledger.folders[idx].photo_interpretation.is_some();
+            let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
+            ps.scan_completed = false;
+            ps.last_status = None;
+            ps.runtime_collection = None;
+            ps.status_refresh_needed = false;
+            ps.last_wanted_range = None;
+            ps.last_status_refreshed_ms = None;
+            ps.journal_paused = false;
+            ps.last_reported_access = None;
+            ps.retry_after_ms = None;
+            ps.older_photo_history_scan_requested = false;
+            ps.needs_full_scan = true;
+            ps.activate_on_full_scan = true;
+            ps.needs_walk_before_full_scan = !ps.bootstrap_zero_scan_pending;
+            ps.pending_initial_range = Some(RangeSpec::none());
+            if !was_pending_turn_off {
+                ps.keep_originals_dirty = keep_orig;
+                ps.interpretation_dirty = has_interp;
+            }
+            self.save_photo_state(folder_id);
+        }
         let _ = self.save();
         true
     }
@@ -1720,12 +1791,27 @@ impl Engine {
                 tracked.last_sent_hash = None;
             }
         }
-        let ids: Vec<String> = self.photo_states.keys().cloned().collect();
-        for id in ids {
+        let folder_flags: Vec<(String, bool, bool, bool)> = self
+            .ledger
+            .folders
+            .iter()
+            .map(|f| {
+                (
+                    f.id.clone(),
+                    f.keep_originals == Some(true),
+                    f.photo_interpretation.is_some(),
+                    f.held_paused,
+                )
+            })
+            .collect();
+        for (id, keep_orig, has_interp, held_paused) in folder_flags {
             if let Some(ps) = self.photo_states.get_mut(&id) {
                 ps.restart_setup();
+                ps.keep_originals_dirty = keep_orig;
+                ps.interpretation_dirty = has_interp;
+                ps.pause_dirty = held_paused;
+                self.save_photo_state(&id);
             }
-            self.save_photo_state(&id);
         }
         let _ = self.save();
     }
@@ -3389,6 +3475,30 @@ impl Engine {
                 } else {
                     None
                 };
+                let ps_opt = self.photo_states.get(&f.id);
+                let photo_status = ps_opt.and_then(|ps| ps.last_status.clone());
+                let photo_interpretation = if ps_opt.is_some_and(|ps| ps.interpretation_dirty) {
+                    f.interpretation()
+                } else {
+                    photo_status
+                        .as_ref()
+                        .and_then(|st| st.interpretation)
+                        .unwrap_or_else(|| f.interpretation())
+                };
+                let keep_originals = if ps_opt.is_some_and(|ps| ps.keep_originals_dirty) {
+                    f.keeps_originals()
+                } else {
+                    photo_status
+                        .as_ref()
+                        .map_or_else(|| f.keeps_originals(), |st| st.keep_originals)
+                };
+                let photo_history_opted_in = photo_status
+                    .as_ref()
+                    .is_some_and(PhotoCollectionStatus::is_photo_history_opted_in);
+                let has_held_out_photo_history =
+                    ps_opt.is_some_and(PhotoFolderState::has_held_out_photo_history);
+                let older_photo_history_scanned =
+                    ps_opt.is_some_and(PhotoFolderState::older_photo_history_scanned);
                 FolderSummary {
                     id: f.id.clone(),
                     name: f.name.clone(),
@@ -3419,13 +3529,12 @@ impl Engine {
                     cloud_waiting_bytes: f.cloud_waiting_bytes,
                     cloud_pause_reason: f.cloud_pause_reason,
                     photo_path_opted_in: f.photo_path_opted_in == Some(true),
-                    photo_interpretation: f.interpretation(),
-                    keep_originals: f.keeps_originals(),
-                    photo_history_opted_in: f.has_photo_history(),
-                    photo_status: self
-                        .photo_states
-                        .get(&f.id)
-                        .and_then(|ps| ps.last_status.clone()),
+                    photo_interpretation,
+                    keep_originals,
+                    photo_history_opted_in,
+                    has_held_out_photo_history,
+                    older_photo_history_scanned,
+                    photo_status,
                 }
             })
             .collect();
@@ -3489,11 +3598,20 @@ impl Engine {
             }
             let folder_id = self.ledger.folders[idx].id.clone();
             let root = self.ledger.folders[idx].path.clone();
-            let ps = self.photo_states.entry(folder_id.clone()).or_default();
-            let probes = ps.plan_metadata_probes(&pending.all_walked, &pending.photo_walked, false);
-            if !probes.is_empty() {
-                self.save_photo_state(&folder_id);
-            }
+            let probes = if self.ledger.folders[idx].mode == FolderMode::SettingUp
+                && !self.photo_states.contains_key(&folder_id)
+            {
+                let mut temp = PhotoFolderState::default();
+                temp.plan_metadata_probes(&pending.all_walked, &pending.photo_walked, false)
+            } else {
+                let ps = self.photo_states.entry(folder_id.clone()).or_default();
+                let probes =
+                    ps.plan_metadata_probes(&pending.all_walked, &pending.photo_walked, false);
+                if !probes.is_empty() {
+                    self.save_photo_state(&folder_id);
+                }
+                probes
+            };
             plans.push(PendingPhotoProbePlan {
                 folder_id,
                 root,
@@ -3518,7 +3636,11 @@ impl Engine {
         if !self.shared_photo_path_active(folder) || !folder.kinds.photos {
             return;
         }
+        let is_new = !self.photo_states.contains_key(&plan.folder_id);
         let ps = self.photo_states.entry(plan.folder_id.clone()).or_default();
+        if is_new {
+            ps.prepare_new_folder_setup();
+        }
         let empty_downed = BTreeSet::new();
         let changed = ps.apply_walk_and_probes(
             &plan.all_walked,
@@ -3528,7 +3650,7 @@ impl Engine {
             &empty_downed,
             false,
         );
-        if changed {
+        if changed || is_new {
             self.save_photo_state(&plan.folder_id);
         }
     }
@@ -3651,8 +3773,14 @@ impl Engine {
             Some(prev) => prev != &desired,
             None => attention_code.is_some(),
         };
-        let needs_hydration = ps.scan_completed && ps.runtime_collection.is_none();
-        if !access_changed && !needs_hydration {
+        let needs_hydration =
+            ps.scan_completed && (ps.runtime_collection.is_none() || ps.last_status.is_none());
+        let periodic_refresh_due = ps.needs_periodic_status_refresh()
+            && ps
+                .last_status_refreshed_ms
+                .is_none_or(|at| now_ms.saturating_sub(at) >= PHOTO_STATUS_REFRESH_INTERVAL_MS);
+        if !access_changed && !needs_hydration && !ps.status_refresh_needed && !periodic_refresh_due
+        {
             return None;
         }
         Some(FolderPhotoStatusRequest {
@@ -3670,6 +3798,13 @@ impl Engine {
         })
     }
 
+    #[must_use]
+    pub fn needs_immediate_photo_status_refresh(&self, folder_id: &str) -> bool {
+        self.photo_states
+            .get(folder_id)
+            .is_some_and(|ps| ps.status_refresh_needed)
+    }
+
     pub fn mark_photo_status_reported(
         &mut self,
         folder_id: &str,
@@ -3677,16 +3812,24 @@ impl Engine {
         attention_code: Option<String>,
         status: PhotoCollectionStatus,
     ) {
+        let now_ms = self.platform.now_ms();
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.last_reported_access = Some((access_state, attention_code));
             ps.retry_after_ms = None;
-            ps.hydrate_status(status);
+            ps.last_status_refreshed_ms = Some(now_ms);
+            if ps.hydrate_status(status) {
+                self.save_photo_state(folder_id);
+            }
         }
     }
 
+    /// Build the next full scan `(start, batches, finish)` and durably spend any
+    /// one-shot `activate_on_full_scan` intent BEFORE returning `start` to be
+    /// sent over the wire, so a lost reply after `scan/start(activate: true)` can
+    /// never replay `activate: true` over a subsequent journal-side turn-off.
     #[must_use]
     pub fn next_photo_full_scan(
-        &self,
+        &mut self,
         folder_id: &str,
         device_name: &str,
     ) -> Option<(
@@ -3701,22 +3844,37 @@ impl Engine {
         {
             return None;
         }
-        let ps = self.photo_states.get(folder_id)?;
         let now_ms = self.platform.now_ms();
-        if !ps.needs_full_scan || ps.retry_after_ms.is_some_and(|at| at > now_ms) {
-            return None;
-        }
-        let scan_id = format!("scan-{}-{now_ms}", folder.id);
-        Some(ps.build_full_scan(
-            &folder.id,
-            scan_id,
-            &folder.name,
-            device_name,
-            "windows",
+        let (fid, fname, interp, keep_orig, facet) = (
+            folder.id.clone(),
+            folder.name.clone(),
             folder.interpretation(),
             folder.keeps_originals(),
-            folder.facet.as_ref().map(|f| f.name.as_str()),
-        ))
+            folder.facet.as_ref().map(|f| f.name.clone()),
+        );
+        let ps = self.photo_states.get_mut(folder_id)?;
+        if !ps.needs_full_scan
+            || ps.needs_walk_before_full_scan
+            || ps.retry_after_ms.is_some_and(|at| at > now_ms)
+        {
+            return None;
+        }
+        let scan_id = format!("scan-{fid}-{now_ms}");
+        let built = ps.build_full_scan(
+            &fid,
+            scan_id,
+            &fname,
+            device_name,
+            "windows",
+            interp,
+            keep_orig,
+            facet.as_deref(),
+        );
+        if built.0.activate {
+            ps.activate_on_full_scan = false;
+            self.save_photo_state(folder_id);
+        }
+        Some(built)
     }
 
     pub fn hydrate_photo_collection(&mut self, folder_id: &str, collection: PhotoCollectionRef) {
@@ -3725,14 +3883,37 @@ impl Engine {
         }
     }
 
+    pub fn mark_photo_scan_started(
+        &mut self,
+        folder_id: &str,
+        sent: &FolderPhotoScanStartRequest,
+        collection: PhotoCollectionRef,
+    ) {
+        let Some((cur_interp, cur_keep_orig)) = self
+            .ledger
+            .folders
+            .iter()
+            .find(|f| f.id == folder_id)
+            .map(|f| (f.interpretation(), f.keeps_originals()))
+        else {
+            return;
+        };
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.mark_scan_started(sent, cur_interp, cur_keep_orig, collection);
+            self.save_photo_state(folder_id);
+        }
+    }
+
     pub fn mark_photo_full_scan_completed(
         &mut self,
         folder_id: &str,
         status: PhotoCollectionStatus,
     ) {
+        let now_ms = self.platform.now_ms();
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.mark_full_scan_completed(status);
             ps.retry_after_ms = None;
+            ps.last_status_refreshed_ms = Some(now_ms);
             ps.last_reported_access = Some(("authorized".to_owned(), None));
             self.save_photo_state(folder_id);
         }
@@ -3753,12 +3934,14 @@ impl Engine {
         }
     }
 
+    pub fn clear_photo_retry_backoff(&mut self, folder_id: &str) {
+        if let Some(ps) = self.photo_states.get_mut(folder_id) {
+            ps.retry_after_ms = None;
+        }
+    }
+
     #[must_use]
-    pub fn next_photo_configure(
-        &self,
-        folder_id: &str,
-        computer_paused: bool,
-    ) -> Option<FolderPhotoConfigureRequest> {
+    pub fn next_photo_configure(&self, folder_id: &str) -> Option<FolderPhotoConfigureRequest> {
         let folder = self.ledger.folders.iter().find(|f| f.id == folder_id)?;
         if !self.shared_photo_path_active(folder)
             || !folder.kinds.photos
@@ -3770,7 +3953,9 @@ impl Engine {
         let now_ms = self.platform.now_ms();
         if !ps.scan_completed
             || ps.needs_full_scan
-            || !ps.config_dirty
+            || ps.needs_walk_before_full_scan
+            || ps.last_status.is_none()
+            || !ps.has_pending_configure()
             || ps.retry_after_ms.is_some_and(|at| at > now_ms)
         {
             return None;
@@ -3778,24 +3963,44 @@ impl Engine {
         Some(FolderPhotoConfigureRequest {
             folder_id: folder.id.clone(),
             display_name: Some(folder.name.clone()),
-            interpretation: Some(folder.interpretation()),
-            keep_originals: Some(folder.keeps_originals()),
-            range: ps.pending_range.clone(),
-            widen_range: ps.pending_widen_range.clone(),
-            paused: Some(folder.mode == FolderMode::Paused || computer_paused),
+            interpretation: ps.interpretation_dirty.then(|| folder.interpretation()),
+            keep_originals: ps.keep_originals_dirty.then(|| folder.keeps_originals()),
+            range: None,
+            widen_range: None,
+            initial_range: ps.pending_initial_range.clone(),
+            paused: ps.pause_dirty.then_some(folder.mode == FolderMode::Paused),
             turn_off: false,
             keep_candidate_ids: Vec::new(),
             drop_candidate_ids: Vec::new(),
         })
     }
 
-    pub fn mark_photo_configure_applied(&mut self, folder_id: &str, status: PhotoCollectionStatus) {
+    pub fn mark_photo_configure_applied(
+        &mut self,
+        folder_id: &str,
+        sent: &FolderPhotoConfigureRequest,
+        status: PhotoCollectionStatus,
+    ) {
+        let now_ms = self.platform.now_ms();
+        let Some((cur_interp, cur_keep_orig, cur_paused)) = self
+            .ledger
+            .folders
+            .iter()
+            .find(|f| f.id == folder_id)
+            .map(|f| {
+                (
+                    f.interpretation(),
+                    f.keeps_originals(),
+                    f.mode == FolderMode::Paused,
+                )
+            })
+        else {
+            return;
+        };
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.config_dirty = false;
-            ps.pending_range = None;
-            ps.pending_widen_range = None;
+            ps.mark_configure_applied(sent, cur_interp, cur_keep_orig, cur_paused, status);
             ps.retry_after_ms = None;
-            ps.hydrate_status(status);
+            ps.last_status_refreshed_ms = Some(now_ms);
             self.save_photo_state(folder_id);
         }
     }
@@ -3827,9 +4032,11 @@ impl Engine {
         req: &FolderPhotoScanChangesRequest,
         status: PhotoCollectionStatus,
     ) {
+        let now_ms = self.platform.now_ms();
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.mark_changes_applied(req, status);
             ps.retry_after_ms = None;
+            ps.last_status_refreshed_ms = Some(now_ms);
             self.save_photo_state(folder_id);
         }
     }
@@ -3853,7 +4060,8 @@ impl Engine {
         let now_ms = self.platform.now_ms();
         ps.scan_completed
             && !ps.needs_full_scan
-            && !ps.config_dirty
+            && !ps.needs_walk_before_full_scan
+            && !ps.has_pending_configure()
             && ps.retry_after_ms.is_none_or(|at| at <= now_ms)
     }
 
@@ -3861,10 +4069,13 @@ impl Engine {
         &mut self,
         folder_id: &str,
         collection: PhotoCollectionRef,
+        selection_revision: Option<String>,
+        paused: bool,
+        range: Option<RangeSpec>,
         wanted: Vec<CollectionWantedItem>,
     ) {
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
-            ps.record_wanted_batch(collection, wanted);
+            ps.record_wanted_response(collection, selection_revision, paused, range, wanted);
             self.save_photo_state(folder_id);
         }
     }
@@ -3898,7 +4109,9 @@ impl Engine {
         if ps.pending_wanted.is_empty()
             || !ps.scan_completed
             || ps.needs_full_scan
-            || ps.config_dirty
+            || ps.needs_walk_before_full_scan
+            || ps.has_pending_configure()
+            || ps.journal_paused
             || ps.retry_after_ms.is_some_and(|at| at > now_ms)
         {
             return None;
@@ -4468,27 +4681,6 @@ pub fn walk_existing_files_for_opt_in(
                 .collect()
         })
         .unwrap_or_default()
-}
-
-pub(crate) fn span_to_range_spec(
-    span: Span,
-    now_ms: i64,
-    platform: &dyn FolderPlatform,
-) -> RangeSpec {
-    match span {
-        Span::Nothing => {
-            let day = platform.stamp_at(now_ms).rfc3339();
-            if day.len() >= 10 {
-                RangeSpec::since_day(&day[..10])
-            } else {
-                RangeSpec::days_30()
-            }
-        }
-        Span::ThirtyDays => RangeSpec::days_30(),
-        Span::SixMonths => RangeSpec::months_6(),
-        Span::Year => RangeSpec::year_1(),
-        Span::All => RangeSpec::all(),
-    }
 }
 
 fn take_cloud_requested(

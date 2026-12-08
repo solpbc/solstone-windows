@@ -68,3 +68,54 @@ pub fn start<J: Journal<Upload = Upload, Reply = Delivery>>(
         }
     })
 }
+
+#[cfg(test)]
+mod journal_deep_link_parity_tests {
+    #[test]
+    fn observer_model_folder_detail_path_matches_solstone_folder_sync_contract() {
+        use observer_model::journal_target::{
+            is_valid_journal_folder_detail_path as model_valid_detail,
+            is_valid_sources_or_import_path,
+        };
+        use solstone_folder_sync::photo_contract::{
+            is_valid_journal_folder_detail_path as contract_valid_detail,
+            journal_folder_detail_path,
+        };
+
+        let real_cid = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let detail = journal_folder_detail_path("photos-1", Some(real_cid), false);
+        let history = journal_folder_detail_path("photos-1", Some(real_cid), true);
+        let cases = [
+            detail.as_str(),
+            history.as_str(),
+            "/app/sources/folders/photos-1",
+            "/app/sources/folders/photos-1?device_cid=",
+            "/app/sources/folders/photos-1?device_cid=sha256:0123",
+            "/app/sources/folders/photos-1?device_cid=dev-1&action=other",
+            "/app/sources/folders/photos-1?device_cid=dev-1&action=history&extra=1",
+            "/app/sources/folders/photos-1?device_cid=dev-1#frag",
+            "/app/sources/folders/photos-1?device_cid=..%2Fbad",
+            "/app/sources/folders/photos-1?device_cid=dev%201",
+            "/app/sources/folders/photos-1?device_cid=dev%0A1",
+            "/app/sources/folders/photos-1?device_cid=%ZZ",
+            "/app/sources/folders/../x?device_cid=dev-1",
+            "/app/sources/folders/-bad?device_cid=dev-1",
+            "/app/sources/folders/BadCase?device_cid=dev-1",
+        ];
+        for path in cases {
+            let expected = contract_valid_detail(path);
+            assert_eq!(
+                model_valid_detail(path),
+                expected,
+                "observer-model vs solstone-folder-sync parity mismatch for {path}"
+            );
+            assert_eq!(
+                is_valid_sources_or_import_path(path),
+                expected,
+                "is_valid_sources_or_import_path mismatch for {path}"
+            );
+        }
+        assert!(is_valid_sources_or_import_path(&detail));
+        assert!(is_valid_sources_or_import_path(&history));
+    }
+}
