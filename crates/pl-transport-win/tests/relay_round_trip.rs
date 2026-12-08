@@ -3347,19 +3347,16 @@ async fn start_failing_shared_bridge(
 }
 
 async fn failing_bridge_request(handle: &shared_bridge::JournalBridgeHandle) -> Vec<u8> {
-    let bootstrap = handle.bootstrap_url().expect("capability gate is enabled");
-    let cap = bootstrap
-        .split_once("cap=")
-        .map(|(_, cap)| cap)
-        .expect("bootstrap capability");
+    let cookie = handle
+        .capability_cookie()
+        .expect("capability gate is enabled");
+    let cookie_pair = cookie.split(';').next().expect("capability cookie pair");
     let mut stream = TcpStream::connect(("127.0.0.1", handle.port()))
         .await
         .expect("bridge connect");
     let request = format!(
-        "GET / HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {}={}\r\n\r\n",
+        "GET / HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie_pair}\r\n\r\n",
         handle.port(),
-        observer_pl::CAP_COOKIE_NAME,
-        cap
     );
     stream
         .write_all(request.as_bytes())

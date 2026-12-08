@@ -332,13 +332,14 @@ mod tests {
         );
     }
 
-    fn capability(handle: &journal_bridge::JournalBridgeHandle) -> String {
+    fn capability_cookie_pair(handle: &journal_bridge::JournalBridgeHandle) -> String {
         handle
-            .bootstrap_url()
-            .expect("capability URL")
-            .split_once("cap=")
-            .map(|(_, cap)| cap.to_owned())
-            .expect("capability")
+            .capability_cookie()
+            .expect("capability cookie")
+            .split(';')
+            .next()
+            .expect("capability cookie pair")
+            .to_owned()
     }
 
     async fn write_browser_request(
@@ -350,10 +351,9 @@ mod tests {
         content_length: usize,
     ) {
         let request = format!(
-            "{method} {target} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {}={}\r\nContent-Length: {}\r\n\r\n",
+            "{method} {target} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nCookie: {}\r\nContent-Length: {}\r\n\r\n",
             handle.port(),
-            observer_pl::CAP_COOKIE_NAME,
-            capability(handle),
+            capability_cookie_pair(handle),
             content_length,
         );
         socket
