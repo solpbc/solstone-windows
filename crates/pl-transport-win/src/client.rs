@@ -1667,8 +1667,23 @@ impl ObserverClient {
     }
 
     /// Start a shared folder-photo metadata scan (`POST /app/devices/ingest/folder/photos/scan/start`).
-    pub async fn folder_photos_scan_start(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
+    /// Protocol-version header attached to the eight scoped
+    /// `/app/devices/ingest/folder/photos/*` routes.
+    pub const FOLDER_PHOTOS_HEADER_NAME: &'static str = "X-Solstone-Folder-Photos";
+    /// Value for [`Self::FOLDER_PHOTOS_HEADER_NAME`].
+    pub const FOLDER_PHOTOS_HEADER_VALUE: &'static str = "2";
+
+    fn folder_photos_headers(&self) -> Vec<(String, String)> {
         let mut headers = self.v3_headers();
+        headers.push((
+            Self::FOLDER_PHOTOS_HEADER_NAME.into(),
+            Self::FOLDER_PHOTOS_HEADER_VALUE.into(),
+        ));
+        headers
+    }
+
+    pub async fn folder_photos_scan_start(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
+        let mut headers = self.folder_photos_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
         let (response, _) = self
             .ordinary_request(
@@ -1683,7 +1698,7 @@ impl ObserverClient {
 
     /// Submit one folder-photo metadata scan batch (`POST /app/devices/ingest/folder/photos/scan/batch`).
     pub async fn folder_photos_scan_batch(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
-        let mut headers = self.v3_headers();
+        let mut headers = self.folder_photos_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
         let (response, _) = self
             .ordinary_request(
@@ -1698,7 +1713,7 @@ impl ObserverClient {
 
     /// Finish a folder-photo metadata scan (`POST /app/devices/ingest/folder/photos/scan/finish`).
     pub async fn folder_photos_scan_finish(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
-        let mut headers = self.v3_headers();
+        let mut headers = self.folder_photos_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
         let (response, _) = self
             .ordinary_request(
@@ -1716,7 +1731,7 @@ impl ObserverClient {
         &self,
         body: &[u8],
     ) -> Result<HttpResponse, RouteError> {
-        let mut headers = self.v3_headers();
+        let mut headers = self.folder_photos_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
         let (response, _) = self
             .ordinary_request(
@@ -1731,7 +1746,7 @@ impl ObserverClient {
 
     /// Report folder-photo access/attention status or hydrate collection identity (`POST /app/devices/ingest/folder/photos/status`).
     pub async fn folder_photos_status(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
-        let mut headers = self.v3_headers();
+        let mut headers = self.folder_photos_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
         let (response, _) = self
             .ordinary_request(
@@ -1746,7 +1761,7 @@ impl ObserverClient {
 
     /// Apply folder-photo configuration (`POST /app/devices/ingest/folder/photos/configure`).
     pub async fn folder_photos_configure(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
-        let mut headers = self.v3_headers();
+        let mut headers = self.folder_photos_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
         let (response, _) = self
             .ordinary_request(
@@ -1770,7 +1785,7 @@ impl ObserverClient {
             percent_encode_query_component(folder_id),
             limit.clamp(1, 100)
         );
-        let headers = self.v3_headers();
+        let headers = self.folder_photos_headers();
         let (response, _) = self
             .ordinary_request(
                 OrdinaryRequest::FolderPhotosWantedGet,
@@ -1784,7 +1799,7 @@ impl ObserverClient {
 
     /// Report a non-copy resolution for a leased wanted photo (`POST /app/devices/ingest/folder/photos/non-copy`).
     pub async fn folder_photos_non_copy(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
-        let mut headers = self.v3_headers();
+        let mut headers = self.folder_photos_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
         let (response, _) = self
             .ordinary_request(

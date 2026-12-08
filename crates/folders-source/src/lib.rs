@@ -3904,7 +3904,7 @@ mod tests {
         );
         assert_eq!(start.keep_originals, Some(true));
         assert_eq!(batches.len(), 1);
-        engine.mark_photo_scan_started(&id, &start, col.clone());
+        engine.mark_photo_scan_started(&id, col.clone());
         engine.mark_photo_full_scan_completed(&id, make_status(false, false, true));
 
         // After scan/start ACK cleared matching setup dirty flags, configure sends ONLY
@@ -3960,12 +3960,12 @@ mod tests {
         assert!(!engine.photo_state(&id).unwrap().scan_completed);
         assert!(engine.photo_state(&id).unwrap().last_status.is_none());
         assert!(engine.photo_state(&id).unwrap().activate_on_full_scan);
-        assert!(engine.photo_state(&id).unwrap().keep_originals_dirty);
-        assert!(engine.photo_state(&id).unwrap().interpretation_dirty);
+        assert!(!engine.photo_state(&id).unwrap().keep_originals_dirty);
+        assert!(!engine.photo_state(&id).unwrap().interpretation_dirty);
         engine.confirm_folder(&id, Span::All).unwrap();
         engine.run_pending_photo_probes();
         // Durable activate spend fail-closed check (cross-platform Linux + Windows NTFS):
-        // with prior activate_on_full_scan=true persisted on disk, create a blocking
+        // with prior owner_reactivate_on_full_scan=true persisted on disk, create a blocking
         // directory at photos/<id>.json.tmp so atomic_write_with_backup fails ->
         // next_photo_full_scan MUST return None (zero network!), retain pending intent
         // in memory AND on disk across reload, then succeed once cleared!
@@ -3974,9 +3974,13 @@ mod tests {
             let state_file = photos_dir.join(format!("{id}.json"));
             let on_disk_before = fs::read_to_string(&state_file).unwrap();
             assert!(
-                on_disk_before.contains("\"activate_on_full_scan\":true")
-                    || on_disk_before.contains("\"activate_on_full_scan\": true"),
-                "prior activate_on_full_scan=true must be persisted on disk before fault injection"
+                on_disk_before.contains("\"owner_reactivate_on_full_scan\":true")
+                    || on_disk_before.contains("\"owner_reactivate_on_full_scan\": true"),
+                "prior owner_reactivate_on_full_scan=true must be persisted on disk before fault injection"
+            );
+            assert!(
+                !on_disk_before.contains("\"activate_on_full_scan\""),
+                "ambiguous legacy activate_on_full_scan key must not be serialized"
             );
             let blocker_tmp = photos_dir.join(format!("{id}.json.tmp"));
             fs::create_dir_all(&blocker_tmp).unwrap();
@@ -3995,13 +3999,23 @@ mod tests {
                 "failed durable spend write must keep all photo network producers silent"
             );
             assert!(
-                engine.photo_state(&id).unwrap().activate_on_full_scan,
-                "failed durable spend write must restore activate_on_full_scan=true in memory"
+                engine.photo_state(&id).unwrap().activate_on_full_scan
+                    && engine.photo_state(&id).unwrap().initial_seed_pending
+                    && !engine
+                        .photo_state(&id)
+                        .unwrap()
+                        .needs_initial_seed_reconcile,
+                "failed durable spend write must restore activate_on_full_scan=true, initial_seed_pending=true, and needs_initial_seed_reconcile=false in memory"
             );
             let reloaded = Engine::open(state.clone(), platform.clone());
             assert!(
-                reloaded.photo_state(&id).unwrap().activate_on_full_scan,
-                "reloaded state after failed durable spend must retain activate_on_full_scan=true"
+                reloaded.photo_state(&id).unwrap().activate_on_full_scan
+                    && reloaded.photo_state(&id).unwrap().initial_seed_pending
+                    && !reloaded
+                        .photo_state(&id)
+                        .unwrap()
+                        .needs_initial_seed_reconcile,
+                "reloaded state after failed durable spend must retain activate_on_full_scan=true and initial_seed_pending=true"
             );
             fs::remove_dir_all(&blocker_tmp).unwrap();
         }
@@ -4011,25 +4025,49 @@ mod tests {
             "explicit turn_on_folder must send activate: true once after clean durable spend"
         );
         assert!(
-            !engine.photo_state(&id).unwrap().activate_on_full_scan,
-            "activate_on_full_scan must be durably spent before sending scan/start"
+            !engine.photo_state(&id).unwrap().activate_on_full_scan
+                && !engine.photo_state(&id).unwrap().initial_seed_pending
+                && engine
+                    .photo_state(&id)
+                    .unwrap()
+                    .needs_initial_seed_reconcile,
+            "activate_on_full_scan and initial_seed_pending must be durably spent before sending scan/start"
         );
         let reloaded_spent = Engine::open(state.clone(), platform.clone());
+        let ps_reloaded = reloaded_spent.photo_state(&id).unwrap();
         assert!(
-            !reloaded_spent
-                .photo_state(&id)
-                .unwrap()
-                .activate_on_full_scan,
-            "reloaded state after clean durable spend must have activate_on_full_scan=false"
+            !ps_reloaded.activate_on_full_scan
+                && !ps_reloaded.initial_seed_pending
+                && ps_reloaded.needs_initial_seed_reconcile,
+            "reloaded state after clean durable spend must persist spent flags and needs_initial_seed_reconcile=true"
+        );
+        assert!(
+            engine.next_photo_full_scan(&id, "WinBox").is_none(),
+            "lost-reply retry must reconcile via status before sending retry scan/start"
+        );
+        assert!(
+            engine
+                .next_photo_status_report(&id, "WinBox", false)
+                .is_some(),
+            "needs_initial_seed_reconcile must trigger POST .../status"
+        );
+        engine.mark_photo_status_reported(
+            &id,
+            "authorized".to_owned(),
+            None,
+            make_status(false, false, true),
         );
         let (start_re_retry, _, _) = engine.next_photo_full_scan(&id, "WinBox").unwrap();
         assert!(!start_re_retry.activate);
+        assert!(start_re_retry.interpretation.is_none());
+        assert!(start_re_retry.keep_originals.is_none());
+        assert!(start_re_retry.facet.is_none());
         assert_eq!(
             start_re.interpretation,
             Some(FolderInterpretation::PersonalPhotoCollection)
         );
         assert_eq!(start_re.keep_originals, Some(true));
-        engine.mark_photo_scan_started(&id, &start_re, col.clone());
+        engine.mark_photo_scan_started(&id, col.clone());
         engine.mark_photo_full_scan_completed(&id, make_status(false, false, true));
         let cfg_re = engine.next_photo_configure(&id).unwrap();
         assert_eq!(cfg_re.initial_range, Some(RangeSpec::none()));
@@ -5284,13 +5322,20 @@ mod tests {
         };
         use std::collections::BTreeMap;
 
+        #[derive(Default)]
         struct EdgeCaseTransport {
             scan_starts: Mutex<Vec<FolderPhotoScanStartRequest>>,
+            statuses: Mutex<Vec<FolderPhotoStatusRequest>>,
             configures: Mutex<Vec<FolderPhotoConfigureRequest>>,
             uploads: Mutex<Vec<MetaPhotoUpload>>,
             candidate_ids: Mutex<Vec<String>>,
             turned_off_tombstone: std::sync::atomic::AtomicBool,
             drop_next_scan_start_reply_and_turn_off: std::sync::atomic::AtomicBool,
+            drop_next_scan_start_reply_after_apply: std::sync::atomic::AtomicBool,
+            drop_next_scan_start_before_arrival: std::sync::atomic::AtomicBool,
+            report_never_set_up_when_uncreated: std::sync::atomic::AtomicBool,
+            collection_created: std::sync::atomic::AtomicBool,
+            scan_start_dropped_count: std::sync::atomic::AtomicUsize,
             rejected_turned_off_count: std::sync::atomic::AtomicUsize,
             journal_paused: std::sync::atomic::AtomicBool,
             hold_next_upload: std::sync::atomic::AtomicBool,
@@ -5298,6 +5343,11 @@ mod tests {
             wanted_polls: std::sync::atomic::AtomicUsize,
             enqueue_wanted_once: Mutex<Option<CollectionWantedItem>>,
             h_edit_after_scan_start: Mutex<Option<(FolderInterpretation, bool)>>,
+            h_facet_after_scan_start: Mutex<Option<String>>,
+            live_facet: Mutex<Option<String>>,
+            fail_next_scan_finish: std::sync::atomic::AtomicBool,
+            scan_finish_interrupted: std::sync::atomic::AtomicUsize,
+            legacy_15_9_unconditional_scan_originals: std::sync::atomic::AtomicBool,
             live_status_override: Mutex<Option<PhotoCollectionStatus>>,
         }
 
@@ -5372,8 +5422,18 @@ mod tests {
                 &self,
                 req: FolderPhotoScanStartRequest,
             ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanStartResponse>> {
+                if self
+                    .drop_next_scan_start_before_arrival
+                    .swap(false, Ordering::AcqRel)
+                {
+                    self.scan_start_dropped_count.fetch_add(1, Ordering::AcqRel);
+                    return Box::pin(async { PhotoRouteOutcome::Transient });
+                }
                 let activate = req.activate;
                 let fid = req.folder_id.clone();
+                let req_interp = req.interpretation;
+                let req_ko = req.keep_originals;
+                let req_facet = req.facet.clone();
                 self.scan_starts.lock().unwrap().push(req);
                 if !activate && self.turned_off_tombstone.load(Ordering::Acquire) {
                     self.rejected_turned_off_count
@@ -5395,11 +5455,39 @@ mod tests {
                     self.turned_off_tombstone.store(true, Ordering::Release);
                     return Box::pin(async { PhotoRouteOutcome::Transient });
                 }
+                let is_fresh = !self.collection_created.swap(true, Ordering::AcqRel);
+                if is_fresh
+                    || self
+                        .legacy_15_9_unconditional_scan_originals
+                        .load(Ordering::Acquire)
+                {
+                    let mut guard = self.live_status_override.lock().unwrap();
+                    let st = guard.get_or_insert_with(|| Self::base_status(&fid));
+                    if is_fresh && let Some(interp) = req_interp {
+                        st.interpretation = Some(interp);
+                    }
+                    if let Some(ko) = req_ko {
+                        st.keep_originals = ko;
+                    }
+                    if let Some(f) = req_facet {
+                        *self.live_facet.lock().unwrap() = Some(f);
+                    }
+                }
                 if let Some((interp, ko)) = self.h_edit_after_scan_start.lock().unwrap().take() {
                     let mut st = Self::base_status(&fid);
                     st.interpretation = Some(interp);
                     st.keep_originals = ko;
                     *self.live_status_override.lock().unwrap() = Some(st);
+                }
+                if let Some(hf) = self.h_facet_after_scan_start.lock().unwrap().take() {
+                    *self.live_facet.lock().unwrap() = Some(hf);
+                }
+                if self
+                    .drop_next_scan_start_reply_after_apply
+                    .swap(false, Ordering::AcqRel)
+                {
+                    self.scan_start_dropped_count.fetch_add(1, Ordering::AcqRel);
+                    return Box::pin(async { PhotoRouteOutcome::Transient });
                 }
                 Box::pin(async move {
                     PhotoRouteOutcome::Ok(FolderPhotoScanStartResponse {
@@ -5430,6 +5518,10 @@ mod tests {
                 &self,
                 req: FolderPhotoScanFinishRequest,
             ) -> BoxFuture<'_, PhotoRouteOutcome<FolderPhotoScanFinishResponse>> {
+                if self.fail_next_scan_finish.swap(false, Ordering::AcqRel) {
+                    self.scan_finish_interrupted.fetch_add(1, Ordering::AcqRel);
+                    return Box::pin(async { PhotoRouteOutcome::Transient });
+                }
                 let st = self
                     .live_status_override
                     .lock()
@@ -5474,12 +5566,27 @@ mod tests {
                         }
                     });
                 }
-                let mut st = self
-                    .live_status_override
-                    .lock()
-                    .unwrap()
-                    .clone()
-                    .unwrap_or_else(|| Self::base_status(&req.folder_id));
+                let fid = req.folder_id.clone();
+                self.statuses.lock().unwrap().push(req);
+                let mut st = if self
+                    .report_never_set_up_when_uncreated
+                    .load(Ordering::Acquire)
+                    && !self.collection_created.load(Ordering::Acquire)
+                {
+                    let mut never = Self::base_status(&fid);
+                    never.state = PhotoCollectionState::ReadyToSetUp;
+                    never.substate = "never_set_up".to_owned();
+                    never.interpretation = None;
+                    never.keep_originals = false;
+                    never.selection_revision = None;
+                    never
+                } else {
+                    self.live_status_override
+                        .lock()
+                        .unwrap()
+                        .clone()
+                        .unwrap_or_else(|| Self::base_status(&fid))
+                };
                 if self.journal_paused.load(Ordering::Acquire) {
                     st.state = PhotoCollectionState::Paused;
                 }
@@ -5624,20 +5731,8 @@ mod tests {
         );
 
         let transport = Arc::new(EdgeCaseTransport {
-            scan_starts: Mutex::new(Vec::new()),
-            configures: Mutex::new(Vec::new()),
-            uploads: Mutex::new(Vec::new()),
-            candidate_ids: Mutex::new(Vec::new()),
-            turned_off_tombstone: std::sync::atomic::AtomicBool::new(false),
-            drop_next_scan_start_reply_and_turn_off: std::sync::atomic::AtomicBool::new(false),
-            rejected_turned_off_count: std::sync::atomic::AtomicUsize::new(0),
-            journal_paused: std::sync::atomic::AtomicBool::new(false),
-            hold_next_upload: std::sync::atomic::AtomicBool::new(false),
-            held_uploads: std::sync::atomic::AtomicUsize::new(0),
-            wanted_polls: std::sync::atomic::AtomicUsize::new(0),
-            enqueue_wanted_once: Mutex::new(None),
             h_edit_after_scan_start: Mutex::new(Some((FolderInterpretation::Mixed, false))),
-            live_status_override: Mutex::new(None),
+            ..EdgeCaseTransport::default()
         });
 
         let (handle, fut) = start(
@@ -5856,7 +5951,8 @@ mod tests {
         drop(handle);
         let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker).await;
 
-        // Part 3c: Legacy pre-fix `!scan_completed` state on disk with H tombstone MUST send activate:false!
+        // Part 3c: Legacy pre-fix `!scan_completed` AND ambiguous `activate_on_full_scan:true`
+        // state on disk with H tombstone MUST both ignore legacy activation and send activate:false!
         fs::write(
             state.join("photos").join(format!("{id}.json")),
             serde_json::to_vec(&serde_json::json!({
@@ -5864,6 +5960,7 @@ mod tests {
                 "next_seq": 1,
                 "scan_completed": false,
                 "needs_full_scan": true,
+                "activate_on_full_scan": true,
                 "bootstrap_zero_scan_pending": false,
                 "config_dirty": true,
                 "pending_range": "all"
@@ -5872,24 +5969,12 @@ mod tests {
         )
         .unwrap();
         let transport2 = Arc::new(EdgeCaseTransport {
-            scan_starts: Mutex::new(Vec::new()),
-            configures: Mutex::new(Vec::new()),
-            uploads: Mutex::new(Vec::new()),
-            candidate_ids: Mutex::new(Vec::new()),
             turned_off_tombstone: std::sync::atomic::AtomicBool::new(true),
-            drop_next_scan_start_reply_and_turn_off: std::sync::atomic::AtomicBool::new(false),
-            rejected_turned_off_count: std::sync::atomic::AtomicUsize::new(0),
-            journal_paused: std::sync::atomic::AtomicBool::new(false),
-            hold_next_upload: std::sync::atomic::AtomicBool::new(false),
-            held_uploads: std::sync::atomic::AtomicUsize::new(0),
-            wanted_polls: std::sync::atomic::AtomicUsize::new(0),
-            enqueue_wanted_once: Mutex::new(None),
-            h_edit_after_scan_start: Mutex::new(None),
-            live_status_override: Mutex::new(None),
+            ..EdgeCaseTransport::default()
         });
         let (handle2, fut2) = start(
-            state,
-            platform,
+            state.clone(),
+            platform.clone(),
             transport2.clone(),
             Arc::new(|| false),
             Arc::new(OverlapContext::default),
@@ -5908,5 +5993,380 @@ mod tests {
 
         drop(handle2);
         let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker2).await;
+
+        // Part 4: Interrupted scan/finish -> device SetKeepOriginals(true) while scan_completed=false
+        // -> retry scan/start omits keep_originals -> configure delivers keep_originals: Some(true)!
+        let state_p4 = dir.path().join("state_p4");
+        let transport3 = Arc::new(EdgeCaseTransport {
+            fail_next_scan_finish: std::sync::atomic::AtomicBool::new(true),
+            ..EdgeCaseTransport::default()
+        });
+        let (handle3, fut3) = start(
+            state_p4,
+            platform.clone(),
+            transport3.clone(),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let worker3 = tokio::spawn(fut3);
+        let doc3 = handle3
+            .action(FolderActionRequest::BeginSetup {
+                path: root.to_string_lossy().into_owned(),
+                overlap: None,
+            })
+            .await;
+        let id3 = doc3.folders[0].id.clone();
+        let _ = handle3
+            .action(FolderActionRequest::Confirm {
+                id: id3.clone(),
+                span: Span::All,
+            })
+            .await;
+        for _ in 0..80 {
+            if transport3.scan_finish_interrupted.load(Ordering::Acquire) >= 1 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert_eq!(
+            transport3.scan_finish_interrupted.load(Ordering::Acquire),
+            1
+        );
+        let _ = handle3
+            .action(FolderActionRequest::SetKeepOriginals {
+                id: id3.clone(),
+                enabled: true,
+            })
+            .await;
+        let _ = handle3
+            .action(FolderActionRequest::Retry { id: id3.clone() })
+            .await;
+        for _ in 0..80 {
+            if !transport3.configures.lock().unwrap().is_empty() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        {
+            let starts3 = transport3.scan_starts.lock().unwrap();
+            assert_eq!(starts3.len(), 2);
+            assert!(
+                starts3[0].keep_originals.is_none(),
+                "fresh default keep_originals=false must be omitted on scan/start"
+            );
+            assert!(
+                starts3[1].keep_originals.is_none(),
+                "retry scan/start must omit dirty keep_originals so it flows once via configure"
+            );
+            let cfgs3 = transport3.configures.lock().unwrap();
+            assert_eq!(cfgs3.len(), 1);
+            assert_eq!(
+                cfgs3[0].initial_range,
+                Some(solstone_folder_sync::photo_contract::RangeSpec::none())
+            );
+            assert_eq!(
+                cfgs3[0].keep_originals,
+                Some(true),
+                "explicit device originals edit during scan_completed=false MUST be sent via configure"
+            );
+        }
+        drop(handle3);
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker3).await;
+
+        // Part 5 (15.9 prior-journal behavior): H edits keep_originals=true after interrupted
+        // setup (NO device edit); 15.9 mock unconditionally applies Some(keep_originals) on
+        // scan/start; retry scan/start + configure MUST omit keep_originals so H choice survives!
+        let state_p5 = dir.path().join("state_p5");
+        let transport4 = Arc::new(EdgeCaseTransport {
+            h_edit_after_scan_start: Mutex::new(Some((FolderInterpretation::Mixed, true))),
+            fail_next_scan_finish: std::sync::atomic::AtomicBool::new(true),
+            legacy_15_9_unconditional_scan_originals: std::sync::atomic::AtomicBool::new(true),
+            ..EdgeCaseTransport::default()
+        });
+        let (handle4, fut4) = start(
+            state_p5,
+            platform.clone(),
+            transport4.clone(),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let worker4 = tokio::spawn(fut4);
+        let doc4 = handle4
+            .action(FolderActionRequest::BeginSetup {
+                path: root.to_string_lossy().into_owned(),
+                overlap: None,
+            })
+            .await;
+        let id4 = doc4.folders[0].id.clone();
+        let _ = handle4
+            .action(FolderActionRequest::Confirm {
+                id: id4.clone(),
+                span: Span::All,
+            })
+            .await;
+        for _ in 0..80 {
+            if transport4.scan_finish_interrupted.load(Ordering::Acquire) >= 1 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert_eq!(
+            transport4.scan_finish_interrupted.load(Ordering::Acquire),
+            1
+        );
+        // No device edit — retry directly!
+        let _ = handle4
+            .action(FolderActionRequest::Retry { id: id4.clone() })
+            .await;
+        for _ in 0..80 {
+            if !transport4.configures.lock().unwrap().is_empty() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        {
+            let starts4 = transport4.scan_starts.lock().unwrap();
+            assert_eq!(starts4.len(), 2);
+            assert!(starts4[0].keep_originals.is_none());
+            assert!(starts4[1].keep_originals.is_none());
+            assert!(starts4[1].interpretation.is_none());
+            assert!(starts4[1].facet.is_none());
+            let cfgs4 = transport4.configures.lock().unwrap();
+            assert_eq!(cfgs4.len(), 1);
+            assert!(cfgs4[0].keep_originals.is_none());
+            assert!(cfgs4[0].interpretation.is_none());
+            assert!(
+                transport4
+                    .live_status_override
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .is_some_and(|s| s.keep_originals),
+                "H originals=true edit after interrupted setup must survive retry on 15.9"
+            );
+        }
+        drop(handle4);
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker4).await;
+
+        // Part 6 (15.9 lost reply): initial non-default keep_originals=true + facet="Work" applied
+        // by 15.9 journal, reply drops, H switches keep_originals=false and facet="Family". On retry,
+        // Step 2 POST .../status sees existing collection -> retry scan/start omits all initial seed
+        // fields so H's choices survive on 15.9!
+        let state_p6 = dir.path().join("state_p6");
+        let transport5 = Arc::new(EdgeCaseTransport {
+            drop_next_scan_start_reply_after_apply: std::sync::atomic::AtomicBool::new(true),
+            report_never_set_up_when_uncreated: std::sync::atomic::AtomicBool::new(true),
+            legacy_15_9_unconditional_scan_originals: std::sync::atomic::AtomicBool::new(true),
+            h_edit_after_scan_start: Mutex::new(Some((
+                FolderInterpretation::PersonalPhotoCollection,
+                false,
+            ))),
+            h_facet_after_scan_start: Mutex::new(Some("Family".to_owned())),
+            ..EdgeCaseTransport::default()
+        });
+        let (handle5, fut5) = start(
+            state_p6,
+            platform.clone(),
+            transport5.clone(),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let worker5 = tokio::spawn(fut5);
+        let doc5 = handle5
+            .action(FolderActionRequest::BeginSetup {
+                path: root.to_string_lossy().into_owned(),
+                overlap: None,
+            })
+            .await;
+        let id5 = doc5.folders[0].id.clone();
+        let _ = handle5
+            .action(FolderActionRequest::SetPhotoInterpretation {
+                id: id5.clone(),
+                interpretation: FolderInterpretation::PersonalPhotoCollection,
+            })
+            .await;
+        let _ = handle5
+            .action(FolderActionRequest::SetKeepOriginals {
+                id: id5.clone(),
+                enabled: true,
+            })
+            .await;
+        let _ = handle5
+            .action(FolderActionRequest::SetFacet {
+                id: id5.clone(),
+                facet: Some(FacetOption {
+                    name: "Work".to_owned(),
+                    title: "Work".to_owned(),
+                    color: None,
+                }),
+            })
+            .await;
+        let _ = handle5
+            .action(FolderActionRequest::Confirm {
+                id: id5.clone(),
+                span: Span::All,
+            })
+            .await;
+        for _ in 0..80 {
+            if transport5.scan_start_dropped_count.load(Ordering::Acquire) >= 1 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert_eq!(
+            transport5.scan_start_dropped_count.load(Ordering::Acquire),
+            1
+        );
+        let _ = handle5
+            .action(FolderActionRequest::Retry { id: id5.clone() })
+            .await;
+        for _ in 0..80 {
+            if !transport5.configures.lock().unwrap().is_empty() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        {
+            let starts5 = transport5.scan_starts.lock().unwrap();
+            assert_eq!(starts5.len(), 2);
+            assert_eq!(starts5[0].keep_originals, Some(true));
+            assert_eq!(starts5[0].facet.as_deref(), Some("Work"));
+            assert!(!transport5.statuses.lock().unwrap().is_empty());
+            assert!(starts5[1].keep_originals.is_none());
+            assert!(starts5[1].facet.is_none());
+            assert!(starts5[1].interpretation.is_none());
+            let cfgs5 = transport5.configures.lock().unwrap();
+            assert_eq!(cfgs5.len(), 1);
+            assert!(cfgs5[0].keep_originals.is_none());
+            assert!(cfgs5[0].facet.is_none());
+            assert!(cfgs5[0].interpretation.is_none());
+            assert!(
+                !transport5
+                    .live_status_override
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .unwrap()
+                    .keep_originals,
+                "H keep_originals=false after lost reply must survive 15.9 retry"
+            );
+            assert_eq!(
+                transport5.live_facet.lock().unwrap().as_deref(),
+                Some("Family"),
+                "H facet edit after lost reply must survive 15.9 retry"
+            );
+        }
+        drop(handle5);
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker5).await;
+
+        // Part 7 (first scan/start never arrived): Step 2 POST .../status returns
+        // ReadyToSetUp / "never_set_up" with interpretation: None -> safely re-arms
+        // initial_seed_pending so retry scan/start delivers initial keep_originals=true + facet!
+        let state_p7 = dir.path().join("state_p7");
+        let transport6 = Arc::new(EdgeCaseTransport {
+            drop_next_scan_start_before_arrival: std::sync::atomic::AtomicBool::new(true),
+            report_never_set_up_when_uncreated: std::sync::atomic::AtomicBool::new(true),
+            legacy_15_9_unconditional_scan_originals: std::sync::atomic::AtomicBool::new(true),
+            ..EdgeCaseTransport::default()
+        });
+        let (handle6, fut6) = start(
+            state_p7,
+            platform,
+            transport6.clone(),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let worker6 = tokio::spawn(fut6);
+        let doc6 = handle6
+            .action(FolderActionRequest::BeginSetup {
+                path: root.to_string_lossy().into_owned(),
+                overlap: None,
+            })
+            .await;
+        let id6 = doc6.folders[0].id.clone();
+        let _ = handle6
+            .action(FolderActionRequest::SetPhotoInterpretation {
+                id: id6.clone(),
+                interpretation: FolderInterpretation::PersonalPhotoCollection,
+            })
+            .await;
+        let _ = handle6
+            .action(FolderActionRequest::SetKeepOriginals {
+                id: id6.clone(),
+                enabled: true,
+            })
+            .await;
+        let _ = handle6
+            .action(FolderActionRequest::SetFacet {
+                id: id6.clone(),
+                facet: Some(FacetOption {
+                    name: "Work".to_owned(),
+                    title: "Work".to_owned(),
+                    color: None,
+                }),
+            })
+            .await;
+        let _ = handle6
+            .action(FolderActionRequest::Confirm {
+                id: id6.clone(),
+                span: Span::All,
+            })
+            .await;
+        for _ in 0..80 {
+            if transport6.scan_start_dropped_count.load(Ordering::Acquire) >= 1 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        assert_eq!(
+            transport6.scan_start_dropped_count.load(Ordering::Acquire),
+            1
+        );
+        let _ = handle6
+            .action(FolderActionRequest::Retry { id: id6.clone() })
+            .await;
+        for _ in 0..80 {
+            if !transport6.configures.lock().unwrap().is_empty() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        {
+            let starts6 = transport6.scan_starts.lock().unwrap();
+            assert_eq!(starts6.len(), 1);
+            assert!(!transport6.statuses.lock().unwrap().is_empty());
+            assert_eq!(
+                starts6[0].interpretation,
+                Some(FolderInterpretation::PersonalPhotoCollection)
+            );
+            assert_eq!(starts6[0].keep_originals, Some(true));
+            assert_eq!(starts6[0].facet.as_deref(), Some("Work"));
+            let cfgs6 = transport6.configures.lock().unwrap();
+            assert_eq!(cfgs6.len(), 1);
+            assert!(cfgs6[0].keep_originals.is_none());
+            assert!(cfgs6[0].facet.is_none());
+            assert!(cfgs6[0].interpretation.is_none());
+            assert!(
+                transport6
+                    .live_status_override
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .unwrap()
+                    .keep_originals,
+                "initial keep_originals=true must land after never_set_up reconciliation"
+            );
+            assert_eq!(
+                transport6.live_facet.lock().unwrap().as_deref(),
+                Some("Work"),
+                "initial facet must land after never_set_up reconciliation"
+            );
+        }
+        drop(handle6);
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker6).await;
     }
 }

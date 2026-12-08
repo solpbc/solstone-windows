@@ -134,7 +134,7 @@ impl Journal for ClientJournal {
             }
             match answer {
                 Ok(listed) => {
-                    let photos_cap = if listed.iter().any(|name| name == FOLDER_PHOTOS_CAPABILITY) {
+                    let photos_cap = if solstone_folder_sync::photo_contract::journal_lists_folder_photos_capability(&listed) {
                         Capability::Supported
                     } else {
                         Capability::NotListed
@@ -323,7 +323,11 @@ impl FolderTransport for ClientJournal {
                 (self.heard)();
             }
             match answer {
-                Ok(listed) if listed.iter().any(|name| name == FOLDER_PHOTOS_CAPABILITY) => {
+                Ok(listed)
+                    if solstone_folder_sync::photo_contract::journal_lists_folder_photos_capability(
+                        &listed,
+                    ) =>
+                {
                     Capability::Supported
                 }
                 Ok(_) => Capability::NotListed,
@@ -1087,7 +1091,7 @@ mod tests {
             }
         });
         let (client, requests) = start_journal(vec![
-            (200, r#"{"capabilities":["folder","folder_photos"]}"#.into()),
+            (200, r#"{"capabilities":["folder","folder_photos_v2"]}"#.into()),
             (
                 200,
                 serde_json::json!({
@@ -1155,6 +1159,8 @@ mod tests {
                 .to_string(),
             ),
             (200, r#"{"capabilities":["folder"]}"#.into()),
+            (200, r#"{"capabilities":["folder","folder_photos"]}"#.into()),
+            (200, r#"{"facets":[]}"#.into()),
         ])
         .await;
 
@@ -1317,11 +1323,34 @@ mod tests {
         assert_eq!(heard_count.load(Ordering::SeqCst), 10);
 
         {
+            assert_eq!(
+                ObserverClient::FOLDER_PHOTOS_HEADER_NAME,
+                solstone_folder_sync::photo_contract::FOLDER_PHOTOS_HEADER_NAME
+            );
+            assert_eq!(
+                ObserverClient::FOLDER_PHOTOS_HEADER_VALUE,
+                solstone_folder_sync::photo_contract::FOLDER_PHOTOS_HEADER_VALUE
+            );
             let seen = requests.lock().unwrap();
+            // All 8 scoped /app/devices/ingest/folder/photos/* routes carry X-Solstone-Folder-Photos: 2.
+            for idx in 1..=8 {
+                let raw = String::from_utf8_lossy(&seen[idx]);
+                assert!(
+                    raw.to_ascii_lowercase()
+                        .contains("x-solstone-folder-photos: 2\r\n"),
+                    "scoped folder-photo route #{idx} must include X-Solstone-Folder-Photos: 2, got:\n{raw}"
+                );
+            }
             let wanted_req = String::from_utf8_lossy(&seen[7]);
             assert!(wanted_req
                 .contains("/app/devices/ingest/folder/photos/wanted?folder_id=photos-1&limit=20"));
             let ingest_req = String::from_utf8_lossy(&seen[9]);
+            assert!(
+                !ingest_req
+                    .to_ascii_lowercase()
+                    .contains("x-solstone-folder-photos:"),
+                "multipart photo receipt ingest must NOT carry X-Solstone-Folder-Photos"
+            );
             assert!(ingest_req.contains(r#""source":"photos""#));
             assert!(ingest_req.contains(r#""day":"20250704""#));
             assert!(ingest_req.contains(r#""segment":"193000_1""#));
@@ -1330,12 +1359,30 @@ mod tests {
         }
 
         // Subsequent capability re-probe on the same client must hit the server
-        // live (not return a sticky cache) so flag flips are noticed.
+        // live (not return a sticky cache) so flag flips are noticed (neither -> NotListed,
+        // legacy folder_photos-only -> Supported), and ordinary folder_facets omits the
+        // scoped X-Solstone-Folder-Photos header.
         assert_eq!(
             journal.folder_photos_capability().await,
             Capability::NotListed
         );
-        assert_eq!(heard_count.load(Ordering::SeqCst), 11);
+        assert_eq!(
+            journal.folder_photos_capability().await,
+            Capability::Supported
+        );
+        let _ = journal.fetch_facets().await;
+        {
+            let seen = requests.lock().unwrap();
+            let facets_req = String::from_utf8_lossy(seen.last().unwrap());
+            assert!(facets_req.contains("/app/devices/ingest/folder/facets"));
+            assert!(
+                !facets_req
+                    .to_ascii_lowercase()
+                    .contains("x-solstone-folder-photos:"),
+                "ordinary folder_facets must NOT carry X-Solstone-Folder-Photos"
+            );
+        }
+        assert_eq!(heard_count.load(Ordering::SeqCst), 13);
 
         // Pairing change (client disappears or replaced) returns StaleCapability.
         *active_client.lock().unwrap() = None;

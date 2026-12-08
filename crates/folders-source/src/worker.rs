@@ -937,7 +937,13 @@ async fn sync_folder_photos<T: FolderTransport>(
                     })
                     .await;
                 }
-                PhotoRouteOutcome::Rejected { .. } => {}
+                PhotoRouteOutcome::Rejected { .. } => {
+                    let id_rj = folder_id.clone();
+                    let _ = folder_worker::with_state(state, move |eng| {
+                        eng.mark_photo_initial_seed_reconcile_existing(&id_rj);
+                    })
+                    .await;
+                }
             }
         }
 
@@ -954,7 +960,6 @@ async fn sync_folder_photos<T: FolderTransport>(
         if let Some((start_req, batches, finish_req)) = full_scan {
             let gen_before = generation.load(Ordering::Acquire);
             let mut scan_ok = true;
-            let sent_start = start_req.clone();
             let start_res = transport.photo_scan_start(start_req).await;
             if generation.load(Ordering::Acquire) != gen_before {
                 return;
@@ -963,7 +968,7 @@ async fn sync_folder_photos<T: FolderTransport>(
                 PhotoRouteOutcome::Ok(resp) => {
                     let id_hy = folder_id.clone();
                     let _ = folder_worker::with_state(state, move |eng| {
-                        eng.mark_photo_scan_started(&id_hy, &sent_start, resp.collection);
+                        eng.mark_photo_scan_started(&id_hy, resp.collection);
                     })
                     .await;
                 }
