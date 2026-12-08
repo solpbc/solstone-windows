@@ -443,6 +443,12 @@ pub fn show_cover(
         let _ = ShowWindow(heading, command);
         let _ = ShowWindow(button, command);
         if covered {
+            // The webview's host window stays visible over the whole client area
+            // while the WebView itself is hidden, and it sits above these controls,
+            // so without this a mouse click on the button lands on that host instead.
+            let raise = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+            let _ = SetWindowPos(heading, HWND_TOP, 0, 0, 0, 0, raise);
+            let _ = SetWindowPos(button, HWND_TOP, 0, 0, 0, 0, raise);
             let _ = InvalidateRect(parent, None, true);
         }
         if covered && GetForegroundWindow() == parent {
