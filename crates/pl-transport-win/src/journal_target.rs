@@ -113,6 +113,21 @@ pub fn clear_used(root: &Path, used: &str) -> io::Result<()> {
     })
 }
 
+/// Unconditionally clear any pending journal target or invalid-link notice from disk,
+/// healing corrupt or oversized files without touching held social invites.
+pub fn clear(root: &Path) -> io::Result<()> {
+    let _lock = match acquire_handoff_lock(root)? {
+        HandoffLock::Held(lock) => lock,
+        HandoffLock::Busy => {
+            return Err(io::Error::new(
+                io::ErrorKind::WouldBlock,
+                "journal target busy",
+            ));
+        }
+    };
+    write_atomic_json(&root.join(FILE), &Pending::default(), MAX_BYTES)
+}
+
 pub fn read_social_join(root: &Path) -> io::Result<HeldSocialJoin> {
     let bytes = match read_bounded(&root.join(SOCIAL_JOIN_FILE), SOCIAL_JOIN_MAX_BYTES) {
         Ok(bytes) => bytes,
@@ -274,6 +289,48 @@ mod social_join_tests {
         discard_social_join(root).unwrap();
         assert_eq!(read_social_join(root).unwrap(), HeldSocialJoin::default());
         assert_eq!(read(root).unwrap().target.as_deref(), Some("Bb-_~090020"));
+    }
+
+    #[test]
+    fn clear_heals_stale_and_corrupt_targets_preserves_social_join_and_reports_busy_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+
+        store_social_join(root, SPACE_A).unwrap();
+        store(root, Some("Aa-_~090020")).unwrap();
+        store(root, None).unwrap();
+        clear(root).unwrap();
+        let cleared = read(root).unwrap();
+        assert!(cleared.target.is_none());
+        assert!(!cleared.invalid_notice);
+        assert_eq!(
+            read_social_join(root).unwrap().space_ref.as_deref(),
+            Some(SPACE_A)
+        );
+
+        // Corrupt and oversize journal-target.json heal cleanly without failing.
+        std::fs::write(root.join(FILE), b"{corrupt").unwrap();
+        assert_eq!(read(root).err().unwrap().kind(), io::ErrorKind::InvalidData);
+        clear(root).unwrap();
+        assert!(read(root).unwrap().target.is_none());
+        assert!(!read(root).unwrap().invalid_notice);
+
+        std::fs::write(root.join(FILE), vec![b'a'; MAX_BYTES + 1]).unwrap();
+        assert_eq!(read(root).err().unwrap().kind(), io::ErrorKind::InvalidData);
+        clear(root).unwrap();
+        assert!(read(root).unwrap().target.is_none());
+
+        // Held handoff lock returns WouldBlock instead of racing.
+        let held = match acquire_handoff_lock(root).unwrap() {
+            HandoffLock::Held(lock) => lock,
+            HandoffLock::Busy => panic!("unexpected busy lock"),
+        };
+        assert_eq!(clear(root).unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        drop(held);
+        assert_eq!(
+            read_social_join(root).unwrap().space_ref.as_deref(),
+            Some(SPACE_A)
+        );
     }
 
     #[test]

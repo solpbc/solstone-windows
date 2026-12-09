@@ -164,13 +164,29 @@ pub(crate) async fn open_journal_from_control<S: crate::windows::JournalSurface>
     surface: &S,
     app: Option<&tauri::AppHandle>,
 ) {
-    if let Err(error) = crate::windows::open_journal(state, surface, app).await {
-        tracing::warn!(
-            target: "window",
-            label = "journal",
-            error = error.token(),
-            "open-journal failed"
-        );
+    match crate::windows::open_journal(state, surface, app).await {
+        Ok(()) => {}
+        Err(
+            crate::windows::OpenJournalError::Unpaired
+            | crate::windows::OpenJournalError::ConnectionChanged,
+        ) => {
+            if let Err(error) = surface.open_settings() {
+                tracing::warn!(
+                    target: "window",
+                    label = "settings",
+                    error = %error,
+                    "open-journal fallback to settings failed"
+                );
+            }
+        }
+        Err(error) => {
+            tracing::warn!(
+                target: "window",
+                label = "journal",
+                error = error.token(),
+                "open-journal failed"
+            );
+        }
     }
 }
 
@@ -403,6 +419,22 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn open_journal_from_launch_and_control_while_not_paired_opens_settings() {
+        let state = test_app_state(None);
+        state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::NotPaired;
+
+        let launch_surface = FakeJournalSurface::new();
+        crate::app::open_journal_from_launch(&state, &launch_surface, None).await;
+        assert_eq!(launch_surface.settings_opened.load(Ordering::SeqCst), 1);
+        assert!(launch_surface.paths.lock().unwrap().is_empty());
+
+        let control_surface = FakeJournalSurface::new();
+        open_journal_from_control(&state, &control_surface, None).await;
+        assert_eq!(control_surface.settings_opened.load(Ordering::SeqCst), 1);
+        assert!(control_surface.paths.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
     async fn open_journal_while_paired_focuses_existing() {
         let state = test_app_state(None);
         state.sync.lock().unwrap().pairing.phase = observer_model::PairingPhase::Paired;
@@ -413,6 +445,7 @@ mod tests {
         assert!(result.is_ok());
         assert_eq!(surface.journal_focused.load(Ordering::SeqCst), 1);
         assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 0);
+        assert!(surface.paths.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
@@ -2397,6 +2430,14 @@ mod tests {
             &state_path,
             &prepared.profile_name
         ));
+
+        // Interactive launch/control open surfaces Settings on ConnectionChanged instead of silent tray no-op.
+        let revoked_launch = FakeJournalSurface::new();
+        crate::app::open_journal_from_launch(&state, &revoked_launch, None).await;
+        assert_eq!(revoked_launch.settings_opened.load(Ordering::SeqCst), 1);
+        let revoked_control = FakeJournalSurface::new();
+        open_journal_from_control(&state, &revoked_control, None).await;
+        assert_eq!(revoked_control.settings_opened.load(Ordering::SeqCst), 1);
 
         // Corrupt pairing.json -> prepare_for_open returns Err(_) -> OpenFailed (no Default fallback).
         std::fs::write(&state_path, b"{corrupt").unwrap();

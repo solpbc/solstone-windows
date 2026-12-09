@@ -4,6 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- opening a link from your browser to return to the solstone app on windows now brings up your journal (keeping your current page if its window is already open) instead of opening settings when your journal is already connected.
+
 ## [2.0.72] - 2026-12-08
 
 ### Added

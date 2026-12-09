@@ -706,6 +706,7 @@ pub fn run(
     open_view: Option<observer_model::View>,
     surface_on_launch: bool,
     open_journal_on_launch: bool,
+    journal_deep_link_on_launch: bool,
     reload_setup: bool,
     journal_link_on_launch: bool,
     social_join_on_launch: bool,
@@ -872,7 +873,11 @@ pub fn run(
                     // result. This instance owns no engine or capture tasks:
                     // clean up Tauri before returning the exact client result.
                     app.handle().cleanup_before_exit();
-                    if (journal_link_on_launch || social_join_on_launch) && !acknowledged {
+                    if (journal_link_on_launch
+                        || social_join_on_launch
+                        || journal_deep_link_on_launch)
+                        && !acknowledged
+                    {
                         crate::journal_links::show_failure();
                     }
                     std::process::exit(control_client_exit_code(acknowledged));
@@ -1594,13 +1599,29 @@ pub(crate) async fn open_journal_from_launch<S: crate::windows::JournalSurface>(
     surface: &S,
     app: Option<&tauri::AppHandle>,
 ) {
-    if let Err(error) = crate::windows::open_journal(state, surface, app).await {
-        tracing::warn!(
-            target: "window",
-            label = "journal",
-            error = error.token(),
-            "open-journal failed"
-        );
+    match crate::windows::open_journal(state, surface, app).await {
+        Ok(()) => {}
+        Err(
+            crate::windows::OpenJournalError::Unpaired
+            | crate::windows::OpenJournalError::ConnectionChanged,
+        ) => {
+            if let Err(error) = surface.open_settings() {
+                tracing::warn!(
+                    target: "window",
+                    label = "settings",
+                    error = %error,
+                    "open-journal fallback to settings failed"
+                );
+            }
+        }
+        Err(error) => {
+            tracing::warn!(
+                target: "window",
+                label = "journal",
+                error = error.token(),
+                "open-journal failed"
+            );
+        }
     }
 }
 

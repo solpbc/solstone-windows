@@ -258,13 +258,10 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    let mut open_journal = false;
     let mut open_view: Option<observer_model::View> = None;
     let mut i = 0;
     while i < args.len() {
-        if args[i] == "--open-journal" {
-            open_journal = true;
-        } else if args[i] == "--open-view" {
+        if args[i] == "--open-view" {
             match args
                 .get(i + 1)
                 .and_then(|name| observer_model::View::parse(name))
@@ -292,10 +289,8 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    let mut reload_setup = false;
-    let mut journal_link = false;
-    let mut social_join_on_launch = false;
-    let mut web_tile_link: Option<String> = None;
+    let ingress_plan = observer_model::journal_target::plan_launch_ingress(&args);
+    let mut reload_setup = ingress_plan.reload_setup_handoff;
     let data_root = platform_win::local_data_root();
     let state_path = data_root.join("pairing.json");
     let answer_path = pl_transport_win::answer::answer_path(&state_path);
@@ -316,65 +311,50 @@ fn main() -> ExitCode {
         }
     });
 
-    for arg in &args {
-        match observer_model::journal_target::classify(arg) {
-            observer_model::journal_target::Ingress::Other => {}
-            observer_model::journal_target::Ingress::Tile(tile_id) => {
-                web_tile_link = Some(tile_id.to_owned());
-                continue;
+    for step in &ingress_plan.steps {
+        match step {
+            observer_model::journal_target::ArgIngressStep::Tile(_) => {}
+            observer_model::journal_target::ArgIngressStep::JournalRoot => {
+                if pl_transport_win::journal_target::clear(&data_root).is_err() {
+                    journal_links::show_failure();
+                    return ExitCode::FAILURE;
+                }
             }
-            observer_model::journal_target::Ingress::Target(target) => {
+            observer_model::journal_target::ArgIngressStep::Target(target) => {
                 if pl_transport_win::journal_target::store(&data_root, Some(target)).is_err() {
                     journal_links::show_failure();
                     return ExitCode::FAILURE;
                 }
-                journal_link = true;
-                social_join_on_launch = false;
-                continue;
             }
-            observer_model::journal_target::Ingress::Join(join_path) => {
-                let Some(space_ref) =
-                    observer_model::journal_target::space_from_join_path(&join_path)
-                else {
-                    journal_links::show_failure();
-                    return ExitCode::FAILURE;
-                };
-                if pl_transport_win::journal_target::store_social_join(&data_root, &space_ref)
+            observer_model::journal_target::ArgIngressStep::SocialJoin(space_ref) => {
+                if pl_transport_win::journal_target::store_social_join(&data_root, space_ref)
                     .is_err()
                 {
                     journal_links::show_failure();
                     return ExitCode::FAILURE;
                 }
-                social_join_on_launch = true;
-                journal_link = false;
-                continue;
             }
-            observer_model::journal_target::Ingress::Invalid => {
+            observer_model::journal_target::ArgIngressStep::InvalidJournalLink => {
                 if pl_transport_win::journal_target::store(&data_root, None).is_err() {
                     journal_links::show_failure();
                     return ExitCode::FAILURE;
                 }
-                journal_link = true;
-                social_join_on_launch = false;
-                continue;
             }
-        }
-        let trimmed = arg.trim();
-        if trimmed
-            .get(..11)
-            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("solstone://"))
-        {
-            if let Some(canonical) = pl_transport_win::pairing::normalize_desktop_link(trimmed) {
+            observer_model::journal_target::ArgIngressStep::SetupLinkCandidate(trimmed) => {
+                if let Some(canonical) = pl_transport_win::pairing::normalize_desktop_link(trimmed)
+                {
+                    reload_setup = true;
+                    let _ = pl_transport_win::draft::write_draft_if_allowed(
+                        &data_root,
+                        &canonical,
+                        is_paired,
+                        ceremony_active,
+                    );
+                }
+            }
+            observer_model::journal_target::ArgIngressStep::SetupHandoff => {
                 reload_setup = true;
-                let _ = pl_transport_win::draft::write_draft_if_allowed(
-                    &data_root,
-                    &canonical,
-                    is_paired,
-                    ceremony_active,
-                );
             }
-        } else if trimmed == observer_model::SETUP_HANDOFF_ARG {
-            reload_setup = true;
         }
     }
 
@@ -388,11 +368,12 @@ fn main() -> ExitCode {
     app::run(
         open_view,
         surface_on_launch,
-        open_journal,
+        ingress_plan.open_journal(),
+        ingress_plan.open_journal_deep_link,
         reload_setup,
-        journal_link,
-        social_join_on_launch,
-        web_tile_link,
+        ingress_plan.journal_link,
+        ingress_plan.social_join,
+        ingress_plan.web_tile,
     );
     ExitCode::SUCCESS
 }

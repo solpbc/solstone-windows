@@ -18,6 +18,8 @@ const SPACE_MAX: usize = 2048;
 pub enum Ingress<'a> {
     Other,
     Invalid,
+    /// `solstone://journal` (optional trailing `/`): bring the installed app or journal forward.
+    Journal,
     Target(&'a str),
     /// The journal path that asks the owner to join the invited space.
     Join(String),
@@ -39,6 +41,9 @@ pub fn valid_target(target: &str) -> bool {
 }
 
 pub fn classify(url: &str) -> Ingress<'_> {
+    if let Some(journal) = classify_journal(url) {
+        return journal;
+    }
     let Some(scheme) = url.get(..11) else {
         return Ingress::Other;
     };
@@ -84,6 +89,134 @@ pub fn classify(url: &str) -> Ingress<'_> {
         Some(target) if valid_target(target) => Ingress::Target(target),
         _ => Ingress::Invalid,
     }
+}
+
+/// `solstone://journal` (with optional single trailing `/`) brings the journal forward.
+/// Any other input whose trimmed form targets `solstone://` with host `journal` is invalid.
+fn classify_journal(url: &str) -> Option<Ingress<'static>> {
+    if url.eq_ignore_ascii_case("solstone://journal")
+        || url.eq_ignore_ascii_case("solstone://journal/")
+    {
+        return Some(Ingress::Journal);
+    }
+    let trimmed = url.trim();
+    let prefix = trimmed.get(..11)?;
+    if !prefix.eq_ignore_ascii_case("solstone://") {
+        return None;
+    }
+    let rest = &trimmed[11..];
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = authority
+        .rsplit('@')
+        .next()
+        .unwrap_or("")
+        .split(':')
+        .next()
+        .unwrap_or("");
+    host.eq_ignore_ascii_case("journal")
+        .then_some(Ingress::Invalid)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ArgIngressStep {
+    Tile(String),
+    Target(String),
+    SocialJoin(String),
+    JournalRoot,
+    InvalidJournalLink,
+    SetupLinkCandidate(String),
+    SetupHandoff,
+}
+
+/// Pure launch-ingress plan derived from CLI arguments (excluding argv[0]).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct LaunchIngressPlan {
+    pub open_journal_cli: bool,
+    pub open_journal_deep_link: bool,
+    pub journal_link: bool,
+    pub social_join: bool,
+    pub web_tile: Option<String>,
+    pub reload_setup_handoff: bool,
+    pub steps: Vec<ArgIngressStep>,
+}
+
+impl LaunchIngressPlan {
+    pub fn open_journal(&self) -> bool {
+        self.open_journal_cli || self.open_journal_deep_link
+    }
+
+    /// Whether an unacknowledged warm second-instance handoff should display a
+    /// modal failure notice. Interactive deep links do; CLI `--open-journal`
+    /// stays non-blocking so headless automation gets a nonzero exit cleanly.
+    pub fn show_failure_on_unacknowledged(&self) -> bool {
+        self.journal_link || self.social_join || self.open_journal_deep_link
+    }
+}
+
+pub fn plan_launch_ingress<S: AsRef<str>>(args: &[S]) -> LaunchIngressPlan {
+    let mut plan = LaunchIngressPlan::default();
+    for raw in args {
+        let arg = raw.as_ref();
+        if arg == "--open-journal" {
+            plan.open_journal_cli = true;
+            continue;
+        }
+        match classify(arg) {
+            Ingress::Other => {}
+            Ingress::Tile(tile_id) => {
+                plan.web_tile = Some(tile_id.to_owned());
+                plan.steps.push(ArgIngressStep::Tile(tile_id.to_owned()));
+                continue;
+            }
+            Ingress::Journal => {
+                plan.open_journal_deep_link = true;
+                plan.journal_link = false;
+                plan.social_join = false;
+                plan.steps.push(ArgIngressStep::JournalRoot);
+                continue;
+            }
+            Ingress::Target(target) => {
+                plan.journal_link = true;
+                plan.social_join = false;
+                plan.open_journal_deep_link = false;
+                plan.steps.push(ArgIngressStep::Target(target.to_owned()));
+                continue;
+            }
+            Ingress::Join(join_path) => {
+                if let Some(space_ref) = space_from_join_path(&join_path) {
+                    plan.social_join = true;
+                    plan.journal_link = false;
+                    plan.open_journal_deep_link = false;
+                    plan.steps.push(ArgIngressStep::SocialJoin(space_ref));
+                } else {
+                    plan.journal_link = true;
+                    plan.social_join = false;
+                    plan.open_journal_deep_link = false;
+                    plan.steps.push(ArgIngressStep::InvalidJournalLink);
+                }
+                continue;
+            }
+            Ingress::Invalid => {
+                plan.journal_link = true;
+                plan.social_join = false;
+                plan.open_journal_deep_link = false;
+                plan.steps.push(ArgIngressStep::InvalidJournalLink);
+                continue;
+            }
+        }
+        let trimmed = arg.trim();
+        if trimmed
+            .get(..11)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("solstone://"))
+        {
+            plan.steps
+                .push(ArgIngressStep::SetupLinkCandidate(trimmed.to_owned()));
+        } else if trimmed == crate::SETUP_HANDOFF_ARG {
+            plan.reload_setup_handoff = true;
+            plan.steps.push(ArgIngressStep::SetupHandoff);
+        }
+    }
+    plan
 }
 
 pub fn path(target: &str) -> String {
@@ -829,5 +962,89 @@ mod tests {
         ] {
             assert!(!is_valid_tile_record_path(bad), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn journal_root_deep_link_grammar_is_strict_ascii() {
+        for valid in [
+            "solstone://journal",
+            "solstone://journal/",
+            "SOLSTONE://JOURNAL",
+            "SolStone://Journal/",
+        ] {
+            assert_eq!(classify(valid), Ingress::Journal, "{valid}");
+        }
+        for invalid in [
+            "solstone://journal/open",
+            "solstone://journal/agents",
+            "solstone://journal//",
+            "solstone://journal?x=1",
+            "solstone://journal?",
+            "solstone://journal#frag",
+            "solstone://journal#",
+            "solstone://user@journal",
+            "solstone://user:pass@journal",
+            "solstone://pair@journal",
+            "solstone://journal:443",
+            " solstone://journal",
+            "solstone://journal ",
+            "solstone://journal\n",
+            "\u{00A0}solstone://journal",
+        ] {
+            assert_eq!(classify(invalid), Ingress::Invalid, "{invalid}");
+        }
+        for other in [
+            "solstone://journals",
+            "solstone://pair#abc",
+            "https://go.solstone.app/journal#a",
+            "ſolstone://journal",
+            "solſtone://journal",
+        ] {
+            assert_eq!(classify(other), Ingress::Other, "{other}");
+        }
+    }
+
+    #[test]
+    fn launch_ingress_planner_separates_deep_link_from_cli_open_journal_and_pairing() {
+        // Interactive solstone://journal deep link: opens journal, shows failure on nack, never emits setup candidate.
+        let deep = plan_launch_ingress(&["solstone://journal"]);
+        assert!(deep.open_journal());
+        assert!(deep.open_journal_deep_link);
+        assert!(!deep.open_journal_cli);
+        assert!(!deep.journal_link);
+        assert!(!deep.social_join);
+        assert!(!deep.reload_setup_handoff);
+        assert!(deep.show_failure_on_unacknowledged());
+        assert_eq!(deep.steps, vec![ArgIngressStep::JournalRoot]);
+
+        // Trailing slash variant plans identically.
+        let deep_slash = plan_launch_ingress(&["SOLSTONE://JOURNAL/"]);
+        assert_eq!(deep_slash, deep);
+
+        // CLI --open-journal opens journal but stays non-blocking (no modal failure on nack).
+        let cli = plan_launch_ingress(&["--open-journal"]);
+        assert!(cli.open_journal());
+        assert!(cli.open_journal_cli);
+        assert!(!cli.open_journal_deep_link);
+        assert!(!cli.show_failure_on_unacknowledged());
+        assert!(cli.steps.is_empty());
+
+        // Malformed solstone://journal/... sets invalid journal link notice and never opens journal or pairing.
+        let bad = plan_launch_ingress(&["solstone://journal/open"]);
+        assert!(!bad.open_journal());
+        assert!(bad.journal_link);
+        assert!(bad.show_failure_on_unacknowledged());
+        assert_eq!(bad.steps, vec![ArgIngressStep::InvalidJournalLink]);
+
+        // Pairing link still emits SetupLinkCandidate.
+        let pair = plan_launch_ingress(&["solstone://pair#payload"]);
+        assert!(!pair.open_journal());
+        assert!(!pair.journal_link);
+        assert_eq!(
+            pair.steps,
+            vec![ArgIngressStep::SetupLinkCandidate(
+                "solstone://pair#payload".into()
+            )]
+        );
     }
 }
