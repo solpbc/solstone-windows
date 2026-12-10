@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: solpbc.Solstone
-PackageVersion: 2.0.73
+PackageVersion: 2.0.74
 PackageLocale: en-US
 Publisher: sol pbc
 PublisherUrl: https://solpbc.org
@@ -22,8 +22,8 @@ Tags:
   - self-determination
   - solstone
 ReleaseNotes: |-
-  Fixed
-  - opening a link from your browser to return to the solstone app on windows now brings up your journal (keeping your current page if its window is already open) instead of opening settings when your journal is already connected.
-ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.73
+  Changed
+  - the photo settings for a folder now show in your windows language in each of the nine additional languages, instead of in English.
+ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.74
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
