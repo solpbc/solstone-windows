@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
 
 PackageIdentifier: solpbc.Solstone
-PackageVersion: 2.0.73
+PackageVersion: 2.0.74
 MinimumOSVersion: 10.0.18362.0
 Scope: user
 InstallerType: exe
@@ -15,7 +15,7 @@ InstallerSwitches:
   Log: --log "<LOGPATH>"
 UpgradeBehavior: install
 ProductCode: Solstone
-ReleaseDate: 2026-12-09
+ReleaseDate: 2026-12-10
 # The Settings/About UI is a WebView2 surface; the app relies on the OS Evergreen
 # WebView2 runtime (not bundled). Declaring it lets winget resolve the runtime from
 # its own catalog first on the rare machine that lacks it (older Win10/LTSC/Server).
@@ -36,7 +36,7 @@ Installers:
   # app's applicability, not the stub -- tools that sniff the stub guess x86. Do not
   # let one "correct" this to x86.
   - Architecture: x64
-    InstallerUrl: https://github.com/solpbc/solstone-windows/releases/download/v2.0.73/solstone-setup-2.0.73.exe
-    InstallerSha256: 2DD23C115BC283FA759CD1A3EF8B73A884F756DEB2116A881F8BB00D60999AD2
+    InstallerUrl: https://github.com/solpbc/solstone-windows/releases/download/v2.0.74/solstone-setup-2.0.74.exe
+    InstallerSha256: 66D25F2C84FF10BC5FE0AD3BB1E8541E4BDCAC18D7347345F30BCEE7FC6D1E5F
 ManifestType: installer
 ManifestVersion: 1.12.0

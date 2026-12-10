@@ -4,6 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.74] - 2026-12-10
+
+### Changed
+
+- the photo settings for a folder now show in your windows language in each of the nine additional languages, instead of in English.
+
 ## [2.0.73] - 2026-12-09
 
 ### Fixed
