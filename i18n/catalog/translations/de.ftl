@@ -1892,3 +1892,93 @@ windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = dein Journal akzep
 windows.ui.yourshortcut = dein Kurzbefehl
 
 windows.ui.yousaidthismarkdoesntmatch = du hast angegeben, dass diese mark nicht mit der in deinem Journal übereinstimmt. deshalb wurde dieser PC nicht gekoppelt. vielleicht hast du den falschen Link eingefügt oder etwas stimmt nicht. füge einen neuen Link aus deinem Journal ein oder schreib an support@solstone.app. wir helfen dir.
+
+windows.folders.photos.chooseinjournal = wählen, was hereinkommt
+
+windows.folders.photos.chooseolderinjournal = ältere Fotos in deinem Journal wählen
+
+windows.folders.photos.exportgeneric = das sieht nach einem Fotoexport aus. öffne dein Journal für Details.
+
+windows.folders.photos.exporttakeout = das sieht nach einem Google Takeout-Export aus. öffne dein Journal für Details.
+
+windows.folders.photos.futureonlynote = gilt für neue Fotos ab jetzt. ältere Fotos bleiben, wie sie sind, außer du prüfst sie, um sie in deinem Journal auszuwählen.
+
+windows.folders.photos.heading = Fotos in diesem Ordner
+
+windows.folders.photos.interpretation = was für ein Ordner das ist
+
+windows.folders.photos.interpretationnote = bei persönlichen Fotosammlungen wählt dein Journal aus datierten Fotos in diesem Ordner. bei gemischten Ordnern werden Fotos ausgelassen, außer sie haben ein Datum und eine positive Bewertung, Bildunterschrift oder Stichwörter, oder du beziehst sie in deinem Journal ein.
+
+windows.folders.photos.keeporiginals = Original-Fotodateien behalten
+
+windows.folders.photos.keeporiginalsnote = standardmäßig kommen kleine Kopien ausgewählter Fotos herein. wenn du das einschaltest, bleiben ab jetzt bei neu ausgewählten Fotos die Originaldateien erhalten (bis 64 MB in unterstützten Formaten). Fotos, die schon in deinem Journal sind, bleiben, wie sie sind.
+
+windows.folders.photos.mixed = gemischter Ordner
+
+windows.folders.photos.openjournal = in deinem Journal öffnen
+
+windows.folders.photos.personal = persönliche Fotosammlung
+
+windows.folders.photos.scanolder = ältere Fotos prüfen
+
+windows.folders.photos.setupintro = die solstone-App prüft zuerst Fotodetails, damit dein Journal zählen kann, was hier liegt. neue passende Fotos kommen ab jetzt herein, und ältere Fotos bleiben, wie sie sind, bis du in deinem Journal wählst, wie weit zurück.
+
+windows.folders.photos.spanactivityonly = dieser Zeitraum gilt für alles andere in diesem Ordner. ältere Fotos bleiben, wie sie sind.
+
+windows.folders.photos.status =
+    { $count ->
+        [one] { $inJournal } von { $selected } ausgewähltem Foto in deinem Journal
+       *[other] { $inJournal } von { $selected } ausgewählten Fotos in deinem Journal
+    }
+
+windows.folders.photos.statuschoose = Prüfung fertig. öffne dein Journal, um die Anzahl zu sehen und zu wählen, was hereinkommt.
+
+windows.folders.photos.statusinjournal =
+    { $count ->
+        [one] { $display } Foto in deinem Journal
+       *[other] { $display } Fotos in deinem Journal
+    }
+
+windows.folders.photos.statusnewonlyolder = wartet auf neue Fotos. öffne dein Journal, um die Anzahl zu sehen und ältere Fotos zu wählen.
+
+windows.folders.photos.statusnone = noch keine Fotos ausgewählt.
+
+windows.folders.photos.statusolderscanned = ältere Fotos geprüft. öffne dein Journal, um die Anzahl zu sehen und zu wählen, wie weit zurück.
+
+windows.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } Originaldatei ausgewählt
+       *[other] { $display } Originaldateien ausgewählt
+    }
+
+windows.folders.photos.statuspaused = Fotoauswahl ist pausiert. es kommen keine Fotos herein.
+
+windows.folders.photos.statusscanning = Fotodetails werden geprüft… während der Prüfung kommen keine Fotos herein.
+
+windows.folders.photos.statusscanpaused = Fotoprüfung pausiert. setze sie fort, um die Prüfung der Details abzuschließen.
+
+windows.folders.photos.statusundated =
+    { $count ->
+        [one] { $display } Foto ohne Aufnahmedatum. in deinem Journal prüfen.
+       *[other] { $display } Fotos ohne Aufnahmedatum. in deinem Journal prüfen.
+    }
+
+windows.folders.photos.statuswaitingnew = wartet auf neue Fotos.
+
+windows.folders.photos.unavailablecount =
+    { $count ->
+        [one] { $display } Foto nicht verfügbar
+       *[other] { $display } Fotos nicht verfügbar
+    }
+
+windows.folders.photos.useselection = Fotos mit deinem Journal wählen
+
+windows.folders.photos.useselectionoff = vorhandene Fotos bleiben, wie sie sind. das Einschalten gilt nur für neue Fotos ab jetzt.
+
+windows.folders.photos.useselectionon = die solstone-App liest Fotodetails, damit dein Journal wählen kann, welche Fotos hereinkommen, bevor die App ganze Dateien liest.
+
+windows.folders.photos.waitingdevice =
+    { $count ->
+        [one] { $display } Foto wartet auf diesem PC
+       *[other] { $display } Fotos warten auf diesem PC
+    }

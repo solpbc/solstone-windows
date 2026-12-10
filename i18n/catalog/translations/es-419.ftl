@@ -1930,3 +1930,99 @@ windows.addmore.opensources = abrir fuentes en tu diario
 windows.addmore.openimports = abrir importaciones en tu diario
 
 windows.addmore.openfailed = no se pudo abrir tu diario en este momento. vuelve a intentarlo.
+
+windows.folders.photos.chooseinjournal = elegir qué entra
+
+windows.folders.photos.chooseolderinjournal = elegir fotos anteriores en tu diario
+
+windows.folders.photos.exportgeneric = esto parece una exportación de fotos. abre tu diario para ver detalles.
+
+windows.folders.photos.exporttakeout = esto parece una exportación de Google Takeout. abre tu diario para ver detalles.
+
+windows.folders.photos.futureonlynote = aplica a las fotos nuevas que se agreguen de ahora en adelante. las fotos anteriores quedan como están, a menos que las examines para elegirlas en tu diario.
+
+windows.folders.photos.heading = fotos en esta carpeta
+
+windows.folders.photos.interpretation = qué tipo de carpeta es
+
+windows.folders.photos.interpretationnote = las colecciones personales de fotos permiten que tu diario elija entre las fotos con fecha de esta carpeta. las carpetas mixtas dejan las fotos afuera a menos que tengan fecha y una calificación positiva, pie de foto o palabras clave, o que las incluyas en tu diario.
+
+windows.folders.photos.keeporiginals = conservar archivos originales de fotos
+
+windows.folders.photos.keeporiginalsnote = de forma predeterminada entran copias pequeñas de las fotos elegidas. al activar esto, se conservan los archivos originales (de hasta 64 MB en formatos compatibles) para las fotos nuevas que elijas de ahora en adelante. las fotos que ya están en tu diario quedan como están.
+
+windows.folders.photos.mixed = carpeta mixta
+
+windows.folders.photos.openjournal = abrir en tu diario
+
+windows.folders.photos.personal = colección personal de fotos
+
+windows.folders.photos.scanolder = examinar fotos anteriores
+
+windows.folders.photos.setupintro = la app de solstone examina primero los detalles de las fotos para que tu diario pueda contar lo que hay aquí. las fotos nuevas que coincidan entran de ahora en adelante, y las fotos anteriores quedan como están hasta que elijas en tu diario hasta qué fecha incluir.
+
+windows.folders.photos.spanactivityonly = este período abarca todo lo demás en esta carpeta. las fotos anteriores quedan como están.
+
+windows.folders.photos.status =
+    { $count ->
+        [one] { $inJournal } de { $selected } foto elegida en tu diario
+        [many] { $inJournal } de { $selected } de fotos elegidas en tu diario
+       *[other] { $inJournal } de { $selected } fotos elegidas en tu diario
+    }
+
+windows.folders.photos.statuschoose = examen listo. abre tu diario para ver las cantidades y elegir qué entra.
+
+windows.folders.photos.statusinjournal =
+    { $count ->
+        [one] { $display } foto en tu diario
+        [many] { $display } de fotos en tu diario
+       *[other] { $display } fotos en tu diario
+    }
+
+windows.folders.photos.statusnewonlyolder = en espera de fotos nuevas. abre tu diario para ver las cantidades y elegir fotos anteriores.
+
+windows.folders.photos.statusnone = todavía no hay fotos elegidas.
+
+windows.folders.photos.statusolderscanned = fotos anteriores examinadas. abre tu diario para ver las cantidades y elegir hasta qué fecha incluir.
+
+windows.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } archivo original elegido
+        [many] { $display } de archivos originales elegidos
+       *[other] { $display } archivos originales elegidos
+    }
+
+windows.folders.photos.statuspaused = la selección de fotos está en pausa. no entran fotos.
+
+windows.folders.photos.statusscanning = examinando detalles de fotos… no entran fotos durante el examen.
+
+windows.folders.photos.statusscanpaused = examen de fotos en pausa. reanúdalo para terminar de examinar los detalles.
+
+windows.folders.photos.statusundated =
+    { $count ->
+        [one] { $display } foto sin fecha de captura. revísala en tu diario.
+        [many] { $display } de fotos sin fecha de captura. revísalas en tu diario.
+       *[other] { $display } fotos sin fecha de captura. revísalas en tu diario.
+    }
+
+windows.folders.photos.statuswaitingnew = en espera de fotos nuevas.
+
+windows.folders.photos.unavailablecount =
+    { $count ->
+        [one] { $display } foto no disponible
+        [many] { $display } de fotos no disponibles
+       *[other] { $display } fotos no disponibles
+    }
+
+windows.folders.photos.useselection = elegir fotos con tu diario
+
+windows.folders.photos.useselectionoff = las fotos existentes quedan como están. activar esto aplica solo a las fotos nuevas que se agreguen de ahora en adelante.
+
+windows.folders.photos.useselectionon = la app de solstone lee los detalles de las fotos para que tu diario pueda elegir qué fotos traer antes de que la app lea los archivos completos.
+
+windows.folders.photos.waitingdevice =
+    { $count ->
+        [one] { $display } foto en espera en esta PC
+        [many] { $display } de fotos en espera en esta PC
+       *[other] { $display } fotos en espera en esta PC
+    }

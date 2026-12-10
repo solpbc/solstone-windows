@@ -1896,3 +1896,93 @@ windows.socialjoin.stillneedsupdate = ఇప్పుడే సరిచూస�
 windows.socialjoin.stillnotready = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
 
 windows.socialjoin.unreachable = ఇప్పుడు మీ జర్నల్‌ను సరిచూడలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+
+windows.folders.photos.chooseinjournal = ఏవి రావాలో ఎంచుకోండి
+
+windows.folders.photos.chooseolderinjournal = మీ జర్నల్‌లో పాత ఫోటోలను ఎంచుకోండి
+
+windows.folders.photos.exportgeneric = ఇది ఫోటో ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+
+windows.folders.photos.exporttakeout = ఇది Google Takeout ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+
+windows.folders.photos.futureonlynote = ఇకపై చేరే కొత్త ఫోటోలకు వర్తిస్తుంది. మీరు స్కాన్ చేసి మీ జర్నల్‌లో ఎంచుకునే వరకు పాత ఫోటోలు అలాగే ఉంటాయి.
+
+windows.folders.photos.heading = ఈ ఫోల్డర్‌లోని ఫోటోలు
+
+windows.folders.photos.interpretation = ఇది ఎలాంటి ఫోల్డర్
+
+windows.folders.photos.interpretationnote = వ్యక్తిగత ఫోటో సేకరణలలో ఈ ఫోల్డర్‌లోని తేదీ ఉన్న ఫోటోల నుండి మీ జర్నల్ ఎంచుకోగలదు. ఫోటోలకు తేదీతో పాటు సానుకూల రేటింగ్, క్యాప్షన్ లేదా కీవర్డ్‌లు ఉంటే తప్ప, లేదా మీరు వాటిని మీ జర్నల్‌లో చేర్చితే తప్ప, మిశ్రమ ఫోల్డర్‌లు వాటిని మినహాయిస్తాయి.
+
+windows.folders.photos.keeporiginals = అసలు ఫోటో ఫైల్‌లను ఉంచండి
+
+windows.folders.photos.keeporiginalsnote = ఎంచుకున్న ఫోటోల చిన్న కాపీలు డిఫాల్ట్‌గా వస్తాయి. దీన్ని ఆన్ చేస్తే ఇకపై కొత్తగా ఎంచుకునే ఫోటోల అసలు ఫైల్‌లు (మద్దతు ఉన్న ఫార్మాట్‌లలో 64 MB వరకు) ఉంచుతుంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్న ఫోటోలు అలాగే ఉంటాయి.
+
+windows.folders.photos.mixed = మిశ్రమ ఫోల్డర్
+
+windows.folders.photos.openjournal = మీ జర్నల్‌లో తెరవండి
+
+windows.folders.photos.personal = వ్యక్తిగత ఫోటో సేకరణ
+
+windows.folders.photos.scanolder = పాత ఫోటోలను స్కాన్ చేయండి
+
+windows.folders.photos.setupintro = ఇక్కడ ఏమున్నాయో మీ జర్నల్ లెక్కించడానికి solstone యాప్ ముందు ఫోటో వివరాలను స్కాన్ చేస్తుంది. సరిపోలే కొత్త ఫోటోలు ఇకపై వస్తాయి, మీరు మీ జర్నల్‌లో ఎంత వెనక్కి వెళ్ళాలో ఎంచుకునే వరకు పాత ఫోటోలు అలాగే ఉంటాయి.
+
+windows.folders.photos.spanactivityonly = ఈ కాలపరిధి ఈ ఫోల్డర్‌లోని మిగతా అన్నింటికీ వర్తిస్తుంది. పాత ఫోటోలు అలాగే ఉంటాయి.
+
+windows.folders.photos.status =
+    { $count ->
+        [one] ఎంచుకున్న { $selected } ఫోటోలో { $inJournal } మీ జర్నల్‌లో
+       *[other] ఎంచుకున్న { $selected } ఫోటోలలో { $inJournal } మీ జర్నల్‌లో
+    }
+
+windows.folders.photos.statuschoose = స్కాన్ పూర్తయింది. సంఖ్యలు చూసి ఏవి రావాలో ఎంచుకోవడానికి మీ జర్నల్ తెరవండి.
+
+windows.folders.photos.statusinjournal =
+    { $count ->
+        [one] మీ జర్నల్‌లో { $display } ఫోటో
+       *[other] మీ జర్నల్‌లో { $display } ఫోటోలు
+    }
+
+windows.folders.photos.statusnewonlyolder = కొత్త ఫోటోల కోసం వేచి ఉంది. సంఖ్యలు చూసి పాత ఫోటోలను ఎంచుకోవడానికి మీ జర్నల్ తెరవండి.
+
+windows.folders.photos.statusnone = ఇంకా ఫోటోలేవీ ఎంచుకోలేదు.
+
+windows.folders.photos.statusolderscanned = పాత ఫోటోల స్కాన్ పూర్తయింది. సంఖ్యలు చూసి ఎంత వెనక్కి వెళ్ళాలో ఎంచుకోవడానికి మీ జర్నల్ తెరవండి.
+
+windows.folders.photos.statusoriginals =
+    { $count ->
+        [one] { $display } అసలు ఫైల్ ఎంచుకున్నారు
+       *[other] { $display } అసలు ఫైల్‌లు ఎంచుకున్నారు
+    }
+
+windows.folders.photos.statuspaused = ఫోటో ఎంపిక పాజ్ అయి ఉంది. ఫోటోలేవీ రావడం లేదు.
+
+windows.folders.photos.statusscanning = ఫోటో వివరాలు స్కాన్ చేస్తోంది… స్కాన్ జరుగుతున్నప్పుడు ఫోటోలేవీ రావు.
+
+windows.folders.photos.statusscanpaused = ఫోటో స్కాన్ పాజ్ అయి ఉంది. వివరాల స్కాన్ పూర్తి చేయడానికి కొనసాగించండి.
+
+windows.folders.photos.statusundated =
+    { $count ->
+        [one] తీసిన తేదీ లేని { $display } ఫోటో. మీ జర్నల్‌లో సమీక్షించండి.
+       *[other] తీసిన తేదీ లేని { $display } ఫోటోలు. మీ జర్నల్‌లో సమీక్షించండి.
+    }
+
+windows.folders.photos.statuswaitingnew = కొత్త ఫోటోల కోసం వేచి ఉంది.
+
+windows.folders.photos.unavailablecount =
+    { $count ->
+        [one] { $display } ఫోటో అందుబాటులో లేదు
+       *[other] { $display } ఫోటోలు అందుబాటులో లేవు
+    }
+
+windows.folders.photos.useselection = మీ జర్నల్‌తో ఫోటోలను ఎంచుకోండి
+
+windows.folders.photos.useselectionoff = ఇప్పటికే ఉన్న ఫోటోలు అలాగే ఉంటాయి. దీన్ని ఆన్ చేయడం ఇకపై చేరే కొత్త ఫోటోలకు మాత్రమే వర్తిస్తుంది.
+
+windows.folders.photos.useselectionon = యాప్ పూర్తి ఫైల్‌లను చదివే ముందు ఏ ఫోటోలు తీసుకురావాలో మీ జర్నల్ ఎంచుకోగలిగేలా solstone యాప్ ఫోటో వివరాలను చదువుతుంది.
+
+windows.folders.photos.waitingdevice =
+    { $count ->
+        [one] ఈ PCలో { $display } ఫోటో వేచి ఉంది
+       *[other] ఈ PCలో { $display } ఫోటోలు వేచి ఉన్నాయి
+    }

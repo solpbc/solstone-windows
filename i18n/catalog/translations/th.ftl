@@ -1864,3 +1864,87 @@ windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = journal ของ�
 windows.ui.yourshortcut = แป้นพิมพ์ลัดของคุณ
 
 windows.ui.yousaidthismarkdoesntmatch = คุณระบุว่าเครื่องหมายนี้ไม่ตรงกับที่ journal ของคุณแสดง พีซีเครื่องนี้จึงไม่ได้จับคู่ คุณอาจวางลิงก์ผิดหรืออาจมีสิ่งผิดปกติ วางลิงก์ใหม่จาก journal ของคุณ หรือส่งอีเมลไปที่ support@solstone.app แล้วเราจะช่วย
+
+windows.folders.photos.chooseinjournal = เลือกสิ่งที่จะนำเข้า
+
+windows.folders.photos.chooseolderinjournal = เลือกรูปภาพเก่าใน journal ของคุณ
+
+windows.folders.photos.exportgeneric = โฟลเดอร์นี้ดูเหมือนไฟล์ส่งออกรูปภาพ เปิด journal ของคุณเพื่อดูรายละเอียด
+
+windows.folders.photos.exporttakeout = โฟลเดอร์นี้ดูเหมือนไฟล์ส่งออกจาก Google Takeout เปิด journal ของคุณเพื่อดูรายละเอียด
+
+windows.folders.photos.futureonlynote = มีผลกับรูปภาพใหม่ที่เพิ่มต่อจากนี้ รูปภาพเก่าจะคงเดิม ยกเว้นคุณจะสแกนเพื่อเลือกใน journal ของคุณ
+
+windows.folders.photos.heading = รูปภาพในโฟลเดอร์นี้
+
+windows.folders.photos.interpretation = ชนิดของโฟลเดอร์นี้
+
+windows.folders.photos.interpretationnote = คอลเลกชันรูปภาพส่วนตัวให้ journal ของคุณเลือกจากรูปภาพที่มีวันที่ในโฟลเดอร์นี้ ส่วนโฟลเดอร์รวมหลายประเภทจะเว้นรูปภาพไว้ ยกเว้นรูปที่มีวันที่พร้อมคะแนนบวก คำบรรยาย หรือคำสำคัญ หรือที่คุณรวมไว้ใน journal
+
+windows.folders.photos.keeporiginals = เก็บไฟล์รูปภาพต้นฉบับ
+
+windows.folders.photos.keeporiginalsnote = โดยค่าเริ่มต้นจะนำเข้าสำเนาขนาดเล็กของรูปภาพที่เลือก หากเปิดใช้จะเก็บไฟล์ต้นฉบับ (ไม่เกิน 64 MB ในรูปแบบที่รองรับ) สำหรับรูปภาพที่เลือกใหม่ต่อจากนี้ รูปภาพที่อยู่ใน journal ของคุณแล้วจะคงเดิม
+
+windows.folders.photos.mixed = โฟลเดอร์รวมหลายประเภท
+
+windows.folders.photos.openjournal = เปิดใน journal ของคุณ
+
+windows.folders.photos.personal = คอลเลกชันรูปภาพส่วนตัว
+
+windows.folders.photos.scanolder = สแกนรูปภาพเก่า
+
+windows.folders.photos.setupintro = แอป solstone สแกนรายละเอียดรูปภาพก่อนเพื่อให้ journal ของคุณนับจำนวนที่มีอยู่ รูปภาพใหม่ที่ตรงเงื่อนไขจะเข้ามาต่อจากนี้ ส่วนรูปภาพเก่าจะคงเดิมจนกว่าคุณจะเลือกช่วงเวลาย้อนหลังใน journal
+
+windows.folders.photos.spanactivityonly = ช่วงเวลานี้ครอบคลุมรายการอื่นทั้งหมดในโฟลเดอร์นี้ รูปภาพเก่าจะคงเดิม
+
+windows.folders.photos.status =
+    { $count ->
+       *[other] รูปภาพที่เลือก { $inJournal } จาก { $selected } รูปอยู่ใน journal ของคุณ
+    }
+
+windows.folders.photos.statuschoose = สแกนเสร็จแล้ว เปิด journal ของคุณเพื่อดูจำนวนและเลือกสิ่งที่จะนำเข้า
+
+windows.folders.photos.statusinjournal =
+    { $count ->
+       *[other] รูปภาพ { $display } รูปอยู่ใน journal ของคุณ
+    }
+
+windows.folders.photos.statusnewonlyolder = กำลังรอรูปภาพใหม่ เปิด journal ของคุณเพื่อดูจำนวนและเลือกรูปภาพเก่า
+
+windows.folders.photos.statusnone = ยังไม่มีรูปภาพที่เลือก
+
+windows.folders.photos.statusolderscanned = สแกนรูปภาพเก่าแล้ว เปิด journal ของคุณเพื่อดูจำนวนและเลือกช่วงเวลาย้อนหลัง
+
+windows.folders.photos.statusoriginals =
+    { $count ->
+       *[other] ไฟล์ต้นฉบับที่เลือก { $display } ไฟล์
+    }
+
+windows.folders.photos.statuspaused = พักการเลือกรูปภาพอยู่ ไม่มีรูปภาพเข้ามา
+
+windows.folders.photos.statusscanning = กำลังสแกนรายละเอียดรูปภาพ… ไม่มีรูปภาพเข้ามาระหว่างสแกน
+
+windows.folders.photos.statusscanpaused = พักการสแกนรูปภาพอยู่ ทำต่อเพื่อสแกนรายละเอียดให้เสร็จ
+
+windows.folders.photos.statusundated =
+    { $count ->
+       *[other] รูปภาพ { $display } รูปไม่มีวันที่ถ่าย ตรวจทานใน journal ของคุณ
+    }
+
+windows.folders.photos.statuswaitingnew = กำลังรอรูปภาพใหม่
+
+windows.folders.photos.unavailablecount =
+    { $count ->
+       *[other] รูปภาพ { $display } รูปใช้งานไม่ได้
+    }
+
+windows.folders.photos.useselection = เลือกรูปภาพด้วย journal ของคุณ
+
+windows.folders.photos.useselectionoff = รูปภาพที่มีอยู่แล้วจะคงเดิม การเปิดใช้จะมีผลกับรูปภาพใหม่ที่เพิ่มต่อจากนี้เท่านั้น
+
+windows.folders.photos.useselectionon = แอป solstone อ่านรายละเอียดรูปภาพเพื่อให้ journal ของคุณเลือกได้ว่าจะนำเข้ารูปไหนก่อนที่แอปจะอ่านไฟล์ฉบับเต็ม
+
+windows.folders.photos.waitingdevice =
+    { $count ->
+       *[other] รูปภาพ { $display } รูปรออยู่บนพีซีเครื่องนี้
+    }
