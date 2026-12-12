@@ -103,7 +103,7 @@ impl Peer for Session {
 struct Photos {
     session: Arc<Session>,
     controller: Arc<Controller>,
-    ready: bool,
+    availability: &'static str,
 }
 static PHOTOS: Mutex<Option<Photos>> = Mutex::new(None);
 static ENGINE: OnceLock<Discovery> = OnceLock::new();
@@ -240,9 +240,11 @@ async fn refresh(app: &AppHandle, mandatory: bool) -> Option<Arc<Session>> {
         false,
     );
     record_authority(&s);
-    let ready = catalog
-        .as_ref()
-        .is_some_and(|v| discovery::dashboard_photos(&v["takeout_photos"]));
+    let availability = match catalog.as_ref() {
+        None => "journal_offline",
+        Some(v) if discovery::dashboard_photos(&v["takeout_photos"]) => "ready",
+        Some(_) => "journal_unsupported",
+    };
     let mut photos = PHOTOS.lock().unwrap();
     if photos
         .as_ref()
@@ -257,15 +259,19 @@ async fn refresh(app: &AppHandle, mandatory: bool) -> Option<Arc<Session>> {
             drop(old);
         });
     }
+    let dir = private().join(&s.binding);
+    let availability = if availability == "ready" && std::fs::create_dir_all(&dir).is_err() {
+        "service_unavailable"
+    } else {
+        availability
+    };
     if let Some(p) = photos.as_mut() {
-        p.ready = ready
-    } else if ready {
-        let dir = private().join(&s.binding);
-        std::fs::create_dir_all(&dir).ok()?;
+        p.availability = availability
+    } else {
         *photos = Some(Photos {
             controller: Arc::new(Controller::new(&dir, s.clone())),
             session: s.clone(),
-            ready,
+            availability,
         })
     }
     if mandatory && catalog.is_none() {
@@ -279,7 +285,7 @@ fn controller(local: bool) -> Option<Arc<Controller>> {
         .lock()
         .unwrap()
         .as_ref()
-        .filter(|p| (local || p.ready) && p.session.valid() && active())
+        .filter(|p| (local || p.availability == "ready") && p.session.valid() && active())
         .map(|p| p.controller.clone())
 }
 async fn run(app: &AppHandle, op: &str, id: &str) {
@@ -468,7 +474,7 @@ async fn locked_review(
 fn photo_view() -> Value {
     let guard = PHOTOS.lock().unwrap();
     if let Some(p) = guard.as_ref().filter(|p| active() && p.session.valid()) {
-        return json!({"service_available":true,"availability":if p.ready{"ready"}else{"journal_offline"},"destination_mark":p.session.mark,"phase":p.controller.state()});
+        return json!({"service_available":p.availability!="service_unavailable","availability":p.availability,"destination_mark":p.session.mark,"phase":p.controller.state()});
     }
     json!({"service_available":false,"availability":"service_unavailable","destination_mark":null,"phase":{"kind":"idle"}})
 }
