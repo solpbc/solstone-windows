@@ -222,28 +222,14 @@ pub fn classify_text_file(bytes: &[u8], supported: &SupportedList) -> FileKind {
 
 // Journal-advertised transcript extensions overlap notes and ordinary files.
 // Admit structured exports only when their conversation layout is present.
-fn transcript_layout(ext: &str, bytes: Option<&[u8]>) -> bool {
-    if matches!(ext, "srt" | "vtt") {
-        return true;
-    }
-    use crate::structured_exports::*;
-    let Some(text) = bytes.and_then(decode_structured_utf8) else {
-        return false;
-    };
-    match ext {
-        "json" => {
-            parse_slack_json(text).is_some()
-                || parse_telegram_json(text).is_some()
-                || parse_whisper_json(text).is_some()
-                || parse_macwhisper_json(text).is_some()
-                || parse_podcast_transcript_json(text).is_some()
-        }
-        "csv" => parse_fireflies_csv(text).is_some(),
-        "tsv" => parse_whisper_tsv(text).is_some(),
-        "html" => parse_telegram_html(text).is_some(),
+fn transcript_layout(ext: &str, bytes: Option<&[u8]>) -> Option<FileKind> {
+    use solstone_core_structured_exports::{Recognition, recognize};
+    let matched = match ext {
+        "srt" | "vtt" => true,
         "md" | "markdown" | "txt" | "log" => {
+            let text = solstone_core_structured_exports::decode_structured_utf8(bytes?)?;
             if crate::text_exports::matches(text) {
-                return true;
+                return Some(FileKind::Transcript);
             }
             let mut speakers = BTreeSet::new();
             for line in text.lines().take(256) {
@@ -267,8 +253,14 @@ fn transcript_layout(ext: &str, bytes: Option<&[u8]>) -> bool {
             }
             speakers.len() >= 2
         }
-        _ => false,
-    }
+        _ => match recognize(ext, bytes?) {
+            Recognition::NoMatch => false,
+            // Never offer a known but unreadable transcript as a document.
+            Recognition::Unreadable => return Some(FileKind::Other),
+            Recognition::Transcript => true,
+        },
+    };
+    matched.then_some(FileKind::Transcript)
 }
 
 /// Deterministic sorting table: assigns a file kind and decides whether file
@@ -316,9 +308,9 @@ pub fn classify_file_for_photo_path(
     let file_kind = if is_screenshot && is_image {
         FileKind::Screenshot
     } else if supported.transcript_extensions.contains(ext_str)
-        && transcript_layout(ext_str, note_bytes)
+        && let Some(kind) = transcript_layout(ext_str, note_bytes)
     {
-        FileKind::Transcript
+        kind
     } else if supported.note_extensions.contains(ext_str) {
         if size_bytes > supported.max_note_bytes {
             FileKind::Document
@@ -591,6 +583,73 @@ pub fn folder_name(folder: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn structured_delivery_requires_readable_rows_and_negotiation() {
+        let mut rules = crate::wire::parse_supported_list(br#"{"kinds":{"documents":{"extensions":["pdf","csv","tsv","html"]},"transcripts":{"extensions":["vtt","json","tsv","csv","html"]}}}"#).unwrap();
+        let all = FolderKinds::default();
+        let off = FolderKinds {
+            transcripts: false,
+            ..all
+        };
+        let only = FolderKinds {
+            documents: false,
+            ..all
+        };
+        let classify = |ext: &str, input: &str, kinds, supported: &SupportedList| {
+            classify_file(
+                Some(ext),
+                input.len() as u64,
+                false,
+                Some(input.as_bytes()),
+                kinds,
+                supported,
+            )
+        };
+        let valid = " start\tend\ttext \n0\t1\tready";
+        for (ext, input) in [
+            ("tsv", valid),
+            (
+                "csv",
+                "Speaker,Start Time,End Time,Sentence\nA,00:01,00:03,Hi",
+            ),
+            (
+                "html",
+                r#"<div class="page_body chat_page"><div class="history"><div class="message default"><div class="text">Hi</div></div></div></div>"#,
+            ),
+        ] {
+            for kinds in [all, only] {
+                assert_eq!(
+                    classify(ext, input, kinds, &rules),
+                    (FileKind::Transcript, DeliveryMode::Content)
+                );
+            }
+            assert_eq!(
+                classify(ext, input, off, &rules),
+                (FileKind::Transcript, DeliveryMode::MetadataOnly)
+            );
+        }
+        let too_long = format!("start\tend\ttext\n0\t1\t{}", "x".repeat(8180));
+        for kinds in [all, off] {
+            assert_eq!(
+                classify("tsv", "start\tend\ttext\n0\t1\t   ", kinds, &rules),
+                (FileKind::Other, DeliveryMode::MetadataOnly)
+            );
+            assert_eq!(
+                classify("tsv", &too_long, kinds, &rules),
+                (FileKind::Other, DeliveryMode::MetadataOnly)
+            );
+            assert_eq!(
+                classify("tsv", "item\tcount\ncup\t1", kinds, &rules),
+                (FileKind::Document, DeliveryMode::Content)
+            );
+        }
+        rules.transcript_extensions.remove("tsv");
+        assert_eq!(
+            classify("tsv", valid, only, &rules),
+            (FileKind::Document, DeliveryMode::MetadataOnly)
+        );
+    }
 
     #[test]
     fn partials_and_junk_are_filtered_deterministically() {

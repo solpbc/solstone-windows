@@ -536,7 +536,12 @@ pub fn parse_supported_list(body: &[u8]) -> Option<SupportedList> {
 
     let transcripts: BTreeSet<String> = norm(wire.kinds.transcripts.extensions)
         .into_iter()
-        .filter(|ext| !list.document_extensions.contains(ext))
+        // CSV, TSV and HTML also carry transcripts. Let the signature
+        // decide their kind before consulting the owner's switches.
+        .filter(|ext| {
+            matches!(ext.as_str(), "csv" | "tsv" | "html" | "json")
+                || !list.document_extensions.contains(ext)
+        })
         .collect();
     if !transcripts.is_empty() {
         list.transcript_extensions = transcripts;

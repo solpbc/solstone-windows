@@ -4,6 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- in folders you share, the solstone app for windows now uses your transcripts setting for recognized Whisper, Fireflies and Telegram exports, even when the file type also appears under documents.
+
 ## [2.0.74] - 2026-12-10
 
 ### Changed

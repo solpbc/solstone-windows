@@ -114,6 +114,7 @@ source-counters = { path = "crates/source-counters" }
 # The shared Rust folder layer and Obsidian engine. Vendor both crates from
 # the same solstone-linux commit.
 solstone-vault = { path = "vendor/solstone-vault" }
+solstone-core-structured-exports = { path = "vendor/solstone-core-structured-exports" }
 solstone-folder-sync = { path = "vendor/solstone-folder-sync" }
 journal-window = { path = "crates/journal-window" }
 tile-host = { path = "crates/tile-host" }

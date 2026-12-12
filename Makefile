@@ -158,6 +158,7 @@ ui-test:
 # code for the Windows target. It never reaches a remote host or the private
 # advisory mirror. What it does not prove is printed at the end.
 ci: preflight-toolchain preflight-cargo-deny
+	sha256sum -c vendor/solstone-core-structured-exports.sha256
 	node scripts/i18n.mjs --check
 	$(CARGO) fmt --check
 	$(CARGO) clippy --locked --workspace $(REMOTE_CRATES) --all-targets -- -D warnings
@@ -183,6 +184,7 @@ check-windows-target: preflight-toolchain
 # advisory config against the private mirror, then the native Windows build and
 # test on the build box, app crate included. Coding agents run `make ci` only.
 ci-full:
+	sha256sum -c vendor/solstone-core-structured-exports.sha256
 	$(MAKE) ci
 	$(MAKE) check-release-advisory-config
 	$(MAKE) win-host-ci

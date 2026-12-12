@@ -9,7 +9,7 @@ use std::{borrow::Cow, collections::HashSet, sync::LazyLock};
 pub(crate) fn matches(text: &str) -> bool {
     let mut lines = Vec::new();
     for line in text.lines() {
-        if lines.len() == super::structured_exports::MAX_TURNS {
+        if lines.len() == solstone_core_structured_exports::MAX_TURNS {
             return false;
         }
         lines.push(line);

@@ -1586,6 +1586,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "solstone-core-structured-exports",
  "solstone-folder-sync",
  "source-counters",
  "tempfile",
@@ -4915,6 +4916,14 @@ dependencies = [
  "wasm-bindgen",
  "web-sys",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "solstone-core-structured-exports"
+version = "0.1.0"
+dependencies = [
+ "jiff",
+ "serde_json",
 ]
 
 [[package]]
