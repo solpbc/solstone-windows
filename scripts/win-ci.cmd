@@ -71,6 +71,8 @@ call "%VSINSTALL%\VC\Auxiliary\Build\vcvarsall.bat" x64 >nul || ( echo ERROR: vc
 :: Test the library/platform crates (incl. the windows-rs tier) natively.
 :: Production default-feature compilation of every workspace crate is verified by
 :: the custom-protocol app build and xtask invocations below.
+:: The offline workspace graph test includes dependencies of non-Windows targets.
+cargo fetch --locked || exit /b 1
 echo === cargo test --locked (workspace, minus app) ===
 cargo test --locked --workspace --exclude solstone-windows-app --features pl-transport-win/awaiting-hold,pl-transport-win/transport-tests -- --skip transparency || exit /b 1
 

@@ -134,6 +134,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn discovery_publication_is_serialized_with_replacement_and_retirement() {
+        let client = || {
+            Arc::new(
+                ObserverClient::new(relay_credential(), Arc::new(AtomicBool::new(true))).unwrap(),
+            )
+        };
+        let first = client();
+        let next = client();
+        let slot = ClientSlot::new(first.clone());
+        slot.publish_current(&first, || {
+            assert!(slot.inner.try_write().is_err());
+            Ok(())
+        })
+        .unwrap();
+        slot.replace(next.clone());
+        assert!(slot.publish_current(&first, || panic!("stale")).is_err());
+        slot.publish_current(&next, || Ok(())).unwrap();
+        slot.retire();
+        assert!(slot.publish_current(&next, || panic!("retired")).is_err());
+    }
+
+    #[tokio::test]
     async fn a_late_revocation_reaches_the_replacement_and_survives_stale_status() {
         let credential = relay_credential();
         let dir = tempfile::tempdir().unwrap();
@@ -652,7 +674,7 @@ impl ClientSlot {
         }
     }
 
-    pub(crate) fn is_retired(&self) -> bool {
+    pub fn is_retired(&self) -> bool {
         self.relay_fence.retired.load(Ordering::Acquire)
     }
 
@@ -718,7 +740,21 @@ impl ClientSlot {
 
     /// Make relay unavailable before any durable operation. LAN remains usable.
     /// Permanently retire this slot's relay incarnation.
+    /// A final local rename must observe the same client as the preceding owner gesture.
+    pub fn publish_current(
+        &self,
+        client: &Arc<ObserverClient>,
+        publish: impl FnOnce() -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        let guard = self.inner.read().unwrap();
+        if self.is_retired() || !Arc::ptr_eq(client, &guard) {
+            return Err(std::io::Error::other("changed"));
+        }
+        publish()
+    }
+
     pub fn retire(&self) {
+        let _guard = self.inner.write().unwrap();
         self.relay_fence.retired.store(true, Ordering::Release);
         self.relay_fence.disable();
     }

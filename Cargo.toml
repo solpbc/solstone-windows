@@ -116,6 +116,7 @@ source-counters = { path = "crates/source-counters" }
 solstone-vault = { path = "vendor/solstone-vault" }
 solstone-core-structured-exports = { path = "vendor/solstone-core-structured-exports" }
 solstone-folder-sync = { path = "vendor/solstone-folder-sync" }
+solstone-import-archive = { path = "vendor/solstone-import-archive" }
 journal-window = { path = "crates/journal-window" }
 tile-host = { path = "crates/tile-host" }
 # Shared native-browser contract crate, vendored byte-for-byte from
