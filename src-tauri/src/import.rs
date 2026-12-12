@@ -439,7 +439,7 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
     });
 }
 
-async fn client(app: &tauri::AppHandle) -> Option<Arc<ObserverClient>> {
+pub(crate) async fn client(app: &tauri::AppHandle) -> Option<Arc<ObserverClient>> {
     let state = app.state::<crate::app::AppState>();
     pl_transport_win::access::load_current_client(&state.credential_access).await
 }
@@ -1940,7 +1940,7 @@ fn has_pending_delivery_items(service: &Service, journal: &str) -> bool {
     })
 }
 
-async fn same_client(app: &tauri::AppHandle, asked: &Arc<ObserverClient>) -> bool {
+pub(crate) async fn same_client(app: &tauri::AppHandle, asked: &Arc<ObserverClient>) -> bool {
     client(app)
         .await
         .is_some_and(|current| Arc::ptr_eq(&current, asked) && current.gate_open())
@@ -1951,7 +1951,7 @@ pub fn add_paths(app: tauri::AppHandle, paths: Vec<PathBuf>) {
         return;
     };
     tauri::async_runtime::spawn(async move {
-        let _ = intake(&app, &service, paths, None).await;
+        let _ = intake(&app, &service, paths, None, None).await;
     });
 }
 
@@ -1963,7 +1963,17 @@ pub async fn add_handoff(
     handoff: Handoff,
 ) -> Option<(Vec<(String, String)>, Vec<IntakeRefusal>)> {
     let service = SERVICE.get().cloned()?;
-    intake(app, &service, paths, Some(handoff)).await
+    intake(app, &service, paths, Some(handoff), None).await
+}
+
+type CheckedFile = (std::fs::File, u64, import_store::DiscoveryPublish);
+pub(crate) async fn discovered(app: &tauri::AppHandle, path: PathBuf, input: CheckedFile) -> bool {
+    let Some(service) = SERVICE.get() else {
+        return false;
+    };
+    intake(app, service, vec![path], None, Some(input))
+        .await
+        .is_some_and(|(added, _)| added.len() == 1)
 }
 
 /// Copy each file into custody at the owner's gesture, one intake at a time.
@@ -1972,6 +1982,7 @@ async fn intake(
     service: &Arc<Service>,
     paths: Vec<PathBuf>,
     handoff: Option<Handoff>,
+    mut checked: Option<CheckedFile>,
 ) -> Option<(Vec<(String, String)>, Vec<IntakeRefusal>)> {
     let _intake = service.intake_lock.lock().await;
     let root = {
@@ -1990,6 +2001,7 @@ async fn intake(
     for path in paths {
         let root = root.clone();
         let handoff = handoff.clone();
+        let selection = checked.take();
         let name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -2001,6 +2013,16 @@ async fn intake(
                     reason: message("windows.ui.thiscouldntbereadadditagain", &[]),
                 })
                 .and_then(|id| {
+                    if let Some((file, len, guard)) = selection {
+                        return import_store::stage_discovered(
+                            &root,
+                            &path,
+                            id,
+                            now(),
+                            (file, len),
+                            guard,
+                        );
+                    }
                     import_store::stage_with_converter(&root, &path, id, now(), handoff, |bytes| {
                         platform_win::screenshots::to_jpeg(bytes).map_err(|_| ())
                     })

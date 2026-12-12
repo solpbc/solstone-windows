@@ -113,24 +113,25 @@ fn attributes(_meta: &std::fs::Metadata) -> u32 {
 /// PC that has never saved a screenshot has the path and no folder yet.
 #[cfg(windows)]
 pub fn own_folder() -> Option<PathBuf> {
+    known_folder(&windows::Win32::UI::Shell::FOLDERID_Screenshots)
+}
+#[cfg(windows)]
+pub fn downloads_folder() -> Option<PathBuf> {
+    known_folder(&windows::Win32::UI::Shell::FOLDERID_Downloads)
+}
+#[cfg(windows)]
+fn known_folder(id: &windows::core::GUID) -> Option<PathBuf> {
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
 
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::Com::CoTaskMemFree;
-    use windows::Win32::UI::Shell::{
-        FOLDERID_Screenshots, SHGetKnownFolderPath, KF_FLAG_DONT_VERIFY,
-    };
+    use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DONT_VERIFY};
 
     // SAFETY: the GUID is a static constant; the returned string is a
     // CoTaskMem allocation owned by this call, copied out and then freed.
     unsafe {
-        let path = SHGetKnownFolderPath(
-            &FOLDERID_Screenshots,
-            KF_FLAG_DONT_VERIFY,
-            HANDLE::default(),
-        )
-        .ok()?;
+        let path = SHGetKnownFolderPath(id, KF_FLAG_DONT_VERIFY, HANDLE::default()).ok()?;
         let resolved = PathBuf::from(OsString::from_wide(path.as_wide()));
         CoTaskMemFree(Some(path.0 as *const std::ffi::c_void));
         (!resolved.as_os_str().is_empty()).then_some(resolved)

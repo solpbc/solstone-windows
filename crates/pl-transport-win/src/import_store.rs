@@ -1357,9 +1357,31 @@ where
     )
 }
 
+pub type DiscoveryPublish = Box<dyn FnOnce(&Path, &Path) -> io::Result<()> + Send>;
+
 pub(super) enum IntakeContext {
     Journal(Handoff),
     Caption(String),
+    Discovery(DiscoveryPublish),
+}
+
+pub fn stage_discovered(
+    root: &Path,
+    source: &Path,
+    id: String,
+    now: u64,
+    input: (File, u64),
+    validate: DiscoveryPublish,
+) -> Result<Item, IntakeRefusal> {
+    stage_reader(
+        root,
+        source,
+        id,
+        now,
+        Some(IntakeContext::Discovery(validate)),
+        input,
+        |_| Err(()),
+    )
 }
 
 /// The owner-selected file can be a path or a Windows-brokered stream.
@@ -1424,7 +1446,12 @@ where
         (name.clone(), None, source_size, Some(input))
     };
 
+    let mut check = None;
     let (handoff, caption) = match context {
+        Some(IntakeContext::Discovery(validate)) => {
+            check = Some(validate);
+            (None, None)
+        }
         Some(IntakeContext::Journal(handoff)) => (Some(handoff), None),
         Some(IntakeContext::Caption(caption)) => (None, Some(caption)),
         None => (None, None),
@@ -1478,6 +1505,9 @@ where
         }
         output.sync_all()?;
         drop(output);
+        if let Some(publish) = check {
+            return publish(&staging, &root.join(&item.id));
+        }
         fs::rename(&staging, root.join(&item.id))
     })();
     if let Err(error) = result {
@@ -1597,6 +1627,43 @@ fn version_gate_at(version: Option<&str>, fresh: bool, minimum: (u64, u64, u64))
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn discovery_publishes_the_checked_handle_only_while_current() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("notes.enex");
+        let data = b"chosen bytes";
+        fs::write(&source, data).unwrap();
+        let id = "a".repeat(64);
+        let stage_checked = |valid| {
+            stage_discovered(
+                root.path(),
+                &source,
+                id.clone(),
+                1,
+                (File::open(&source).unwrap(), data.len() as u64),
+                Box::new(move |from, to| {
+                    if valid {
+                        fs::rename(from, to)
+                    } else {
+                        Err(io::Error::other("changed"))
+                    }
+                }),
+            )
+        };
+        assert!(stage_checked(false).is_err());
+        assert!(!root.path().join(&id).exists());
+        assert!(!root.path().join(format!(".staging-{id}")).exists());
+        let checked = stage_checked(true).unwrap();
+        let manual = stage(root.path(), &source, "b".repeat(64), 1).unwrap();
+        for item in [&checked, &manual] {
+            assert_eq!(
+                fs::read(root.path().join(&item.id).join("payload")).unwrap(),
+                data
+            );
+            assert_eq!(item.name, "notes.enex");
+        }
+    }
 
     #[test]
     fn caption_companion_survives_restart_with_one_identity_per_gesture() {

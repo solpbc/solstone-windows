@@ -49,6 +49,7 @@ obsidian-source.workspace = true
 screenshots-source.workspace = true
 folders-source.workspace = true
 solstone-folder-sync.workspace = true
+solstone-import-archive.workspace = true
 spl-core.workspace = true
 
 serde.workspace = true

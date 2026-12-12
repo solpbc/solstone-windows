@@ -24,6 +24,7 @@ mod folders;
 mod health;
 mod hotkey;
 mod import;
+mod import_discovery;
 mod integration;
 mod ipc;
 mod journal_import;

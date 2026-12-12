@@ -731,6 +731,10 @@ pub fn run(
             crate::ipc::quit,
             crate::ipc::get_health,
             crate::ipc::get_source_counters,
+            crate::import_discovery::import_discovery_state,
+            crate::import_discovery::import_discovery_action,
+            crate::import_discovery::takeout_photos_state,
+            crate::import_discovery::takeout_photos_action,
             crate::ipc::import_status,
             crate::ipc::import_choose_files,
             crate::ipc::import_open_journal_page,
@@ -1131,6 +1135,7 @@ pub fn run(
             // The folder source: owner-chosen folders, deterministic sorting, 5-min windows.
             crate::folders::start(app.handle().clone(), source_counters.clone());
             crate::import::start(app.handle().clone(), source_counters.clone());
+            crate::import_discovery::start(app.handle().clone());
             crate::shared_sources::start(app.handle().clone(), source_counters);
             // Pinned tiles on home: dark unless the journal advertises tiles.
             crate::tiles::start(app.handle().clone());
@@ -1453,6 +1458,7 @@ pub fn run(
                         for notification in pump.poll() {
                             let command = match notification {
                                 platform_win::SystemNotification::SessionLocked => {
+                                    crate::import_discovery::power(&dashboard_app, false);
                                     crate::dashboard_lock::screen_locked(&dashboard_app);
                                     Some(EngineCommand::Pause {
                                         reason: PauseReason::SessionLocked,
@@ -1460,6 +1466,7 @@ pub fn run(
                                     })
                                 }
                                 platform_win::SystemNotification::Suspending => {
+                                    crate::import_discovery::power(&dashboard_app, false);
                                     crate::dashboard_lock::screen_locked(&dashboard_app);
                                     crate::import::on_system_suspending();
                                     crate::folders::on_system_suspending();
@@ -1470,6 +1477,7 @@ pub fn run(
                                     })
                                 }
                                 platform_win::SystemNotification::ResumedAutomatic => {
+                                    crate::import_discovery::power(&dashboard_app, true);
                                     crate::import::on_system_resumed();
                                     crate::folders::on_system_resumed();
                                     None
@@ -1478,6 +1486,7 @@ pub fn run(
                                 // pause holds until the owner resumes.
                                 platform_win::SystemNotification::SessionUnlocked
                                 | platform_win::SystemNotification::Resumed => {
+                                    crate::import_discovery::power(&dashboard_app, true);
                                     crate::import::on_system_resumed();
                                     crate::folders::on_system_resumed();
                                     if platform_win::is_session_eligible() {

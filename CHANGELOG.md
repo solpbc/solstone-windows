@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- in import, you can check Downloads or another local folder for exports your journal supports. the app reads file lists inside ZIP files on this computer. you can check once or turn on repeat checks. you choose what to send.
+
 ### Fixed
 
 - in folders you share, the solstone app for windows now uses your transcripts setting for recognized Whisper, Fireflies and Telegram exports, even when the file type also appears under documents.
