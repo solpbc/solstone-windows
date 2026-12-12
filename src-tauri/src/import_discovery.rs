@@ -235,13 +235,6 @@ async fn refresh(app: &AppHandle, mandatory: bool) -> Option<Arc<Session>> {
     if !active() || !s.valid() {
         return None;
     }
-    engine().update(
-        &s.binding,
-        s.mark["words"].as_str()?,
-        catalog.as_ref(),
-        false,
-    );
-    record_authority(&s);
     let availability = match catalog.as_ref() {
         None => "journal_offline",
         Some(v) if discovery::dashboard_photos(&v["takeout_photos"]) => "ready",
@@ -285,6 +278,20 @@ async fn refresh(app: &AppHandle, mandatory: bool) -> Option<Arc<Session>> {
             slot.controller = Some(Arc::new(Controller::new(&dir, s.clone())));
         }
     }
+    if slot.controller.as_ref().is_some_and(|c| !c.storage_ready()) {
+        slot.availability = "service_unavailable";
+        if let Some(c) = slot.controller.take() {
+            tauri::async_runtime::spawn_blocking(move || drop(c));
+        }
+    }
+    engine().update_local(
+        &s.binding,
+        s.mark["words"].as_str()?,
+        catalog.as_ref(),
+        false,
+        slot.availability == "ready" && slot.controller.is_some(),
+    );
+    record_authority(&s);
     if mandatory && catalog.is_none() {
         let _ = engine().action(&s.binding, "offline", "");
         return None;
