@@ -432,6 +432,28 @@ pub async fn import_discovery_action(
     } else {
         id.unwrap_or_default()
     };
+    if action == "stop" {
+        let Some(session) = Session::get(&app).await else {
+            return Ok(checked_view(&app).await);
+        };
+        record_authority(&session);
+        let binding = session.binding.clone();
+        let stopped = matches!(
+            tauri::async_runtime::spawn_blocking(move || engine().action(&binding, "stop", &id))
+                .await,
+            Ok(Ok(Effect::None))
+        );
+        let mut result = checked_view(&app).await;
+        if stopped
+            && active()
+            && session.valid()
+            && result["repeat_check"].is_null()
+            && result["capability_issue"] != "offline"
+        {
+            result["stopped"] = json!(true);
+        }
+        return Ok(result);
+    }
     run(&app, &action, &id).await;
     Ok(checked_view(&app).await)
 }
@@ -689,7 +711,7 @@ mod tests {
         let Effect::Import(choice) = act("confirm", &d.state_for("a")["confirmation"]) else {
             panic!()
         };
-        act("stop", &Value::Null);
+        act("stop", &d.state_for("a")["repeat_check"]);
         assert!(d.publish(&choice, || panic!("late publication")).is_err());
         drop(choice);
         act("check_downloads", &Value::Null);
