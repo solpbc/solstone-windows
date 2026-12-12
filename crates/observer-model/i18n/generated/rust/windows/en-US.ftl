@@ -2438,6 +2438,10 @@ m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6e6f7470686f746f7
 
 m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67 = no Google Photos found here
 
+m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e626f6479 = you can choose up to 128 archive parts at a time, so this selection was cleared, including any parts chosen earlier. choose all parts again in batches of up to 128, using "add more parts…" before starting a single scan. this limit doesn't mean you need a new export, and previous imports and any paused import stay untouched.
+
+m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e68656164696e67 = too many archive parts chosen at once
+
 m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e756e7265616461626c652e626f6479 = the solstone app couldn't open this local export. check that the files are readable on a local drive and try again. nothing was copied.
 
 m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e756e7265616461626c652e68656164696e67 = couldn't read what you chose

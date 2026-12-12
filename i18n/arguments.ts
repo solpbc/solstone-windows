@@ -3107,6 +3107,8 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.ui.takeoutphotos.issue.notphotos.heading": [],
+  "windows.ui.takeoutphotos.issue.pickerlimit.body": [],
+  "windows.ui.takeoutphotos.issue.pickerlimit.heading": [],
   "windows.ui.takeoutphotos.issue.unreadable.body": [],
   "windows.ui.takeoutphotos.issue.unreadable.heading": [],
   "windows.ui.takeoutphotos.picker.helper": [],

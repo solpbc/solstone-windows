@@ -7215,6 +7215,18 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.ui.takeoutphotos.issue.pickerlimit.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.pickerlimit.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e7069636b65726c696d69742e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.ui.takeoutphotos.issue.unreadable.body": {
     resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e756e7265616461626c652e626f6479",
     formatIntent: "text",

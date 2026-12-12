@@ -45,7 +45,8 @@ export type TakeoutPreparingIssue =
   | { kind: "cloud_placeholder"; count: number }
   | { kind: "unreadable_input" }
   | { kind: "not_photos_export"; suggested_ordinary_kind: string | null }
-  | { kind: "unsupported_location" };
+  | { kind: "unsupported_location" }
+  | { kind: "picker_limit" };
 
 export type TakeoutPhotosPhase =
   | { kind: "idle" }
@@ -313,6 +314,8 @@ function parseBlockingIssue(raw: unknown): TakeoutPreparingIssue | null {
       return { kind: "not_photos_export", suggested_ordinary_kind: nonEmptyString(r.suggested_ordinary_kind) };
     case "unsupported_location":
       return { kind: "unsupported_location" };
+    case "picker_limit":
+      return { kind: "picker_limit" };
     default:
       return null;
   }
@@ -341,6 +344,7 @@ function parsePhase(raw: unknown): TakeoutPhotosPhase | null {
         if (parsed) items.push(parsed);
       }
       const source = p.source === "discovery" || p.source === "drop" ? p.source : "manual";
+      const hasRawBlockingIssue = p.blocking_issue !== null && p.blocking_issue !== undefined;
       const blocking_issue = parseBlockingIssue(p.blocking_issue);
       return {
         kind: "preparing",
@@ -351,7 +355,7 @@ function parsePhase(raw: unknown): TakeoutPhotosPhase | null {
         has_tgz: p.has_tgz === true,
         unknown_total_parts: p.unknown_total_parts === true,
         blocking_issue,
-        can_start_scan: p.can_start_scan === true && blocking_issue === null,
+        can_start_scan: p.can_start_scan === true && !hasRawBlockingIssue && items.length > 0,
       };
     }
     case "scanning":
@@ -511,7 +515,7 @@ export function parseTakeoutPhotosDocument(raw: unknown): TakeoutPhotosDocument 
 export function canStartTakeoutScan(doc: TakeoutPhotosDocument): boolean {
   if (!doc.service_available || doc.availability !== "ready") return false;
   if (doc.phase.kind !== "preparing") return false;
-  return doc.phase.can_start_scan && doc.phase.blocking_issue === null;
+  return doc.phase.can_start_scan && doc.phase.blocking_issue === null && doc.phase.items.length > 0;
 }
 
 export function canOpenTakeoutReview(doc: TakeoutPhotosDocument): boolean {
@@ -899,12 +903,14 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
     card.append(createText(doc, "p", tr("windows.ui.takeoutphotos.prescan.disclosure"), "tp-body"));
 
     if (phase.input_kind === "folder") {
-      const folderName = phase.items[0]?.display_name ?? "";
-      card.append(
-        createText(doc, "p", tr("windows.ui.takeoutphotos.preparing.folder", { folder: folderName }), "tp-summary"),
-      );
-    } else {
-      const sizeText = phase.total_bytes !== null ? formatByteSize(phase.total_bytes) : "";
+      const folderName = phase.items[0]?.display_name.trim() ?? "";
+      if (folderName) {
+        card.append(
+          createText(doc, "p", tr("windows.ui.takeoutphotos.preparing.folder", { folder: folderName }), "tp-summary"),
+        );
+      }
+    } else if (phase.items.length > 0 && phase.total_bytes !== null) {
+      const sizeText = formatByteSize(phase.total_bytes);
       card.append(
         createText(
           doc,
@@ -946,7 +952,7 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
       card.append(list);
     }
 
-    if (phase.has_tgz) {
+    if (phase.has_tgz && phase.items.length > 0) {
       card.append(createText(doc, "p", tr("windows.ui.takeoutphotos.preparing.tgznote"), "tp-caption"));
     }
 
@@ -1129,6 +1135,20 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
       case "unreadable_input":
         box.append(createText(doc, "p", tr("windows.ui.takeoutphotos.issue.unreadable.heading"), "tp-heading"));
         box.append(createText(doc, "p", tr("windows.ui.takeoutphotos.issue.unreadable.body"), "tp-body"));
+        actions.append(
+          makeButton(tr("windows.ui.takeoutphotos.action.choosearchives"), "secondary", "pick_archives", busy, () =>
+            dispatch("pick_archives"),
+          ),
+        );
+        actions.append(
+          makeButton(tr("windows.ui.takeoutphotos.action.close"), "quiet", "dismiss_run", busy, () =>
+            dispatch("dismiss_run"),
+          ),
+        );
+        break;
+      case "picker_limit":
+        box.append(createText(doc, "p", tr("windows.ui.takeoutphotos.issue.pickerlimit.heading"), "tp-heading"));
+        box.append(createText(doc, "p", tr("windows.ui.takeoutphotos.issue.pickerlimit.body"), "tp-body"));
         actions.append(
           makeButton(tr("windows.ui.takeoutphotos.action.choosearchives"), "secondary", "pick_archives", busy, () =>
             dispatch("pick_archives"),
