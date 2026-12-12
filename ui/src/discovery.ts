@@ -70,6 +70,7 @@ export interface ImportDiscoveryState {
   default_location: string | null;
   default_unavailable_reason: DiscoveryDefaultUnavailableReason | null;
   stopped?: boolean;
+  locked?: boolean;
 }
 
 export type DiscoveryActionName =
@@ -279,6 +280,7 @@ export function parseImportDiscoveryState(raw: unknown): ImportDiscoveryState | 
       ? (d.default_unavailable_reason as DiscoveryDefaultUnavailableReason)
       : null;
   const stopped = typeof d.stopped === "boolean" ? d.stopped : undefined;
+  const locked = typeof d.locked === "boolean" ? d.locked : undefined;
   return {
     one_time: parseCheck(d.one_time),
     repeat_check: parseCheck(d.repeat_check),
@@ -289,11 +291,12 @@ export function parseImportDiscoveryState(raw: unknown): ImportDiscoveryState | 
     default_location: nonEmptyString(d.default_location),
     default_unavailable_reason,
     ...(stopped !== undefined ? { stopped } : {}),
+    ...(locked !== undefined ? { locked } : {}),
   };
 }
 
 export function isDiscoveryStateLockedOrCleared(state: ImportDiscoveryState | null): boolean {
-  if (!state) return true;
+  if (!state || state.locked === true) return true;
   return (
     state.one_time === null &&
     state.repeat_check === null &&
@@ -310,8 +313,7 @@ export function confirmDiscoveryStopCompleted(
   opts: { pairedConfirmed: boolean; samePairing: boolean },
 ): boolean {
   if (!opts.pairedConfirmed || !opts.samePairing || !state) return false;
-  if (state.stopped === false) return false;
-  if (isDiscoveryStateLockedOrCleared(state)) return false;
+  if (state.stopped !== true || state.locked === true) return false;
   return state.repeat_check === null && state.issue === null;
 }
 
