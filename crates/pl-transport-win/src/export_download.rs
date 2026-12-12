@@ -658,23 +658,16 @@ impl ExportTransferManager {
                 .map(|m| m.len())
                 .unwrap_or(0);
 
-            let is_full_partial = part_len == params.size_bytes && params.size_bytes > 0;
-            let (range_header, if_range_header, requested_offset) = if is_full_partial {
-                let last_byte = params.size_bytes - 1;
-                (
-                    Some(format!("bytes={last_byte}-{last_byte}")),
-                    Some(params.etag.clone()),
-                    last_byte,
-                )
-            } else if part_len > 0 && part_len < params.size_bytes {
-                (
-                    Some(format!("bytes={part_len}-")),
-                    Some(params.etag.clone()),
-                    part_len,
-                )
-            } else {
-                (None, None, 0)
+            use solstone_import_transfer::download::{Action, Request as Download};
+            // Keep the existing prefix until a clean retry has been accepted.
+            let saved = if reset_and_retry_once { 0 } else { part_len };
+            let Some(request) = Download::new(params.size_bytes, saved, true, &params.etag) else {
+                self.mark_paused_if_current(generation, "disconnected", Some(part_len));
+
+                return;
             };
+            let range_header = request.range();
+            let if_range_header = range_header.as_ref().map(|_| params.etag.clone());
 
             let opened = tokio::select! {
                 res = self.inner.opener.open(
@@ -722,161 +715,128 @@ impl ExportTransferManager {
                 return;
             }
 
-            match stream.status {
-                200 => {
-                    if is_full_partial {
-                        let raw_etag = stream
-                            .etag
-                            .as_deref()
-                            .map(str::trim)
-                            .filter(|val| !val.is_empty());
-                        let has_validator = raw_etag.is_some();
-                        let length_matches = stream
-                            .content_length
-                            .is_none_or(|len| len == params.size_bytes);
-                        if has_validator || !length_matches {
-                            let validator_matches = has_validator
-                                && matches_strong_etag(raw_etag, &params.etag)
-                                && length_matches;
-                            // Cancel the Range-ignoring 200 body at headers without
-                            // downloading a second full copy of the archive.
-                            drop(stream);
-                            if validator_matches {
-                                self.verify_and_finalize(generation, &params).await;
-                            } else {
-                                self.fail_and_cleanup(generation, "export_copy_unconfirmed");
-                            }
-                            return;
-                        }
-                        // Absent ETag with matching length: fall through to stream the live
-                        // 200 body from byte 0 and verify SHA-256 before publish.
-                    }
+            let action = request.response(
+                stream.status,
+                stream.etag.as_deref(),
+                stream.content_range.as_deref(),
+                stream.content_length,
+                true,
+            );
+            let start_offset = match action {
+                Action::WriteFromZero => 0,
+                Action::Append => saved,
+                Action::VerifyLocal => {
+                    drop(stream);
+                    self.verify_and_finalize(generation, &params).await;
+
+                    return;
                 }
-                206 => {
-                    if is_full_partial {
-                        if !matches_content_range(
-                            stream.content_range.as_deref(),
-                            requested_offset,
-                            params.size_bytes,
-                        ) || !matches_strong_etag(stream.etag.as_deref(), &params.etag)
-                        {
-                            drop(stream);
-                            self.fail_and_cleanup(generation, "export_copy_unconfirmed");
-                            return;
-                        }
-                        let mut probe_bytes: usize = 0;
-                        loop {
-                            let next = tokio::select! {
-                                biased;
-                                _ = wait_control_stop(&mut control_rx) => {
-                                    drop(stream);
-                                    match *control_rx.borrow() {
-                                        ControlSignal::Cancel => {
-                                            let _ = fs::remove_file(&params.part_path);
-                                        }
-                                        ControlSignal::PauseOwner => {
-                                            self.mark_paused_if_current(generation, "owner", Some(part_len));
-                                        }
-                                        ControlSignal::PauseSleep => {
-                                            self.mark_paused_if_current(generation, "sleep", Some(part_len));
-                                        }
-                                        ControlSignal::Run => {}
+                Action::ReadOne => {
+                    let mut probe_bytes: usize = 0;
+                    loop {
+                        let next = tokio::select! {
+                            biased;
+                            _ = wait_control_stop(&mut control_rx) => {
+                                drop(stream);
+                                match *control_rx.borrow() {
+                                    ControlSignal::Cancel => {
+                                        let _ = fs::remove_file(&params.part_path);
                                     }
-                                    return;
-                                }
-                                chunk = stream.body.next_chunk() => chunk,
-                            };
-                            match next {
-                                Ok(Some(bytes)) => {
-                                    probe_bytes = probe_bytes.saturating_add(bytes.len());
-                                    if probe_bytes > 1 {
-                                        drop(stream);
-                                        self.fail_and_cleanup(generation, "checksum_mismatch");
-                                        return;
+                                    ControlSignal::PauseOwner => {
+                                        self.mark_paused_if_current(generation, "owner", Some(part_len));
                                     }
+                                    ControlSignal::PauseSleep => {
+                                        self.mark_paused_if_current(generation, "sleep", Some(part_len));
+                                    }
+                                    ControlSignal::Run => {}
                                 }
-                                Ok(None) => break,
-                                Err(()) => {
+                                return;
+                            }
+                            chunk = stream.body.next_chunk() => chunk,
+                        };
+                        match next {
+                            Ok(Some(bytes)) => {
+                                probe_bytes = probe_bytes.saturating_add(bytes.len());
+                                if probe_bytes > 1 {
                                     drop(stream);
-                                    self.mark_paused_if_current(
-                                        generation,
-                                        "disconnected",
-                                        Some(part_len),
-                                    );
+                                    self.fail_and_cleanup(generation, "checksum_mismatch");
                                     return;
                                 }
                             }
+                            Ok(None) => break,
+                            Err(()) => {
+                                drop(stream);
+                                self.mark_paused_if_current(
+                                    generation,
+                                    "disconnected",
+                                    Some(part_len),
+                                );
+                                return;
+                            }
                         }
-                        drop(stream);
-                        if probe_bytes != 1 {
-                            self.mark_paused_if_current(generation, "disconnected", Some(part_len));
-                            return;
-                        }
-                        self.verify_and_finalize(generation, &params).await;
+                    }
+                    drop(stream);
+                    if probe_bytes != 1 {
+                        self.mark_paused_if_current(generation, "disconnected", Some(part_len));
                         return;
                     }
-                    if !matches_content_range(
-                        stream.content_range.as_deref(),
-                        requested_offset,
-                        params.size_bytes,
-                    ) {
+                    self.verify_and_finalize(generation, &params).await;
+                    return;
+                }
+                Action::Unconfirmed => {
+                    self.fail_and_cleanup(generation, "export_copy_unconfirmed");
+
+                    return;
+                }
+                Action::BadValidator | Action::Unsatisfied => {
+                    if !reset_and_retry_once {
+                        reset_and_retry_once = true;
+                        continue;
+                    }
+                    let code = if action == Action::Unsatisfied {
+                        "export_range_error"
+                    } else {
+                        "checksum_mismatch"
+                    };
+                    self.fail_and_cleanup(generation, code);
+
+                    return;
+                }
+                Action::BadRange => {
+                    self.mark_paused_if_current(generation, "disconnected", Some(part_len));
+
+                    return;
+                }
+                Action::OtherStatus => match stream.status {
+                    410 => {
+                        let body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES).await;
+                        let code = parse_error_code(&body)
+                            .unwrap_or_else(|| "export_invalidated_by_erasure".to_owned());
+                        self.fail_and_cleanup(generation, &code);
+                        return;
+                    }
+                    404 => {
+                        let body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES).await;
+                        let code = parse_error_code(&body)
+                            .unwrap_or_else(|| "export_not_found".to_owned());
+                        self.fail_and_cleanup(generation, &code);
+                        return;
+                    }
+                    401 | 403 => {
+                        self.fail_and_cleanup(generation, "export_requester_revoked");
+                        return;
+                    }
+                    _ => {
                         self.mark_paused_if_current(generation, "disconnected", None);
                         return;
                     }
-                    if !matches_strong_etag(stream.etag.as_deref(), &params.etag) {
-                        if !reset_and_retry_once {
-                            reset_and_retry_once = true;
-                            let _ = fs::remove_file(&params.part_path);
-                            self.update_progress(generation, 0);
-                            continue;
-                        }
-                        self.fail_and_cleanup(generation, "checksum_mismatch");
-                        return;
-                    }
-                }
-                416 => {
-                    if is_full_partial {
-                        self.fail_and_cleanup(generation, "export_copy_unconfirmed");
-                        return;
-                    }
-                    if !reset_and_retry_once {
-                        reset_and_retry_once = true;
-                        let _ = fs::remove_file(&params.part_path);
-                        self.update_progress(generation, 0);
-                        continue;
-                    }
-                    self.fail_and_cleanup(generation, "export_range_error");
-                    return;
-                }
-                410 => {
-                    let body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES).await;
-                    let code = parse_error_code(&body)
-                        .unwrap_or_else(|| "export_invalidated_by_erasure".to_owned());
-                    self.fail_and_cleanup(generation, &code);
-                    return;
-                }
-                404 => {
-                    let body = stream.body.read_bounded(MAX_ERROR_BODY_BYTES).await;
-                    let code =
-                        parse_error_code(&body).unwrap_or_else(|| "export_not_found".to_owned());
-                    self.fail_and_cleanup(generation, &code);
-                    return;
-                }
-                401 | 403 => {
-                    self.fail_and_cleanup(generation, "export_requester_revoked");
-                    return;
-                }
-                _ => {
-                    self.mark_paused_if_current(generation, "disconnected", None);
-                    return;
-                }
-            }
-
-            let start_offset = if stream.status == 206 {
-                requested_offset
-            } else {
-                0
+                },
             };
+            if params.cancel_flag.load(Ordering::Acquire)
+                || self.snapshot_active_params(generation).is_none()
+            {
+                return;
+            }
 
             let mut file = match open_part_file(&params.part_path, start_offset) {
                 Ok(file) => file,
@@ -923,7 +883,7 @@ impl ExportTransferManager {
                         if bytes.is_empty() {
                             continue;
                         }
-                        if written.saturating_add(bytes.len() as u64) > params.size_bytes {
+                        if bytes.len() as u64 > params.size_bytes - written {
                             drop(file);
                             self.fail_and_cleanup(generation, "export_size_mismatch");
                             return;
@@ -1677,16 +1637,27 @@ async fn read_http_response_head<R: AsyncRead + Unpin>(
     let mut chunked = false;
     for (name, value) in headers {
         if name.eq_ignore_ascii_case("content-length") {
-            content_length = value.trim().parse::<u64>().ok();
+            let raw = value.trim_matches([' ', '\t']);
+            if content_length.is_some() || !raw.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(());
+            }
+            content_length = Some(raw.parse().map_err(|_| ())?);
         } else if name.eq_ignore_ascii_case("content-range") {
-            content_range = Some(value.trim().to_owned());
+            if content_range.replace(value.to_owned()).is_some() {
+                return Err(());
+            }
         } else if name.eq_ignore_ascii_case("etag") {
-            etag = Some(value.trim().to_owned());
+            if etag.replace(value.to_owned()).is_some() {
+                return Err(());
+            }
         } else if name.eq_ignore_ascii_case("transfer-encoding")
             && value.to_ascii_lowercase().contains("chunked")
         {
             chunked = true;
         }
+    }
+    if chunked && content_length.is_some() {
+        return Err(());
     }
     let mode = if chunked {
         BodyMode::Chunked {
@@ -1863,6 +1834,9 @@ fn open_part_file(part_path: &Path, start_offset: u64) -> io::Result<File> {
         file.set_len(0)?;
         file.seek(SeekFrom::Start(0))?;
     } else {
+        if file.metadata()?.len() != start_offset {
+            return Err(io::Error::other("export partial changed"));
+        }
         file.seek(SeekFrom::Start(start_offset))?;
     }
     Ok(file)
@@ -1947,41 +1921,6 @@ fn valid_export_id(id: &str) -> bool {
 
 fn valid_sha256_hex(hex: &str) -> bool {
     hex.len() == 64 && hex.bytes().all(|byte| byte.is_ascii_hexdigit())
-}
-
-fn matches_content_range(header: Option<&str>, expected_start: u64, expected_total: u64) -> bool {
-    let Some(header) = header else {
-        return false;
-    };
-    let Some(rest) = header.strip_prefix("bytes ") else {
-        return false;
-    };
-    let Some((range_part, total_part)) = rest.split_once('/') else {
-        return false;
-    };
-    let Ok(total) = total_part.trim().parse::<u64>() else {
-        return false;
-    };
-    if total != expected_total {
-        return false;
-    }
-    let Some((start_part, end_part)) = range_part.trim().split_once('-') else {
-        return false;
-    };
-    let (Ok(start), Ok(end)) = (start_part.parse::<u64>(), end_part.parse::<u64>()) else {
-        return false;
-    };
-    start == expected_start && end >= start && end < expected_total
-}
-
-fn matches_strong_etag(observed: Option<&str>, expected: &str) -> bool {
-    let expected = expected.trim();
-    if expected.is_empty() || expected.starts_with("W/") {
-        return false;
-    }
-    observed
-        .map(str::trim)
-        .is_some_and(|val| !val.starts_with("W/") && val == expected)
 }
 
 fn parse_error_code(body: &[u8]) -> Option<String> {
@@ -2397,7 +2336,7 @@ mod tests {
             }),
         ]));
         let manager = ExportTransferManager::new(
-            opener,
+            opener.clone(),
             Arc::new(|_| Some(500 * 1024 * 1024)),
             Arc::new(|from, to| fs::rename(from, to)),
             Arc::new(|| None),
@@ -2418,7 +2357,83 @@ mod tests {
         let _ = manager.resume("re", Some("exp_win_etag"));
         let saved = wait_phase(&manager, "exp_win_etag", "saved").await;
         assert!(saved.verified);
+        let requests = opener.seen_ranges.lock().unwrap();
+        assert_eq!(requests.len(), 3);
+        assert_eq!(requests[1].0.as_deref(), Some("bytes=16384-"));
+        assert_eq!(requests[2], (None, None));
         assert_eq!(fs::read(&dest).unwrap(), payload);
+    }
+
+    #[tokio::test]
+    async fn ambiguous_export_headers_are_not_missing_evidence() {
+        for headers in [
+            "ETag: \"a\"\r\netag: \"b\"",
+            "Content-Length: -1",
+            "Content-Range: bytes 1-2/3\r\nContent-Range: bytes 2-2/3",
+            "Content-Length: 2\r\nTransfer-Encoding: chunked",
+        ] {
+            let raw = format!("HTTP/1.1 206 Partial Content\r\n{headers}\r\n\r\n");
+            assert!(read_http_response_head(raw.as_bytes()).await.is_err());
+        }
+    }
+
+    #[tokio::test]
+    async fn failed_publication_after_range_restart_preserves_destination() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dest = tmp.path().join("archive.zip");
+        fs::write(&dest, b"previous").unwrap();
+        let part = sibling_part_path_for_generation(tmp.path(), "exp_publish", 1);
+        fs::write(&part, b"old").unwrap();
+        let response = |status, bytes: &[u8]| {
+            Ok(OpenedExportStream {
+                status,
+                content_length: Some(bytes.len() as u64),
+                content_range: None,
+                etag: Some("\"a\"".into()),
+                transport: "local",
+                body: Box::new(ScriptedStream {
+                    chunks: VecDeque::from([Ok(bytes.to_vec())]),
+                }),
+            })
+        };
+        let opener = Arc::new(ScriptedOpener::new(vec![
+            response(416, b""),
+            response(200, b"archive"),
+        ]));
+        let published = Arc::new(Mutex::new(Vec::new()));
+        let copy = published.clone();
+        let manager = ExportTransferManager::new(
+            opener.clone(),
+            Arc::new(|_| Some(500 * 1024 * 1024)),
+            Arc::new(move |from, _| {
+                *copy.lock().unwrap() = fs::read(from)?;
+                Err(io::Error::other("publication interrupted"))
+            }),
+            Arc::new(|| None),
+        );
+        manager
+            .start(StartExportParams {
+                request_id: "1".into(),
+                export_id: "exp_publish".into(),
+                download_path: "/app/export/api/ready/exp_publish/download".into(),
+                filename: "archive.zip".into(),
+                size_bytes: 7,
+                sha256: observer_log::sha256_hex(b"archive"),
+                etag: "\"a\"".into(),
+                destination_path: dest.clone(),
+            })
+            .await;
+        let failed = wait_phase(&manager, "exp_publish", "error").await;
+        assert!(!failed.verified);
+        assert_eq!(&*published.lock().unwrap(), b"archive");
+        assert_eq!(fs::read(dest).unwrap(), b"previous");
+        assert_eq!(
+            *opener.seen_ranges.lock().unwrap(),
+            vec![
+                (Some("bytes=3-".into()), Some("\"a\"".into())),
+                (None, None)
+            ]
+        );
     }
 
     #[tokio::test]
