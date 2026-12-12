@@ -17,6 +17,8 @@ import {
   issueMessageKey,
   markMatchesDestination,
   parseImportDiscoveryState,
+  confirmDiscoveryStopCompleted,
+  isDiscoveryStateLockedOrCleared,
   rowCanChoose,
   skippedSummaryKind,
   type ImportDiscoveryCheck,
@@ -674,5 +676,69 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
     app.__test__.rerender();
     const live = document.querySelector("[role='status'][aria-live='polite']");
     expect(live?.textContent).toBe(t("windows.import.discovery.issuechanged"));
+  });
+
+  it("passes repeat_check.id on stop and rejects false stop notices on locked, explicit-false, or pairing-changed replies", async () => {
+    // Explicit stopped=true parses cleanly and is not treated as locked/cleared.
+    const explicitStopped = parseImportDiscoveryState({ unseen: 0, stopped: true });
+    expect(explicitStopped?.stopped).toBe(true);
+    expect(isDiscoveryStateLockedOrCleared(explicitStopped)).toBe(false);
+    expect(confirmDiscoveryStopCompleted(explicitStopped, { pairedConfirmed: true, samePairing: true })).toBe(true);
+
+    // Locked/empty reply, explicit stopped=false, unpaired, or changed pairing all reject stop notice.
+    const lockedEmpty = parseImportDiscoveryState({ unseen: 0 });
+    expect(isDiscoveryStateLockedOrCleared(lockedEmpty)).toBe(true);
+    expect(confirmDiscoveryStopCompleted(lockedEmpty, { pairedConfirmed: true, samePairing: true })).toBe(false);
+    const explicitFalse = parseImportDiscoveryState({
+      unseen: 0,
+      default_location: "C:\\Users\\alex\\Downloads",
+      stopped: false,
+    });
+    expect(confirmDiscoveryStopCompleted(explicitFalse, { pairedConfirmed: true, samePairing: true })).toBe(false);
+    expect(confirmDiscoveryStopCompleted(explicitStopped, { pairedConfirmed: false, samePairing: true })).toBe(false);
+    expect(confirmDiscoveryStopCompleted(explicitStopped, { pairedConfirmed: true, samePairing: false })).toBe(false);
+
+    // Clicking Turn off in both active repeat and paused states sends repeat_check.id.
+    const repeatState = makeState({
+      repeat_check: makeCheck({ id: "rep-win-1", location: "C:\\Users\\alex\\Downloads", phase: "complete" }),
+    });
+    const root = mountImportPane(repeatState);
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "import_discovery_action") {
+        // Locked/empty reply must NOT show stopped receipt.
+        return Promise.resolve({ unseen: 0 });
+      }
+      return Promise.resolve(null);
+    });
+    const stopBtn = root.querySelector<HTMLButtonElement>("[data-discovery-action='stop']");
+    expect(stopBtn).not.toBeNull();
+    stopBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(invokeMock).toHaveBeenCalledWith("import_discovery_action", { action: "stop", id: "rep-win-1" });
+    app.__test__.rerender();
+    expect(root.textContent).not.toContain(t("windows.import.discovery.stopped", { folder: "Downloads" }));
+
+    // Real stop with explicit stopped=true under same pairing displays the receipt, then pairing change clears it.
+    app.__test__.setImportDiscovery(repeatState);
+    app.__test__.rerender();
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "import_discovery_action") {
+        return Promise.resolve({ unseen: 0, default_location: "C:\\Users\\alex\\Downloads", stopped: true });
+      }
+      return Promise.resolve(null);
+    });
+    await app.__test__.runDiscoveryAction("stop", "rep-win-1");
+    app.__test__.rerender();
+    expect(root.textContent).toContain(t("windows.import.discovery.stopped", { folder: "Downloads" }));
+
+    // Switching to another journal binding immediately clears the stopped folder receipt.
+    const otherDump = observingDump();
+    otherDump.sync.pairing.binding = "different-binding-id";
+    app.__test__.setHealth(otherDump);
+    app.__test__.rerender();
+    expect(root.textContent).not.toContain(t("windows.import.discovery.stopped", { folder: "Downloads" }));
   });
 });
