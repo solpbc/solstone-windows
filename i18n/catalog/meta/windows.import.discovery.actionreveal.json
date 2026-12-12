@@ -1,0 +1,16 @@
+{
+  "description": "Show candidate file in File Explorer (Windows).",
+  "context": "Show candidate file in File Explorer (Windows).",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "e59e417e77dc97b9bddae7f5a6e9f8701e251f4090afbcb0729577a7562055f5",
+  "risk": "routine",
+  "auto_merge": true
+}

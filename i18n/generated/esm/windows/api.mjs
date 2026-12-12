@@ -2261,6 +2261,811 @@ const MESSAGES = {
       { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.import.discovery.a11ydismiss": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e613131796469736d697373",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.a11yimport": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f7274",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.a11yrecover": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e613131797265636f766572",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.a11yreveal": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6131317972657665616c",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.actioncancel": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e63616e63656c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actioncheckagain": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636865636b616761696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actioncheckanother": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636865636b616e6f74686572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actioncheckdefault": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636865636b64656661756c74",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.actionchecknow": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636865636b6e6f77",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actionchooseanother": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e63686f6f7365616e6f74686572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actionchoosefolder": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e63686f6f7365666f6c646572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actionchooselocal": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e63686f6f73656c6f63616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actionclose": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636c6f7365",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actiondismiss": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e6469736d697373",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actionimport": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f7274",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actionreveal": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e72657665616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actionshowagain": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e73686f77616761696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actionswitchrepeat": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e737769746368726570656174",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.actiontryagain": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e747279616761696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.actionturnoff": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e7475726e6f6666",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.alldismissed": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e616c6c6469736d6973736564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.cancelled": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e63616e63656c6c6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.checkedheader": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636865636b6564686561646572",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "when", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.checkingdetail": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636865636b696e6764657461696c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.checkingfolder": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636865636b696e67666f6c646572",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.confirmbtnentire": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e656e74697265",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmbtnfile": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e66696c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmbtnleave": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e6c65617665",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmdestination": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d64657374696e6174696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmhealthsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6865616c746873697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.confirmhealthunsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6865616c7468756e73697a6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmmixedbloggersized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d69786564626c6f6767657273697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.confirmmixedbloggerunsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d69786564626c6f67676572756e73697a6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmmixedgeminisized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d6978656467656d696e6973697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.confirmmixedgeminiunsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d6978656467656d696e69756e73697a6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmmixedkeepbloggersized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570626c6f6767657273697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.confirmmixedkeepbloggerunsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570626c6f67676572756e73697a6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmmixedkeepsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b65657073697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.confirmmixedkeepunsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570756e73697a6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmregularautoremovesized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726175746f72656d6f766573697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.confirmregularautoremoveunsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726175746f72656d6f7665756e73697a6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.confirmregularkeepablesized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c6573697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.confirmregularkeepableunsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.defermark": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e64656665726d61726b",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.deferoffline": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e64656665726f66666c696e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.deferunpaired": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6465666572756e706169726564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.deferunsupported": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6465666572756e737570706f72746564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.detailsb1": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736231",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.detailsb2": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736232",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.detailsb3": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736233",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.detailsb4": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736234",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.detailstoggle": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c73746f67676c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.dismissedtoggle": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6469736d6973736564746f67676c65",
+    formatIntent: "text",
+    arguments: [
+      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.emptyclean": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e656d707479636c65616e",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.emptypartial": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e656d7074797061727469616c",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.heading": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.issueaccess": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6973737565616363657373",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.issuechanged": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e69737375656368616e676564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.issuefailed": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e69737375656661696c6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.issuegone": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6973737565676f6e65",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.issueunavailable": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6973737565756e617661696c61626c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.kindblogger": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6b696e64626c6f67676572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.kindchat": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6b696e6463686174",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.kindenex": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6b696e64656e6578",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.kindgemini": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6b696e6467656d696e69",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.kindhealth": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6b696e646865616c7468",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.kindjournal": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6b696e646a6f75726e616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.kindkeep": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6b696e646b656570",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.kindkeepblogger": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6b696e646b656570626c6f67676572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.metasized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6d65746173697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "date", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.metaunsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6d657461756e73697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "date", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.mixedcaveatgemini": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.mixedcaveattakeout": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.onetimeaccess": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65616363657373",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.onetimecloudbody": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.onetimecloudheadline": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.otherheader": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f74686572686561646572",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.othersubnote": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f746865727375626e6f7465",
+    formatIntent: "text",
+    arguments: [
+      { name: "repeatfolder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.overlaponetime": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f7665726c61706f6e6574696d65",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.overlaprepeat": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f7665726c6170726570656174",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.oversizechip": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6563686970",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.oversizedetailsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6564657461696c73697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "limit", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.oversizedetailunsized": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6564657461696c756e73697a6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "limit", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.pausedaccessbody": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.pausedaccessheadline": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.pausedcloudbody": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.pausedcloudheadline": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.reasonblogger": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e626c6f67676572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonchat": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e63686174",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonenex": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e656e6578",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasongemini": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e67656d696e69",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonhealth": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6865616c7468",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonjournalfolder": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c666f6c646572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonjournalzip": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c7a6970",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonkeep": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6b656570",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonkeepblogger": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6b656570626c6f67676572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonmixedblogger": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d69786564626c6f67676572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonmixedgemini": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d6978656467656d696e69",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonmixedkeep": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.reasonmixedkeepblogger": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.repeatactiveidle": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e72657065617461637469766569646c65",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.repeatmeta": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746d657461",
+    formatIntent: "text",
+    arguments: [
+      { name: "when", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.repeatmetapartial": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c",
+    formatIntent: "text",
+    arguments: [
+      { name: "when", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.repeatoptinempty": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.repeatoptinenable": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.repeatoptinheading": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.repeatoptinmatches": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.repeatoptinnotnow": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.scopedefault": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e73636f706564656661756c74",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.scopemanual": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e73636f70656d616e75616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.skippedbody": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.skippedcounted": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564636f756e746564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.skippedlimit": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e736b69707065646c696d6974",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.skippedtoggle": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564746f67676c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.splitgap": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e73706c6974676170",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "missing", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.splitguidance": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e73706c697467756964616e6365",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.splitheading": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e73706c697468656164696e67",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.splitunknown": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e73706c6974756e6b6e6f776e",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "parts", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.stopped": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e73746f70706564",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.switchbody": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e737769746368626f6479",
+    formatIntent: "text",
+    arguments: [
+      { name: "oldfolder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.switchconfirm": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e737769746368636f6e6669726d",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.import.discovery.switchheading": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e73776974636868656164696e67",
+    formatIntent: "text",
+    arguments: [
+      { name: "newfolder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.switchkeep": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e7377697463686b656570",
+    formatIntent: "text",
+    arguments: [
+      { name: "oldfolder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.discovery.xdghome": {
+    resourceKey: "m77696e646f77732e696d706f72742e646973636f766572792e786467686f6d65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.import.errorchecksum": {
     resourceKey: "m77696e646f77732e696d706f72742e6572726f72636865636b73756d",
     formatIntent: "text",
@@ -2491,6 +3296,22 @@ const MESSAGES = {
     resourceKey: "m77696e646f77732e696d706f72742e74696c65636865636b696e67",
     formatIntent: "text",
     arguments: [
+    ],
+  },
+  "windows.import.tilediscovery": {
+    resourceKey: "m77696e646f77732e696d706f72742e74696c65646973636f76657279",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.tilediscoverya11y": {
+    resourceKey: "m77696e646f77732e696d706f72742e74696c65646973636f7665727961313179",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.import.tilereadycount": {

@@ -5415,6 +5415,1962 @@
       "selector": null
     },
     {
+      "id": "windows.import.discovery.a11ydismiss",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e613131796469736d697373",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.a11yimport",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f7274",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.a11yrecover",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e613131797265636f766572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.a11yreveal",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6131317972657665616c",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actioncancel",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e63616e63656c",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actioncheckagain",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636865636b616761696e",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actioncheckanother",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636865636b616e6f74686572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actioncheckdefault",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636865636b64656661756c74",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionchecknow",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636865636b6e6f77",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionchooseanother",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e63686f6f7365616e6f74686572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionchoosefolder",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e63686f6f7365666f6c646572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionchooselocal",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e63686f6f73656c6f63616c",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionclose",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e636c6f7365",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actiondismiss",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e6469736d697373",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionimport",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f7274",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionreveal",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e72657665616c",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionshowagain",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e73686f77616761696e",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionswitchrepeat",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e737769746368726570656174",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actiontryagain",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e747279616761696e",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionturnoff",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e7475726e6f6666",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.alldismissed",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616c6c6469736d6973736564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.cancelled",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e63616e63656c6c6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.checkedheader",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636865636b6564686561646572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "when",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.checkingdetail",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636865636b696e6764657461696c",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.checkingfolder",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636865636b696e67666f6c646572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmbtnentire",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e656e74697265",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmbtnfile",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e66696c65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmbtnleave",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e6c65617665",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmdestination",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d64657374696e6174696f6e",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmhealthsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6865616c746873697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmhealthunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6865616c7468756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmmixedbloggersized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d69786564626c6f6767657273697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmmixedbloggerunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d69786564626c6f67676572756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmmixedgeminisized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d6978656467656d696e6973697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmmixedgeminiunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d6978656467656d696e69756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmmixedkeepbloggersized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570626c6f6767657273697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmmixedkeepbloggerunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570626c6f67676572756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmmixedkeepsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b65657073697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmmixedkeepunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d6d697865646b656570756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmregularautoremovesized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726175746f72656d6f766573697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmregularautoremoveunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726175746f72656d6f7665756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmregularkeepablesized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c6573697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmregularkeepableunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.defermark",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e64656665726d61726b",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.deferoffline",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e64656665726f66666c696e65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.deferunpaired",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6465666572756e706169726564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.deferunsupported",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6465666572756e737570706f72746564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.detailsb1",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736231",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.detailsb2",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736232",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.detailsb3",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736233",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.detailsb4",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736234",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.detailstoggle",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e64657461696c73746f67676c65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.dismissedtoggle",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6469736d6973736564746f67676c65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.emptyclean",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e656d707479636c65616e",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.emptypartial",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e656d7074797061727469616c",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.heading",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e68656164696e67",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.issueaccess",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6973737565616363657373",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.issuechanged",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e69737375656368616e676564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.issuefailed",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e69737375656661696c6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.issuegone",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6973737565676f6e65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.issueunavailable",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6973737565756e617661696c61626c65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.kindblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6b696e64626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.kindchat",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6b696e6463686174",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.kindenex",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6b696e64656e6578",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.kindgemini",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6b696e6467656d696e69",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.kindhealth",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6b696e646865616c7468",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.kindjournal",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6b696e646a6f75726e616c",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.kindkeep",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6b696e646b656570",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.kindkeepblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6b696e646b656570626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.metasized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d65746173697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "date",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.metaunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d657461756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "date",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.mixedcaveatgemini",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.mixedcaveattakeout",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.onetimeaccess",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65616363657373",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.onetimecloudbody",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.onetimecloudheadline",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.otherheader",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f74686572686561646572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.othersubnote",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f746865727375626e6f7465",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "repeatfolder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.overlaponetime",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f7665726c61706f6e6574696d65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.overlaprepeat",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f7665726c6170726570656174",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.oversizechip",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6563686970",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.oversizedetailsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6564657461696c73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "limit",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.oversizedetailunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6564657461696c756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "limit",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.pausedaccessbody",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373626f6479",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.pausedaccessheadline",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.pausedcloudbody",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.pausedcloudheadline",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonchat",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e63686174",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonenex",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e656e6578",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasongemini",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e67656d696e69",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonhealth",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6865616c7468",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonjournalfolder",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c666f6c646572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonjournalzip",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6a6f75726e616c7a6970",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonkeep",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6b656570",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonkeepblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6b656570626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonmixedblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d69786564626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonmixedgemini",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d6978656467656d696e69",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonmixedkeep",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonmixedkeepblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.repeatactiveidle",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e72657065617461637469766569646c65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.repeatmeta",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746d657461",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "when",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.repeatmetapartial",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746d6574617061727469616c",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "when",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.repeatoptinempty",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e656d707479",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.repeatoptinenable",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.repeatoptinheading",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.repeatoptinmatches",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.repeatoptinnotnow",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.scopedefault",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e73636f706564656661756c74",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.scopemanual",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e73636f70656d616e75616c",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.skippedbody",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564626f6479",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.skippedcounted",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564636f756e746564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.import.discovery.skippedlimit",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e736b69707065646c696d6974",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.skippedtoggle",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564746f67676c65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.splitgap",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e73706c6974676170",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "missing",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.import.discovery.splitguidance",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e73706c697467756964616e6365",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.splitheading",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e73706c697468656164696e67",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.import.discovery.splitunknown",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e73706c6974756e6b6e6f776e",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "parts",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.import.discovery.stopped",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e73746f70706564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.switchbody",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e737769746368626f6479",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "oldfolder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.switchconfirm",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e737769746368636f6e6669726d",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.switchheading",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e73776974636868656164696e67",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "newfolder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.switchkeep",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e7377697463686b656570",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "oldfolder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.xdghome",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e786467686f6d65",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.import.errorchecksum",
       "resource": "m77696e646f77732e696d706f72742e6572726f72636865636b73756d",
       "namespace": "windows.import",
@@ -6014,6 +7970,56 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.import.tilediscovery",
+      "resource": "m77696e646f77732e696d706f72742e74696c65646973636f76657279",
+      "namespace": "windows.import",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.import.tilediscoverya11y",
+      "resource": "m77696e646f77732e696d706f72742e74696c65646973636f7665727961313179",
+      "namespace": "windows.import",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.import.tilereadycount",

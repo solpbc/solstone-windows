@@ -1973,3 +1973,267 @@ windows.folders.photos.waitingdevice =
     { $count ->
        *[other] ဤ PC တွင် ဓာတ်ပုံ { $display } ပုံ စောင့်နေသည်
     }
+
+windows.import.discovery.a11ydismiss = { $name } ဖယ်ရှား
+
+windows.import.discovery.a11yimport = { $name } ထည့်သွင်း
+
+windows.import.discovery.a11yrecover = { $name } ပြန်ပြ
+
+windows.import.discovery.a11yreveal = { $name } ကို File Explorer တွင် ပြ
+
+windows.import.discovery.actioncancel = ပယ်ဖျက်
+
+windows.import.discovery.actioncheckagain = ထပ်စစ်ဆေး
+
+windows.import.discovery.actioncheckanother = အခြားဖိုင်တွဲ စစ်ဆေး…
+
+windows.import.discovery.actioncheckdefault = { $folder } စစ်ဆေး
+
+windows.import.discovery.actionchecknow = အခု စစ်ဆေး
+
+windows.import.discovery.actionchooseanother = အခြားဖိုင်တွဲ ရွေး…
+
+windows.import.discovery.actionchoosefolder = ဖိုင်တွဲ ရွေး…
+
+windows.import.discovery.actionchooselocal = စက်တွင်းဖိုင်တွဲ ရွေး…
+
+windows.import.discovery.actionclose = ရလဒ်များ ပိတ်
+
+windows.import.discovery.actiondismiss = ဖယ်ရှား
+
+windows.import.discovery.actionimport = ထည့်သွင်း…
+
+windows.import.discovery.actionreveal = File Explorer တွင် ပြ
+
+windows.import.discovery.actionshowagain = ပြန်ပြ
+
+windows.import.discovery.actionswitchrepeat = ထပ်ခါတလဲလဲ စစ်ဆေးမှုကို { $folder } သို့ ပြောင်း
+
+windows.import.discovery.actiontryagain = ထပ်စမ်း
+
+windows.import.discovery.actionturnoff = ပိတ်
+
+windows.import.discovery.alldismissed = ဤစစ်ဆေးမှုမှ အကြံပြုချက်အားလုံးကို ဖယ်ရှားပြီးဖြစ်သည်။
+
+windows.import.discovery.cancelled = စစ်ဆေးမှု ပယ်ဖျက်လိုက်သည်။
+
+windows.import.discovery.checkedheader = { $folder } စစ်ဆေးပြီး · { $when }
+
+windows.import.discovery.checkingdetail = ဖိုင်အမည်များနှင့် စက်တွင်း ZIP ဖိုင်စာရင်းများ ဖတ်နေသည်။
+
+windows.import.discovery.checkingfolder = { $folder } စစ်ဆေးနေသည်…
+
+windows.import.discovery.confirmbtnentire = ဖိုင်တစ်ခုလုံး ထည့်သွင်း
+
+windows.import.discovery.confirmbtnfile = ဖိုင် ထည့်သွင်း
+
+windows.import.discovery.confirmbtnleave = ဤနေရာတွင် ထား
+
+windows.import.discovery.confirmdestination = ဦးတည်ရာ
+
+windows.import.discovery.confirmhealthsized = { $size } ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ မည်သည့်အရာမှ မထည့်မီ အကြိုကြည့်ပြီး အတည်ပြုနိုင်ရန် သင့်ဂျာနယ်က တစ်နာရီကြာ ထိန်းသိမ်းထားပြီး လုပ်ငန်းစဉ် ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmhealthunsized = ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ မည်သည့်အရာမှ မထည့်မီ အကြိုကြည့်ပြီး အတည်ပြုနိုင်ရန် သင့်ဂျာနယ်က တစ်နာရီကြာ ထိန်းသိမ်းထားပြီး လုပ်ငန်းစဉ် ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmmixedbloggersized = ဤထည့်သွင်းမှုက Blogger ကိုသာ ယူသော်လည်း { $size } ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmmixedbloggerunsized = ဤထည့်သွင်းမှုက Blogger ကိုသာ ယူသော်လည်း ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmmixedgeminisized = ဤထည့်သွင်းမှုက Gemini လုပ်ဆောင်ချက်ကိုသာ ယူသော်လည်း { $size } ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး သင့်ဂျာနယ်တွင် Gemini အတွက် မူရင်းများ သိမ်းထား ဖွင့်မထားပါက ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmmixedgeminiunsized = ဤထည့်သွင်းမှုက Gemini လုပ်ဆောင်ချက်ကိုသာ ယူသော်လည်း ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး သင့်ဂျာနယ်တွင် Gemini အတွက် မူရင်းများ သိမ်းထား ဖွင့်မထားပါက ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmmixedkeepbloggersized = ဤထည့်သွင်းမှုက Google Keep နှင့် Blogger တို့ကိုသာ ယူသော်လည်း { $size } ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmmixedkeepbloggerunsized = ဤထည့်သွင်းမှုက Google Keep နှင့် Blogger တို့ကိုသာ ယူသော်လည်း ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmmixedkeepsized = ဤထည့်သွင်းမှုက Google Keep ကိုသာ ယူသော်လည်း { $size } ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmmixedkeepunsized = ဤထည့်သွင်းမှုက Google Keep ကိုသာ ယူသော်လည်း ဖိုင်တစ်ခုလုံး ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmregularautoremovesized = ဤ { $size } ဖိုင်သည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmregularautoremoveunsized = ဤဖိုင်သည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmregularkeepablesized = ဤ { $size } ဖိုင်သည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး သင့်ဂျာနယ်တွင် ဤဖော်မတ်အတွက် မူရင်းများ သိမ်းထား ဖွင့်မထားပါက ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.confirmregularkeepableunsized = ဤဖိုင်သည် ထည့်သွင်းလုပ်ဆောင်ရန် သင့်ဂျာနယ်ထံ သွားမည်။ သင့်ဂျာနယ်က စစ်ဆေးပြီး သင့်ဂျာနယ်တွင် ဤဖော်မတ်အတွက် မူရင်းများ သိမ်းထား ဖွင့်မထားပါက ထည့်သွင်းမှု ပြီးဆုံးသည်နှင့် တင်ထားသော မိတ္တူကို အလိုအလျောက် ဖျက်ပစ်မည်။
+
+windows.import.discovery.defermark = ထုတ်ယူဖိုင်များ မစစ်ဆေးမီ သင့်ဂျာနယ်အမှတ်အသားကို အတည်ပြုပါ။ ဖိုင်များကို ကိုယ်တိုင် ဆက်ရွေးနိုင်သေးသည်။
+
+windows.import.discovery.deferoffline = သင့်ဂျာနယ်ကို ယခု ဆက်သွယ်၍ မရသဖြင့် မည်သည့် ထုတ်ယူဖိုင်ဖော်မတ်များ ပံ့ပိုးကြောင်း ဤအက်ပ်က အတည်မပြုနိုင်ပါ။ ဖိုင်များကို ကိုယ်တိုင် ရွေးပါ သို့မဟုတ် ချိတ်ဆက်ပြီးနောက် ထပ်စမ်းပါ။
+
+windows.import.discovery.deferunpaired = ဤနေရာတွင် ထုတ်ယူဖိုင်များ ရှာရန် ဂျာနယ်တစ်ခု ချိတ်ဆက်ပါ။ ပံ့ပိုးသည့် ဖော်မတ်များကို သင့်ဂျာနယ်က ဤအက်ပ်အား ပြောပြသည်။ ဖိုင်များကို ကိုယ်တိုင် ဆက်ရွေးနိုင်သေးသည်။
+
+windows.import.discovery.deferunsupported = ဤနေရာတွင် ပံ့ပိုးထားသော ထုတ်ယူဖိုင်များ ရှာရန် သင့်ဂျာနယ်ကို အပ်ဒိတ်လုပ်ပါ။ ဖိုင်များကို ကိုယ်တိုင် ဆက်ရွေးနိုင်သေးသည်။
+
+windows.import.discovery.detailsb1 = သင်ရွေးသည့် ဖိုင်တွဲအတွင်း တိုက်ရိုက်ရှိသော ဖိုင်များနှင့် ထိုနေရာရှိ စက်တွင်း ZIP ဖိုင်များအတွင်းရှိ ဖိုင်စာရင်းများကိုသာ ကြည့်သည်။
+
+windows.import.discovery.detailsb2 = မှတ်တမ်းအကြောင်းအရာများကို ဘယ်တော့မှ မဖတ်ပါ၊ ဖိုင်ထုပ်များကို မဖြည်ပါ၊ ဖိုင်အမည်၊ လမ်းကြောင်း သို့မဟုတ် တွေ့ရှိချက်များကို ဤကွန်ပျူတာအပြင်သို့ မပို့ပါ။
+
+windows.import.discovery.detailsb3 = ကလောက်ဒ်သာရှိ ဖိုင်အစားထိုးများ၊ ဒေါင်းလုဒ်ဆွဲနေဆဲဖိုင်များ၊ ဖွက်ထားသောဖိုင်များ၊ လင့်ခ်များနှင့် စာဝှက်ထားသော သို့မဟုတ် ဖတ်မရသော ဖိုင်ထုပ်များကို ကျော်သွားသည်။
+
+windows.import.discovery.detailsb4 = သင့် ဖိုင်တွဲများ စင့်ခ်လုပ်ခြင်းနှင့် သီးခြားဖြစ်သည်၊ စစ်ဆေးမှု ပိတ်လိုက်လျှင်လည်း ၎င်းတို့ မထိခိုက်ပါ။
+
+windows.import.discovery.detailstoggle = စစ်ဆေးမှု ကြည့်ရှုသည့်အရာများ
+
+windows.import.discovery.dismissedtoggle = ဖယ်ရှားပြီး ({ $count })
+
+windows.import.discovery.emptyclean = { $folder } ထဲတွင် ပံ့ပိုးထားသော ထုတ်ယူဖိုင် မတွေ့ပါ။
+
+windows.import.discovery.emptypartial = { $folder } ထဲတွင် ပံ့ပိုးထားသော ထုတ်ယူဖိုင် မတွေ့ပါ၊ သို့သော် အချို့အရာများကို မစစ်ဆေးနိုင်ခဲ့ပါ။
+
+windows.import.discovery.heading = ထုတ်ယူဖိုင်များ ရှာမည်
+
+windows.import.discovery.issueaccess = solstone အက်ပ်သည် ဤအရာကို မဖွင့်နိုင်ခဲ့ပါ။ ဖိုင်တွဲခွင့်ပြုချက်များ စစ်ဆေးပါ သို့မဟုတ် အခြားဖိုင်တွဲ ရွေးပါ။
+
+windows.import.discovery.issuechanged = နောက်ဆုံးစစ်ဆေးပြီးနောက် ဤအရာ ပြောင်းလဲသွားသည်။ အသစ်ပြင်ထားသော အချက်အလက်များကို စစ်ဆေးပြီး ထပ်ရွေးပါ။
+
+windows.import.discovery.issuefailed = ဤအရာကို ထည့်သွင်းရန် မပြင်ဆင်နိုင်ခဲ့ပါ။ ထပ်စစ်ဆေးပြီး နောက်တစ်ကြိမ် စမ်းပါ။
+
+windows.import.discovery.issuegone = ထိုအရာသည် { $folder } ထဲတွင် မရှိတော့ပါ။ စာရင်းအသစ်ပြန်ယူရန် ထပ်စစ်ဆေးပါ။
+
+windows.import.discovery.issueunavailable = ဤထည့်သွင်းမှုအတွက် သင့်ဂျာနယ်ကို အတည်မပြုနိုင်ခဲ့ပါ။ ဂျာနယ်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်စမ်းပါ။
+
+windows.import.discovery.kindblogger = ဖြစ်နိုင်ခြေ Blogger ထုတ်ယူဖိုင်
+
+windows.import.discovery.kindchat = ဖြစ်နိုင်ခြေ စကားပြော ထုတ်ယူဖိုင်
+
+windows.import.discovery.kindenex = ဖြစ်နိုင်ခြေ Evernote ထုတ်ယူဖိုင်
+
+windows.import.discovery.kindgemini = ဖြစ်နိုင်ခြေ Gemini လုပ်ဆောင်ချက် ထုတ်ယူဖိုင်
+
+windows.import.discovery.kindhealth = ဖြစ်နိုင်ခြေ Apple Health ထုတ်ယူဖိုင်
+
+windows.import.discovery.kindjournal = ဖြစ်နိုင်ခြေ Apple Journal ထုတ်ယူဖိုင်
+
+windows.import.discovery.kindkeep = ဖြစ်နိုင်ခြေ Google Keep ထုတ်ယူဖိုင်
+
+windows.import.discovery.kindkeepblogger = ဖြစ်နိုင်ခြေ Google Keep နှင့် Blogger ထုတ်ယူဖိုင်
+
+windows.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+windows.import.discovery.metaunsized = { $folder } · { $date }
+
+windows.import.discovery.mixedcaveatgemini = ရောနှော ZIP · ဤအရာကို ရွေးလျှင် ထည့်သွင်းလုပ်ဆောင်ရန် ဖိုင်တစ်ခုလုံး သင့်ဂျာနယ်ထံ ပို့မည်၊ Gemini အတွက် မူရင်းများ သိမ်းထား ဖွင့်မထားပါက ပြီးဆုံးလျှင် တင်ထားသော မိတ္တူကို ဂျာနယ်က ဖျက်ပစ်မည်။
+
+windows.import.discovery.mixedcaveattakeout = ရောနှော ZIP · ဤအရာကို ရွေးလျှင် ထည့်သွင်းလုပ်ဆောင်ရန် ဖိုင်တစ်ခုလုံး သင့်ဂျာနယ်ထံ ပို့မည်၊ ပြီးဆုံးလျှင် တင်ထားသော မိတ္တူကို ဂျာနယ်က ဖျက်ပစ်မည်။
+
+windows.import.discovery.onetimeaccess = solstone အက်ပ်သည် { $folder } ကို မဖွင့်နိုင်ခဲ့ပါ။ ဖိုင်တွဲခွင့်ပြုချက်များ စစ်ဆေးပါ သို့မဟုတ် အခြားဖိုင်တွဲ ရွေးပါ။
+
+windows.import.discovery.onetimecloudbody = စစ်ဆေးမှုကြောင့် ဒေါင်းလုဒ်မစတင်စေရန် solstone အက်ပ်သည် ကလောက်ဒ်၊ လမ်းကြောင်းလွှဲ သို့မဟုတ် အဝေးထိန်း ဖိုင်တွဲများကို ကျော်သွားသည်။ ယင်းအစား စက်တွင်းဖိုင်တွဲတစ်ခု ရွေးပါ။
+
+windows.import.discovery.onetimecloudheadline = { $folder } သည် စက်တွင်းဖိုင်တွဲ မဟုတ်ပါ
+
+windows.import.discovery.otherheader = တစ်ကြိမ်စစ်ဆေးမှု · { $folder }
+
+windows.import.discovery.othersubnote = ထပ်ခါတလဲလဲ စစ်ဆေးမှုများသည် { $repeatfolder } ပေါ်တွင် ဆက်ရှိနေမည်။
+
+windows.import.discovery.overlaponetime = { $folder } ကို ဖိုင်တွဲများ ထဲတွင်လည်း စင့်ခ်လုပ်နေသည်။ ဤနေရာတွင် ထုတ်ယူဖိုင် စစ်ဆေးခြင်းသည် သီးခြားဖြစ်ပြီး ဖိုင်တွဲများ စင့်ခ်လုပ်ခြင်းကို မထိခိုက်ပါ။
+
+windows.import.discovery.overlaprepeat = { $folder } ကို ဖိုင်တွဲများ ထဲတွင်လည်း စင့်ခ်လုပ်နေသည်။ ဤနေရာတွင် ထုတ်ယူဖိုင် စစ်ဆေးခြင်းသည် သီးခြားဖြစ်ပြီး ဤအရာကို ပိတ်လိုက်လျှင်လည်း ဖိုင်တွဲများ ထဲတွင် ဆက်လက် စင့်ခ်လုပ်နေမည်။
+
+windows.import.discovery.oversizechip = ကြီးလွန်းသည်
+
+windows.import.discovery.oversizedetailsized = { $size } · ဤဖိုင်သည် { $limit } ထည့်သွင်းကန့်သတ်ချက်ထက် ကျော်နေသည်။ ဝန်ဆောင်မှုက ပိုသေးသော ထုတ်ယူဖိုင် ပေးလျှင် ယင်းအစား တောင်းခံပါ။
+
+windows.import.discovery.oversizedetailunsized = ဤဖိုင်သည် { $limit } ထည့်သွင်းကန့်သတ်ချက်ထက် ကျော်နေသည်။ ဝန်ဆောင်မှုက ပိုသေးသော ထုတ်ယူဖိုင် ပေးလျှင် ယင်းအစား တောင်းခံပါ။
+
+windows.import.discovery.pausedaccessbody = ယခင် အကြံပြုချက်များကို ဖွက်ထားသည်။ စစ်ဆေးမှု ဆက်လုပ်ရန် ခွင့်ပြုချက် ပြန်ပေးပါ သို့မဟုတ် အခြားဖိုင်တွဲ ရွေးပါ။
+
+windows.import.discovery.pausedaccessheadline = စစ်ဆေးမှု ခေတ္တရပ်ထားသည် · solstone အက်ပ်သည် { $folder } ကို မဝင်ရောက်နိုင်ပါ
+
+windows.import.discovery.pausedcloudbody = solstone အက်ပ်သည် { $folder } ကို ၎င်း၏ မူလစက်တွင်းနေရာတွင် အတည်မပြုနိုင်ခဲ့ဘဲ စစ်ဆေးမှုကြောင့် ဒေါင်းလုဒ်မစတင်စေရန် ကလောက်ဒ်၊ လမ်းကြောင်းလွှဲ သို့မဟုတ် အဝေးထိန်း ဖိုင်တွဲများကို ကျော်သွားသည်။ ယင်းအစား စက်တွင်းဖိုင်တွဲတစ်ခု ရွေးပါ။
+
+windows.import.discovery.pausedcloudheadline = စစ်ဆေးမှု ခေတ္တရပ်ထားသည် · { $folder } ရွှေ့သွားသည် သို့မဟုတ် စက်တွင်းမဟုတ်ပါ
+
+windows.import.discovery.reasonblogger = ZIP စာရင်းသည် Blogger ထုတ်ယူဖိုင်နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonchat = ZIP စာရင်းတွင် conversations.json ပါဝင်သည်။ ChatGPT သို့မဟုတ် Claude ဖြစ်ကြောင်း သင့်ဂျာနယ်က ခွဲခြားပေးမည်။
+
+windows.import.discovery.reasonenex = .enex ဖိုင်။
+
+windows.import.discovery.reasongemini = ZIP စာရင်းသည် Gemini လုပ်ဆောင်ချက် ထုတ်ယူဖိုင်နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonhealth = ZIP စာရင်းသည် Apple Health ထုတ်ယူဖိုင်နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonjournalfolder = ဖိုင်တွဲသည် Apple Journal ထုတ်ယူဖိုင် ဖွဲ့စည်းပုံနှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonjournalzip = ZIP စာရင်းသည် Apple Journal ထုတ်ယူဖိုင်နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonkeep = ZIP စာရင်းသည် Google Keep ထုတ်ယူဖိုင်နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonkeepblogger = ZIP စာရင်းသည် Google Keep နှင့် Blogger တို့နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonmixedblogger = ZIP စာရင်းသည် အခြားဖိုင်များနှင့်အတူ Blogger နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonmixedgemini = ZIP စာရင်းသည် အခြားဖိုင်များနှင့်အတူ Gemini လုပ်ဆောင်ချက်နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonmixedkeep = ZIP စာရင်းသည် အခြားဖိုင်များနှင့်အတူ Google Keep နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.reasonmixedkeepblogger = ZIP စာရင်းသည် အခြားဖိုင်များနှင့်အတူ Google Keep နှင့် Blogger တို့နှင့် ကိုက်ညီသည်။
+
+windows.import.discovery.repeatactiveidle = { $folder } ကို အလိုအလျောက် စစ်ဆေးနေသည်
+
+windows.import.discovery.repeatmeta = နောက်ဆုံး စစ်ဆေးခဲ့သည် { $when }
+
+windows.import.discovery.repeatmetapartial = နောက်ဆုံး စစ်ဆေးခဲ့သည် { $when } · အချို့အရာများ ကျော်သွားသည်
+
+windows.import.discovery.repeatoptinempty = သင်တောင်းခံထားသော ထုတ်ယူဖိုင် မရောက်သေးပါက solstone အက်ပ် စတင်သည့်အခါ၊ ဤကွန်ပျူတာ နိုးလာသည့်အခါ၊ ထည့်သွင်း ကို ဖွင့်သည့်အခါနှင့် အက်ပ်ဖွင့်ထားစဉ် ၁၅ မိနစ်ခန့်တိုင်း { $folder } ကို ထပ်မံ စစ်ဆေးပါ။ ထပ်ခါတလဲလဲ စစ်ဆေးမှုများကလည်း ဤနေရာရှိ စက်တွင်း ZIP ဖိုင်များအတွင်းရှိ ဖိုင်စာရင်းများကို စစ်ဆေးပြီး ထုတ်ယူဖိုင်အသစ် ရောက်လာသည့်အခါ ထည့်သွင်း ပေါ်တွင် အရေအတွက် ပြမည်။
+
+windows.import.discovery.repeatoptinenable = { $folder } ကို ဆက်စစ်ဆေး
+
+windows.import.discovery.repeatoptinheading = { $folder } ကို ဆက်လက် စစ်ဆေးမလား?
+
+windows.import.discovery.repeatoptinmatches = solstone အက်ပ် စတင်သည့်အခါ၊ ဤကွန်ပျူတာ နိုးလာသည့်အခါ၊ ထည့်သွင်း ကို ဖွင့်သည့်အခါနှင့် အက်ပ်ဖွင့်ထားစဉ် ၁၅ မိနစ်ခန့်တိုင်း { $folder } ကို ထပ်မံ စစ်ဆေးပါ။ ထပ်ခါတလဲလဲ စစ်ဆေးမှုများကလည်း ဤနေရာရှိ စက်တွင်း ZIP ဖိုင်များအတွင်းရှိ ဖိုင်စာရင်းများကို စစ်ဆေးသည်။ ဤစစ်ဆေးမှုမှ ရလဒ်များက အတိုင်းပင် ကျန်နေမည်၊ နောက်မှ ရောက်လာသော ထုတ်ယူဖိုင်အသစ်များသာ ထည့်သွင်း ပေါ်တွင် အရေအတွက် ပြမည်။
+
+windows.import.discovery.repeatoptinnotnow = အခု မဟုတ်သေး
+
+windows.import.discovery.scopedefault = သင့်ဂျာနယ်ထဲ ထည့်သွင်းနိုင်မည့် ထုတ်ယူဖိုင်များအတွက် { $folder } ကို စစ်ဆေးပါ။ စစ်ဆေးရာတွင် ထိုနေရာရှိ ဖိုင်အမည်များနှင့် မသက်ဆိုင်သည့် ZIP ဖိုင်များအပါအဝင် စက်တွင်း ZIP ဖိုင်များအတွင်းရှိ ဖိုင်စာရင်းများကို ဖတ်ပါသည်၊ မှတ်တမ်းအကြောင်းအရာများကို မဖွင့်ဘဲ သင်ရွေးချယ်မှသာ ဂျာနယ်ထဲ ရောက်မည်။
+
+windows.import.discovery.scopemanual = သင့်ဂျာနယ်ထဲ ထည့်သွင်းနိုင်မည့် ထုတ်ယူဖိုင်များ စစ်ဆေးရန် စက်တွင်းဖိုင်တွဲတစ်ခု ရွေးပါ။ စစ်ဆေးရာတွင် ထိုနေရာရှိ ဖိုင်အမည်များနှင့် မသက်ဆိုင်သည့် ZIP ဖိုင်များအပါအဝင် စက်တွင်း ZIP ဖိုင်များအတွင်းရှိ ဖိုင်စာရင်းများကို ဖတ်ပါသည်၊ မှတ်တမ်းအကြောင်းအရာများကို မဖွင့်ဘဲ သင်ရွေးချယ်မှသာ ဂျာနယ်ထဲ ရောက်မည်။
+
+windows.import.discovery.skippedbody = solstone အက်ပ်သည် အလိုအလျောက် ဒေါင်းလုဒ်မဖြစ်စေရန် ကလောက်ဒ်ဖိုင်အစားထိုးများကို ကျော်သွားပြီး ဒေါင်းလုဒ်ဆွဲနေဆဲဖိုင်များ၊ လင့်ခ်များ၊ ဖွက်ထားသောအရာများ၊ စာဝှက်ထားသော သို့မဟုတ် ဖတ်မရသော ZIP ဖိုင်များ၊ စာရင်းကန့်သတ်ချက်ကျော်သော ဖိုင်ထုပ်များနှင့် အလွန်ကြီးသော ဖိုင်တွဲက စစ်ဆေးကန့်သတ်ချက်ပြည့်လျှင် ကျန်အရာများကိုပါ ကျော်သွားသည်။
+
+windows.import.discovery.skippedcounted = { $count ->
+   *[other] { $folder } ထဲတွင် မစစ်ဆေးနိုင်သော အရာ { $count } ခုကို ကျော်သွားသည်။
+}
+
+windows.import.discovery.skippedlimit = { $folder } ထဲမှ အချို့အရာများကို မစစ်ဆေးနိုင်ခဲ့ပါ။
+
+windows.import.discovery.skippedtoggle = အချို့အရာများကို ဘာကြောင့် ကျော်သွားသလဲ
+
+windows.import.discovery.splitgap = { $count ->
+   *[other] အပိုင်း { $missing } ဤနေရာတွင် မရှိပါ၊ စုစုပေါင်း အပိုင်းအရေအတွက်ကိုလည်း မသိပါ။ solstone အက်ပ်သည် အပိုင်းများကို အလိုအလျောက် မပေါင်းပေးပါ။
+}
+
+windows.import.discovery.splitguidance = သန့်ရှင်းစွာ ထည့်သွင်းရန် သင်လိုချင်သည့် ထုတ်ကုန်တစ်ခုတည်းပါသော ပိုသေးသည့် Google Takeout ထုတ်ယူဖိုင်ကို တောင်းခံပါ။
+
+windows.import.discovery.splitheading = { $count ->
+   *[other] ဖြစ်နိုင်ခြေ ခွဲထားသော ထုတ်ယူဖိုင် · အပိုင်း { $count } ခု တွေ့သည်
+}
+
+windows.import.discovery.splitunknown = { $count ->
+   *[other] ဤနေရာတွင် အပိုင်း { $parts } သာ ရှိသည်၊ စုစုပေါင်း အပိုင်းအရေအတွက်ကို မသိပါ။ solstone အက်ပ်သည် အပိုင်းများကို အလိုအလျောက် မပေါင်းပေးပါ။
+}
+
+windows.import.discovery.stopped = { $folder } စစ်ဆေးခြင်းကို ရပ်လိုက်ပြီး သိမ်းထားသော အကြံပြုချက်နှင့် ဖယ်ရှားချက်များကို ရှင်းလိုက်သည်။ သင်ရွေးပြီးသား ထည့်သွင်းမှုများ မထိခိုက်ပါ။
+
+windows.import.discovery.switchbody = { $oldfolder } စစ်ဆေးခြင်း ရပ်သွားပြီး သိမ်းထားသော ဖယ်ရှားချက်များ ရှင်းသွားမည်။ သင်ရွေးပြီးသား ထည့်သွင်းမှုများ မထိခိုက်ပါ။
+
+windows.import.discovery.switchconfirm = ဖိုင်တွဲ ပြောင်း
+
+windows.import.discovery.switchheading = ထပ်ခါတလဲလဲ စစ်ဆေးမှုကို { $newfolder } သို့ ပြောင်းမလား?
+
+windows.import.discovery.switchkeep = { $oldfolder } ထားမည်
+
+windows.import.discovery.xdghome = ဤကွန်ပျူတာတွင် သီးခြား Downloads ဖိုင်တွဲ မသတ်မှတ်ထားပါ။ solstone အက်ပ်သည် သင့်ပင်မဖိုင်တွဲတစ်ခုလုံးကို မစစ်ဆေးပါ၊ ယင်းအစား သတ်မှတ်ဖိုင်တွဲတစ်ခု ရွေးပါ။
+
+windows.import.tilediscovery = { $count ->
+   *[other] ဖြစ်နိုင်ခြေ ထုတ်ယူဖိုင် { $count } ခု
+}
+
+windows.import.tilediscoverya11y = { $count ->
+   *[other] ထည့်သွင်း၊ ဖြစ်နိုင်ခြေ ထုတ်ယူဖိုင် { $count } ခု
+}

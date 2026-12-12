@@ -1986,3 +1986,273 @@ windows.folders.photos.waitingdevice =
         [one] ఈ PCలో { $display } ఫోటో వేచి ఉంది
        *[other] ఈ PCలో { $display } ఫోటోలు వేచి ఉన్నాయి
     }
+
+windows.import.discovery.a11ydismiss = { $name } తీసివేయండి
+
+windows.import.discovery.a11yimport = { $name } ఇంపోర్ట్ చేయండి
+
+windows.import.discovery.a11yrecover = { $name } మళ్ళీ చూపండి
+
+windows.import.discovery.a11yreveal = File Explorerలో { $name } చూపండి
+
+windows.import.discovery.actioncancel = రద్దు చేయండి
+
+windows.import.discovery.actioncheckagain = మళ్ళీ తనిఖీ చేయండి
+
+windows.import.discovery.actioncheckanother = మరో ఫోల్డర్ తనిఖీ చేయండి…
+
+windows.import.discovery.actioncheckdefault = { $folder }ని తనిఖీ చేయండి
+
+windows.import.discovery.actionchecknow = ఇప్పుడే తనిఖీ చేయండి
+
+windows.import.discovery.actionchooseanother = మరో ఫోల్డర్ ఎంచుకోండి…
+
+windows.import.discovery.actionchoosefolder = ఫోల్డర్ ఎంచుకోండి…
+
+windows.import.discovery.actionchooselocal = లోకల్ ఫోల్డర్ ఎంచుకోండి…
+
+windows.import.discovery.actionclose = ఫలితాలు మూసివేయండి
+
+windows.import.discovery.actiondismiss = తీసివేయండి
+
+windows.import.discovery.actionimport = ఇంపోర్ట్ చేయండి…
+
+windows.import.discovery.actionreveal = File Explorerలో చూపండి
+
+windows.import.discovery.actionshowagain = మళ్ళీ చూపండి
+
+windows.import.discovery.actionswitchrepeat = పునరావృత తనిఖీలను { $folder }కి మార్చండి
+
+windows.import.discovery.actiontryagain = మళ్ళీ ప్రయత్నించండి
+
+windows.import.discovery.actionturnoff = ఆఫ్ చేయండి
+
+windows.import.discovery.alldismissed = ఈ తనిఖీలోని అన్ని సూచనలు తీసివేయబడ్డాయి.
+
+windows.import.discovery.cancelled = తనిఖీ రద్దు చేయబడింది.
+
+windows.import.discovery.checkedheader = { $folder } తనిఖీ చేయబడింది · { $when }
+
+windows.import.discovery.checkingdetail = ఫైల్ పేర్లు మరియు లోకల్ ZIP ఫైల్ జాబితాలను చదువుతోంది.
+
+windows.import.discovery.checkingfolder = { $folder } తనిఖీ అవుతోంది…
+
+windows.import.discovery.confirmbtnentire = మొత్తం ఫైల్ ఇంపోర్ట్ చేయండి
+
+windows.import.discovery.confirmbtnfile = ఫైల్ ఇంపోర్ట్ చేయండి
+
+windows.import.discovery.confirmbtnleave = ఇక్కడే ఉంచండి
+
+windows.import.discovery.confirmdestination = గమ్యం
+
+windows.import.discovery.confirmhealthsized = ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmhealthunsized = ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmmixedbloggersized = ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmmixedbloggerunsized = ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmmixedgeminisized = ఈ ఇంపోర్ట్ Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmmixedgeminiunsized = ఈ ఇంపోర్ట్ Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmmixedkeepbloggersized = ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmmixedkeepbloggerunsized = ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmmixedkeepsized = ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmmixedkeepunsized = ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmregularautoremovesized = ఈ { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmregularautoremoveunsized = ఈ ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+
+windows.import.discovery.defermark = ఎక్స్‌పోర్ట్‌లను తనిఖీ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+
+windows.import.discovery.deferoffline = మీ జర్నల్ ప్రస్తుతం అందుబాటులో లేదు, కాబట్టి ఏ ఎక్స్‌పోర్ట్ ఫార్మాట్‌లకు మద్దతు ఉందో ఈ యాప్ నిర్ధారించలేదు. ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోండి లేదా కనెక్ట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
+
+windows.import.discovery.deferunpaired = ఇక్కడ ఎక్స్‌పోర్ట్‌లను కనుగొనడానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఏ ఫార్మాట్‌లకు మద్దతు ఉందో మీ జర్నల్ ఈ యాప్‌కు చెబుతుంది. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+
+windows.import.discovery.deferunsupported = ఇక్కడ మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లను కనుగొనడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+
+windows.import.discovery.detailsb1 = మీరు ఎంచుకున్న ఫోల్డర్‌లో నేరుగా ఉన్న ఫైల్‌లను మరియు అక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను మాత్రమే చూస్తుంది.
+
+windows.import.discovery.detailsb2 = ఎంట్రీల కంటెంట్‌ను ఎప్పుడూ చదవదు, ఆర్కైవ్‌లను ఎక్స్‌ట్రాక్ట్ చేయదు మరియు ఫైల్ పేర్లు, పాత్‌లు లేదా సరిపోలికలను ఈ కంప్యూటర్ బయటకు పంపదు.
+
+windows.import.discovery.detailsb3 = క్లౌడ్-మాత్రమే ప్లేస్‌హోల్డర్‌లు, కొనసాగుతున్న డౌన్‌లోడ్‌లు, దాచిన ఫైల్‌లు, లింక్‌లు మరియు ఎన్‌క్రిప్ట్ లేదా చదవలేని ఆర్కైవ్‌లను దాటవేస్తుంది.
+
+windows.import.discovery.detailsb4 = మీ సింక్ అవుతున్న ఫోల్డర్‌లకు వేరుగా ఉంటుంది; తనిఖీని ఆఫ్ చేసినా అవి అలాగే ఉంటాయి.
+
+windows.import.discovery.detailstoggle = తనిఖీ ఏమి చూస్తుంది
+
+windows.import.discovery.dismissedtoggle = తీసివేసినవి ({ $count })
+
+windows.import.discovery.emptyclean = { $folder }లో మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లు ఏవీ కనబడలేదు.
+
+windows.import.discovery.emptypartial = { $folder }లో మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లు కనబడలేదు, కానీ కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
+
+windows.import.discovery.heading = ఎక్స్‌పోర్ట్‌లను కనుగొనండి
+
+windows.import.discovery.issueaccess = solstone యాప్ ఈ అంశాన్ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+
+windows.import.discovery.issuechanged = చివరి తనిఖీ తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను చూసి మళ్ళీ ఎంచుకోండి.
+
+windows.import.discovery.issuefailed = ఈ అంశాన్ని ఇంపోర్ట్ కోసం సిద్ధం చేయలేకపోయాము. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
+
+windows.import.discovery.issuegone = ఆ అంశం ఇక { $folder }లో లేదు. జాబితాను రిఫ్రెష్ చేయడానికి మళ్ళీ తనిఖీ చేయండి.
+
+windows.import.discovery.issueunavailable = ఈ ఇంపోర్ట్ కోసం మీ జర్నల్‌ను నిర్ధారించలేకపోయాము. మీ జర్నల్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.
+
+windows.import.discovery.kindblogger = సంభావ్య Blogger ఎక్స్‌పోర్ట్
+
+windows.import.discovery.kindchat = సంభావ్య చాట్ ఎక్స్‌పోర్ట్
+
+windows.import.discovery.kindenex = సంభావ్య Evernote ఎక్స్‌పోర్ట్
+
+windows.import.discovery.kindgemini = సంభావ్య Gemini యాక్టివిటీ ఎక్స్‌పోర్ట్
+
+windows.import.discovery.kindhealth = సంభావ్య Apple Health ఎక్స్‌పోర్ట్
+
+windows.import.discovery.kindjournal = సంభావ్య Apple Journal ఎక్స్‌పోర్ట్
+
+windows.import.discovery.kindkeep = సంభావ్య Google Keep ఎక్స్‌పోర్ట్
+
+windows.import.discovery.kindkeepblogger = సంభావ్య Google Keep మరియు Blogger ఎక్స్‌పోర్ట్
+
+windows.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+windows.import.discovery.metaunsized = { $folder } · { $date }
+
+windows.import.discovery.mixedcaveatgemini = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+
+windows.import.discovery.mixedcaveattakeout = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+
+windows.import.discovery.onetimeaccess = solstone యాప్ { $folder }ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+
+windows.import.discovery.onetimecloudbody = తనిఖీ డౌన్‌లోడ్‌లను ప్రారంభించకుండా solstone యాప్ క్లౌడ్-ఆధారిత, రీడైరెక్ట్ చేసిన లేదా రిమోట్ ఫోల్డర్‌లను దాటవేస్తుంది. బదులుగా లోకల్ ఫోల్డర్ ఎంచుకోండి.
+
+windows.import.discovery.onetimecloudheadline = { $folder } లోకల్ ఫోల్డర్ కాదు
+
+windows.import.discovery.otherheader = ఒకసారి తనిఖీ · { $folder }
+
+windows.import.discovery.othersubnote = పునరావృత తనిఖీలు { $repeatfolder }లోనే ఉంటాయి.
+
+windows.import.discovery.overlaponetime = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు ఫోల్డర్‌లులో సింక్‌ను మార్చదు.
+
+windows.import.discovery.overlaprepeat = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది ఫోల్డర్‌లులో సింక్ అవుతూనే ఉంటుంది.
+
+windows.import.discovery.oversizechip = చాలా పెద్దది
+
+windows.import.discovery.oversizedetailsized = { $size } · ఈ ఫైల్ { $limit } ఇంపోర్ట్ పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎక్స్‌పోర్ట్‌లను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
+
+windows.import.discovery.oversizedetailunsized = ఈ ఫైల్ { $limit } ఇంపోర్ట్ పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎక్స్‌పోర్ట్‌లను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
+
+windows.import.discovery.pausedaccessbody = మునుపటి సూచనలు దాచబడ్డాయి. తనిఖీని మళ్ళీ ప్రారంభించడానికి యాక్సెస్ పునరుద్ధరించండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+
+windows.import.discovery.pausedaccessheadline = తనిఖీ విరామంలో ఉంది · solstone యాప్ { $folder }ని యాక్సెస్ చేయలేదు
+
+windows.import.discovery.pausedcloudbody = solstone యాప్ { $folder }ని దాని అసలు లోకల్ స్థానంలో నిర్ధారించలేకపోయింది మరియు తనిఖీ డౌన్‌లోడ్‌లను ప్రారంభించకుండా క్లౌడ్-ఆధారిత, రీడైరెక్ట్ చేసిన లేదా రిమోట్ ఫోల్డర్‌లను దాటవేస్తుంది. బదులుగా లోకల్ ఫోల్డర్ ఎంచుకోండి.
+
+windows.import.discovery.pausedcloudheadline = తనిఖీ విరామంలో ఉంది · { $folder } మారింది లేదా లోకల్ కాదు
+
+windows.import.discovery.reasonblogger = ZIP జాబితా Blogger ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+windows.import.discovery.reasonchat = ZIP జాబితాలో conversations.json ఉంది. అది ChatGPT లేదా Claude అనేది మీ జర్నల్ గుర్తిస్తుంది.
+
+windows.import.discovery.reasonenex = .enex ఫైల్.
+
+windows.import.discovery.reasongemini = ZIP జాబితా Gemini యాక్టివిటీ ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+windows.import.discovery.reasonhealth = ZIP జాబితా Apple Health ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+windows.import.discovery.reasonjournalfolder = ఫోల్డర్ Apple Journal ఎక్స్‌పోర్ట్ నిర్మాణంతో సరిపోలుతోంది.
+
+windows.import.discovery.reasonjournalzip = ZIP జాబితా Apple Journal ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+windows.import.discovery.reasonkeep = ZIP జాబితా Google Keep ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+
+windows.import.discovery.reasonkeepblogger = ZIP జాబితా Google Keep మరియు Bloggerతో సరిపోలుతోంది.
+
+windows.import.discovery.reasonmixedblogger = ZIP జాబితా ఇతర ఫైల్‌లతో పాటు Bloggerతో సరిపోలుతోంది.
+
+windows.import.discovery.reasonmixedgemini = ZIP జాబితా ఇతర ఫైల్‌లతో పాటు Gemini యాక్టివిటీతో సరిపోలుతోంది.
+
+windows.import.discovery.reasonmixedkeep = ZIP జాబితా ఇతర ఫైల్‌లతో పాటు Google Keepతో సరిపోలుతోంది.
+
+windows.import.discovery.reasonmixedkeepblogger = ZIP జాబితా ఇతర ఫైల్‌లతో పాటు Google Keep మరియు Bloggerతో సరిపోలుతోంది.
+
+windows.import.discovery.repeatactiveidle = { $folder } ఆటోమేటిక్‌గా తనిఖీ అవుతోంది
+
+windows.import.discovery.repeatmeta = చివరి తనిఖీ { $when }
+
+windows.import.discovery.repeatmetapartial = చివరి తనిఖీ { $when } · కొన్ని అంశాలు దాటవేయబడ్డాయి
+
+windows.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎక్స్‌పోర్ట్‌ను అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు ఇంపోర్ట్ తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి మరియు కొత్త ఎక్స్‌పోర్ట్ వచ్చినప్పుడు ఇంపోర్ట్‌పై సంఖ్యను చూపుతాయి.
+
+windows.import.discovery.repeatoptinenable = { $folder }ని తనిఖీ చేస్తూ ఉండండి
+
+windows.import.discovery.repeatoptinheading = { $folder }ని తనిఖీ చేస్తూ ఉండాలా?
+
+windows.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు ఇంపోర్ట్ తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి. ఈ తనిఖీ ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎక్స్‌పోర్ట్‌లు మాత్రమే ఇంపోర్ట్‌పై సంఖ్యను చూపుతాయి.
+
+windows.import.discovery.repeatoptinnotnow = ఇప్పుడు కాదు
+
+windows.import.discovery.scopedefault = మీ జర్నల్ ఇంపోర్ట్ చేయగల ఎక్స్‌పోర్ట్‌ల కోసం { $folder }ని తనిఖీ చేయండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+
+windows.import.discovery.scopemanual = మీ జర్నల్ ఇంపోర్ట్ చేయగల ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడానికి లోకల్ ఫోల్డర్‌ను ఎంచుకోండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+
+windows.import.discovery.skippedbody = ఏదీ దానంతట అదే డౌన్‌లోడ్ కాకుండా solstone యాప్ క్లౌడ్ ప్లేస్‌హోల్డర్‌లను దాటవేస్తుంది; అలాగే కొనసాగుతున్న డౌన్‌లోడ్‌లు, లింక్‌లు, దాచిన అంశాలు, ఎన్‌క్రిప్ట్ లేదా చదవలేని ZIP ఫైల్‌లు, జాబితా పరిమితికి మించిన ఆర్కైవ్‌లు మరియు చాలా పెద్ద ఫోల్డర్ తనిఖీ పరిమితికి చేరితే మిగిలిన అంశాలను దాటవేస్తుంది.
+
+windows.import.discovery.skippedcounted = { $count ->
+    [one] తనిఖీ చేయలేని { $count } అంశం { $folder }లో దాటవేయబడింది.
+   *[other] తనిఖీ చేయలేని { $count } అంశాలు { $folder }లో దాటవేయబడ్డాయి.
+}
+
+windows.import.discovery.skippedlimit = { $folder }లోని కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
+
+windows.import.discovery.skippedtoggle = కొన్ని అంశాలు ఎందుకు దాటవేయబడ్డాయి
+
+windows.import.discovery.splitgap = { $count ->
+    [one] భాగం { $missing } ఇక్కడ లేదు, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
+   *[other] భాగాలు { $missing } ఇక్కడ లేవు, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
+}
+
+windows.import.discovery.splitguidance = సజావుగా ఇంపోర్ట్ చేయడానికి, మీకు కావలసిన ఉత్పత్తితో మాత్రమే చిన్న Google Takeout ఎక్స్‌పోర్ట్‌ను అభ్యర్థించండి.
+
+windows.import.discovery.splitheading = { $count ->
+    [one] సంభావ్య విభజించిన ఎక్స్‌పోర్ట్ · { $count } భాగం కనబడింది
+   *[other] సంభావ్య విభజించిన ఎక్స్‌పోర్ట్ · { $count } భాగాలు కనబడ్డాయి
+}
+
+windows.import.discovery.splitunknown = { $count ->
+    [one] ఇక్కడ భాగం { $parts } మాత్రమే ఉంది, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
+   *[other] ఇక్కడ భాగాలు { $parts } మాత్రమే ఉన్నాయి, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
+}
+
+windows.import.discovery.stopped = { $folder } తనిఖీ ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, తీసివేతలు తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న ఇంపోర్ట్‌లపై ప్రభావం ఉండదు.
+
+windows.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు సేవ్ చేసిన తీసివేతలు తొలగించబడతాయి. మీరు ఇప్పటికే ఎంచుకున్న ఇంపోర్ట్‌లపై ప్రభావం ఉండదు.
+
+windows.import.discovery.switchconfirm = ఫోల్డర్ మార్చండి
+
+windows.import.discovery.switchheading = పునరావృత తనిఖీలను { $newfolder }కి మార్చాలా?
+
+windows.import.discovery.switchkeep = { $oldfolder }నే ఉంచండి
+
+windows.import.discovery.xdghome = ఈ కంప్యూటర్‌లో ప్రత్యేక Downloads ఫోల్డర్ సెట్ చేయలేదు. solstone యాప్ మీ మొత్తం హోమ్ ఫోల్డర్‌ను తనిఖీ చేయదు; బదులుగా నిర్దిష్ట ఫోల్డర్ ఎంచుకోండి.
+
+windows.import.tilediscovery = { $count ->
+    [one] { $count } సంభావ్య ఎక్స్‌పోర్ట్
+   *[other] { $count } సంభావ్య ఎక్స్‌పోర్ట్‌లు
+}
+
+windows.import.tilediscoverya11y = { $count ->
+    [one] ఇంపోర్ట్, { $count } సంభావ్య ఎక్స్‌పోర్ట్
+   *[other] ఇంపోర్ట్, { $count } సంభావ్య ఎక్స్‌పోర్ట్‌లు
+}

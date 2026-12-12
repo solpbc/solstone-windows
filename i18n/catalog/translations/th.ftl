@@ -1948,3 +1948,267 @@ windows.folders.photos.waitingdevice =
     { $count ->
        *[other] รูปภาพ { $display } รูปรออยู่บนพีซีเครื่องนี้
     }
+
+windows.import.discovery.a11ydismiss = ปิด { $name }
+
+windows.import.discovery.a11yimport = นำเข้า { $name }
+
+windows.import.discovery.a11yrecover = แสดง { $name } อีกครั้ง
+
+windows.import.discovery.a11yreveal = แสดง { $name } ใน File Explorer
+
+windows.import.discovery.actioncancel = ยกเลิก
+
+windows.import.discovery.actioncheckagain = ตรวจสอบอีกครั้ง
+
+windows.import.discovery.actioncheckanother = ตรวจสอบโฟลเดอร์อื่น…
+
+windows.import.discovery.actioncheckdefault = ตรวจสอบ { $folder }
+
+windows.import.discovery.actionchecknow = ตรวจสอบตอนนี้
+
+windows.import.discovery.actionchooseanother = เลือกโฟลเดอร์อื่น…
+
+windows.import.discovery.actionchoosefolder = เลือกโฟลเดอร์…
+
+windows.import.discovery.actionchooselocal = เลือกโฟลเดอร์ในเครื่อง…
+
+windows.import.discovery.actionclose = ปิดผลลัพธ์
+
+windows.import.discovery.actiondismiss = ปิด
+
+windows.import.discovery.actionimport = นำเข้า…
+
+windows.import.discovery.actionreveal = แสดงใน File Explorer
+
+windows.import.discovery.actionshowagain = แสดงอีกครั้ง
+
+windows.import.discovery.actionswitchrepeat = เปลี่ยนการตรวจสอบซ้ำไปที่ { $folder }
+
+windows.import.discovery.actiontryagain = ลองอีกครั้ง
+
+windows.import.discovery.actionturnoff = ปิด
+
+windows.import.discovery.alldismissed = ปิดคำแนะนำทั้งหมดจากการตรวจสอบนี้แล้ว
+
+windows.import.discovery.cancelled = ยกเลิกการตรวจสอบแล้ว
+
+windows.import.discovery.checkedheader = ตรวจสอบ { $folder } แล้ว · { $when }
+
+windows.import.discovery.checkingdetail = กำลังอ่านชื่อไฟล์และรายชื่อไฟล์ใน ZIP ในเครื่อง
+
+windows.import.discovery.checkingfolder = กำลังตรวจสอบ { $folder }…
+
+windows.import.discovery.confirmbtnentire = นำเข้าทั้งไฟล์
+
+windows.import.discovery.confirmbtnfile = นำเข้าไฟล์
+
+windows.import.discovery.confirmbtnleave = ปล่อยไว้ที่นี่
+
+windows.import.discovery.confirmdestination = ปลายทาง
+
+windows.import.discovery.confirmhealthsized = ไฟล์ขนาด { $size } ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า journal ของคุณจะเก็บไว้หนึ่งชั่วโมงเพื่อให้คุณดูตัวอย่างและยืนยันก่อนเพิ่มสิ่งใด และจะลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อกระบวนการสิ้นสุด
+
+windows.import.discovery.confirmhealthunsized = ไฟล์ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า journal ของคุณจะเก็บไว้หนึ่งชั่วโมงเพื่อให้คุณดูตัวอย่างและยืนยันก่อนเพิ่มสิ่งใด และจะลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อกระบวนการสิ้นสุด
+
+windows.import.discovery.confirmmixedbloggersized = ไฟล์ขนาด { $size } ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า แม้ว่าการนำเข้านี้จะนำเข้าเฉพาะ Blogger ก็ตาม journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ
+
+windows.import.discovery.confirmmixedbloggerunsized = ไฟล์ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า แม้ว่าการนำเข้านี้จะนำเข้าเฉพาะ Blogger ก็ตาม journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ
+
+windows.import.discovery.confirmmixedgeminisized = ไฟล์ขนาด { $size } ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า แม้ว่าการนำเข้านี้จะนำเข้าเฉพาะกิจกรรม Gemini ก็ตาม journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ เว้นแต่จะเปิดเก็บไฟล์ต้นฉบับสำหรับ Gemini ใน journal ของคุณ
+
+windows.import.discovery.confirmmixedgeminiunsized = ไฟล์ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า แม้ว่าการนำเข้านี้จะนำเข้าเฉพาะกิจกรรม Gemini ก็ตาม journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ เว้นแต่จะเปิดเก็บไฟล์ต้นฉบับสำหรับ Gemini ใน journal ของคุณ
+
+windows.import.discovery.confirmmixedkeepbloggersized = ไฟล์ขนาด { $size } ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า แม้ว่าการนำเข้านี้จะนำเข้าเฉพาะ Google Keep และ Blogger ก็ตาม journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ
+
+windows.import.discovery.confirmmixedkeepbloggerunsized = ไฟล์ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า แม้ว่าการนำเข้านี้จะนำเข้าเฉพาะ Google Keep และ Blogger ก็ตาม journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ
+
+windows.import.discovery.confirmmixedkeepsized = ไฟล์ขนาด { $size } ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า แม้ว่าการนำเข้านี้จะนำเข้าเฉพาะ Google Keep ก็ตาม journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ
+
+windows.import.discovery.confirmmixedkeepunsized = ไฟล์ทั้งหมดจะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า แม้ว่าการนำเข้านี้จะนำเข้าเฉพาะ Google Keep ก็ตาม journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ
+
+windows.import.discovery.confirmregularautoremovesized = ไฟล์ขนาด { $size } นี้จะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ
+
+windows.import.discovery.confirmregularautoremoveunsized = ไฟล์นี้จะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ
+
+windows.import.discovery.confirmregularkeepablesized = ไฟล์ขนาด { $size } นี้จะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ เว้นแต่จะเปิดเก็บไฟล์ต้นฉบับสำหรับรูปแบบนี้ใน journal ของคุณ
+
+windows.import.discovery.confirmregularkeepableunsized = ไฟล์นี้จะส่งไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า journal ของคุณจะตรวจสอบและลบสำเนาที่อัปโหลดโดยอัตโนมัติเมื่อนำเข้าเสร็จ เว้นแต่จะเปิดเก็บไฟล์ต้นฉบับสำหรับรูปแบบนี้ใน journal ของคุณ
+
+windows.import.discovery.defermark = ยืนยันเครื่องหมายของ journal ของคุณก่อนตรวจสอบหาไฟล์ส่งออก คุณยังเลือกไฟล์ด้วยตนเองได้
+
+windows.import.discovery.deferoffline = ไม่สามารถติดต่อ journal ของคุณได้ในขณะนี้ แอปนี้จึงยืนยันไม่ได้ว่ารองรับรูปแบบไฟล์ส่งออกใดบ้าง เลือกไฟล์ด้วยตนเอง หรือลองอีกครั้งเมื่อเชื่อมต่อแล้ว
+
+windows.import.discovery.deferunpaired = เชื่อมต่อ journal เพื่อค้นหาไฟล์ส่งออกที่นี่ journal ของคุณจะบอกแอปนี้ว่ารองรับรูปแบบใดบ้าง คุณยังเลือกไฟล์ด้วยตนเองได้
+
+windows.import.discovery.deferunsupported = อัปเดต journal ของคุณเพื่อค้นหาไฟล์ส่งออกที่รองรับที่นี่ คุณยังเลือกไฟล์ด้วยตนเองได้
+
+windows.import.discovery.detailsb1 = ดูเฉพาะไฟล์ที่อยู่ภายในโฟลเดอร์ที่คุณเลือกโดยตรงและรายชื่อไฟล์ภายในไฟล์ ZIP ในเครื่องที่อยู่ที่นั่น
+
+windows.import.discovery.detailsb2 = ไม่อ่านเนื้อหาของรายการ ไม่แตกไฟล์บีบอัด และไม่ส่งชื่อไฟล์ เส้นทาง หรือรายการที่พบออกจากคอมพิวเตอร์เครื่องนี้
+
+windows.import.discovery.detailsb3 = ข้ามไฟล์ที่อยู่บนคลาวด์เท่านั้น ไฟล์ที่กำลังดาวน์โหลด ไฟล์ที่ซ่อนไว้ ลิงก์ และไฟล์บีบอัดที่เข้ารหัสหรืออ่านไม่ได้
+
+windows.import.discovery.detailsb4 = แยกต่างหากจากโฟลเดอร์ที่กำลังซิงก์อยู่ การปิดการตรวจสอบจะไม่กระทบโฟลเดอร์เหล่านั้น
+
+windows.import.discovery.detailstoggle = สิ่งที่การตรวจสอบดู
+
+windows.import.discovery.dismissedtoggle = ปิดไว้ ({ $count })
+
+windows.import.discovery.emptyclean = ไม่พบไฟล์ส่งออกที่รองรับใน { $folder }
+
+windows.import.discovery.emptypartial = ไม่พบไฟล์ส่งออกที่รองรับใน { $folder } แม้ว่าบางรายการจะไม่สามารถตรวจสอบได้
+
+windows.import.discovery.heading = ค้นหาไฟล์ส่งออก
+
+windows.import.discovery.issueaccess = แอป solstone เปิดรายการนี้ไม่ได้ ตรวจสอบสิทธิ์โฟลเดอร์หรือเลือกโฟลเดอร์อื่น
+
+windows.import.discovery.issuechanged = รายการนี้เปลี่ยนไปตั้งแต่การตรวจสอบครั้งล่าสุด ตรวจดูรายละเอียดที่อัปเดตแล้วเลือกอีกครั้ง
+
+windows.import.discovery.issuefailed = เตรียมรายการนี้เพื่อนำเข้าไม่ได้ ตรวจสอบอีกครั้งแล้วลองอีกรอบ
+
+windows.import.discovery.issuegone = รายการนั้นไม่ได้อยู่ใน { $folder } แล้ว ตรวจสอบอีกครั้งเพื่อรีเฟรชรายการ
+
+windows.import.discovery.issueunavailable = ไม่สามารถยืนยัน journal ของคุณสำหรับการนำเข้านี้ได้ ตรวจสอบการเชื่อมต่อ journal แล้วลองอีกครั้ง
+
+windows.import.discovery.kindblogger = ไฟล์ส่งออก Blogger ที่เป็นไปได้
+
+windows.import.discovery.kindchat = ไฟล์ส่งออกแชทที่เป็นไปได้
+
+windows.import.discovery.kindenex = ไฟล์ส่งออก Evernote ที่เป็นไปได้
+
+windows.import.discovery.kindgemini = ไฟล์ส่งออกกิจกรรม Gemini ที่เป็นไปได้
+
+windows.import.discovery.kindhealth = ไฟล์ส่งออก Apple Health ที่เป็นไปได้
+
+windows.import.discovery.kindjournal = ไฟล์ส่งออก Apple Journal ที่เป็นไปได้
+
+windows.import.discovery.kindkeep = ไฟล์ส่งออก Google Keep ที่เป็นไปได้
+
+windows.import.discovery.kindkeepblogger = ไฟล์ส่งออก Google Keep และ Blogger ที่เป็นไปได้
+
+windows.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+windows.import.discovery.metaunsized = { $folder } · { $date }
+
+windows.import.discovery.mixedcaveatgemini = ZIP แบบผสม · การเลือกนี้จะนำไฟล์ทั้งหมดไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และ journal ของคุณจะลบสำเนาที่อัปโหลดเมื่อเสร็จสิ้น เว้นแต่จะเปิดเก็บไฟล์ต้นฉบับไว้สำหรับ Gemini
+
+windows.import.discovery.mixedcaveattakeout = ZIP แบบผสม · การเลือกนี้จะนำไฟล์ทั้งหมดไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และ journal ของคุณจะลบสำเนาที่อัปโหลดเมื่อเสร็จสิ้น
+
+windows.import.discovery.onetimeaccess = แอป solstone เปิด { $folder } ไม่ได้ ตรวจสอบสิทธิ์โฟลเดอร์ หรือเลือกโฟลเดอร์อื่น
+
+windows.import.discovery.onetimecloudbody = แอป solstone ข้ามโฟลเดอร์คลาวด์ โฟลเดอร์ที่เปลี่ยนเส้นทาง หรือโฟลเดอร์ระยะไกลเพื่อไม่ให้การตรวจสอบกระตุ้นการดาวน์โหลด เลือกโฟลเดอร์ในเครื่องแทน
+
+windows.import.discovery.onetimecloudheadline = { $folder } ไม่ใช่โฟลเดอร์ในเครื่อง
+
+windows.import.discovery.otherheader = การตรวจสอบครั้งเดียว · { $folder }
+
+windows.import.discovery.othersubnote = การตรวจสอบซ้ำจะยังคงอยู่ที่ { $repeatfolder }
+
+windows.import.discovery.overlaponetime = { $folder } กำลังซิงก์อยู่ในโฟลเดอร์ด้วย การตรวจสอบไฟล์ส่งออกที่นี่แยกต่างหากและไม่กระทบการซิงก์ในโฟลเดอร์
+
+windows.import.discovery.overlaprepeat = { $folder } กำลังซิงก์อยู่ในโฟลเดอร์ด้วย การตรวจสอบไฟล์ส่งออกที่นี่แยกต่างหาก การปิดส่วนนี้จะปล่อยให้ซิงก์ในโฟลเดอร์ต่อไป
+
+windows.import.discovery.oversizechip = ใหญ่เกินไป
+
+windows.import.discovery.oversizedetailsized = { $size } · ไฟล์นี้เกินขีดจำกัดการนำเข้า { $limit } หากบริการมีไฟล์ส่งออกขนาดเล็กกว่า ให้ขอไฟล์ที่เล็กกว่าแทน
+
+windows.import.discovery.oversizedetailunsized = ไฟล์นี้เกินขีดจำกัดการนำเข้า { $limit } หากบริการมีไฟล์ส่งออกขนาดเล็กกว่า ให้ขอไฟล์ที่เล็กกว่าแทน
+
+windows.import.discovery.pausedaccessbody = ซ่อนคำแนะนำก่อนหน้าแล้ว กู้คืนสิทธิ์การเข้าถึงหรือเลือกโฟลเดอร์อื่นเพื่อตรวจสอบต่อ
+
+windows.import.discovery.pausedaccessheadline = หยุดการตรวจสอบชั่วคราว · แอป solstone เข้าถึง { $folder } ไม่ได้
+
+windows.import.discovery.pausedcloudbody = แอป solstone ยืนยัน { $folder } ในตำแหน่งในเครื่องเดิมไม่ได้ และข้ามโฟลเดอร์คลาวด์ โฟลเดอร์ที่เปลี่ยนเส้นทาง หรือโฟลเดอร์ระยะไกลเพื่อไม่ให้การตรวจสอบกระตุ้นการดาวน์โหลด เลือกโฟลเดอร์ในเครื่องแทน
+
+windows.import.discovery.pausedcloudheadline = หยุดการตรวจสอบชั่วคราว · { $folder } ย้ายที่หรือไม่อยู่ในเครื่อง
+
+windows.import.discovery.reasonblogger = รายชื่อใน ZIP ตรงกับไฟล์ส่งออก Blogger
+
+windows.import.discovery.reasonchat = รายชื่อใน ZIP มี conversations.json journal ของคุณจะระบุว่าเป็น ChatGPT หรือ Claude
+
+windows.import.discovery.reasonenex = ไฟล์ .enex
+
+windows.import.discovery.reasongemini = รายชื่อใน ZIP ตรงกับไฟล์ส่งออกกิจกรรม Gemini
+
+windows.import.discovery.reasonhealth = รายชื่อใน ZIP ตรงกับไฟล์ส่งออก Apple Health
+
+windows.import.discovery.reasonjournalfolder = โฟลเดอร์ตรงกับโครงสร้างไฟล์ส่งออก Apple Journal
+
+windows.import.discovery.reasonjournalzip = รายชื่อใน ZIP ตรงกับไฟล์ส่งออก Apple Journal
+
+windows.import.discovery.reasonkeep = รายชื่อใน ZIP ตรงกับไฟล์ส่งออก Google Keep
+
+windows.import.discovery.reasonkeepblogger = รายชื่อใน ZIP ตรงกับ Google Keep และ Blogger
+
+windows.import.discovery.reasonmixedblogger = รายชื่อใน ZIP ตรงกับ Blogger ร่วมกับไฟล์อื่น
+
+windows.import.discovery.reasonmixedgemini = รายชื่อใน ZIP ตรงกับกิจกรรม Gemini ร่วมกับไฟล์อื่น
+
+windows.import.discovery.reasonmixedkeep = รายชื่อใน ZIP ตรงกับ Google Keep ร่วมกับไฟล์อื่น
+
+windows.import.discovery.reasonmixedkeepblogger = รายชื่อใน ZIP ตรงกับ Google Keep และ Blogger ร่วมกับไฟล์อื่น
+
+windows.import.discovery.repeatactiveidle = กำลังตรวจสอบ { $folder } โดยอัตโนมัติ
+
+windows.import.discovery.repeatmeta = ตรวจสอบล่าสุด { $when }
+
+windows.import.discovery.repeatmetapartial = ตรวจสอบล่าสุด { $when } · ข้ามบางรายการ
+
+windows.import.discovery.repeatoptinempty = หากคุณขอไฟล์ส่งออกที่ยังมาไม่ถึง ให้ตรวจสอบ { $folder } อีกครั้งเมื่อแอป solstone เริ่มทำงาน เมื่อคอมพิวเตอร์เครื่องนี้ตื่นขึ้น เมื่อคุณเปิดนำเข้า และประมาณทุก 15 นาทีขณะแอปทำงานอยู่ การตรวจสอบซ้ำจะดูรายชื่อไฟล์ในไฟล์ ZIP ในเครื่องที่นี่ด้วย และแสดงจำนวนบนนำเข้าเมื่อมีไฟล์ส่งออกใหม่เข้ามา
+
+windows.import.discovery.repeatoptinenable = ตรวจสอบ { $folder } ต่อเนื่อง
+
+windows.import.discovery.repeatoptinheading = ตรวจสอบ { $folder } ต่อเนื่องไหม?
+
+windows.import.discovery.repeatoptinmatches = ตรวจสอบ { $folder } อีกครั้งเมื่อแอป solstone เริ่มทำงาน เมื่อคอมพิวเตอร์เครื่องนี้ตื่นขึ้น เมื่อคุณเปิดนำเข้า และประมาณทุก 15 นาทีขณะแอปทำงานอยู่ การตรวจสอบซ้ำจะดูรายชื่อไฟล์ในไฟล์ ZIP ในเครื่องที่นี่ด้วย ผลลัพธ์จากการตรวจสอบนี้จะยังอยู่เหมือนเดิม เฉพาะไฟล์ส่งออกใหม่ที่มาถึงภายหลังเท่านั้นที่จะแสดงจำนวนบนนำเข้า
+
+windows.import.discovery.repeatoptinnotnow = ยังไม่ใช่ตอนนี้
+
+windows.import.discovery.scopedefault = ตรวจสอบ { $folder } เพื่อหาไฟล์ส่งออกที่ journal ของคุณนำเข้าได้ การตรวจสอบจะอ่านชื่อไฟล์และรายชื่อไฟล์ภายในไฟล์ ZIP ในเครื่องที่อยู่ที่นั่น รวมถึงไฟล์ ZIP ที่ไม่เกี่ยวข้องด้วย เนื้อหาของรายการจะยังคงปิดอยู่ และไม่มีอะไรส่งไปยัง journal ของคุณจนกว่าคุณจะเลือกรายการ
+
+windows.import.discovery.scopemanual = เลือกโฟลเดอร์ในเครื่องเพื่อตรวจสอบหาไฟล์ส่งออกที่ journal ของคุณนำเข้าได้ การตรวจสอบจะอ่านชื่อไฟล์และรายชื่อไฟล์ภายในไฟล์ ZIP ในเครื่องที่อยู่ที่นั่น รวมถึงไฟล์ ZIP ที่ไม่เกี่ยวข้องด้วย เนื้อหาของรายการจะยังคงปิดอยู่ และไม่มีอะไรส่งไปยัง journal ของคุณจนกว่าคุณจะเลือกรายการ
+
+windows.import.discovery.skippedbody = แอป solstone ข้ามไฟล์บนคลาวด์เพื่อไม่ให้ดาวน์โหลดเอง รวมถึงไฟล์ที่กำลังดาวน์โหลด ลิงก์ รายการที่ซ่อนไว้ ไฟล์ ZIP ที่เข้ารหัสหรืออ่านไม่ได้ ไฟล์บีบอัดที่เกินขีดจำกัดรายการ และรายการที่เหลือหากโฟลเดอร์ขนาดใหญ่มากถึงขีดจำกัดการตรวจสอบ
+
+windows.import.discovery.skippedcounted = { $count ->
+   *[other] ข้าม { $count } รายการใน { $folder } ที่ไม่สามารถตรวจสอบได้
+}
+
+windows.import.discovery.skippedlimit = บางรายการใน { $folder } ไม่สามารถตรวจสอบได้
+
+windows.import.discovery.skippedtoggle = เหตุผลที่บางรายการถูกข้าม
+
+windows.import.discovery.splitgap = { $count ->
+   *[other] ไม่พบส่วนที่ { $missing } ที่นี่ และไม่ทราบจำนวนส่วนทั้งหมด แอป solstone ไม่รวมส่วนต่างๆ โดยอัตโนมัติ
+}
+
+windows.import.discovery.splitguidance = หากต้องการนำเข้าอย่างเรียบร้อย ให้ขอไฟล์ส่งออก Google Takeout ขนาดเล็กกว่าที่มีเฉพาะผลิตภัณฑ์ที่คุณต้องการ
+
+windows.import.discovery.splitheading = { $count ->
+   *[other] ไฟล์ส่งออกแบบแบ่งส่วนที่เป็นไปได้ · พบ { $count } ส่วน
+}
+
+windows.import.discovery.splitunknown = { $count ->
+   *[other] มีเพียงส่วนที่ { $parts } ที่นี่ และไม่ทราบจำนวนส่วนทั้งหมด แอป solstone ไม่รวมส่วนต่างๆ โดยอัตโนมัติ
+}
+
+windows.import.discovery.stopped = หยุดตรวจสอบ { $folder } แล้ว และล้างคำแนะนำและรายการที่ปิดไว้ที่บันทึกไว้แล้ว การนำเข้าที่คุณเลือกไปแล้วจะไม่ได้รับผลกระทบ
+
+windows.import.discovery.switchbody = การตรวจสอบ { $oldfolder } จะหยุดลง และรายการที่ปิดไว้ที่บันทึกไว้จะถูกล้าง การนำเข้าที่คุณเลือกไปแล้วจะไม่ได้รับผลกระทบ
+
+windows.import.discovery.switchconfirm = เปลี่ยนโฟลเดอร์
+
+windows.import.discovery.switchheading = เปลี่ยนการตรวจสอบซ้ำไปที่ { $newfolder } ไหม?
+
+windows.import.discovery.switchkeep = ใช้ { $oldfolder } ต่อ
+
+windows.import.discovery.xdghome = ไม่ได้ตั้งค่าโฟลเดอร์ Downloads แยกต่างหากบนคอมพิวเตอร์เครื่องนี้ แอป solstone จะไม่ตรวจสอบโฟลเดอร์หลักทั้งหมดของคุณ เลือกโฟลเดอร์ที่ต้องการแทน
+
+windows.import.tilediscovery = { $count ->
+   *[other] ไฟล์ส่งออกที่เป็นไปได้ { $count } รายการ
+}
+
+windows.import.tilediscoverya11y = { $count ->
+   *[other] นำเข้า ไฟล์ส่งออกที่เป็นไปได้ { $count } รายการ
+}

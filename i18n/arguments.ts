@@ -953,6 +953,407 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.import.discovery.a11ydismiss": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.a11yimport": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.a11yrecover": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.a11yreveal": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.actioncancel": [],
+  "windows.import.discovery.actioncheckagain": [],
+  "windows.import.discovery.actioncheckanother": [],
+  "windows.import.discovery.actioncheckdefault": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.actionchecknow": [],
+  "windows.import.discovery.actionchooseanother": [],
+  "windows.import.discovery.actionchoosefolder": [],
+  "windows.import.discovery.actionchooselocal": [],
+  "windows.import.discovery.actionclose": [],
+  "windows.import.discovery.actiondismiss": [],
+  "windows.import.discovery.actionimport": [],
+  "windows.import.discovery.actionreveal": [],
+  "windows.import.discovery.actionshowagain": [],
+  "windows.import.discovery.actionswitchrepeat": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.actiontryagain": [],
+  "windows.import.discovery.actionturnoff": [],
+  "windows.import.discovery.alldismissed": [],
+  "windows.import.discovery.cancelled": [],
+  "windows.import.discovery.checkedheader": [
+    [
+      "folder",
+      "string"
+    ],
+    [
+      "when",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.checkingdetail": [],
+  "windows.import.discovery.checkingfolder": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmbtnentire": [],
+  "windows.import.discovery.confirmbtnfile": [],
+  "windows.import.discovery.confirmbtnleave": [],
+  "windows.import.discovery.confirmdestination": [],
+  "windows.import.discovery.confirmhealthsized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmhealthunsized": [],
+  "windows.import.discovery.confirmmixedbloggersized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmmixedbloggerunsized": [],
+  "windows.import.discovery.confirmmixedgeminisized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmmixedgeminiunsized": [],
+  "windows.import.discovery.confirmmixedkeepbloggersized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmmixedkeepbloggerunsized": [],
+  "windows.import.discovery.confirmmixedkeepsized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmmixedkeepunsized": [],
+  "windows.import.discovery.confirmregularautoremovesized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmregularautoremoveunsized": [],
+  "windows.import.discovery.confirmregularkeepablesized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmregularkeepableunsized": [],
+  "windows.import.discovery.defermark": [],
+  "windows.import.discovery.deferoffline": [],
+  "windows.import.discovery.deferunpaired": [],
+  "windows.import.discovery.deferunsupported": [],
+  "windows.import.discovery.detailsb1": [],
+  "windows.import.discovery.detailsb2": [],
+  "windows.import.discovery.detailsb3": [],
+  "windows.import.discovery.detailsb4": [],
+  "windows.import.discovery.detailstoggle": [],
+  "windows.import.discovery.dismissedtoggle": [
+    [
+      "count",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.emptyclean": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.emptypartial": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.heading": [],
+  "windows.import.discovery.issueaccess": [],
+  "windows.import.discovery.issuechanged": [],
+  "windows.import.discovery.issuefailed": [],
+  "windows.import.discovery.issuegone": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.issueunavailable": [],
+  "windows.import.discovery.kindblogger": [],
+  "windows.import.discovery.kindchat": [],
+  "windows.import.discovery.kindenex": [],
+  "windows.import.discovery.kindgemini": [],
+  "windows.import.discovery.kindhealth": [],
+  "windows.import.discovery.kindjournal": [],
+  "windows.import.discovery.kindkeep": [],
+  "windows.import.discovery.kindkeepblogger": [],
+  "windows.import.discovery.metasized": [
+    [
+      "folder",
+      "string"
+    ],
+    [
+      "size",
+      "string"
+    ],
+    [
+      "date",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.metaunsized": [
+    [
+      "folder",
+      "string"
+    ],
+    [
+      "date",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.mixedcaveatgemini": [],
+  "windows.import.discovery.mixedcaveattakeout": [],
+  "windows.import.discovery.onetimeaccess": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.onetimecloudbody": [],
+  "windows.import.discovery.onetimecloudheadline": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.otherheader": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.othersubnote": [
+    [
+      "repeatfolder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.overlaponetime": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.overlaprepeat": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.oversizechip": [],
+  "windows.import.discovery.oversizedetailsized": [
+    [
+      "size",
+      "string"
+    ],
+    [
+      "limit",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.oversizedetailunsized": [
+    [
+      "limit",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.pausedaccessbody": [],
+  "windows.import.discovery.pausedaccessheadline": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.pausedcloudbody": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.pausedcloudheadline": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.reasonblogger": [],
+  "windows.import.discovery.reasonchat": [],
+  "windows.import.discovery.reasonenex": [],
+  "windows.import.discovery.reasongemini": [],
+  "windows.import.discovery.reasonhealth": [],
+  "windows.import.discovery.reasonjournalfolder": [],
+  "windows.import.discovery.reasonjournalzip": [],
+  "windows.import.discovery.reasonkeep": [],
+  "windows.import.discovery.reasonkeepblogger": [],
+  "windows.import.discovery.reasonmixedblogger": [],
+  "windows.import.discovery.reasonmixedgemini": [],
+  "windows.import.discovery.reasonmixedkeep": [],
+  "windows.import.discovery.reasonmixedkeepblogger": [],
+  "windows.import.discovery.repeatactiveidle": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.repeatmeta": [
+    [
+      "when",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.repeatmetapartial": [
+    [
+      "when",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.repeatoptinempty": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.repeatoptinenable": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.repeatoptinheading": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.repeatoptinmatches": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.repeatoptinnotnow": [],
+  "windows.import.discovery.scopedefault": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.scopemanual": [],
+  "windows.import.discovery.skippedbody": [],
+  "windows.import.discovery.skippedcounted": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.skippedlimit": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.skippedtoggle": [],
+  "windows.import.discovery.splitgap": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "missing",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.splitguidance": [],
+  "windows.import.discovery.splitheading": [
+    [
+      "count",
+      "cardinal"
+    ]
+  ],
+  "windows.import.discovery.splitunknown": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "parts",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.stopped": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.switchbody": [
+    [
+      "oldfolder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.switchconfirm": [],
+  "windows.import.discovery.switchheading": [
+    [
+      "newfolder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.switchkeep": [
+    [
+      "oldfolder",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.xdghome": [],
   "windows.import.errorchecksum": [],
   "windows.import.errorexpired": [],
   "windows.import.errornospace": [],
@@ -1091,6 +1492,18 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.import.tilechecking": [],
+  "windows.import.tilediscovery": [
+    [
+      "count",
+      "cardinal"
+    ]
+  ],
+  "windows.import.tilediscoverya11y": [
+    [
+      "count",
+      "cardinal"
+    ]
+  ],
   "windows.import.tilereadycount": [
     [
       "display",

@@ -1982,3 +1982,273 @@ windows.folders.photos.waitingdevice =
         [one] { $display } Foto wartet auf diesem PC
        *[other] { $display } Fotos warten auf diesem PC
     }
+
+windows.import.discovery.a11ydismiss = { $name } verwerfen
+
+windows.import.discovery.a11yimport = { $name } importieren
+
+windows.import.discovery.a11yrecover = { $name } wieder anzeigen
+
+windows.import.discovery.a11yreveal = { $name } im Datei-Explorer zeigen
+
+windows.import.discovery.actioncancel = abbrechen
+
+windows.import.discovery.actioncheckagain = erneut prüfen
+
+windows.import.discovery.actioncheckanother = anderen Ordner prüfen…
+
+windows.import.discovery.actioncheckdefault = { $folder } prüfen
+
+windows.import.discovery.actionchecknow = jetzt prüfen
+
+windows.import.discovery.actionchooseanother = anderen Ordner wählen…
+
+windows.import.discovery.actionchoosefolder = Ordner wählen…
+
+windows.import.discovery.actionchooselocal = lokalen Ordner wählen…
+
+windows.import.discovery.actionclose = Ergebnisse schließen
+
+windows.import.discovery.actiondismiss = verwerfen
+
+windows.import.discovery.actionimport = importieren…
+
+windows.import.discovery.actionreveal = im Datei-Explorer zeigen
+
+windows.import.discovery.actionshowagain = wieder anzeigen
+
+windows.import.discovery.actionswitchrepeat = wiederholte Prüfungen auf { $folder } umstellen
+
+windows.import.discovery.actiontryagain = erneut versuchen
+
+windows.import.discovery.actionturnoff = ausschalten
+
+windows.import.discovery.alldismissed = alle Vorschläge aus dieser Prüfung wurden verworfen.
+
+windows.import.discovery.cancelled = Prüfung abgebrochen.
+
+windows.import.discovery.checkedheader = { $folder } geprüft · { $when }
+
+windows.import.discovery.checkingdetail = Dateinamen und lokale ZIP-Dateilisten werden gelesen.
+
+windows.import.discovery.checkingfolder = { $folder } wird geprüft…
+
+windows.import.discovery.confirmbtnentire = gesamte Datei importieren
+
+windows.import.discovery.confirmbtnfile = Datei importieren
+
+windows.import.discovery.confirmbtnleave = hier lassen
+
+windows.import.discovery.confirmdestination = Ziel
+
+windows.import.discovery.confirmhealthsized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal. dein Journal hält sie eine Stunde lang bereit, damit du sie vor dem Hinzufügen prüfen und bestätigen kannst, und entfernt die hochgeladene Kopie automatisch, sobald der Vorgang endet.
+
+windows.import.discovery.confirmhealthunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal. dein Journal hält sie eine Stunde lang bereit, damit du sie vor dem Hinzufügen prüfen und bestätigen kannst, und entfernt die hochgeladene Kopie automatisch, sobald der Vorgang endet.
+
+windows.import.discovery.confirmmixedbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+windows.import.discovery.confirmmixedbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+windows.import.discovery.confirmmixedgeminisized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Gemini-Aktivitäten übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für Gemini in deinem Journal eingeschaltet.
+
+windows.import.discovery.confirmmixedgeminiunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Gemini-Aktivitäten übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für Gemini in deinem Journal eingeschaltet.
+
+windows.import.discovery.confirmmixedkeepbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Google Keep und Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+windows.import.discovery.confirmmixedkeepbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Google Keep und Blogger übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+windows.import.discovery.confirmmixedkeepsized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Google Keep übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+windows.import.discovery.confirmmixedkeepunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, auch wenn dieser Import nur Google Keep übernimmt. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+windows.import.discovery.confirmregularautoremovesized = diese Datei ({ $size }) geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+windows.import.discovery.confirmregularautoremoveunsized = diese Datei geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+windows.import.discovery.confirmregularkeepablesized = diese Datei ({ $size }) geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für dieses Format in deinem Journal eingeschaltet.
+
+windows.import.discovery.confirmregularkeepableunsized = diese Datei geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für dieses Format in deinem Journal eingeschaltet.
+
+windows.import.discovery.defermark = bestätige die mark deines Journals, bevor du nach Exporten suchst. du kannst Dateien weiterhin manuell wählen.
+
+windows.import.discovery.deferoffline = dein Journal ist gerade nicht erreichbar, daher kann diese App nicht prüfen, welche Exportformate es unterstützt. wähle Dateien manuell oder versuche es erneut, sobald eine Verbindung besteht.
+
+windows.import.discovery.deferunpaired = verbinde ein Journal, um hier Exporte zu finden. dein Journal teilt dieser App mit, welche Formate es unterstützt. du kannst Dateien weiterhin manuell wählen.
+
+windows.import.discovery.deferunsupported = aktualisiere dein Journal, um hier unterstützte Exporte zu finden. du kannst Dateien weiterhin manuell wählen.
+
+windows.import.discovery.detailsb1 = sieht sich nur Dateien direkt im gewählten Ordner und die Dateilisten in lokalen ZIP-Dateien dort an.
+
+windows.import.discovery.detailsb2 = liest niemals Inhalte von Einträgen, entpackt keine Archive und sendet keine Dateinamen, Pfade oder Treffer von diesem Computer weg.
+
+windows.import.discovery.detailsb3 = überspringt reine Cloud-Platzhalter, laufende Downloads, versteckte Dateien, Links sowie verschlüsselte oder unlesbare Archive.
+
+windows.import.discovery.detailsb4 = bleibt getrennt von deinen synchronisierten Ordnern; das Ausschalten der Prüfung lässt sie unverändert.
+
+windows.import.discovery.detailstoggle = was die Prüfung ansieht
+
+windows.import.discovery.dismissedtoggle = verworfen ({ $count })
+
+windows.import.discovery.emptyclean = keine unterstützten Exporte in { $folder } gefunden.
+
+windows.import.discovery.emptypartial = keine unterstützten Exporte in { $folder } gefunden, einige Elemente konnten jedoch nicht geprüft werden.
+
+windows.import.discovery.heading = Exporte finden
+
+windows.import.discovery.issueaccess = die solstone-App konnte dieses Element nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
+
+windows.import.discovery.issuechanged = dieses Element hat sich seit der letzten Prüfung geändert. prüfe die aktualisierten Angaben und wähle es erneut.
+
+windows.import.discovery.issuefailed = dieses Element konnte nicht für den Import vorbereitet werden. prüfe erneut und versuche es noch einmal.
+
+windows.import.discovery.issuegone = dieses Element ist nicht mehr in { $folder }. prüfe erneut, um die Liste zu aktualisieren.
+
+windows.import.discovery.issueunavailable = dein Journal konnte für diesen Import nicht bestätigt werden. prüfe die Verbindung zu deinem Journal und versuche es erneut.
+
+windows.import.discovery.kindblogger = möglicher Blogger-Export
+
+windows.import.discovery.kindchat = möglicher Chat-Export
+
+windows.import.discovery.kindenex = möglicher Evernote-Export
+
+windows.import.discovery.kindgemini = möglicher Gemini-Aktivitäten-Export
+
+windows.import.discovery.kindhealth = möglicher Apple Health-Export
+
+windows.import.discovery.kindjournal = möglicher Apple Journal-Export
+
+windows.import.discovery.kindkeep = möglicher Google Keep-Export
+
+windows.import.discovery.kindkeepblogger = möglicher Google Keep- und Blogger-Export
+
+windows.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+windows.import.discovery.metaunsized = { $folder } · { $date }
+
+windows.import.discovery.mixedcaveatgemini = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder, außer Originale behalten ist für Gemini eingeschaltet.
+
+windows.import.discovery.mixedcaveattakeout = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder.
+
+windows.import.discovery.onetimeaccess = die solstone-App konnte { $folder } nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
+
+windows.import.discovery.onetimecloudbody = die solstone-App überspringt Cloud-, umgeleitete oder entfernte Ordner, damit die Prüfung keine Downloads auslöst. wähle stattdessen einen lokalen Ordner.
+
+windows.import.discovery.onetimecloudheadline = { $folder } ist kein lokaler Ordner
+
+windows.import.discovery.otherheader = einmalige Prüfung · { $folder }
+
+windows.import.discovery.othersubnote = wiederholte Prüfungen bleiben auf { $repeatfolder }.
+
+windows.import.discovery.overlaponetime = { $folder } wird auch unter Ordner synchronisiert. die Exportprüfung hier ist davon getrennt und lässt die Synchronisierung unter Ordner unverändert.
+
+windows.import.discovery.overlaprepeat = { $folder } wird auch unter Ordner synchronisiert. die Exportprüfung hier ist davon getrennt; das Ausschalten hier lässt die Synchronisierung unter Ordner weiterlaufen.
+
+windows.import.discovery.oversizechip = zu groß
+
+windows.import.discovery.oversizedetailsized = { $size } · diese Datei überschreitet das Importlimit von { $limit }. wenn der Dienst kleinere Exporte anbietet, fordere stattdessen einen kleineren an.
+
+windows.import.discovery.oversizedetailunsized = diese Datei überschreitet das Importlimit von { $limit }. wenn der Dienst kleinere Exporte anbietet, fordere stattdessen einen kleineren an.
+
+windows.import.discovery.pausedaccessbody = frühere Vorschläge wurden ausgeblendet. stelle den Zugriff wieder her oder wähle einen anderen Ordner, um weiterzuprüfen.
+
+windows.import.discovery.pausedaccessheadline = Prüfung pausiert · die solstone-App kann nicht auf { $folder } zugreifen
+
+windows.import.discovery.pausedcloudbody = die solstone-App konnte { $folder } nicht an seinem ursprünglichen lokalen Ort bestätigen und überspringt Cloud-, umgeleitete oder entfernte Ordner, damit die Prüfung keine Downloads auslöst. wähle stattdessen einen lokalen Ordner.
+
+windows.import.discovery.pausedcloudheadline = Prüfung pausiert · { $folder } wurde verschoben oder ist nicht lokal
+
+windows.import.discovery.reasonblogger = ZIP-Liste passt zu einem Blogger-Export.
+
+windows.import.discovery.reasonchat = ZIP-Liste enthält conversations.json. dein Journal erkennt, ob es sich um ChatGPT oder Claude handelt.
+
+windows.import.discovery.reasonenex = .enex-Datei.
+
+windows.import.discovery.reasongemini = ZIP-Liste passt zu einem Gemini-Aktivitäten-Export.
+
+windows.import.discovery.reasonhealth = ZIP-Liste passt zu einem Apple Health-Export.
+
+windows.import.discovery.reasonjournalfolder = Ordner passt zum Aufbau eines Apple Journal-Exports.
+
+windows.import.discovery.reasonjournalzip = ZIP-Liste passt zu einem Apple Journal-Export.
+
+windows.import.discovery.reasonkeep = ZIP-Liste passt zu einem Google Keep-Export.
+
+windows.import.discovery.reasonkeepblogger = ZIP-Liste passt zu Google Keep und Blogger.
+
+windows.import.discovery.reasonmixedblogger = ZIP-Liste passt zu Blogger zusammen mit weiteren Dateien.
+
+windows.import.discovery.reasonmixedgemini = ZIP-Liste passt zu Gemini-Aktivitäten zusammen mit weiteren Dateien.
+
+windows.import.discovery.reasonmixedkeep = ZIP-Liste passt zu Google Keep zusammen mit weiteren Dateien.
+
+windows.import.discovery.reasonmixedkeepblogger = ZIP-Liste passt zu Google Keep und Blogger zusammen mit weiteren Dateien.
+
+windows.import.discovery.repeatactiveidle = { $folder } wird automatisch geprüft
+
+windows.import.discovery.repeatmeta = zuletzt geprüft { $when }
+
+windows.import.discovery.repeatmetapartial = zuletzt geprüft { $when } · einige Elemente übersprungen
+
+windows.import.discovery.repeatoptinempty = falls du einen Export angefordert hast, der noch nicht da ist, prüfe { $folder } erneut beim Start der solstone-App, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien und zeigen unter Import eine Zahl, sobald ein neuer Export eintrifft.
+
+windows.import.discovery.repeatoptinenable = { $folder } weiter prüfen
+
+windows.import.discovery.repeatoptinheading = { $folder } weiter prüfen?
+
+windows.import.discovery.repeatoptinmatches = prüfe { $folder } erneut beim Start der solstone-App, nach dem Aufwachen dieses Computers, beim Öffnen von Import und etwa alle 15 Minuten, während die App läuft. wiederholte Prüfungen lesen auch hier Dateilisten in lokalen ZIP-Dateien. die Ergebnisse dieser Prüfung bleiben unverändert; nur später neu eintreffende Exporte zeigen eine Zahl unter Import.
+
+windows.import.discovery.repeatoptinnotnow = jetzt nicht
+
+windows.import.discovery.scopedefault = prüfe { $folder } auf Exporte, die dein Journal importieren kann. die Prüfung liest Dateinamen und Dateilisten in lokalen ZIP-Dateien dort, auch in nicht zugehörigen ZIP-Dateien; Inhalte bleiben geschlossen, und nichts gelangt in dein Journal, bis du ein Element wählst.
+
+windows.import.discovery.scopemanual = wähle einen lokalen Ordner, um ihn auf Exporte zu prüfen, die dein Journal importieren kann. die Prüfung liest Dateinamen und Dateilisten in lokalen ZIP-Dateien dort, auch in nicht zugehörigen ZIP-Dateien; Inhalte bleiben geschlossen, und nichts gelangt in dein Journal, bis du ein Element wählst.
+
+windows.import.discovery.skippedbody = die solstone-App überspringt Cloud-Platzhalter, damit nichts von selbst heruntergeladen wird, ebenso laufende Downloads, Links, versteckte Elemente, verschlüsselte oder unlesbare ZIP-Dateien, Archive über dem Listenlimit und verbleibende Elemente, wenn ein sehr großer Ordner das Prüflimit erreicht.
+
+windows.import.discovery.skippedcounted = { $count ->
+    [one] { $count } Element in { $folder } übersprungen, das nicht geprüft werden konnte.
+   *[other] { $count } Elemente in { $folder } übersprungen, die nicht geprüft werden konnten.
+}
+
+windows.import.discovery.skippedlimit = einige Elemente in { $folder } konnten nicht geprüft werden.
+
+windows.import.discovery.skippedtoggle = warum einige Elemente übersprungen wurden
+
+windows.import.discovery.splitgap = { $count ->
+    [one] Teil { $missing } fehlt hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
+   *[other] die Teile { $missing } fehlen hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
+}
+
+windows.import.discovery.splitguidance = für einen sauberen Import fordere einen kleineren Google Takeout-Export nur mit dem gewünschten Produkt an.
+
+windows.import.discovery.splitheading = { $count ->
+    [one] möglicher geteilter Export · { $count } Teil gefunden
+   *[other] möglicher geteilter Export · { $count } Teile gefunden
+}
+
+windows.import.discovery.splitunknown = { $count ->
+    [one] nur Teil { $parts } ist hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
+   *[other] nur die Teile { $parts } sind hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
+}
+
+windows.import.discovery.stopped = Prüfung von { $folder } beendet und gespeicherte Vorschläge sowie Verwerfungen gelöscht. bereits gewählte Importe bleiben unberührt.
+
+windows.import.discovery.switchbody = die Prüfung von { $oldfolder } wird beendet und gespeicherte Verwerfungen werden gelöscht. bereits gewählte Importe bleiben unberührt.
+
+windows.import.discovery.switchconfirm = Ordner wechseln
+
+windows.import.discovery.switchheading = wiederholte Prüfungen auf { $newfolder } umstellen?
+
+windows.import.discovery.switchkeep = { $oldfolder } behalten
+
+windows.import.discovery.xdghome = auf diesem Computer ist kein eigener Ordner Downloads eingerichtet. die solstone-App prüft nicht deinen gesamten persönlichen Ordner; wähle stattdessen einen bestimmten Ordner.
+
+windows.import.tilediscovery = { $count ->
+    [one] { $count } möglicher Export
+   *[other] { $count } mögliche Exporte
+}
+
+windows.import.tilediscoverya11y = { $count ->
+    [one] Import, { $count } möglicher Export
+   *[other] Import, { $count } mögliche Exporte
+}

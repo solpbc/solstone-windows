@@ -1,0 +1,21 @@
+{
+  "description": "Accessible label for show in File Explorer button (Windows).",
+  "context": "Accessible label for show in File Explorer button (Windows).",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "name",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 1000,
+  "source_revision": "501e4213a7af796930299da96f5be7cc931d6423595866f2795602718ef2122b",
+  "risk": "routine",
+  "auto_merge": true
+}

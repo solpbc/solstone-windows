@@ -14,6 +14,16 @@ import lockupSvg from "./brand/lockup-solstone-horizontal.svg?raw";
 import "./brand/sunarc.js";
 import { automationContract } from "./lib/contract";
 import { createLogHelp } from "./logs";
+import {
+  createDiscoverySection,
+  discoverySeenKey,
+  folderDisplayName,
+  parseImportDiscoveryState,
+  patchDiscoverySection,
+  type DiscoveryActionName,
+  type DiscoveryPairingStatus,
+  type ImportDiscoveryState,
+} from "./discovery";
 import { displayableMark, MARK_CSS, renderMarkCard, type MarkRenderSpec } from "./mark";
 import setupFrameCss from "./setup-frame.css?inline";
 import shellCss from "./shell/shell.css?inline";
@@ -1169,6 +1179,17 @@ interface ImportDocument {
 }
 let latestImport: ImportDocument | null = null;
 let importActionError: string | null = null;
+let latestImportDiscovery: ImportDiscoveryState | null = null;
+let importDiscoveryBusy = false;
+let importDiscoveryError: string | null = null;
+let importDiscoveryCancelled = false;
+let importDiscoveryStoppedFolder: string | null = null;
+let lastDiscoverySeenKey: string | null = null;
+let discoverySeenInFlightKey: string | null = null;
+let discoveryImportVisibleCycle = false;
+let discoveryEnterInFlight = false;
+let discoveryFetching = false;
+let discoveryFetchPending = false;
 
 let obsidianFound: ObsidianVault[] = [];
 let obsidianRefusal: ObsidianRefusal | null = null;
@@ -6330,6 +6351,13 @@ function openDeskSource(id: string): void {
     focusDeskPaneTitle = true;
   }
   rerender();
+  if (deskPane === "import") {
+    void maybeEnterDiscoveryPane();
+    void refreshImportDiscoveryStatus();
+    void maybeMarkDiscoverySeen();
+  } else {
+    discoveryImportVisibleCycle = false;
+  }
   if ((deskPane === "addMore" || deskPane === "import") && latestHealth?.sync.pairing.phase === "paired") {
     void refreshSourcesCatalog(false);
   }
@@ -6436,6 +6464,7 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
         copying: latestImport?.intake?.copying
           ? { done: latestImport.intake.done, total: latestImport.intake.total }
           : null,
+        discoveryUnseen: latestImportDiscovery?.unseen ?? 0,
       });
       return {
         id,
@@ -6983,6 +7012,156 @@ async function refreshImportStatus(): Promise<void> {
   }
 }
 
+function applyImportDiscoveryState(next: ImportDiscoveryState | null): void {
+  const changed = JSON.stringify(next) !== JSON.stringify(latestImportDiscovery);
+  latestImportDiscovery = next;
+  if (!next) {
+    importDiscoveryCancelled = false;
+    importDiscoveryStoppedFolder = null;
+    lastDiscoverySeenKey = null;
+  } else {
+    if (next.repeat_check) {
+      importDiscoveryStoppedFolder = null;
+    }
+    if (next.one_time?.phase === "checking" || next.repeat_check?.phase === "checking") {
+      importDiscoveryCancelled = false;
+    }
+    if (next.unseen === 0) {
+      lastDiscoverySeenKey = null;
+    }
+  }
+  if (changed) {
+    requestRerender();
+  }
+  void maybeMarkDiscoverySeen();
+}
+
+async function refreshImportDiscoveryStatus(): Promise<void> {
+  if (label !== "settings") return;
+  if (discoveryFetching) {
+    discoveryFetchPending = true;
+    return;
+  }
+  discoveryFetching = true;
+  try {
+    do {
+      discoveryFetchPending = false;
+      const raw = await invoke<unknown>("import_discovery_state").catch(() => null);
+      if (raw !== null && raw !== undefined) {
+        const parsed = parseImportDiscoveryState(raw);
+        if (parsed) {
+          applyImportDiscoveryState(parsed);
+        }
+      }
+    } while (discoveryFetchPending && label === "settings");
+  } finally {
+    discoveryFetching = false;
+  }
+}
+
+function pollImportDiscoveryStatus(): Promise<void> {
+  if (label !== "settings" || document.visibilityState === "hidden" || importDiscoveryBusy) {
+    return Promise.resolve();
+  }
+  return refreshImportDiscoveryStatus();
+}
+
+async function maybeEnterDiscoveryPane(): Promise<void> {
+  const visibleOnImport =
+    label === "settings" &&
+    document.visibilityState !== "hidden" &&
+    deskRow === "home" &&
+    deskPane === "import";
+  if (!visibleOnImport) {
+    discoveryImportVisibleCycle = false;
+    return;
+  }
+  if (discoveryImportVisibleCycle || discoveryEnterInFlight) return;
+  discoveryImportVisibleCycle = true;
+  discoveryEnterInFlight = true;
+  try {
+    const res = await invoke<unknown>("import_discovery_action", { action: "enter" });
+    const parsed = parseImportDiscoveryState(res);
+    if (parsed) {
+      applyImportDiscoveryState(parsed);
+    } else {
+      await refreshImportDiscoveryStatus();
+    }
+  } catch {
+    // Passive enter notification is best-effort.
+  } finally {
+    discoveryEnterInFlight = false;
+  }
+}
+
+async function maybeMarkDiscoverySeen(): Promise<void> {
+  if (label !== "settings" || document.visibilityState === "hidden") return;
+  if (deskRow !== "home" || deskPane !== "import") return;
+  const repeatCheckId = discoverySeenKey(latestImportDiscovery);
+  if (!repeatCheckId || repeatCheckId === lastDiscoverySeenKey || repeatCheckId === discoverySeenInFlightKey) return;
+  discoverySeenInFlightKey = repeatCheckId;
+  try {
+    const res = await invoke<unknown>("import_discovery_action", { action: "seen", id: repeatCheckId });
+    lastDiscoverySeenKey = repeatCheckId;
+    const parsed = parseImportDiscoveryState(res);
+    if (parsed) {
+      applyImportDiscoveryState(parsed);
+    } else {
+      await refreshImportDiscoveryStatus();
+    }
+  } catch {
+    // Seen acknowledgement is best-effort; retry on next focus or state change.
+  } finally {
+    if (discoverySeenInFlightKey === repeatCheckId) {
+      discoverySeenInFlightKey = null;
+    }
+  }
+}
+
+async function runDiscoveryAction(action: DiscoveryActionName, id?: string): Promise<void> {
+  if (label !== "settings" || importDiscoveryBusy) return;
+  const prevRepeatFolder = latestImportDiscovery?.repeat_check
+    ? folderDisplayName(latestImportDiscovery.repeat_check.location) || latestImportDiscovery.repeat_check.location
+    : null;
+  importDiscoveryBusy = true;
+  importDiscoveryError = null;
+  if (
+    action === "check_downloads" ||
+    action === "check_folder" ||
+    action === "check_now" ||
+    action === "retry" ||
+    action === "close"
+  ) {
+    importDiscoveryCancelled = false;
+    importDiscoveryStoppedFolder = null;
+  }
+  requestRerender();
+  try {
+    const payload = id !== undefined ? { action, id } : { action };
+    const res = await invoke<unknown>("import_discovery_action", payload);
+    const parsed = parseImportDiscoveryState(res);
+    if (parsed) {
+      applyImportDiscoveryState(parsed);
+    } else {
+      await refreshImportDiscoveryStatus();
+    }
+    if (action === "cancel") {
+      importDiscoveryCancelled = true;
+    }
+    if (action === "stop" && !latestImportDiscovery?.repeat_check && prevRepeatFolder) {
+      importDiscoveryStoppedFolder = prevRepeatFolder;
+    }
+    if (action === "confirm") {
+      void refreshImportStatus();
+    }
+  } catch {
+    importDiscoveryError = t("windows.ui.thisstepcouldntfinishtryagain");
+  } finally {
+    importDiscoveryBusy = false;
+    requestRerender();
+  }
+}
+
 async function importAction(command: string, args?: Record<string, unknown>): Promise<void> {
   importActionError = null;
   try { await invoke(command, args); } catch { importActionError = t("windows.ui.thisstepcouldntfinishtryagain"); }
@@ -7103,6 +7282,8 @@ interface ImportPageNodes {
   deviceSection: HTMLElement;
   deviceHoldEl: HTMLParagraphElement;
   deviceList: HTMLUListElement;
+  takeoutPhotosSlot: HTMLDivElement;
+  discoverySection: HTMLElement;
   recentSection: HTMLElement;
   recentList: HTMLUListElement;
   recentEmptyEl: HTMLParagraphElement;
@@ -7443,6 +7624,12 @@ function createImportPageNodes(): { body: HTMLDivElement; nodes: ImportPageNodes
   deviceList.className = "desk-import-list";
   deviceSection.append(deviceHeading, deviceList);
 
+  const takeoutPhotosSlot = document.createElement("div");
+  takeoutPhotosSlot.className = "desk-import-takeout-photos-slot";
+  takeoutPhotosSlot.dataset.takeoutPhotosSlot = "active-run";
+
+  const discoverySection = createDiscoverySection();
+
   const recentSection = document.createElement("section");
   recentSection.className = "desk-import-card desk-import-card-recent";
   recentSection.dataset.automationId = ids["settings.import.recentSection"];
@@ -7484,6 +7671,8 @@ function createImportPageNodes(): { body: HTMLDivElement; nodes: ImportPageNodes
     deviceSection,
     deviceHoldEl,
     deviceList,
+    takeoutPhotosSlot,
+    discoverySection,
     recentSection,
     recentList,
     recentEmptyEl,
@@ -7746,12 +7935,48 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     nodes.factsSlot.replaceChildren();
   }
 
+  // Find exports discovery card (approved 1A + 2A + repeat/one-time separation)
+  const phase = dump.sync.pairing.phase;
+  const pairingStatus: DiscoveryPairingStatus =
+    phase === "paired"
+      ? "ready"
+      : phase === "awaiting_confirmation"
+        ? "mark_unconfirmed"
+        : "unpaired";
+  const localChips = pairedConfirmed ? deskJournalChips(dump) : null;
+  patchDiscoverySection(
+    nodes.discoverySection,
+    {
+      state: latestImportDiscovery,
+      pairingStatus,
+      localMark: localChips ? { words: deskJournalName(dump), chips: localChips } : null,
+      busy: importDiscoveryBusy,
+      transportError: importDiscoveryError,
+      cancelledNotice: importDiscoveryCancelled,
+      stoppedFolder: importDiscoveryStoppedFolder,
+      nowSecs: nowSecs(),
+    },
+    {
+      onAction: (action, id) => {
+        void runDiscoveryAction(action, id);
+      },
+      onRetryCapabilities: () => {
+        void refreshImportDiscoveryStatus();
+      },
+      onAnnounce: (msg) => {
+        announceImport(msg);
+      },
+    },
+  );
+
   // Assemble top-level sections in place without detaching mounted nodes.
   const desiredTop: HTMLElement[] = [nodes.introEl, nodes.actionsEl];
   if (pairedConfirmed) desiredTop.push(nodes.helperEl);
   if (bannerChildren.length > 0) desiredTop.push(nodes.bannersEl);
   if (hasAnyReview) desiredTop.push(nodes.reviewSection);
   if (deviceRows.length > 0) desiredTop.push(nodes.deviceSection);
+  desiredTop.push(nodes.takeoutPhotosSlot);
+  desiredTop.push(nodes.discoverySection);
   desiredTop.push(nodes.recentSection);
   if (facts) desiredTop.push(nodes.factsSlot);
   syncChildrenOrder(body, desiredTop);
@@ -8765,6 +8990,9 @@ function patchAddMoreDesk(shell: HTMLElement, dump: HealthDump): void {
 
 function renderSettings(dump: HealthDump): void {
   setLatestHealth(dump);
+  if (deskRow !== "home" || deskPane !== "import") {
+    discoveryImportVisibleCycle = false;
+  }
   if (cardMenuOpen() && (!showsDesktopShell(dump) || !tilesLit(latestTiles, pairedBinding(dump)))) {
     closeCardMenu(false);
   }
@@ -11215,6 +11443,7 @@ async function boot(): Promise<void> {
   await refreshScreenshotsStatus();
   await refreshFoldersStatus();
   await refreshImportStatus();
+  await refreshImportDiscoveryStatus();
   rerender();
   if (latestHealth?.sync.pairing.phase === "paired") {
     void refreshSourcesCatalog(false);
@@ -11391,6 +11620,7 @@ export function start(): void {
     void refreshScreenshotsStatus();
     void refreshFoldersStatus();
     void refreshImportStatus();
+    void refreshImportDiscoveryStatus();
     void refreshMigrationState();
     requestRerender();
   });
@@ -11414,6 +11644,7 @@ export function start(): void {
       void refreshRemotes("focus");
       void refreshSourcesCatalog(false);
       void invoke("import_reconcile").catch(() => undefined);
+      void refreshImportDiscoveryStatus();
       syncTilesWatch(true);
     }
     setProofWindowActive(true);
@@ -11422,6 +11653,13 @@ export function start(): void {
   document.addEventListener("visibilitychange", () => {
     setProofWindowActive(document.visibilityState !== "hidden");
     syncTilesWatch();
+    if (document.visibilityState === "hidden") {
+      discoveryImportVisibleCycle = false;
+    } else {
+      void maybeEnterDiscoveryPane();
+      void pollImportDiscoveryStatus();
+      void maybeMarkDiscoverySeen();
+    }
   });
   window.addEventListener("pagehide", () => setProofWindowActive(false));
   void listen("proof://inactive", handleProofInactive);
@@ -11429,6 +11667,7 @@ export function start(): void {
     if (label === "settings") {
       void refreshSourcesCatalog(false);
       void invoke("import_reconcile").catch(() => undefined);
+      void refreshImportDiscoveryStatus();
     }
     setProofWindowActive(true);
     refreshPairingPrefillOnFocus();
@@ -11454,6 +11693,7 @@ export function start(): void {
     void pollObsidianStatus();
     void pollScreenshotsStatus();
     void pollFoldersStatus();
+    void pollImportDiscoveryStatus();
   }, 2500);
 }
 
@@ -11604,6 +11844,24 @@ export const __test__ = {
   getImport() {
     return latestImport;
   },
+  setImportDiscovery(raw: unknown) {
+    latestImportDiscovery = raw === null || raw === undefined ? null : parseImportDiscoveryState(raw);
+    importDiscoveryBusy = false;
+    importDiscoveryError = null;
+    if (!latestImportDiscovery) {
+      importDiscoveryCancelled = false;
+      importDiscoveryStoppedFolder = null;
+      lastDiscoverySeenKey = null;
+    }
+  },
+  getImportDiscovery() {
+    return latestImportDiscovery;
+  },
+  refreshImportDiscoveryStatus,
+  pollImportDiscoveryStatus,
+  maybeEnterDiscoveryPane,
+  maybeMarkDiscoverySeen,
+  runDiscoveryAction,
   setCounters(doc: CounterDocument | null) {
     latestCounters = doc;
     countersFor = latestHealth;
@@ -11714,6 +11972,17 @@ export const __test__ = {
     folderPhotoOpenError = null;
     latestImport = null;
     importActionError = null;
+    latestImportDiscovery = null;
+    importDiscoveryBusy = false;
+    importDiscoveryError = null;
+    importDiscoveryCancelled = false;
+    importDiscoveryStoppedFolder = null;
+    lastDiscoverySeenKey = null;
+    discoverySeenInFlightKey = null;
+    discoveryImportVisibleCycle = false;
+    discoveryEnterInFlight = false;
+    discoveryFetching = false;
+    discoveryFetchPending = false;
     importPageRoot = null;
     focusDeskPaneTitle = false;
     lastLiveAnnouncement = "";

@@ -1288,6 +1288,8 @@ export type ImportTileInput = {
   needsAttention: boolean;
   /** Active local intake copying progress. */
   copying?: { done: number; total: number } | null;
+  /** Unseen repeat-check discovery matches (approved 3A: quiet idle sub-line only, strictly below active statuses). */
+  discoveryUnseen?: number;
 };
 
 export type ImportTileView = {
@@ -1427,6 +1429,18 @@ export function importTileView(input: ImportTileInput): ImportTileView {
       word,
       sub,
       ariaLabel: t("windows.import.tilea11y", { state: stateWord(word), sub }),
+    };
+  }
+
+  const unseen =
+    typeof input.discoveryUnseen === "number" && Number.isFinite(input.discoveryUnseen) && input.discoveryUnseen > 0
+      ? Math.floor(input.discoveryUnseen)
+      : 0;
+  if (unseen > 0) {
+    return {
+      word: "",
+      sub: t("windows.import.tilediscovery", { count: unseen }),
+      ariaLabel: t("windows.import.tilediscoverya11y", { count: unseen }),
     };
   }
 

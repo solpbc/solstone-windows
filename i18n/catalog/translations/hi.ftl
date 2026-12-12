@@ -1986,3 +1986,273 @@ windows.folders.photos.waitingdevice =
         [one] इस PC पर { $display } फ़ोटो प्रतीक्षा में
        *[other] इस PC पर { $display } फ़ोटो प्रतीक्षा में
     }
+
+windows.import.discovery.a11ydismiss = { $name } हटाएँ
+
+windows.import.discovery.a11yimport = { $name } इंपोर्ट करें
+
+windows.import.discovery.a11yrecover = { $name } फिर दिखाएँ
+
+windows.import.discovery.a11yreveal = { $name } को File Explorer में दिखाएँ
+
+windows.import.discovery.actioncancel = रद्द करें
+
+windows.import.discovery.actioncheckagain = फिर जाँचें
+
+windows.import.discovery.actioncheckanother = दूसरा फ़ोल्डर जाँचें…
+
+windows.import.discovery.actioncheckdefault = { $folder } जाँचें
+
+windows.import.discovery.actionchecknow = अभी जाँचें
+
+windows.import.discovery.actionchooseanother = दूसरा फ़ोल्डर चुनें…
+
+windows.import.discovery.actionchoosefolder = फ़ोल्डर चुनें…
+
+windows.import.discovery.actionchooselocal = लोकल फ़ोल्डर चुनें…
+
+windows.import.discovery.actionclose = नतीजे बंद करें
+
+windows.import.discovery.actiondismiss = हटाएँ
+
+windows.import.discovery.actionimport = इंपोर्ट करें…
+
+windows.import.discovery.actionreveal = File Explorer में दिखाएँ
+
+windows.import.discovery.actionshowagain = फिर दिखाएँ
+
+windows.import.discovery.actionswitchrepeat = दोहराई जाने वाली जाँच { $folder } पर बदलें
+
+windows.import.discovery.actiontryagain = फिर प्रयास करें
+
+windows.import.discovery.actionturnoff = बंद करें
+
+windows.import.discovery.alldismissed = इस जाँच के सभी सुझाव हटा दिए गए हैं।
+
+windows.import.discovery.cancelled = जाँच रद्द की गई।
+
+windows.import.discovery.checkedheader = { $folder } जाँचा गया · { $when }
+
+windows.import.discovery.checkingdetail = फ़ाइल नाम और लोकल ZIP फ़ाइल सूचियाँ पढ़ी जा रही हैं।
+
+windows.import.discovery.checkingfolder = { $folder } जाँचा जा रहा है…
+
+windows.import.discovery.confirmbtnentire = पूरी फ़ाइल इंपोर्ट करें
+
+windows.import.discovery.confirmbtnfile = फ़ाइल इंपोर्ट करें
+
+windows.import.discovery.confirmbtnleave = यहीं रहने दें
+
+windows.import.discovery.confirmdestination = गंतव्य
+
+windows.import.discovery.confirmhealthsized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे एक घंटे तक रखता है ताकि आप कुछ भी जोड़ने से पहले प्रीव्यू करके पुष्टि कर सकें, और प्रक्रिया समाप्त होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmhealthunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे एक घंटे तक रखता है ताकि आप कुछ भी जोड़ने से पहले प्रीव्यू करके पुष्टि कर सकें, और प्रक्रिया समाप्त होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmmixedbloggersized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Blogger लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmmixedbloggerunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Blogger लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmmixedgeminisized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Gemini गतिविधि लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में Gemini के लिए मूल प्रतियाँ रखें चालू न हो।
+
+windows.import.discovery.confirmmixedgeminiunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Gemini गतिविधि लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में Gemini के लिए मूल प्रतियाँ रखें चालू न हो।
+
+windows.import.discovery.confirmmixedkeepbloggersized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Google Keep और Blogger लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmmixedkeepbloggerunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Google Keep और Blogger लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmmixedkeepsized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Google Keep लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmmixedkeepunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Google Keep लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmregularautoremovesized = यह { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmregularautoremoveunsized = यह फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
+
+windows.import.discovery.confirmregularkeepablesized = यह { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में इस फ़ॉर्मेट के लिए मूल प्रतियाँ रखें चालू न हो।
+
+windows.import.discovery.confirmregularkeepableunsized = यह फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में इस फ़ॉर्मेट के लिए मूल प्रतियाँ रखें चालू न हो।
+
+windows.import.discovery.defermark = एक्सपोर्ट जाँचने से पहले अपने जर्नल के निशान की पुष्टि करें। आप अभी भी फ़ाइलें मैन्युअल रूप से चुन सकते हैं।
+
+windows.import.discovery.deferoffline = आपका जर्नल अभी उपलब्ध नहीं है, इसलिए यह ऐप पुष्टि नहीं कर सकता कि वह किन एक्सपोर्ट फ़ॉर्मेट का समर्थन करता है। फ़ाइलें मैन्युअल चुनें या कनेक्ट होने पर फिर प्रयास करें।
+
+windows.import.discovery.deferunpaired = यहाँ एक्सपोर्ट खोजने के लिए कोई जर्नल कनेक्ट करें। आपका जर्नल इस ऐप को बताता है कि वह कौन से फ़ॉर्मेट समर्थन करता है। आप अभी भी फ़ाइलें मैन्युअल रूप से चुन सकते हैं।
+
+windows.import.discovery.deferunsupported = यहाँ समर्थित एक्सपोर्ट खोजने के लिए अपना जर्नल अपडेट करें। आप अभी भी फ़ाइलें मैन्युअल रूप से चुन सकते हैं।
+
+windows.import.discovery.detailsb1 = केवल आपके चुने फ़ोल्डर के सीधे भीतर मौजूद फ़ाइलें और वहाँ की लोकल ZIP फ़ाइलों के भीतर की फ़ाइल सूचियाँ देखती है।
+
+windows.import.discovery.detailsb2 = कभी भी एंट्री की सामग्री नहीं पढ़ती, आर्काइव नहीं निकालती, और फ़ाइल नाम, पथ या मिलान इस कंप्यूटर से बाहर नहीं भेजती।
+
+windows.import.discovery.detailsb3 = केवल-क्लाउड प्लेसहोल्डर, चल रहे डाउनलोड, छिपी फ़ाइलें, लिंक और एन्क्रिप्ट या अपठनीय आर्काइव छोड़ देती है।
+
+windows.import.discovery.detailsb4 = आपके सिंक हो रहे फ़ोल्डरों से अलग रहती है; जाँच बंद करने पर उन पर कोई असर नहीं पड़ता।
+
+windows.import.discovery.detailstoggle = जाँच क्या देखती है
+
+windows.import.discovery.dismissedtoggle = हटाए गए ({ $count })
+
+windows.import.discovery.emptyclean = { $folder } में कोई समर्थित एक्सपोर्ट नहीं मिला।
+
+windows.import.discovery.emptypartial = { $folder } में कोई समर्थित एक्सपोर्ट नहीं मिला, हालाँकि कुछ आइटम जाँचे नहीं जा सके।
+
+windows.import.discovery.heading = एक्सपोर्ट खोजें
+
+windows.import.discovery.issueaccess = solstone ऐप यह आइटम नहीं खोल सका। फ़ोल्डर की अनुमतियाँ जाँचें या दूसरा फ़ोल्डर चुनें।
+
+windows.import.discovery.issuechanged = पिछली जाँच के बाद यह आइटम बदल गया। अपडेट किए विवरण देखें और फिर से चुनें।
+
+windows.import.discovery.issuefailed = इस आइटम को इंपोर्ट के लिए तैयार नहीं किया जा सका। फिर जाँचें और एक बार और प्रयास करें।
+
+windows.import.discovery.issuegone = वह आइटम अब { $folder } में नहीं है। सूची ताज़ा करने के लिए फिर जाँचें।
+
+windows.import.discovery.issueunavailable = इस इंपोर्ट के लिए आपके जर्नल की पुष्टि नहीं हो सकी। अपने जर्नल का कनेक्शन जाँचें और फिर प्रयास करें।
+
+windows.import.discovery.kindblogger = संभावित Blogger एक्सपोर्ट
+
+windows.import.discovery.kindchat = संभावित चैट एक्सपोर्ट
+
+windows.import.discovery.kindenex = संभावित Evernote एक्सपोर्ट
+
+windows.import.discovery.kindgemini = संभावित Gemini गतिविधि एक्सपोर्ट
+
+windows.import.discovery.kindhealth = संभावित Apple Health एक्सपोर्ट
+
+windows.import.discovery.kindjournal = संभावित Apple Journal एक्सपोर्ट
+
+windows.import.discovery.kindkeep = संभावित Google Keep एक्सपोर्ट
+
+windows.import.discovery.kindkeepblogger = संभावित Google Keep और Blogger एक्सपोर्ट
+
+windows.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+windows.import.discovery.metaunsized = { $folder } · { $date }
+
+windows.import.discovery.mixedcaveatgemini = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है; जब तक Gemini के लिए मूल प्रतियाँ रखें चालू न हो, पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
+
+windows.import.discovery.mixedcaveattakeout = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है; पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
+
+windows.import.discovery.onetimeaccess = solstone ऐप { $folder } नहीं खोल सका। फ़ोल्डर की अनुमतियाँ जाँचें या दूसरा फ़ोल्डर चुनें।
+
+windows.import.discovery.onetimecloudbody = solstone ऐप क्लाउड-आधारित, रीडायरेक्ट या रिमोट फ़ोल्डर छोड़ देता है ताकि जाँच डाउनलोड न शुरू करे। इसके बजाय कोई लोकल फ़ोल्डर चुनें।
+
+windows.import.discovery.onetimecloudheadline = { $folder } लोकल फ़ोल्डर नहीं है
+
+windows.import.discovery.otherheader = एक बार की जाँच · { $folder }
+
+windows.import.discovery.othersubnote = दोहराई जाने वाली जाँच { $repeatfolder } पर बनी रहेगी।
+
+windows.import.discovery.overlaponetime = { $folder } फ़ोल्डर में भी सिंक हो रहा है। यहाँ एक्सपोर्ट जाँचना अलग है और फ़ोल्डर में सिंक को अनछुआ छोड़ता है।
+
+windows.import.discovery.overlaprepeat = { $folder } फ़ोल्डर में भी सिंक हो रहा है। यहाँ एक्सपोर्ट जाँचना अलग है; इसे बंद करने पर भी वह फ़ोल्डर में सिंक होता रहेगा।
+
+windows.import.discovery.oversizechip = बहुत बड़ा
+
+windows.import.discovery.oversizedetailsized = { $size } · यह फ़ाइल { $limit } की इंपोर्ट सीमा से बड़ी है। यदि सेवा छोटे एक्सपोर्ट देती है, तो छोटा एक्सपोर्ट मँगवाएँ।
+
+windows.import.discovery.oversizedetailunsized = यह फ़ाइल { $limit } की इंपोर्ट सीमा से बड़ी है। यदि सेवा छोटे एक्सपोर्ट देती है, तो छोटा एक्सपोर्ट मँगवाएँ।
+
+windows.import.discovery.pausedaccessbody = पिछले सुझाव छिपा दिए गए हैं। जाँच फिर शुरू करने के लिए अनुमति बहाल करें या दूसरा फ़ोल्डर चुनें।
+
+windows.import.discovery.pausedaccessheadline = जाँच रुकी हुई · solstone ऐप { $folder } तक नहीं पहुँच सकता
+
+windows.import.discovery.pausedcloudbody = solstone ऐप { $folder } की उसके मूल लोकल स्थान पर पुष्टि नहीं कर सका और क्लाउड-आधारित, रीडायरेक्ट या रिमोट फ़ोल्डर छोड़ देता है ताकि जाँच डाउनलोड न शुरू करे। इसके बजाय कोई लोकल फ़ोल्डर चुनें।
+
+windows.import.discovery.pausedcloudheadline = जाँच रुकी हुई · { $folder } हट गया या लोकल नहीं है
+
+windows.import.discovery.reasonblogger = ZIP सूची Blogger एक्सपोर्ट से मेल खाती है।
+
+windows.import.discovery.reasonchat = ZIP सूची में conversations.json है। आपका जर्नल पहचानता है कि यह ChatGPT है या Claude।
+
+windows.import.discovery.reasonenex = .enex फ़ाइल।
+
+windows.import.discovery.reasongemini = ZIP सूची Gemini गतिविधि एक्सपोर्ट से मेल खाती है।
+
+windows.import.discovery.reasonhealth = ZIP सूची Apple Health एक्सपोर्ट से मेल खाती है।
+
+windows.import.discovery.reasonjournalfolder = फ़ोल्डर Apple Journal एक्सपोर्ट की संरचना से मेल खाता है।
+
+windows.import.discovery.reasonjournalzip = ZIP सूची Apple Journal एक्सपोर्ट से मेल खाती है।
+
+windows.import.discovery.reasonkeep = ZIP सूची Google Keep एक्सपोर्ट से मेल खाती है।
+
+windows.import.discovery.reasonkeepblogger = ZIP सूची Google Keep और Blogger से मेल खाती है।
+
+windows.import.discovery.reasonmixedblogger = ZIP सूची अन्य फ़ाइलों के साथ Blogger से मेल खाती है।
+
+windows.import.discovery.reasonmixedgemini = ZIP सूची अन्य फ़ाइलों के साथ Gemini गतिविधि से मेल खाती है।
+
+windows.import.discovery.reasonmixedkeep = ZIP सूची अन्य फ़ाइलों के साथ Google Keep से मेल खाती है।
+
+windows.import.discovery.reasonmixedkeepblogger = ZIP सूची अन्य फ़ाइलों के साथ Google Keep और Blogger से मेल खाती है।
+
+windows.import.discovery.repeatactiveidle = { $folder } अपने आप जाँचा जा रहा है
+
+windows.import.discovery.repeatmeta = पिछली जाँच { $when }
+
+windows.import.discovery.repeatmetapartial = पिछली जाँच { $when } · कुछ आइटम छोड़े गए
+
+windows.import.discovery.repeatoptinempty = यदि आपने कोई एक्सपोर्ट मँगवाया है जो अभी नहीं आया, तो solstone ऐप शुरू होने पर, इस कंप्यूटर के जागने पर, इंपोर्ट खोलने पर और ऐप चलने के दौरान लगभग हर 15 मिनट में { $folder } फिर से जाँचें। दोहराई जाने वाली जाँच यहाँ भी लोकल ZIP फ़ाइलों के भीतर की फ़ाइल सूचियाँ देखती है और नया एक्सपोर्ट आने पर इंपोर्ट पर गिनती दिखाती है।
+
+windows.import.discovery.repeatoptinenable = { $folder } की जाँच जारी रखें
+
+windows.import.discovery.repeatoptinheading = { $folder } की जाँच जारी रखें?
+
+windows.import.discovery.repeatoptinmatches = solstone ऐप शुरू होने पर, इस कंप्यूटर के जागने पर, इंपोर्ट खोलने पर और ऐप चलने के दौरान लगभग हर 15 मिनट में { $folder } फिर से जाँचें। दोहराई जाने वाली जाँच यहाँ भी लोकल ZIP फ़ाइलों के भीतर की फ़ाइल सूचियाँ देखती है। इस जाँच के नतीजे वैसे ही रहेंगे; बाद में आने वाले नए एक्सपोर्ट ही इंपोर्ट पर गिनती दिखाएँगे।
+
+windows.import.discovery.repeatoptinnotnow = अभी नहीं
+
+windows.import.discovery.scopedefault = { $folder } में ऐसे एक्सपोर्ट जाँचें जिन्हें आपका जर्नल इंपोर्ट कर सकता है। जाँच में वहाँ की फ़ाइलों के नाम और लोकल ZIP फ़ाइलों के भीतर की फ़ाइल सूचियाँ पढ़ी जाती हैं, जिनमें असंबद्ध ZIP फ़ाइलें भी शामिल हैं; एंट्री की सामग्री बंद रहती है और जब तक आप कोई आइटम न चुनें, आपके जर्नल में कुछ नहीं जाता।
+
+windows.import.discovery.scopemanual = ऐसे एक्सपोर्ट जाँचने के लिए कोई लोकल फ़ोल्डर चुनें जिन्हें आपका जर्नल इंपोर्ट कर सकता है। जाँच में वहाँ की फ़ाइलों के नाम और लोकल ZIP फ़ाइलों के भीतर की फ़ाइल सूचियाँ पढ़ी जाती हैं, जिनमें असंबद्ध ZIP फ़ाइलें भी शामिल हैं; एंट्री की सामग्री बंद रहती है और जब तक आप कोई आइटम न चुनें, आपके जर्नल में कुछ नहीं जाता।
+
+windows.import.discovery.skippedbody = solstone ऐप क्लाउड प्लेसहोल्डर छोड़ देता है ताकि अपने आप कुछ डाउनलोड न हो, साथ ही चल रहे डाउनलोड, लिंक, छिपे आइटम, एन्क्रिप्ट या अपठनीय ZIP फ़ाइलें, सूची सीमा से बड़े आर्काइव और यदि बहुत बड़ा फ़ोल्डर जाँच सीमा तक पहुँच जाए तो बचे आइटम भी छोड़ देता है।
+
+windows.import.discovery.skippedcounted = { $count ->
+    [one] { $folder } में { $count } आइटम छोड़ा गया क्योंकि उसकी जाँच नहीं हो सकी।
+   *[other] { $folder } में { $count } आइटम छोड़े गए क्योंकि उनकी जाँच नहीं हो सकी।
+}
+
+windows.import.discovery.skippedlimit = { $folder } में कुछ आइटम जाँचे नहीं जा सके।
+
+windows.import.discovery.skippedtoggle = कुछ आइटम क्यों छोड़े गए
+
+windows.import.discovery.splitgap = { $count ->
+    [one] भाग { $missing } यहाँ नहीं है, और कुल भागों की संख्या पता नहीं है। solstone ऐप भागों को अपने आप नहीं जोड़ता।
+   *[other] भाग { $missing } यहाँ नहीं हैं, और कुल भागों की संख्या पता नहीं है। solstone ऐप भागों को अपने आप नहीं जोड़ता।
+}
+
+windows.import.discovery.splitguidance = साफ़ तरह से इंपोर्ट करने के लिए, केवल अपने ज़रूरी उत्पाद के साथ छोटा Google Takeout एक्सपोर्ट मँगवाएँ।
+
+windows.import.discovery.splitheading = { $count ->
+    [one] संभावित विभाजित एक्सपोर्ट · { $count } भाग मिला
+   *[other] संभावित विभाजित एक्सपोर्ट · { $count } भाग मिले
+}
+
+windows.import.discovery.splitunknown = { $count ->
+    [one] यहाँ केवल भाग { $parts } है, और कुल भागों की संख्या पता नहीं है। solstone ऐप भागों को अपने आप नहीं जोड़ता।
+   *[other] यहाँ केवल भाग { $parts } हैं, और कुल भागों की संख्या पता नहीं है। solstone ऐप भागों को अपने आप नहीं जोड़ता।
+}
+
+windows.import.discovery.stopped = { $folder } की जाँच बंद कर दी गई और इसके सहेजे गए सुझाव व हटाए आइटम मिटा दिए गए। आपने जो इंपोर्ट पहले ही चुन लिए हैं उन पर असर नहीं पड़ेगा।
+
+windows.import.discovery.switchbody = { $oldfolder } की जाँच बंद हो जाएगी और उसके सहेजे गए हटाए आइटम मिट जाएँगे। आपने जो इंपोर्ट पहले ही चुन लिए हैं उन पर असर नहीं पड़ेगा।
+
+windows.import.discovery.switchconfirm = फ़ोल्डर बदलें
+
+windows.import.discovery.switchheading = दोहराई जाने वाली जाँच { $newfolder } पर बदलें?
+
+windows.import.discovery.switchkeep = { $oldfolder } रखें
+
+windows.import.discovery.xdghome = इस कंप्यूटर पर अलग Downloads फ़ोल्डर सेट नहीं है। solstone ऐप आपका पूरा होम फ़ोल्डर नहीं जाँचेगा; इसके बजाय कोई विशिष्ट फ़ोल्डर चुनें।
+
+windows.import.tilediscovery = { $count ->
+    [one] { $count } संभावित एक्सपोर्ट
+   *[other] { $count } संभावित एक्सपोर्ट
+}
+
+windows.import.tilediscoverya11y = { $count ->
+    [one] इंपोर्ट, { $count } संभावित एक्सपोर्ट
+   *[other] इंपोर्ट, { $count } संभावित एक्सपोर्ट
+}

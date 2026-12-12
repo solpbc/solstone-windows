@@ -892,6 +892,310 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   color: var(--desk-accent);
 }
 
+.desk-import-takeout-photos-slot:empty {
+  display: none;
+}
+
+.desk-import-card-discovery {
+  gap: 10px;
+}
+
+.desk-import-card-discovery .desk-action {
+  appearance: none;
+  border: 1px solid var(--desk-hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--desk-ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.desk-import-card-discovery .desk-action:hover:not(:disabled) {
+  border-color: var(--desk-accent);
+  background: color-mix(in srgb, var(--desk-accent) 8%, transparent);
+}
+
+.desk-import-card-discovery .desk-action:focus-visible {
+  outline: 2px solid var(--desk-accent);
+  outline-offset: 2px;
+}
+
+.desk-import-card-discovery .desk-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.desk-import-card-discovery .desk-connect {
+  font-size: 12.5px;
+  padding: 6px 14px;
+}
+
+.desk-discovery-copy,
+.desk-discovery-sub,
+.desk-discovery-meta,
+.desk-discovery-reason,
+.desk-discovery-caveat,
+.desk-discovery-overlap,
+.desk-discovery-empty,
+.desk-discovery-partial-note,
+.desk-discovery-fold-copy,
+.desk-discovery-split-note,
+.desk-discovery-split-guidance,
+.desk-discovery-confirm-body,
+.desk-discovery-banner {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--desk-subtle);
+  overflow-wrap: anywhere;
+}
+
+.desk-discovery-path {
+  margin: -2px 0 0;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--desk-subtle);
+  overflow-wrap: anywhere;
+}
+
+.desk-discovery-status {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--desk-ink);
+  overflow-wrap: anywhere;
+}
+
+.desk-discovery-status-attention,
+.desk-discovery-banner-issue {
+  color: var(--desk-accent);
+}
+
+.desk-discovery-banner {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--desk-hairline);
+  background: var(--desk-bg);
+  color: var(--desk-ink);
+}
+
+.desk-discovery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.desk-discovery-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.desk-discovery-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.desk-discovery-block-other {
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--desk-hairline);
+  background: var(--desk-bg);
+}
+
+.desk-discovery-row {
+  padding: 10px 0;
+  border-top: 1px solid var(--desk-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.desk-discovery-row:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.desk-discovery-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.desk-discovery-row-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.desk-discovery-kind {
+  font-size: 12px;
+  color: var(--desk-subtle);
+}
+
+.desk-discovery-chip-oversize {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--desk-hairline);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--desk-subtle);
+  background: var(--desk-bg);
+  flex: none;
+}
+
+.desk-discovery-caveat {
+  color: var(--desk-ink);
+}
+
+.desk-discovery-row-actions {
+  margin-top: 4px;
+}
+
+.desk-discovery-confirm {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--desk-review-border);
+  background: var(--desk-review-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.desk-discovery-dest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.desk-discovery-dest-label {
+  font-size: 12px;
+  color: var(--desk-subtle);
+}
+
+.desk-discovery-dest-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--desk-ink);
+}
+
+.desk-discovery-confirm-body {
+  color: var(--desk-ink);
+}
+
+.desk-discovery-split-group {
+  padding: 10px 12px;
+  margin: 6px 0;
+  border-radius: 10px;
+  border: 1px solid var(--desk-hairline);
+  background: var(--desk-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.desk-discovery-split-head {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--desk-ink);
+}
+
+.desk-discovery-optin {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--desk-hairline);
+  background: var(--desk-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.desk-discovery-partial {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--desk-hairline);
+}
+
+.desk-discovery-fold {
+  margin: 0;
+}
+
+.desk-discovery-fold-summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--desk-subtle);
+  list-style: revert;
+}
+
+.desk-discovery-fold-body {
+  margin-top: 6px;
+  padding-left: 4px;
+}
+
+.desk-discovery-bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.desk-discovery-bullet {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--desk-subtle);
+}
+
+.desk-discovery-dismissed-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--desk-hairline);
+}
+
+.desk-discovery-dismissed-row:first-child {
+  border-top: 0;
+}
+
+.desk-discovery-dismissed-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
 .desk-import-hold {
   margin: 0;
   color: var(--desk-subtle);

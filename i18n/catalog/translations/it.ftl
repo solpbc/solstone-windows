@@ -2026,3 +2026,279 @@ windows.folders.photos.waitingdevice =
         [many] { $display } di foto in attesa su questo PC
        *[other] { $display } foto in attesa su questo PC
     }
+
+windows.import.discovery.a11ydismiss = ignora { $name }
+
+windows.import.discovery.a11yimport = importa { $name }
+
+windows.import.discovery.a11yrecover = mostra di nuovo { $name }
+
+windows.import.discovery.a11yreveal = mostra { $name } in Esplora file
+
+windows.import.discovery.actioncancel = annulla
+
+windows.import.discovery.actioncheckagain = controlla di nuovo
+
+windows.import.discovery.actioncheckanother = controlla un'altra cartella…
+
+windows.import.discovery.actioncheckdefault = controlla { $folder }
+
+windows.import.discovery.actionchecknow = controlla ora
+
+windows.import.discovery.actionchooseanother = scegli un'altra cartella…
+
+windows.import.discovery.actionchoosefolder = scegli una cartella…
+
+windows.import.discovery.actionchooselocal = scegli una cartella locale…
+
+windows.import.discovery.actionclose = chiudi risultati
+
+windows.import.discovery.actiondismiss = ignora
+
+windows.import.discovery.actionimport = importa…
+
+windows.import.discovery.actionreveal = mostra in Esplora file
+
+windows.import.discovery.actionshowagain = mostra di nuovo
+
+windows.import.discovery.actionswitchrepeat = passa i controlli ripetuti a { $folder }
+
+windows.import.discovery.actiontryagain = riprova
+
+windows.import.discovery.actionturnoff = disattiva
+
+windows.import.discovery.alldismissed = tutti i suggerimenti di questo controllo sono stati ignorati.
+
+windows.import.discovery.cancelled = controllo annullato.
+
+windows.import.discovery.checkedheader = controllata { $folder } · { $when }
+
+windows.import.discovery.checkingdetail = lettura dei nomi dei file e degli elenchi nei file ZIP locali.
+
+windows.import.discovery.checkingfolder = controllo di { $folder }…
+
+windows.import.discovery.confirmbtnentire = importa intero file
+
+windows.import.discovery.confirmbtnfile = importa file
+
+windows.import.discovery.confirmbtnleave = lascia qui
+
+windows.import.discovery.confirmdestination = destinazione
+
+windows.import.discovery.confirmhealthsized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo tiene per un'ora così puoi vedere l'anteprima e confermare prima di aggiungere qualcosa, e rimuove automaticamente la copia caricata quando il processo termina.
+
+windows.import.discovery.confirmhealthunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo tiene per un'ora così puoi vedere l'anteprima e confermare prima di aggiungere qualcosa, e rimuove automaticamente la copia caricata quando il processo termina.
+
+windows.import.discovery.confirmmixedbloggersized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo Blogger. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+windows.import.discovery.confirmmixedbloggerunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo Blogger. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+windows.import.discovery.confirmmixedgeminisized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo l'attività Gemini. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per Gemini nel tuo diario.
+
+windows.import.discovery.confirmmixedgeminiunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo l'attività Gemini. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per Gemini nel tuo diario.
+
+windows.import.discovery.confirmmixedkeepbloggersized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo Google Keep e Blogger. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+windows.import.discovery.confirmmixedkeepbloggerunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo Google Keep e Blogger. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+windows.import.discovery.confirmmixedkeepsized = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo Google Keep. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+windows.import.discovery.confirmmixedkeepunsized = l'intero file va nel tuo diario per l'elaborazione dell'importazione, anche se questa importazione prende solo Google Keep. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+windows.import.discovery.confirmregularautoremovesized = questo file di { $size } va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+windows.import.discovery.confirmregularautoremoveunsized = questo file va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+windows.import.discovery.confirmregularkeepablesized = questo file di { $size } va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per questo formato nel tuo diario.
+
+windows.import.discovery.confirmregularkeepableunsized = questo file va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per questo formato nel tuo diario.
+
+windows.import.discovery.defermark = conferma la marca del tuo diario prima di cercare esportazioni. puoi comunque scegliere i file manualmente.
+
+windows.import.discovery.deferoffline = il tuo diario non è raggiungibile ora, quindi questa app non può confermare quali formati di esportazione supporta. scegli i file manualmente o riprova quando sei connesso.
+
+windows.import.discovery.deferunpaired = connetti un diario per trovare esportazioni qui. il tuo diario indica a questa app quali formati supporta. puoi comunque scegliere i file manualmente.
+
+windows.import.discovery.deferunsupported = aggiorna il tuo diario per trovare esportazioni supportate qui. puoi comunque scegliere i file manualmente.
+
+windows.import.discovery.detailsb1 = guarda solo i file direttamente nella cartella scelta e gli elenchi di file nei file ZIP locali presenti.
+
+windows.import.discovery.detailsb2 = non legge mai il contenuto delle voci, non estrae archivi e non invia nomi di file, percorsi o corrispondenze fuori da questo computer.
+
+windows.import.discovery.detailsb3 = salta i segnaposto solo cloud, i download attivi, i file nascosti, i collegamenti e gli archivi crittografati o illeggibili.
+
+windows.import.discovery.detailsb4 = resta separato dalle cartelle in sincronizzazione; disattivare il controllo le lascia intatte.
+
+windows.import.discovery.detailstoggle = che cosa guarda il controllo
+
+windows.import.discovery.dismissedtoggle = ignorati ({ $count })
+
+windows.import.discovery.emptyclean = nessuna esportazione supportata trovata in { $folder }.
+
+windows.import.discovery.emptypartial = nessuna esportazione supportata trovata in { $folder }, ma alcuni elementi non sono stati controllati.
+
+windows.import.discovery.heading = trova esportazioni
+
+windows.import.discovery.issueaccess = l'app di solstone non è riuscita ad aprire questo elemento. controlla i permessi della cartella o scegli un'altra cartella.
+
+windows.import.discovery.issuechanged = questo elemento è cambiato dall'ultimo controllo. rivedi i dettagli aggiornati e scegli di nuovo.
+
+windows.import.discovery.issuefailed = non è stato possibile preparare questo elemento per l'importazione. controlla di nuovo e riprova.
+
+windows.import.discovery.issuegone = quell'elemento non è più in { $folder }. controlla di nuovo per aggiornare l'elenco.
+
+windows.import.discovery.issueunavailable = non è stato possibile confermare il tuo diario per questa importazione. controlla la connessione con il diario e riprova.
+
+windows.import.discovery.kindblogger = possibile esportazione Blogger
+
+windows.import.discovery.kindchat = possibile esportazione chat
+
+windows.import.discovery.kindenex = possibile esportazione Evernote
+
+windows.import.discovery.kindgemini = possibile esportazione attività Gemini
+
+windows.import.discovery.kindhealth = possibile esportazione Apple Health
+
+windows.import.discovery.kindjournal = possibile esportazione Apple Journal
+
+windows.import.discovery.kindkeep = possibile esportazione Google Keep
+
+windows.import.discovery.kindkeepblogger = possibile esportazione Google Keep e Blogger
+
+windows.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+windows.import.discovery.metaunsized = { $folder } · { $date }
+
+windows.import.discovery.mixedcaveatgemini = ZIP misto · scegliendo questo l'intero file va al tuo diario per l'elaborazione dell'importazione; il tuo diario rimuove la copia caricata al termine, salvo che conserva gli originali sia attivo per Gemini.
+
+windows.import.discovery.mixedcaveattakeout = ZIP misto · scegliendo questo l'intero file va al tuo diario per l'elaborazione dell'importazione; il tuo diario rimuove la copia caricata al termine.
+
+windows.import.discovery.onetimeaccess = l'app di solstone non è riuscita ad aprire { $folder }. controlla i permessi della cartella o scegli un'altra cartella.
+
+windows.import.discovery.onetimecloudbody = l'app di solstone salta cartelle cloud, reindirizzate o remote così il controllo non avvia download. scegli invece una cartella locale.
+
+windows.import.discovery.onetimecloudheadline = { $folder } non è una cartella locale
+
+windows.import.discovery.otherheader = controllo singolo · { $folder }
+
+windows.import.discovery.othersubnote = i controlli ripetuti restano su { $repeatfolder }.
+
+windows.import.discovery.overlaponetime = { $folder } è anche in sincronizzazione in cartelle. cercare esportazioni qui è separato e lascia intatta la sincronizzazione in cartelle.
+
+windows.import.discovery.overlaprepeat = { $folder } è anche in sincronizzazione in cartelle. cercare esportazioni qui è separato; disattivarlo lascia la sincronizzazione attiva in cartelle.
+
+windows.import.discovery.oversizechip = troppo grande
+
+windows.import.discovery.oversizedetailsized = { $size } · questo file supera il limite di importazione di { $limit }. se il servizio offre esportazioni più piccole, richiedine una più piccola.
+
+windows.import.discovery.oversizedetailunsized = questo file supera il limite di importazione di { $limit }. se il servizio offre esportazioni più piccole, richiedine una più piccola.
+
+windows.import.discovery.pausedaccessbody = i suggerimenti precedenti sono stati nascosti. ripristina l'accesso o scegli un'altra cartella per riprendere il controllo.
+
+windows.import.discovery.pausedaccessheadline = controllo in pausa · l'app di solstone non può accedere a { $folder }
+
+windows.import.discovery.pausedcloudbody = l'app di solstone non ha potuto confermare { $folder } nella sua posizione locale originale e salta cartelle cloud, reindirizzate o remote così il controllo non avvia download. scegli invece una cartella locale.
+
+windows.import.discovery.pausedcloudheadline = controllo in pausa · { $folder } si è spostata o non è locale
+
+windows.import.discovery.reasonblogger = l'elenco ZIP corrisponde a un'esportazione Blogger.
+
+windows.import.discovery.reasonchat = l'elenco ZIP include conversations.json. il tuo diario capisce se è ChatGPT o Claude.
+
+windows.import.discovery.reasonenex = file .enex.
+
+windows.import.discovery.reasongemini = l'elenco ZIP corrisponde a un'esportazione attività Gemini.
+
+windows.import.discovery.reasonhealth = l'elenco ZIP corrisponde a un'esportazione Apple Health.
+
+windows.import.discovery.reasonjournalfolder = la cartella corrisponde alla struttura di un'esportazione Apple Journal.
+
+windows.import.discovery.reasonjournalzip = l'elenco ZIP corrisponde a un'esportazione Apple Journal.
+
+windows.import.discovery.reasonkeep = l'elenco ZIP corrisponde a un'esportazione Google Keep.
+
+windows.import.discovery.reasonkeepblogger = l'elenco ZIP corrisponde a Google Keep e Blogger.
+
+windows.import.discovery.reasonmixedblogger = l'elenco ZIP corrisponde a Blogger insieme ad altri file.
+
+windows.import.discovery.reasonmixedgemini = l'elenco ZIP corrisponde ad attività Gemini insieme ad altri file.
+
+windows.import.discovery.reasonmixedkeep = l'elenco ZIP corrisponde a Google Keep insieme ad altri file.
+
+windows.import.discovery.reasonmixedkeepblogger = l'elenco ZIP corrisponde a Google Keep e Blogger insieme ad altri file.
+
+windows.import.discovery.repeatactiveidle = controllo automatico di { $folder }
+
+windows.import.discovery.repeatmeta = ultimo controllo { $when }
+
+windows.import.discovery.repeatmetapartial = ultimo controllo { $when } · alcuni elementi saltati
+
+windows.import.discovery.repeatoptinempty = se hai richiesto un'esportazione che non è ancora arrivata, ricontrolla { $folder } all'avvio dell'app di solstone, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali e mostrano un conteggio su importazione quando arriva una nuova esportazione.
+
+windows.import.discovery.repeatoptinenable = continua a controllare { $folder }
+
+windows.import.discovery.repeatoptinheading = continuare a controllare { $folder }?
+
+windows.import.discovery.repeatoptinmatches = ricontrolla { $folder } all'avvio dell'app di solstone, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali. i risultati di questo controllo restano così come sono; solo le nuove esportazioni che arrivano dopo mostrano un conteggio su importazione.
+
+windows.import.discovery.repeatoptinnotnow = non ora
+
+windows.import.discovery.scopedefault = controlla { $folder } per cercare esportazioni che il tuo diario può importare. il controllo legge i nomi dei file e gli elenchi di file nei file ZIP locali presenti, inclusi ZIP non correlati; il contenuto delle voci resta chiuso e nulla va nel tuo diario finché non scegli un elemento.
+
+windows.import.discovery.scopemanual = scegli una cartella locale da controllare per esportazioni che il tuo diario può importare. il controllo legge i nomi dei file e gli elenchi di file nei file ZIP locali presenti, inclusi ZIP non correlati; il contenuto delle voci resta chiuso e nulla va nel tuo diario finché non scegli un elemento.
+
+windows.import.discovery.skippedbody = l'app di solstone salta i segnaposto cloud così nulla si scarica da solo, insieme a download attivi, collegamenti, elementi nascosti, file ZIP crittografati o illeggibili, archivi oltre il limite di elenco e gli elementi restanti se una cartella molto grande raggiunge il limite di controllo.
+
+windows.import.discovery.skippedcounted = { $count ->
+    [one] saltato { $count } elemento in { $folder } che non è stato possibile controllare.
+    [many] saltati { $count } elementi in { $folder } che non è stato possibile controllare.
+   *[other] saltati { $count } elementi in { $folder } che non è stato possibile controllare.
+}
+
+windows.import.discovery.skippedlimit = alcuni elementi in { $folder } non sono stati controllati.
+
+windows.import.discovery.skippedtoggle = perché alcuni elementi sono stati saltati
+
+windows.import.discovery.splitgap = { $count ->
+    [one] manca la parte { $missing } qui e il numero totale di parti non è noto. l'app di solstone non unisce le parti automaticamente.
+    [many] mancano le parti { $missing } qui e il numero totale di parti non è noto. l'app di solstone non unisce le parti automaticamente.
+   *[other] mancano le parti { $missing } qui e il numero totale di parti non è noto. l'app di solstone non unisce le parti automaticamente.
+}
+
+windows.import.discovery.splitguidance = per importare in modo pulito, richiedi un'esportazione Google Takeout più piccola con il solo prodotto che vuoi.
+
+windows.import.discovery.splitheading = { $count ->
+    [one] possibile esportazione divisa · { $count } parte trovata
+    [many] possibile esportazione divisa · { $count } parti trovate
+   *[other] possibile esportazione divisa · { $count } parti trovate
+}
+
+windows.import.discovery.splitunknown = { $count ->
+    [one] è presente solo la parte { $parts } qui e il numero totale di parti non è noto. l'app di solstone non unisce le parti automaticamente.
+    [many] sono presenti solo le parti { $parts } qui e il numero totale di parti non è noto. l'app di solstone non unisce le parti automaticamente.
+   *[other] sono presenti solo le parti { $parts } qui e il numero totale di parti non è noto. l'app di solstone non unisce le parti automaticamente.
+}
+
+windows.import.discovery.stopped = controllo di { $folder } interrotto e suggerimenti ed elementi ignorati salvati cancellati. le importazioni già scelte non cambiano.
+
+windows.import.discovery.switchbody = il controllo di { $oldfolder } si fermerà e gli elementi ignorati salvati verranno cancellati. le importazioni già scelte non cambiano.
+
+windows.import.discovery.switchconfirm = cambia cartella
+
+windows.import.discovery.switchheading = passare i controlli ripetuti a { $newfolder }?
+
+windows.import.discovery.switchkeep = tieni { $oldfolder }
+
+windows.import.discovery.xdghome = su questo computer non è impostata una cartella Download separata. l'app di solstone non controlla l'intera cartella personale; scegli invece una cartella specifica.
+
+windows.import.tilediscovery = { $count ->
+    [one] { $count } possibile esportazione
+    [many] { $count } possibili esportazioni
+   *[other] { $count } possibili esportazioni
+}
+
+windows.import.tilediscoverya11y = { $count ->
+    [one] importazione, { $count } possibile esportazione
+    [many] importazione, { $count } possibili esportazioni
+   *[other] importazione, { $count } possibili esportazioni
+}

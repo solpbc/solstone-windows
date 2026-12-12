@@ -2026,3 +2026,279 @@ windows.folders.photos.waitingdevice =
         [many] { $display } de fotos en espera en esta PC
        *[other] { $display } fotos en espera en esta PC
     }
+
+windows.import.discovery.a11ydismiss = descartar { $name }
+
+windows.import.discovery.a11yimport = importar { $name }
+
+windows.import.discovery.a11yrecover = mostrar { $name } de nuevo
+
+windows.import.discovery.a11yreveal = mostrar { $name } en Explorador de archivos
+
+windows.import.discovery.actioncancel = cancelar
+
+windows.import.discovery.actioncheckagain = revisar de nuevo
+
+windows.import.discovery.actioncheckanother = revisar otra carpeta…
+
+windows.import.discovery.actioncheckdefault = revisar { $folder }
+
+windows.import.discovery.actionchecknow = revisar ahora
+
+windows.import.discovery.actionchooseanother = elegir otra carpeta…
+
+windows.import.discovery.actionchoosefolder = elegir una carpeta…
+
+windows.import.discovery.actionchooselocal = elegir una carpeta local…
+
+windows.import.discovery.actionclose = cerrar resultados
+
+windows.import.discovery.actiondismiss = descartar
+
+windows.import.discovery.actionimport = importar…
+
+windows.import.discovery.actionreveal = mostrar en Explorador de archivos
+
+windows.import.discovery.actionshowagain = mostrar de nuevo
+
+windows.import.discovery.actionswitchrepeat = cambiar revisiones repetidas a { $folder }
+
+windows.import.discovery.actiontryagain = intentar de nuevo
+
+windows.import.discovery.actionturnoff = desactivar
+
+windows.import.discovery.alldismissed = se descartaron todas las sugerencias de esta revisión.
+
+windows.import.discovery.cancelled = revisión cancelada.
+
+windows.import.discovery.checkedheader = { $folder } revisada · { $when }
+
+windows.import.discovery.checkingdetail = leyendo nombres de archivo y listas de archivos ZIP locales.
+
+windows.import.discovery.checkingfolder = revisando { $folder }…
+
+windows.import.discovery.confirmbtnentire = importar archivo completo
+
+windows.import.discovery.confirmbtnfile = importar archivo
+
+windows.import.discovery.confirmbtnleave = dejar aquí
+
+windows.import.discovery.confirmdestination = destino
+
+windows.import.discovery.confirmhealthsized = todo el archivo de { $size } va a tu diario para procesarlo al importar. tu diario lo guarda durante una hora para que puedas previsualizar y confirmar antes de agregar algo, y elimina automáticamente la copia subida cuando termina el proceso.
+
+windows.import.discovery.confirmhealthunsized = todo el archivo va a tu diario para procesarlo al importar. tu diario lo guarda durante una hora para que puedas previsualizar y confirmar antes de agregar algo, y elimina automáticamente la copia subida cuando termina el proceso.
+
+windows.import.discovery.confirmmixedbloggersized = todo el archivo de { $size } va a tu diario para procesarlo al importar, aunque esta importación solo trae Blogger. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación.
+
+windows.import.discovery.confirmmixedbloggerunsized = todo el archivo va a tu diario para procesarlo al importar, aunque esta importación solo trae Blogger. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación.
+
+windows.import.discovery.confirmmixedgeminisized = todo el archivo de { $size } va a tu diario para procesarlo al importar, aunque esta importación solo trae actividad de Gemini. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación, salvo que conservar originales esté activado para Gemini en tu diario.
+
+windows.import.discovery.confirmmixedgeminiunsized = todo el archivo va a tu diario para procesarlo al importar, aunque esta importación solo trae actividad de Gemini. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación, salvo que conservar originales esté activado para Gemini en tu diario.
+
+windows.import.discovery.confirmmixedkeepbloggersized = todo el archivo de { $size } va a tu diario para procesarlo al importar, aunque esta importación solo trae Google Keep y Blogger. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación.
+
+windows.import.discovery.confirmmixedkeepbloggerunsized = todo el archivo va a tu diario para procesarlo al importar, aunque esta importación solo trae Google Keep y Blogger. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación.
+
+windows.import.discovery.confirmmixedkeepsized = todo el archivo de { $size } va a tu diario para procesarlo al importar, aunque esta importación solo trae Google Keep. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación.
+
+windows.import.discovery.confirmmixedkeepunsized = todo el archivo va a tu diario para procesarlo al importar, aunque esta importación solo trae Google Keep. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación.
+
+windows.import.discovery.confirmregularautoremovesized = este archivo de { $size } va a tu diario para procesarlo al importar. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación.
+
+windows.import.discovery.confirmregularautoremoveunsized = este archivo va a tu diario para procesarlo al importar. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación.
+
+windows.import.discovery.confirmregularkeepablesized = este archivo de { $size } va a tu diario para procesarlo al importar. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación, salvo que conservar originales esté activado para este formato en tu diario.
+
+windows.import.discovery.confirmregularkeepableunsized = este archivo va a tu diario para procesarlo al importar. tu diario lo revisa y elimina automáticamente la copia subida al terminar la importación, salvo que conservar originales esté activado para este formato en tu diario.
+
+windows.import.discovery.defermark = confirma la marca de tu diario antes de buscar exportaciones. todavía puedes elegir archivos manualmente.
+
+windows.import.discovery.deferoffline = no se puede alcanzar tu diario ahora, así que esta app no puede confirmar qué formatos de exportación admite. elige archivos manualmente o inténtalo de nuevo al reconectar.
+
+windows.import.discovery.deferunpaired = conecta un diario para buscar exportaciones aquí. tu diario le indica a esta app qué formatos admite. todavía puedes elegir archivos manualmente.
+
+windows.import.discovery.deferunsupported = actualiza tu diario para buscar exportaciones compatibles aquí. todavía puedes elegir archivos manualmente.
+
+windows.import.discovery.detailsb1 = mira solo los archivos directamente dentro de la carpeta que elijas y las listas de archivos dentro de archivos ZIP locales allí.
+
+windows.import.discovery.detailsb2 = nunca lee contenido de entradas, descomprime archivos ni envía nombres de archivo, rutas ni coincidencias fuera de esta computadora.
+
+windows.import.discovery.detailsb3 = omite marcadores solo en la nube, descargas activas, archivos ocultos, enlaces y archivos cifrados o ilegibles.
+
+windows.import.discovery.detailsb4 = se mantiene separada de tus carpetas sincronizadas; desactivar la revisión las deja intactas.
+
+windows.import.discovery.detailstoggle = qué mira la revisión
+
+windows.import.discovery.dismissedtoggle = descartadas ({ $count })
+
+windows.import.discovery.emptyclean = no se encontraron exportaciones compatibles en { $folder }.
+
+windows.import.discovery.emptypartial = no se encontraron exportaciones compatibles en { $folder }, aunque algunos elementos no se pudieron revisar.
+
+windows.import.discovery.heading = buscar exportaciones
+
+windows.import.discovery.issueaccess = la app de solstone no pudo abrir este elemento. revisa los permisos de la carpeta o elige otra carpeta.
+
+windows.import.discovery.issuechanged = este elemento cambió desde la última revisión. revisa los detalles actualizados y vuelve a elegir.
+
+windows.import.discovery.issuefailed = no se pudo preparar este elemento para importarlo. revisa de nuevo e inténtalo una vez más.
+
+windows.import.discovery.issuegone = ese elemento ya no está en { $folder }. revisa de nuevo para actualizar la lista.
+
+windows.import.discovery.issueunavailable = no se pudo confirmar tu diario para esta importación. revisa la conexión con tu diario e inténtalo de nuevo.
+
+windows.import.discovery.kindblogger = posible exportación de Blogger
+
+windows.import.discovery.kindchat = posible exportación de chat
+
+windows.import.discovery.kindenex = posible exportación de Evernote
+
+windows.import.discovery.kindgemini = posible exportación de actividad de Gemini
+
+windows.import.discovery.kindhealth = posible exportación de Apple Health
+
+windows.import.discovery.kindjournal = posible exportación de Apple Journal
+
+windows.import.discovery.kindkeep = posible exportación de Google Keep
+
+windows.import.discovery.kindkeepblogger = posible exportación de Google Keep y Blogger
+
+windows.import.discovery.metasized = { $folder } · { $size } · { $date }
+
+windows.import.discovery.metaunsized = { $folder } · { $date }
+
+windows.import.discovery.mixedcaveatgemini = ZIP mixto · elegir esto lleva todo el archivo a tu diario para procesarlo al importar; tu diario elimina la copia subida al terminar, salvo que conservar originales esté activado para Gemini.
+
+windows.import.discovery.mixedcaveattakeout = ZIP mixto · elegir esto lleva todo el archivo a tu diario para procesarlo al importar; tu diario elimina la copia subida al terminar.
+
+windows.import.discovery.onetimeaccess = la app de solstone no pudo abrir { $folder }. revisa los permisos de la carpeta o elige otra carpeta.
+
+windows.import.discovery.onetimecloudbody = la app de solstone omite carpetas en la nube, redirigidas o remotas para que la revisión no active descargas. elige una carpeta local en su lugar.
+
+windows.import.discovery.onetimecloudheadline = { $folder } no es una carpeta local
+
+windows.import.discovery.otherheader = revisión única · { $folder }
+
+windows.import.discovery.othersubnote = las revisiones repetidas siguen en { $repeatfolder }.
+
+windows.import.discovery.overlaponetime = { $folder } también se está sincronizando en carpetas. buscar exportaciones aquí es separado y deja intacta la sincronización en carpetas.
+
+windows.import.discovery.overlaprepeat = { $folder } también se está sincronizando en carpetas. buscar exportaciones aquí es separado; desactivar esto la deja sincronizándose en carpetas.
+
+windows.import.discovery.oversizechip = demasiado grande
+
+windows.import.discovery.oversizedetailsized = { $size } · este archivo supera el límite de importación de { $limit }. si el servicio ofrece exportaciones más pequeñas, solicita una en su lugar.
+
+windows.import.discovery.oversizedetailunsized = este archivo supera el límite de importación de { $limit }. si el servicio ofrece exportaciones más pequeñas, solicita una en su lugar.
+
+windows.import.discovery.pausedaccessbody = se ocultaron las sugerencias anteriores. restaura el acceso o elige otra carpeta para reanudar la revisión.
+
+windows.import.discovery.pausedaccessheadline = revisión pausada · la app de solstone no puede acceder a { $folder }
+
+windows.import.discovery.pausedcloudbody = la app de solstone no pudo confirmar { $folder } en su ubicación local original y omite carpetas en la nube, redirigidas o remotas para que la revisión no active descargas. elige una carpeta local en su lugar.
+
+windows.import.discovery.pausedcloudheadline = revisión pausada · { $folder } se movió o no es local
+
+windows.import.discovery.reasonblogger = la lista del ZIP coincide con una exportación de Blogger.
+
+windows.import.discovery.reasonchat = la lista del ZIP incluye conversations.json. tu diario averigua si es de ChatGPT o Claude.
+
+windows.import.discovery.reasonenex = archivo .enex.
+
+windows.import.discovery.reasongemini = la lista del ZIP coincide con una exportación de actividad de Gemini.
+
+windows.import.discovery.reasonhealth = la lista del ZIP coincide con una exportación de Apple Health.
+
+windows.import.discovery.reasonjournalfolder = la carpeta coincide con la estructura de una exportación de Apple Journal.
+
+windows.import.discovery.reasonjournalzip = la lista del ZIP coincide con una exportación de Apple Journal.
+
+windows.import.discovery.reasonkeep = la lista del ZIP coincide con una exportación de Google Keep.
+
+windows.import.discovery.reasonkeepblogger = la lista del ZIP coincide con Google Keep y Blogger.
+
+windows.import.discovery.reasonmixedblogger = la lista del ZIP coincide con Blogger junto con otros archivos.
+
+windows.import.discovery.reasonmixedgemini = la lista del ZIP coincide con actividad de Gemini junto con otros archivos.
+
+windows.import.discovery.reasonmixedkeep = la lista del ZIP coincide con Google Keep junto con otros archivos.
+
+windows.import.discovery.reasonmixedkeepblogger = la lista del ZIP coincide con Google Keep y Blogger junto con otros archivos.
+
+windows.import.discovery.repeatactiveidle = revisando { $folder } automáticamente
+
+windows.import.discovery.repeatmeta = última revisión { $when }
+
+windows.import.discovery.repeatmetapartial = última revisión { $when } · se omitieron algunos elementos
+
+windows.import.discovery.repeatoptinempty = si pediste una exportación que todavía no llega, vuelve a revisar { $folder } cuando se inicia la app de solstone, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí y muestran un conteo en importación cuando llega una nueva exportación.
+
+windows.import.discovery.repeatoptinenable = seguir revisando { $folder }
+
+windows.import.discovery.repeatoptinheading = ¿seguir revisando { $folder }?
+
+windows.import.discovery.repeatoptinmatches = vuelve a revisar { $folder } cuando se inicia la app de solstone, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí. los resultados de esta revisión se quedan como están; solo las exportaciones nuevas que lleguen después muestran un conteo en importación.
+
+windows.import.discovery.repeatoptinnotnow = ahora no
+
+windows.import.discovery.scopedefault = revisa { $folder } para buscar exportaciones que tu diario puede importar. la revisión lee nombres de archivo y las listas de archivos dentro de archivos ZIP locales allí, incluidos archivos ZIP no relacionados; el contenido de las entradas permanece cerrado y nada va a tu diario hasta que elijas un elemento.
+
+windows.import.discovery.scopemanual = elige una carpeta local para buscar exportaciones que tu diario puede importar. la revisión lee nombres de archivo y las listas de archivos dentro de archivos ZIP locales allí, incluidos archivos ZIP no relacionados; el contenido de las entradas permanece cerrado y nada va a tu diario hasta que elijas un elemento.
+
+windows.import.discovery.skippedbody = la app de solstone omite marcadores en la nube para que nada se descargue solo, junto con descargas activas, enlaces, elementos ocultos, archivos ZIP cifrados o ilegibles, archivos que superan el límite de listado y los elementos restantes si una carpeta muy grande alcanza el límite de revisión.
+
+windows.import.discovery.skippedcounted = { $count ->
+    [one] se omitió { $count } elemento en { $folder } que no se pudo revisar.
+    [many] se omitieron { $count } elementos en { $folder } que no se pudieron revisar.
+   *[other] se omitieron { $count } elementos en { $folder } que no se pudieron revisar.
+}
+
+windows.import.discovery.skippedlimit = algunos elementos en { $folder } no se pudieron revisar.
+
+windows.import.discovery.skippedtoggle = por qué se omitieron algunos elementos
+
+windows.import.discovery.splitgap = { $count ->
+    [one] falta la parte { $missing } aquí y no se conoce el total de partes. la app de solstone no combina partes automáticamente.
+    [many] faltan las partes { $missing } aquí y no se conoce el total de partes. la app de solstone no combina partes automáticamente.
+   *[other] faltan las partes { $missing } aquí y no se conoce el total de partes. la app de solstone no combina partes automáticamente.
+}
+
+windows.import.discovery.splitguidance = para importar limpiamente, solicita una exportación de Google Takeout más pequeña solo con el producto que quieres.
+
+windows.import.discovery.splitheading = { $count ->
+    [one] posible exportación dividida · { $count } parte encontrada
+    [many] posible exportación dividida · { $count } partes encontradas
+   *[other] posible exportación dividida · { $count } partes encontradas
+}
+
+windows.import.discovery.splitunknown = { $count ->
+    [one] solo está aquí la parte { $parts } y no se conoce el total de partes. la app de solstone no combina partes automáticamente.
+    [many] solo están aquí las partes { $parts } y no se conoce el total de partes. la app de solstone no combina partes automáticamente.
+   *[other] solo están aquí las partes { $parts } y no se conoce el total de partes. la app de solstone no combina partes automáticamente.
+}
+
+windows.import.discovery.stopped = se dejó de revisar { $folder } y se borraron sus sugerencias y elementos descartados guardados. las importaciones que ya elegiste no se ven afectadas.
+
+windows.import.discovery.switchbody = se dejará de revisar { $oldfolder } y se borrarán sus elementos descartados guardados. las importaciones que ya elegiste no se ven afectadas.
+
+windows.import.discovery.switchconfirm = cambiar carpeta
+
+windows.import.discovery.switchheading = ¿cambiar revisiones repetidas a { $newfolder }?
+
+windows.import.discovery.switchkeep = mantener { $oldfolder }
+
+windows.import.discovery.xdghome = no hay una carpeta de Descargas separada configurada en esta computadora. la app de solstone no revisará toda tu carpeta personal; elige una carpeta específica en su lugar.
+
+windows.import.tilediscovery = { $count ->
+    [one] { $count } posible exportación
+    [many] { $count } posibles exportaciones
+   *[other] { $count } posibles exportaciones
+}
+
+windows.import.tilediscoverya11y = { $count ->
+    [one] importación, { $count } posible exportación
+    [many] importación, { $count } posibles exportaciones
+   *[other] importación, { $count } posibles exportaciones
+}
