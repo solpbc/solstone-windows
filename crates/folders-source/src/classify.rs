@@ -4,7 +4,7 @@
 //! Deterministic file sorting, partial-download / junk filtering, symlink and
 //! junction confinement, Windows-safe path normalization, and overlap detection.
 
-#[path = "../../../vendor/solstone-folder-eligibility/src/eligibility.rs"]
+#[path = "../vendor/solstone-folder-eligibility/src/eligibility.rs"]
 mod eligibility;
 
 use std::collections::BTreeSet;
