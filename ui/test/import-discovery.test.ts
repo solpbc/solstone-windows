@@ -15,6 +15,7 @@ import {
   formatBinarySize,
   groupCheckRows,
   issueMessageKey,
+  markMatchesDestination,
   parseImportDiscoveryState,
   rowCanChoose,
   skippedSummaryKind,
@@ -524,10 +525,14 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
     checkBtn!.focus();
     expect(document.activeElement).toBe(checkBtn);
 
-    // Refresh with slightly different state triggers re-patch while preserving disclosure and focus
-    app.__test__.setImportDiscovery(makeState({ default_location: "C:\\Users\\Alex\\Downloads", unseen: 0 }));
+    // Refresh with a different render fingerprint forces DOM re-patch while preserving disclosure and focus
+    app.__test__.setImportDiscovery(
+      makeState({ default_location: "C:\\Users\\Alex\\Downloads", unseen: 0, issue: "changed" }),
+    );
     app.__test__.rerender();
     const nextDetails = root.querySelector<HTMLDetailsElement>("[data-discovery-disclosure='what-looks-at']");
+    expect(nextDetails).not.toBeNull();
+    expect(nextDetails).not.toBe(details);
     expect(nextDetails?.open).toBe(true);
     expect((document.activeElement as HTMLElement | null)?.dataset.discoveryAction).toBe("check_downloads");
 
@@ -567,6 +572,107 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
 
     const offlineRoot = mountImportPane(makeState({ capability_issue: "offline" }), "paired");
     expect(offlineRoot.textContent).toContain(t("windows.import.discovery.deferoffline"));
-    expect(offlineRoot.querySelector("[data-discovery-action='retry_capabilities']")).not.toBeNull();
+    const retryCapBtn = offlineRoot.querySelector<HTMLButtonElement>("[data-discovery-action='retry_capabilities']");
+    expect(retryCapBtn).not.toBeNull();
+    invokeMock.mockClear();
+    retryCapBtn!.click();
+    expect(invokeMock).toHaveBeenCalledWith("import_discovery_action", { action: "enter" });
+  });
+
+  it("allows polling checking phase and clicking cancel while a scan action awaits, and ignores stale scan return", async () => {
+    const root = mountImportPane(makeState());
+    let resolveScan!: (value: unknown) => void;
+    const scanPromise = new Promise<unknown>((resolve) => {
+      resolveScan = resolve;
+    });
+    const checkingState = makeState({
+      one_time: makeCheck({ id: "chk-live", phase: "checking", rows: [] }),
+    });
+    const postCancelState = makeState({ one_time: null });
+    const staleFinishedState = makeState({
+      one_time: makeCheck({ id: "chk-live", phase: "complete", rows: [makeRow({ id: "stale-row" })] }),
+    });
+
+    invokeMock.mockImplementation((cmd: string, args?: Record<string, unknown>) => {
+      if (cmd === "import_discovery_action" && args?.action === "check_downloads") {
+        return scanPromise;
+      }
+      if (cmd === "import_discovery_state") {
+        // First poll sees checking; post-cancel reconcile sees idle post-cancel state.
+        const cancelled = invokeMock.mock.calls.some(
+          ([c, a]) => c === "import_discovery_action" && (a as Record<string, unknown> | undefined)?.action === "cancel",
+        );
+        return Promise.resolve(cancelled ? postCancelState : checkingState);
+      }
+      if (cmd === "import_discovery_action" && args?.action === "cancel") {
+        return Promise.resolve(postCancelState);
+      }
+      return Promise.resolve(null);
+    });
+
+    // Start blocking check_downloads action
+    const inFlight = app.__test__.runDiscoveryAction("check_downloads");
+    // Poll must still run while scan is in flight and surface the checking phase + enabled Cancel button
+    await app.__test__.pollImportDiscoveryStatus();
+    app.__test__.rerender();
+
+    const cancelBtn = root.querySelector<HTMLButtonElement>("[data-discovery-action='cancel']");
+    expect(cancelBtn).not.toBeNull();
+    expect(cancelBtn?.disabled).toBe(false);
+
+    // Click Cancel while check_downloads is still pending
+    cancelBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(invokeMock).toHaveBeenCalledWith("import_discovery_action", { action: "cancel", id: "chk-live" });
+
+    // Stale scan finally resolves with old results; UI must reconcile to postCancelState, never stale-row
+    resolveScan(staleFinishedState);
+    await inFlight;
+    app.__test__.rerender();
+    expect(app.__test__.getImportDiscovery()?.one_time).toBeNull();
+    expect(root.querySelector("[data-discovery-row-id='stale-row']")).toBeNull();
+  });
+
+  it("announces discovery issues without being clobbered by recent import copy, fails closed on unknown confirmation scope, matches spaced/unspaced journal marks, and isolates takeout_photos from whole-file confirmation", () => {
+    // Unknown confirmation scope fails closed to null
+    const badScope = parseImportDiscoveryState({
+      confirmation: { id: "c1", row_id: "r1", destination: "amber · pine", scope: "unknown_scope" },
+    });
+    expect(badScope?.confirmation).toBeNull();
+
+    // Mark matching handles both "amber · pine" and compact "amber·pine"
+    const mark = { words: "amber · pine", chips: [{ hex: "#E8913A", rotated: false }] };
+    expect(markMatchesDestination(mark, "amber·pine")).toBe(true);
+    expect(markMatchesDestination(mark, "amber · pine")).toBe(true);
+    expect(markMatchesDestination(mark, "slate · ember")).toBe(false);
+
+    // takeout_photos row must never render whole-file confirmation or mixed whole-file upload caveat
+    const photosRow = makeRow({ id: "tp-1", name: "takeout-photos.zip", kind: "takeout_photos", mixed: true });
+    const photosRoot = mountImportPane(
+      makeState({
+        one_time: makeCheck({ rows: [photosRow] }),
+        confirmation: { id: "cfm-bad", row_id: "tp-1", destination: "amber · pine", scope: "whole_file" },
+      }),
+    );
+    expect(photosRoot.querySelector("[data-discovery-confirm-id='cfm-bad']")).toBeNull();
+    expect(photosRoot.querySelector("[data-discovery-action='prepare_photos']")).not.toBeNull();
+    expect(photosRoot.textContent).not.toContain(t("windows.import.discovery.mixedcaveattakeout"));
+
+    // Discovery issue aria-live announcement must not be overwritten by non-empty latestImport.recent
+    const root = mountImportPane(makeState());
+    app.__test__.setImport({
+      rows: [],
+      recent: "imported chatgpt-export.zip",
+      recent_receipts: [],
+      interrupted: false,
+      waiting: 0,
+      needs_owner: false,
+      available: true,
+    });
+    app.__test__.setImportDiscovery(makeState({ issue: "changed" }));
+    app.__test__.rerender();
+    const live = document.querySelector("[role='status'][aria-live='polite']");
+    expect(live?.textContent).toBe(t("windows.import.discovery.issuechanged"));
   });
 });

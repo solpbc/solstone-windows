@@ -982,7 +982,7 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   padding: 8px 10px;
   border-radius: 10px;
   border: 1px solid var(--desk-hairline);
-  background: var(--desk-bg);
+  background: var(--desk-pane);
   color: var(--desk-ink);
 }
 
@@ -1013,7 +1013,7 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   padding: 12px;
   border-radius: 12px;
   border: 1px solid var(--desk-hairline);
-  background: var(--desk-bg);
+  background: var(--desk-pane);
 }
 
 .desk-discovery-row {
@@ -1060,7 +1060,7 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--desk-subtle);
-  background: var(--desk-bg);
+  background: var(--desk-pane);
   flex: none;
 }
 
@@ -1113,7 +1113,7 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   margin: 6px 0;
   border-radius: 10px;
   border: 1px solid var(--desk-hairline);
-  background: var(--desk-bg);
+  background: var(--desk-pane);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1130,7 +1130,7 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--desk-hairline);
-  background: var(--desk-bg);
+  background: var(--desk-pane);
   display: flex;
   flex-direction: column;
   gap: 8px;

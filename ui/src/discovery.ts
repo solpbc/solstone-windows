@@ -241,15 +241,16 @@ function parseConfirmation(raw: unknown): ImportDiscoveryConfirmation | null {
   const id = nonEmptyString(c.id);
   const row_id = nonEmptyString(c.row_id);
   const destination = nonEmptyString(c.destination);
-  const scope = typeof c.scope === "string" && VALID_SCOPES.has(c.scope as DiscoveryConfirmationScope)
-    ? (c.scope as DiscoveryConfirmationScope)
-    : "whole_file";
+  if (typeof c.scope !== "string" || !VALID_SCOPES.has(c.scope as DiscoveryConfirmationScope)) {
+    return null;
+  }
+  const scope = c.scope as DiscoveryConfirmationScope;
   if (!id || !row_id || !destination) return null;
   return { id, row_id, destination, scope };
 }
 
 /**
- * Parses the VPE snake_case wire payload (JSON string or plain object),
+ * Parses the native snake_case wire payload (JSON string or plain object),
  * tolerating unknown extra fields and absent optional fields.
  */
 export function parseImportDiscoveryState(raw: unknown): ImportDiscoveryState | null {
@@ -398,8 +399,16 @@ export function discoverySeenCheckId(state: ImportDiscoveryState | null): string
   return repeatId && repeatId.length > 0 ? repeatId : null;
 }
 
+/**
+ * Deduplication key covering `(repeat_check.id, last_success, unseen)` so a
+ * repeat refresh that advances `last_success` or `unseen` before `unseen` drops
+ * to 0 still re-dispatches `seen(repeat_check.id)`.
+ */
 export function discoverySeenKey(state: ImportDiscoveryState | null): string | null {
-  return discoverySeenCheckId(state);
+  const repeatId = discoverySeenCheckId(state);
+  if (!repeatId || !state) return null;
+  const last = state.repeat_check?.last_success ?? "";
+  return `${repeatId}|${last}|${state.unseen}`;
 }
 
 export type DiscoveryEmptyKind = "has_rows" | "all_dismissed" | "empty_partial" | "empty_clean" | "other";
@@ -550,7 +559,7 @@ export function rowKindLabel(kind: DiscoveryRowKind): string {
     case "chat":
       return t("windows.import.discovery.kindchat");
     case "takeout_photos":
-      return t("windows.import.discovery.heading");
+      return "";
   }
 }
 
@@ -595,10 +604,16 @@ export function rowReasonText(row: ImportDiscoveryRow): string {
 
 export function rowMixedCaveatText(row: ImportDiscoveryRow): string | null {
   if (!row.mixed || row.oversize) return null;
-  if (row.kind === "gemini") {
-    return t("windows.import.discovery.mixedcaveatgemini");
+  switch (row.kind) {
+    case "gemini":
+      return t("windows.import.discovery.mixedcaveatgemini");
+    case "keep":
+    case "blogger":
+    case "keep_blogger":
+      return t("windows.import.discovery.mixedcaveattakeout");
+    default:
+      return null;
   }
-  return t("windows.import.discovery.mixedcaveattakeout");
 }
 
 export function confirmationBodyKey(row: ImportDiscoveryRow, hasSize: boolean): string {
@@ -677,7 +692,12 @@ export function issueMessageText(issue: DiscoveryIssue, folderName: string): str
 
 export function markMatchesDestination(localMark: LocalJournalMark | null, destination: string): boolean {
   if (!localMark || !localMark.chips || localMark.chips.length === 0) return false;
-  const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/gu, " ");
+  const normalize = (value: string) =>
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/\s*\u00B7\s*/gu, "\u00B7")
+      .replace(/\s+/gu, " ");
   return normalize(localMark.words) === normalize(destination);
 }
 
@@ -815,13 +835,21 @@ function renderCandidateRow(
 ): HTMLLIElement {
   const li = el("li", "desk-discovery-row");
   li.dataset.discoveryRowId = row.id;
-  const isConfirming = confirmation !== null && confirmation.row_id === row.id;
+  const mode = rowActionMode(row);
+  const isConfirming =
+    confirmation !== null &&
+    confirmation.row_id === row.id &&
+    mode.kind === "whole_file_confirm" &&
+    rowCanChoose(row);
   if (isConfirming) li.dataset.discoveryConfirming = "true";
   if (row.oversize) li.dataset.discoveryOversize = "true";
 
   const head = el("div", "desk-discovery-row-head");
   const titleWrap = el("div", "desk-discovery-row-titles");
-  titleWrap.append(el("span", "desk-discovery-kind", rowKindLabel(row.kind)));
+  const kindLabel = rowKindLabel(row.kind);
+  if (kindLabel) {
+    titleWrap.append(el("span", "desk-discovery-kind", kindLabel));
+  }
   titleWrap.append(el("strong", "desk-import-name desk-discovery-filename", row.name));
   head.append(titleWrap);
 
@@ -868,7 +896,10 @@ function renderCandidateRow(
           });
     li.append(el("p", "desk-discovery-reason", detailText));
   } else {
-    li.append(el("p", "desk-discovery-reason", rowReasonText(row)));
+    const reasonText = rowReasonText(row);
+    if (reasonText) {
+      li.append(el("p", "desk-discovery-reason", reasonText));
+    }
     const caveat = rowMixedCaveatText(row);
     if (caveat && !isConfirming) {
       li.append(el("p", "desk-discovery-caveat", caveat));
@@ -920,7 +951,6 @@ function renderCandidateRow(
     li.append(confirmBox);
   } else {
     const actions = el("div", "desk-actions desk-discovery-row-actions");
-    const mode = rowActionMode(row);
     if (mode.kind === "takeout_photos_in_place") {
       if (rowCanChoose(row)) {
         actions.append(
@@ -1017,7 +1047,7 @@ function renderCheckBody(
         "desk-action",
         `cancel:${check.id}`,
         "cancel",
-        ctx.busy,
+        false,
         () => callbacks.onAction("cancel", check.id),
       ),
     );
@@ -1428,13 +1458,13 @@ function renderCheckBody(
   ) {
     const optIn = el("div", "desk-discovery-optin");
     optIn.dataset.discoveryOptIn = check.id;
-    const isEmptyClean = emptyKind === "empty_clean";
+    const isEmptyResult = emptyKind === "empty_clean" || emptyKind === "empty_partial";
     optIn.append(
       el("p", "desk-discovery-status", t("windows.import.discovery.repeatoptinheading", { folder })),
       el(
         "p",
         "desk-discovery-copy",
-        isEmptyClean
+        isEmptyResult
           ? t("windows.import.discovery.repeatoptinempty", { folder })
           : t("windows.import.discovery.repeatoptinmatches", { folder }),
       ),
@@ -1487,6 +1517,18 @@ export function patchDiscoverySection(
 
   // Discard view-local caches immediately when checks disappear (e.g. OS lock or close/stop).
   const oneTimeId = ctx.state?.one_time?.id ?? null;
+  const repeatId = ctx.state?.repeat_check?.id ?? null;
+  const liveCheckIds = new Set<string>();
+  if (oneTimeId) liveCheckIds.add(oneTimeId);
+  if (repeatId) liveCheckIds.add(repeatId);
+  for (const key of Array.from(uiState.openDisclosures)) {
+    if (key.startsWith("skipped:") || key.startsWith("dismissed:")) {
+      const checkId = key.slice(key.indexOf(":") + 1);
+      if (!liveCheckIds.has(checkId)) {
+        uiState.openDisclosures.delete(key);
+      }
+    }
+  }
   if (!oneTimeId || !ctx.state?.repeat_check || uiState.switchConfirmCheckId !== oneTimeId) {
     uiState.switchConfirmCheckId = null;
   }
