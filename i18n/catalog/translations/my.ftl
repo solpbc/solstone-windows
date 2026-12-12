@@ -2122,9 +2122,9 @@ windows.import.discovery.mixedcaveattakeout = ရောနှော ZIP · ဤ�
 
 windows.import.discovery.onetimeaccess = solstone အက်ပ်သည် { $folder } ကို မဖွင့်နိုင်ခဲ့ပါ။ ဖိုင်တွဲခွင့်ပြုချက်များ စစ်ဆေးပါ သို့မဟုတ် အခြားဖိုင်တွဲ ရွေးပါ။
 
-windows.import.discovery.onetimecloudbody = စစ်ဆေးမှုကြောင့် ဒေါင်းလုဒ်မစတင်စေရန် solstone အက်ပ်သည် ကလောက်ဒ်၊ လမ်းကြောင်းလွှဲ သို့မဟုတ် အဝေးထိန်း ဖိုင်တွဲများကို ကျော်သွားသည်။ ယင်းအစား စက်တွင်းဖိုင်တွဲတစ်ခု ရွေးပါ။
+windows.import.discovery.onetimecloudbody = ဤကွန်ပျူတာရှိ အခြားဖိုင်တွဲတစ်ခုကို စမ်းကြည့်ပါ သို့မဟုတ် ထုတ်ယူထားသောဖိုင်ကို ကိုယ်တိုင်ရွေးပါ။
 
-windows.import.discovery.onetimecloudheadline = { $folder } သည် စက်တွင်းဖိုင်တွဲ မဟုတ်ပါ
+windows.import.discovery.onetimecloudheadline = solstone အက်ပ်သည် { $folder } ကို မစစ်ဆေးနိုင်ပါ
 
 windows.import.discovery.otherheader = တစ်ကြိမ်စစ်ဆေးမှု · { $folder }
 
@@ -2144,9 +2144,9 @@ windows.import.discovery.pausedaccessbody = ယခင် အကြံပြု�
 
 windows.import.discovery.pausedaccessheadline = စစ်ဆေးမှု ခေတ္တရပ်ထားသည် · solstone အက်ပ်သည် { $folder } ကို မဝင်ရောက်နိုင်ပါ
 
-windows.import.discovery.pausedcloudbody = solstone အက်ပ်သည် { $folder } ကို ၎င်း၏ မူလစက်တွင်းနေရာတွင် အတည်မပြုနိုင်ခဲ့ဘဲ စစ်ဆေးမှုကြောင့် ဒေါင်းလုဒ်မစတင်စေရန် ကလောက်ဒ်၊ လမ်းကြောင်းလွှဲ သို့မဟုတ် အဝေးထိန်း ဖိုင်တွဲများကို ကျော်သွားသည်။ ယင်းအစား စက်တွင်းဖိုင်တွဲတစ်ခု ရွေးပါ။
+windows.import.discovery.pausedcloudbody = ဤကွန်ပျူတာရှိ အခြားဖိုင်တွဲတစ်ခုကို စမ်းကြည့်ပါ သို့မဟုတ် { $folder } မှ ထုတ်ယူထားသောဖိုင်ကို ကိုယ်တိုင်ရွေးပါ။
 
-windows.import.discovery.pausedcloudheadline = စစ်ဆေးမှု ခေတ္တရပ်ထားသည် · { $folder } ရွှေ့သွားသည် သို့မဟုတ် စက်တွင်းမဟုတ်ပါ
+windows.import.discovery.pausedcloudheadline = စစ်ဆေးမှု ခေတ္တရပ်ထားသည် · solstone အက်ပ်သည် { $folder } ကို မစစ်ဆေးနိုင်ပါ
 
 windows.import.discovery.reasonblogger = ZIP စာရင်းသည် Blogger ထုတ်ယူဖိုင်နှင့် ကိုက်ညီသည်။
 

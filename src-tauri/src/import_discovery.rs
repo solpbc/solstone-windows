@@ -696,6 +696,33 @@ mod tests {
     }
 
     #[test]
+    fn secondary_drive_is_unsupported_without_falling_back_to_downloads() {
+        let temp = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
+        let downloads = temp.path().join("Downloads");
+        fs::create_dir(&downloads).unwrap();
+        let d = Discovery::new(temp.path(), temp.path().to_owned(), Some(downloads));
+        let cat = json!({"version":1,"import_discovery":{"version":1,"formats":["enex"]}});
+        d.update("a", "first", Some(&cat), false);
+        // The native test host has a local ReFS volume at R:. No probe of it is needed.
+        let folder = if std::env::var("SystemDrive")
+            .unwrap()
+            .eq_ignore_ascii_case("R:")
+        {
+            r"S:\solstone-discovery-fixture"
+        } else {
+            r"R:\solstone-discovery-fixture"
+        };
+        d.action("a", "check_folder", folder).unwrap();
+        let state = d.state_for("a");
+        let check = &state["one_time"];
+        assert_eq!(check["phase"], "unavailable");
+        assert_eq!(check["reasons"], json!(["cloud"]));
+        assert_eq!(check["rows"], json!([]));
+        assert_eq!(check["can_repeat"], false);
+        assert!(state["repeat_check"].is_null());
+    }
+
+    #[test]
     fn discovery_native_repeat_loss_and_late_cancellation() {
         // AppData is hidden. Exercise a local checkout instead of weakening the ancestor policy.
         let temp = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();

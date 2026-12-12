@@ -2175,9 +2175,9 @@ windows.import.discovery.mixedcaveattakeout = ZIP mixto · elegir esto lleva tod
 
 windows.import.discovery.onetimeaccess = la app de solstone no pudo abrir { $folder }. revisa los permisos de la carpeta o elige otra carpeta.
 
-windows.import.discovery.onetimecloudbody = la app de solstone omite carpetas en la nube, redirigidas o remotas para que la revisión no active descargas. elige una carpeta local en su lugar.
+windows.import.discovery.onetimecloudbody = prueba con otra carpeta de esta computadora o elige el archivo de exportación manualmente.
 
-windows.import.discovery.onetimecloudheadline = { $folder } no es una carpeta local
+windows.import.discovery.onetimecloudheadline = la app de solstone no puede revisar { $folder }
 
 windows.import.discovery.otherheader = revisión única · { $folder }
 
@@ -2197,9 +2197,9 @@ windows.import.discovery.pausedaccessbody = se ocultaron las sugerencias anterio
 
 windows.import.discovery.pausedaccessheadline = revisión pausada · la app de solstone no puede acceder a { $folder }
 
-windows.import.discovery.pausedcloudbody = la app de solstone no pudo confirmar { $folder } en su ubicación local original y omite carpetas en la nube, redirigidas o remotas para que la revisión no active descargas. elige una carpeta local en su lugar.
+windows.import.discovery.pausedcloudbody = prueba con otra carpeta de esta computadora o elige manualmente el archivo de exportación de { $folder }.
 
-windows.import.discovery.pausedcloudheadline = revisión pausada · { $folder } se movió o no es local
+windows.import.discovery.pausedcloudheadline = revisión pausada · la app de solstone no puede revisar { $folder }
 
 windows.import.discovery.reasonblogger = la lista del ZIP coincide con una exportación de Blogger.
 

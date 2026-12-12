@@ -2131,9 +2131,9 @@ windows.import.discovery.mixedcaveattakeout = gemischte ZIP-Datei · wenn du die
 
 windows.import.discovery.onetimeaccess = die solstone-App konnte { $folder } nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
 
-windows.import.discovery.onetimecloudbody = die solstone-App überspringt Cloud-, umgeleitete oder entfernte Ordner, damit die Prüfung keine Downloads auslöst. wähle stattdessen einen lokalen Ordner.
+windows.import.discovery.onetimecloudbody = versuch es mit einem anderen Ordner auf diesem Computer oder wähle die Exportdatei selbst aus.
 
-windows.import.discovery.onetimecloudheadline = { $folder } ist kein lokaler Ordner
+windows.import.discovery.onetimecloudheadline = die solstone-App kann { $folder } nicht prüfen
 
 windows.import.discovery.otherheader = einmalige Prüfung · { $folder }
 
@@ -2153,9 +2153,9 @@ windows.import.discovery.pausedaccessbody = frühere Vorschläge wurden ausgeble
 
 windows.import.discovery.pausedaccessheadline = Prüfung pausiert · die solstone-App kann nicht auf { $folder } zugreifen
 
-windows.import.discovery.pausedcloudbody = die solstone-App konnte { $folder } nicht an seinem ursprünglichen lokalen Ort bestätigen und überspringt Cloud-, umgeleitete oder entfernte Ordner, damit die Prüfung keine Downloads auslöst. wähle stattdessen einen lokalen Ordner.
+windows.import.discovery.pausedcloudbody = versuch es mit einem anderen Ordner auf diesem Computer oder wähle die Exportdatei aus { $folder } selbst aus.
 
-windows.import.discovery.pausedcloudheadline = Prüfung pausiert · { $folder } wurde verschoben oder ist nicht lokal
+windows.import.discovery.pausedcloudheadline = Prüfung pausiert · die solstone-App kann { $folder } nicht prüfen
 
 windows.import.discovery.reasonblogger = ZIP-Liste passt zu einem Blogger-Export.
 

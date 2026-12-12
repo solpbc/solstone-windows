@@ -2135,9 +2135,9 @@ windows.import.discovery.mixedcaveattakeout = मिश्रित ZIP · इ�
 
 windows.import.discovery.onetimeaccess = solstone ऐप { $folder } नहीं खोल सका। फ़ोल्डर की अनुमतियाँ जाँचें या दूसरा फ़ोल्डर चुनें।
 
-windows.import.discovery.onetimecloudbody = solstone ऐप क्लाउड-आधारित, रीडायरेक्ट या रिमोट फ़ोल्डर छोड़ देता है ताकि जाँच डाउनलोड न शुरू करे। इसके बजाय कोई लोकल फ़ोल्डर चुनें।
+windows.import.discovery.onetimecloudbody = इस कंप्यूटर पर कोई दूसरा फ़ोल्डर आज़माएँ या एक्सपोर्ट फ़ाइल ख़ुद चुनें।
 
-windows.import.discovery.onetimecloudheadline = { $folder } लोकल फ़ोल्डर नहीं है
+windows.import.discovery.onetimecloudheadline = solstone ऐप { $folder } की जाँच नहीं कर सकता
 
 windows.import.discovery.otherheader = एक बार की जाँच · { $folder }
 
@@ -2157,9 +2157,9 @@ windows.import.discovery.pausedaccessbody = पिछले सुझाव छ�
 
 windows.import.discovery.pausedaccessheadline = जाँच रुकी हुई · solstone ऐप { $folder } तक नहीं पहुँच सकता
 
-windows.import.discovery.pausedcloudbody = solstone ऐप { $folder } की उसके मूल लोकल स्थान पर पुष्टि नहीं कर सका और क्लाउड-आधारित, रीडायरेक्ट या रिमोट फ़ोल्डर छोड़ देता है ताकि जाँच डाउनलोड न शुरू करे। इसके बजाय कोई लोकल फ़ोल्डर चुनें।
+windows.import.discovery.pausedcloudbody = इस कंप्यूटर पर कोई दूसरा फ़ोल्डर आज़माएँ या { $folder } से एक्सपोर्ट फ़ाइल ख़ुद चुनें।
 
-windows.import.discovery.pausedcloudheadline = जाँच रुकी हुई · { $folder } हट गया या लोकल नहीं है
+windows.import.discovery.pausedcloudheadline = जाँच रुकी हुई · solstone ऐप { $folder } की जाँच नहीं कर सकता
 
 windows.import.discovery.reasonblogger = ZIP सूची Blogger एक्सपोर्ट से मेल खाती है।
 
