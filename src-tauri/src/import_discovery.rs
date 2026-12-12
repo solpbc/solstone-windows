@@ -481,16 +481,11 @@ pub async fn takeout_photos_action(
         return Ok(photo_view());
     };
     if action == "open_review" {
-        if c.state()["kind"] == "ready_to_review" {
+        if let Some(path) = discovery::photos_review_path(&c.state(), &id) {
             let state = app.state::<crate::app::AppState>();
-            crate::windows::open_journal_at_silent(
-                &state,
-                &app,
-                Some(&app),
-                Some("/app/import/#takeout-photos"),
-            )
-            .await
-            .map_err(|e| e.token().to_string())?;
+            crate::windows::open_journal_at_silent(&state, &app, Some(&app), Some(&path))
+                .await
+                .map_err(|e| e.token().to_string())?;
         }
         return Ok(photo_view());
     }

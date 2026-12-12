@@ -258,11 +258,7 @@ pub fn set_journal_path(url: &mut url::Url, path: &str) {
 pub fn is_valid_sources_or_import_path(path: &str) -> bool {
     if matches!(
         path,
-        "/app/sources/"
-            | "/app/sources/#add"
-            | "/app/import/"
-            | "/app/import/?action=drop"
-            | "/app/import/#takeout-photos"
+        "/app/sources/" | "/app/sources/#add" | "/app/import/" | "/app/import/?action=drop"
     ) {
         return true;
     }
@@ -835,7 +831,6 @@ mod tests {
             "/app/sources/folders/photos-1?device_cid=sha256%3A0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef&action=history",
             "/app/import/",
             "/app/import/?action=drop",
-            "/app/import/#takeout-photos",
             "/app/import/#guide/day_one",
             "/app/import/#guide/old_blogs",
             "/app/import/#guide/apple-notes",
@@ -873,7 +868,6 @@ mod tests {
             "/app/sources/folders/photos-1?device_cid=dev%201",
             "/app/sources/folders/photos-1?device_cid=%ZZ",
             "/app/sources/folders/../x?device_cid=dev-1",
-            "/app/import/#takeout-photos/other",
             "/app/import/#guide/",
             "/app/import/#guide/-bad",
             "/app/import/#guide/day_one/extra",
