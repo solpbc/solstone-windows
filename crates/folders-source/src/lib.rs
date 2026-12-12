@@ -105,6 +105,7 @@ mod tests {
         already_local_on_fetch: Mutex<BTreeSet<PathBuf>>,
         reparse_errors: Mutex<BTreeSet<PathBuf>>,
         busy_releases: Mutex<BTreeSet<PathBuf>>,
+        opened_paths: Mutex<BTreeSet<PathBuf>>,
         fetched_paths: Mutex<Vec<PathBuf>>,
         released_paths: Mutex<Vec<PathBuf>>,
         on_prepare_preview: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
@@ -126,6 +127,7 @@ mod tests {
                 already_local_on_fetch: Mutex::new(BTreeSet::new()),
                 reparse_errors: Mutex::new(BTreeSet::new()),
                 busy_releases: Mutex::new(BTreeSet::new()),
+                opened_paths: Mutex::new(BTreeSet::new()),
                 fetched_paths: Mutex::new(Vec::new()),
                 released_paths: Mutex::new(Vec::new()),
                 on_prepare_preview: Mutex::new(None),
@@ -249,6 +251,7 @@ mod tests {
 
         fn open_file(&self, root: &Path, path: &Path) -> std::io::Result<fs::File> {
             let key = classify::normalize_path(path);
+            self.opened_paths.lock().unwrap().insert(key.clone());
             if self.placeholders.lock().unwrap().contains(&key) {
                 return Err(std::io::Error::other("file is not available locally"));
             }
@@ -1331,6 +1334,11 @@ mod tests {
                 "note.md".to_owned(),
             ])
         );
+        let opened = platform.opened_paths.lock().unwrap();
+        assert!(opened.contains(&classify::normalize_path(&note)));
+        for withheld in [&bin, &old, &huge, &photo] {
+            assert!(!opened.contains(&classify::normalize_path(withheld)));
+        }
         assert_eq!(engine.folders()[0].cloud_waiting, 0);
     }
 
