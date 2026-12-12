@@ -4,7 +4,27 @@
 //! One atomic cache for both packages and the dictionary. The app serializes
 //! changes with pairing retirement. Only an attempt ticket can publish a reply.
 
-use super::{atomic, digest, invalid};
+use std::io::Write;
+
+fn atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let tmp = path.with_extension("new");
+    let mut file = fs::File::create(&tmp)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(tmp, path)
+}
+
+fn invalid() -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, "invalid scene")
+}
+fn digest(bytes: &[u8]) -> String {
+    crate::package::sha256(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+use crate::{TilePackage, TilePackageInput};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -12,7 +32,6 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
 };
-use tile_host::{TilePackage, TilePackageInput};
 
 const MAX: usize = 512 * 1024;
 const DAY: u64 = 86_400_000;
@@ -147,6 +166,7 @@ impl Pin {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Wire {
     v: u8,
     stars: String,
@@ -193,6 +213,7 @@ pub fn capability(doc: &serde_json::Value) -> Option<bool> {
 struct State {
     binding: String,
     attempt: u64,
+    success: Option<u64>,
     body: Option<String>,
     hash: String,
 }
@@ -212,7 +233,7 @@ impl Cache {
         let path = root.join("bundle.json");
         fs::create_dir_all(root)?;
         let state = match fs::read(&path) {
-            Ok(b) => serde_json::from_slice(&b).map_err(|_| invalid())?,
+            Ok(b) => serde_json::from_slice(&b).unwrap_or_default(),
             Err(e) if e.kind() == io::ErrorKind::NotFound => State::default(),
             Err(e) => return Err(e),
         };
@@ -221,6 +242,10 @@ impl Cache {
             path,
             generation: 0,
         })
+    }
+
+    pub fn binding(&self) -> &str {
+        &self.state.binding
     }
 
     pub fn load(&self, binding: &str) -> io::Result<Bundle> {
@@ -251,7 +276,12 @@ impl Cache {
                 self.revoke()?;
             }
             self.state.binding = binding.into();
-        } else if now_ms.saturating_sub(self.state.attempt) < DAY {
+        } else if now_ms.saturating_sub(self.state.attempt) < 15_000
+            || self
+                .state
+                .success
+                .is_some_and(|t| now_ms.saturating_sub(t) < DAY)
+        {
             return Ok(None);
         }
         self.state.attempt = now_ms;
@@ -264,7 +294,7 @@ impl Cache {
         }))
     }
 
-    pub fn publish(&mut self, ticket: Ticket, bytes: &[u8]) -> io::Result<()> {
+    pub fn publish(&mut self, ticket: Ticket, bytes: &[u8], now_ms: u64) -> io::Result<()> {
         if self.state.binding != ticket.binding
             || self.state.attempt != ticket.attempt
             || self.generation != ticket.generation
@@ -275,6 +305,7 @@ impl Cache {
         let next = State {
             binding: ticket.binding,
             attempt: ticket.attempt,
+            success: Some(now_ms),
             body: Some(String::from_utf8(bytes.to_vec()).map_err(|_| invalid())?),
             hash: digest(bytes),
         };
@@ -310,11 +341,11 @@ mod tests {
         let mut c = Cache::open(d.path()).unwrap();
         let t = c.reserve("one", 100).unwrap().unwrap();
         c = Cache::open(d.path()).unwrap();
-        assert!(c.reserve("one", DAY + 99).unwrap().is_none());
-        assert!(c.reserve("one", DAY + 100).unwrap().is_some());
+        assert!(c.reserve("one", 15_099).unwrap().is_none());
+        assert!(c.reserve("one", 15_100).unwrap().is_some());
         c.revoke().unwrap();
         assert!(c.reserve("two", 100).unwrap().is_some());
-        assert!(c.publish(t, b"{}").is_err());
+        assert!(c.publish(t, b"{}", 101).is_err());
     }
 
     #[test]
@@ -326,18 +357,24 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let mut c = Cache::open(d.path()).unwrap();
         let t = c.reserve("one", 1).unwrap().unwrap();
-        c.publish(t, &serde_json::to_vec(&doc).unwrap()).unwrap();
+        c.publish(t, &serde_json::to_vec(&doc).unwrap(), 1).unwrap();
+        c = Cache::open(d.path()).unwrap();
+        assert!(c.reserve("one", DAY).unwrap().is_none());
         let original = doc["garden"].clone();
         doc["garden"] = doc["stars"].clone();
         let t = c.reserve("one", DAY + 1).unwrap().unwrap();
-        assert!(c.publish(t, &serde_json::to_vec(&doc).unwrap()).is_err());
+        assert!(c
+            .publish(t, &serde_json::to_vec(&doc).unwrap(), DAY + 1)
+            .is_err());
         c = Cache::open(d.path()).unwrap();
         assert_eq!(c.load("one").unwrap().words, ["larkspur"]);
         assert!(c.load("two").is_err());
         doc["garden"] = original;
         doc["words"] = json!([]);
-        let t = c.reserve("one", DAY * 2 + 1).unwrap().unwrap();
-        c.publish(t, &serde_json::to_vec(&doc).unwrap()).unwrap();
+        assert!(c.reserve("one", DAY + 15_000).unwrap().is_none());
+        let t = c.reserve("one", DAY + 15_001).unwrap().unwrap();
+        c.publish(t, &serde_json::to_vec(&doc).unwrap(), DAY + 15_001)
+            .unwrap();
         assert!(c.load("one").unwrap().words.is_empty());
         c.state.body.as_mut().unwrap().pop();
         assert!(c.load("one").is_err());

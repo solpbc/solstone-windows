@@ -2101,6 +2101,247 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.glow.close.a11y": {
+    resourceKey: "m77696e646f77732e676c6f772e636c6f73652e61313179",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.editor.placeholder.a11y": {
+    resourceKey: "m77696e646f77732e676c6f772e656469746f722e706c616365686f6c6465722e61313179",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.desktop.body": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.desktop.cta": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e637461",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.desktop.step1": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e7374657031",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.desktop.step2.focusends": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e73746570322e666f637573656e6473",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.desktop.title": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.home.action": {
+    resourceKey: "m77696e646f77732e676c6f772e686f6d652e616374696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.home.action.hint.desktop": {
+    resourceKey: "m77696e646f77732e676c6f772e686f6d652e616374696f6e2e68696e742e6465736b746f70",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.menu.item": {
+    resourceKey: "m77696e646f77732e676c6f772e6d656e752e6974656d",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.mode.type.a11y": {
+    resourceKey: "m77696e646f77732e676c6f772e6d6f64652e747970652e61313179",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.mode.voice.a11y": {
+    resourceKey: "m77696e646f77732e676c6f772e6d6f64652e766f6963652e61313179",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.name": {
+    resourceKey: "m77696e646f77732e676c6f772e6e616d65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.guide.button": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e67756964652e627574746f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.inputs.heading": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e696e707574732e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.mic.default": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e6d69632e64656661756c74",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.mic.denied": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e6d69632e64656e696564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.mic.label": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e6d69632e6c6162656c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.mic.none": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e6d69632e6e6f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.mic.selectedmissing": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e6d69632e73656c65637465646d697373696e67",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.glow.settings.openossettings": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e6f70656e6f7373657474696e6773",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.scene.garden": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e7363656e652e67617264656e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.scene.heading": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e7363656e652e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.scene.stars": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e7363656e652e7374617273",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.sensitivity.heading": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.sensitivity.help": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e68656c70",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.sensitivity.reset": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e7265736574",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.shortcut.heading": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e73686f72746375742e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.shortcut.help": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e73686f72746375742e68656c70",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.title": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.micdenied.desktop": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e6d696364656e6965642e6465736b746f70",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.miclost": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e6d69636c6f7374",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.micmissing": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e6d69636d697373696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.micselectedmissing": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e6d696373656c65637465646d697373696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.micunavailable": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e6d6963756e617661696c61626c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.notready": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e6e6f747265616479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.notready.retry": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e6e6f7472656164792e7265747279",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.openfailed": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e6f70656e6661696c6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.savefailed.generic": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e736176656661696c65642e67656e65726963",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.state.savefailed.storagefull": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e736176656661696c65642e73746f7261676566756c6c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.health.attentioncount": {
     resourceKey: "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
     formatIntent: "cardinal",

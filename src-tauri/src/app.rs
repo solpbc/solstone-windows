@@ -796,6 +796,9 @@ pub fn run(
             crate::tiles::tile_icon,
             crate::tiles::tile_unpin,
             crate::web_tile::open_web_tile,
+            crate::glow::glow_state,
+            crate::glow::glow_open,
+            crate::glow::glow_settings,
             crate::ipc::obsidian_found_vaults,
             crate::ipc::obsidian_use_found_vault,
             crate::ipc::obsidian_choose_folder,
@@ -1131,6 +1134,7 @@ pub fn run(
             // The Obsidian vault source: scan, hold, deliver when asked.
             crate::obsidian::start(app.handle().clone(), source_counters.clone());
             // The screenshots source: the folder, the count, then each one as it's taken.
+            crate::glow::init(app.handle());
             crate::screenshots::start(app.handle().clone(), source_counters.clone());
             // The folder source: owner-chosen folders, deterministic sorting, 5-min windows.
             crate::folders::start(app.handle().clone(), source_counters.clone());
@@ -1281,6 +1285,7 @@ pub fn run(
                         }
                         crate::shared_sources::observe(&app, &dump, link_watch.had_network);
                         crate::tiles::observe(&app, &dump, link_watch.had_network);
+                        crate::glow::observe(&dump, link_watch.had_network);
                         // After the transport copy, so a frame never becomes a real pair.
                         let now_ms = std::time::SystemTime::now()
                             .duration_since(std::time::UNIX_EPOCH)
@@ -1447,6 +1452,7 @@ pub fn run(
                     let mut pump =
                         platform_win::NotificationPump::with_hotkey(hotkey_desired, hotkey_outcome);
                     hotkey.set_waker(pump.waker());
+                    crate::glow::setup_pump(&mut pump);
                     platform_win::mark_pump_registration_finished(!pump.is_degraded());
                     if pump.is_degraded() {
                         platform_win::set_pump_degraded(true);
@@ -1456,6 +1462,9 @@ pub fn run(
                     }
                     loop {
                         for notification in pump.poll() {
+                            if matches!(notification, platform_win::SystemNotification::SessionLocked | platform_win::SystemNotification::Suspending) {
+                                crate::glow::interrupt();
+                            }
                             let command = match notification {
                                 platform_win::SystemNotification::SessionLocked => {
                                     crate::import_discovery::power(&dashboard_app, false);
@@ -1502,6 +1511,10 @@ pub fn run(
                                     Some(EngineCommand::DisplayChanged)
                                 }
                                 // The owner pressed the global hotkey -> toggle.
+                                platform_win::SystemNotification::GlowPressed => {
+                                    crate::glow::open(false);
+                                    None
+                                }
                                 platform_win::SystemNotification::HotkeyPressed => {
                                     Some(EngineCommand::TogglePause)
                                 }
@@ -1584,6 +1597,7 @@ pub fn run(
             api.prevent_exit();
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
+                crate::glow::shutdown().await;
                 let (shutdown, mut complete) = {
                     let state = app.state::<AppState>();
                     let shutdown = state._shutdown.lock().ok().and_then(|mut slot| slot.take());

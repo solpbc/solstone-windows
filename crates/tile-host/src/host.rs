@@ -331,6 +331,12 @@ fn decode_message(raw: &str) -> Option<Value> {
     serde_json::from_str(raw).ok()
 }
 
+fn sample(scene: bool, samples: &mut Vec<String>, value: String) {
+    if !scene {
+        record_sample(samples, value);
+    }
+}
+
 fn record_sample(samples: &mut Vec<String>, mut value: String) {
     if samples.len() < 40 {
         let mut len = value.len().min(512);
@@ -386,6 +392,40 @@ impl SolstoneTileHost {
         store: Option<Arc<dyn TilePinStore>>,
         read_handler: Option<ReadHandler>,
         opts: OpenOptions,
+    ) -> Result<Self, String> {
+        Self::open_view(hwnd, pkg, scope, auth, store, read_handler, opts, false)
+    }
+
+    /// The scene has neither a store nor a journal data channel. The native
+    /// input window is the only surface that may accept keyboard focus.
+    pub(crate) fn open_scene(
+        hwnd: HWND,
+        pkg: TilePackage,
+        auth: Arc<dyn Fn(&TileScope) -> bool + Send + Sync>,
+        mut opts: OpenOptions,
+    ) -> Result<Self, String> {
+        opts.scheme = OriginScheme::VirtualHttps;
+        opts.profile = HardeningProfile::Hardened;
+        opts.fixed_opening_id_for_testing = None;
+        let scope = TileScope {
+            owner_id: String::new(),
+            pin_id: String::new(),
+            manifest_cid: pkg.manifest_cid().into(),
+            grant_generation: 0,
+        };
+        Self::open_view(hwnd, pkg, scope, auth, None, None, opts, true)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn open_view(
+        hwnd: HWND,
+        pkg: TilePackage,
+        scope: TileScope,
+        auth: Arc<dyn Fn(&TileScope) -> bool + Send + Sync>,
+        store: Option<Arc<dyn TilePinStore>>,
+        read_handler: Option<ReadHandler>,
+        opts: OpenOptions,
+        scene: bool,
     ) -> Result<Self, String> {
         if pkg.manifest_cid() != scope.manifest_cid || !(auth)(&scope) {
             return Err("unauthorized".to_owned());
@@ -640,10 +680,13 @@ impl SolstoneTileHost {
                     let (bytes_slice, ct, extra): (&[u8], &str, Option<&str>) =
                         match resolve_request(closed, authorized, &method, &uri, &origin_c, &pkg_arc)
                         {
+                            ResourceDecision::PinStoreModule | ResourceDecision::SolstoneModule {..} if scene => {
+                                return args.SetResponse(&make_empty(403,"Forbidden")?);
+                            }
                             ResourceDecision::Forbidden { miss_log } => {
                                 if let Some(entry) = miss_log {
                                     let mut g = st_c.lock().unwrap();
-                                    record_sample(&mut g.telemetry.intercepted_misses, entry);
+                                    sample(scene,&mut g.telemetry.intercepted_misses, entry);
                                 }
                                 return args.SetResponse(&make_empty(403, "Forbidden")?);
                             }
@@ -662,11 +705,12 @@ impl SolstoneTileHost {
                             }
                             ResourceDecision::NotFound { miss_path } => {
                                 let mut g = st_c.lock().unwrap();
-                                record_sample(&mut g.telemetry.intercepted_misses, format!("MISS {miss_path}"));
+                                sample(scene,&mut g.telemetry.intercepted_misses, format!("MISS {miss_path}"));
                                 return args.SetResponse(&make_empty(404, "Not Found")?);
                             }
                         };
-                    let hdrs = format_headers(&synthesized_headers(ct, extra));
+                    let headers=if scene {crate::scene_headers(ct,extra)}else{synthesized_headers(ct,extra)};
+                    let hdrs=format_headers(&headers);
                     let stream = SHCreateMemStream(Some(bytes_slice));
                     let resp = env_c.CreateWebResourceResponse(
                         stream.as_ref(),
@@ -695,7 +739,7 @@ impl SolstoneTileHost {
                         g.allow_initial_nav = false;
                         return args.SetCancel(false);
                     }
-                    record_sample(&mut g.telemetry.canceled_navigations, uri);
+                    sample(scene, &mut g.telemetry.canceled_navigations, uri);
                     args.SetCancel(true)
                 })),
                 &mut tok,
@@ -710,7 +754,8 @@ impl SolstoneTileHost {
                     let mut u = PWSTR::null();
                     args.Uri(&mut u)?;
                     let uri = take_pwstr(u);
-                    record_sample(
+                    sample(
+                        scene,
                         &mut st_fn.lock().unwrap().telemetry.canceled_frame_navigations,
                         uri,
                     );
@@ -739,7 +784,8 @@ impl SolstoneTileHost {
                     let Some(args) = args else { return Ok(()) };
                     let mut kind = Default::default();
                     let _ = args.PermissionKind(&mut kind);
-                    record_sample(
+                    sample(
+                        scene,
                         &mut st_perm.lock().unwrap().telemetry.denied_permissions,
                         format!("{:?}", kind),
                     );
@@ -776,7 +822,11 @@ impl SolstoneTileHost {
                                 uri = take_pwstr(p);
                             }
                         }
-                        record_sample(&mut st_dl.lock().unwrap().telemetry.canceled_downloads, uri);
+                        sample(
+                            scene,
+                            &mut st_dl.lock().unwrap().telemetry.canceled_downloads,
+                            uri,
+                        );
                         let _ = args.SetHandled(true);
                         args.SetCancel(true)
                     })),
@@ -811,7 +861,8 @@ impl SolstoneTileHost {
                         let mut p = PWSTR::null();
                         let _ = args.Uri(&mut p);
                         let u = take_pwstr(p);
-                        record_sample(
+                        sample(
+                            scene,
                             &mut st_ext.lock().unwrap().telemetry.denied_external_schemes,
                             u,
                         );
@@ -888,6 +939,7 @@ impl SolstoneTileHost {
                         return Ok(());
                     }
                     let raw = take_pwstr(raw_p);
+                    if scene && raw.len()>1024 {return Ok(());}
                     let Some(val) = decode_message(&raw) else {
                         return Ok(());
                     };
@@ -904,6 +956,26 @@ impl SolstoneTileHost {
                         return Ok(());
                     }
                     let action = val.get("action").and_then(Value::as_str).unwrap_or("");
+                    if scene {
+                        let payload=&val["payload"];
+                        let listen=action=="tiles-protocol-up-data-ready";
+                        let data=action=="tiles-protocol-up-data-payload";
+                        let ready=data && payload["type"]=="glow.ready" && payload["proto"]=="solstone.glow" && payload["v"]==1;
+                        if !listen && !ready && !(data && payload["type"]=="glow.theme") {
+                            post_reply(&sender,json!({"type":"reply","id":id,"ok":false,"error":"denied"}));
+                            return Ok(());
+                        }
+                        post_reply(&sender,json!({"type":"reply","id":id,"ok":true,"value":null}));
+                        if ready {
+                            let cb={
+                                let mut g=st_msg.lock().unwrap();
+                                g.ready=true;
+                                g.on_ready_cb.take()
+                            };
+                            if let Some(cb)=cb {cb();}
+                        }
+                        return Ok(());
+                    }
                     if action == "tiles-protocol-up-data-ready" {
                         let cb_opt = {
                             let mut g = st_msg.lock().unwrap();
@@ -1067,7 +1139,9 @@ impl SolstoneTileHost {
                 let _ = controller.SetBounds(rect);
             }
             let _ = controller.SetIsVisible(true);
-            let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+            if !scene {
+                let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+            }
             if !(auth)(&scope) {
                 return Err("unauthorized".into());
             }

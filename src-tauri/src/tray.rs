@@ -52,6 +52,8 @@ pub struct TrayMenu {
     status: MenuItem<Wry>,
     pause: Submenu<Wry>,
     resume: MenuItem<Wry>,
+    glow: Option<MenuItem<Wry>>,
+    glow_shown: bool,
     journal: MenuItem<Wry>,
     check_updates: MenuItem<Wry>,
     attention_target: Arc<Mutex<String>>,
@@ -137,6 +139,11 @@ pub fn init(
         &message("windows.desktop.shared.copy.settingsjournalopen", &[]),
     )
     .build(app)?;
+    let glow = if crate::glow::ENABLED {
+        Some(MenuItemBuilder::with_id("glow", &message("windows.glow.menu.item", &[])).build(app)?)
+    } else {
+        None
+    };
     let open_settings = MenuItemBuilder::with_id(
         observer_contract::tray::MENU_OPEN_SETTINGS,
         &message("windows.ui.opensettings", &[]),
@@ -268,6 +275,7 @@ pub fn init(
                     let _ = crate::windows::open_about(&app);
                 });
             }
+            "glow" => crate::glow::open(false),
             observer_contract::tray::MENU_QUIT => crate::lifecycle::quit(app),
             _ => {}
         })
@@ -281,6 +289,8 @@ pub fn init(
         status,
         pause,
         resume,
+        glow,
+        glow_shown: false,
         journal,
         check_updates,
         attention_target,
@@ -466,7 +476,16 @@ pub fn apply_state(
     }
 
     let paired = dump.sync.pairing.phase == PairingPhase::Paired;
-    let journal_at = above_status + 3;
+    if let Some(glow) = &menu.glow {
+        place(
+            &menu.menu,
+            glow,
+            &mut menu.glow_shown,
+            paired && crate::glow::ready(),
+            above_status + 3,
+        );
+    }
+    let journal_at = above_status + 3 + usize::from(menu.glow_shown);
     place(
         &menu.menu,
         &menu.journal,
@@ -480,7 +499,7 @@ pub fn apply_state(
     }
 
     // Under about, while no update line shows.
-    let check_at = above_status + 4 + usize::from(menu.journal_shown);
+    let check_at = journal_at + 1 + usize::from(menu.journal_shown);
     place(
         &menu.menu,
         &menu.check_updates,

@@ -2704,3 +2704,83 @@ windows.ui.takeoutphotos.discovery.guarantee = scans in place. the whole archive
 windows.ui.takeoutphotos.discovery.mixedcaveat = other Google Takeout products in this export aren't imported here. to bring in another supported Google Takeout product, request a separate export without Google Photos.
 windows.ui.takeoutphotos.discovery.action.scanphotos = scan photos…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = review and scan photos from { $name }
+
+windows.glow.name = glow
+
+windows.glow.home.action = glow
+
+windows.glow.home.action.hint.desktop = opens a private space to speak or type into your journal
+
+windows.glow.menu.item = open glow
+
+windows.glow.close.a11y = close glow
+
+windows.glow.mode.type.a11y = switch to typing
+
+windows.glow.mode.voice.a11y = switch to voice
+
+windows.glow.editor.placeholder.a11y = typed thought
+
+windows.glow.guide.desktop.title = how glow works
+
+windows.glow.guide.desktop.body = while a glow is open, your microphone is on, and what you share goes straight to your journal. glows also teach your journal your own voice.
+
+windows.glow.guide.desktop.step1 = speak aloud, or start typing anywhere. typing mutes the microphone. click the edge to return to voice.
+
+windows.glow.guide.desktop.step2.focusends = press esc or close the window to finish. switching away, minimizing, or locking your screen ends the glow too.
+
+windows.glow.guide.desktop.cta = got it
+
+windows.glow.settings.title = glow
+
+windows.glow.settings.scene.heading = scene
+
+windows.glow.settings.scene.stars = stars
+
+windows.glow.settings.scene.garden = garden
+
+windows.glow.settings.sensitivity.heading = voice sensitivity
+
+windows.glow.settings.sensitivity.help = how strongly the scene responds to a quiet voice.
+
+windows.glow.settings.sensitivity.reset = reset to 3x
+
+windows.glow.settings.inputs.heading = inputs
+
+windows.glow.settings.mic.label = microphone
+
+windows.glow.settings.mic.default = system default
+
+windows.glow.settings.mic.none = no microphone found
+
+windows.glow.settings.mic.selectedmissing = { $name } isn't connected
+
+windows.glow.settings.mic.denied = microphone access is off
+
+windows.glow.settings.openossettings = open settings
+
+windows.glow.settings.shortcut.heading = keyboard shortcut
+
+windows.glow.settings.shortcut.help = open a glow from anywhere on this computer.
+
+windows.glow.settings.guide.button = show how glow works
+
+windows.glow.state.micdenied.desktop = microphone is off · typing only
+
+windows.glow.state.micmissing = no microphone found · typing only
+
+windows.glow.state.micselectedmissing = selected microphone isn't connected · typing only
+
+windows.glow.state.micunavailable = microphone isn't available · typing only
+
+windows.glow.state.miclost = microphone disconnected · switched to typing
+
+windows.glow.state.notready = glow isn't ready on this device yet. it still needs to finish setting up from your journal.
+
+windows.glow.state.notready.retry = try again
+
+windows.glow.state.openfailed = glow couldn't open right now. try again in a moment.
+
+windows.glow.state.savefailed.storagefull = a glow couldn't be saved because storage is full. free up space on this device and try again.
+
+windows.glow.state.savefailed.generic = a glow couldn't be saved on this device. try again in a moment.

@@ -906,11 +906,14 @@ pub enum SystemNotification {
     /// The owner pressed the configured global pause/resume hotkey. The shell maps
     /// this to a pause/resume toggle.
     HotkeyPressed,
+    GlowPressed,
 }
 
-/// The hotkey id we register; we only ever own one global hotkey at a time.
+/// The ordinary pause shortcut and the independent private input shortcut.
 #[cfg_attr(not(windows), allow(dead_code))]
 const HOTKEY_ID: i32 = 1;
+#[cfg(windows)]
+const GLOW_ID: i32 = 2;
 
 #[cfg(not(windows))]
 /// The session/power notification pump.
@@ -970,7 +973,8 @@ mod notification_pump {
         DEVICE_NOTIFY_WINDOW_HANDLE, MSG, MWMO_INPUTAVAILABLE, PBT_APMRESUMEAUTOMATIC,
         PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PM_REMOVE, QS_ALLINPUT, WINDOW_STYLE, WM_APP,
         WM_DISPLAYCHANGE, WM_HOTKEY, WM_POWERBROADCAST, WM_WTSSESSION_CHANGE, WNDCLASSW,
-        WS_EX_TOOLWINDOW, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+        WS_EX_TOOLWINDOW, WTS_CONSOLE_CONNECT, WTS_CONSOLE_DISCONNECT, WTS_REMOTE_CONNECT,
+        WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
     };
 
     use super::{SystemNotification, HOTKEY_ID};
@@ -1062,10 +1066,20 @@ mod notification_pump {
         lparam: LPARAM,
     ) -> LRESULT {
         let notification = match msg {
-            WM_WTSSESSION_CHANGE if wparam.0 == WTS_SESSION_LOCK as usize => {
+            WM_WTSSESSION_CHANGE
+                if matches!(
+                    wparam.0 as u32,
+                    WTS_SESSION_LOCK | WTS_CONSOLE_DISCONNECT | WTS_REMOTE_DISCONNECT
+                ) =>
+            {
                 Some(SystemNotification::SessionLocked)
             }
-            WM_WTSSESSION_CHANGE if wparam.0 == WTS_SESSION_UNLOCK as usize => {
+            WM_WTSSESSION_CHANGE
+                if matches!(
+                    wparam.0 as u32,
+                    WTS_SESSION_UNLOCK | WTS_CONSOLE_CONNECT | WTS_REMOTE_CONNECT
+                ) =>
+            {
                 Some(SystemNotification::SessionUnlocked)
             }
             WM_DISPLAYCHANGE => Some(SystemNotification::DisplayChanged),
@@ -1080,6 +1094,9 @@ mod notification_pump {
             }
             // Our global hotkey fired. We register it against this window, so the
             // message lands here when the pump drains its thread's queue.
+            WM_HOTKEY if wparam.0 == super::GLOW_ID as usize => {
+                Some(SystemNotification::GlowPressed)
+            }
             WM_HOTKEY if wparam.0 == HOTKEY_ID as usize => Some(SystemNotification::HotkeyPressed),
             _ => None,
         };
@@ -1120,8 +1137,8 @@ mod notification_pump {
     /// Attempt to register `config` as the global hotkey on `hwnd`. Maps the
     /// single-registrant failure (`ERROR_HOTKEY_ALREADY_REGISTERED`) to the honest
     /// [`HotkeyRegistration::ComboTaken`] rather than a silent no-op.
-    fn register_combo(hwnd: HWND, config: &HotkeyConfig) -> HotkeyRegistration {
-        match unsafe { RegisterHotKey(hwnd, HOTKEY_ID, modifiers_for(config), config.vk) } {
+    fn register_combo(hwnd: HWND, id: i32, config: &HotkeyConfig) -> HotkeyRegistration {
+        match unsafe { RegisterHotKey(hwnd, id, modifiers_for(config), config.vk) } {
             Ok(()) => HotkeyRegistration::Registered,
             Err(error) => {
                 if error.code() == ERROR_HOTKEY_ALREADY_REGISTERED.to_hresult() {
@@ -1154,6 +1171,7 @@ mod notification_pump {
         degraded: bool,
         power_notify: Option<HPOWERNOTIFY>,
         hotkey: Option<HotkeyBinding>,
+        glow: Option<HotkeyBinding>,
         thread: u32,
     }
 
@@ -1195,6 +1213,7 @@ mod notification_pump {
                 degraded: setup.degraded,
                 power_notify: setup.power_notify,
                 hotkey: None,
+                glow: None,
                 thread: unsafe { GetCurrentThreadId() },
             }
         }
@@ -1212,6 +1231,7 @@ mod notification_pump {
                 hwnd: setup.hwnd,
                 degraded: setup.degraded,
                 power_notify: setup.power_notify,
+                glow: None,
                 hotkey: Some(HotkeyBinding {
                     desired,
                     outcome,
@@ -1277,8 +1297,21 @@ mod notification_pump {
         /// Reconcile the OS hotkey registration with the owner's desired config.
         /// Only acts when the desired config changed since the last poll; writes
         /// the honest outcome back so Settings can show it.
-        fn reconcile_hotkey(&mut self) {
-            let Some(binding) = self.hotkey.as_mut() else {
+        pub fn set_glow_hotkey(
+            &mut self,
+            desired: Arc<Mutex<HotkeyConfig>>,
+            outcome: Arc<Mutex<HotkeyRegistration>>,
+        ) {
+            self.glow = Some(HotkeyBinding {
+                desired,
+                outcome,
+                applied: None,
+                registered: false,
+            });
+        }
+
+        fn reconcile_hotkey(hwnd: HWND, id: i32, slot: &mut Option<HotkeyBinding>) {
+            let Some(binding) = slot.as_mut() else {
                 return;
             };
             let desired = binding
@@ -1292,12 +1325,12 @@ mod notification_pump {
             // Drop any currently-registered combo before (re)registering.
             if binding.registered {
                 unsafe {
-                    let _ = UnregisterHotKey(self.hwnd, HOTKEY_ID);
+                    let _ = UnregisterHotKey(hwnd, id);
                 }
                 binding.registered = false;
             }
             let outcome = if desired.is_armed() {
-                let result = register_combo(self.hwnd, &desired);
+                let result = register_combo(hwnd, id, &desired);
                 binding.registered = result == HotkeyRegistration::Registered;
                 result
             } else {
@@ -1313,7 +1346,8 @@ mod notification_pump {
         /// taken, the waker's thread message included, so a later
         /// [`wait`](Self::wait) blocks until something new arrives.
         pub fn poll(&mut self) -> Vec<SystemNotification> {
-            self.reconcile_hotkey();
+            Self::reconcile_hotkey(self.hwnd, HOTKEY_ID, &mut self.hotkey);
+            Self::reconcile_hotkey(self.hwnd, super::GLOW_ID, &mut self.glow);
             unsafe {
                 let mut message = MSG::default();
                 while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
@@ -1331,6 +1365,12 @@ mod notification_pump {
             if let Some(handle) = self.power_notify.take() {
                 unsafe {
                     let _ = UnregisterSuspendResumeNotification(handle);
+                }
+            }
+            if self.glow.as_ref().is_some_and(|b| b.registered) {
+                // SAFETY: same window and thread used for registration.
+                unsafe {
+                    let _ = UnregisterHotKey(self.hwnd, super::GLOW_ID);
                 }
             }
             if let Some(binding) = &self.hotkey {
@@ -1377,6 +1417,7 @@ mod notification_pump {
                 degraded: setup.degraded,
                 power_notify: setup.power_notify,
                 hotkey: None,
+                glow: None,
                 thread: unsafe { GetCurrentThreadId() },
             };
             assert!(pump.is_degraded());

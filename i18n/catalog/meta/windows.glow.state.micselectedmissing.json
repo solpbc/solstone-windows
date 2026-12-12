@@ -1,0 +1,16 @@
+{
+  "description": "Glow. quiet inline pill when owner's chosen mic is unplugged.",
+  "context": "Windows app. Private voice and typing window, opened from Home. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "ef38135b1ada050d521d406bc10132cae471d8fc18478b1c68ea3d139f4db285",
+  "risk": "routine",
+  "auto_merge": true
+}

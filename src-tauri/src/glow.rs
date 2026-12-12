@@ -1,0 +1,881 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+//! Paired native input, independent of dashboard unlock and tile sessions.
+//! A single worker owns delivery. The private window has its own STA.
+
+use crate::{app::AppState, hotkey::HotkeyController};
+use glow_input::{
+    audio::Microphone,
+    queue::{self, Draft, Outcome},
+};
+use observer_hotkey::HotkeyConfig;
+use observer_mic::MicDeviceRef;
+use observer_model::{
+    i18n::message, monotonic_us, ErrorReason, HealthDump, MicSource, PairingPhase, SourceState,
+};
+use pl_transport_win::{ClientSlot, ObserverClient};
+use platform_win::screenshots::{private_intervals, WindowsScreenshots};
+use screenshots_source::{privacy::Moment, Platform};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::{
+    fs, io,
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Arc, Mutex, OnceLock,
+    },
+    time::Duration,
+};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use tile_host::{
+    glow_window::{self, Input},
+    scene::{self, Cache, Scene},
+};
+use tokio::sync::Notify;
+
+pub(crate) const ENABLED: bool = cfg!(all(debug_assertions, feature = "glow-preview"));
+
+#[derive(Serialize, Deserialize, Clone)]
+struct Settings {
+    scene: Scene,
+    sensitivity: f32,
+    mic: Option<MicDeviceRef>,
+    shortcut: HotkeyConfig,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            scene: Scene::Stars,
+            sensitivity: 3.,
+            mic: None,
+            shortcut: HotkeyConfig::default(),
+        }
+    }
+}
+#[derive(Default, Serialize, Deserialize)]
+struct Preferences {
+    settings: Settings,
+    guided: String,
+    bounds: Option<[i32; 4]>,
+}
+struct State {
+    cache: Cache,
+    prefs: Preferences,
+    binding: String,
+    ready: bool,
+    network: bool,
+    waiting: usize,
+    failure: Option<&'static str>,
+}
+impl State {
+    fn persist(&self) -> io::Result<()> {
+        let tmp = root().join("settings.new");
+        fs::write(&tmp, serde_json::to_vec(&self.prefs)?)?;
+        fs::rename(tmp, root().join("settings.json"))
+    }
+    fn offered(&self) -> bool {
+        !self.binding.is_empty() && self.binding == self.cache.binding()
+    }
+    fn error(&mut self, e: &io::Error) {
+        self.failure = Some(if e.kind() == io::ErrorKind::StorageFull {
+            "state.savefailed.storagefull"
+        } else {
+            "state.savefailed.generic"
+        });
+    }
+    fn clear(&mut self) {
+        interrupt();
+        self.ready = false;
+        self.prefs.guided.clear();
+        if let Err(e) = self.cache.revoke().and_then(|_| self.persist()) {
+            self.error(&e);
+        }
+    }
+}
+
+struct Service {
+    state: Mutex<State>,
+    hotkey: HotkeyController,
+    wake: Notify,
+    changed: Notify,
+    app: AppHandle,
+}
+static SERVICE: OnceLock<Service> = OnceLock::new();
+static OPEN: Mutex<Option<Arc<Lease>>> = Mutex::new(None);
+static QUITTING: AtomicBool = AtomicBool::new(false);
+
+fn root() -> PathBuf {
+    platform_win::local_data_root().join("glow")
+}
+fn outbox() -> PathBuf {
+    root().join("outbox")
+}
+fn copy(key: &str) -> String {
+    message(&format!("windows.glow.{key}"), &[])
+}
+fn moment() -> Moment {
+    let ms = WindowsScreenshots.now_ms();
+    Moment {
+        ms,
+        offset_s: WindowsScreenshots
+            .offset_at(ms.div_euclid(1000))
+            .unwrap_or_default(),
+    }
+}
+fn stamp(m: Moment) -> String {
+    let secs = m.ms.div_euclid(1000) + i64::from(m.offset_s);
+    let (y, mo, d) = screenshots_source::rules::civil_from_days(secs.div_euclid(86400));
+    let h = secs.rem_euclid(86400) / 3600;
+    let min = secs.rem_euclid(3600) / 60;
+    let s = secs.rem_euclid(60);
+    let offset = m.offset_s.unsigned_abs() / 60;
+    format!(
+        "{y:04}-{mo:02}-{d:02}T{h:02}:{min:02}:{s:02}.{:03}{}{:02}:{:02}",
+        m.ms.rem_euclid(1000),
+        if m.offset_s < 0 { '-' } else { '+' },
+        offset / 60,
+        offset % 60
+    )
+}
+
+impl Service {
+    fn lock(&self) -> std::sync::MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(|p| p.into_inner())
+    }
+    fn publish(&self) {
+        let key = {
+            let state = self.lock();
+            if state.ready {
+                state.prefs.settings.shortcut
+            } else {
+                HotkeyConfig::default()
+            }
+        };
+        self.hotkey.activate(key);
+        let _ = self.app.emit_to("settings", "glow://changed", ());
+    }
+    fn count(&self) {
+        match queue::pending(&outbox()) {
+            Ok(q) => self.lock().waiting = q.len(),
+            Err(e) => self.lock().error(&e),
+        }
+        self.publish();
+    }
+    fn disable(&self) {
+        self.lock().clear();
+        self.publish();
+    }
+}
+
+pub fn init(app: &AppHandle) {
+    if !ENABLED {
+        return;
+    }
+    // Close a crash interval at startup, even if automatic intake is off.
+    let _ = private_intervals();
+    let Ok(cache) = Cache::open(&root()) else {
+        return;
+    };
+    let prefs = fs::read(root().join("settings.json"))
+        .ok()
+        .and_then(|v| serde_json::from_slice(&v).ok())
+        .unwrap_or_default();
+    let mut state = State {
+        cache,
+        prefs,
+        binding: String::new(),
+        network: false,
+        ready: false,
+        waiting: 0,
+        failure: None,
+    };
+    if let Err(e) = queue::recover(&outbox()) {
+        state.error(&e);
+    }
+    let hotkey = HotkeyController::new(root().join("shortcut.json"));
+    let service = SERVICE.get_or_init(|| Service {
+        state: Mutex::new(state),
+        hotkey,
+        wake: Notify::new(),
+        changed: Notify::new(),
+        app: app.clone(),
+    });
+    service.count();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::select! {
+                _=service.wake.notified()=>(),
+                _=tokio::time::sleep(Duration::from_secs(180))=>(),
+            }
+            tokio::select! {
+                biased;
+                _=service.changed.notified()=>(),
+                _=sync(service)=>(),
+            }
+        }
+    });
+}
+
+pub fn setup_pump(pump: &mut platform_win::NotificationPump) {
+    if let Some(s) = SERVICE.get() {
+        pump.set_glow_hotkey(s.hotkey.desired_handle(), s.hotkey.outcome_handle());
+        s.hotkey.set_waker(pump.waker());
+    }
+}
+
+pub fn ready() -> bool {
+    SERVICE.get().is_some_and(|s| s.lock().ready)
+}
+
+pub fn observe(dump: &HealthDump, network: bool) {
+    let Some(s) = SERVICE.get() else {
+        return;
+    };
+    let p = &dump.sync.pairing;
+    let binding = if p.phase == PairingPhase::Paired && p.mark.is_some() {
+        p.binding.as_str()
+    } else {
+        ""
+    };
+    let mut st = s.lock();
+    let replace = st.binding != binding;
+    let purge = !st.cache.binding().is_empty() && st.cache.binding() != binding;
+    if purge {
+        st.clear();
+    }
+    if replace {
+        interrupt();
+        st.binding = binding.into();
+        st.ready = st.cache.load(binding).is_ok();
+        s.changed.notify_waiters();
+    }
+    let wake = replace || network != st.network;
+    st.network = network;
+    drop(st);
+    if wake || purge {
+        s.publish();
+        s.wake.notify_one();
+    }
+}
+
+struct Peer {
+    client: Arc<ObserverClient>,
+    slot: ClientSlot,
+    binding: String,
+}
+impl Peer {
+    async fn current(s: &Service) -> Option<Self> {
+        let state = s.app.state::<AppState>();
+        let slot = state.credential_access.lock().await.as_ref()?.client_slot();
+        let client = slot.load();
+        let binding = client.journal_identity().client_cert_sha256.clone();
+        let peer = Self {
+            client,
+            slot,
+            binding,
+        };
+        peer.valid(s).then_some(peer)
+    }
+    fn valid(&self, s: &Service) -> bool {
+        let app = s.app.state::<AppState>();
+        let current = app.sync.lock().is_ok_and(|sync| {
+            sync.pairing.phase == PairingPhase::Paired
+                && sync.pairing.mark.is_some()
+                && sync.pairing.binding == self.binding
+        });
+        if current
+            && self.client.source_advert() == Some(pl_transport_win::client::SourceAdvert::Revoked)
+        {
+            let mut state = s.lock();
+            if state.binding == self.binding && state.offered() {
+                state.clear();
+                drop(state);
+                s.publish();
+            }
+            return false;
+        }
+        current
+            && !self.binding.is_empty()
+            && !self.slot.is_retired()
+            && Arc::ptr_eq(&self.slot.load(), &self.client)
+            && self.client.gate_open()
+            && self.client.refusal_stop().is_none()
+            && s.lock().binding == self.binding
+    }
+}
+
+async fn sync(s: &Service) {
+    let Some(peer) = Peer::current(s).await else {
+        return;
+    };
+    let c = &peer.client;
+    let Ok(doc) = c.status_document().await else {
+        return;
+    };
+    if !peer.valid(s) {
+        return;
+    }
+    match scene::capability(&doc) {
+        Some(true) => (),
+        Some(false) => {
+            if s.lock().offered() {
+                s.disable();
+            }
+            return;
+        }
+        None => return,
+    }
+    let ticket = s.lock().cache.reserve(&peer.binding, moment().ms as u64);
+    s.publish();
+    if let Ok(Some(t)) = ticket {
+        if !peer.valid(s) {
+            return;
+        }
+        if let Ok(response) = c.glow_bundle().await {
+            let owner = peer.slot.publication_owner();
+            let _publication = owner.lock().unwrap();
+            if !peer.valid(s) {
+                return;
+            }
+            if matches!(response.status, 404 | 405) {
+                return;
+            }
+            let mut st = s.lock();
+            if response.status == 200
+                && st.binding == peer.binding
+                && st
+                    .cache
+                    .publish(t, &response.body, moment().ms as u64)
+                    .is_ok()
+            {
+                st.ready = true;
+            }
+            drop(st);
+            s.publish();
+        }
+    }
+    let Ok(items) = queue::pending(&outbox()) else {
+        return;
+    };
+    for q in items {
+        loop {
+            let Ok(request) = q.next(&peer.binding) else {
+                break;
+            };
+            if !peer.valid(s) || !s.lock().offered() {
+                return;
+            }
+            let Ok(response) = c.glow_send(request.index.is_none(), &request.bytes).await else {
+                return;
+            };
+            let outcome = {
+                let owner = peer.slot.publication_owner();
+                let _publication = owner.lock().unwrap();
+                if !peer.valid(s) {
+                    return;
+                }
+                let st = s.lock();
+                if st.binding != peer.binding || !st.offered() {
+                    return;
+                }
+                q.accept(&peer.binding, request, response.status, &response.body)
+            };
+            match outcome {
+                Ok(Outcome::More) => continue,
+                Ok(Outcome::Retired) => {
+                    s.count();
+                    break;
+                }
+                Ok(Outcome::RefreshStatus) => return,
+                _ => break,
+            }
+        }
+    }
+}
+
+#[tauri::command]
+pub fn glow_state(window: WebviewWindow) -> Result<Value, String> {
+    crate::logs::require_settings(&window)?;
+    let Some(s) = SERVICE.get() else {
+        return Ok(Value::Null);
+    };
+    let st = s.lock();
+    if !st.offered() {
+        return Ok(Value::Null);
+    }
+    Ok(
+        json!({"binding":st.binding,"ready":st.ready,"network":st.network,"settings":st.prefs.settings,"waiting":st.waiting,
+        "failure":st.failure.map(copy),"shortcut":s.hotkey.view()}),
+    )
+}
+
+#[tauri::command]
+pub fn glow_settings(window: WebviewWindow, settings: Value) -> Result<(), String> {
+    crate::logs::require_settings(&window)?;
+    let s = SERVICE.get().ok_or("unavailable")?;
+    let next: Settings = serde_json::from_value(settings).map_err(|_| "invalid")?;
+    if !(0.5..=8.).contains(&next.sensitivity) {
+        return Err("invalid".into());
+    }
+    let mut st = s.lock();
+    if !st.offered() {
+        return Err("unavailable".into());
+    }
+    st.prefs.settings = next;
+    st.persist().map_err(|_| "storage")?;
+    drop(st);
+    s.publish();
+    Ok(())
+}
+
+#[tauri::command]
+pub fn glow_open(window: WebviewWindow, guide: bool, retry: bool) -> Result<(), String> {
+    crate::logs::require_settings(&window)?;
+    if retry {
+        if let Some(s) = SERVICE.get() {
+            s.wake.notify_one();
+        }
+    } else {
+        open(guide);
+    }
+    Ok(())
+}
+
+struct Lease {
+    allowed: Arc<AtomicBool>,
+    cutoff: AtomicU64,
+}
+impl Lease {
+    fn cancel(&self) {
+        self.cutoff.fetch_min(monotonic_us(), Ordering::AcqRel);
+        self.allowed.store(false, Ordering::Release);
+    }
+    fn live(&self) -> bool {
+        self.allowed.load(Ordering::Acquire) && !QUITTING.load(Ordering::Acquire)
+    }
+}
+
+pub fn interrupt() {
+    if let Some(active) = OPEN.lock().unwrap().as_ref() {
+        active.cancel();
+    }
+}
+
+pub async fn shutdown() {
+    if !ENABLED {
+        return;
+    }
+    QUITTING.store(true, Ordering::Release);
+    interrupt();
+    let _ = tokio::time::timeout(Duration::from_secs(4), async {
+        while OPEN.lock().unwrap().is_some() {
+            tokio::time::sleep(Duration::from_millis(40)).await;
+        }
+    })
+    .await;
+}
+
+struct OpeningGuard;
+impl Drop for OpeningGuard {
+    fn drop(&mut self) {
+        OPEN.lock().unwrap().take();
+    }
+}
+struct Exclusion;
+impl Drop for Exclusion {
+    fn drop(&mut self) {
+        if let Err(e) = private_intervals().end(moment()) {
+            if let Some(s) = SERVICE.get() {
+                s.lock().error(&e);
+            }
+        }
+    }
+}
+
+pub fn open(guide: bool) {
+    let Some(s) = SERVICE.get() else {
+        return;
+    };
+    if !ready()
+        || QUITTING.load(Ordering::Acquire)
+        || platform_win::is_pump_degraded()
+        || !platform_win::is_session_eligible()
+    {
+        return;
+    }
+    let lease = Arc::new(Lease {
+        allowed: Arc::new(AtomicBool::new(true)),
+        cutoff: AtomicU64::new(u64::MAX),
+    });
+    {
+        let mut active = OPEN.lock().unwrap();
+        if active.is_some() {
+            return;
+        }
+        *active = Some(lease.clone());
+    }
+    tauri::async_runtime::spawn(async move {
+        let _guard = OpeningGuard;
+        let commands = s.app.state::<AppState>().commands.clone();
+        let Ok(Some(hold)) = tokio::time::timeout(
+            Duration::from_secs(5),
+            capture_engine::PrivateInput::acquire(&commands),
+        )
+        .await
+        else {
+            s.lock().failure = Some("state.openfailed");
+            s.publish();
+            return;
+        };
+        let Some(peer) = Peer::current(s).await else {
+            return;
+        };
+        if !lease.live() {
+            return;
+        }
+        let result = tauri::async_runtime::spawn_blocking(move || {
+            let _hold = hold;
+            if !lease.live() || !peer.valid(s) {
+                return Ok(());
+            }
+            let (package, words, settings, intro) = {
+                let mut st = s.lock();
+                let bundle = st.cache.load(&peer.binding).map_err(|_| "invalid")?;
+                let (pkg, words) = bundle.select(st.prefs.settings.scene);
+                st.failure = None;
+                (
+                    pkg,
+                    words,
+                    st.prefs.settings.clone(),
+                    guide || st.prefs.guided != peer.binding,
+                )
+            };
+            private_intervals().begin(moment()).map_err(|_| "storage")?;
+            let _exclusion = Exclusion;
+            if !lease.live() || !peer.valid(s) {
+                return Ok(());
+            }
+            let profile = root().join("views").join(tile_host::new_uuid_v4());
+            let opening = glow_window::Opening {
+                package,
+                words,
+                profile: profile.clone(),
+                allowed: lease.allowed.clone(),
+                copy: glow_window::Copy {
+                    title: copy("name"),
+                    editor: copy("editor.placeholder.a11y"),
+                    close: copy("close.a11y"),
+                    voice: copy("mode.voice.a11y"),
+                    typing: copy("mode.type.a11y"),
+                    settings: copy("settings.openossettings"),
+                    guide: format!(
+                        "\r\n{}\r\n\r\n{}\r\n\r\n{}\r\n\r\n{}",
+                        copy("guide.desktop.title"),
+                        copy("guide.desktop.body"),
+                        copy("guide.desktop.step1"),
+                        copy("guide.desktop.step2.focusends")
+                    ),
+                    accept: copy("guide.desktop.cta"),
+                },
+            };
+            let session = Session {
+                service: s,
+                peer,
+                lease,
+                settings,
+                intro,
+                origin: 0,
+                draft: None,
+                voice: None,
+                notice: None,
+                stopped: false,
+            };
+            // A dedicated STA, never a reused runtime worker with a different
+            // apartment or leftover native callbacks from a previous opening.
+            let result =
+                std::thread::spawn(move || glow_window::run(opening, Box::new(session))).join();
+            crate::web_tile::remove_profile(profile);
+            result.map_err(|_| "window")?.map_err(|_| "window")
+        })
+        .await;
+        if !matches!(result, Ok(Ok(()))) {
+            s.lock().failure.get_or_insert("state.openfailed");
+        }
+        s.count();
+        s.wake.notify_one();
+    });
+}
+
+struct Voice {
+    mic: capture_wasapi::WasapiMicSource,
+    sink: Arc<Microphone>,
+    from: u64,
+    checkpoint: u64,
+    active: bool,
+}
+
+impl Drop for Voice {
+    fn drop(&mut self) {
+        self.mic.stop();
+    }
+}
+
+struct Session {
+    service: &'static Service,
+    peer: Peer,
+    lease: Arc<Lease>,
+    settings: Settings,
+    intro: bool,
+    origin: u64,
+    draft: Option<Draft>,
+    voice: Option<Voice>,
+    notice: Option<(String, bool)>,
+    stopped: bool,
+}
+
+impl Session {
+    fn fail(&self, e: io::Error) {
+        self.service.lock().error(&e);
+        self.lease.cancel();
+    }
+    fn now(&self) -> u64 {
+        monotonic_us().min(self.lease.cutoff.load(Ordering::Acquire))
+    }
+    fn elapsed(&self) -> u64 {
+        self.now().saturating_sub(self.origin) / 1000
+    }
+
+    fn listen(&mut self) {
+        if !self.live() || self.voice.is_some() {
+            return;
+        }
+        let from = self.now();
+        let mut mic = capture_wasapi::WasapiMicSource::single(
+            self.settings.mic.as_ref().map(|m| m.id.clone()),
+        );
+        let sink = Arc::new(Microphone::default());
+        if mic.start(sink.clone()).is_err() {
+            self.notice = Some((copy("state.micunavailable"), false));
+            self.type_in(from);
+            return;
+        }
+        if let Some(draft) = self.draft.as_mut() {
+            if let Err(e) = draft.mode(false, from.saturating_sub(self.origin) / 1000) {
+                mic.stop();
+                self.fail(e);
+                return;
+            }
+        }
+        self.voice = Some(Voice {
+            mic,
+            sink,
+            from,
+            checkpoint: from,
+            active: false,
+        });
+    }
+
+    fn cut(&mut self, at: u64) -> io::Result<()> {
+        if let Some(mut voice) = self.voice.take() {
+            voice.mic.stop();
+            if let Some(draft) = self.draft.as_mut() {
+                voice
+                    .sink
+                    .checkpoint(draft, self.origin, &mut voice.from, Some(at))?;
+            }
+        }
+        Ok(())
+    }
+
+    fn type_in(&mut self, at: u64) {
+        if let Err(e) = self.cut(at) {
+            self.fail(e);
+            return;
+        }
+        if let Some(draft) = self.draft.as_mut() {
+            if let Err(e) = draft.mode(true, at.saturating_sub(self.origin) / 1000) {
+                self.fail(e);
+            }
+        }
+    }
+}
+
+impl Input for Session {
+    fn live(&self) -> bool {
+        !self.stopped && self.lease.live() && self.peer.valid(self.service)
+    }
+    fn guide(&self) -> bool {
+        self.intro
+    }
+    fn start(&mut self) -> bool {
+        if !self.live() || self.draft.is_some() || !platform_win::is_session_eligible() {
+            return false;
+        }
+        if self.intro {
+            let mut st = self.service.lock();
+            if st.binding != self.peer.binding {
+                return false;
+            }
+            st.prefs.guided = self.peer.binding.clone();
+            if let Err(e) = st.persist() {
+                st.error(&e);
+                return false;
+            }
+        }
+        self.origin = monotonic_us();
+        match Draft::start(&outbox(), tile_host::new_uuid_v4(), stamp(moment())) {
+            Ok(d) => self.draft = Some(d),
+            Err(e) => {
+                self.fail(e);
+                return false;
+            }
+        }
+        self.listen();
+        self.live()
+    }
+    fn typing(&self) -> bool {
+        self.draft.is_some() && self.voice.is_none()
+    }
+    fn listening(&self) -> bool {
+        self.voice.as_ref().is_some_and(|v| v.active)
+    }
+    fn switch(&mut self, typing: bool) {
+        if !self.live() || self.draft.is_none() {
+            return;
+        }
+        if typing {
+            self.type_in(self.now());
+        } else {
+            self.listen();
+        }
+    }
+    fn begin_edit(&mut self) -> bool {
+        if !self.live() {
+            return false;
+        }
+        let Some(d) = self.draft.as_ref() else {
+            return false;
+        };
+        match d.begin_edit() {
+            Ok(()) => true,
+            Err(e) => {
+                self.fail(e);
+                false
+            }
+        }
+    }
+    fn replace(&mut self, text: String) {
+        let ms = self.elapsed();
+        if let Some(d) = self.draft.as_mut() {
+            if let Err(e) = d.replace(ms, text) {
+                self.fail(e);
+            }
+        }
+    }
+    fn meter(&mut self) -> f32 {
+        let now = self.now();
+        let Some(v) = self.voice.as_mut() else {
+            return 0.;
+        };
+        let cause = match v.mic.state() {
+            SourceState::Active => {
+                v.active = true;
+                if now.saturating_sub(v.checkpoint) >= 2_000_000 {
+                    v.checkpoint = now;
+                    if let Some(d) = self.draft.as_mut() {
+                        if let Err(e) = v.sink.checkpoint(d, self.origin, &mut v.from, None) {
+                            self.fail(e);
+                            return 0.;
+                        }
+                    }
+                }
+                return (v.sink.level() * self.settings.sensitivity).min(1.);
+            }
+            SourceState::Inactive if !v.active && now.saturating_sub(v.from) < 1_000_000 => {
+                return 0.
+            }
+            _ if v.active => "state.miclost",
+            SourceState::NoInputDevice if self.settings.mic.is_some() => "state.micselectedmissing",
+            SourceState::NoInputDevice => "state.micmissing",
+            SourceState::Faulted {
+                reason: ErrorReason::AccessDenied,
+                ..
+            } => "state.micdenied.desktop",
+            _ => "state.micunavailable",
+        };
+        self.notice = Some((copy(cause), cause == "state.micdenied.desktop"));
+        self.type_in(now);
+        0.
+    }
+    fn notice(&mut self) -> Option<(String, bool)> {
+        self.notice.take()
+    }
+    fn settings(&self) {
+        let _ = crate::ipc::open_microphone_privacy_settings(self.service.app.clone());
+    }
+    fn stop(&mut self) {
+        if self.stopped {
+            return;
+        }
+        self.stopped = true;
+        self.lease.cancel();
+        let at = self.now();
+        if let Err(e) = self.cut(at) {
+            self.fail(e);
+        }
+        if let Some(d) = self.draft.take() {
+            if let Err(e) = d.close(at.saturating_sub(self.origin) / 1000) {
+                self.fail(e);
+            }
+        }
+    }
+    fn placement(&self) -> Option<[i32; 4]> {
+        self.service.lock().prefs.bounds
+    }
+    fn remember(&self, bounds: [i32; 4]) {
+        let mut st = self.service.lock();
+        st.prefs.bounds = Some(bounds);
+        let _ = st.persist();
+    }
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn startup_without_preview_is_inert() {
+        if !cfg!(all(debug_assertions, feature = "glow-preview")) {
+            assert!(!ENABLED);
+            assert!(SERVICE.get().is_none());
+            assert!(!ready());
+            open(false);
+            assert!(OPEN.lock().unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn opening_time_preserves_local_day_and_offset() {
+        assert_eq!(
+            stamp(Moment {
+                ms: 123,
+                offset_s: -7 * 3600
+            }),
+            "1969-12-31T17:00:00.123-07:00"
+        );
+        assert_eq!(
+            stamp(Moment {
+                ms: 123,
+                offset_s: 19_800
+            }),
+            "1970-01-01T05:30:00.123+05:30"
+        );
+    }
+}

@@ -56,7 +56,7 @@ export interface DeskStatusRow {
 }
 
 export type DeskWidth = "full" | "narrower" | "phone";
-export type DeskRow = "home" | "journal" | "thisPc" | "updates" | "help";
+export type DeskRow = "home" | "journal" | "glow" | "thisPc" | "updates" | "help";
 
 export interface DeskPageVerdict {
   id: string;
@@ -72,6 +72,7 @@ export interface DeskView {
   shelfOpen: boolean;
   phoneShowsPane: boolean;
   greeting: string;
+  glow?: { ready: boolean; waiting: number; failure: string | null; open: () => void };
   pill: string;
   /** Foot of the deck. Unpaired is the placeholder pair. A pair uses its mark. */
   journalName: string;
@@ -133,6 +134,7 @@ export interface DeskActions {
 const SHELF: readonly { row: DeskRow; label: string; mark: GlyphName }[] = [
   { row: "home", label: t("windows.ui.home"), mark: "home" },
   { row: "journal", label: t("windows.desktop.shared.copy.setupjournalcardheading"), mark: "journal" },
+  { row: "glow", label: t("windows.glow.settings.title"), mark: "glow" },
   { row: "thisPc", label: t("windows.ui.thispc"), mark: "device" },
   { row: "updates", label: t("windows.desktop.shared.settings.updates"), mark: "updates" },
   { row: "help", label: t("windows.desktop.shared.settings.help"), mark: "help" },
@@ -177,6 +179,7 @@ function renderShelf(view: DeskView, actions: DeskActions): HTMLElement {
   rail.id = "settings-nav";
   rail.setAttribute("aria-label", t("windows.desktop.shared.app.frontendorigin"));
   for (const item of SHELF) {
+    if (item.row === "glow" && !view.glow) continue;
     const button = el("button", "settings-nav-item");
     button.type = "button";
     button.append(glyph(item.mark), el("span", "desk-shelf-name", item.label));
@@ -250,6 +253,16 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   const greeting = el("h1", "desk-greeting", view.greeting);
   greeting.tabIndex = -1;
   head.append(greeting);
+  if (view.glow?.ready) {
+    const open = el("button", "glow-open", t("windows.glow.home.action"));
+    open.type = "button";
+    open.id = "open-glow";
+    open.prepend(glyph("glow"));
+    open.setAttribute("aria-keyshortcuts", "Control+G");
+    open.setAttribute("aria-description", t("windows.glow.home.action.hint.desktop"));
+    open.onclick = view.glow.open;
+    head.append(open);
+  }
 
   const pill = el("button", "desk-pill", view.pill);
   pill.type = "button";
@@ -257,6 +270,11 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   pill.onclick = () => actions.onPill();
   head.append(pill);
   deck.append(head);
+  if (view.glow?.failure) {
+    const failure = el("p", "glow-failure", view.glow.failure);
+    failure.setAttribute("role", "status");
+    deck.append(failure);
+  }
 
   if (view.pausedLine) {
     deck.append(el("p", "desk-paused", view.pausedLine));
@@ -681,6 +699,7 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
     }
     const journal = el("div", "desk-journal-facts");
     journal.append(el("h3", "desk-section", t("windows.desktop.shared.copy.setupjournalcardheading")));
+    if (view.glow?.waiting) journal.append(factRow(t("windows.glow.name"), String(view.glow.waiting)));
     if (view.kept) journal.append(factRow(view.kept.label, view.kept.value));
     for (const fact of view.facts) journal.append(factRow(fact.label, fact.value));
     pane.append(journal);

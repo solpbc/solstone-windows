@@ -143,9 +143,10 @@ impl Microphone {
         draft: &mut Draft,
         origin: u64,
         from: &mut u64,
-        until: u64,
+        cutoff: Option<u64>,
     ) -> io::Result<()> {
         let p = std::mem::take(&mut *self.0.lock().map_err(|_| invalid())?);
+        let until = cutoff.unwrap_or(u64::MAX / 32);
         if until < origin || *from < origin {
             return Err(invalid());
         }
@@ -162,7 +163,10 @@ impl Microphone {
         if p.failed {
             return Err(invalid());
         }
-        draft.mode(false, (until - origin) / 1000)
+        if let Some(cut) = cutoff {
+            draft.mode(false, (cut - origin) / 1000)?;
+        }
+        Ok(())
     }
 }
 
@@ -177,6 +181,33 @@ mod tests {
             is_float: false,
         }
     }
+    #[test]
+    fn periodic_drain_keeps_complete_packets_and_final_cut_keeps_the_prefix() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = Draft::start(
+            d.path(),
+            "00000000-0000-4000-8000-000000000001".into(),
+            "2026-12-12T23:59:58.000-07:00".into(),
+        )
+        .unwrap();
+        let mic = Microphone::default();
+        let mut from = 0;
+        for i in 0..3 {
+            mic.emit(CaptureChunk {
+                source: SourceKind::Mic,
+                seq: i,
+                data: vec![1; 320],
+                format: Some(fmt(16000)),
+                at_us: Some(i * 10_000),
+            });
+            mic.checkpoint(&mut draft, 0, &mut from, (i == 2).then_some(25_000))
+                .unwrap();
+        }
+        assert_eq!(from, 25_000);
+        draft.mode(true, 25).unwrap();
+        assert!(draft.voice(25, &[1], 25).is_err());
+    }
+
     #[test]
     fn trim_before_resampling_and_keep_fractional_millisecond() {
         for rate in [16_000, 44_100, 48_000] {

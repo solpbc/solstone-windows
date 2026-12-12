@@ -14,7 +14,7 @@ export type SourceId = "audio" | "screen" | "browsers" | "obsidian" | "screensho
 
 export type WidthClass = "full" | "narrower" | "phone";
 
-export type ShelfRow = "home" | "journal" | "thisPc" | "updates" | "help";
+export type ShelfRow = "home" | "journal" | "glow" | "thisPc" | "updates" | "help";
 
 export type Pane =
   | "status"

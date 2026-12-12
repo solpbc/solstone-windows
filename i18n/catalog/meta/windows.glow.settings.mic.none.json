@@ -1,0 +1,16 @@
+{
+  "description": "Glow. when no mic device detected.",
+  "context": "Windows app. Private voice and typing window, opened from Home. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "cb78a4f01d1eb94d383ec4677024ce477e4cf366dd0c673792d58f440a7a386f",
+  "risk": "routine",
+  "auto_merge": true
+}

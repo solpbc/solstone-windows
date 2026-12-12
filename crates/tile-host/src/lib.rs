@@ -40,6 +40,7 @@ pub mod cache;
 pub mod descriptor;
 pub mod package;
 pub mod plan;
+pub mod scene;
 
 #[cfg(windows)]
 #[allow(unsafe_code)]
@@ -213,8 +214,45 @@ pub fn synthesized_headers(
     m
 }
 
+/// Opaque origin for the private scene. The only cross-origin reads are
+/// static JavaScript modules served by the local package handler.
+#[cfg(any(windows, test))]
+fn scene_headers(content_type: &str, extra: Option<&str>) -> BTreeMap<String, String> {
+    let mut response = synthesized_headers(content_type, extra);
+    let csp = response.get_mut("Content-Security-Policy").unwrap();
+    *csp = csp
+        .replace(
+            "sandbox allow-scripts allow-same-origin",
+            "sandbox allow-scripts",
+        )
+        .replace("connect-src 'self'", "connect-src 'none'");
+    if content_type.split(';').next() == Some("text/javascript") {
+        response.insert("Access-Control-Allow-Origin".into(), "null".into());
+    }
+    response
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn scene_origin_is_opaque_and_only_modules_allow_null_origin() {
+        let page = super::scene_headers("text/html", None);
+        let policy = &page["Content-Security-Policy"];
+        assert!(policy.contains("sandbox allow-scripts;"));
+        assert!(!policy.contains("allow-same-origin"));
+        assert!(policy.contains("connect-src 'none'"));
+        assert!(!page.contains_key("Access-Control-Allow-Origin"));
+        assert_eq!(
+            super::scene_headers("text/javascript; charset=utf-8", None)
+                ["Access-Control-Allow-Origin"],
+            "null"
+        );
+        assert!(
+            super::synthesized_headers("text/html", None)["Content-Security-Policy"]
+                .contains("allow-same-origin")
+        );
+    }
+
     use super::*;
     use package::{
         compute_cid_v1, sha256, validate_extra_csp, validate_path, verify_cid_v1, TilePackage,
@@ -590,3 +628,6 @@ mod tests {
         ));
     }
 }
+
+#[cfg(windows)]
+pub use window::glow as glow_window;

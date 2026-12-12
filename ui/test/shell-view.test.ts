@@ -57,6 +57,28 @@ const parts = () => ({
   shelfBody: document.createElement("section"),
 });
 
+describe("Glow availability", () => {
+  const home = { ...shelfPageView("full"), row: "home" as const, shelfPage: false, connected: true };
+  it("shows neither a shelf row nor an opener when unavailable", () => {
+    const shell = renderDesk(home, parts(), actions());
+    expect(shell.querySelector("#settings-nav")?.textContent).not.toMatch(/glow/i);
+    expect(shell.querySelector("#open-glow")).toBeNull();
+  });
+  it("keeps setup reachable while waiting for the first verified bundle", () => {
+    const glow = { ready: false, failure: null, waiting: 0, open: vi.fn() };
+    const shell = renderDesk({ ...home, glow }, parts(), actions());
+    expect(shell.querySelector("#settings-nav")?.textContent).toMatch(/glow/i);
+    expect(shell.querySelector("#open-glow")).toBeNull();
+  });
+  it("opens directly from Home and displays held sessions on Status", () => {
+    const glow = { ready: true, failure: null, waiting: 2, open: vi.fn() };
+    const shell = renderDesk({ ...home, glow }, parts(), actions());
+    shell.querySelector<HTMLButtonElement>("#open-glow")!.click();
+    expect(glow.open).toHaveBeenCalledOnce();
+    expect(shell.querySelector(".desk-journal-facts")?.textContent).toMatch(/glow\s*2/i);
+  });
+});
+
 describe("a shelf page", () => {
   it.each(["narrower", "phone"] as const)("has a way back home at %s width, where the rail is hidden", (width) => {
     const onBackHome = vi.fn();

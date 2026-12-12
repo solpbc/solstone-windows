@@ -6200,6 +6200,12 @@ function restoreDeskFocus(closedPane: string): void {
 }
 
 function onDeskKey(event: KeyboardEvent): void {
+  if (deskRow === "home" && currentGlow(latestHealth)?.ready && event.ctrlKey && !event.altKey && !event.shiftKey &&
+      event.code === "KeyG" && !event.repeat && !isTextEntryTarget(event.target) && !document.querySelector("dialog[open]")) {
+    event.preventDefault();
+    openGlow();
+    return;
+  }
   if (!latestHealth || !showsDesktopShell(latestHealth)) return;
   if (
     event.key === "Escape" &&
@@ -6279,7 +6285,7 @@ function deskPausedLine(dump: HealthDump): string | null {
 
 function deskJournalInput(dump: HealthDump): JournalPillInput {
   const phase = dump.sync.pairing.phase;
-  const waiting = (dump.sync.upload.pending_segments ?? 0) + (latestImport?.waiting ?? dump.sync.imports_waiting ?? 0);
+  const waiting = (currentGlow(dump)?.waiting ?? 0) + (dump.sync.upload.pending_segments ?? 0) + (latestImport?.waiting ?? dump.sync.imports_waiting ?? 0);
   const extraStagedCount = visibleCatalogStagedReviews(dump).length;
   const readyFromDoc = latestImport
     ? (latestImport.ready_to_review ??
@@ -8870,7 +8876,148 @@ function deskQuietItemsFor(quietTiles: readonly DeskTile[]): DeskQuietItem[] {
   });
 }
 
+interface GlowSettings {
+  scene: "stars" | "garden";
+  sensitivity: number;
+  mic: MicDeviceRef | null;
+  shortcut: HotkeyConfig;
+}
+interface GlowView {
+  binding: string;
+  ready: boolean;
+  network: boolean;
+  waiting: number;
+  settings: GlowSettings;
+  shortcut: HotkeyView;
+  failure: string | null;
+}
+const glowEnabled = (globalThis as { __SOLSTONE_GLOW__?: boolean }).__SOLSTONE_GLOW__ === true;
+let latestGlow: GlowView | null = null;
+let glowRevision = 0;
+
+function currentGlow(dump: HealthDump | null): GlowView | null {
+  return latestGlow?.binding && latestGlow.binding === pairedBinding(dump) ? latestGlow : null;
+}
+
+async function refreshGlow(): Promise<void> {
+  const rev = ++glowRevision;
+  const view = await invoke<GlowView | null>("glow_state").catch(() => null);
+  if (rev !== glowRevision || JSON.stringify(view) === JSON.stringify(latestGlow)) return;
+  latestGlow = view;
+  if (latestHealth) requestRerender();
+}
+
+function openGlow(guide = false, retry = false): void {
+  if (currentGlow(latestHealth)) void invoke("glow_open", { guide, retry });
+}
+
+async function refreshGlowDevices(): Promise<void> {
+  const devices = await invoke<MicDeviceRef[]>("list_mic_devices").catch(() => null);
+  if (devices && JSON.stringify(devices) !== JSON.stringify(micDevices)) {
+    micDevices = devices;
+    if (deskRow === "glow") requestRerender();
+  }
+}
+
+function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
+  const body = document.createElement("div");
+  body.className = "glow-options";
+  const settings = view.settings;
+  const save = (patch: Partial<GlowSettings>) => {
+    if (currentGlow(latestHealth)?.binding !== view.binding) return;
+    const next = { ...settings, ...patch };
+    void invoke("glow_settings", { settings: next }).then(() => {
+      void refreshGlow();
+      if (patch.shortcut) window.setTimeout(() => void refreshGlow(), 500);
+    }).catch(() => { body.prepend(helpCaption(t("windows.glow.state.savefailed.generic"))); });
+  };
+  if (!view.ready) {
+    body.append(helpCaption(t("windows.glow.state.notready")));
+    if (view.network) body.append(actionButton(t("windows.glow.state.notready.retry"), undefined, true, () => openGlow(false, true)));
+  }
+  const scene = section(t("windows.glow.settings.scene.heading"));
+  const cards = document.createElement("div");
+  cards.className = "glow-scenes";
+  for (const name of ["stars", "garden"] as const) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.id = "glow-" + name;
+    card.dataset.scene = name;
+    card.setAttribute("aria-pressed", String(settings.scene === name));
+    card.textContent = name === "stars" ? t("windows.glow.settings.scene.stars") : t("windows.glow.settings.scene.garden");
+    card.onclick = () => save({ scene: name });
+    cards.append(card);
+  }
+  scene.append(cards);
+  const response = section(t("windows.glow.settings.sensitivity.heading"));
+  const slider = document.createElement("input");
+  slider.id = "glow-sensitivity";
+  slider.type = "range";
+  slider.min = "0.5";
+  slider.max = "8";
+  slider.step = "0.1";
+  slider.value = String(settings.sensitivity);
+  slider.setAttribute("aria-label", t("windows.glow.settings.sensitivity.heading"));
+  const amount = document.createElement("output");
+  const reset = actionButton(t("windows.glow.settings.sensitivity.reset"), undefined, true, () => save({ sensitivity: 3 }), false, "standard");
+  const reflect = () => {
+    amount.value = slider.value + "×";
+    slider.setAttribute("aria-valuetext", amount.value);
+    reset.hidden = Number(slider.value) === 3;
+  };
+  reflect();
+  slider.oninput = reflect;
+  slider.onchange = () => save({ sensitivity: Number(slider.value) });
+  response.append(slider, amount, reset, helpCaption(t("windows.glow.settings.sensitivity.help")));
+  const inputs = section(t("windows.glow.settings.inputs.heading"));
+  const picker = document.createElement("select");
+  picker.className = "fluent-control";
+  picker.id = "glow-microphone";
+  picker.setAttribute("aria-label", t("windows.glow.settings.mic.label"));
+  picker.add(new Option(t("windows.glow.settings.mic.default"), ""));
+  for (const mic of micDevices) picker.add(new Option(mic.name, mic.id));
+  if (settings.mic && !micDevices.some((d) => d.id === settings.mic?.id)) {
+    picker.add(new Option(t("windows.glow.settings.mic.selectedmissing", { name: settings.mic.name }), settings.mic.id));
+  }
+  picker.value = settings.mic?.id ?? "";
+  picker.onchange = () => save({ mic: micDevices.find((d) => d.id === picker.value) ?? null });
+  inputs.append(valueRow(t("windows.glow.settings.mic.label"), picker));
+  if (isAccessDenied(sourceByKind(dump, "mic"))) {
+    inputs.append(helpCaption(t("windows.glow.settings.mic.denied")), actionButton(t("windows.glow.settings.openossettings"), undefined, true,
+      () => void invoke("open_microphone_privacy_settings")));
+  } else if (!micDevices.length) inputs.append(helpCaption(t("windows.glow.settings.mic.none")));
+
+  const shortcut = section(t("windows.glow.settings.shortcut.heading"));
+  const combo = settings.shortcut;
+  const key = document.createElement("button");
+  key.className = "fluent-control";
+  key.id = "glow-shortcut";
+  const label = hotkeyComboString(combo) || t("windows.ui.clickthenpressyourshortcut");
+  key.textContent = label;
+  key.onclick = () => {
+    key.textContent = t("windows.ui.pressyourshortcut");
+    key.onkeydown = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === "Escape") { key.blur(); return; }
+      const vk = vkFromKeydown(event);
+      if (vk && (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey)) {
+        save({ shortcut: { enabled: true, ctrl: event.ctrlKey, alt: event.altKey, shift: event.shiftKey, win: event.metaKey, vk } });
+        key.blur();
+      }
+    };
+  };
+  key.onblur = () => { key.onkeydown = null; key.textContent = label; };
+  shortcut.append(helpCaption(t("windows.glow.settings.shortcut.help")), key, microCaption(hotkeyStatusLabel(view.shortcut)));
+  if (combo.enabled) shortcut.append(actionButton(t("windows.ui.textcontent4"), undefined, true,
+    () => save({ shortcut: { ...combo, vk: 0, enabled: false } }), false, "standard"));
+  body.append(scene, response, inputs, shortcut,
+    actionButton(t("windows.glow.settings.guide.button"), undefined, view.ready, () => openGlow(true), false, "standard"));
+  return body;
+}
+
 function deskShelfBody(dump: HealthDump): HTMLElement | null {
+  if (deskRow === "glow" && latestGlow) return glowSettings(latestGlow, dump);
   if (deskRow === "journal") return renderRouteContent("journal", dump);
   if (deskRow === "thisPc") {
     const body = document.createElement("div");
@@ -8893,6 +9040,7 @@ function deskShelfBody(dump: HealthDump): HTMLElement | null {
 }
 
 function deskPaneTitle(): string {
+  if (deskRow === "glow") return t("windows.glow.settings.title");
   if (deskRow === "journal") return t("windows.desktop.shared.copy.setupjournalcardheading");
   if (deskRow === "thisPc") return t("windows.ui.thispc");
   if (deskRow === "updates") return t("windows.desktop.shared.settings.updates");
@@ -8905,6 +9053,8 @@ function deskPaneTitle(): string {
 }
 
 function renderDesktopShell(dump: HealthDump): HTMLElement {
+  const glow = currentGlow(dump);
+  if (deskRow === "glow" && !glow) deskRow = "home";
   ensureShellCss();
   const width = widthClass(window.innerWidth || 1180);
   const saveFailed = Boolean(
@@ -8946,6 +9096,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       : null;
   const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump);
   const view: DeskView = {
+    glow: glow ? { ...glow, open: () => openGlow() } : undefined,
     width,
     row: deskRow,
     shelfOpen: deskShelfOpen,
@@ -9003,6 +9154,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     {
       onShelf: (row) => {
         deskRow = row;
+        if (row === "glow") void refreshGlowDevices();
         deskShelfOpen = false;
         if (row === "home") deskPhonePane = deskPane !== "status";
         rerender();
@@ -9115,6 +9267,9 @@ function syncSetupSun(framed: boolean): void {
 }
 
 function canPatchHomeDeskStructure(shell: HTMLElement, dump: HealthDump): boolean {
+  const glow = currentGlow(dump);
+  if (Boolean(glow?.ready) !== Boolean(shell.querySelector(".glow-open")) ||
+      Boolean(glow?.failure) !== Boolean(shell.querySelector(".glow-failure"))) return false;
   const width = widthClass(window.innerWidth || 1180);
   const phoneShowsPane = width === "phone" && deskPhonePane;
   if (
@@ -11708,6 +11863,7 @@ async function boot(): Promise<void> {
   await refreshObsidianStatus();
   await refreshRemotes("cached", false);
   await refreshTiles();
+  if (glowEnabled) await refreshGlow();
   await refreshScreenshotsStatus();
   await refreshFoldersStatus();
   await refreshImportStatus();
@@ -11905,6 +12061,7 @@ export function start(): void {
     requestRerender();
   });
   void listen("shared-sources://changed", () => { void refreshRemotes("cached"); });
+  if (glowEnabled) void listen("glow://changed", () => { void refreshGlow(); });
   void listen("tiles://changed", () => { void refreshTiles(); });
   window.addEventListener("blur", () => setProofWindowActive(false));
   window.addEventListener("focus", () => {

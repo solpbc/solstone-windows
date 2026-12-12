@@ -1,0 +1,16 @@
+{
+  "description": "Glow. row label.",
+  "context": "Windows app. Private voice and typing window, opened from Home. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "76b7cbfbff10c1c6babbf77e285d245d8ff706e905fefe3edf62039fc29b896b",
+  "risk": "routine",
+  "auto_merge": true
+}

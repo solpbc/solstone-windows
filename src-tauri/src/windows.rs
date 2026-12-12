@@ -448,13 +448,19 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
 
     // Native decorations stay. This window is opaque, so the webview's ground
     // is the ground. About uses this same caption.
-    let window =
-        shared_webview_environment(app, WebviewWindowBuilder::new(app, "settings", url), None)?
-            .title("solstone")
-            .inner_size(1180.0, 760.0)
-            .min_inner_size(360.0, 480.0)
-            .visible(true)
-            .build()?;
+    let builder =
+        shared_webview_environment(app, WebviewWindowBuilder::new(app, "settings", url), None)?;
+    let builder = if crate::glow::ENABLED {
+        builder.initialization_script("globalThis.__SOLSTONE_GLOW__=true;")
+    } else {
+        builder
+    };
+    let window = builder
+        .title("solstone")
+        .inner_size(1180.0, 760.0)
+        .min_inner_size(360.0, 480.0)
+        .visible(true)
+        .build()?;
     bind_caption(&window);
 
     let teardown_app = app.clone();

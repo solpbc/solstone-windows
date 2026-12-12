@@ -71,13 +71,17 @@ impl HotkeyController {
     /// Replace the desired config: update the shared handle, wake the pump so
     /// it reconciles registration now, and persist to disk.
     pub fn set(&self, config: HotkeyConfig) {
+        self.activate(config);
+        self.persist(&config);
+    }
+
+    pub fn activate(&self, config: HotkeyConfig) {
         if let Ok(mut guard) = self.desired.lock() {
             *guard = config;
         }
         if let Some(waker) = self.waker.lock().ok().and_then(|slot| *slot) {
             waker.wake();
         }
-        self.persist(&config);
     }
 
     fn persist(&self, config: &HotkeyConfig) {

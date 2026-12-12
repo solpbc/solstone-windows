@@ -1,0 +1,16 @@
+{
+  "description": "Glow. lead paragraph.",
+  "context": "Windows app. Private voice and typing window, opened from Home. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "c1f33cbb7890bdc2025c6777e3704e67821ae8b3ea0a1fe73baf857b9a3d3f0b",
+  "risk": "routine",
+  "auto_merge": true
+}

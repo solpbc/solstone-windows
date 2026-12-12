@@ -7,6 +7,8 @@
 //! Everything here runs on the UI thread that created the window, except
 //! [`Waker::wake`], which only posts a message to it.
 
+pub mod glow;
+
 use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::Duration;

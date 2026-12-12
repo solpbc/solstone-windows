@@ -1,0 +1,16 @@
+{
+  "description": "Glow. section / control label.",
+  "context": "Windows app. Private voice and typing window, opened from Home. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "de71bc35f866635024db9952f02b52cc2907915c8d42b7523d163c49c0ffc950",
+  "risk": "routine",
+  "auto_merge": true
+}

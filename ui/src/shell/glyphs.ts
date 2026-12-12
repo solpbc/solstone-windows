@@ -10,6 +10,7 @@ export type GlyphName =
   | "import"
   | "plus"
   | "home"
+  | "glow"
   | "journal"
   | "phone"
   | "tablet"
@@ -20,6 +21,7 @@ export type GlyphName =
   | "opens";
 
 const PATHS: Record<GlyphName, string> = {
+  glow: '<circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   audio: '<path d="M3 11v2M7 8v8M11 4v16M15 8v8M19 11v2"/>',
   screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   browsers:

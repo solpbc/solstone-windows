@@ -21,6 +21,7 @@ mod control;
 mod dashboard_lock;
 mod exclusions;
 mod folders;
+mod glow;
 mod health;
 mod hotkey;
 mod import;

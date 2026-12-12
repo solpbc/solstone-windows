@@ -8,7 +8,7 @@
 use super::{atomic, digest, invalid};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
     fs, io,
@@ -18,6 +18,41 @@ use std::{
 const MAX_PART: usize = 4 * 1024 * 1024;
 const WRITING: usize = 2 * 1024 * 1024;
 const RATE: u32 = 16_000;
+
+#[derive(Serialize)]
+struct Part<'a> {
+    v: u8,
+    source: &'static str,
+    id: &'a str,
+    index: usize,
+    items: [Item; 1],
+}
+
+#[derive(Serialize)]
+struct Item {
+    kind: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    at_ms: Option<u64>,
+    data: String,
+}
+
+#[derive(Serialize)]
+struct Writing<'a> {
+    typing_ms: &'a [[u64; 2]],
+    text: &'a str,
+}
+
+#[derive(Serialize)]
+struct Finish<'a> {
+    v: u8,
+    source: &'static str,
+    id: &'a str,
+    owner: bool,
+    opened_at: &'a str,
+    duration_ms: u64,
+    parts: usize,
+    parts_sha256: String,
+}
 
 #[derive(Serialize, Deserialize, Default)]
 struct Snapshot {
@@ -131,21 +166,28 @@ impl Draft {
             || at_ms < self.data.voice_end_ms
             || at_ms < self.data.typing_ms.last().map_or(0, |t| t[1])
             || end > until_ms
-            || until_ms < self.data.duration_ms
         {
             return Err(invalid());
         }
-        self.part(json!({"kind":"voice","at_ms":at_ms,"data":STANDARD.encode(wav(samples))}))?;
+        self.part(Item {
+            kind: "voice",
+            at_ms: Some(at_ms),
+            data: STANDARD.encode(wav(samples)),
+        })?;
         self.data.voice_end_ms = end;
-        self.advance(until_ms)?;
+        self.advance(until_ms.max(self.data.duration_ms))?;
         self.save()
     }
 
-    fn part(&mut self, item: Value) -> io::Result<()> {
+    fn part(&mut self, item: Item) -> io::Result<()> {
         let index = self.data.hashes.len();
-        let bytes = serde_json::to_vec(
-            &json!({"v":1,"source":"glow","id":self.data.id,"index":index,"items":[item]}),
-        )?;
+        let bytes = serde_json::to_vec(&Part {
+            v: 1,
+            source: "glow",
+            id: &self.data.id,
+            index,
+            items: [item],
+        })?;
         if bytes.len() > MAX_PART {
             return Err(invalid());
         }
@@ -170,22 +212,32 @@ impl Draft {
             return retire(&self.dir, &self.data.id);
         }
         if !self.data.typing_ms.is_empty() {
-            let bytes = serde_json::to_vec(
-                &json!({"typing_ms":self.data.typing_ms,"text":self.data.text}),
-            )?;
+            let bytes = serde_json::to_vec(&Writing {
+                typing_ms: &self.data.typing_ms,
+                text: &self.data.text,
+            })?;
             for chunk in bytes.chunks(WRITING) {
-                self.part(json!({"kind":"writing","data":STANDARD.encode(chunk)}))?;
+                self.part(Item {
+                    kind: "writing",
+                    at_ms: None,
+                    data: STANDARD.encode(chunk),
+                })?;
             }
         }
         let mut sum = Sha256::new();
         for hash in &self.data.hashes {
             sum.update(hash);
         }
-        let finish = serde_json::to_vec(
-            &json!({"v":1,"source":"glow","id":self.data.id,"opened_at":self.data.opened_at,
-            "duration_ms":self.data.duration_ms,"owner":true,"parts":self.data.hashes.len(),
-            "parts_sha256":format!("{:x}",sum.finalize())}),
-        )?;
+        let finish = serde_json::to_vec(&Finish {
+            v: 1,
+            source: "glow",
+            id: &self.data.id,
+            owner: true,
+            opened_at: &self.data.opened_at,
+            duration_ms: self.data.duration_ms,
+            parts: self.data.hashes.len(),
+            parts_sha256: format!("{:x}", sum.finalize()),
+        })?;
         atomic(&self.dir.join("finish.json"), &finish)?;
         self.data.hashes.push(Sha256::digest(&finish).into());
         write(&self.dir.join("hashes.json"), &self.data.hashes)?;
@@ -382,12 +434,14 @@ impl Pending {
             return Ok(Outcome::RefreshStatus);
         }
         let receipt: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
-        if status == 409 && receipt["error"]["code"] == "glow_incomplete" {
+        if status == 409 && receipt["reason_code"] == "glow_incomplete" {
             progress.next = 0;
             write(&path, &progress)?;
             return Ok(Outcome::Retry);
         }
         if !matches!(status, 200 | 201)
+            || receipt.as_object().map(|m| m.len())
+                != Some(if request.index.is_some() { 3 } else { 2 })
             || receipt["id"] != self.id
             || receipt["sha256"] != request.hash
             || receipt.get("index") != request.index.map(Value::from).as_ref()
@@ -407,6 +461,7 @@ impl Pending {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     const ID: &str = "00000000-0000-4000-8000-000000000001";
     const TIME: &str = "2026-12-12T23:59:58.000-07:00";
     fn start(root: &Path) -> Draft {
@@ -425,6 +480,34 @@ mod tests {
         let binding = r.binding.clone();
         q.accept(&binding, r, 200, &serde_json::to_vec(&body).unwrap())
             .unwrap()
+    }
+
+    #[test]
+    fn typed_contract_vector() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = Draft::start(
+            d.path(),
+            "db54e2b0-708d-4074-bab8-fd5578e77180".into(),
+            TIME.into(),
+        )
+        .unwrap();
+        draft.mode(true, 10).unwrap();
+        draft.begin_edit().unwrap();
+        draft.replace(20, "café".into()).unwrap();
+        draft.close(20).unwrap();
+        let q = only(d.path());
+        let part = q.next("a").unwrap();
+        let part_receipt=br#"{"id":"db54e2b0-708d-4074-bab8-fd5578e77180","index":0,"sha256":"d3dfe0d0d3f060921a425dcc86fe338c8b8786d4c70f12076009d88dc314a9ab"}"#;
+        assert_eq!(
+            q.accept("a", part, 201, part_receipt).unwrap(),
+            Outcome::More
+        );
+        let finish = q.next("a").unwrap();
+        let final_receipt=br#"{"id":"db54e2b0-708d-4074-bab8-fd5578e77180","sha256":"6f88330e0e2d7cb085d615e57f77e6bea1d62b6f2b0dc502c7d25187959ded31"}"#;
+        assert_eq!(
+            q.accept("a", finish, 200, final_receipt).unwrap(),
+            Outcome::Retired
+        );
     }
 
     #[test]
@@ -568,7 +651,7 @@ mod tests {
                 "a",
                 q.next("a").unwrap(),
                 409,
-                br#"{"error":{"code":"glow_incomplete"}}"#
+                br#"{"error":"incomplete","detail":"missing","reason_code":"glow_incomplete"}"#
             )
             .unwrap(),
             Outcome::Retry

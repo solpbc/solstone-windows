@@ -154,7 +154,7 @@ fn udf_root() -> PathBuf {
 /// Delete a tile profile once WebView2 lets go of it. Its processes can hold
 /// files for a while after close (a crash dump included), so keep trying for
 /// about half a minute.
-fn remove_profile(dir: PathBuf) {
+pub(crate) fn remove_profile(dir: PathBuf) {
     std::thread::spawn(move || delete_profile(dir));
 }
 

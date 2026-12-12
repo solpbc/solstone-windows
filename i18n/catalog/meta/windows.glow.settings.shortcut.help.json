@@ -1,0 +1,16 @@
+{
+  "description": "Glow. helper caption.",
+  "context": "Windows app. Private voice and typing window, opened from Home. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "4bef3c24df5d85372d76ef90938fe00ab984a08405e50099d0a89f586178ef64",
+  "risk": "routine",
+  "auto_merge": true
+}

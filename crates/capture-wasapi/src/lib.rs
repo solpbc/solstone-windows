@@ -645,6 +645,7 @@ mod imp {
         seq: Arc<AtomicU64>,
         config: Arc<RwLock<MicConfig>>,
         active: Arc<Mutex<Option<String>>>,
+        single: bool,
     ) -> WindowsResult<()> {
         let _com = ComApartment::new()?;
         let enumerator: IMMDeviceEnumerator =
@@ -666,9 +667,28 @@ mod imp {
             sink.begin_stream();
             let devices = enumerate_mic_devices(&enumerator).unwrap_or_default();
             let mut cfg = read_config();
+            if single {
+                // Stay on exactly one endpoint for this private voice interval.
+                // A device change ends the interval instead of selecting another.
+                let id = cfg.priority.first().cloned().or_else(|| {
+                    // SAFETY: capture endpoint lookup on the initialized worker apartment.
+                    unsafe { enumerator.GetDefaultAudioEndpoint(eCapture, eConsole) }
+                        .ok()
+                        .and_then(|device| device_id(&device))
+                });
+                cfg.disabled = devices
+                    .iter()
+                    .filter(|d| Some(&d.id) != id.as_ref())
+                    .map(|d| d.id.clone())
+                    .collect();
+            }
             if devices.is_empty() {
                 set_state(&state, SourceState::NoInputDevice);
                 set_active(&active, None);
+                if single {
+                    set_state(&state, SourceState::NoInputDevice);
+                    return Ok(());
+                }
                 wait_for_change(&cfg);
                 continue;
             }
@@ -676,12 +696,19 @@ mod imp {
                 // Devices exist but the owner disabled them all -> not producing.
                 set_state(&state, SourceState::Inactive);
                 set_active(&active, None);
+                if single {
+                    set_state(&state, SourceState::NoInputDevice);
+                    return Ok(());
+                }
                 wait_for_change(&cfg);
                 continue;
             };
 
             if microphone_refused() {
                 report_refused(&state, &active);
+                if single {
+                    return Ok(());
+                }
                 thread::sleep(MIC_RESELECT_INTERVAL * CONSENT_EVERY_TICKS);
                 continue;
             }
@@ -690,6 +717,10 @@ mod imp {
             let device = match unsafe { enumerator.GetDevice(PCWSTR(wide_id.as_ptr())) } {
                 Ok(d) => d,
                 Err(_) => {
+                    if single {
+                        set_state(&state, SourceState::NoInputDevice);
+                        return Ok(());
+                    }
                     thread::sleep(MIC_RESELECT_INTERVAL);
                     continue;
                 }
@@ -697,11 +728,22 @@ mod imp {
             let (client, capture, audio_format, bpf) = match open_mic_stream(&device) {
                 Ok(Some(opened)) => opened,
                 Ok(None) => {
+                    if single {
+                        set_state(&state, SourceState::NoInputDevice);
+                        return Ok(());
+                    }
                     thread::sleep(MIC_RESELECT_INTERVAL);
                     continue;
                 }
                 Err(err) if is_access_denied(err.code().0) => {
                     report_refused(&state, &active);
+                    if single {
+                        return Ok(());
+                    }
+                    if single {
+                        set_state(&state, SourceState::NoInputDevice);
+                        return Ok(());
+                    }
                     thread::sleep(MIC_RESELECT_INTERVAL);
                     continue;
                 }
@@ -714,8 +756,13 @@ mod imp {
             let mut since_reselect = Duration::ZERO;
             let mut ticks = MicTicks::default();
             'inner: while !stop.load(Ordering::Relaxed) {
-                thread::sleep(PULL_INTERVAL);
-                since_reselect += PULL_INTERVAL;
+                let interval = if single {
+                    Duration::from_millis(20)
+                } else {
+                    PULL_INTERVAL
+                };
+                thread::sleep(interval);
+                since_reselect += interval;
                 let mult = config.read().map(|c| c.gain_multiplier()).unwrap_or(1.0);
                 loop {
                     let packet = match unsafe { capture.GetNextPacketSize() } {
@@ -771,11 +818,18 @@ mod imp {
                 }
                 if since_reselect >= MIC_RESELECT_INTERVAL {
                     since_reselect = Duration::ZERO;
-                    let now_cfg = read_config();
+                    let now_cfg = if single { cfg.clone() } else { read_config() };
                     let checks = ticks.next(watch.take(), now_cfg != cfg);
                     if checks.reselect {
                         let devices = enumerate_mic_devices(&enumerator).unwrap_or_default();
-                        let now = now_cfg.select(&devices).map(|d| d.id.clone());
+                        let now = if single {
+                            devices
+                                .iter()
+                                .find(|d| d.id == selected.id)
+                                .map(|d| d.id.clone())
+                        } else {
+                            now_cfg.select(&devices).map(|d| d.id.clone())
+                        };
                         if now.as_deref() != Some(selected.id.as_str()) {
                             break 'inner; // selection changed -> reopen
                         }
@@ -788,6 +842,11 @@ mod imp {
             }
             unsafe {
                 let _ = client.Stop();
+            }
+            if single {
+                set_active(&active, None);
+                set_state(&state, SourceState::NoInputDevice);
+                return Ok(());
             }
         }
 
@@ -802,6 +861,7 @@ mod imp {
         seq: Arc<AtomicU64>,
         config: Arc<RwLock<MicConfig>>,
         active: Arc<Mutex<Option<String>>>,
+        single: bool,
     ) -> Worker {
         let stop = Arc::new(AtomicBool::new(false));
         let worker_stop = Arc::clone(&stop);
@@ -814,6 +874,7 @@ mod imp {
                 seq,
                 config,
                 active,
+                single,
             ) {
                 set_state(
                     &worker_state,
@@ -1095,6 +1156,7 @@ mod imp {
     #[derive(Debug)]
     pub struct WasapiMicSource {
         worker: Option<Worker>,
+        single: bool,
         state: Arc<Mutex<SourceState>>,
         seq: Arc<AtomicU64>,
         config: Arc<RwLock<MicConfig>>,
@@ -1108,11 +1170,23 @@ mod imp {
         pub fn new(config: Arc<RwLock<MicConfig>>, active: Arc<Mutex<Option<String>>>) -> Self {
             Self {
                 worker: None,
+                single: false,
                 state: Arc::new(Mutex::new(SourceState::Inactive)),
                 seq: Arc::new(AtomicU64::new(0)),
                 config,
                 active,
             }
+        }
+
+        /// An independent voice interval. No ordinary gain or fallback.
+        pub fn single(device: Option<String>) -> Self {
+            let cfg = MicConfig {
+                priority: device.into_iter().collect(),
+                ..Default::default()
+            };
+            let mut mic = Self::new(Arc::new(RwLock::new(cfg)), Arc::new(Mutex::new(None)));
+            mic.single = true;
+            mic
         }
 
         pub fn has_input_device(&self) -> bool {
@@ -1132,6 +1206,7 @@ mod imp {
                 Arc::clone(&self.seq),
                 Arc::clone(&self.config),
                 Arc::clone(&self.active),
+                self.single,
             ));
             Ok(())
         }

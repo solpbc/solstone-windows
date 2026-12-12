@@ -1,5 +1,5 @@
 {
-  "cargo_lock_sha256": "f3fe572ddff4c49b137944daa03cb3d9b6fabfef2f6c2c7fe82c6d1dcaeacab4",
+  "cargo_lock_sha256": "297c7c09d922f9427138055788896f9004855504b54ce90c841665f7c42a0cda",
   "notice_texts": [
     {
       "byte_end_exclusive": 2129,
@@ -11480,10 +11480,10 @@
     "filter_platform": "x86_64-pc-windows-msvc",
     "notice_text_count": 305,
     "query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-pc-windows-msvc; follow non-dev edges from solstone-windows-app",
-    "query_utc": "2026-12-12T04:19:41.961647+00:00",
+    "query_utc": "2026-12-12T21:53:29.342208+00:00",
     "root_package": "solstone-windows-app",
     "source": "non-dev dependency closure; conservative inclusion, not exact PE link graph",
-    "workspace_package_count": 31
+    "workspace_package_count": 32
   },
   "schema": "solstone.windows-app-rust-notices.v1"
 }

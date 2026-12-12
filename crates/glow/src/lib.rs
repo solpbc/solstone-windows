@@ -29,4 +29,3 @@ fn invalid() -> io::Error {
 
 pub mod audio;
 pub mod queue;
-pub mod scene;

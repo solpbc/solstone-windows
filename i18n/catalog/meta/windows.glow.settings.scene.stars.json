@@ -1,0 +1,16 @@
+{
+  "description": "Glow. scene option 1.",
+  "context": "Windows app. Private voice and typing window, opened from Home. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "edeba17543565dc4fa3e49425c4ca3413df083de7f62c8cdca961f1f736be0c4",
+  "risk": "routine",
+  "auto_merge": true
+}
