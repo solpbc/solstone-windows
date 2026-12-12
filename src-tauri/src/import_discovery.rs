@@ -117,6 +117,7 @@ fn engine() -> &'static Discovery {
             std::env::home_dir().unwrap_or_default(),
             platform_win::screenshots::downloads_folder(),
         )
+        .with_photos_slot()
     })
 }
 fn active() -> bool {
