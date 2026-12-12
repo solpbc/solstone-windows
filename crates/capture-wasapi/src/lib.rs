@@ -686,7 +686,6 @@ mod imp {
                 set_state(&state, SourceState::NoInputDevice);
                 set_active(&active, None);
                 if single {
-                    set_state(&state, SourceState::NoInputDevice);
                     return Ok(());
                 }
                 wait_for_change(&cfg);
@@ -738,10 +737,6 @@ mod imp {
                 Err(err) if is_access_denied(err.code().0) => {
                     report_refused(&state, &active);
                     if single {
-                        return Ok(());
-                    }
-                    if single {
-                        set_state(&state, SourceState::NoInputDevice);
                         return Ok(());
                     }
                     thread::sleep(MIC_RESELECT_INTERVAL);

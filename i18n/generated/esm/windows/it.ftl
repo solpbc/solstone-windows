@@ -694,7 +694,7 @@ m77696e646f77732e676c6f772e636c6f73652e61313179 = close glow
 
 m77696e646f77732e676c6f772e656469746f722e706c616365686f6c6465722e61313179 = typed thought
 
-m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f6479 = while a glow is open, your microphone is on, and what you share goes straight to your journal. glows also teach your journal your own voice.
+m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f6479 = in voice mode, your microphone is on, and what you share goes straight to your journal. glows also teach your journal your own voice.
 
 m77696e646f77732e676c6f772e67756964652e6465736b746f702e637461 = got it
 
@@ -769,6 +769,8 @@ m77696e646f77732e676c6f772e73746174652e6f70656e6661696c6564 = glow couldn't open
 m77696e646f77732e676c6f772e73746174652e736176656661696c65642e67656e65726963 = a glow couldn't be saved on this device. try again in a moment.
 
 m77696e646f77732e676c6f772e73746174652e736176656661696c65642e73746f7261676566756c6c = a glow couldn't be saved because storage is full. free up space on this device and try again.
+
+m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374 = a glow couldn't be added to your journal and stayed on this device.
 
 m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74 = { $i18nCategory ->
     [one] { $display } richiede attenzione

@@ -908,6 +908,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.glow.state.openfailed": [],
   "windows.glow.state.savefailed.generic": [],
   "windows.glow.state.savefailed.storagefull": [],
+  "windows.glow.state.sendconflict": [],
   "windows.health.attentioncount": [
     [
       "count",

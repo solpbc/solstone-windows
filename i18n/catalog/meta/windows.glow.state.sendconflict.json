@@ -1,0 +1,16 @@
+{
+  "description": "Glow. A conflicting reply from the journal leaves this glow on the device.",
+  "context": "Windows app. Private voice and typing window, opened from Home. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "c18af220d1e7196e4a251f8d6c1531ce0a9264c500eb6278ebd61be3c1e5a3f8",
+  "risk": "routine",
+  "auto_merge": true
+}

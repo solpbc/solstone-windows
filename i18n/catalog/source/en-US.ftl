@@ -2723,7 +2723,7 @@ windows.glow.editor.placeholder.a11y = typed thought
 
 windows.glow.guide.desktop.title = how glow works
 
-windows.glow.guide.desktop.body = while a glow is open, your microphone is on, and what you share goes straight to your journal. glows also teach your journal your own voice.
+windows.glow.guide.desktop.body = in voice mode, your microphone is on, and what you share goes straight to your journal. glows also teach your journal your own voice.
 
 windows.glow.guide.desktop.step1 = speak aloud, or start typing anywhere. typing mutes the microphone. click the edge to return to voice.
 
@@ -2781,6 +2781,7 @@ windows.glow.state.notready.retry = try again
 
 windows.glow.state.openfailed = glow couldn't open right now. try again in a moment.
 
+windows.glow.state.sendconflict = a glow couldn't be added to your journal and stayed on this device.
 windows.glow.state.savefailed.storagefull = a glow couldn't be saved because storage is full. free up space on this device and try again.
 
 windows.glow.state.savefailed.generic = a glow couldn't be saved on this device. try again in a moment.

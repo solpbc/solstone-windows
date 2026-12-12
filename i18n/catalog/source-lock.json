@@ -20105,7 +20105,7 @@
     },
     {
       "id": "windows.glow.guide.desktop.body",
-      "source": "c1f33cbb7890bdc2025c6777e3704e67821ae8b3ea0a1fe73baf857b9a3d3f0b",
+      "source": "d7dcaba785294c5382b8742a0231a74811e721d5cdd12e46cb7f50c2ac7f3b4d",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []
@@ -20365,6 +20365,13 @@
     {
       "id": "windows.glow.state.savefailed.storagefull",
       "source": "15638e3e40f5018cf4b7e491d276c67a7287fe348ae05b2182c7b4b2ea505e3a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.glow.state.sendconflict",
+      "source": "c18af220d1e7196e4a251f8d6c1531ce0a9264c500eb6278ebd61be3c1e5a3f8",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": []

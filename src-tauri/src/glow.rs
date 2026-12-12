@@ -66,7 +66,9 @@ struct State {
     binding: String,
     ready: bool,
     network: bool,
+    connected: bool,
     waiting: usize,
+    conflict: bool,
     failure: Option<&'static str>,
 }
 impl State {
@@ -187,8 +189,10 @@ pub fn init(app: &AppHandle) {
         prefs,
         binding: String::new(),
         network: false,
+        connected: false,
         ready: false,
         waiting: 0,
+        conflict: false,
         failure: None,
     };
     if let Err(e) = queue::recover(&outbox()) {
@@ -233,25 +237,51 @@ pub fn observe(dump: &HealthDump, network: bool) {
     let Some(s) = SERVICE.get() else {
         return;
     };
-    let p = &dump.sync.pairing;
-    let binding = if p.phase == PairingPhase::Paired && p.mark.is_some() {
-        p.binding.as_str()
-    } else {
-        ""
+    // A watch snapshot can still say unpaired while the uploader starts.
+    // Retain the verified cache for the saved credential, but grant access
+    // only after that same binding is live and confirmed.
+    let app = s.app.state::<AppState>();
+    let Ok(access) = app.credential_access.try_lock() else {
+        return;
     };
+    let slot = access.as_ref().map(|a| a.client_slot());
+    drop(access);
+    let saved = slot
+        .filter(|slot| !slot.is_retired())
+        .map(|slot| slot.load())
+        .filter(|c| c.source_advert() != Some(pl_transport_win::client::SourceAdvert::Revoked));
+    let identity = saved
+        .as_ref()
+        .map(|c| c.journal_identity().client_cert_sha256)
+        .unwrap_or_default();
+    let Ok(sync) = app.sync.lock() else {
+        interrupt();
+        return;
+    };
+    let p = &sync.pairing;
+    let confirmed = p.phase == PairingPhase::Paired
+        && p.mark.is_some()
+        && p.binding == identity
+        && saved.is_some_and(|c| c.gate_open() && c.refusal_stop().is_none());
+    drop(sync);
+    let binding = if confirmed { identity.as_str() } else { "" };
+    let connected = dump.sync.journal_link == Some(observer_model::JournalLink::Connected);
     let mut st = s.lock();
     let replace = st.binding != binding;
-    let purge = !st.cache.binding().is_empty() && st.cache.binding() != binding;
+    let purge = !st.cache.binding().is_empty() && st.cache.binding() != identity;
     if purge {
         st.clear();
     }
     if replace {
         interrupt();
         st.binding = binding.into();
+        st.conflict =
+            queue::pending(&outbox()).is_ok_and(|q| q.iter().any(|g| g.conflict(binding)));
         st.ready = st.cache.load(binding).is_ok();
         s.changed.notify_waiters();
     }
-    let wake = replace || network != st.network;
+    let wake = replace || network != st.network || (connected && !st.connected);
+    st.connected = connected;
     st.network = network;
     drop(st);
     if wake || purge {
@@ -388,6 +418,11 @@ async fn sync(s: &Service) {
                     s.count();
                     break;
                 }
+                Ok(Outcome::Conflict) => {
+                    s.lock().conflict = true;
+                    s.publish();
+                    break;
+                }
                 Ok(Outcome::RefreshStatus) => return,
                 _ => break,
             }
@@ -407,7 +442,7 @@ pub fn glow_state(window: WebviewWindow) -> Result<Value, String> {
     }
     Ok(
         json!({"binding":st.binding,"ready":st.ready,"network":st.network,"settings":st.prefs.settings,"waiting":st.waiting,
-        "failure":st.failure.map(copy),"shortcut":s.hotkey.view()}),
+        "failure":st.failure.or_else(|| st.conflict.then_some("state.sendconflict")).map(copy),"shortcut":s.hotkey.view()}),
     )
 }
 
@@ -586,6 +621,7 @@ pub fn open(guide: bool) {
                 lease,
                 settings,
                 intro,
+                replay: guide,
                 origin: 0,
                 draft: None,
                 voice: None,
@@ -628,6 +664,7 @@ struct Session {
     lease: Arc<Lease>,
     settings: Settings,
     intro: bool,
+    replay: bool,
     origin: u64,
     draft: Option<Draft>,
     voice: Option<Voice>,
@@ -710,7 +747,11 @@ impl Input for Session {
         self.intro
     }
     fn start(&mut self) -> bool {
-        if !self.live() || self.draft.is_some() || !platform_win::is_session_eligible() {
+        if self.replay
+            || !self.live()
+            || self.draft.is_some()
+            || !platform_win::is_session_eligible()
+        {
             return false;
         }
         if self.intro {

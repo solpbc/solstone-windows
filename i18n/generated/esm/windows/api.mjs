@@ -2342,6 +2342,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.glow.state.sendconflict": {
+    resourceKey: "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.health.attentioncount": {
     resourceKey: "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
     formatIntent: "cardinal",

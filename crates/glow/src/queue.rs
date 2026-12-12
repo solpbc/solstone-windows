@@ -321,6 +321,8 @@ pub fn recover(root: &Path) -> io::Result<()> {
 
 #[derive(Default, Serialize, Deserialize)]
 struct Progress {
+    #[serde(default)]
+    conflict: bool,
     binding: String,
     next: usize,
 }
@@ -365,9 +367,14 @@ pub enum Outcome {
     Retired,
     Retry,
     RefreshStatus,
+    Conflict,
 }
 
 impl Pending {
+    pub fn conflict(&self, binding: &str) -> bool {
+        read::<Progress>(&self.dir.join("progress.json"))
+            .is_ok_and(|p| p.binding == binding && p.conflict)
+    }
     pub fn next(&self, binding: &str) -> io::Result<Request> {
         if binding.is_empty() {
             return Err(invalid());
@@ -380,11 +387,15 @@ impl Pending {
             Progress::default()
         };
         let at = if current.binding == binding {
+            if current.conflict {
+                return Err(invalid());
+            }
             current.next
         } else {
             write(
                 &progress,
                 &Progress {
+                    conflict: false,
                     binding: binding.into(),
                     next: 0,
                 },
@@ -426,6 +437,7 @@ impl Pending {
         if binding != request.binding
             || binding != progress.binding
             || request.id != self.id
+            || progress.conflict
             || progress.next != request.at
         {
             return Err(invalid());
@@ -434,6 +446,11 @@ impl Pending {
             return Ok(Outcome::RefreshStatus);
         }
         let receipt: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
+        if status == 409 && receipt["reason_code"] == "glow_conflict" {
+            progress.conflict = true;
+            write(&path, &progress)?;
+            return Ok(Outcome::Conflict);
+        }
         if status == 409 && receipt["reason_code"] == "glow_incomplete" {
             progress.next = 0;
             write(&path, &progress)?;
@@ -616,6 +633,32 @@ mod tests {
         assert_eq!(ack(&q, q.next("b").unwrap()), Outcome::Retired);
         recover(d.path()).unwrap();
         assert!(pending(d.path()).unwrap().is_empty());
+    }
+
+    #[test]
+    fn conflict_holds_one_glow_across_restart_and_new_pair_restarts_at_zero() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = start(d.path());
+        draft.voice(0, &[1; 32], 2).unwrap();
+        draft.close(3000).unwrap();
+        let q = only(d.path());
+        assert_eq!(ack(&q, q.next("a").unwrap()), Outcome::More);
+        assert_eq!(
+            q.accept(
+                "a",
+                q.next("a").unwrap(),
+                409,
+                br#"{"reason_code":"glow_conflict"}"#
+            )
+            .unwrap(),
+            Outcome::Conflict
+        );
+        recover(d.path()).unwrap();
+        let q = only(d.path());
+        assert!(q.conflict("a"));
+        assert!(q.next("a").is_err());
+        assert!(!q.conflict("b"));
+        assert_eq!(q.next("b").unwrap().index, Some(0));
     }
 
     #[test]

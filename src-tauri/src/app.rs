@@ -1426,6 +1426,7 @@ pub fn run(
                         }
                     }
 
+                    crate::glow::interrupt();
                     let terminal =
                         teardown_engine_watch_closed(&health, &shared_sync, &liveness);
                     crate::shared_sources::observe(

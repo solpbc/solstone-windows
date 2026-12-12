@@ -5497,6 +5497,18 @@
       "selector": null
     },
     {
+      "id": "windows.glow.state.sendconflict",
+      "resource": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
+      "namespace": "windows.glow.state",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.health.attentioncount",
       "resource": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "namespace": "windows.health",

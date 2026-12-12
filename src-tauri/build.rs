@@ -24,6 +24,14 @@ fn main() {
         println!("cargo:rustc-link-arg-bin=solstone-windows-app=/STACK:8388608");
     }
 
+    // Layered child windows require a compatibility declaration. Keep
+    // Tauri's common-controls dependency and the normal release manifest.
+    let mut windows = tauri_build::WindowsAttributes::new();
+    if cfg!(feature = "glow-preview") {
+        println!("cargo:rerun-if-changed=preview.manifest");
+        windows = windows.app_manifest(include_str!("preview.manifest"));
+    }
+
     // Linux does not prove the PE resource; the caller native gate does.
     if observer_contract::SETUP_SEQUENCE_ENABLED
         && std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
@@ -35,12 +43,9 @@ fn main() {
             observer_contract::capability_resource_bytes(),
         )
         .expect("failed to write setup capability resource");
-        let attrs = tauri_build::Attributes::new().windows_attributes(
-            tauri_build::WindowsAttributes::new()
-                .append_rc_content(observer_contract::capability_rc_fragment(&resource_path)),
-        );
-        tauri_build::try_build(attrs).expect("tauri build failed");
-    } else {
-        tauri_build::try_build(tauri_build::Attributes::new()).expect("tauri build failed");
+        windows =
+            windows.append_rc_content(observer_contract::capability_rc_fragment(&resource_path));
     }
+    tauri_build::try_build(tauri_build::Attributes::new().windows_attributes(windows))
+        .expect("tauri build failed");
 }
