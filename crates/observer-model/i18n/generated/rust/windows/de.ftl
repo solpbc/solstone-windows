@@ -881,9 +881,9 @@ m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617474616b6
 
 m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = die solstone-App konnte { $folder } nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = die solstone-App überspringt Cloud-, umgeleitete oder entfernte Ordner, damit die Prüfung keine Downloads auslöst. wähle stattdessen einen lokalen Ordner.
+m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564626f6479 = versuch es mit einem anderen Ordner auf diesem Computer oder wähle die Exportdatei selbst aus.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = { $folder } ist kein lokaler Ordner
+m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65636c6f7564686561646c696e65 = die solstone-App kann { $folder } nicht prüfen
 
 m77696e646f77732e696d706f72742e646973636f766572792e6f74686572686561646572 = einmalige Prüfung · { $folder }
 
@@ -903,9 +903,9 @@ m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373626f6
 
 m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = Prüfung pausiert · die solstone-App kann nicht auf { $folder } zugreifen
 
-m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = die solstone-App konnte { $folder } nicht an seinem ursprünglichen lokalen Ort bestätigen und überspringt Cloud-, umgeleitete oder entfernte Ordner, damit die Prüfung keine Downloads auslöst. wähle stattdessen einen lokalen Ordner.
+m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = versuch es mit einem anderen Ordner auf diesem Computer oder wähle die Exportdatei aus { $folder } selbst aus.
 
-m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = Prüfung pausiert · { $folder } wurde verschoben oder ist nicht lokal
+m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = Prüfung pausiert · die solstone-App kann { $folder } nicht prüfen
 
 m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e626c6f67676572 = ZIP-Liste passt zu einem Blogger-Export.
 

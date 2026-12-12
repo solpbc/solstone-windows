@@ -2097,9 +2097,9 @@ windows.import.discovery.mixedcaveattakeout = ZIP แบบผสม · กา�
 
 windows.import.discovery.onetimeaccess = แอป solstone เปิด { $folder } ไม่ได้ ตรวจสอบสิทธิ์โฟลเดอร์ หรือเลือกโฟลเดอร์อื่น
 
-windows.import.discovery.onetimecloudbody = แอป solstone ข้ามโฟลเดอร์คลาวด์ โฟลเดอร์ที่เปลี่ยนเส้นทาง หรือโฟลเดอร์ระยะไกลเพื่อไม่ให้การตรวจสอบกระตุ้นการดาวน์โหลด เลือกโฟลเดอร์ในเครื่องแทน
+windows.import.discovery.onetimecloudbody = ลองใช้โฟลเดอร์อื่นในคอมพิวเตอร์เครื่องนี้ หรือเลือกไฟล์ที่ส่งออกด้วยตัวเอง
 
-windows.import.discovery.onetimecloudheadline = { $folder } ไม่ใช่โฟลเดอร์ในเครื่อง
+windows.import.discovery.onetimecloudheadline = แอป solstone ตรวจสอบ { $folder } ไม่ได้
 
 windows.import.discovery.otherheader = การตรวจสอบครั้งเดียว · { $folder }
 
@@ -2119,9 +2119,9 @@ windows.import.discovery.pausedaccessbody = ซ่อนคำแนะนำก
 
 windows.import.discovery.pausedaccessheadline = หยุดการตรวจสอบชั่วคราว · แอป solstone เข้าถึง { $folder } ไม่ได้
 
-windows.import.discovery.pausedcloudbody = แอป solstone ยืนยัน { $folder } ในตำแหน่งในเครื่องเดิมไม่ได้ และข้ามโฟลเดอร์คลาวด์ โฟลเดอร์ที่เปลี่ยนเส้นทาง หรือโฟลเดอร์ระยะไกลเพื่อไม่ให้การตรวจสอบกระตุ้นการดาวน์โหลด เลือกโฟลเดอร์ในเครื่องแทน
+windows.import.discovery.pausedcloudbody = ลองใช้โฟลเดอร์อื่นในคอมพิวเตอร์เครื่องนี้ หรือเลือกไฟล์ที่ส่งออกจาก { $folder } ด้วยตัวเอง
 
-windows.import.discovery.pausedcloudheadline = หยุดการตรวจสอบชั่วคราว · { $folder } ย้ายที่หรือไม่อยู่ในเครื่อง
+windows.import.discovery.pausedcloudheadline = หยุดการตรวจสอบชั่วคราว · แอป solstone ตรวจสอบ { $folder } ไม่ได้
 
 windows.import.discovery.reasonblogger = รายชื่อใน ZIP ตรงกับไฟล์ส่งออก Blogger
 

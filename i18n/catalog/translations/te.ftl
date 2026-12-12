@@ -2135,9 +2135,9 @@ windows.import.discovery.mixedcaveattakeout = మిశ్రమ ZIP · దీ�
 
 windows.import.discovery.onetimeaccess = solstone యాప్ { $folder }ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
-windows.import.discovery.onetimecloudbody = తనిఖీ డౌన్‌లోడ్‌లను ప్రారంభించకుండా solstone యాప్ క్లౌడ్-ఆధారిత, రీడైరెక్ట్ చేసిన లేదా రిమోట్ ఫోల్డర్‌లను దాటవేస్తుంది. బదులుగా లోకల్ ఫోల్డర్ ఎంచుకోండి.
+windows.import.discovery.onetimecloudbody = ఈ కంప్యూటర్‌లోని మరో ఫోల్డర్‌ను ప్రయత్నించండి లేదా ఎగుమతి ఫైల్‌ను మీరే ఎంచుకోండి.
 
-windows.import.discovery.onetimecloudheadline = { $folder } లోకల్ ఫోల్డర్ కాదు
+windows.import.discovery.onetimecloudheadline = solstone యాప్ { $folder }ని తనిఖీ చేయలేదు
 
 windows.import.discovery.otherheader = ఒకసారి తనిఖీ · { $folder }
 
@@ -2157,9 +2157,9 @@ windows.import.discovery.pausedaccessbody = మునుపటి సూచన�
 
 windows.import.discovery.pausedaccessheadline = తనిఖీ విరామంలో ఉంది · solstone యాప్ { $folder }ని యాక్సెస్ చేయలేదు
 
-windows.import.discovery.pausedcloudbody = solstone యాప్ { $folder }ని దాని అసలు లోకల్ స్థానంలో నిర్ధారించలేకపోయింది మరియు తనిఖీ డౌన్‌లోడ్‌లను ప్రారంభించకుండా క్లౌడ్-ఆధారిత, రీడైరెక్ట్ చేసిన లేదా రిమోట్ ఫోల్డర్‌లను దాటవేస్తుంది. బదులుగా లోకల్ ఫోల్డర్ ఎంచుకోండి.
+windows.import.discovery.pausedcloudbody = ఈ కంప్యూటర్‌లోని మరో ఫోల్డర్‌ను ప్రయత్నించండి లేదా { $folder } నుండి ఎగుమతి ఫైల్‌ను మీరే ఎంచుకోండి.
 
-windows.import.discovery.pausedcloudheadline = తనిఖీ విరామంలో ఉంది · { $folder } మారింది లేదా లోకల్ కాదు
+windows.import.discovery.pausedcloudheadline = తనిఖీ విరామంలో ఉంది · solstone యాప్ { $folder }ని తనిఖీ చేయలేదు
 
 windows.import.discovery.reasonblogger = ZIP జాబితా Blogger ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
 
