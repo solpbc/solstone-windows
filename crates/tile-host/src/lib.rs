@@ -50,8 +50,9 @@ mod host;
 pub mod window;
 
 pub use package::{
-    compute_cid_v1, decode_base64, verify_cid_v1, TilePackage, TilePackageInput, TileResource,
-    DATA_MODULE_PATH, PIN_STORE_MODULE_PATH,
+    compute_cid_v1, decode_base64, resolve_request, verify_cid_v1, ResourceDecision, TilePackage,
+    TilePackageInput, TileResource, DATA_MODULE_PATH, PIN_STORE_MODULE_PATH, SOLSTONE_MODULE_PATH,
+    SOLSTONE_MODULE_SOURCE,
 };
 
 #[cfg(windows)]
@@ -322,6 +323,8 @@ mod tests {
             "/foo//bar",
             "/./x",
             "/.well-known/web-tiles/data.js",
+            "/.well-known/web-tiles/solstone.js",
+            "/.Well-Known/Web-Tiles/solstone.js",
             "/.Well-Known/Web-Tiles/secret.html",
         ] {
             assert!(validate_path(path).is_err(), "{path}");
@@ -470,5 +473,120 @@ mod tests {
             webview2_env_overrides(|_| Some(OsString::from("x"))).len(),
             WEBVIEW2_OVERRIDE_VARS.len()
         );
+    }
+
+    #[test]
+    fn resolve_request_serves_solstone_marker_and_rejects_closed_without_404() {
+        let body = b"<!doctype html><title>tile</title>";
+        let manifest = b"manifest-marker";
+        let manifest_cid = compute_cid_v1(0x71, manifest);
+        let pkg = TilePackage::from_verified_inputs(
+            manifest,
+            &manifest_cid,
+            vec![root_input(body, 0x55)],
+        )
+        .expect("valid package");
+        let origin = "https://11111111-2222-4333-8444-555555555555.tile.invalid";
+        let marker_uri = format!("{origin}{SOLSTONE_MODULE_PATH}");
+        let expected_src = "export const proto = 'solstone.journal.tile'\nexport const v = 1\n";
+
+        assert_eq!(SOLSTONE_MODULE_PATH, "/.well-known/web-tiles/solstone.js");
+        assert_eq!(SOLSTONE_MODULE_SOURCE, expected_src);
+        assert_eq!(
+            resolve_request(false, true, "GET", &marker_uri, origin, &pkg),
+            ResourceDecision::SolstoneModule {
+                bytes: expected_src.as_bytes(),
+                content_type: "text/javascript; charset=utf-8",
+            }
+        );
+        assert_eq!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                &format!("{marker_uri}#frag"),
+                origin,
+                &pkg
+            ),
+            ResourceDecision::SolstoneModule {
+                bytes: expected_src.as_bytes(),
+                content_type: "text/javascript; charset=utf-8",
+            }
+        );
+        assert_eq!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                &format!("{origin}{DATA_MODULE_PATH}"),
+                origin,
+                &pkg
+            ),
+            ResourceDecision::DataModule
+        );
+        assert_eq!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                &format!("{origin}{PIN_STORE_MODULE_PATH}"),
+                origin,
+                &pkg
+            ),
+            ResourceDecision::PinStoreModule
+        );
+        assert!(matches!(
+            resolve_request(false, true, "GET", &format!("{origin}/"), origin, &pkg),
+            ResourceDecision::PackageAsset(res) if res.path == "/"
+        ));
+        assert_eq!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                &format!("{origin}/.well-known/web-tiles/unknown.js"),
+                origin,
+                &pkg
+            ),
+            ResourceDecision::NotFound {
+                miss_path: "/.well-known/web-tiles/unknown.js".to_owned(),
+            }
+        );
+
+        // Closed, deauthorized, query-string, non-GET, or wrong-origin requests return 403, never 404.
+        assert_eq!(
+            resolve_request(true, true, "GET", &marker_uri, origin, &pkg),
+            ResourceDecision::Forbidden { miss_log: None }
+        );
+        assert_eq!(
+            resolve_request(false, false, "GET", &marker_uri, origin, &pkg),
+            ResourceDecision::Forbidden { miss_log: None }
+        );
+        assert!(matches!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                &format!("{marker_uri}?x=1"),
+                origin,
+                &pkg
+            ),
+            ResourceDecision::Forbidden { miss_log: Some(_) }
+        ));
+        assert!(matches!(
+            resolve_request(false, true, "POST", &marker_uri, origin, &pkg),
+            ResourceDecision::Forbidden { miss_log: Some(_) }
+        ));
+        assert!(matches!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                "https://other.tile.invalid/.well-known/web-tiles/solstone.js",
+                origin,
+                &pkg
+            ),
+            ResourceDecision::Forbidden { miss_log: Some(_) }
+        ));
     }
 }

@@ -42,7 +42,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_F5
 use windows::Win32::UI::Shell::SHCreateMemStream;
 use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
 
-use crate::package::{TilePackage, DATA_MODULE_PATH, PIN_STORE_MODULE_PATH};
+use crate::package::{resolve_request, ResourceDecision, TilePackage};
 use crate::{
     additional_browser_arguments, fits_message_bytes, fits_pref_key_value, format_tile_origin,
     is_webview2_version_supported, parse_webview2_major, synthesized_headers, HardeningProfile,
@@ -569,40 +569,39 @@ impl SolstoneTileHost {
                     };
 
                     let closed = st_c.lock().unwrap().closed;
-                    if closed || !(auth_c)(&scope_c) {
-                        return args.SetResponse(&make_empty(403, "Forbidden")?);
-                    }
-                    let prefix = format!("{origin_c}/");
-                    if !method.eq_ignore_ascii_case("GET") || !uri.starts_with(&prefix) {
-                        let mut g = st_c.lock().unwrap();
-                        if g.telemetry.intercepted_misses.len() < 40 {
-                            g.telemetry.intercepted_misses.push(format!("{method} {uri}"));
-                        }
-                        return args.SetResponse(&make_empty(403, "Forbidden")?);
-                    }
-                    let rest = &uri[origin_c.len()..];
-                    let no_frag = rest.split('#').next().unwrap_or("/");
-                    if no_frag.contains('?') {
-                        let mut g = st_c.lock().unwrap();
-                        if g.telemetry.intercepted_misses.len() < 40 {
-                            g.telemetry.intercepted_misses.push(format!("QUERY {uri}"));
-                        }
-                        return args.SetResponse(&make_empty(403, "Forbidden")?);
-                    }
-                    let path = if no_frag.is_empty() { "/" } else { no_frag };
+                    let authorized = !closed && (auth_c)(&scope_c);
                     let (bytes_slice, ct, extra): (&[u8], &str, Option<&str>) =
-                        if path == DATA_MODULE_PATH {
-                            (&data_js, "text/javascript; charset=utf-8", None)
-                        } else if path == PIN_STORE_MODULE_PATH {
-                            (&pin_js, "text/javascript; charset=utf-8", None)
-                        } else if let Some(res) = pkg_arc.get(path) {
-                            (&res.bytes, &res.content_type, res.extra_csp.as_deref())
-                        } else {
-                            let mut g = st_c.lock().unwrap();
-                            if g.telemetry.intercepted_misses.len() < 40 {
-                                g.telemetry.intercepted_misses.push(format!("MISS {path}"));
+                        match resolve_request(closed, authorized, &method, &uri, &origin_c, &pkg_arc)
+                        {
+                            ResourceDecision::Forbidden { miss_log } => {
+                                if let Some(entry) = miss_log {
+                                    let mut g = st_c.lock().unwrap();
+                                    if g.telemetry.intercepted_misses.len() < 40 {
+                                        g.telemetry.intercepted_misses.push(entry);
+                                    }
+                                }
+                                return args.SetResponse(&make_empty(403, "Forbidden")?);
                             }
-                            return args.SetResponse(&make_empty(404, "Not Found")?);
+                            ResourceDecision::DataModule => {
+                                (&data_js, "text/javascript; charset=utf-8", None)
+                            }
+                            ResourceDecision::SolstoneModule {
+                                bytes,
+                                content_type,
+                            } => (bytes, content_type, None),
+                            ResourceDecision::PinStoreModule => {
+                                (&pin_js, "text/javascript; charset=utf-8", None)
+                            }
+                            ResourceDecision::PackageAsset(res) => {
+                                (&res.bytes, &res.content_type, res.extra_csp.as_deref())
+                            }
+                            ResourceDecision::NotFound { miss_path } => {
+                                let mut g = st_c.lock().unwrap();
+                                if g.telemetry.intercepted_misses.len() < 40 {
+                                    g.telemetry.intercepted_misses.push(format!("MISS {miss_path}"));
+                                }
+                                return args.SetResponse(&make_empty(404, "Not Found")?);
+                            }
                         };
                     let hdrs = format_headers(&synthesized_headers(ct, extra));
                     let stream = SHCreateMemStream(Some(bytes_slice));
@@ -1267,4 +1266,95 @@ pub fn new_uuid_v4() -> String {
         b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12], b[13],
         b[14], b[15]
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::package::{
+        compute_cid_v1, TilePackageInput, DATA_MODULE_PATH, PIN_STORE_MODULE_PATH,
+        SOLSTONE_MODULE_PATH, SOLSTONE_MODULE_SOURCE,
+    };
+
+    #[test]
+    fn windows_host_dispatch_serves_marker_and_reserved_modules() {
+        let html = b"<!doctype html><title>win-tile</title>";
+        let manifest = b"manifest-win";
+        let manifest_cid = compute_cid_v1(0x71, manifest);
+        let pkg = TilePackage::from_verified_inputs(
+            manifest,
+            &manifest_cid,
+            vec![TilePackageInput {
+                path: "/".to_owned(),
+                content_type: "text/html".to_owned(),
+                bytes: html.to_vec(),
+                expected_cid: compute_cid_v1(0x55, html),
+                extra_csp: None,
+            }],
+        )
+        .expect("valid package");
+        let origin = format_tile_origin(OriginScheme::VirtualHttps, &new_uuid_v4());
+        assert!(!build_data_module_source().is_empty());
+        assert!(!build_pin_store_module_source().is_empty());
+        assert_eq!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                &format!("{origin}{SOLSTONE_MODULE_PATH}"),
+                &origin,
+                &pkg,
+            ),
+            ResourceDecision::SolstoneModule {
+                bytes: SOLSTONE_MODULE_SOURCE.as_bytes(),
+                content_type: "text/javascript; charset=utf-8",
+            }
+        );
+        assert_eq!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                &format!("{origin}{DATA_MODULE_PATH}"),
+                &origin,
+                &pkg,
+            ),
+            ResourceDecision::DataModule
+        );
+        assert_eq!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                &format!("{origin}{PIN_STORE_MODULE_PATH}"),
+                &origin,
+                &pkg,
+            ),
+            ResourceDecision::PinStoreModule
+        );
+        assert_eq!(
+            resolve_request(
+                false,
+                true,
+                "GET",
+                &format!("{origin}/.well-known/web-tiles/unknown.js"),
+                &origin,
+                &pkg,
+            ),
+            ResourceDecision::NotFound {
+                miss_path: "/.well-known/web-tiles/unknown.js".to_owned(),
+            }
+        );
+        assert_eq!(
+            resolve_request(
+                true,
+                true,
+                "GET",
+                &format!("{origin}{SOLSTONE_MODULE_PATH}"),
+                &origin,
+                &pkg,
+            ),
+            ResourceDecision::Forbidden { miss_log: None }
+        );
+    }
 }
