@@ -547,6 +547,95 @@ where
     }
 }
 
+/// A record request can expire while the journal bridge or window starts.
+/// The check travels with the request, including the UI-thread hop.
+#[derive(Clone, Default)]
+pub(crate) struct NavigationGuard(Option<Arc<dyn Fn() -> bool + Send + Sync>>);
+
+impl NavigationGuard {
+    pub(crate) fn new(allowed: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        Self(Some(Arc::new(allowed)))
+    }
+
+    fn apply<T>(&self, effect: impl FnOnce() -> tauri::Result<T>) -> tauri::Result<T> {
+        if self.0.as_ref().is_some_and(|allowed| !allowed()) {
+            return Err(tauri::Error::InvalidWebviewUrl(
+                "record no longer available",
+            ));
+        }
+        effect()
+    }
+
+    // Both the URL lookup and WebView construction can pump queued work.
+    fn navigate(
+        &self,
+        target: tauri::Url,
+        navigate: impl FnOnce(tauri::Url) -> tauri::Result<()>,
+    ) -> tauri::Result<()> {
+        self.apply(|| navigate(target))
+    }
+}
+
+#[test]
+fn record_navigation_rechecks_authority_after_ui_setup() {
+    for revoke in [false, true] {
+        let allowed = Arc::new(AtomicBool::new(true));
+        let active = allowed.clone();
+        let guard = NavigationGuard::new(move || active.load(Ordering::Acquire));
+        let mut posted = false;
+        let result = guard.apply(|| {
+            let url = tauri::Url::parse("https://example.invalid/").unwrap();
+            allowed.store(!revoke, Ordering::Release);
+            guard.navigate(url, |_| {
+                posted = true;
+                Ok(())
+            })
+        });
+        assert_eq!(posted, !revoke);
+        assert_eq!(result.is_err(), revoke);
+    }
+}
+
+pub(crate) struct RecordSurface<'a> {
+    pub app: &'a tauri::AppHandle,
+    pub guard: NavigationGuard,
+}
+
+impl JournalSurface for RecordSurface<'_> {
+    fn open_settings(&self) -> tauri::Result<()> {
+        self.guard.apply(|| self.app.open_settings())
+    }
+
+    fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool> {
+        let app = self.app.clone();
+        let guard = self.guard.clone();
+        let path = path.map(str::to_owned);
+        // open_journal_locked runs off the UI thread. Keep the journal open
+        // lock until the UI thread either navigates or rejects the record.
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.app.run_on_main_thread(move || {
+            let result = guard.apply(|| {
+                let Some(window) = opened_journal_window(&app) else {
+                    return Ok(false);
+                };
+                if let Some(path) = path {
+                    navigate_journal_guarded(&window, &path, &guard)?;
+                }
+                window.unminimize()?;
+                window.set_focus()?;
+                Ok(true)
+            });
+            let _ = tx.send(result);
+        })?;
+        rx.recv()
+            .map_err(|_| tauri::Error::FailedToReceiveMessage)?
+    }
+
+    fn close_journal(&self) {
+        self.app.close_journal();
+    }
+}
+
 pub trait JournalSurface: Send + Sync {
     fn open_settings(&self) -> tauri::Result<()>;
     fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool>;
@@ -749,10 +838,18 @@ pub(crate) fn navigate_journal_window(window: &WebviewWindow, path: &str) -> tau
 }
 
 fn navigate_journal(window: &WebviewWindow, path: &str) -> tauri::Result<()> {
+    navigate_journal_guarded(window, path, &NavigationGuard::default())
+}
+
+fn navigate_journal_guarded(
+    window: &WebviewWindow,
+    path: &str,
+    guard: &NavigationGuard,
+) -> tauri::Result<()> {
     let mut url = window.url()?;
     // Only a ready authenticated journal window reaches this function.
     observer_model::journal_target::set_journal_path(&mut url, path);
-    window.navigate(url)
+    guard.navigate(url, |url| window.navigate(url))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1260,6 +1357,16 @@ pub(crate) async fn launch_webview_journal_window(
     title: String,
     url: String,
 ) -> Result<LaunchOutcome, OpenJournalError> {
+    launch_guarded_journal_window(app, state, title, url, NavigationGuard::default()).await
+}
+
+pub(crate) async fn launch_guarded_journal_window(
+    app: &tauri::AppHandle,
+    state: &crate::app::AppState,
+    title: String,
+    url: String,
+    navigation: NavigationGuard,
+) -> Result<LaunchOutcome, OpenJournalError> {
     let Some(profile_name) = take_prepared_journal_profile(&state.sync_config.state_path)
         .filter(|name| pl_transport_win::journal_origin::is_valid_profile_name(name))
     else {
@@ -1285,7 +1392,7 @@ pub(crate) async fn launch_webview_journal_window(
         label.clone(),
         profile_name,
         title,
-        url,
+        (url, navigation),
         page_loaded.clone(),
         page_load_started.clone(),
     )
@@ -1461,22 +1568,24 @@ async fn build_journal_window_on_main_thread(
     label: String,
     profile_name: String,
     title: String,
-    url: String,
+    target: (String, NavigationGuard),
     page_loaded: Arc<Notify>,
     page_load_started: Arc<AtomicBool>,
 ) -> tauri::Result<WebviewWindow> {
     let (tx, rx) = oneshot::channel();
     let app_for_main = app.clone();
     app.run_on_main_thread(move || {
-        let res = build_journal_window(
-            &app_for_main,
-            &label,
-            &profile_name,
-            &title,
-            &url,
-            page_loaded,
-            page_load_started,
-        );
+        let res = target.1.apply(|| {
+            build_journal_window(
+                &app_for_main,
+                &label,
+                &profile_name,
+                &title,
+                (&target.0, &target.1),
+                page_loaded,
+                page_load_started,
+            )
+        });
         let _ = tx.send(res);
     })?;
 
@@ -1488,7 +1597,7 @@ fn build_journal_window(
     label: &str,
     profile_name: &str,
     title: &str,
-    url: &str,
+    (url, navigation): (&str, &NavigationGuard),
     page_loaded: Arc<Notify>,
     page_load_started: Arc<AtomicBool>,
 ) -> tauri::Result<WebviewWindow> {
@@ -1832,7 +1941,10 @@ fn build_journal_window(
             let _ = window.close();
             return Err(error);
         }
-        if window.navigate(bootstrap_url).is_err() {
+        if navigation
+            .navigate(bootstrap_url, |url| window.navigate(url))
+            .is_err()
+        {
             return Err(journal_build_stopped(
                 &window,
                 journal_window::BuildFault::NavigateFailed,

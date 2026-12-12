@@ -344,6 +344,14 @@ fn record_sample(samples: &mut Vec<String>, mut value: String) {
 }
 
 impl SharedState {
+    fn complete(&mut self, reply: String) -> bool {
+        if self.closed {
+            return false;
+        }
+        self.outgoing_replies.push(reply);
+        true
+    }
+
     fn admit(&mut self) -> bool {
         if self.closed || self.in_flight >= MAX_IN_FLIGHT_READS {
             return false;
@@ -949,13 +957,7 @@ impl SolstoneTileHost {
                                         Err(error) => json!({"type":"reply","id":id,"ok":false,"error":error_token(&error)}),
                                     }
                                 };
-                                let queued = {
-                                    let mut g = st_bg.lock().unwrap();
-                                    if !g.closed {
-                                        g.outgoing_replies.push(env.to_string());
-                                    }
-                                    !g.closed
-                                };
+                                let queued = st_bg.lock().unwrap().complete(env.to_string());
                                 if queued {
                                     if let Some(wake) = &wake_bg {
                                         wake();
@@ -1066,6 +1068,9 @@ impl SolstoneTileHost {
             }
             let _ = controller.SetIsVisible(true);
             let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+            if !(auth)(&scope) {
+                return Err("unauthorized".into());
+            }
             wv.Navigate(&HSTRING::from(root_url.as_str()))
                 .map_err(|e| format!("navigate: {e:?}"))?;
             wv
@@ -1355,7 +1360,7 @@ mod tests {
             let mut s = state.lock().unwrap();
             for n in 0..MAX_IN_FLIGHT_READS {
                 assert!(s.admit());
-                s.outgoing_replies.push(n.to_string());
+                assert!(s.complete(n.to_string()));
             }
             assert!(!s.admit());
         }
@@ -1371,11 +1376,7 @@ mod tests {
         assert_eq!(posted, ["0"]);
         assert_eq!(state.lock().unwrap().in_flight, 0);
         assert!(state.lock().unwrap().admit());
-        state
-            .lock()
-            .unwrap()
-            .outgoing_replies
-            .push("control".into());
+        assert!(state.lock().unwrap().complete("control".into()));
         deliver(&state, || true, |reply| posted.push(reply));
         assert_eq!(posted, ["0", "control"]);
     }

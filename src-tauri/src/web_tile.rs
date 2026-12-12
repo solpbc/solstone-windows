@@ -52,7 +52,7 @@ static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 static LOCKS: Generation = Generation::new();
 /// One open at a time; released when the tile registers.
 static OPENING: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(|| tokio::sync::Mutex::new(()));
-/// The registered tile, for threads other than the UI thread.
+/// Authorization for the active tile, including its controller setup.
 static OPEN: Mutex<Option<Arc<Live>>> = Mutex::new(None);
 /// Hello windows the owner closed before the open finished.
 static CANCELLED: LazyLock<Mutex<HashSet<isize>>> = LazyLock::new(Mutex::default);
@@ -589,10 +589,16 @@ fn dispatch_record(app: tauri::AppHandle, live: Arc<Live>, path: String) {
             {
                 return;
             }
+            let source = live.clone();
+            let navigation = windows::NavigationGuard::new(move || source.alive());
+            let surface = windows::RecordSurface {
+                app: app_ref,
+                guard: navigation.clone(),
+            };
             let _ = windows::open_journal_locked(
                 guard,
                 state_ref,
-                app_ref,
+                &surface,
                 OpenIntent::Normal(Some(&path)),
                 Some(&active.binding),
                 || windows::probe_paired_social_status(state_ref),
@@ -600,7 +606,10 @@ fn dispatch_record(app: tauri::AppHandle, live: Arc<Live>, path: String) {
                     if !active.alive() {
                         return Err(OpenJournalError::ConnectionChanged);
                     }
-                    windows::launch_webview_journal_window(app_ref, state_ref, title, url).await
+                    windows::launch_guarded_journal_window(
+                        app_ref, state_ref, title, url, navigation,
+                    )
+                    .await
                 },
             )
             .await;
@@ -1058,6 +1067,26 @@ struct RegisterInput {
     prompted: Option<Instant>,
 }
 
+fn reserve(live: &Arc<Live>) -> bool {
+    let mut open = lock(&OPEN);
+    if !live.alive() || open.is_some() {
+        return false;
+    }
+    *open = Some(live.clone());
+    true
+}
+
+fn abandon(live: &Arc<Live>) {
+    live.revoke();
+    let mut open = lock(&OPEN);
+    if open
+        .as_ref()
+        .is_some_and(|current| Arc::ptr_eq(current, live))
+    {
+        *open = None;
+    }
+}
+
 fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
     // One tile at a time: a view still registered here (the open flow closes
     // it first, so this is a backstop) is closed, not overwritten.
@@ -1140,6 +1169,13 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
         })),
     };
     let _ = std::fs::create_dir_all(udf_root());
+    // Register authority before the first WebView message pump. A transient
+    // status change revokes it permanently, even if the revision reverts.
+    if !crate::tiles::register_if_current(&input.app, &input.binding, &revision, || reserve(&live))
+    {
+        window.destroy();
+        return Err(Refusal::Locked);
+    }
     let host = match SolstoneTileHost::open(
         window.hwnd(),
         input.package,
@@ -1152,10 +1188,15 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
         Ok(host) => host,
         Err(error) => {
             tracing::warn!(target: "window", label = "tile", %error, "tile host");
-            live.revoke();
+            let refused = if live.alive() {
+                Refusal::NotAvailable
+            } else {
+                Refusal::Locked
+            };
+            abandon(&live);
             window.destroy();
             remove_profile(profile);
-            return Err(Refusal::NotAvailable);
+            return Err(refused);
         }
     };
     let hwnd = window.hwnd().0 as isize;
@@ -1176,19 +1217,8 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
             host.set_visible(false);
         }
     }
-    // Setup pumps messages. Serialize the final checks and installation with
-    // status publication and lock invalidation, without calling into COM.
-    if lock(&CANCELLED).remove(&hwnd)
-        || !crate::tiles::register_if_current(&input.app, &input.binding, &revision, || {
-            let mut open = lock(&OPEN);
-            if !live.alive() {
-                return false;
-            }
-            *open = Some(live.clone());
-            true
-        })
-    {
-        live.revoke();
+    if lock(&CANCELLED).remove(&hwnd) || !live.alive() {
+        abandon(&live);
         host.close(false);
         remove_profile(profile);
         window.destroy();
@@ -1350,21 +1380,39 @@ mod tests {
         seen.on = false;
         invalidate_if_needed("other", &seen);
         assert!(!LOCKS.holds(ticket));
-        let live = Arc::new(Live {
-            tile_id: String::new(),
-            binding: seen.binding.clone(),
-            revision: LockRevision::Off,
-            manifest_cid: String::new(),
-            ticket: LOCKS.capture(),
-            guarded: false,
-            slot: SessionSlot::new("session".into()),
-            closed: AtomicBool::new(false),
-            cancel: tokio::sync::Notify::new(),
-            ready: Mutex::new(None),
-            ready_asked: AtomicBool::new(false),
-        });
-        *lock(&OPEN) = Some(live.clone());
+        let pending = || {
+            Arc::new(Live {
+                tile_id: String::new(),
+                binding: seen.binding.clone(),
+                revision: LockRevision::Off,
+                manifest_cid: String::new(),
+                ticket: LOCKS.capture(),
+                guarded: false,
+                slot: SessionSlot::new("session".into()),
+                closed: AtomicBool::new(false),
+                cancel: tokio::sync::Notify::new(),
+                ready: Mutex::new(None),
+                ready_asked: AtomicBool::new(false),
+            })
+        };
         seen.on = true;
+        let opening = pending();
+        assert!(reserve(&opening));
+        seen.lock_revision = None;
+        invalidate_if_needed("other", &seen);
+        seen.lock_revision = Some(Value::String("off".into()));
+        invalidate_if_needed("other", &seen);
+        assert!(!opening.alive());
+        abandon(&opening);
+        let locked = pending();
+        assert!(reserve(&locked));
+        lock_event();
+        assert!(!locked.alive());
+        abandon(&locked);
+        let live = pending();
+        assert!(reserve(&live));
+        abandon(&opening);
+        assert!(lock(&OPEN).as_ref().is_some_and(|o| Arc::ptr_eq(o, &live)));
         invalidate_if_needed("other", &seen);
         assert!(live.alive());
         let journal = tokio::sync::Mutex::new(());
