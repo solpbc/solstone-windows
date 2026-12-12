@@ -573,17 +573,17 @@ pub async fn takeout_photos_action(
         return Ok(photo_view());
     };
     if action == "pick_folder" {
-        if let Some(folder) = crate::folders::pick_folder(window).await? {
-            let path = PathBuf::from(folder);
-            let _ = tauri::async_runtime::spawn_blocking(move || {
-                if std::env::home_dir().is_some_and(|h| !h.starts_with(&path)) {
-                    let Ok(grant) = discovery::DirectoryGrant::open(&path) else {
-                        return;
-                    };
-                    let _ = c.prepare_directory(grant, "manual");
-                }
-            })
-            .await;
+        match crate::folders::pick_folder(window).await {
+            Ok(None) => {}
+            Ok(Some(folder)) => {
+                let _ = tauri::async_runtime::spawn_blocking(move || {
+                    c.pick(&action, &[PathBuf::from(folder)])
+                })
+                .await;
+            }
+            Err(_) => {
+                let _ = c.reject_pick(&action, false);
+            }
         }
     } else if matches!(
         action.as_str(),
@@ -591,28 +591,10 @@ pub async fn takeout_photos_action(
     ) {
         let owner = window.hwnd().map_err(|_| "import_window_unavailable")?.0 as isize;
         let _ = tauri::async_runtime::spawn_blocking(move || {
-            let Ok(Some(paths)) = platform_win::file_picker::choose_files(owner, None, true) else {
-                return;
-            };
-            if paths.len() > 128 {
-                return;
-            }
-            let mut grants = vec![];
-            for path in paths {
-                let Ok(file) = discovery::open_archive(&path) else {
-                    return;
-                };
-                let Ok(m) = file.metadata() else { return };
-                grants.push(OwnedGrant {
-                    file,
-                    length: m.len(),
-                    relative_name: path.file_name().unwrap().to_string_lossy().into_owned(),
-                })
-            }
-            if action == "add_more_parts" {
-                let _ = c.add(grants);
-            } else {
-                let _ = c.prepare(grants, "manual");
+            match platform_win::file_picker::choose_files(owner, None, true) {
+                Ok(None) => Ok(()),
+                Ok(Some(paths)) => c.pick(&action, &paths),
+                Err(_) => c.reject_pick(&action, false),
             }
         })
         .await;
