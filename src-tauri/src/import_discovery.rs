@@ -102,7 +102,7 @@ impl Peer for Session {
 
 struct Photos {
     session: Arc<Session>,
-    controller: Arc<Controller>,
+    controller: Option<Arc<Controller>>,
     availability: &'static str,
 }
 static PHOTOS: Mutex<Option<Photos>> = Mutex::new(None);
@@ -130,7 +130,9 @@ fn retire(binding: &str) {
     let old = slot.take();
     if let Some(old) = old {
         tauri::async_runtime::spawn_blocking(move || {
-            let _ = old.controller.clear();
+            if let Some(c) = &old.controller {
+                let _ = c.clear();
+            }
         });
     }
 }
@@ -254,25 +256,34 @@ async fn refresh(app: &AppHandle, mandatory: bool) -> Option<Arc<Session>> {
         let clear = old.session.binding != s.binding;
         tauri::async_runtime::spawn_blocking(move || {
             if clear {
-                let _ = old.controller.clear();
+                if let Some(c) = &old.controller {
+                    let _ = c.clear();
+                }
             }
             drop(old);
         });
     }
     let dir = private().join(&s.binding);
-    let availability = if availability == "ready" && std::fs::create_dir_all(&dir).is_err() {
-        "service_unavailable"
-    } else {
-        availability
-    };
-    if let Some(p) = photos.as_mut() {
-        p.availability = availability
-    } else {
-        *photos = Some(Photos {
-            controller: Arc::new(Controller::new(&dir, s.clone())),
-            session: s.clone(),
-            availability,
-        })
+    let slot = photos.get_or_insert_with(|| Photos {
+        controller: None,
+        session: s.clone(),
+        availability,
+    });
+    slot.availability = availability;
+    if availability == "ready" {
+        use std::os::windows::fs::MetadataExt;
+        let local = |p: &std::path::Path| {
+            std::fs::symlink_metadata(p)
+                .is_ok_and(|m| m.is_dir() && m.file_attributes() & 0x400 == 0)
+        };
+        if !local(&private()) || std::fs::create_dir_all(&dir).is_err() || !local(&dir) {
+            slot.availability = "service_unavailable";
+            if let Some(c) = slot.controller.take() {
+                tauri::async_runtime::spawn_blocking(move || drop(c));
+            }
+        } else if slot.controller.is_none() {
+            slot.controller = Some(Arc::new(Controller::new(&dir, s.clone())));
+        }
     }
     if mandatory && catalog.is_none() {
         let _ = engine().action(&s.binding, "offline", "");
@@ -286,7 +297,7 @@ fn controller(local: bool) -> Option<Arc<Controller>> {
         .unwrap()
         .as_ref()
         .filter(|p| (local || p.availability == "ready") && p.session.valid() && active())
-        .map(|p| p.controller.clone())
+        .and_then(|p| p.controller.clone())
 }
 async fn run(app: &AppHandle, op: &str, id: &str) {
     if op == "tick" && !engine().due() {
@@ -381,7 +392,7 @@ fn view(app: &AppHandle) -> Value {
         .filter(|s| s.pairing.phase == PairingPhase::Paired && s.pairing.mark.is_some())
         .map(|s| s.pairing.binding.clone());
     let Some(binding) = binding.filter(|_| active()) else {
-        return json!({"unseen":0,"capability_issue":"offline"});
+        return json!({"unseen":0,"capability_issue":"offline","locked":true});
     };
     let mut result = engine().state_for(&binding);
     if let Some(folders) = crate::folders::status() {
@@ -401,14 +412,14 @@ fn view(app: &AppHandle) -> Value {
 async fn checked_view(app: &AppHandle) -> Value {
     let Some(s) = Session::get(app).await else {
         engine().suspend();
-        return json!({"unseen":0,"capability_issue":"offline"});
+        return json!({"unseen":0,"capability_issue":"offline","locked":true});
     };
     record_authority(&s);
     let result = view(app);
     if s.valid() && active() {
         result
     } else {
-        json!({"unseen":0,"capability_issue":"offline"})
+        json!({"unseen":0,"capability_issue":"offline","locked":true})
     }
 }
 #[tauri::command]
@@ -453,8 +464,7 @@ pub async fn import_discovery_action(
         if stopped
             && active()
             && session.valid()
-            && result["repeat_check"].is_null()
-            && result["capability_issue"] != "offline"
+            && result.get("repeat_check") == Some(&Value::Null)
         {
             result["stopped"] = json!(true);
         }
@@ -474,7 +484,7 @@ async fn locked_review(
 fn photo_view() -> Value {
     let guard = PHOTOS.lock().unwrap();
     if let Some(p) = guard.as_ref().filter(|p| active() && p.session.valid()) {
-        return json!({"service_available":p.availability!="service_unavailable","availability":p.availability,"destination_mark":p.session.mark,"phase":p.controller.state()});
+        return json!({"service_available":p.availability!="service_unavailable","availability":p.availability,"destination_mark":p.session.mark,"phase":p.controller.as_ref().map_or_else(||json!({"kind":"idle"}),|c|c.state())});
     }
     json!({"service_available":false,"availability":"service_unavailable","destination_mark":null,"phase":{"kind":"idle"}})
 }
