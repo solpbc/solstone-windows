@@ -41,6 +41,7 @@ struct Fs {
     files: Mutex<BTreeMap<(String, String), File>>,
     now_ms: AtomicI64,
     reads: Mutex<Vec<PathBuf>>,
+    conversions: AtomicUsize,
     list_error: Mutex<Option<ListError>>,
     own: Mutex<Option<String>>,
 }
@@ -129,6 +130,7 @@ impl Platform for Arc<Fs> {
         }
     }
     fn to_png(&self, bytes: &[u8]) -> Result<Vec<u8>, ConvertError> {
+        self.conversions.fetch_add(1, Ordering::SeqCst);
         if bytes.starts_with(b"BAD") {
             return Err(ConvertError::Undecodable);
         }
@@ -1249,4 +1251,185 @@ async fn never_turned_on_is_ready_to_set_up_and_turned_off_is_off() {
         ScreenshotsState::Off,
         "and stays off across a launch"
     );
+}
+
+#[tokio::test]
+async fn replacement_with_identical_stat_needs_a_fresh_scan() {
+    let mut f = fixture();
+    shot_in(&f, OWN, "same.png", png("first"), DAY);
+    shot(&f, "next.png", MINUTE);
+    turn_on(&mut f).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    let old = Ledger::load(&f.dir).unwrap().items[0].shot.id.clone();
+    shot_in(&f, OWN, "same.png", png("other"), DAY);
+    look(&mut f).await;
+    assert_eq!(f.fs.reads_of("same.png"), 2, "count and prepare only");
+    assert_eq!(f.fs.reads_of("next.png"), 2);
+    assert_eq!(f.journal.count(), 1);
+    assert_eq!(
+        f.journal.delivered.lock().unwrap()[0].bytes,
+        png("next.png")
+    );
+    let ledger = Ledger::load(&f.dir).unwrap();
+    assert_eq!(ledger.items[0].shot.id, old);
+    assert_eq!(ledger.items[0].outcome, Outcome::Deleted);
+    assert_eq!(status(&f).waiting, 0);
+
+    look(&mut f).await;
+    assert_eq!(f.fs.reads_of("same.png"), 4, "fresh scan and prepare");
+    assert_eq!(f.journal.count(), 2);
+    assert_eq!(f.journal.delivered.lock().unwrap()[1].bytes, png("other"));
+    let ledger = Ledger::load(&f.dir).unwrap();
+    assert!(!ledger.items[2].frozen);
+    assert_eq!(ledger.items[2].outcome, Outcome::Delivered);
+    assert_ne!(ledger.items[2].shot.id, old);
+    f = relaunch(f);
+    look(&mut f).await;
+    assert_eq!(f.journal.count(), 0);
+}
+
+#[tokio::test]
+async fn replacement_does_not_inherit_the_game_bar_marker() {
+    let mut f = fixture();
+    let mut bytes = game_bar_png("first");
+    shot_in(&f, CHOSEN, "clip.png", bytes.clone(), DAY);
+    turn_on(&mut f).await;
+    call(&mut f, |r| Command::ChooseFolder(CHOSEN.into(), r)).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    let marker = bytes.windows(9).position(|s| s == b"Microsoft").unwrap();
+    bytes[marker] = b'X';
+    shot_in(&f, CHOSEN, "clip.png", bytes, DAY);
+    look(&mut f).await;
+    look(&mut f).await;
+    assert_eq!(outcomes(&f), [Outcome::Deleted]);
+    assert_eq!(f.fs.reads_of("clip.png"), 3);
+    assert_eq!(f.journal.count(), 0);
+    f = relaunch(f);
+    look(&mut f).await;
+    assert_eq!(f.journal.count(), 0);
+    shot_in(&f, CHOSEN, "clip.png", game_bar_png("second"), MINUTE);
+    look(&mut f).await;
+    assert_eq!(f.journal.count(), 1);
+    assert_eq!(
+        f.journal.delivered.lock().unwrap()[0].bytes,
+        game_bar_png("second")
+    );
+}
+
+#[tokio::test]
+async fn replacement_is_checked_before_conversion_and_cannot_inherit_frozen_history() {
+    let mut f = fixture();
+    shot_in(&f, OWN, "same.gif", b"GIF".to_vec(), DAY);
+    shot(&f, "frozen.png", MINUTE);
+    turn_on(&mut f).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    *f.paused.lock().unwrap() = Some(Pause { until_secs: None });
+    shot_in(&f, OWN, "same.gif", b"BAD".to_vec(), 0);
+    look(&mut f).await;
+    assert_eq!(outcomes(&f), [Outcome::Deleted, Outcome::Delivered]);
+    assert_eq!(f.journal.count(), 1);
+    assert_eq!(
+        f.journal.delivered.lock().unwrap()[0].bytes,
+        png("frozen.png")
+    );
+    f = relaunch(f);
+    f.fs.advance(MINUTE);
+    look(&mut f).await;
+    assert_eq!(outcomes(&f), [Outcome::Deleted, Outcome::Delivered]);
+    assert_eq!(f.fs.conversions.load(Ordering::SeqCst), 0);
+    shot_in(&f, OWN, "same.gif", b"GIF2".to_vec(), 0);
+    f.fs.advance(MINUTE);
+    look(&mut f).await;
+    assert_eq!(f.journal.count(), 1);
+    assert_eq!(
+        f.journal.delivered.lock().unwrap()[0].bytes,
+        png_sized(4, 2, b"GIF2")
+    );
+}
+
+#[tokio::test]
+async fn replacement_with_new_stat_can_go_under_its_own_time_only() {
+    let mut f = fixture();
+    shot_in(&f, OWN, "same.png", png("first"), DAY);
+    turn_on(&mut f).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    shot_in(&f, OWN, "same.png", png("other"), MINUTE);
+    look(&mut f).await;
+    assert_eq!(outcomes(&f), [Outcome::Deleted, Outcome::Delivered]);
+    assert_eq!(f.journal.count(), 1);
+    let upload = f.journal.delivered.lock().unwrap()[0].clone();
+    assert_eq!(upload.bytes, png("other"));
+    assert_eq!(upload.captured_at, "2026-11-13T09:59:00-07:00");
+    let ledger = Ledger::load(&f.dir).unwrap();
+    assert_eq!(
+        ledger.items[1].shot.captured_at,
+        Some((NOW - MINUTE) / 1000)
+    );
+    assert_eq!(ledger.items[1].shot.id, upload.file_hash);
+    assert!(!ledger.items[1].frozen);
+}
+
+#[tokio::test]
+async fn replacement_outside_history_waits_for_a_new_choice() {
+    let mut f = fixture();
+    shot_in(&f, OWN, "same.png", png("first"), DAY);
+    turn_on(&mut f).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    shot_in(&f, OWN, "same.png", png("other"), 40 * DAY);
+    look(&mut f).await;
+    assert_eq!(outcomes(&f), [Outcome::Deleted]);
+    assert_eq!(f.journal.count(), 0);
+    f = relaunch(f);
+    look(&mut f).await;
+    f.handle.restart_setup();
+    f.worker.restart_if_asked().await;
+    look(&mut f).await;
+    assert_eq!(status(&f).state, ScreenshotsState::Choosing);
+    assert_eq!(f.journal.count(), 0);
+    confirm(&mut f, Span::All).await;
+    look(&mut f).await;
+    assert_eq!(f.journal.count(), 1);
+    assert_eq!(f.journal.delivered.lock().unwrap()[0].bytes, png("other"));
+}
+
+#[tokio::test]
+async fn held_cloud_replacement_preserves_the_delivered_copy_after_restart() {
+    let mut f = fixture();
+    shot(&f, "local.png", DAY);
+    turn_on(&mut f).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    look(&mut f).await;
+    let mut cloud = File {
+        bytes: png("local.png"),
+        modified_ms: NOW - MINUTE,
+        created_ms: Some(NOW - MINUTE),
+        cloud_only: true,
+        ..File::default()
+    };
+    f.fs.put(OWN, "cloud.png", cloud.clone());
+    f.journal
+        .answers
+        .lock()
+        .unwrap()
+        .push_back(Delivery::Answered {
+            http_status: 503,
+            status: None,
+            reason_code: None,
+        });
+    look(&mut f).await;
+    assert_eq!(f.fs.reads_of("cloud.png"), 1);
+    assert_eq!(outcomes(&f), [Outcome::Delivered, Outcome::Held]);
+    let ledger = Ledger::load(&f.dir).unwrap();
+    assert_eq!(ledger.items[0].shot.id, ledger.items[1].shot.id);
+    f = relaunch(f);
+    cloud.bytes = png("other.png");
+    f.fs.put(OWN, "cloud.png", cloud);
+    look(&mut f).await;
+    assert_eq!(f.journal.count(), 0);
+    assert_eq!(outcomes(&f), [Outcome::Delivered, Outcome::Deleted]);
+    f = relaunch(f);
+    look(&mut f).await;
+    assert_eq!(f.fs.reads_of("cloud.png"), 2);
+    assert_eq!(f.journal.count(), 0);
+    assert_eq!(outcomes(&f), [Outcome::Delivered, Outcome::Deleted]);
 }
