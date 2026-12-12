@@ -11,9 +11,12 @@ pub const MAX_RESOURCE_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_TOTAL_BYTES: usize = 32 * 1024 * 1024;
 pub const WELL_KNOWN_PREFIX: &str = "/.well-known/web-tiles/";
 pub const DATA_MODULE_PATH: &str = "/.well-known/web-tiles/data.js";
+pub const SOLSTONE_MODULE_PATH: &str = "/.well-known/web-tiles/solstone.js";
+pub const SOLSTONE_MODULE_SOURCE: &str =
+    "export const proto = 'solstone.journal.tile'\nexport const v = 1\n";
 pub const PIN_STORE_MODULE_PATH: &str = "/.well-known/web-tiles/pin-store.js";
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TileResource {
     pub path: String,
     pub content_type: String,
@@ -96,6 +99,66 @@ impl TilePackage {
 
     pub fn get(&self, path: &str) -> Option<&TileResource> {
         self.resources.get(path)
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ResourceDecision<'a> {
+    Forbidden {
+        miss_log: Option<String>,
+    },
+    DataModule,
+    SolstoneModule {
+        bytes: &'static [u8],
+        content_type: &'static str,
+    },
+    PinStoreModule,
+    PackageAsset(&'a TileResource),
+    NotFound {
+        miss_path: String,
+    },
+}
+
+pub fn resolve_request<'a>(
+    closed: bool,
+    authorized: bool,
+    method: &str,
+    uri: &str,
+    origin: &str,
+    pkg: &'a TilePackage,
+) -> ResourceDecision<'a> {
+    if closed || !authorized {
+        return ResourceDecision::Forbidden { miss_log: None };
+    }
+    let prefix = format!("{origin}/");
+    if !method.eq_ignore_ascii_case("GET") || !uri.starts_with(&prefix) {
+        return ResourceDecision::Forbidden {
+            miss_log: Some(format!("{method} {uri}")),
+        };
+    }
+    let rest = &uri[origin.len()..];
+    let no_frag = rest.split('#').next().unwrap_or("/");
+    if no_frag.contains('?') {
+        return ResourceDecision::Forbidden {
+            miss_log: Some(format!("QUERY {uri}")),
+        };
+    }
+    let path = if no_frag.is_empty() { "/" } else { no_frag };
+    if path == DATA_MODULE_PATH {
+        ResourceDecision::DataModule
+    } else if path == SOLSTONE_MODULE_PATH {
+        ResourceDecision::SolstoneModule {
+            bytes: SOLSTONE_MODULE_SOURCE.as_bytes(),
+            content_type: "text/javascript; charset=utf-8",
+        }
+    } else if path == PIN_STORE_MODULE_PATH {
+        ResourceDecision::PinStoreModule
+    } else if let Some(res) = pkg.get(path) {
+        ResourceDecision::PackageAsset(res)
+    } else {
+        ResourceDecision::NotFound {
+            miss_path: path.to_owned(),
+        }
     }
 }
 
