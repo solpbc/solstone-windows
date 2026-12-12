@@ -69,6 +69,8 @@ export interface ImportDiscoveryState {
   capability_issue: DiscoveryCapabilityIssue | null;
   default_location: string | null;
   default_unavailable_reason: DiscoveryDefaultUnavailableReason | null;
+  stopped?: boolean;
+  locked?: boolean;
 }
 
 export type DiscoveryActionName =
@@ -277,6 +279,8 @@ export function parseImportDiscoveryState(raw: unknown): ImportDiscoveryState | 
     VALID_UNAVAILABLE_REASONS.has(d.default_unavailable_reason as DiscoveryDefaultUnavailableReason)
       ? (d.default_unavailable_reason as DiscoveryDefaultUnavailableReason)
       : null;
+  const stopped = typeof d.stopped === "boolean" ? d.stopped : undefined;
+  const locked = typeof d.locked === "boolean" ? d.locked : undefined;
   return {
     one_time: parseCheck(d.one_time),
     repeat_check: parseCheck(d.repeat_check),
@@ -286,7 +290,31 @@ export function parseImportDiscoveryState(raw: unknown): ImportDiscoveryState | 
     capability_issue,
     default_location: nonEmptyString(d.default_location),
     default_unavailable_reason,
+    ...(stopped !== undefined ? { stopped } : {}),
+    ...(locked !== undefined ? { locked } : {}),
   };
+}
+
+export function isDiscoveryStateLockedOrCleared(state: ImportDiscoveryState | null): boolean {
+  if (!state || state.locked === true) return true;
+  return (
+    state.one_time === null &&
+    state.repeat_check === null &&
+    state.default_location === null &&
+    state.default_unavailable_reason === null &&
+    state.issue === null &&
+    state.capability_issue === null &&
+    state.stopped !== true
+  );
+}
+
+export function confirmDiscoveryStopCompleted(
+  state: ImportDiscoveryState | null,
+  opts: { pairedConfirmed: boolean; samePairing: boolean },
+): boolean {
+  if (!opts.pairedConfirmed || !opts.samePairing || !state) return false;
+  if (state.stopped !== true || state.locked === true) return false;
+  return state.repeat_check === null && state.issue === null;
 }
 
 /**
@@ -1109,7 +1137,7 @@ function renderCheckBody(
           `stop:${check.id}`,
           "stop",
           ctx.busy,
-          () => callbacks.onAction("stop"),
+          () => callbacks.onAction("stop", check.id),
         ),
       );
       container.append(actions);
@@ -1218,7 +1246,7 @@ function renderCheckBody(
         `stop:${check.id}`,
         "stop",
         ctx.busy,
-        () => callbacks.onAction("stop"),
+        () => callbacks.onAction("stop", check.id),
       ),
     );
     head.append(headText, actions);

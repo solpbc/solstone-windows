@@ -17,6 +17,8 @@ import {
   issueMessageKey,
   markMatchesDestination,
   parseImportDiscoveryState,
+  confirmDiscoveryStopCompleted,
+  isDiscoveryStateLockedOrCleared,
   rowCanChoose,
   skippedSummaryKind,
   type ImportDiscoveryCheck,
@@ -386,8 +388,23 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
 
     // Visible Import pane: sends enter (no id) ONCE and seen WITH repeat_check.id ONCE
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    let failFirstSeen = true;
+    invokeMock.mockImplementation((cmd: string, payload?: Record<string, unknown>) => {
+      if (cmd === "import_discovery_action" && payload?.action === "seen") {
+        if (failFirstSeen) {
+          failFirstSeen = false;
+          return Promise.reject(new Error("transient"));
+        }
+        return Promise.resolve(makeState({ unseen: 0, repeat_check: makeCheck({ id: String(payload.id ?? "rep-1") }) }));
+      }
+      if (cmd === "import_discovery_action" && payload?.action === "enter") {
+        return Promise.resolve(app.__test__.getImportDiscovery());
+      }
+      return Promise.resolve(null);
+    });
     await app.__test__.maybeEnterDiscoveryPane();
     await app.__test__.maybeEnterDiscoveryPane();
+    await app.__test__.maybeMarkDiscoverySeen();
     await app.__test__.maybeMarkDiscoverySeen();
     await app.__test__.maybeMarkDiscoverySeen();
     const enterCalls = invokeMock.mock.calls.filter(
@@ -399,8 +416,9 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
     const seenCalls = invokeMock.mock.calls.filter(
       ([cmd, payload]) => cmd === "import_discovery_action" && (payload as { action?: string })?.action === "seen",
     );
-    expect(seenCalls).toHaveLength(1);
+    expect(seenCalls).toHaveLength(2);
     expect(seenCalls[0][1]).toEqual({ action: "seen", id: "rep-1" });
+    expect(seenCalls[1][1]).toEqual({ action: "seen", id: "rep-1" });
 
     // Rotated repeat_check.id (late arrival) sends seen again with new id
     app.__test__.setImportDiscovery(
@@ -674,5 +692,91 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
     app.__test__.rerender();
     const live = document.querySelector("[role='status'][aria-live='polite']");
     expect(live?.textContent).toBe(t("windows.import.discovery.issuechanged"));
+  });
+
+  it("passes repeat_check.id on stop and rejects false stop notices on locked, explicit-false, or pairing-changed replies", async () => {
+    // Explicit stopped=true parses cleanly and distinguishes locked-offline from unlocked-offline stop.
+    const explicitStopped = parseImportDiscoveryState({ unseen: 0, stopped: true });
+    expect(explicitStopped?.stopped).toBe(true);
+    expect(isDiscoveryStateLockedOrCleared(explicitStopped)).toBe(false);
+    expect(confirmDiscoveryStopCompleted(explicitStopped, { pairedConfirmed: true, samePairing: true })).toBe(true);
+
+    const unlockedOfflineStopped = parseImportDiscoveryState({
+      unseen: 0,
+      capability_issue: "offline",
+      stopped: true,
+    });
+    expect(isDiscoveryStateLockedOrCleared(unlockedOfflineStopped)).toBe(false);
+    expect(confirmDiscoveryStopCompleted(unlockedOfflineStopped, { pairedConfirmed: true, samePairing: true })).toBe(true);
+
+    const lockedOffline = parseImportDiscoveryState({
+      unseen: 0,
+      capability_issue: "offline",
+      locked: true,
+    });
+    expect(lockedOffline?.locked).toBe(true);
+    expect(isDiscoveryStateLockedOrCleared(lockedOffline)).toBe(true);
+    expect(confirmDiscoveryStopCompleted(lockedOffline, { pairedConfirmed: true, samePairing: true })).toBe(false);
+
+    // State read without stopped=true, locked/empty reply, explicit stopped=false, unpaired, or changed pairing all reject stop notice.
+    const stateReadWithoutStopped = parseImportDiscoveryState({
+      unseen: 0,
+      default_location: "C:\\Users\\alex\\Downloads",
+    });
+    expect(confirmDiscoveryStopCompleted(stateReadWithoutStopped, { pairedConfirmed: true, samePairing: true })).toBe(false);
+    const lockedEmpty = parseImportDiscoveryState({ unseen: 0 });
+    expect(isDiscoveryStateLockedOrCleared(lockedEmpty)).toBe(true);
+    expect(confirmDiscoveryStopCompleted(lockedEmpty, { pairedConfirmed: true, samePairing: true })).toBe(false);
+    const explicitFalse = parseImportDiscoveryState({
+      unseen: 0,
+      default_location: "C:\\Users\\alex\\Downloads",
+      stopped: false,
+    });
+    expect(confirmDiscoveryStopCompleted(explicitFalse, { pairedConfirmed: true, samePairing: true })).toBe(false);
+    expect(confirmDiscoveryStopCompleted(explicitStopped, { pairedConfirmed: false, samePairing: true })).toBe(false);
+    expect(confirmDiscoveryStopCompleted(explicitStopped, { pairedConfirmed: true, samePairing: false })).toBe(false);
+
+    // Clicking Turn off in both active repeat and paused states sends repeat_check.id.
+    const repeatState = makeState({
+      repeat_check: makeCheck({ id: "rep-win-1", location: "C:\\Users\\alex\\Downloads", phase: "complete" }),
+    });
+    const root = mountImportPane(repeatState);
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "import_discovery_action") {
+        // Locked/empty reply must NOT show stopped receipt.
+        return Promise.resolve({ unseen: 0 });
+      }
+      return Promise.resolve(null);
+    });
+    const stopBtn = root.querySelector<HTMLButtonElement>("[data-discovery-action='stop']");
+    expect(stopBtn).not.toBeNull();
+    stopBtn!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(invokeMock).toHaveBeenCalledWith("import_discovery_action", { action: "stop", id: "rep-win-1" });
+    app.__test__.rerender();
+    expect(root.textContent).not.toContain(t("windows.import.discovery.stopped", { folder: "Downloads" }));
+
+    // Real stop with explicit stopped=true under same pairing displays the receipt, then pairing change clears it.
+    app.__test__.setImportDiscovery(repeatState);
+    app.__test__.rerender();
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((cmd: string) => {
+      if (cmd === "import_discovery_action") {
+        return Promise.resolve({ unseen: 0, default_location: "C:\\Users\\alex\\Downloads", stopped: true });
+      }
+      return Promise.resolve(null);
+    });
+    await app.__test__.runDiscoveryAction("stop", "rep-win-1");
+    app.__test__.rerender();
+    expect(root.textContent).toContain(t("windows.import.discovery.stopped", { folder: "Downloads" }));
+
+    // Switching to another journal binding immediately clears the stopped folder receipt.
+    const otherDump = observingDump();
+    otherDump.sync.pairing.binding = "different-binding-id";
+    app.__test__.setHealth(otherDump);
+    app.__test__.rerender();
+    expect(root.textContent).not.toContain(t("windows.import.discovery.stopped", { folder: "Downloads" }));
   });
 });

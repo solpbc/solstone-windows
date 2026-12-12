@@ -19,6 +19,8 @@ import {
   discoverySeenCheckId,
   discoverySeenKey,
   folderDisplayName,
+  confirmDiscoveryStopCompleted,
+  isDiscoveryStateLockedOrCleared,
   parseImportDiscoveryState,
   patchDiscoverySection,
   type DiscoveryActionName,
@@ -1188,6 +1190,8 @@ let importDiscoveryActionSeq = 0;
 let importDiscoveryError: string | null = null;
 let importDiscoveryCancelled = false;
 let importDiscoveryStoppedFolder: string | null = null;
+let lastDiscoveryPairingKey: string | null = null;
+let discoveryPairingGen = 0;
 let lastDiscoverySeenKey: string | null = null;
 let discoverySeenInFlightKey: string | null = null;
 let discoveryImportVisibleCycle = false;
@@ -7016,14 +7020,40 @@ async function refreshImportStatus(): Promise<void> {
   }
 }
 
+function currentDiscoveryPairingKey(dump: HealthDump | null = latestHealth): string | null {
+  if (!dump || dump.sync.pairing.phase !== "paired") return null;
+  return `${pairedBinding(dump)}|${deskJournalName(dump)}`;
+}
+
+function clearDiscoveryTransientNotices(bumpGen = false): void {
+  if (bumpGen) {
+    discoveryPairingGen += 1;
+  }
+  importDiscoveryCancelled = false;
+  importDiscoveryStoppedFolder = null;
+  importDiscoveryError = null;
+  lastDiscoverySeenKey = null;
+  discoverySeenInFlightKey = null;
+  discoveryImportVisibleCycle = false;
+}
+
 function applyImportDiscoveryState(next: ImportDiscoveryState | null): void {
+  const prevLocked = isDiscoveryStateLockedOrCleared(latestImportDiscovery);
+  const nextLocked = isDiscoveryStateLockedOrCleared(next);
   const changed = JSON.stringify(next) !== JSON.stringify(latestImportDiscovery);
   latestImportDiscovery = next;
-  if (!next) {
+  if (!next || nextLocked) {
+    if (!prevLocked) {
+      discoveryPairingGen += 1;
+    }
     importDiscoveryCancelled = false;
     importDiscoveryStoppedFolder = null;
     lastDiscoverySeenKey = null;
+    discoverySeenInFlightKey = null;
   } else {
+    if (prevLocked) {
+      discoveryPairingGen += 1;
+    }
     if (next.repeat_check) {
       importDiscoveryStoppedFolder = null;
     }
@@ -7079,11 +7109,15 @@ function pollImportDiscoveryStatus(): Promise<void> {
 }
 
 async function maybeEnterDiscoveryPane(): Promise<void> {
+  const prePairingKey = currentDiscoveryPairingKey();
   const visibleOnImport =
     label === "settings" &&
     document.visibilityState !== "hidden" &&
     deskRow === "home" &&
-    deskPane === "import";
+    deskPane === "import" &&
+    prePairingKey !== null &&
+    latestImportDiscovery !== null &&
+    latestImportDiscovery.locked !== true;
   if (!visibleOnImport) {
     discoveryImportVisibleCycle = false;
     return;
@@ -7092,8 +7126,12 @@ async function maybeEnterDiscoveryPane(): Promise<void> {
   discoveryImportVisibleCycle = true;
   discoveryEnterInFlight = true;
   const gen = importDiscoveryActionSeq;
+  const prePairingGen = discoveryPairingGen;
   try {
     const res = await invoke<unknown>("import_discovery_action", { action: "enter" });
+    if (discoveryPairingGen !== prePairingGen || currentDiscoveryPairingKey() !== prePairingKey) {
+      return;
+    }
     if (gen !== importDiscoveryActionSeq) {
       await refreshImportDiscoveryStatus();
     } else {
@@ -7105,32 +7143,42 @@ async function maybeEnterDiscoveryPane(): Promise<void> {
       }
     }
   } catch {
-    // Passive enter notification is best-effort.
+    if (discoveryPairingGen === prePairingGen) {
+      discoveryImportVisibleCycle = false;
+    }
   } finally {
     discoveryEnterInFlight = false;
   }
 }
 
 async function maybeMarkDiscoverySeen(): Promise<void> {
+  const prePairingKey = currentDiscoveryPairingKey();
   if (label !== "settings" || document.visibilityState === "hidden") return;
   if (deskRow !== "home" || deskPane !== "import") return;
+  if (prePairingKey === null || isDiscoveryStateLockedOrCleared(latestImportDiscovery)) return;
   const repeatCheckId = discoverySeenCheckId(latestImportDiscovery);
   const seenDedupKey = discoverySeenKey(latestImportDiscovery);
   if (!repeatCheckId || !seenDedupKey || seenDedupKey === lastDiscoverySeenKey || seenDedupKey === discoverySeenInFlightKey) return;
   discoverySeenInFlightKey = seenDedupKey;
   const gen = importDiscoveryActionSeq;
+  const prePairingGen = discoveryPairingGen;
   try {
     const res = await invoke<unknown>("import_discovery_action", { action: "seen", id: repeatCheckId });
-    lastDiscoverySeenKey = seenDedupKey;
+    if (discoveryPairingGen !== prePairingGen || currentDiscoveryPairingKey() !== prePairingKey) {
+      return;
+    }
+    const parsed = parseImportDiscoveryState(res);
+    if (parsed && parsed.locked !== true) {
+      if (parsed.unseen === 0 || discoverySeenKey(parsed) !== seenDedupKey) {
+        lastDiscoverySeenKey = seenDedupKey;
+      }
+    }
     if (gen !== importDiscoveryActionSeq) {
       await refreshImportDiscoveryStatus();
+    } else if (parsed) {
+      applyImportDiscoveryState(parsed);
     } else {
-      const parsed = parseImportDiscoveryState(res);
-      if (parsed) {
-        applyImportDiscoveryState(parsed);
-      } else {
-        await refreshImportDiscoveryStatus();
-      }
+      await refreshImportDiscoveryStatus();
     }
   } catch {
     // Seen acknowledgement is best-effort; retry on next focus or state change.
@@ -7166,6 +7214,10 @@ async function runDiscoveryAction(action: DiscoveryActionName, id?: string): Pro
   const prevRepeatFolder = latestImportDiscovery?.repeat_check
     ? folderDisplayName(latestImportDiscovery.repeat_check.location) || latestImportDiscovery.repeat_check.location
     : null;
+  const effectiveId =
+    action === "stop" ? (id && id.length > 0 ? id : latestImportDiscovery?.repeat_check?.id) : id;
+  const prePairingKey = currentDiscoveryPairingKey();
+  const prePairingGen = discoveryPairingGen;
   const mySeq = ++importDiscoveryActionSeq;
   if (isCancel) {
     importDiscoveryCancelling = true;
@@ -7186,35 +7238,53 @@ async function runDiscoveryAction(action: DiscoveryActionName, id?: string): Pro
   }
   requestRerender();
   try {
-    const payload = id !== undefined ? { action, id } : { action };
+    const payload = effectiveId !== undefined ? { action, id: effectiveId } : { action };
     const res = await invoke<unknown>("import_discovery_action", payload);
     if (mySeq !== importDiscoveryActionSeq) {
       await refreshImportDiscoveryStatus();
     } else {
+      const livePairingKey = currentDiscoveryPairingKey();
+      const sameGenerationAndPairing =
+        discoveryPairingGen === prePairingGen && prePairingKey !== null && livePairingKey === prePairingKey;
+      if (!sameGenerationAndPairing) {
+        clearDiscoveryTransientNotices();
+        return;
+      }
       const parsed = parseImportDiscoveryState(res);
       if (parsed) {
         applyImportDiscoveryState(parsed);
       } else {
         await refreshImportDiscoveryStatus();
       }
-      if (isCancel) {
-        const stillChecking =
-          latestImportDiscovery?.one_time?.phase === "checking" ||
-          latestImportDiscovery?.repeat_check?.phase === "checking";
-        if (!latestImportDiscovery?.issue && !stillChecking) {
-          importDiscoveryCancelled = true;
+      if (isDiscoveryStateLockedOrCleared(latestImportDiscovery)) {
+        clearDiscoveryTransientNotices();
+      } else {
+        if (isCancel) {
+          const stillChecking =
+            latestImportDiscovery?.one_time?.phase === "checking" ||
+            latestImportDiscovery?.repeat_check?.phase === "checking";
+          if (!latestImportDiscovery?.issue && !stillChecking) {
+            importDiscoveryCancelled = true;
+          }
         }
-      }
-      if (action === "stop" && !latestImportDiscovery?.repeat_check && prevRepeatFolder) {
-        importDiscoveryCancelled = false;
-        importDiscoveryStoppedFolder = prevRepeatFolder;
+        if (
+          action === "stop" &&
+          prevRepeatFolder &&
+          confirmDiscoveryStopCompleted(latestImportDiscovery, {
+            pairedConfirmed: livePairingKey !== null,
+            samePairing: true,
+          })
+        ) {
+          importDiscoveryCancelled = false;
+          importDiscoveryStoppedFolder = prevRepeatFolder;
+        }
       }
       if (action === "confirm") {
         void refreshImportStatus();
       }
     }
   } catch {
-    if (mySeq === importDiscoveryActionSeq) {
+    if (mySeq === importDiscoveryActionSeq && discoveryPairingGen === prePairingGen) {
       importDiscoveryError = t("windows.ui.thisstepcouldntfinishtryagain");
     }
   } finally {
@@ -8009,9 +8079,11 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
       : phase === "awaiting_confirmation"
         ? "mark_unconfirmed"
         : "unpaired";
-  if (pairingStatus !== "ready") {
-    importDiscoveryCancelled = false;
-    importDiscoveryStoppedFolder = null;
+  const nextPairingKey = currentDiscoveryPairingKey(dump);
+  const pairingChanged = nextPairingKey !== lastDiscoveryPairingKey;
+  if (pairingStatus !== "ready" || !nextPairingKey || pairingChanged) {
+    clearDiscoveryTransientNotices(pairingChanged);
+    lastDiscoveryPairingKey = nextPairingKey;
   }
   const localChips = pairedConfirmed ? deskJournalChips(dump) : null;
   let discoveryAnnouncement = "";
@@ -12059,6 +12131,8 @@ export const __test__ = {
     importDiscoveryError = null;
     importDiscoveryCancelled = false;
     importDiscoveryStoppedFolder = null;
+    lastDiscoveryPairingKey = null;
+    discoveryPairingGen = 0;
     lastDiscoverySeenKey = null;
     discoverySeenInFlightKey = null;
     discoveryImportVisibleCycle = false;
