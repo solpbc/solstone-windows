@@ -4,6 +4,9 @@
 //! Deterministic file sorting, partial-download / junk filtering, symlink and
 //! junction confinement, Windows-safe path normalization, and overlap detection.
 
+#[path = "../../../vendor/solstone-folder-eligibility/src/eligibility.rs"]
+mod eligibility;
+
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
@@ -327,25 +330,16 @@ pub fn classify_file_for_photo_path(
         FileKind::Other
     };
 
-    let within_size = size_bytes <= supported.max_content_bytes;
-    let delivery = if file_kind == FileKind::Photo && shared_photo_path {
-        if kinds.photos || kinds.other {
-            DeliveryMode::MetadataOnly
-        } else {
-            DeliveryMode::Ignore
-        }
-    } else if file_kind == FileKind::Other {
-        if kinds.other {
-            DeliveryMode::MetadataOnly
-        } else {
-            DeliveryMode::Ignore
-        }
-    } else if kinds.enabled_for(file_kind) && within_size {
-        DeliveryMode::Content
-    } else if kinds.enabled_for(file_kind) || kinds.other {
-        DeliveryMode::MetadataOnly
-    } else {
-        DeliveryMode::Ignore
+    use eligibility::{Delivery, delivery};
+    let delivery = match delivery(
+        kinds.enabled_for(file_kind),
+        kinds.other,
+        size_bytes <= supported.max_content_bytes,
+        file_kind == FileKind::Other || (file_kind == FileKind::Photo && shared_photo_path),
+    ) {
+        Delivery::Ignore => DeliveryMode::Ignore,
+        Delivery::MetadataOnly => DeliveryMode::MetadataOnly,
+        Delivery::Content => DeliveryMode::Content,
     };
 
     (file_kind, delivery)
