@@ -70,11 +70,10 @@ describe("Glow availability", () => {
     expect(shell.querySelector("#settings-nav")?.textContent).toMatch(/glow/i);
     expect(shell.querySelector("#open-glow")).toBeNull();
   });
-  it("opens directly from Home and displays held sessions on Status", () => {
+  it("keeps Home free of launch controls even when ready and displays held sessions on Status", () => {
     const glow = { ready: true, failure: null, waiting: 2, open: vi.fn() };
     const shell = renderDesk({ ...home, glow }, parts(), actions());
-    shell.querySelector<HTMLButtonElement>("#open-glow")!.click();
-    expect(glow.open).toHaveBeenCalledOnce();
+    expect(shell.querySelector("#open-glow, .glow-open")).toBeNull();
     expect(shell.querySelector(".desk-journal-facts")?.textContent).toMatch(/glow\s*2/i);
   });
 });

@@ -72,7 +72,7 @@ export interface DeskView {
   shelfOpen: boolean;
   phoneShowsPane: boolean;
   greeting: string;
-  glow?: { ready: boolean; waiting: number; failure: string | null; open: () => void };
+  glow?: { waiting: number; failure: string | null };
   pill: string;
   /** Foot of the deck. Unpaired is the placeholder pair. A pair uses its mark. */
   journalName: string;
@@ -155,6 +155,7 @@ export function renderDesk(view: DeskView, parts: DeskParts, actions: DeskAction
   const shell = el("div", "desk-shell");
   shell.dataset.width = view.width;
   shell.dataset.row = view.row;
+  if (view.glow) shell.dataset.glow = "available";
   shell.dataset.shelf = view.shelfOpen ? "open" : "closed";
   shell.dataset.page = view.phoneShowsPane ? "pane" : "deck";
 
@@ -253,17 +254,6 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   const greeting = el("h1", "desk-greeting", view.greeting);
   greeting.tabIndex = -1;
   head.append(greeting);
-  if (view.glow?.ready) {
-    const open = el("button", "glow-open", t("windows.glow.home.action"));
-    open.type = "button";
-    open.id = "open-glow";
-    open.prepend(glyph("glow"));
-    open.setAttribute("aria-keyshortcuts", "Control+G");
-    open.setAttribute("aria-description", t("windows.glow.home.action.hint.desktop"));
-    open.onclick = view.glow.open;
-    head.append(open);
-  }
-
   const pill = el("button", "desk-pill", view.pill);
   pill.type = "button";
   applyPillState(pill, view);

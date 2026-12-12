@@ -2334,22 +2334,6 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   cursor: default;
 }
 
-.desk-head:has(.glow-open) { flex-wrap: wrap; }
-.desk-head:has(.glow-open) .desk-greeting { min-width: min-content; }
-.glow-open {
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-  border: 1px solid var(--desk-hairline);
-  border-radius: 99px;
-  padding: 7px 14px;
-  background: color-mix(in srgb, var(--desk-accent) 12%, var(--desk-card));
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.glow-open svg { width: 18px; height: 18px; color: var(--desk-accent); }
-.glow-open:hover { border-color: var(--desk-accent); }
 .glow-failure { color: inherit; max-width: 52ch; }
 .glow-options { max-width: 640px; margin-inline: auto; padding-block: 8px 32px; }
 .glow-options input[type="range"] { width: min(290px, 75%); vertical-align: middle; accent-color: var(--desk-accent); }

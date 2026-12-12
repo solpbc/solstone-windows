@@ -2143,18 +2143,6 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.glow.home.action": {
-    resourceKey: "m77696e646f77732e676c6f772e686f6d652e616374696f6e",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
-  "windows.glow.home.action.hint.desktop": {
-    resourceKey: "m77696e646f77732e676c6f772e686f6d652e616374696f6e2e68696e742e6465736b746f70",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
   "windows.glow.menu.item": {
     resourceKey: "m77696e646f77732e676c6f772e6d656e752e6974656d",
     formatIntent: "text",

@@ -56,12 +56,11 @@ pub trait Input {
     fn notice(&mut self) -> Option<(String, bool)>;
     fn settings(&self);
     fn stop(&mut self);
-    fn placement(&self) -> Option<[i32; 4]>;
-    fn remember(&self, placement: [i32; 4]);
 }
 
 thread_local! {
     static INPUT:RefCell<Option<Box<dyn Input>>>=const{RefCell::new(None)};
+    static DARK:Cell<bool>=const{Cell::new(true)};
     static SHOWN:Cell<bool>=const{Cell::new(false)};
     static END:Cell<bool>=const{Cell::new(false)};
     static EDITED:Cell<bool>=const{Cell::new(false)};
@@ -135,6 +134,52 @@ unsafe extern "system" fn edit_proc(
     result
 }
 
+// The button keeps its localized accessible name. Only its painting is custom.
+unsafe extern "system" fn close_proc(
+    hwnd: HWND,
+    msg: u32,
+    w: WPARAM,
+    l: LPARAM,
+    _: usize,
+    _: usize,
+) -> LRESULT {
+    // SAFETY: the control is on this STA. The DC lives between BeginPaint and EndPaint.
+    unsafe {
+        if msg != WM_PAINT {
+            return DefSubclassProc(hwnd, msg, w, l);
+        }
+        let mut paint = PAINTSTRUCT::default();
+        let dc = BeginPaint(hwnd, &mut paint);
+        let mut r = RECT::default();
+        let _ = GetClientRect(hwnd, &mut r);
+        let (bg, fg) = if DARK.get() {
+            (0x2a1e18, 0xe4f3fc)
+        } else {
+            (0xf7fcfe, 0x1a1a1a)
+        };
+        let _ = SetDCBrushColor(dc, COLORREF(bg));
+        FillRect(dc, &r, HBRUSH(GetStockObject(DC_BRUSH).0));
+        let _ = SetBkMode(dc, TRANSPARENT);
+        let _ = SetTextColor(dc, COLORREF(fg));
+        let font = SendMessageW(hwnd, WM_GETFONT, None, None);
+        let prev = SelectObject(dc, HGDIOBJ(font.0 as _));
+        DrawTextW(
+            dc,
+            &mut [0x00d7],
+            &mut r,
+            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+        );
+        let _ = SelectObject(dc, prev);
+        if focus_handle() == hwnd {
+            let pad = r.right / 5;
+            let _ = InflateRect(&mut r, -pad, -pad);
+            let _ = DrawFocusRect(dc, &r);
+        }
+        let _ = EndPaint(hwnd, &paint);
+        LRESULT(0)
+    }
+}
+
 unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     // SAFETY: message contracts supply the client DC or structure named here.
     unsafe {
@@ -146,31 +191,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
             WM_ACTIVATE if SHOWN.get() && (w.0 & 0xffff) == 0 => end(),
             WM_SIZE if SHOWN.get() && w.0 == SIZE_MINIMIZED as usize => end(),
             WM_SHOWWINDOW if SHOWN.get() && w.0 == 0 => end(),
-            WM_NCHITTEST if SHOWN.get() => {
-                let hit = DefWindowProcW(hwnd, msg, w, l);
-                let mut p = POINT {
-                    x: l.0 as i16 as i32,
-                    y: (l.0 >> 16) as i16 as i32,
-                };
-                let mut bounds = RECT::default();
-                let _ = ScreenToClient(hwnd, &mut p);
-                let _ = GetClientRect(hwnd, &mut bounds);
-                let dpi = GetDpiForWindow(hwnd) as i32;
-                if hit.0 == HTCLIENT as isize
-                    && p.y < 24 * dpi / 96
-                    && p.x < bounds.right - 132 * dpi / 96
-                {
-                    return LRESULT(HTCAPTION as isize);
-                }
-                return hit;
-            }
-            WM_GETMINMAXINFO => {
-                let dpi = GetDpiForWindow(hwnd).max(96) as i32;
-                (*(l.0 as *mut MINMAXINFO)).ptMinTrackSize = POINT {
-                    x: 420 * dpi / 96,
-                    y: 340 * dpi / 96,
-                };
-            }
+            WM_DISPLAYCHANGE if SHOWN.get() => end(),
             WM_COMMAND if matches!(w.0, ACCEPT | CLOSE | MODE | SETTINGS) => {
                 let _ = PostMessageW(Some(hwnd), WAKE, w, LPARAM(0));
             }
@@ -261,11 +282,11 @@ fn show(opening: Opening) -> Result<(), String> {
             WS_EX_APPWINDOW,
             class,
             &HSTRING::from(&copy.title),
-            WS_POPUP | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX,
+            WS_POPUP,
             0,
             0,
-            760,
-            540,
+            1,
+            1,
             None,
             None,
             Some(instance),
@@ -284,27 +305,20 @@ fn show(opening: Opening) -> Result<(), String> {
         {
             return Err("monitor".into());
         }
-        let area = info.rcWork;
-        let scale = GetDpiForWindow(hwnd) as f32 / 96.;
-        let px = |v: i32| (v as f32 * scale).round() as i32;
-        let [x, y, width, height] = input(|i| i.placement()).unwrap_or([
-            (area.left + area.right - px(760)) / 2,
-            (area.top + area.bottom - px(540)) / 2,
-            px(760),
-            px(540),
-        ]);
-        let width = width.max(px(420)).min(area.right - area.left);
-        let height = height.max(px(340)).min(area.bottom - area.top);
+        let area = info.rcMonitor;
+        let (width, height) = (area.right - area.left, area.bottom - area.top);
         SetWindowPos(
             hwnd,
-            None,
-            x.clamp(area.left, area.right - width),
-            y.clamp(area.top, area.bottom - height),
+            Some(HWND_TOP),
+            area.left,
+            area.top,
             width,
             height,
-            SWP_NOACTIVATE | SWP_NOZORDER,
+            SWP_NOACTIVATE,
         )
         .map_err(|_| "bounds")?;
+        let scale = GetDpiForWindow(hwnd) as f32 / 96.;
+        let px = |v: i32| (v as f32 * scale).round() as i32;
         let child =
             |name: &str, text: &str, id: usize, style: WINDOW_STYLE, ex: WINDOW_EX_STYLE| {
                 CreateWindowExW(
@@ -360,6 +374,15 @@ fn show(opening: Opening) -> Result<(), String> {
         let button = |text: &str, id| child("BUTTON", text, id, WS_TABSTOP, WINDOW_EX_STYLE(0));
         let accept = button(&copy.accept, ACCEPT)?;
         let close = button(&copy.close, CLOSE)?;
+        let diameter = px(40);
+        let region = CreateEllipticRgn(0, 0, diameter, diameter);
+        if SetWindowRgn(close, Some(region), false) == 0 {
+            let _ = DeleteObject(region.into());
+            return Err("close".into());
+        }
+        if !SetWindowSubclass(close, Some(close_proc), 2, 0).as_bool() {
+            return Err("close".into());
+        }
         let mode = button(&copy.typing, MODE)?;
         let settings = button(&copy.settings, SETTINGS)?;
         let font = CreateFontW(
@@ -462,7 +485,7 @@ fn show(opening: Opening) -> Result<(), String> {
                         );
                         place(notice, px(12), px(10), w - px(135), px(32));
                         place(settings, (w - px(148)) / 2, px(46), px(148), px(30));
-                        place(close, w - px(115), px(8), px(106), px(32));
+                        place(close, w - px(56), px(16), diameter, diameter);
                         place(mode, (w - px(160)) / 2, h - px(43), px(160), px(34));
                     }
                     if !activated {
@@ -510,7 +533,9 @@ fn show(opening: Opening) -> Result<(), String> {
                     let (x, y) = (mouse.x, mouse.y);
                     let _ = ShowWindow(
                         close,
-                        if (x > w - px(132) && y < px(54)) || focus_handle() == close {
+                        if (x > w - px(76) && x < w && y >= 0 && y < px(76))
+                            || focus_handle() == close
+                        {
                             SW_SHOWNA
                         } else {
                             SW_HIDE
@@ -537,11 +562,13 @@ fn show(opening: Opening) -> Result<(), String> {
                         );
                         let _ = ShowWindow(edit, if typing { SW_SHOW } else { SW_HIDE });
                         let _ = SetFocus(Some(if typing { edit } else { hwnd }));
+                        DARK.set(typing);
+                        let _ = InvalidateRect(Some(close), None, true);
                         night = Some(typing);
                     }
                     let _ = ShowWindow(
                         mode,
-                        if y > h - px(48) || focus_handle() == mode {
+                        if focus_handle() == mode {
                             SW_SHOWNA
                         } else {
                             SW_HIDE
@@ -573,17 +600,6 @@ fn show(opening: Opening) -> Result<(), String> {
                     continue;
                 }
                 if activated {
-                    if msg.message == WM_KEYDOWN && key == 122 {
-                        let _ = ShowWindow(
-                            hwnd,
-                            if IsZoomed(hwnd).as_bool() {
-                                SW_RESTORE
-                            } else {
-                                SW_MAXIMIZE
-                            },
-                        );
-                        continue;
-                    }
                     if intro
                         && ((msg.message == WAKE && key == ACCEPT)
                             || (msg.message == WM_KEYDOWN && key == 13))
@@ -667,12 +683,6 @@ fn show(opening: Opening) -> Result<(), String> {
             Ok(())
         })();
         end();
-        if activated && !IsIconic(hwnd).as_bool() && !IsZoomed(hwnd).as_bool() {
-            let mut r = RECT::default();
-            if GetWindowRect(hwnd, &mut r).is_ok() {
-                input(|i| i.remember([r.left, r.top, r.right - r.left, r.bottom - r.top]));
-            }
-        }
         let _ = ShowWindow(hwnd, SW_HIDE);
         host.close(false);
         drop(_window);

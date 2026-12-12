@@ -58,7 +58,6 @@ impl Default for Settings {
 struct Preferences {
     settings: Settings,
     guided: String,
-    bounds: Option<[i32; 4]>,
 }
 struct State {
     cache: Cache,
@@ -890,14 +889,6 @@ impl Input for Session {
                 self.fail(e);
             }
         }
-    }
-    fn placement(&self) -> Option<[i32; 4]> {
-        self.service.lock().prefs.bounds
-    }
-    fn remember(&self, bounds: [i32; 4]) {
-        let mut st = self.service.lock();
-        st.prefs.bounds = Some(bounds);
-        let _ = st.persist();
     }
 }
 impl Drop for Session {

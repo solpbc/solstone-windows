@@ -2707,10 +2707,6 @@ windows.ui.takeoutphotos.discovery.a11y.scanphotos = review and scan photos from
 
 windows.glow.name = glow
 
-windows.glow.home.action = glow
-
-windows.glow.home.action.hint.desktop = opens a private space to speak or type into your journal
-
 windows.glow.menu.item = open glow
 
 windows.glow.close.a11y = close glow

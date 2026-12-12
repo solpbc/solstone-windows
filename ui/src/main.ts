@@ -6200,7 +6200,7 @@ function restoreDeskFocus(closedPane: string): void {
 }
 
 function onDeskKey(event: KeyboardEvent): void {
-  if (deskRow === "home" && currentGlow(latestHealth)?.ready && event.ctrlKey && !event.altKey && !event.shiftKey &&
+  if (currentGlow(latestHealth)?.ready && event.ctrlKey && !event.altKey && !event.shiftKey &&
       event.code === "KeyG" && !event.repeat && !isTextEntryTarget(event.target) && !document.querySelector("dialog[open]")) {
     event.preventDefault();
     openGlow();
@@ -9113,7 +9113,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       : null;
   const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump);
   const view: DeskView = {
-    glow: glow ? { ...glow, open: () => openGlow() } : undefined,
+    glow: glow ?? undefined,
     width,
     row: deskRow,
     shelfOpen: deskShelfOpen,
@@ -9285,7 +9285,7 @@ function syncSetupSun(framed: boolean): void {
 
 function canPatchHomeDeskStructure(shell: HTMLElement, dump: HealthDump): boolean {
   const glow = currentGlow(dump);
-  if (Boolean(glow?.ready) !== Boolean(shell.querySelector(".glow-open")) ||
+  if (Boolean(glow) !== (shell.dataset.glow === "available") ||
       Boolean(glow?.failure) !== Boolean(shell.querySelector(".glow-failure"))) return false;
   const width = widthClass(window.innerWidth || 1180);
   const phoneShowsPane = width === "phone" && deskPhonePane;

@@ -870,8 +870,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.glow.guide.desktop.step1": [],
   "windows.glow.guide.desktop.step2.focusends": [],
   "windows.glow.guide.desktop.title": [],
-  "windows.glow.home.action.hint.desktop": [],
-  "windows.glow.home.action": [],
   "windows.glow.menu.item": [],
   "windows.glow.mode.type.a11y": [],
   "windows.glow.mode.voice.a11y": [],
