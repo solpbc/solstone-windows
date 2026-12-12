@@ -134,6 +134,8 @@ pub struct CatalogDeviceSource {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct SourcesCatalog {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub takeout_photos: Option<serde_json::Value>,
     #[serde(default)]
     pub version: u32,
     #[serde(default)]

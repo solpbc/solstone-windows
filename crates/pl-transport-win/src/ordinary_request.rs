@@ -54,6 +54,7 @@ pub(crate) enum OrdinaryRequest {
     ImportUploadAbortDelete,
     SocialStatusGet,
     SourcesCatalogGet,
+    TakeoutPhotos,
     TilePinsGet,
     TileBlobGet,
     TilePinPut,
@@ -77,7 +78,7 @@ pub(crate) struct OrdinaryRequestSpec {
 }
 
 impl OrdinaryRequest {
-    pub(crate) const ALL: [Self; 45] = [
+    pub(crate) const ALL: [Self; 46] = [
         Self::ClientsListGet,
         Self::ClientsSelfGet,
         Self::ClientsSelfPut,
@@ -114,6 +115,7 @@ impl OrdinaryRequest {
         Self::FolderPhotosNonCopyPost,
         Self::SocialStatusGet,
         Self::SourcesCatalogGet,
+        Self::TakeoutPhotos,
         Self::TilePinsGet,
         Self::TileBlobGet,
         Self::TilePinPut,
@@ -374,6 +376,13 @@ impl OrdinaryRequest {
                 path_pattern: "/app/sources/api/catalog",
                 replay: ReplayPolicy::ReplaySafe,
                 response_cap: spl_core::mux::MAX_ASSEMBLED_BYTES,
+                gated: true,
+            },
+            Self::TakeoutPhotos => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: "/app/devices/takeout-photos",
+                replay: ReplayPolicy::ForbidAfterWrite,
+                response_cap: 2 * 1024 * 1024,
                 gated: true,
             },
             Self::TilePinsGet => OrdinaryRequestSpec {
@@ -842,6 +851,14 @@ mod tests {
                 "/app/sources/api/catalog",
                 ReplayPolicy::ReplaySafe,
                 spl_core::mux::MAX_ASSEMBLED_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::TakeoutPhotos,
+                "POST",
+                "/app/devices/takeout-photos",
+                ReplayPolicy::ForbidAfterWrite,
+                2 * 1024 * 1024,
                 true,
             ),
             (

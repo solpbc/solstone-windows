@@ -1121,3 +1121,40 @@ async fn tile_pins_read_conditionally_and_a_403_leaves_the_pairing_alone() {
         "gated tile pins must not dial while the gate is closed"
     );
 }
+
+#[tokio::test]
+async fn takeout_has_one_paired_post_and_a_bounded_selection_response() {
+    for status in [200, 307, 503] {
+        let (cert, key) = self_signed();
+        let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let accepts = Arc::new(AtomicUsize::new(0));
+        let body = serde_json::json!({"pending":(0..20000).collect::<Vec<_>>()}).to_string();
+        let response = format!(
+            "HTTP/1.1 {status} Result\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        let server = tokio::spawn(serve_direct_once(
+            listener,
+            TlsAcceptor::from(Arc::new(server_config(cert, key))),
+            accepts.clone(),
+            response.into_bytes(),
+        ));
+        let gate = Arc::new(AtomicBool::new(false));
+        let client = ObserverClient::new(direct_credential(pin, port), gate.clone()).unwrap();
+        let message = serde_json::json!({"version":1,"action":{"op":"seal"}});
+        assert!(client.takeout_photos_post(&message).await.is_err());
+        assert_eq!(accepts.load(Ordering::SeqCst), 0);
+        gate.store(true, Ordering::SeqCst);
+        let (code, bytes) = client.takeout_photos_post(&message).await.unwrap();
+        assert_eq!(code, status);
+        assert_eq!(bytes, body.as_bytes());
+        let request = server.await.unwrap();
+        let raw = String::from_utf8_lossy(&request);
+        assert!(raw.starts_with("POST /app/devices/takeout-photos HTTP/1.1"));
+        assert_eq!(raw.matches("X-Solstone-Protocol-Version: 3").count(), 1);
+        assert!(raw.contains("Content-Type: application/json"));
+        assert_eq!(accepts.load(Ordering::SeqCst), 1);
+    }
+}

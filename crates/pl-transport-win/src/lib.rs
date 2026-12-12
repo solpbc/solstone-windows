@@ -60,6 +60,7 @@ pub mod slot;
 pub mod source_upload;
 pub mod sources_catalog;
 mod streamed_request;
+pub mod takeout_photos;
 pub mod tile_pins;
 pub mod tile_view;
 pub mod unknown_journals;

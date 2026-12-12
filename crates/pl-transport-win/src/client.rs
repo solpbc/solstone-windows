@@ -1278,7 +1278,7 @@ impl ObserverClient {
                 return Err(TransportError::Io(std::io::Error::new(
                     std::io::ErrorKind::PermissionDenied,
                     "awaiting mark confirmation",
-                )))
+                )));
             }
         };
         if response.status == 200 || response.status == 204 || response.status == 404 {
@@ -2079,7 +2079,7 @@ impl ObserverClient {
         headers
     }
 
-    fn v3_headers(&self) -> Vec<(String, String)> {
+    pub(crate) fn v3_headers(&self) -> Vec<(String, String)> {
         vec![(
             PROTOCOL_VERSION_HEADER.to_string(),
             OBSERVER_PROTOCOL_VERSION.to_string(),
@@ -2099,7 +2099,7 @@ impl ObserverClient {
                 return Err(TransportError::Io(std::io::Error::new(
                     std::io::ErrorKind::PermissionDenied,
                     "awaiting mark confirmation",
-                )))
+                )));
             }
         };
         let limit = route.spec().response_cap;
@@ -2217,7 +2217,7 @@ impl ObserverClient {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        debug_assert_eq!(OrdinaryRequest::ALL.len(), 45);
+        debug_assert_eq!(OrdinaryRequest::ALL.len(), 46);
         let spec = route.spec();
         if spec.gated && !self.gate_open() {
             return Err(RouteError::AwaitingConfirmation);
