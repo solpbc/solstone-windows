@@ -881,6 +881,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.glow.settings.mic.default": [],
   "windows.glow.settings.mic.denied": [],
   "windows.glow.settings.mic.label": [],
+  "windows.glow.settings.mic.listfailed": [],
   "windows.glow.settings.mic.none": [],
   "windows.glow.settings.mic.selectedmissing": [
     [
@@ -889,6 +890,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.glow.settings.openossettings": [],
+  "windows.glow.settings.savefailed": [],
   "windows.glow.settings.scene.garden": [],
   "windows.glow.settings.scene.heading": [],
   "windows.glow.settings.scene.stars": [],

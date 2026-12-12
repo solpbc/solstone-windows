@@ -797,6 +797,7 @@ pub fn run(
             crate::tiles::tile_unpin,
             crate::web_tile::open_web_tile,
             crate::glow::glow_state,
+            crate::glow::glow_devices,
             crate::glow::glow_open,
             crate::glow::glow_settings,
             crate::ipc::obsidian_found_vaults,

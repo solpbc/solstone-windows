@@ -2209,6 +2209,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.glow.settings.mic.listfailed": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e6d69632e6c6973746661696c6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.glow.settings.mic.none": {
     resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e6d69632e6e6f6e65",
     formatIntent: "text",
@@ -2224,6 +2230,12 @@ const MESSAGES = {
   },
   "windows.glow.settings.openossettings": {
     resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e6f70656e6f7373657474696e6773",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.settings.savefailed": {
+    resourceKey: "m77696e646f77732e676c6f772e73657474696e67732e736176656661696c6564",
     formatIntent: "text",
     arguments: [
     ],

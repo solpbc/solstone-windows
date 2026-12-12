@@ -447,6 +447,22 @@ pub fn glow_state(window: WebviewWindow) -> Result<Value, String> {
 }
 
 #[tauri::command]
+pub async fn glow_devices(window: WebviewWindow) -> Result<Value, String> {
+    crate::logs::require_settings(&window)?;
+    if !SERVICE.get().is_some_and(|s| s.lock().offered()) {
+        return Err("unavailable".into());
+    }
+    tauri::async_runtime::spawn_blocking(|| {
+        json!({
+            "devices":capture_wasapi::try_list_mic_devices(),
+            "denied":capture_wasapi::microphone_refused()
+        })
+    })
+    .await
+    .map_err(|_| "unavailable".into())
+}
+
+#[tauri::command]
 pub fn glow_settings(window: WebviewWindow, settings: Value) -> Result<(), String> {
     crate::logs::require_settings(&window)?;
     let s = SERVICE.get().ok_or("unavailable")?;
@@ -458,8 +474,11 @@ pub fn glow_settings(window: WebviewWindow, settings: Value) -> Result<(), Strin
     if !st.offered() {
         return Err("unavailable".into());
     }
-    st.prefs.settings = next;
-    st.persist().map_err(|_| "storage")?;
+    let previous = std::mem::replace(&mut st.prefs.settings, next);
+    if st.persist().is_err() {
+        st.prefs.settings = previous;
+        return Err("storage".into());
+    }
     drop(st);
     s.publish();
     Ok(())

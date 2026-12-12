@@ -525,13 +525,15 @@ mod imp {
     /// The input devices the owner can prioritize / disable. COM-initialized per
     /// call (invoked from the IPC thread, not the capture thread).
     pub fn list_mic_devices() -> Vec<MicDeviceRef> {
-        (|| -> WindowsResult<Vec<MicDeviceRef>> {
-            let _com = ComApartment::new()?;
-            let enumerator: IMMDeviceEnumerator =
-                unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)? };
-            enumerate_mic_devices(&enumerator)
-        })()
-        .unwrap_or_default()
+        try_list_mic_devices().unwrap_or_default()
+    }
+
+    pub fn try_list_mic_devices() -> Option<Vec<MicDeviceRef>> {
+        let _com = ComApartment::new().ok()?;
+        // SAFETY: the apartment lives through the last use of the enumerator.
+        let enumerator: IMMDeviceEnumerator =
+            unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()? };
+        enumerate_mic_devices(&enumerator).ok()
     }
 
     /// Copy a captured buffer, applying the owner's gain. Reads the (aligned)
@@ -589,7 +591,7 @@ mod imp {
     }
 
     /// Whether Windows privacy settings currently refuse this app the microphone.
-    fn microphone_refused() -> bool {
+    pub fn microphone_refused() -> bool {
         consent_refuses(&[
             consent_value(HKEY_LOCAL_MACHINE, MIC_CONSENT_KEY),
             consent_value(HKEY_CURRENT_USER, MIC_CONSENT_KEY),
@@ -1300,3 +1302,5 @@ mod imp {
 }
 
 pub use imp::{list_mic_devices, WasapiMicSource, WasapiSystemAudioSource};
+#[cfg(windows)]
+pub use imp::{microphone_refused, try_list_mic_devices};

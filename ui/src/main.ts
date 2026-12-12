@@ -8911,10 +8911,13 @@ function openGlow(guide = false, retry = false): void {
   if (currentGlow(latestHealth)) void invoke("glow_open", { guide, retry });
 }
 
+type GlowDevices = { devices: MicDeviceRef[] | null; denied: boolean };
+let glowDevices: GlowDevices | undefined;
+
 async function refreshGlowDevices(): Promise<void> {
-  const devices = await invoke<MicDeviceRef[]>("list_mic_devices").catch(() => null);
-  if (devices && JSON.stringify(devices) !== JSON.stringify(micDevices)) {
-    micDevices = devices;
+  const devices = await invoke<GlowDevices>("glow_devices").catch(() => ({ devices: null, denied: false }));
+  if (JSON.stringify(devices) !== JSON.stringify(glowDevices)) {
+    glowDevices = devices;
     if (deskRow === "glow") requestRerender();
   }
 }
@@ -8923,13 +8926,22 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   const body = document.createElement("div");
   body.className = "glow-options";
   const settings = view.settings;
+  const saveFailure = helpCaption(t("windows.glow.settings.savefailed"));
+  saveFailure.setAttribute("role", "alert");
   const save = (patch: Partial<GlowSettings>) => {
     if (currentGlow(latestHealth)?.binding !== view.binding) return;
-    const next = { ...settings, ...patch };
+    const next = { ...currentGlow(latestHealth)!.settings, ...patch };
     void invoke("glow_settings", { settings: next }).then(() => {
+      saveFailure.remove();
       void refreshGlow();
       if (patch.shortcut) window.setTimeout(() => void refreshGlow(), 500);
-    }).catch(() => { body.prepend(helpCaption(t("windows.glow.state.savefailed.generic"))); });
+    }).catch(() => {
+      const group = patch.scene ? scene : patch.shortcut ? shortcut : "mic" in patch ? inputs : response;
+      group.append(saveFailure);
+      picker.value = settings.mic?.id ?? "";
+      slider.value = String(settings.sensitivity);
+      reflect();
+    });
   };
   if (!view.ready) {
     body.append(helpCaption(t("windows.glow.state.notready")));
@@ -8973,19 +8985,24 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   const picker = document.createElement("select");
   picker.className = "fluent-control";
   picker.id = "glow-microphone";
+  const micDevices = glowDevices?.devices ?? [];
+  picker.disabled = !glowDevices?.devices;
   picker.setAttribute("aria-label", t("windows.glow.settings.mic.label"));
   picker.add(new Option(t("windows.glow.settings.mic.default"), ""));
   for (const mic of micDevices) picker.add(new Option(mic.name, mic.id));
   if (settings.mic && !micDevices.some((d) => d.id === settings.mic?.id)) {
-    picker.add(new Option(t("windows.glow.settings.mic.selectedmissing", { name: settings.mic.name }), settings.mic.id));
+    const name = settings.mic.name;
+    picker.add(new Option(picker.disabled ? name : t("windows.glow.settings.mic.selectedmissing", { name }), settings.mic.id));
   }
   picker.value = settings.mic?.id ?? "";
   picker.onchange = () => save({ mic: micDevices.find((d) => d.id === picker.value) ?? null });
   inputs.append(valueRow(t("windows.glow.settings.mic.label"), picker));
-  if (isAccessDenied(sourceByKind(dump, "mic"))) {
+  if (glowDevices?.denied || isAccessDenied(sourceByKind(dump, "mic"))) {
     inputs.append(helpCaption(t("windows.glow.settings.mic.denied")), actionButton(t("windows.glow.settings.openossettings"), undefined, true,
       () => void invoke("open_microphone_privacy_settings")));
-  } else if (!micDevices.length) inputs.append(helpCaption(t("windows.glow.settings.mic.none")));
+  } else if (glowDevices?.devices === null) {
+    inputs.append(helpCaption(t("windows.glow.settings.mic.listfailed")));
+  } else if (glowDevices && !micDevices.length) inputs.append(helpCaption(t("windows.glow.settings.mic.none")));
 
   const shortcut = section(t("windows.glow.settings.shortcut.heading"));
   const combo = settings.shortcut;

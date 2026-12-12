@@ -2737,6 +2737,7 @@ windows.glow.settings.scene.heading = scene
 
 windows.glow.settings.scene.stars = stars
 
+windows.glow.settings.savefailed = couldn't save your glow settings. try again in a moment.
 windows.glow.settings.scene.garden = garden
 
 windows.glow.settings.sensitivity.heading = voice sensitivity
@@ -2751,6 +2752,7 @@ windows.glow.settings.mic.label = microphone
 
 windows.glow.settings.mic.default = system default
 
+windows.glow.settings.mic.listfailed = couldn't list microphones
 windows.glow.settings.mic.none = no microphone found
 
 windows.glow.settings.mic.selectedmissing = { $name } isn't connected

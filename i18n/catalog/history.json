@@ -5225,6 +5225,18 @@
       "selector": null
     },
     {
+      "id": "windows.glow.settings.mic.listfailed",
+      "resource": "m77696e646f77732e676c6f772e73657474696e67732e6d69632e6c6973746661696c6564",
+      "namespace": "windows.glow.settings.mic",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.glow.settings.mic.none",
       "resource": "m77696e646f77732e676c6f772e73657474696e67732e6d69632e6e6f6e65",
       "namespace": "windows.glow.settings.mic",
@@ -5259,6 +5271,18 @@
     {
       "id": "windows.glow.settings.openossettings",
       "resource": "m77696e646f77732e676c6f772e73657474696e67732e6f70656e6f7373657474696e6773",
+      "namespace": "windows.glow.settings",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.glow.settings.savefailed",
+      "resource": "m77696e646f77732e676c6f772e73657474696e67732e736176656661696c6564",
       "namespace": "windows.glow.settings",
       "owner": "windows",
       "tombstone": false,
