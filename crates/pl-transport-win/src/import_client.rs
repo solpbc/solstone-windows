@@ -584,7 +584,7 @@ impl ResumableUploadSession {
                 body.len() as u64,
             )
             .await?;
-        Ok(classify_upload_create(&response))
+        Ok(classify_upload_create(file.id, total_bytes, &response))
     }
 
     pub async fn put_chunk(
@@ -956,7 +956,11 @@ fn parse_space_fields(value: Option<&serde_json::Value>) -> (String, Option<u64>
     (sentence, required_bytes, available_bytes)
 }
 
-pub fn classify_upload_create(response: &HttpResponse) -> UploadCreateReply {
+pub fn classify_upload_create(
+    expected_item: &str,
+    expected_total: u64,
+    response: &HttpResponse,
+) -> UploadCreateReply {
     if matches!(response.status, 401 | 403) {
         return UploadCreateReply::AuthStop;
     }
@@ -992,6 +996,11 @@ pub fn classify_upload_create(response: &HttpResponse) -> UploadCreateReply {
                     (upload_id, next_offset, total_bytes, chunk_bytes)
                 {
                     if total_bytes > 0
+                        && total_bytes == expected_total
+                        && value
+                            .get("client_item_id")
+                            .and_then(serde_json::Value::as_str)
+                            == Some(expected_item)
                         && next_offset <= total_bytes
                         && chunk_bytes > 0
                         && chunk_bytes <= UPLOAD_BRIDGE_MAX_BODY_BYTES as u64
@@ -1331,7 +1340,7 @@ mod tests {
     fn replay_and_status_must_identify_the_expected_operation() {
         let duplicate = r#"{"status":"already_imported","import_id":null,"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#;
         assert!(matches!(
-            classify_upload_create(&answer(200, duplicate)),
+            classify_upload_create("id-1", 33554432, &answer(200, duplicate)),
             UploadCreateReply::AlreadyImported { import_id: None }
         ));
         for body in [
@@ -1340,7 +1349,7 @@ mod tests {
             duplicate.replace("invalid_operation_for_state", "other"),
         ] {
             assert_eq!(
-                classify_upload_create(&answer(200, &body)),
+                classify_upload_create("id-1", 33554432, &answer(200, &body)),
                 UploadCreateReply::Retry
             );
         }
@@ -1353,6 +1362,18 @@ mod tests {
             classify_status_for(&status, Some((id, "item"))),
             UploadStatusReply::Open { .. }
         ));
+        // Initial create and lost-commit probes share this classifier. A foreign
+        // session must never reach either PUT or best-effort abort.
+        assert!(matches!(
+            classify_upload_create("item", 16, &status),
+            UploadCreateReply::Open(_)
+        ));
+        for (item, total) in [("other", 16), ("item", 17)] {
+            assert_eq!(
+                classify_upload_create(item, total, &status),
+                UploadCreateReply::Retry
+            );
+        }
         for ids in [(id, "other"), ("foreign", "item")] {
             assert_eq!(
                 classify_status_for(&status, Some(ids)),
@@ -1914,10 +1935,14 @@ mod tests {
     #[test]
     fn upload_create_classifies_open_dedup_fallback_and_space_faults() {
         assert_eq!(
-            classify_upload_create(&answer(
-                201,
-                r#"{"upload_id":"550e8400-e29b-41d4-a716-446655440000","client_item_id":"id-1","status":"open","next_offset":0,"total_bytes":33554432,"chunk_bytes":4194304,"expires_at":"2026-12-01T00:00:00Z"}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    201,
+                    r#"{"upload_id":"550e8400-e29b-41d4-a716-446655440000","client_item_id":"id-1","status":"open","next_offset":0,"total_bytes":33554432,"chunk_bytes":4194304,"expires_at":"2026-12-01T00:00:00Z"}"#,
+                )
+            ),
             UploadCreateReply::Open(UploadOpen {
                 upload_id: "550e8400-e29b-41d4-a716-446655440000".into(),
                 next_offset: 0,
@@ -1927,38 +1952,50 @@ mod tests {
             })
         );
         assert_eq!(
-            classify_upload_create(&answer(
-                200,
-                r#"{"status":"already_staged","replay":true,"save_response":{"status":"staged","path":"/imports/20261125_120000/a.zip","timestamp":"20261125_120000"}}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    200,
+                    r#"{"status":"already_staged","replay":true,"save_response":{"status":"staged","path":"/imports/20261125_120000/a.zip","timestamp":"20261125_120000"}}"#,
+                )
+            ),
             UploadCreateReply::AlreadyStaged(SavedImport {
                 path: "/imports/20261125_120000/a.zip".into(),
                 timestamp: "20261125_120000".into(),
             })
         );
         assert_eq!(
-            classify_upload_create(&answer(
-                200,
-                r#"{"status":"already_imported","import_id":"20261125_120000","reason_code":"invalid_operation_for_state","kind":"already_imported"}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    200,
+                    r#"{"status":"already_imported","import_id":"20261125_120000","reason_code":"invalid_operation_for_state","kind":"already_imported"}"#,
+                )
+            ),
             UploadCreateReply::AlreadyImported {
                 import_id: Some("20261125_120000".into()),
             }
         );
         // Unprobed older journal returns 405 (or 404); both fall back identically.
         assert_eq!(
-            classify_upload_create(&answer(404, "")),
+            classify_upload_create("id-1", 33554432, &answer(404, "")),
             UploadCreateReply::Unsupported
         );
         assert_eq!(
-            classify_upload_create(&answer(405, "")),
+            classify_upload_create("id-1", 33554432, &answer(405, "")),
             UploadCreateReply::Unsupported
         );
         assert_eq!(
-            classify_upload_create(&answer(
-                507,
-                r#"{"error":"not enough room","reason_code":"insufficient_journal_space","detail":"low space","required_bytes":4294967296,"available_bytes":100}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    507,
+                    r#"{"error":"not enough room","reason_code":"insufficient_journal_space","detail":"low space","required_bytes":4294967296,"available_bytes":100}"#,
+                )
+            ),
             UploadCreateReply::InsufficientSpace {
                 sentence: "not enough room".into(),
                 required_bytes: Some(4_294_967_296),
@@ -1966,10 +2003,14 @@ mod tests {
             }
         );
         assert_eq!(
-            classify_upload_create(&answer(
-                409,
-                r#"{"error":"busy","reason_code":"journal_busy","detail":"busy"}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    409,
+                    r#"{"error":"busy","reason_code":"journal_busy","detail":"busy"}"#,
+                )
+            ),
             UploadCreateReply::Retry
         );
     }
