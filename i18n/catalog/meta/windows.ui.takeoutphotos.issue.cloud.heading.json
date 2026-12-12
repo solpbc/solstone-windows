@@ -1,0 +1,30 @@
+{
+  "description": "Blocking heading when cloud-only placeholder files are selected.",
+  "context": "windows desktop Import, Google Takeout photos.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 236,
+  "source_revision": "afa313b45e29e5a1b4c0a68d53c64f50457890c385600d10ff601ce71b94b388",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

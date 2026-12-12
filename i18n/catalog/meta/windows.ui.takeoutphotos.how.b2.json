@@ -1,0 +1,16 @@
+{
+  "description": "How scanning works bullet 2 naming local metadata boundary.",
+  "context": "windows desktop Import, Google Takeout photos.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 320,
+  "source_revision": "16ba9b679ae71abea7020face274e3f6b35426745bc0238272d7e7f58badaa61",
+  "risk": "routine",
+  "auto_merge": true
+}

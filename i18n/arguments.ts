@@ -2637,6 +2637,702 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   ],
   "windows.ui.storedonthispc": [],
   "windows.ui.sync": [],
+  "windows.ui.takeoutphotos.action.addmissingparts": [],
+  "windows.ui.takeoutphotos.action.addmoreparts": [],
+  "windows.ui.takeoutphotos.action.cancel": [],
+  "windows.ui.takeoutphotos.action.cancelimport": [],
+  "windows.ui.takeoutphotos.action.cancelscan": [],
+  "windows.ui.takeoutphotos.action.chooseanotherfolder": [],
+  "windows.ui.takeoutphotos.action.choosearchives": [],
+  "windows.ui.takeoutphotos.action.chooseexporttoresume": [],
+  "windows.ui.takeoutphotos.action.choosefolder": [],
+  "windows.ui.takeoutphotos.action.close": [],
+  "windows.ui.takeoutphotos.action.dismiss": [],
+  "windows.ui.takeoutphotos.action.done": [],
+  "windows.ui.takeoutphotos.action.locateexport": [],
+  "windows.ui.takeoutphotos.action.openreview": [],
+  "windows.ui.takeoutphotos.action.remove": [],
+  "windows.ui.takeoutphotos.action.removea11y": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.action.rescantoresume": [],
+  "windows.ui.takeoutphotos.action.scanagain": [],
+  "windows.ui.takeoutphotos.action.scanexport": [],
+  "windows.ui.takeoutphotos.action.startfreshscan": [],
+  "windows.ui.takeoutphotos.action.stophere": [],
+  "windows.ui.takeoutphotos.action.tryagain": [],
+  "windows.ui.takeoutphotos.action.viewinjournal": [],
+  "windows.ui.takeoutphotos.availability.featuredisabled": [],
+  "windows.ui.takeoutphotos.availability.markunconfirmed": [],
+  "windows.ui.takeoutphotos.availability.offline": [],
+  "windows.ui.takeoutphotos.availability.serviceunavailable": [],
+  "windows.ui.takeoutphotos.availability.unpaired": [],
+  "windows.ui.takeoutphotos.cancelconfirm.heading": [],
+  "windows.ui.takeoutphotos.cancelconfirm.keepgoing": [],
+  "windows.ui.takeoutphotos.cancelconfirm.matched": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.cancelconfirm.received": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.cancelconfirm.remaining": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.cancelconfirm.stop": [],
+  "windows.ui.takeoutphotos.cancelconfirm.untouched": [],
+  "windows.ui.takeoutphotos.cancelled.bodynone": [],
+  "windows.ui.takeoutphotos.cancelled.heading": [],
+  "windows.ui.takeoutphotos.cancelled.nomore": [],
+  "windows.ui.takeoutphotos.cancelled.received": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.cancelled.stoppedheading": [],
+  "windows.ui.takeoutphotos.completed.availability": [
+    [
+      "count",
+      "cardinal"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.localdups": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.maincopyplain": [],
+  "windows.ui.takeoutphotos.completed.maincopyreceived": [],
+  "windows.ui.takeoutphotos.completed.matched.allbody": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.matched.heading": [],
+  "windows.ui.takeoutphotos.completed.matched.partialbody": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.otherleftout": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.othermatched": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.othersuppressed": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.received.heading": [],
+  "windows.ui.takeoutphotos.completed.received.plain": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.received.single": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ],
+    [
+      "date",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.received.span": [
+    [
+      "display",
+      "string"
+    ],
+    [
+      "earliest",
+      "string"
+    ],
+    [
+      "latest",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.stayedout.allleftout": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.stayedout.allsuppressed": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.completed.stayedout.heading": [],
+  "windows.ui.takeoutphotos.destination": [],
+  "windows.ui.takeoutphotos.details.leftoutreceipt": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.details.linked": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.details.localdups": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.details.otherleftout": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.details.summary": [],
+  "windows.ui.takeoutphotos.details.suppressed": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.details.unreadable": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.details.unsupported": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.discovery.a11y.scanphotos": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.discovery.action.scanphotos": [],
+  "windows.ui.takeoutphotos.discovery.guarantee": [],
+  "windows.ui.takeoutphotos.discovery.kindphotos": [],
+  "windows.ui.takeoutphotos.discovery.kindphotosmixedexport": [],
+  "windows.ui.takeoutphotos.discovery.kindphotosmixedzip": [],
+  "windows.ui.takeoutphotos.discovery.mixedcaveat": [],
+  "windows.ui.takeoutphotos.discovery.reasonphotos": [],
+  "windows.ui.takeoutphotos.discovery.reasonphotosgroup": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.empty.noeligible.body": [],
+  "windows.ui.takeoutphotos.empty.noeligible.heading": [],
+  "windows.ui.takeoutphotos.empty.nomemorable.body": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.empty.nomemorable.heading": [],
+  "windows.ui.takeoutphotos.empty.nophotos.body": [],
+  "windows.ui.takeoutphotos.empty.nophotos.heading": [],
+  "windows.ui.takeoutphotos.failed.archive.body": [],
+  "windows.ui.takeoutphotos.failed.archive.bodypartial": [],
+  "windows.ui.takeoutphotos.failed.archive.heading": [],
+  "windows.ui.takeoutphotos.failed.encrypted.body": [],
+  "windows.ui.takeoutphotos.failed.encrypted.heading": [],
+  "windows.ui.takeoutphotos.failed.folder.body": [],
+  "windows.ui.takeoutphotos.failed.folder.bodypartial": [],
+  "windows.ui.takeoutphotos.failed.folder.heading": [],
+  "windows.ui.takeoutphotos.failed.generic.body": [],
+  "windows.ui.takeoutphotos.failed.generic.bodymsg": [
+    [
+      "errorMessage",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.failed.generic.bodypartial": [],
+  "windows.ui.takeoutphotos.failed.generic.bodypartialmsg": [
+    [
+      "errorMessage",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.failed.generic.heading": [],
+  "windows.ui.takeoutphotos.failed.limit.body": [],
+  "windows.ui.takeoutphotos.failed.limit.bodypartial": [],
+  "windows.ui.takeoutphotos.failed.limit.heading": [],
+  "windows.ui.takeoutphotos.failed.limittgz.body": [],
+  "windows.ui.takeoutphotos.failed.limittgz.bodypartial": [],
+  "windows.ui.takeoutphotos.failed.limittgz.heading": [],
+  "windows.ui.takeoutphotos.failed.space.body": [],
+  "windows.ui.takeoutphotos.failed.space.bodypartial": [],
+  "windows.ui.takeoutphotos.failed.space.heading": [],
+  "windows.ui.takeoutphotos.heading": [],
+  "windows.ui.takeoutphotos.how.b1": [],
+  "windows.ui.takeoutphotos.how.b2": [],
+  "windows.ui.takeoutphotos.how.b3": [],
+  "windows.ui.takeoutphotos.how.b4": [],
+  "windows.ui.takeoutphotos.how.b5": [],
+  "windows.ui.takeoutphotos.how.b6": [],
+  "windows.ui.takeoutphotos.how.b7": [],
+  "windows.ui.takeoutphotos.how.trigger": [],
+  "windows.ui.takeoutphotos.interrupted.changedheading": [],
+  "windows.ui.takeoutphotos.interrupted.changedscanbody": [],
+  "windows.ui.takeoutphotos.interrupted.changedtransferbody": [],
+  "windows.ui.takeoutphotos.interrupted.errorbodyinplace": [],
+  "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg": [
+    [
+      "errorMessage",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.interrupted.errorbodyrechoose": [],
+  "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg": [
+    [
+      "errorMessage",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.interrupted.missingbody": [],
+  "windows.ui.takeoutphotos.interrupted.missingheading": [],
+  "windows.ui.takeoutphotos.interrupted.offlineautobody": [],
+  "windows.ui.takeoutphotos.interrupted.offlineautoheading": [],
+  "windows.ui.takeoutphotos.interrupted.offlinemanualheading": [],
+  "windows.ui.takeoutphotos.interrupted.offlinemanualinplacebody": [],
+  "windows.ui.takeoutphotos.interrupted.offlinemanualrechoosebody": [],
+  "windows.ui.takeoutphotos.interrupted.restartbodyinplace": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.interrupted.restartbodyrechoose": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.interrupted.restartbodyunknown": [],
+  "windows.ui.takeoutphotos.interrupted.restartheadingcounts": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "doneDisplay",
+      "string"
+    ],
+    [
+      "totalDisplay",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.interrupted.restartheadingplain": [],
+  "windows.ui.takeoutphotos.interrupted.scanbody": [],
+  "windows.ui.takeoutphotos.interrupted.scanheading": [],
+  "windows.ui.takeoutphotos.issue.cloud.body": [],
+  "windows.ui.takeoutphotos.issue.cloud.heading": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.issue.gap.bodyplural": [
+    [
+      "missing",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.issue.gap.bodysingular": [
+    [
+      "missing",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.issue.gap.headingplural": [
+    [
+      "missing",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.issue.gap.headingsingular": [
+    [
+      "missing",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.issue.location.body": [],
+  "windows.ui.takeoutphotos.issue.location.heading": [],
+  "windows.ui.takeoutphotos.issue.mixed.body": [],
+  "windows.ui.takeoutphotos.issue.mixed.heading": [],
+  "windows.ui.takeoutphotos.issue.notphotos.body": [],
+  "windows.ui.takeoutphotos.issue.notphotos.bodysuggested": [
+    [
+      "kind",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.issue.notphotos.heading": [],
+  "windows.ui.takeoutphotos.issue.unreadable.body": [],
+  "windows.ui.takeoutphotos.issue.unreadable.heading": [],
+  "windows.ui.takeoutphotos.picker.helper": [],
+  "windows.ui.takeoutphotos.preparing.archives": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ],
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.preparing.folder": [
+    [
+      "folder",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.preparing.tgznote": [],
+  "windows.ui.takeoutphotos.preparing.unknowntotal": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "parts",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.prescan.disclosure": [],
+  "windows.ui.takeoutphotos.recap.leftout": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.recap.matched": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.recap.none": [],
+  "windows.ui.takeoutphotos.recap.received": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.recap.suppressed": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.review.body": [],
+  "windows.ui.takeoutphotos.review.bodyresuming": [],
+  "windows.ui.takeoutphotos.review.heading": [],
+  "windows.ui.takeoutphotos.review.headingresuming": [],
+  "windows.ui.takeoutphotos.scan.localdetail": [],
+  "windows.ui.takeoutphotos.scan.localheading": [],
+  "windows.ui.takeoutphotos.scan.partcounter": [
+    [
+      "done",
+      "string"
+    ],
+    [
+      "total",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.scan.photoschecked": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.scan.photosfound": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.scan.selectingdetail": [],
+  "windows.ui.takeoutphotos.scan.selectingheading": [],
+  "windows.ui.takeoutphotos.scan.unreadableskipped": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.scan.unsupportedskipped": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.tile.attention": [],
+  "windows.ui.takeoutphotos.tile.paused": [],
+  "windows.ui.takeoutphotos.tile.review": [],
+  "windows.ui.takeoutphotos.tile.scanning": [],
+  "windows.ui.takeoutphotos.tile.scanningword": [],
+  "windows.ui.takeoutphotos.tile.sending": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "doneDisplay",
+      "string"
+    ],
+    [
+      "totalDisplay",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.transfer.arrived": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.transfer.availability": [],
+  "windows.ui.takeoutphotos.transfer.heading": [],
+  "windows.ui.takeoutphotos.transfer.linked": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.transfer.progressarrived": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "doneDisplay",
+      "string"
+    ],
+    [
+      "totalDisplay",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.transfer.progressfinished": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "doneDisplay",
+      "string"
+    ],
+    [
+      "totalDisplay",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.transfer.tgznote": [],
+  "windows.ui.takeoutphotos.transfer.unreadableskipped": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.transfer.unsupportedskipped": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.ui.takeoutphotos.unsupported.body": [],
+  "windows.ui.takeoutphotos.unsupported.heading": [],
   "windows.ui.text": [
     [
       "name",

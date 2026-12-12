@@ -30,6 +30,14 @@ import {
 import { displayableMark, MARK_CSS, renderMarkCard, type MarkRenderSpec } from "./mark";
 import setupFrameCss from "./setup-frame.css?inline";
 import shellCss from "./shell/shell.css?inline";
+import takeoutPhotosCss from "./shell/takeoutPhotos.css?inline";
+import {
+  createTakeoutPhotosSlotController,
+  parseTakeoutPhotosDocument,
+  takeoutPhotosTileSignal,
+  type TakeoutPhotosDocument,
+  type TakeoutPhotosSlotController,
+} from "./shell/takeoutPhotos";
 import { publishCaptionColor, resetCaptionReport } from "./shell/caption";
 import { glyph, glyphForTile, type GlyphName } from "./shell/glyphs";
 import {
@@ -1198,6 +1206,11 @@ let discoveryImportVisibleCycle = false;
 let discoveryEnterInFlight = false;
 let discoveryFetchPending = false;
 let discoveryFetchPromise: Promise<void> | null = null;
+let latestTakeoutPhotos: TakeoutPhotosDocument | null = null;
+let takeoutPhotosBusy = false;
+let takeoutPhotosActionSeq = 0;
+let takeoutPhotosFetchPending = false;
+let takeoutPhotosFetchPromise: Promise<void> | null = null;
 
 let obsidianFound: ObsidianVault[] = [];
 let obsidianRefusal: ObsidianRefusal | null = null;
@@ -6114,7 +6127,7 @@ function ensureShellCss(): void {
   if (document.getElementById("desk-shell-css")) return;
   const style = document.createElement("style");
   style.id = "desk-shell-css";
-  style.textContent = shellCss;
+  style.textContent = `${shellCss}\n${takeoutPhotosCss}`;
   document.head.append(style);
 }
 
@@ -6463,6 +6476,10 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
         name: r.display_name || r.file_name,
         state: "ready_to_review" as const,
       }));
+      const tpSignalRaw =
+        phase === "paired" && latestTakeoutPhotos
+          ? takeoutPhotosTileSignal(latestTakeoutPhotos, (n) => number(n))
+          : null;
       const view = importTileView({
         rows: [...localSorted, ...extraStaged],
         waitingForJournal,
@@ -6473,6 +6490,12 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
           ? { done: latestImport.intake.done, total: latestImport.intake.total }
           : null,
         discoveryUnseen: phase === "paired" ? (latestImportDiscovery?.unseen ?? 0) : 0,
+        takeoutPhotosSignal: tpSignalRaw
+          ? {
+              priority: tpSignalRaw.priority,
+              subline: t(tpSignalRaw.sublineKey, tpSignalRaw.sublineArgs ?? {}),
+            }
+          : null,
       });
       return {
         id,
@@ -7092,6 +7115,7 @@ function refreshImportDiscoveryStatus(): Promise<void> {
             applyImportDiscoveryState(parsed);
           }
         }
+        void refreshTakeoutPhotosStatus();
       } while (discoveryFetchPending && label === "settings");
     } finally {
       discoveryFetchPromise = null;
@@ -7106,6 +7130,67 @@ function pollImportDiscoveryStatus(): Promise<void> {
     return Promise.resolve();
   }
   return refreshImportDiscoveryStatus();
+}
+
+function applyTakeoutPhotosState(next: TakeoutPhotosDocument | null): void {
+  const changed = JSON.stringify(next) !== JSON.stringify(latestTakeoutPhotos);
+  latestTakeoutPhotos = next;
+  if (changed) {
+    requestRerender();
+  }
+}
+
+function refreshTakeoutPhotosStatus(): Promise<void> {
+  if (label !== "settings") return Promise.resolve();
+  if (takeoutPhotosFetchPromise) {
+    takeoutPhotosFetchPending = true;
+    return takeoutPhotosFetchPromise;
+  }
+  const promise = (async () => {
+    try {
+      do {
+        takeoutPhotosFetchPending = false;
+        const gen = takeoutPhotosActionSeq;
+        const raw = await invoke<unknown>("takeout_photos_state").catch(() => null);
+        if (gen !== takeoutPhotosActionSeq) {
+          takeoutPhotosFetchPending = true;
+          continue;
+        }
+        if (raw !== null && raw !== undefined) {
+          applyTakeoutPhotosState(parseTakeoutPhotosDocument(raw));
+        }
+      } while (takeoutPhotosFetchPending && label === "settings");
+    } finally {
+      takeoutPhotosFetchPromise = null;
+    }
+  })();
+  takeoutPhotosFetchPromise = promise;
+  return promise;
+}
+
+async function runTakeoutPhotosAction(action: string, id?: string): Promise<void> {
+  if (label !== "settings") return;
+  const mySeq = ++takeoutPhotosActionSeq;
+  takeoutPhotosBusy = true;
+  requestRerender();
+  try {
+    const payload = id !== undefined && id !== "" ? { action, id } : { action };
+    const res = await invoke<unknown>("takeout_photos_action", payload);
+    if (mySeq !== takeoutPhotosActionSeq) {
+      await refreshTakeoutPhotosStatus();
+    } else if (res !== null && res !== undefined) {
+      applyTakeoutPhotosState(parseTakeoutPhotosDocument(res));
+    } else {
+      await refreshTakeoutPhotosStatus();
+    }
+  } catch {
+    await refreshTakeoutPhotosStatus();
+  } finally {
+    if (mySeq === takeoutPhotosActionSeq) {
+      takeoutPhotosBusy = false;
+      requestRerender();
+    }
+  }
 }
 
 async function maybeEnterDiscoveryPane(): Promise<void> {
@@ -7282,6 +7367,9 @@ async function runDiscoveryAction(action: DiscoveryActionName, id?: string): Pro
       if (action === "confirm") {
         void refreshImportStatus();
       }
+      if (action === "prepare_photos") {
+        void refreshTakeoutPhotosStatus();
+      }
     }
   } catch {
     if (mySeq === importDiscoveryActionSeq && discoveryPairingGen === prePairingGen) {
@@ -7419,6 +7507,8 @@ interface ImportPageNodes {
   deviceHoldEl: HTMLParagraphElement;
   deviceList: HTMLUListElement;
   takeoutPhotosSlot: HTMLDivElement;
+  takeoutPhotosIdleSlot: HTMLDivElement;
+  takeoutPhotosCtrl: TakeoutPhotosSlotController;
   discoverySection: HTMLElement;
   recentSection: HTMLElement;
   recentList: HTMLUListElement;
@@ -7764,6 +7854,25 @@ function createImportPageNodes(): { body: HTMLDivElement; nodes: ImportPageNodes
   takeoutPhotosSlot.className = "desk-import-takeout-photos-slot";
   takeoutPhotosSlot.dataset.takeoutPhotosSlot = "active-run";
 
+  const takeoutPhotosIdleSlot = document.createElement("div");
+  takeoutPhotosIdleSlot.className = "desk-import-takeout-photos-idle-slot";
+  takeoutPhotosIdleSlot.dataset.takeoutPhotosSlot = "idle-card";
+
+  const takeoutPhotosCtrl = createTakeoutPhotosSlotController({
+    document,
+    translate: (id, vars) => t(id, vars ?? {}),
+    formatCount: (n) => number(n),
+    onAction: (action, id) => runTakeoutPhotosAction(action, id),
+    onOpenImport: (importId) => {
+      void importAction("import_open_journal_item", { id: importId });
+    },
+    announce: (msg) => {
+      announceImport(msg);
+    },
+  });
+  takeoutPhotosSlot.append(takeoutPhotosCtrl.activeRunRoot);
+  takeoutPhotosIdleSlot.append(takeoutPhotosCtrl.idleCardRoot);
+
   const discoverySection = createDiscoverySection();
 
   const recentSection = document.createElement("section");
@@ -7808,6 +7917,8 @@ function createImportPageNodes(): { body: HTMLDivElement; nodes: ImportPageNodes
     deviceHoldEl,
     deviceList,
     takeoutPhotosSlot,
+    takeoutPhotosIdleSlot,
+    takeoutPhotosCtrl,
     discoverySection,
     recentSection,
     recentList,
@@ -8112,6 +8223,14 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     },
   );
 
+  nodes.takeoutPhotosCtrl.update(latestTakeoutPhotos, {
+    pairedConfirmed,
+    busy: takeoutPhotosBusy,
+    markLabel: localChips ? (deskJournalName(dump) ?? undefined) : undefined,
+  });
+  nodes.takeoutPhotosSlot.hidden = nodes.takeoutPhotosCtrl.activeRunRoot.hidden;
+  nodes.takeoutPhotosIdleSlot.hidden = nodes.takeoutPhotosCtrl.idleCardRoot.hidden;
+
   // Assemble top-level sections in place without detaching mounted nodes.
   const desiredTop: HTMLElement[] = [nodes.introEl, nodes.actionsEl];
   if (pairedConfirmed) desiredTop.push(nodes.helperEl);
@@ -8120,6 +8239,7 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
   if (deviceRows.length > 0) desiredTop.push(nodes.deviceSection);
   desiredTop.push(nodes.takeoutPhotosSlot);
   desiredTop.push(nodes.discoverySection);
+  desiredTop.push(nodes.takeoutPhotosIdleSlot);
   desiredTop.push(nodes.recentSection);
   if (facts) desiredTop.push(nodes.factsSlot);
   syncChildrenOrder(body, desiredTop);
@@ -12139,6 +12259,11 @@ export const __test__ = {
     discoveryEnterInFlight = false;
     discoveryFetchPending = false;
     discoveryFetchPromise = null;
+    latestTakeoutPhotos = null;
+    takeoutPhotosBusy = false;
+    takeoutPhotosActionSeq = 0;
+    takeoutPhotosFetchPending = false;
+    takeoutPhotosFetchPromise = null;
     importPageRoot = null;
     focusDeskPaneTitle = false;
     lastLiveAnnouncement = "";

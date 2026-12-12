@@ -6240,6 +6240,1297 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.ui.takeoutphotos.action.addmissingparts": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6164646d697373696e677061727473",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.addmoreparts": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6164646d6f72657061727473",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.cancel": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63616e63656c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.cancelimport": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63616e63656c696d706f7274",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.cancelscan": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63616e63656c7363616e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.chooseanotherfolder": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63686f6f7365616e6f74686572666f6c646572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.choosearchives": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63686f6f73656172636869766573",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.chooseexporttoresume": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63686f6f73656578706f7274746f726573756d65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.choosefolder": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63686f6f7365666f6c646572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.close": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e636c6f7365",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.dismiss": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6469736d697373",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.done": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e646f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.locateexport": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6c6f636174656578706f7274",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.openreview": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6f70656e726576696577",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.remove": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e72656d6f7665",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.removea11y": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e72656d6f766561313179",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.action.rescantoresume": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e72657363616e746f726573756d65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.scanagain": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e7363616e616761696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.scanexport": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e7363616e6578706f7274",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.startfreshscan": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e737461727466726573687363616e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.stophere": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e73746f7068657265",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.tryagain": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e747279616761696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.action.viewinjournal": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e76696577696e6a6f75726e616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.availability.featuredisabled": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e6665617475726564697361626c6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.availability.markunconfirmed": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e6d61726b756e636f6e6669726d6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.availability.offline": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e6f66666c696e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.availability.serviceunavailable": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e73657276696365756e617661696c61626c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.availability.unpaired": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e756e706169726564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelconfirm.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelconfirm.keepgoing": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e6b656570676f696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelconfirm.matched": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e6d617463686564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelconfirm.received": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e7265636569766564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelconfirm.remaining": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e72656d61696e696e67",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelconfirm.stop": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e73746f70",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelconfirm.untouched": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e756e746f7563686564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelled.bodynone": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e626f64796e6f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelled.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelled.nomore": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e6e6f6d6f7265",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelled.received": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e7265636569766564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.cancelled.stoppedheading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e73746f7070656468656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.availability": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e617661696c6162696c697479",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.localdups": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6c6f63616c64757073",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.maincopyplain": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d61696e636f7079706c61696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.maincopyreceived": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d61696e636f70797265636569766564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.matched.allbody": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e616c6c626f6479",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.matched.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.matched.partialbody": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e7061727469616c626f6479",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.otherleftout": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6f746865726c6566746f7574",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.othermatched": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6f746865726d617463686564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.othersuppressed": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6f7468657273757070726573736564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.received.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.received.plain": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e706c61696e",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.received.single": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e73696e676c65",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "date", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.received.span": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e7370616e",
+    formatIntent: "text",
+    arguments: [
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "earliest", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "latest", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.stayedout.allleftout": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c6c6566746f7574",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.stayedout.allsuppressed": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c73757070726573736564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.completed.stayedout.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.destination": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e64657374696e6174696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.details.leftoutreceipt": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e6c6566746f757472656365697074",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.details.linked": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e6c696e6b6564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.details.localdups": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e6c6f63616c64757073",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.details.otherleftout": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e6f746865726c6566746f7574",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.details.summary": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e73756d6d617279",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.details.suppressed": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e73757070726573736564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.details.unreadable": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e756e7265616461626c65",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.details.unsupported": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e756e737570706f72746564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.discovery.a11y.scanphotos": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e613131792e7363616e70686f746f73",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.discovery.action.scanphotos": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.discovery.guarantee": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e67756172616e746565",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.discovery.kindphotos": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.discovery.kindphotosmixedexport": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.discovery.kindphotosmixedzip": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.discovery.mixedcaveat": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.discovery.reasonphotos": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.discovery.reasonphotosgroup": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f7367726f7570",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.empty.noeligible.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.empty.noeligible.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.empty.nomemorable.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f6d656d6f7261626c652e626f6479",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.empty.nomemorable.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f6d656d6f7261626c652e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.empty.nophotos.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f70686f746f732e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.empty.nophotos.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f70686f746f732e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.archive.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e617263686976652e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.archive.bodypartial": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e617263686976652e626f64797061727469616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.archive.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e617263686976652e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.encrypted.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e656e637279707465642e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.encrypted.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e656e637279707465642e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.folder.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.folder.bodypartial": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f64797061727469616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.folder.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e666f6c6465722e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.generic.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.generic.bodymsg": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
+    formatIntent: "text",
+    arguments: [
+      { name: "errorMessage", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.generic.bodypartial": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.generic.bodypartialmsg": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
+    formatIntent: "text",
+    arguments: [
+      { name: "errorMessage", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.generic.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.limit.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d69742e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.limit.bodypartial": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d69742e626f64797061727469616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.limit.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d69742e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.limittgz.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.limittgz.bodypartial": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e626f64797061727469616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.limittgz.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.space.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e73706163652e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.space.bodypartial": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e73706163652e626f64797061727469616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.failed.space.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e73706163652e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.how.b1": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6231",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.how.b2": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6232",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.how.b3": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6233",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.how.b4": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6234",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.how.b5": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6235",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.how.b6": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6236",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.how.b7": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6237",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.how.trigger": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e74726967676572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.changedheading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6368616e67656468656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.changedscanbody": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6368616e6765647363616e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.changedtransferbody": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6368616e6765647472616e73666572626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.errorbodyinplace": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c616365",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
+    formatIntent: "text",
+    arguments: [
+      { name: "errorMessage", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.errorbodyrechoose": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
+    formatIntent: "text",
+    arguments: [
+      { name: "errorMessage", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.missingbody": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e67626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.missingheading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e6768656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.offlineautobody": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656175746f626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.offlineautoheading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656175746f68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.offlinemanualheading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.offlinemanualinplacebody": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c696e706c616365626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.offlinemanualrechoosebody": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c726563686f6f7365626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.restartbodyinplace": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479696e706c616365",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.restartbodyrechoose": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479726563686f6f7365",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.restartbodyunknown": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479756e6b6e6f776e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.restartheadingcounts": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e7265737461727468656164696e67636f756e7473",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "doneDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "totalDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.restartheadingplain": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e7265737461727468656164696e67706c61696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.scanbody": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e7363616e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.interrupted.scanheading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e7363616e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.cloud.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e636c6f75642e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.cloud.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e636c6f75642e68656164696e67",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.gap.bodyplural": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6761702e626f6479706c7572616c",
+    formatIntent: "text",
+    arguments: [
+      { name: "missing", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.gap.bodysingular": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6761702e626f647973696e67756c6172",
+    formatIntent: "text",
+    arguments: [
+      { name: "missing", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.gap.headingplural": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6761702e68656164696e67706c7572616c",
+    formatIntent: "text",
+    arguments: [
+      { name: "missing", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.gap.headingsingular": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6761702e68656164696e6773696e67756c6172",
+    formatIntent: "text",
+    arguments: [
+      { name: "missing", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.location.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.location.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.mixed.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6d697865642e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.mixed.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6d697865642e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.notphotos.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.notphotos.bodysuggested": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479737567676573746564",
+    formatIntent: "text",
+    arguments: [
+      { name: "kind", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.notphotos.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.unreadable.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e756e7265616461626c652e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.issue.unreadable.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e756e7265616461626c652e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.picker.helper": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7069636b65722e68656c706572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.preparing.archives": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e707265706172696e672e6172636869766573",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "size", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.preparing.folder": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e707265706172696e672e666f6c646572",
+    formatIntent: "text",
+    arguments: [
+      { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.preparing.tgznote": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e707265706172696e672e74677a6e6f7465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.preparing.unknowntotal": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e707265706172696e672e756e6b6e6f776e746f74616c",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "parts", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.prescan.disclosure": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7072657363616e2e646973636c6f73757265",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.recap.leftout": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e6c6566746f7574",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.recap.matched": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e6d617463686564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.recap.none": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e6e6f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.recap.received": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e7265636569766564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.recap.suppressed": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e73757070726573736564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.review.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7265766965772e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.review.bodyresuming": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7265766965772e626f6479726573756d696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.review.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7265766965772e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.review.headingresuming": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7265766965772e68656164696e67726573756d696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.scan.localdetail": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e6c6f63616c64657461696c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.scan.localheading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e6c6f63616c68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.scan.partcounter": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e70617274636f756e746572",
+    formatIntent: "text",
+    arguments: [
+      { name: "done", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "total", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.scan.photoschecked": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e70686f746f73636865636b6564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.scan.photosfound": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e70686f746f73666f756e64",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.scan.selectingdetail": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e73656c656374696e6764657461696c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.scan.selectingheading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e73656c656374696e6768656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.scan.unreadableskipped": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e756e7265616461626c65736b6970706564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.scan.unsupportedskipped": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e756e737570706f72746564736b6970706564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.tile.attention": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e617474656e74696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.tile.paused": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e706175736564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.tile.review": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e726576696577",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.tile.scanning": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e7363616e6e696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.tile.scanningword": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e7363616e6e696e67776f7264",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.tile.sending": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e73656e64696e67",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "doneDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "totalDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.transfer.arrived": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e61727269766564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.transfer.availability": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e617661696c6162696c697479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.transfer.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.transfer.linked": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e6c696e6b6564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.transfer.progressarrived": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e70726f677265737361727269766564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "doneDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "totalDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.transfer.progressfinished": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e70726f677265737366696e6973686564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "doneDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "totalDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.transfer.tgznote": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e74677a6e6f7465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.transfer.unreadableskipped": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e756e7265616461626c65736b6970706564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.transfer.unsupportedskipped": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e756e737570706f72746564736b6970706564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.takeoutphotos.unsupported.body": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e756e737570706f727465642e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.takeoutphotos.unsupported.heading": {
+    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e756e737570706f727465642e68656164696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.ui.text": {
     resourceKey: "m77696e646f77732e75692e74657874",
     formatIntent: "text",
