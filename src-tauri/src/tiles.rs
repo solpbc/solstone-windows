@@ -198,7 +198,7 @@ pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) {
 
 fn publish(app: &tauri::AppHandle, mut next: State) {
     let shared = app.state::<Shared>();
-    let (seen, changed) = {
+    let changed = {
         let mut state = shared.state.lock().unwrap();
         // A pass built on an older status read keeps the newer read's lock.
         if next.binding == state.binding && next.read < state.read {
@@ -214,14 +214,13 @@ fn publish(app: &tauri::AppHandle, mut next: State) {
         };
         let changed = view_of(&state) != view_of(&next);
         *state = next;
-        (seen, changed)
+        // Preserve status publication order through synchronous tile revocation.
+        crate::web_tile::published(&seen);
+        changed
     };
     if changed {
         let _ = app.emit_to("settings", "tiles://changed", ());
     }
-    // Every publish, changed or not: an open tile compares against the
-    // revision it opened under.
-    crate::web_tile::published(app, &seen);
 }
 
 fn snapshot(app: &tauri::AppHandle) -> State {
@@ -589,6 +588,21 @@ pub async fn fresh_status(
         }
     }
     Some(status)
+}
+
+/// Register only against the pairing and capability whose status authorized the view.
+pub fn register_if_current(
+    app: &tauri::AppHandle,
+    binding: &str,
+    revision: &plan::LockRevision,
+    register: impl FnOnce() -> bool,
+) -> bool {
+    let shared = app.state::<Shared>();
+    let state = shared.state.lock().unwrap();
+    state.binding == binding
+        && state.availability != Availability::Off
+        && plan::LockRevision::from_status(state.lock_revision.as_ref()) == *revision
+        && register()
 }
 
 /// The dashboard lock revision this app holds now, as the tile view reads it.
