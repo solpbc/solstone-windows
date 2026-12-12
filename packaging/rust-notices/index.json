@@ -1,5 +1,5 @@
 {
-  "cargo_lock_sha256": "d36662f54f7fc4c2165d59f598c2a7db5a91ae53926fb2962f1eccd1099b6362",
+  "cargo_lock_sha256": "f19ee11e8d6d771db0638b2ad1ca8db70580daaf7e83a9f19758f2a8a59f133f",
   "notice_texts": [
     {
       "byte_end_exclusive": 2129,
@@ -1894,6 +1894,22 @@
         }
       ],
       "source": "vendored:vendor/solstone-folder-sync",
+      "version": "0.1.0"
+    },
+    {
+      "identity": "solstone-import-transfer@0.1.0 (vendored:vendor/solstone-import-transfer)",
+      "license_election": null,
+      "license_expression": "AGPL-3.0-only",
+      "name": "solstone-import-transfer",
+      "notice_references": [
+        {
+          "bytes": 34523,
+          "member": "LICENSE",
+          "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+          "source_kind": "vendored-source"
+        }
+      ],
+      "source": "vendored:vendor/solstone-import-transfer",
       "version": "0.1.0"
     },
     {
@@ -11326,11 +11342,11 @@
     }
   ],
   "population": {
-    "external_package_count": 457,
+    "external_package_count": 458,
     "filter_platform": "x86_64-pc-windows-msvc",
     "notice_text_count": 302,
     "query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-pc-windows-msvc; follow non-dev edges from solstone-windows-app",
-    "query_utc": "2026-12-12T02:38:30.807221+00:00",
+    "query_utc": "2026-12-12T04:05:19.504493+00:00",
     "root_package": "solstone-windows-app",
     "source": "non-dev dependency closure; conservative inclusion, not exact PE link graph",
     "workspace_package_count": 31

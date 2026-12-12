@@ -15,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use solstone_import_transfer::{valid_receipt, Policy, Window};
 
 use crate::import_client::{
     Handoff, ImportFile, ReconcileReply, SavedImport, MAX_IMPORT_FILE_BYTES, REQUEST_BODY_LIMIT,
@@ -49,23 +50,40 @@ pub struct ResumableUploadState {
 impl ResumableUploadState {
     /// Reconnect using the journal's durable cursor and this file's last working size.
     pub fn reconcile(&mut self, id: &str, offset: u64, total: u64, advertised: u64) -> bool {
-        if self.upload_id != id || self.total_bytes != total || offset > total || advertised == 0 {
+        if self.upload_id != id || self.total_bytes != total {
             return false;
         }
-        let mut limit = if self.chunk_bytes == 0 {
-            advertised
-        } else {
-            self.chunk_bytes.min(advertised)
+        let Some(window) = (Window {
+            advertised,
+            limit: Some(self.chunk_bytes),
+        })
+        .resumed(
+            Policy::Prompt,
+            Some(self.next_offset),
+            self.unanswered_bytes,
+            offset,
+            total,
+        ) else {
+            return false;
         };
-        if let Some(length) = self.unanswered_bytes.take() {
-            if offset == self.next_offset {
-                limit = limit.min((length / 2).clamp(1024, 512 * 1024));
-            }
-        }
-        self.chunk_bytes = limit;
+        self.unanswered_bytes = None;
+        self.chunk_bytes = window.size();
         self.next_offset = offset;
         true
     }
+
+    pub fn next_len(&self, offset: u64, total: u64, chunk: u64) -> Option<usize> {
+        if self.total_bytes != total || self.next_offset != offset || self.chunk_bytes != chunk {
+            return None;
+        }
+        let size = Window {
+            advertised: chunk,
+            limit: None,
+        }
+        .next_len(offset, total)?;
+        usize::try_from(size).ok()
+    }
+
     /// Only a prompt acknowledgement of a full piece justifies trying twice as much.
     pub fn acknowledge(
         &mut self,
@@ -75,16 +93,26 @@ impl ResumableUploadState {
         advertised: u64,
         elapsed: std::time::Duration,
     ) -> bool {
-        if total != self.total_bytes
-            || confirmed > total
-            || self.next_offset.checked_add(sent) != Some(confirmed)
+        let window = Window {
+            advertised,
+            limit: Some(self.chunk_bytes),
+        };
+        if !valid_receipt(
+            self.next_offset,
+            self.total_bytes,
+            sent,
+            confirmed,
+            total,
+            confirmed == total,
+        ) || window.next_len(self.next_offset, total) != Some(sent)
         {
             return false;
         }
         self.next_offset = confirmed;
-        if sent == self.chunk_bytes && elapsed <= std::time::Duration::from_secs(4) {
-            self.chunk_bytes = self.chunk_bytes.saturating_mul(2).min(advertised);
-        }
+        self.chunk_bytes = window
+            .after_receipt(Policy::Prompt, 0, sent, elapsed)
+            .0
+            .size();
         true
     }
 }
@@ -2295,6 +2323,10 @@ mod tests {
         interrupted.unanswered_bytes = Some(4194304);
         let saved = serde_json::to_vec(&interrupted).unwrap();
         let mut restored = interrupted.clone();
+        assert!(!restored.reconcile("upload", 0, 16777216, 4194304));
+        assert_eq!(restored, interrupted);
+        // A status correction without an outstanding write may rewind.
+        restored.unanswered_bytes = None;
         assert!(restored.reconcile("upload", 0, 16777216, 4194304));
         assert_eq!(restored.unanswered_bytes, None);
         assert_eq!((restored.next_offset, restored.chunk_bytes), (0, 4194304));
@@ -2335,6 +2367,17 @@ mod tests {
             unanswered_bytes: None,
         };
         let advertised = 4 * 1024 * 1024;
+        assert_eq!(
+            state.next_len(0, state.total_bytes, state.chunk_bytes),
+            Some(256 * 1024)
+        );
+        assert_eq!(
+            state.next_len(1, state.total_bytes, state.chunk_bytes),
+            None
+        );
+        let old = state.clone();
+        assert!(!state.acknowledge(0, 0, state.total_bytes, advertised, Duration::ZERO));
+        assert_eq!(state, old);
         for _ in 0..5 {
             let end = state.next_offset + state.chunk_bytes;
             assert!(state.acknowledge(
