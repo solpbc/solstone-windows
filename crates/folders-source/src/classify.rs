@@ -4,9 +4,6 @@
 //! Deterministic file sorting, partial-download / junk filtering, symlink and
 //! junction confinement, Windows-safe path normalization, and overlap detection.
 
-#[path = "../vendor/solstone-folder-eligibility/src/eligibility.rs"]
-mod eligibility;
-
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
 
@@ -330,7 +327,7 @@ pub fn classify_file_for_photo_path(
         FileKind::Other
     };
 
-    use eligibility::{Delivery, delivery};
+    use crate::eligibility::{Delivery, delivery};
     let delivery = match delivery(
         kinds.enabled_for(file_kind),
         kinds.other,

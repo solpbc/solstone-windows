@@ -10,6 +10,8 @@
 #![forbid(unsafe_code)]
 
 pub mod classify;
+#[path = "../vendor/solstone-folder-eligibility/src/eligibility.rs"]
+mod eligibility;
 pub mod engine;
 pub mod note_diff;
 pub mod platform;
