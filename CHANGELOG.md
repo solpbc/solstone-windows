@@ -13,6 +13,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- if you replaced a local screenshot while it was waiting to go into your journal, the new image could appear in your journal with the old screenshot's time. that's fixed.
 - in folders you share, the solstone app for windows now uses your transcripts setting for recognized Whisper, Fireflies and Telegram exports, even when the file type also appears under documents.
 
 ## [2.0.74] - 2026-12-10

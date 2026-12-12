@@ -193,6 +193,11 @@ pub fn prepare(platform: &dyn Platform, job: &SendJob) -> Prepared {
         Err(_) => return Prepared::Retry,
     };
     let file_hash = sha256_hex(&bytes);
+    // A cloud placeholder gets its first digest here. Otherwise the selected
+    // bytes must still be present, even if the path, size and mtime match.
+    if !job.id.starts_with("cloud:") && file_hash != job.id {
+        return Prepared::Missing;
+    }
     let (ext, bytes) = match image_kind(&job.ext) {
         Some(ImageKind::Accepted) => {
             if !within_limits(bytes.len() as u64, header_pixels(&bytes)) {
@@ -796,12 +801,12 @@ impl Engine {
         if job.generation != self.generation() {
             return;
         }
-        let Some(item) = self
-            .ledger
-            .items
-            .iter_mut()
-            .find(|item| item.shot.id == job.id)
-        else {
+        let Some(item) = self.ledger.items.iter_mut().find(|item| {
+            // A held cloud upload can now share a delivered copy's hash.
+            item.outcome.waiting()
+                && item.shot.id == job.id
+                && Path::new(&item.shot.path) == job.path
+        }) else {
             return;
         };
         let (outcome, file_hash) = match sent {
@@ -809,7 +814,10 @@ impl Engine {
             Sent::Answer(Answer::Refused, hash) => (Outcome::Refused, hash),
             Sent::Answer(Answer::Held, hash) => (Outcome::Held, hash),
             Sent::Refused => (Outcome::Refused, None),
-            Sent::Missing => (Outcome::Deleted, None),
+            Sent::Missing => {
+                self.cache.retain(|(path, _, _), _| path != &job.path);
+                (Outcome::Deleted, None)
+            }
             Sent::Retry => (Outcome::Held, None),
         };
         item.outcome = outcome;
