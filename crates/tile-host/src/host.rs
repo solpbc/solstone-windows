@@ -297,9 +297,9 @@ pub struct SolstoneTileHost {
 pub struct OpenOptions {
     pub profile: HardeningProfile,
     pub scheme: OriginScheme,
-    pub udf_parent: PathBuf,
+    /// Per-opening path owned by the caller, including failed opens.
+    pub udf_dir: PathBuf,
     pub fixed_opening_id_for_testing: Option<String>,
-    pub fixed_udf_for_testing: Option<PathBuf>,
     pub on_ready: Option<Box<dyn Fn() + Send + Sync>>,
     /// Called on the worker thread after a read's reply is queued. The caller
     /// wakes its UI thread to call [`SolstoneTileHost::flush_outgoing`].
@@ -308,6 +308,73 @@ pub struct OpenOptions {
     pub on_process_failed: Option<Box<dyn Fn() + Send + Sync>>,
     /// A window key ([`HostKey`]) was pressed in the tile.
     pub on_key: Option<Box<dyn Fn(HostKey) + Send + Sync>>,
+}
+
+// Setup pumps UI messages, so early exits must explicitly detach the controller.
+struct PendingController(Option<ICoreWebView2Controller>);
+
+impl Drop for PendingController {
+    fn drop(&mut self) {
+        // SAFETY: still on the creating STA. No callbacks use a destroyed window.
+        if let Some(controller) = self.0.take() {
+            unsafe {
+                let _ = controller.Close();
+            }
+        }
+    }
+}
+
+fn decode_message(raw: &str) -> Option<Value> {
+    if !fits_message_bytes(raw.len()) {
+        return None;
+    }
+    serde_json::from_str(raw).ok()
+}
+
+fn record_sample(samples: &mut Vec<String>, mut value: String) {
+    if samples.len() < 40 {
+        let mut len = value.len().min(512);
+        while !value.is_char_boundary(len) {
+            len -= 1;
+        }
+        value.truncate(len);
+        value.shrink_to_fit();
+        samples.push(value);
+    }
+}
+
+impl SharedState {
+    fn complete(&mut self, reply: String) -> bool {
+        if self.closed {
+            return false;
+        }
+        self.outgoing_replies.push(reply);
+        true
+    }
+
+    fn admit(&mut self) -> bool {
+        if self.closed || self.in_flight >= MAX_IN_FLIGHT_READS {
+            return false;
+        }
+        self.in_flight += 1;
+        true
+    }
+}
+
+fn deliver(
+    state: &Mutex<SharedState>,
+    authorized: impl Fn() -> bool,
+    mut post: impl FnMut(String),
+) {
+    let replies = std::mem::take(&mut state.lock().unwrap().outgoing_replies);
+    let count = replies.len();
+    for reply in replies {
+        if state.lock().unwrap().closed || !authorized() {
+            break;
+        }
+        post(reply);
+    }
+    state.lock().unwrap().in_flight -= count;
 }
 
 impl SolstoneTileHost {
@@ -336,9 +403,7 @@ impl SolstoneTileHost {
             .to_ascii_lowercase();
         let origin = format_tile_origin(opts.scheme, &oid);
         let root_url = format!("{origin}/");
-        let udf_dir = opts
-            .fixed_udf_for_testing
-            .unwrap_or_else(|| opts.udf_parent.join(format!("udf-{}", new_uuid_v4())));
+        let udf_dir = opts.udf_dir;
         std::fs::create_dir_all(&udf_dir).map_err(|e| format!("create udf: {e}"))?;
 
         let sink_proxy = if opts.profile == HardeningProfile::Hardened {
@@ -367,12 +432,14 @@ impl SolstoneTileHost {
                 env_opts.set_scheme_registrations(vec![Some(reg_iface)]);
             }
             let base_opts = ICoreWebView2EnvironmentOptions::from(env_opts);
-            let mut crash_readback = None;
-            if let Ok(opts3) = base_opts.cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2EnvironmentOptions3>() {
-                let mut flag = windows::core::BOOL(0);
-                if opts3.IsCustomCrashReportingEnabled(&mut flag).is_ok() {
-                    crash_readback = Some(flag.as_bool());
-                }
+            let opts3 = base_opts.cast::<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2EnvironmentOptions3>()
+                .map_err(|e| format!("crash_options: {e:?}"))?;
+            let mut flag = windows::core::BOOL(0);
+            opts3
+                .IsCustomCrashReportingEnabled(&mut flag)
+                .map_err(|e| format!("crash_options: {e:?}"))?;
+            if !flag.as_bool() {
+                return Err("automatic_crash_reporting".into());
             }
 
             let (tx, rx) = mpsc::channel();
@@ -394,60 +461,46 @@ impl SolstoneTileHost {
             let env = wait_with_pump(rx)
                 .map_err(|e| format!("env_pump: {e:?}"))?
                 .map_err(|e| format!("env_result: {e:?}"))?;
-            (env, crash_readback)
+            (env, Some(flag.as_bool()))
         };
 
         // Create controller with InPrivate ephemeral profile via ICoreWebView2Environment10.
         // SAFETY: STA COM call, completion handler waited with `wait_with_pump`.
-        let (controller, in_private_readback) = unsafe {
+        let mut pending = unsafe {
             let (tx, rx) = mpsc::channel();
-            let mut in_priv = None;
-            if let Ok(env10) = environment.cast::<ICoreWebView2Environment10>() {
-                let c_opts: ICoreWebView2ControllerOptions = env10
-                    .CreateCoreWebView2ControllerOptions()
-                    .map_err(|e| format!("ctrl_opts: {e:?}"))?;
-                let _ = c_opts.SetIsInPrivateModeEnabled(true);
-                let mut f = windows::core::BOOL(0);
-                if c_opts.IsInPrivateModeEnabled(&mut f).is_ok() {
-                    in_priv = Some(f.as_bool());
-                }
-                let _ = c_opts.SetProfileName(&HSTRING::from(format!("tile-{}", oid)));
-                env10
-                    .CreateCoreWebView2ControllerWithOptions(
-                        hwnd,
-                        &c_opts,
-                        &CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
-                            move |status, ctrl| {
-                                let res = status.and_then(|()| {
-                                    ctrl.ok_or_else(|| windows::core::Error::from(E_POINTER))
-                                });
-                                let _ = tx.send(res);
-                                Ok(())
-                            },
-                        )),
-                    )
-                    .map_err(|e| format!("create_ctrl_opts: {e:?}"))?;
-            } else {
-                environment
-                    .CreateCoreWebView2Controller(
-                        hwnd,
-                        &CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
-                            move |status, ctrl| {
-                                let res = status.and_then(|()| {
-                                    ctrl.ok_or_else(|| windows::core::Error::from(E_POINTER))
-                                });
-                                let _ = tx.send(res);
-                                Ok(())
-                            },
-                        )),
-                    )
-                    .map_err(|e| format!("create_ctrl: {e:?}"))?;
-            }
+            let env10 = environment
+                .cast::<ICoreWebView2Environment10>()
+                .map_err(|e| format!("private_environment: {e:?}"))?;
+            let c_opts: ICoreWebView2ControllerOptions = env10
+                .CreateCoreWebView2ControllerOptions()
+                .map_err(|e| format!("ctrl_opts: {e:?}"))?;
+            c_opts
+                .SetIsInPrivateModeEnabled(true)
+                .map_err(|e| format!("private_mode: {e:?}"))?;
+            c_opts
+                .SetProfileName(&HSTRING::from(format!("tile-{}", oid)))
+                .map_err(|e| format!("profile_name: {e:?}"))?;
+            env10
+                .CreateCoreWebView2ControllerWithOptions(
+                    hwnd,
+                    &c_opts,
+                    &CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
+                        move |status, ctrl| {
+                            let res = status.and_then(|()| {
+                                ctrl.ok_or_else(|| windows::core::Error::from(E_POINTER))
+                            });
+                            let _ = tx.send(res);
+                            Ok(())
+                        },
+                    )),
+                )
+                .map_err(|e| format!("create_ctrl_opts: {e:?}"))?;
             let ctrl = wait_with_pump(rx)
                 .map_err(|e| format!("ctrl_pump: {e:?}"))?
                 .map_err(|e| format!("ctrl_result: {e:?}"))?;
-            (ctrl, in_priv)
+            PendingController(Some(ctrl))
         };
+        let controller = pending.0.as_ref().unwrap();
 
         let state = Arc::new(Mutex::new(SharedState {
             closed: false,
@@ -455,7 +508,6 @@ impl SolstoneTileHost {
             allow_initial_nav: true,
             in_flight: 0,
             telemetry: HostTelemetry {
-                is_in_private_mode: in_private_readback,
                 custom_crash_reporting_enabled: custom_crash_ok,
                 ..HostTelemetry::default()
             },
@@ -468,6 +520,18 @@ impl SolstoneTileHost {
             let wv = controller
                 .CoreWebView2()
                 .map_err(|e| format!("wv: {e:?}"))?;
+            let profile = wv
+                .cast::<ICoreWebView2_13>()
+                .and_then(|wv| wv.Profile())
+                .map_err(|e| format!("profile: {e:?}"))?;
+            let mut private = windows::core::BOOL(0);
+            profile
+                .IsInPrivateModeEnabled(&mut private)
+                .map_err(|e| format!("private_profile: {e:?}"))?;
+            if !private.as_bool() {
+                return Err("private_profile_required".into());
+            }
+            state.lock().unwrap().telemetry.is_in_private_mode = Some(private.as_bool());
             let settings = wv.Settings().map_err(|e| format!("settings: {e:?}"))?;
             let _ = settings.SetIsScriptEnabled(true);
             let _ = settings.SetIsWebMessageEnabled(true);
@@ -494,22 +558,22 @@ impl SolstoneTileHost {
                     ),
                 );
             }
-            if let Ok(s8) = settings.cast::<ICoreWebView2Settings8>() {
-                let _ = s8.SetIsReputationCheckingRequired(false);
-                let mut rep = windows::core::BOOL(1);
-                if s8.IsReputationCheckingRequired(&mut rep).is_ok() {
-                    state.lock().unwrap().telemetry.reputation_checking_required =
-                        Some(rep.as_bool());
-                }
+            let s8 = settings
+                .cast::<ICoreWebView2Settings8>()
+                .map_err(|e| format!("reputation_settings: {e:?}"))?;
+            s8.SetIsReputationCheckingRequired(false)
+                .map_err(|e| format!("disable_reputation: {e:?}"))?;
+            let mut rep = windows::core::BOOL(1);
+            s8.IsReputationCheckingRequired(&mut rep)
+                .map_err(|e| format!("read_reputation: {e:?}"))?;
+            if rep.as_bool() {
+                return Err("reputation_checking_enabled".into());
             }
-            if let Ok(wv13) = wv.cast::<ICoreWebView2_13>() {
-                if let Ok(prof) = wv13.Profile() {
-                    if let Ok(p3) = prof.cast::<ICoreWebView2Profile3>() {
-                        let _ = p3.SetPreferredTrackingPreventionLevel(
-                            webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_STRICT,
-                        );
-                    }
-                }
+            state.lock().unwrap().telemetry.reputation_checking_required = Some(rep.as_bool());
+            if let Ok(p3) = profile.cast::<ICoreWebView2Profile3>() {
+                let _ = p3.SetPreferredTrackingPreventionLevel(
+                    webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_TRACKING_PREVENTION_LEVEL_STRICT,
+                );
             }
             if let Ok(wv2) = wv.cast::<ICoreWebView2_2>() {
                 let _ = wv2.CookieManager().map(|cm| cm.DeleteAllCookies());
@@ -518,7 +582,7 @@ impl SolstoneTileHost {
 
             // Document-start defense-in-depth script (strips RTCPeerConnection + geolocation across frames).
             let (stx, srx) = mpsc::channel();
-            let _ = wv.AddScriptToExecuteOnDocumentCreated(
+            wv.AddScriptToExecuteOnDocumentCreated(
                 &HSTRING::from(DOC_START_JS),
                 &webview2_com::AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(
                     Box::new(move |status, _| {
@@ -526,8 +590,11 @@ impl SolstoneTileHost {
                         Ok(())
                     }),
                 ),
-            );
-            let _ = wait_with_pump(srx);
+            )
+            .map_err(|e| format!("document_start: {e:?}"))?;
+            wait_with_pump(srx)
+                .map_err(|e| format!("document_start_pump: {e:?}"))?
+                .map_err(|e| format!("document_start_result: {e:?}"))?;
 
             // Catch-all WebResourceRequested filter across ALL URLs & contexts.
             let mut tok = Default::default();
@@ -576,9 +643,7 @@ impl SolstoneTileHost {
                             ResourceDecision::Forbidden { miss_log } => {
                                 if let Some(entry) = miss_log {
                                     let mut g = st_c.lock().unwrap();
-                                    if g.telemetry.intercepted_misses.len() < 40 {
-                                        g.telemetry.intercepted_misses.push(entry);
-                                    }
+                                    record_sample(&mut g.telemetry.intercepted_misses, entry);
                                 }
                                 return args.SetResponse(&make_empty(403, "Forbidden")?);
                             }
@@ -597,9 +662,7 @@ impl SolstoneTileHost {
                             }
                             ResourceDecision::NotFound { miss_path } => {
                                 let mut g = st_c.lock().unwrap();
-                                if g.telemetry.intercepted_misses.len() < 40 {
-                                    g.telemetry.intercepted_misses.push(format!("MISS {miss_path}"));
-                                }
+                                record_sample(&mut g.telemetry.intercepted_misses, format!("MISS {miss_path}"));
                                 return args.SetResponse(&make_empty(404, "Not Found")?);
                             }
                         };
@@ -632,7 +695,7 @@ impl SolstoneTileHost {
                         g.allow_initial_nav = false;
                         return args.SetCancel(false);
                     }
-                    g.telemetry.canceled_navigations.push(uri);
+                    record_sample(&mut g.telemetry.canceled_navigations, uri);
                     args.SetCancel(true)
                 })),
                 &mut tok,
@@ -647,12 +710,10 @@ impl SolstoneTileHost {
                     let mut u = PWSTR::null();
                     args.Uri(&mut u)?;
                     let uri = take_pwstr(u);
-                    st_fn
-                        .lock()
-                        .unwrap()
-                        .telemetry
-                        .canceled_frame_navigations
-                        .push(uri);
+                    record_sample(
+                        &mut st_fn.lock().unwrap().telemetry.canceled_frame_navigations,
+                        uri,
+                    );
                     args.SetCancel(true)
                 })),
                 &mut tok,
@@ -678,12 +739,10 @@ impl SolstoneTileHost {
                     let Some(args) = args else { return Ok(()) };
                     let mut kind = Default::default();
                     let _ = args.PermissionKind(&mut kind);
-                    st_perm
-                        .lock()
-                        .unwrap()
-                        .telemetry
-                        .denied_permissions
-                        .push(format!("{:?}", kind));
+                    record_sample(
+                        &mut st_perm.lock().unwrap().telemetry.denied_permissions,
+                        format!("{:?}", kind),
+                    );
                     args.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)
                 })),
                 &mut tok,
@@ -702,9 +761,12 @@ impl SolstoneTileHost {
             .map_err(|e| format!("add_dlg: {e:?}"))?;
 
             // Download gate (ICoreWebView2_4).
-            if let Ok(wv4) = wv.cast::<ICoreWebView2_4>() {
+            {
+                let wv4 = wv
+                    .cast::<ICoreWebView2_4>()
+                    .map_err(|e| format!("download_interface: {e:?}"))?;
                 let st_dl = state.clone();
-                let _ = wv4.add_DownloadStarting(
+                wv4.add_DownloadStarting(
                     &DownloadStartingEventHandler::create(Box::new(move |_, args| {
                         let Some(args) = args else { return Ok(()) };
                         let mut uri = String::new();
@@ -714,12 +776,13 @@ impl SolstoneTileHost {
                                 uri = take_pwstr(p);
                             }
                         }
-                        st_dl.lock().unwrap().telemetry.canceled_downloads.push(uri);
+                        record_sample(&mut st_dl.lock().unwrap().telemetry.canceled_downloads, uri);
                         let _ = args.SetHandled(true);
                         args.SetCancel(true)
                     })),
                     &mut tok,
-                );
+                )
+                .map_err(|e| format!("add_download: {e:?}"))?;
             }
 
             // Client cert prompt denial (ICoreWebView2_5).
@@ -737,24 +800,26 @@ impl SolstoneTileHost {
             }
 
             // External URI scheme gate (ICoreWebView2_18).
-            if let Ok(wv18) = wv.cast::<ICoreWebView2_18>() {
+            {
+                let wv18 = wv
+                    .cast::<ICoreWebView2_18>()
+                    .map_err(|e| format!("external_interface: {e:?}"))?;
                 let st_ext = state.clone();
-                let _ = wv18.add_LaunchingExternalUriScheme(
+                wv18.add_LaunchingExternalUriScheme(
                     &LaunchingExternalUriSchemeEventHandler::create(Box::new(move |_, args| {
                         let Some(args) = args else { return Ok(()) };
                         let mut p = PWSTR::null();
                         let _ = args.Uri(&mut p);
                         let u = take_pwstr(p);
-                        st_ext
-                            .lock()
-                            .unwrap()
-                            .telemetry
-                            .denied_external_schemes
-                            .push(u);
+                        record_sample(
+                            &mut st_ext.lock().unwrap().telemetry.denied_external_schemes,
+                            u,
+                        );
                         args.SetCancel(true)
                     })),
                     &mut tok,
-                );
+                )
+                .map_err(|e| format!("add_external: {e:?}"))?;
             }
 
             // Server cert error -> cancel + basic auth -> cancel (ICoreWebView2_14 + _10).
@@ -823,7 +888,7 @@ impl SolstoneTileHost {
                         return Ok(());
                     }
                     let raw = take_pwstr(raw_p);
-                    let Ok(val) = serde_json::from_str::<Value>(&raw) else {
+                    let Some(val) = decode_message(&raw) else {
                         return Ok(());
                     };
                     let id = val.get("id").and_then(Value::as_str).unwrap_or("").to_owned();
@@ -835,12 +900,6 @@ impl SolstoneTileHost {
                     if src_no_frag != root_msg || st_msg.lock().unwrap().closed || !(auth_msg)(&scope_msg) {
                         if !id.is_empty() {
                             post_reply(&sender, json!({"type":"reply","id":id,"ok":false,"error":"closed"}));
-                        }
-                        return Ok(());
-                    }
-                    if !fits_message_bytes(raw.len()) {
-                        if !id.is_empty() {
-                            post_reply(&sender, json!({"type":"reply","id":id,"ok":false,"error":"too_large"}));
                         }
                         return Ok(());
                     }
@@ -872,12 +931,10 @@ impl SolstoneTileHost {
                                 return Ok(());
                             };
                             {
-                                let mut g = st_msg.lock().unwrap();
-                                if g.in_flight >= MAX_IN_FLIGHT_READS {
+                                if !st_msg.lock().unwrap().admit() {
                                     post_reply(&sender, json!({"type":"reply","id":id,"ok":false,"error":"unavailable"}));
                                     return Ok(());
                                 }
-                                g.in_flight += 1;
                             }
                             let st_bg = st_msg.clone();
                             let auth_bg = auth_msg.clone();
@@ -900,14 +957,7 @@ impl SolstoneTileHost {
                                         Err(error) => json!({"type":"reply","id":id,"ok":false,"error":error_token(&error)}),
                                     }
                                 };
-                                let queued = {
-                                    let mut g = st_bg.lock().unwrap();
-                                    g.in_flight = g.in_flight.saturating_sub(1);
-                                    if !g.closed {
-                                        g.outgoing_replies.push(env.to_string());
-                                    }
-                                    !g.closed
-                                };
+                                let queued = st_bg.lock().unwrap().complete(env.to_string());
                                 if queued {
                                     if let Some(wake) = &wake_bg {
                                         wake();
@@ -1018,11 +1068,15 @@ impl SolstoneTileHost {
             }
             let _ = controller.SetIsVisible(true);
             let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+            if !(auth)(&scope) {
+                return Err("unauthorized".into());
+            }
             wv.Navigate(&HSTRING::from(root_url.as_str()))
                 .map_err(|e| format!("navigate: {e:?}"))?;
             wv
         };
 
+        let controller = pending.0.take().unwrap();
         Ok(Self {
             hwnd,
             opening_id: oid,
@@ -1074,20 +1128,16 @@ impl SolstoneTileHost {
     /// Production callers trigger this via `PostMessageW` to their window proc or
     /// call it inside their UI loop.
     pub fn flush_outgoing(&self) {
-        let msgs: Vec<String> = {
-            let mut g = self.state.lock().unwrap();
-            if g.closed {
-                g.outgoing_replies.clear();
-                return;
-            }
-            std::mem::take(&mut g.outgoing_replies)
-        };
-        // SAFETY: STA WebView2 COM call.
-        unsafe {
-            for m in msgs {
-                let _ = self.webview.PostWebMessageAsString(&HSTRING::from(m));
-            }
-        }
+        deliver(
+            &self.state,
+            || (self.auth)(&self.scope),
+            |message| {
+                // SAFETY: each COM call runs on the STA with no state lock held.
+                unsafe {
+                    let _ = self.webview.PostWebMessageAsString(&HSTRING::from(message));
+                }
+            },
+        );
     }
 
     /// Deliver an unsolicited JSON payload over DASL `tp-data` via `PostWebMessageAsString`
@@ -1200,8 +1250,10 @@ if (wv) {
 const call = (action, payload) => new Promise((resolve, reject) => {
   if (!wv) { reject(new Error('closed')); return; }
   const id = 'd' + (++seq);
+  const raw = JSON.stringify({ id, action, payload });
+  if (new TextEncoder().encode(raw).length > MAX_BYTES) { reject(new Error('too_large')); return; }
   pending.set(id, { resolve, reject });
-  try { wv.postMessage(JSON.stringify({ id, action, payload })); }
+  try { wv.postMessage(raw); }
   catch (e) { pending.delete(id); reject(e); }
 });
 export function addDataHandler(fn) { if (typeof fn === 'function') listeners.add(fn); }
@@ -1217,7 +1269,7 @@ export async function sendData(payload) {
   return reply;
 }
 "#
-    .to_owned()
+    .replace("MAX_BYTES", &crate::MAX_MESSAGE_BYTES.to_string())
 }
 
 fn build_pin_store_module_source() -> String {
@@ -1240,14 +1292,16 @@ if (wv) {
 const call = (action, payload) => new Promise((resolve, reject) => {
   if (!wv) { reject(new Error('closed')); return; }
   const id = 'p' + (++seq);
+  const raw = JSON.stringify({ id, action, payload });
+  if (new TextEncoder().encode(raw).length > MAX_BYTES) { reject(new Error('too_large')); return; }
   pending.set(id, { resolve, reject });
-  try { wv.postMessage(JSON.stringify({ id, action, payload })); }
+  try { wv.postMessage(raw); }
   catch (e) { pending.delete(id); reject(e); }
 });
 export const get = key => call('solstone-pin-get', { key });
 export const put = (key, value) => call('solstone-pin-put', { key, value });
 "#
-    .to_owned()
+    .replace("MAX_BYTES", &crate::MAX_MESSAGE_BYTES.to_string())
 }
 
 pub fn new_uuid_v4() -> String {
@@ -1275,6 +1329,57 @@ mod tests {
         compute_cid_v1, TilePackageInput, DATA_MODULE_PATH, PIN_STORE_MODULE_PATH,
         SOLSTONE_MODULE_PATH, SOLSTONE_MODULE_SOURCE,
     };
+
+    #[test]
+    fn native_messages_and_refusal_samples_are_bounded_in_bytes() {
+        let raw = format!(r#""{}""#, "é".repeat(crate::MAX_MESSAGE_BYTES / 2 - 1));
+        assert!(decode_message(&raw).is_some());
+        assert_eq!(decode_message(&format!("{raw} ")), None);
+        let mut samples = vec![];
+        for _ in 0..100 {
+            record_sample(&mut samples, "界".repeat(2000));
+        }
+        assert_eq!(samples.len(), 40);
+        assert!(samples.iter().all(|s| s.len() == 510));
+    }
+
+    #[test]
+    fn a_queued_read_keeps_its_slot_until_flush_and_revocation_stops_delivery() {
+        use std::cell::Cell;
+        let state = Mutex::new(SharedState {
+            closed: false,
+            ready: true,
+            allow_initial_nav: false,
+            in_flight: 0,
+            telemetry: HostTelemetry::default(),
+            outgoing_replies: vec![],
+            on_ready_cb: None,
+        });
+        let live = Cell::new(true);
+        {
+            let mut s = state.lock().unwrap();
+            for n in 0..MAX_IN_FLIGHT_READS {
+                assert!(s.admit());
+                assert!(s.complete(n.to_string()));
+            }
+            assert!(!s.admit());
+        }
+        let mut posted = vec![];
+        deliver(
+            &state,
+            || live.get(),
+            |reply| {
+                posted.push(reply);
+                live.set(false);
+            },
+        );
+        assert_eq!(posted, ["0"]);
+        assert_eq!(state.lock().unwrap().in_flight, 0);
+        assert!(state.lock().unwrap().admit());
+        assert!(state.lock().unwrap().complete("control".into()));
+        deliver(&state, || true, |reply| posted.push(reply));
+        assert_eq!(posted, ["0", "control"]);
+    }
 
     #[test]
     fn windows_host_dispatch_serves_marker_and_reserved_modules() {

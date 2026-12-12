@@ -16249,6 +16249,3342 @@
       "selector": null
     },
     {
+      "id": "windows.ui.takeoutphotos.action.addmissingparts",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6164646d697373696e677061727473",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.addmoreparts",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6164646d6f72657061727473",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.cancel",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63616e63656c",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.cancelimport",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63616e63656c696d706f7274",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.cancelscan",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63616e63656c7363616e",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.chooseanotherfolder",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63686f6f7365616e6f74686572666f6c646572",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.choosearchives",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63686f6f73656172636869766573",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.chooseexporttoresume",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63686f6f73656578706f7274746f726573756d65",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.choosefolder",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e63686f6f7365666f6c646572",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.close",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e636c6f7365",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.dismiss",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6469736d697373",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.done",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e646f6e65",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.locateexport",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6c6f636174656578706f7274",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.openreview",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6f70656e726576696577",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.remove",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e72656d6f7665",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.removea11y",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e72656d6f766561313179",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.rescantoresume",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e72657363616e746f726573756d65",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.scanagain",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e7363616e616761696e",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.scanexport",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e7363616e6578706f7274",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.startfreshscan",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e737461727466726573687363616e",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.stophere",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e73746f7068657265",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.tryagain",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e747279616761696e",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.action.viewinjournal",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e76696577696e6a6f75726e616c",
+      "namespace": "windows.ui.takeoutphotos.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.availability.featuredisabled",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e6665617475726564697361626c6564",
+      "namespace": "windows.ui.takeoutphotos.availability",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.availability.markunconfirmed",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e6d61726b756e636f6e6669726d6564",
+      "namespace": "windows.ui.takeoutphotos.availability",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.availability.offline",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e6f66666c696e65",
+      "namespace": "windows.ui.takeoutphotos.availability",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.availability.serviceunavailable",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e73657276696365756e617661696c61626c65",
+      "namespace": "windows.ui.takeoutphotos.availability",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.availability.unpaired",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e617661696c6162696c6974792e756e706169726564",
+      "namespace": "windows.ui.takeoutphotos.availability",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelconfirm.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.cancelconfirm",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelconfirm.keepgoing",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e6b656570676f696e67",
+      "namespace": "windows.ui.takeoutphotos.cancelconfirm",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelconfirm.matched",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e6d617463686564",
+      "namespace": "windows.ui.takeoutphotos.cancelconfirm",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelconfirm.received",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e7265636569766564",
+      "namespace": "windows.ui.takeoutphotos.cancelconfirm",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelconfirm.remaining",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e72656d61696e696e67",
+      "namespace": "windows.ui.takeoutphotos.cancelconfirm",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelconfirm.stop",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e73746f70",
+      "namespace": "windows.ui.takeoutphotos.cancelconfirm",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelconfirm.untouched",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c636f6e6669726d2e756e746f7563686564",
+      "namespace": "windows.ui.takeoutphotos.cancelconfirm",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelled.bodynone",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e626f64796e6f6e65",
+      "namespace": "windows.ui.takeoutphotos.cancelled",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelled.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.cancelled",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelled.nomore",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e6e6f6d6f7265",
+      "namespace": "windows.ui.takeoutphotos.cancelled",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelled.received",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e7265636569766564",
+      "namespace": "windows.ui.takeoutphotos.cancelled",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.cancelled.stoppedheading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e63616e63656c6c65642e73746f7070656468656164696e67",
+      "namespace": "windows.ui.takeoutphotos.cancelled",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.availability",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e617661696c6162696c697479",
+      "namespace": "windows.ui.takeoutphotos.completed",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.localdups",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6c6f63616c64757073",
+      "namespace": "windows.ui.takeoutphotos.completed",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.maincopyplain",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d61696e636f7079706c61696e",
+      "namespace": "windows.ui.takeoutphotos.completed",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.maincopyreceived",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d61696e636f70797265636569766564",
+      "namespace": "windows.ui.takeoutphotos.completed",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.matched.allbody",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e616c6c626f6479",
+      "namespace": "windows.ui.takeoutphotos.completed.matched",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.matched.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.completed.matched",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.matched.partialbody",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e7061727469616c626f6479",
+      "namespace": "windows.ui.takeoutphotos.completed.matched",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.otherleftout",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6f746865726c6566746f7574",
+      "namespace": "windows.ui.takeoutphotos.completed",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.othermatched",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6f746865726d617463686564",
+      "namespace": "windows.ui.takeoutphotos.completed",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.othersuppressed",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6f7468657273757070726573736564",
+      "namespace": "windows.ui.takeoutphotos.completed",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.received.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.completed.received",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.received.plain",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e706c61696e",
+      "namespace": "windows.ui.takeoutphotos.completed.received",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.received.single",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e73696e676c65",
+      "namespace": "windows.ui.takeoutphotos.completed.received",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "date",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.received.span",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e7370616e",
+      "namespace": "windows.ui.takeoutphotos.completed.received",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "earliest",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "latest",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.stayedout.allleftout",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c6c6566746f7574",
+      "namespace": "windows.ui.takeoutphotos.completed.stayedout",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.stayedout.allsuppressed",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c73757070726573736564",
+      "namespace": "windows.ui.takeoutphotos.completed.stayedout",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.completed.stayedout.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.completed.stayedout",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.destination",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e64657374696e6174696f6e",
+      "namespace": "windows.ui.takeoutphotos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.details.leftoutreceipt",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e6c6566746f757472656365697074",
+      "namespace": "windows.ui.takeoutphotos.details",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.details.linked",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e6c696e6b6564",
+      "namespace": "windows.ui.takeoutphotos.details",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.details.localdups",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e6c6f63616c64757073",
+      "namespace": "windows.ui.takeoutphotos.details",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.details.otherleftout",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e6f746865726c6566746f7574",
+      "namespace": "windows.ui.takeoutphotos.details",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.details.summary",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e73756d6d617279",
+      "namespace": "windows.ui.takeoutphotos.details",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.details.suppressed",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e73757070726573736564",
+      "namespace": "windows.ui.takeoutphotos.details",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.details.unreadable",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e756e7265616461626c65",
+      "namespace": "windows.ui.takeoutphotos.details",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.details.unsupported",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e756e737570706f72746564",
+      "namespace": "windows.ui.takeoutphotos.details",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.discovery.a11y.scanphotos",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e613131792e7363616e70686f746f73",
+      "namespace": "windows.ui.takeoutphotos.discovery.a11y",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.discovery.action.scanphotos",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73",
+      "namespace": "windows.ui.takeoutphotos.discovery.action",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.discovery.guarantee",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e67756172616e746565",
+      "namespace": "windows.ui.takeoutphotos.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.discovery.kindphotos",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73",
+      "namespace": "windows.ui.takeoutphotos.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.discovery.kindphotosmixedexport",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274",
+      "namespace": "windows.ui.takeoutphotos.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.discovery.kindphotosmixedzip",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970",
+      "namespace": "windows.ui.takeoutphotos.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.discovery.mixedcaveat",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174",
+      "namespace": "windows.ui.takeoutphotos.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.discovery.reasonphotos",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73",
+      "namespace": "windows.ui.takeoutphotos.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.discovery.reasonphotosgroup",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f7367726f7570",
+      "namespace": "windows.ui.takeoutphotos.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.empty.noeligible.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e626f6479",
+      "namespace": "windows.ui.takeoutphotos.empty.noeligible",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.empty.noeligible.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.empty.noeligible",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.empty.nomemorable.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f6d656d6f7261626c652e626f6479",
+      "namespace": "windows.ui.takeoutphotos.empty.nomemorable",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.empty.nomemorable.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f6d656d6f7261626c652e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.empty.nomemorable",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.empty.nophotos.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f70686f746f732e626f6479",
+      "namespace": "windows.ui.takeoutphotos.empty.nophotos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.empty.nophotos.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f70686f746f732e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.empty.nophotos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.archive.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e617263686976652e626f6479",
+      "namespace": "windows.ui.takeoutphotos.failed.archive",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.archive.bodypartial",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e617263686976652e626f64797061727469616c",
+      "namespace": "windows.ui.takeoutphotos.failed.archive",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.archive.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e617263686976652e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.failed.archive",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.encrypted.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e656e637279707465642e626f6479",
+      "namespace": "windows.ui.takeoutphotos.failed.encrypted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.encrypted.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e656e637279707465642e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.failed.encrypted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.folder.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f6479",
+      "namespace": "windows.ui.takeoutphotos.failed.folder",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.folder.bodypartial",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e666f6c6465722e626f64797061727469616c",
+      "namespace": "windows.ui.takeoutphotos.failed.folder",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.folder.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e666f6c6465722e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.failed.folder",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.generic.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f6479",
+      "namespace": "windows.ui.takeoutphotos.failed.generic",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
+      "namespace": "windows.ui.takeoutphotos.failed.generic",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "errorMessage",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.generic.bodypartial",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
+      "namespace": "windows.ui.takeoutphotos.failed.generic",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
+      "namespace": "windows.ui.takeoutphotos.failed.generic",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "errorMessage",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.generic.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.failed.generic",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.limit.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d69742e626f6479",
+      "namespace": "windows.ui.takeoutphotos.failed.limit",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.limit.bodypartial",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d69742e626f64797061727469616c",
+      "namespace": "windows.ui.takeoutphotos.failed.limit",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.limit.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d69742e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.failed.limit",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.limittgz.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e626f6479",
+      "namespace": "windows.ui.takeoutphotos.failed.limittgz",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.limittgz.bodypartial",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e626f64797061727469616c",
+      "namespace": "windows.ui.takeoutphotos.failed.limittgz",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.limittgz.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e6c696d697474677a2e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.failed.limittgz",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.space.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e73706163652e626f6479",
+      "namespace": "windows.ui.takeoutphotos.failed.space",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.space.bodypartial",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e73706163652e626f64797061727469616c",
+      "namespace": "windows.ui.takeoutphotos.failed.space",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.failed.space.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e73706163652e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.failed.space",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.how.b1",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6231",
+      "namespace": "windows.ui.takeoutphotos.how",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.how.b2",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6232",
+      "namespace": "windows.ui.takeoutphotos.how",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.how.b3",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6233",
+      "namespace": "windows.ui.takeoutphotos.how",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.how.b4",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6234",
+      "namespace": "windows.ui.takeoutphotos.how",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.how.b5",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6235",
+      "namespace": "windows.ui.takeoutphotos.how",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.how.b6",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6236",
+      "namespace": "windows.ui.takeoutphotos.how",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.how.b7",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e6237",
+      "namespace": "windows.ui.takeoutphotos.how",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.how.trigger",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e686f772e74726967676572",
+      "namespace": "windows.ui.takeoutphotos.how",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.changedheading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6368616e67656468656164696e67",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.changedscanbody",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6368616e6765647363616e626f6479",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.changedtransferbody",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6368616e6765647472616e73666572626f6479",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.errorbodyinplace",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c616365",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "errorMessage",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoose",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "errorMessage",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.missingbody",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e67626f6479",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.missingheading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e6768656164696e67",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.offlineautobody",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656175746f626f6479",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.offlineautoheading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656175746f68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.offlinemanualheading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.offlinemanualinplacebody",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c696e706c616365626f6479",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.offlinemanualrechoosebody",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6f66666c696e656d616e75616c726563686f6f7365626f6479",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.restartbodyinplace",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479696e706c616365",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.restartbodyrechoose",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479726563686f6f7365",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.restartbodyunknown",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e72657374617274626f6479756e6b6e6f776e",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.restartheadingcounts",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e7265737461727468656164696e67636f756e7473",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "doneDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "totalDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.restartheadingplain",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e7265737461727468656164696e67706c61696e",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.scanbody",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e7363616e626f6479",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.scanheading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e7363616e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.interrupted",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.cloud.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e636c6f75642e626f6479",
+      "namespace": "windows.ui.takeoutphotos.issue.cloud",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.cloud.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e636c6f75642e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.issue.cloud",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.gap.bodyplural",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6761702e626f6479706c7572616c",
+      "namespace": "windows.ui.takeoutphotos.issue.gap",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "missing",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.gap.bodysingular",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6761702e626f647973696e67756c6172",
+      "namespace": "windows.ui.takeoutphotos.issue.gap",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "missing",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.gap.headingplural",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6761702e68656164696e67706c7572616c",
+      "namespace": "windows.ui.takeoutphotos.issue.gap",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "missing",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.gap.headingsingular",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6761702e68656164696e6773696e67756c6172",
+      "namespace": "windows.ui.takeoutphotos.issue.gap",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "missing",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.location.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e626f6479",
+      "namespace": "windows.ui.takeoutphotos.issue.location",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.location.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6c6f636174696f6e2e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.issue.location",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.mixed.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6d697865642e626f6479",
+      "namespace": "windows.ui.takeoutphotos.issue.mixed",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.mixed.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6d697865642e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.issue.mixed",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.notphotos.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479",
+      "namespace": "windows.ui.takeoutphotos.issue.notphotos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.notphotos.bodysuggested",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e626f6479737567676573746564",
+      "namespace": "windows.ui.takeoutphotos.issue.notphotos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "kind",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.notphotos.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e6e6f7470686f746f732e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.issue.notphotos",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.unreadable.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e756e7265616461626c652e626f6479",
+      "namespace": "windows.ui.takeoutphotos.issue.unreadable",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.issue.unreadable.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e69737375652e756e7265616461626c652e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.issue.unreadable",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.picker.helper",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7069636b65722e68656c706572",
+      "namespace": "windows.ui.takeoutphotos.picker",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.preparing.archives",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e707265706172696e672e6172636869766573",
+      "namespace": "windows.ui.takeoutphotos.preparing",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.preparing.folder",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e707265706172696e672e666f6c646572",
+      "namespace": "windows.ui.takeoutphotos.preparing",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.preparing.tgznote",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e707265706172696e672e74677a6e6f7465",
+      "namespace": "windows.ui.takeoutphotos.preparing",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.preparing.unknowntotal",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e707265706172696e672e756e6b6e6f776e746f74616c",
+      "namespace": "windows.ui.takeoutphotos.preparing",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "parts",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.prescan.disclosure",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7072657363616e2e646973636c6f73757265",
+      "namespace": "windows.ui.takeoutphotos.prescan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.recap.leftout",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e6c6566746f7574",
+      "namespace": "windows.ui.takeoutphotos.recap",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.recap.matched",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e6d617463686564",
+      "namespace": "windows.ui.takeoutphotos.recap",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.recap.none",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e6e6f6e65",
+      "namespace": "windows.ui.takeoutphotos.recap",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.recap.received",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e7265636569766564",
+      "namespace": "windows.ui.takeoutphotos.recap",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.recap.suppressed",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e72656361702e73757070726573736564",
+      "namespace": "windows.ui.takeoutphotos.recap",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.review.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7265766965772e626f6479",
+      "namespace": "windows.ui.takeoutphotos.review",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.review.bodyresuming",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7265766965772e626f6479726573756d696e67",
+      "namespace": "windows.ui.takeoutphotos.review",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.review.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7265766965772e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.review",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.review.headingresuming",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7265766965772e68656164696e67726573756d696e67",
+      "namespace": "windows.ui.takeoutphotos.review",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.scan.localdetail",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e6c6f63616c64657461696c",
+      "namespace": "windows.ui.takeoutphotos.scan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.scan.localheading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e6c6f63616c68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.scan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.scan.partcounter",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e70617274636f756e746572",
+      "namespace": "windows.ui.takeoutphotos.scan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.scan.photoschecked",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e70686f746f73636865636b6564",
+      "namespace": "windows.ui.takeoutphotos.scan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.scan.photosfound",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e70686f746f73666f756e64",
+      "namespace": "windows.ui.takeoutphotos.scan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.scan.selectingdetail",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e73656c656374696e6764657461696c",
+      "namespace": "windows.ui.takeoutphotos.scan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.scan.selectingheading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e73656c656374696e6768656164696e67",
+      "namespace": "windows.ui.takeoutphotos.scan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.scan.unreadableskipped",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e756e7265616461626c65736b6970706564",
+      "namespace": "windows.ui.takeoutphotos.scan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.scan.unsupportedskipped",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e756e737570706f72746564736b6970706564",
+      "namespace": "windows.ui.takeoutphotos.scan",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.tile.attention",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e617474656e74696f6e",
+      "namespace": "windows.ui.takeoutphotos.tile",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.tile.paused",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e706175736564",
+      "namespace": "windows.ui.takeoutphotos.tile",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.tile.review",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e726576696577",
+      "namespace": "windows.ui.takeoutphotos.tile",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.tile.scanning",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e7363616e6e696e67",
+      "namespace": "windows.ui.takeoutphotos.tile",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.tile.scanningword",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e7363616e6e696e67776f7264",
+      "namespace": "windows.ui.takeoutphotos.tile",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.tile.sending",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e73656e64696e67",
+      "namespace": "windows.ui.takeoutphotos.tile",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "doneDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "totalDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.transfer.arrived",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e61727269766564",
+      "namespace": "windows.ui.takeoutphotos.transfer",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.transfer.availability",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e617661696c6162696c697479",
+      "namespace": "windows.ui.takeoutphotos.transfer",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.transfer.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.transfer",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.transfer.linked",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e6c696e6b6564",
+      "namespace": "windows.ui.takeoutphotos.transfer",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.transfer.progressarrived",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e70726f677265737361727269766564",
+      "namespace": "windows.ui.takeoutphotos.transfer",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "doneDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "totalDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.transfer.progressfinished",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e70726f677265737366696e6973686564",
+      "namespace": "windows.ui.takeoutphotos.transfer",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "doneDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "totalDisplay",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.transfer.tgznote",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e74677a6e6f7465",
+      "namespace": "windows.ui.takeoutphotos.transfer",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.transfer.unreadableskipped",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e756e7265616461626c65736b6970706564",
+      "namespace": "windows.ui.takeoutphotos.transfer",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.transfer.unsupportedskipped",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e7472616e736665722e756e737570706f72746564736b6970706564",
+      "namespace": "windows.ui.takeoutphotos.transfer",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.takeoutphotos.unsupported.body",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e756e737570706f727465642e626f6479",
+      "namespace": "windows.ui.takeoutphotos.unsupported",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.unsupported.heading",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e756e737570706f727465642e68656164696e67",
+      "namespace": "windows.ui.takeoutphotos.unsupported",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.ui.text",
       "resource": "m77696e646f77732e75692e74657874",
       "namespace": "windows.ui",

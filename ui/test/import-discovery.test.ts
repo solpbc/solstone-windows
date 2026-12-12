@@ -674,7 +674,16 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
       }),
     );
     expect(photosRoot.querySelector("[data-discovery-confirm-id='cfm-bad']")).toBeNull();
-    expect(photosRoot.querySelector("[data-discovery-action='prepare_photos']")).not.toBeNull();
+    const scanBtn = photosRoot.querySelector<HTMLButtonElement>("[data-discovery-action='prepare_photos']");
+    expect(scanBtn).not.toBeNull();
+    expect(scanBtn?.textContent).toBe(t("windows.ui.takeoutphotos.discovery.action.scanphotos"));
+    expect(scanBtn?.getAttribute("aria-label")).toBe(
+      t("windows.ui.takeoutphotos.discovery.a11y.scanphotos", { name: "takeout-photos.zip" }),
+    );
+    expect(photosRoot.textContent).toContain(t("windows.ui.takeoutphotos.discovery.kindphotosmixedzip"));
+    expect(photosRoot.textContent).toContain(t("windows.ui.takeoutphotos.discovery.reasonphotos"));
+    expect(photosRoot.textContent).toContain(t("windows.ui.takeoutphotos.discovery.guarantee"));
+    expect(photosRoot.textContent).toContain(t("windows.ui.takeoutphotos.discovery.mixedcaveat"));
     expect(photosRoot.textContent).not.toContain(t("windows.import.discovery.mixedcaveattakeout"));
 
     // Discovery issue aria-live announcement must not be overwritten by non-empty latestImport.recent

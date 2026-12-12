@@ -783,7 +783,7 @@ async fn resumable_upload_session_reuses_one_carrier_and_enforces_chunk_framing(
         }
     );
 
-    let status = session.get_status(&open.upload_id).await.unwrap();
+    let status = session.get_status(&open.upload_id, "stable").await.unwrap();
     assert!(matches!(
         status,
         UploadStatusReply::Open {

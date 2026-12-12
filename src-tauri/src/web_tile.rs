@@ -52,8 +52,11 @@ static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 static LOCKS: Generation = Generation::new();
 /// One open at a time; released when the tile registers.
 static OPENING: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(|| tokio::sync::Mutex::new(()));
-/// The registered tile, for threads other than the UI thread.
+/// Authorization for the active tile, including its controller setup.
 static OPEN: Mutex<Option<Arc<Live>>> = Mutex::new(None);
+/// During reload the old controller closes before the new session opens.
+/// Its revision remains a condition of the handoff throughout that interval.
+static RELOADING: Mutex<Option<Arc<Live>>> = Mutex::new(None);
 /// Hello windows the owner closed before the open finished.
 static CANCELLED: LazyLock<Mutex<HashSet<isize>>> = LazyLock::new(Mutex::default);
 /// The last pairing a publish named, for the cache purge.
@@ -76,6 +79,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// The registered tile, as every thread sees it.
 struct Live {
+    hwnd: isize,
     tile_id: String,
     binding: String,
     revision: LockRevision,
@@ -93,7 +97,13 @@ struct Live {
 
 impl Live {
     fn alive(&self) -> bool {
-        !self.closed.load(Ordering::Acquire)
+        !self.closed.load(Ordering::Acquire) && LOCKS.holds(self.ticket)
+    }
+
+    fn revoke(&self) {
+        if !self.closed.swap(true, Ordering::AcqRel) {
+            self.cancel.notify_waiters();
+        }
     }
 }
 
@@ -145,14 +155,16 @@ fn udf_root() -> PathBuf {
 /// files for a while after close (a crash dump included), so keep trying for
 /// about half a minute.
 fn remove_profile(dir: PathBuf) {
-    std::thread::spawn(move || {
-        for _ in 0..UDF_DELETE_TRIES {
-            if std::fs::remove_dir_all(&dir).is_ok() || !dir.exists() {
-                break;
-            }
-            std::thread::sleep(UDF_DELETE_WAIT);
+    std::thread::spawn(move || delete_profile(dir));
+}
+
+fn delete_profile(dir: PathBuf) {
+    for _ in 0..UDF_DELETE_TRIES {
+        if std::fs::remove_dir_all(&dir).is_ok() || !dir.exists() {
+            break;
         }
-    });
+        std::thread::sleep(UDF_DELETE_WAIT);
+    }
 }
 
 const UDF_DELETE_TRIES: u32 = 60;
@@ -175,12 +187,22 @@ fn cache_for(binding: &str) -> Cache {
 /// left behind.
 pub fn init(app: &tauri::AppHandle) {
     let _ = APP.set(app.clone());
-    std::thread::spawn(|| {
-        let root = udf_root();
-        if root.exists() {
-            let _ = std::fs::remove_dir_all(&root);
+    // Snapshot before accepting opens. No background deletion targets the root.
+    let root = udf_root();
+    if let Ok(entries) = std::fs::read_dir(root) {
+        let stale: Vec<_> = entries
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with("udf-"))
+            .map(|entry| entry.path())
+            .collect();
+        if !stale.is_empty() {
+            std::thread::spawn(move || {
+                for path in stale {
+                    delete_profile(path);
+                }
+            });
         }
-    });
+    }
 }
 
 // ---------------------------------------------------------------- closing
@@ -205,12 +227,22 @@ impl Why {
     }
 }
 
-/// A lock event: any open is void and the open tile closes. The close is
-/// always queued: a tile registering on the UI thread right now is closed
-/// by it too.
+/// Revoke before dispatch to the UI thread, including opens currently
+/// pumping WebView creation messages. A queued close only targets its view.
 pub fn lock_event() {
-    LOCKS.bump();
-    defer(|| close_view(Why::Quiet, false));
+    let target = {
+        let open = lock(&OPEN);
+        LOCKS.bump();
+        open.clone()
+    };
+    if let Some(live) = target {
+        revoke_view(live);
+    }
+}
+
+fn revoke_view(live: Arc<Live>) {
+    live.revoke();
+    defer(move || close_if(&live, Why::Quiet));
 }
 
 /// What T5 published, every time it publishes.
@@ -221,46 +253,51 @@ pub struct Published {
     pub lock_revision: Option<Value>,
 }
 
-pub fn published(_app: &tauri::AppHandle, seen: &Published) {
-    {
-        let mut last = lock(&LAST_BINDING);
-        if plan::purge_cache(&last, &seen.binding, seen.synced, seen.on) {
-            std::thread::spawn(|| {
-                let _ = std::fs::remove_dir_all(cache_root());
-            });
+pub fn published(seen: &Published) {
+    let mut last = lock(&LAST_BINDING);
+    if plan::purge_cache(&last, &seen.binding, seen.synced, seen.on) {
+        std::thread::spawn(|| {
+            let _ = std::fs::remove_dir_all(cache_root());
+        });
+    }
+    invalidate_if_needed(&last, seen);
+    last.clone_from(&seen.binding);
+}
+
+fn invalidate_if_needed(last: &str, seen: &Published) {
+    if (!last.is_empty() && last != seen.binding) || !seen.on {
+        lock_event();
+        return;
+    }
+    let current = lock(&OPEN).clone().or_else(|| lock(&RELOADING).clone());
+    if let Some(live) = current {
+        let now = LockRevision::from_status(seen.lock_revision.as_ref());
+        if seen.binding != live.binding || plan::revision_closes(&live.revision, &now) {
+            LOCKS.bump();
+            revoke_view(live);
         }
-        last.clone_from(&seen.binding);
-    }
-    let Some(live) = lock(&OPEN).clone() else {
-        return;
-    };
-    if seen.binding != live.binding || !seen.on {
-        // Another pairing, or tiles off: no open in flight may finish either.
-        LOCKS.bump();
-        defer(|| close_view(Why::Quiet, false));
-        return;
-    }
-    // A revision change closes the open tile; an open in flight sees it at
-    // its own revision checks.
-    let now = LockRevision::from_status(seen.lock_revision.as_ref());
-    if plan::revision_closes(&live.revision, &now) {
-        let target = live.clone();
-        defer(move || close_if(&target, Why::Quiet));
     }
 }
 
 /// Close the registered tile only if it is still `target`.
 fn close_if(target: &Arc<Live>, why: Why) {
+    close_target(target, why, false);
+}
+
+fn close_target(target: &Arc<Live>, why: Why, keep_window: bool) {
     let same = VIEW.with(|v| {
-        v.try_borrow()
-            .map(|v| {
-                v.as_ref()
-                    .is_some_and(|view| Arc::ptr_eq(&view.live, target))
-            })
-            .unwrap_or(true)
+        v.try_borrow().ok().map(|v| {
+            v.as_ref()
+                .is_some_and(|view| Arc::ptr_eq(&view.live, target))
+        })
     });
-    if same {
-        close_view(why, false);
+    match same {
+        Some(true) => close_view(why, keep_window),
+        Some(false) => {}
+        None => {
+            let target = target.clone();
+            defer(move || close_target(&target, why, keep_window));
+        }
     }
 }
 
@@ -269,14 +306,17 @@ fn close_view(why: Why, keep_window: bool) {
     let Some(view) = VIEW.with(|v| v.try_borrow_mut().ok().and_then(|mut v| v.take())) else {
         if VIEW.with(|v| v.try_borrow_mut().is_err()) {
             // Mid-event: try again once the handler returns.
-            defer(move || close_view(why, keep_window));
+            let current = lock(&OPEN).clone();
+            if let Some(live) = current {
+                live.revoke();
+                defer(move || close_target(&live, why, keep_window));
+            }
         }
         return;
     };
     *lock(&OPEN) = None;
     let live = view.live.clone();
-    live.closed.store(true, Ordering::Release);
-    live.cancel.notify_waiters();
+    live.revoke();
     view.host.close(false);
     remove_profile(view.host.udf_dir.clone());
     if keep_window {
@@ -386,6 +426,15 @@ fn on_window_event(hwnd: isize, event: WindowEvent) {
             .unwrap_or(false)
     });
     if !is_view {
+        if matches!(event, WindowEvent::CloseRequested | WindowEvent::Destroyed) {
+            // Setup and reentrant callbacks may have authority without
+            // a borrowable UI view. Revoke only this window's source.
+            let target = lock(&OPEN).clone().filter(|live| live.hwnd == hwnd);
+            if let Some(live) = target {
+                revoke_view(live);
+                return;
+            }
+        }
         if event == WindowEvent::CloseRequested {
             // A Hello window closed mid-open, or a kept window: the open
             // that owns it sees this at registration.
@@ -477,25 +526,47 @@ fn watch_limits(live: Arc<Live>) {
 }
 
 fn reload() {
+    let source = lock(&OPEN).clone();
+    if let Some(source) = source {
+        reload_from(source);
+    }
+}
+
+fn reload_allowed(source: &Arc<Live>, revision: &LockRevision) -> bool {
+    lock(&OPEN).as_ref().is_some_and(|current| {
+        Arc::ptr_eq(current, source) && current.alive() && current.revision == *revision
+    })
+}
+
+fn has_live_tile() -> bool {
+    lock(&OPEN).as_ref().is_some_and(|live| live.alive())
+}
+
+fn reload_from(source: Arc<Live>) {
     let Some(app) = APP.get().cloned() else {
         return;
     };
-    let Some(tile_id) = lock(&OPEN).as_ref().map(|live| live.tile_id.clone()) else {
-        return;
-    };
     tauri::async_runtime::spawn(async move {
-        let outcome = open(&app, &tile_id, Entry::Reload).await;
+        let _one = OPENING.lock().await;
+        if !reload_allowed(&source, &source.revision) {
+            return;
+        }
+        *lock(&RELOADING) = Some(source.clone());
+        let outcome = open_serialized(&app, &source.tile_id, Entry::Reload).await;
+        *lock(&RELOADING) = None;
         if outcome != Outcome::Opened {
             // A reload that failed after its tile was taken down closes the
             // window it kept, with that cause's line: never an empty window.
-            let dropped = on_ui(&app, || {
-                KEPT.with(|k| k.borrow_mut().take())
-                    .map(|window| window.destroy())
-                    .is_some()
+            let _ = on_ui(&app, || {
+                if let Some(window) = KEPT.with(|k| k.borrow_mut().take()) {
+                    lock(&CANCELLED).remove(&(window.hwnd().0 as isize));
+                    window.destroy();
+                }
             })
-            .await
-            .unwrap_or(false);
-            if dropped {
+            .await;
+            // A setup failure may already have consumed KEPT. An early
+            // refusal can instead leave the original view fully active.
+            if !has_live_tile() {
                 crate::tiles::set_tile_open(&app, false);
             }
             tell(&app, Entry::Reload, outcome);
@@ -535,6 +606,62 @@ fn open_journal_page(path: String) {
 
 // ---------------------------------------------------------------- the relay
 
+async fn with_record_lock(
+    journal: &tokio::sync::Mutex<()>,
+    live: &Live,
+    navigate: impl AsyncFnOnce(&tokio::sync::MutexGuard<'_, ()>),
+) {
+    let guard = journal.lock().await;
+    if live.alive() {
+        navigate(&guard).await;
+    }
+}
+
+fn dispatch_record(app: tauri::AppHandle, live: Arc<Live>, path: String) {
+    use crate::windows::{self, OpenIntent, OpenJournalError};
+    tauri::async_runtime::spawn(async move {
+        let state = app.state::<crate::app::AppState>();
+        with_record_lock(&state.journal_open_lock, &live, async |guard| {
+            let app_ref = &app;
+            let state_ref = &*state;
+            let active = &*live;
+            if !state
+                .sync
+                .lock()
+                .is_ok_and(|s| s.pairing.binding == active.binding)
+                || !active.alive()
+            {
+                return;
+            }
+            let source = live.clone();
+            let navigation = windows::NavigationGuard::new(move || source.alive());
+            let surface = windows::RecordSurface {
+                app: app_ref,
+                guard: navigation.clone(),
+            };
+            let _ = windows::open_journal_locked(
+                guard,
+                state_ref,
+                &surface,
+                OpenIntent::Normal(Some(&path)),
+                Some(&active.binding),
+                || windows::probe_paired_social_status(state_ref),
+                |title, url| async move {
+                    if !active.alive() {
+                        return Err(OpenJournalError::ConnectionChanged);
+                    }
+                    windows::launch_guarded_journal_window(
+                        app_ref, state_ref, title, url, navigation,
+                    )
+                    .await
+                },
+            )
+            .await;
+        })
+        .await;
+    });
+}
+
 /// One read from the tile, on the crate's worker thread. Blocks until the
 /// journal answers or the tile closes. The order (reopen once, retry once,
 /// nothing after a close) is `plan::relay_read`'s.
@@ -554,6 +681,8 @@ fn relay(app: &tauri::AppHandle, live: &Arc<Live>, payload: Value) -> Result<Val
                 return plan::Sent::Failed("journal_offline".into());
             };
             tokio::select! {
+                biased;
+                () = &mut cancelled => plan::Sent::Cancelled,
                 answer = client.tile_session_data(session, &body) => {
                     match tile_view::classify_relay(answer.as_ref()) {
                         RelayReply::Reply { tile_reply, open_record } => {
@@ -563,7 +692,6 @@ fn relay(app: &tauri::AppHandle, live: &Arc<Live>, payload: Value) -> Result<Val
                         RelayReply::SessionGone => plan::Sent::Gone,
                     }
                 }
-                () = &mut cancelled => plan::Sent::Cancelled,
             }
         })
     };
@@ -574,7 +702,7 @@ fn relay(app: &tauri::AppHandle, live: &Arc<Live>, payload: Value) -> Result<Val
             open_record,
         } => {
             if let Some(path) = open_record {
-                open_journal_page(path);
+                dispatch_record(app.clone(), live.clone(), path);
             }
             Ok(tile_reply)
         }
@@ -590,6 +718,7 @@ fn close_from_worker(live: &Arc<Live>, why: Why) {
     if !live.alive() {
         return;
     }
+    live.revoke();
     let target = live.clone();
     defer(move || close_if(&target, why));
 }
@@ -760,9 +889,8 @@ impl OpenEffects for Effects {
     }
 
     fn reload_holds(&self, revision: &LockRevision) -> bool {
-        lock(&OPEN)
-            .as_ref()
-            .is_some_and(|live| live.revision == *revision && LOCKS.holds(live.ticket))
+        let source = lock(&RELOADING).clone();
+        source.is_some_and(|live| reload_allowed(&live, revision))
     }
 
     async fn focus_if_open(&self, tile_id: &str, revision: &LockRevision) -> bool {
@@ -831,7 +959,18 @@ impl OpenEffects for Effects {
     }
 
     async fn close_open_tile(&self, keep_window: bool) {
-        let _ = on_ui(&self.app, move || close_view(Why::Quiet, keep_window)).await;
+        let source = lock(&RELOADING).clone();
+        let _ = on_ui(&self.app, move || {
+            if let Some(live) = source {
+                if !reload_allowed(&live, &live.revision) {
+                    LOCKS.bump();
+                    close_if(&live, Why::Quiet);
+                    return;
+                }
+            }
+            close_view(Why::Quiet, keep_window);
+        })
+        .await;
     }
 
     async fn package(&self, tile_id: &str) -> Result<(String, TilePackage), Refusal> {
@@ -941,7 +1080,7 @@ impl OpenEffects for Effects {
         let app = self.app.clone();
         let session = session.clone();
         let pending = window.map(|w| w.0);
-        let registered = on_ui(&self.app, move || {
+        on_ui(&self.app, move || {
             register_on_ui(RegisterInput {
                 app,
                 pending,
@@ -959,11 +1098,7 @@ impl OpenEffects for Effects {
             })
         })
         .await
-        .unwrap_or(Err(Refusal::NotAvailable));
-        if registered.is_ok() {
-            crate::tiles::set_tile_open(&self.app, true);
-        }
-        registered
+        .unwrap_or(Err(Refusal::NotAvailable))
     }
 }
 
@@ -981,6 +1116,26 @@ struct RegisterInput {
     pinned: bool,
     guarded: bool,
     prompted: Option<Instant>,
+}
+
+fn reserve(live: &Arc<Live>) -> bool {
+    let mut open = lock(&OPEN);
+    if !live.alive() || open.is_some() {
+        return false;
+    }
+    *open = Some(live.clone());
+    true
+}
+
+fn abandon(live: &Arc<Live>) {
+    live.revoke();
+    let mut open = lock(&OPEN);
+    if open
+        .as_ref()
+        .is_some_and(|current| Arc::ptr_eq(current, live))
+    {
+        *open = None;
+    }
 }
 
 fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
@@ -1009,7 +1164,7 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
         },
         (None, false) => new_window(&input.caption, input.pinned).ok_or(Refusal::NotAvailable)?,
     };
-    if !LOCKS.holds(input.ticket) {
+    if lock(&CANCELLED).remove(&(window.hwnd().0 as isize)) || !LOCKS.holds(input.ticket) {
         window.destroy();
         return Err(Refusal::Locked);
     }
@@ -1017,6 +1172,7 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
     window.set_menu(&menu(input.pinned));
     let revision = input.revision.clone();
     let live = Arc::new(Live {
+        hwnd: window.hwnd().0 as isize,
         tile_id: input.tile_id.clone(),
         binding: input.binding.clone(),
         revision: input.revision,
@@ -1041,16 +1197,17 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
     let reader_app = input.app.clone();
     let reader: tile_host::ReadHandler =
         Arc::new(move |_scope, payload| relay(&reader_app, &reader_live, payload));
+    let key_source = live.clone();
     let ready_live = live.clone();
     let waker = window.waker();
     let failed_live = live.clone();
+    let profile = udf_root().join(format!("udf-{}", tile_host::new_uuid_v4()));
     let options = OpenOptions {
         // Always Hardened: never a setting, never a fallback.
         profile: HardeningProfile::Hardened,
         scheme: OriginScheme::VirtualHttps,
-        udf_parent: udf_root(),
+        udf_dir: profile.clone(),
         fixed_opening_id_for_testing: None,
-        fixed_udf_for_testing: None,
         on_ready: Some(Box::new(move || {
             ready_live.ready_asked.store(true, Ordering::Release);
             waker.wake();
@@ -1059,12 +1216,22 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
         on_process_failed: Some(Box::new(move || {
             close_from_worker(&failed_live, Why::Closed)
         })),
-        on_key: Some(Box::new(|key| match key {
-            HostKey::Close => defer(|| close_view(Why::Quiet, false)),
-            HostKey::Reload => defer(reload),
+        on_key: Some(Box::new(move |key| match key {
+            HostKey::Close => revoke_view(key_source.clone()),
+            HostKey::Reload => {
+                let source = key_source.clone();
+                defer(move || reload_from(source));
+            }
         })),
     };
     let _ = std::fs::create_dir_all(udf_root());
+    // Register authority before the first WebView message pump. A transient
+    // status change revokes it permanently, even if the revision reverts.
+    if !crate::tiles::register_if_current(&input.app, &input.binding, &revision, || reserve(&live))
+    {
+        window.destroy();
+        return Err(Refusal::Locked);
+    }
     let host = match SolstoneTileHost::open(
         window.hwnd(),
         input.package,
@@ -1077,24 +1244,17 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
         Ok(host) => host,
         Err(error) => {
             tracing::warn!(target: "window", label = "tile", %error, "tile host");
+            let refused = if live.alive() {
+                Refusal::NotAvailable
+            } else {
+                Refusal::Locked
+            };
+            abandon(&live);
             window.destroy();
-            // Only one tile is open at a time and none is registered now, so
-            // every profile under the root is stale.
-            remove_profile(udf_root());
-            return Err(Refusal::NotAvailable);
+            remove_profile(profile);
+            return Err(refused);
         }
     };
-    // The host's open pumps messages: a lock, a revision change or the
-    // owner closing the window may have landed meanwhile. Nothing pumps
-    // between this check and registration below.
-    if !LOCKS.holds(input.ticket)
-        || crate::tiles::lock_revision_now(&input.app) != revision
-        || lock(&CANCELLED).remove(&(window.hwnd().0 as isize))
-    {
-        host.close(true);
-        window.destroy();
-        return Err(Refusal::Locked);
-    }
     let hwnd = window.hwnd().0 as isize;
     if input.guarded && crate::dashboard_lock::tile_protected() {
         platform_win::dashboard_hello::protect_preview(hwnd, true);
@@ -1112,9 +1272,17 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
         if !focused && crate::dashboard_lock::tile_protected() {
             host.set_visible(false);
         }
+    }
+    if lock(&CANCELLED).remove(&hwnd) || !live.alive() {
+        abandon(&live);
+        host.close(false);
+        remove_profile(profile);
+        window.destroy();
+        return Err(Refusal::Locked);
+    }
+    if input.guarded {
         watch_limits(live.clone());
     }
-    *lock(&OPEN) = Some(live.clone());
     VIEW.with(|v| {
         *v.borrow_mut() = Some(View {
             live,
@@ -1123,6 +1291,7 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
             away,
         });
     });
+    crate::tiles::set_tile_open(&input.app, true);
     Ok(())
 }
 
@@ -1131,6 +1300,10 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
 /// Open a tile. Serialized; returns once the tile registers or the open ends.
 pub async fn open(app: &tauri::AppHandle, tile_id: &str, entry: Entry) -> Outcome {
     let _one = OPENING.lock().await;
+    open_serialized(app, tile_id, entry).await
+}
+
+async fn open_serialized(app: &tauri::AppHandle, tile_id: &str, entry: Entry) -> Outcome {
     let effects = Effects {
         app: app.clone(),
         tile_id: tile_id.to_owned(),
@@ -1243,4 +1416,121 @@ pub async fn open_web_tile(
             reason: "tiles_off",
         },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn publication_and_revocation_prevent_stale_registration_and_record_open() {
+        let mut seen = Published {
+            binding: "same".into(),
+            on: true,
+            synced: false,
+            lock_revision: Some(Value::String("off".into())),
+        };
+        assert!(lock(&OPEN).is_none());
+        let ticket = LOCKS.capture();
+        invalidate_if_needed("same", &seen);
+        assert!(LOCKS.holds(ticket));
+        seen.binding = "other".into();
+        invalidate_if_needed("same", &seen);
+        assert!(!LOCKS.holds(ticket));
+        let ticket = LOCKS.capture();
+        seen.on = false;
+        invalidate_if_needed("other", &seen);
+        assert!(!LOCKS.holds(ticket));
+        let pending = || {
+            Arc::new(Live {
+                hwnd: 123,
+                tile_id: String::new(),
+                binding: seen.binding.clone(),
+                revision: LockRevision::Off,
+                manifest_cid: String::new(),
+                ticket: LOCKS.capture(),
+                guarded: false,
+                slot: SessionSlot::new("session".into()),
+                closed: AtomicBool::new(false),
+                cancel: tokio::sync::Notify::new(),
+                ready: Mutex::new(None),
+                ready_asked: AtomicBool::new(false),
+            })
+        };
+        seen.on = true;
+        let opening = pending();
+        assert!(reserve(&opening));
+        assert!(reload_allowed(&opening, &LockRevision::Off));
+        seen.lock_revision = None;
+        invalidate_if_needed("other", &seen);
+        seen.lock_revision = Some(Value::String("off".into()));
+        invalidate_if_needed("other", &seen);
+        assert!(!opening.alive());
+        assert!(!reload_allowed(&opening, &LockRevision::Off));
+        abandon(&opening);
+        let handoff = pending();
+        assert!(reserve(&handoff));
+        assert!(reload_allowed(&handoff, &LockRevision::Off));
+        assert!(has_live_tile());
+        *lock(&RELOADING) = Some(handoff.clone());
+        abandon(&handoff);
+        invalidate_if_needed("other", &seen);
+        assert!(LOCKS.holds(handoff.ticket));
+        seen.lock_revision = None;
+        invalidate_if_needed("other", &seen);
+        seen.lock_revision = Some(Value::String("off".into()));
+        invalidate_if_needed("other", &seen);
+        assert!(!LOCKS.holds(handoff.ticket));
+        *lock(&RELOADING) = None;
+        let locked = pending();
+        assert!(reserve(&locked));
+        lock_event();
+        assert!(!locked.alive());
+        abandon(&locked);
+        let closing = pending();
+        assert!(reserve(&closing));
+        revoke_view(closing.clone());
+        assert!(!closing.alive());
+        abandon(&closing);
+        assert!(!has_live_tile());
+        let native = pending();
+        assert!(reserve(&native));
+        on_window_event(native.hwnd, WindowEvent::CloseRequested);
+        assert!(!native.alive());
+        abandon(&native);
+        let live = pending();
+        assert!(reserve(&live));
+        close_if(&closing, Why::Quiet);
+        assert!(has_live_tile());
+        assert!(!reload_allowed(&opening, &LockRevision::Off));
+        assert!(reload_allowed(&live, &LockRevision::Off));
+        abandon(&opening);
+        assert!(lock(&OPEN).as_ref().is_some_and(|o| Arc::ptr_eq(o, &live)));
+        invalidate_if_needed("other", &seen);
+        assert!(live.alive());
+        let journal = tokio::sync::Mutex::new(());
+        let navigations = std::cell::Cell::new(0);
+        with_record_lock(&journal, &live, async |_| navigations.set(1)).await;
+        assert_eq!(navigations.get(), 1);
+        let guard = journal.lock().await;
+        let mut waiting =
+            std::pin::pin!(with_record_lock(&journal, &live, async |_| navigations.set(2)));
+        let mut cancelled = std::pin::pin!(live.cancel.notified());
+        cancelled.as_mut().enable();
+        tokio::select! {
+            biased;
+            _ = &mut waiting => panic!("lock was held"),
+            () = async {} => {}
+        }
+        seen.lock_revision = Some(Value::String("changed".into()));
+        invalidate_if_needed("other", &seen);
+        assert!(!live.alive());
+        *lock(&OPEN) = None;
+        drop(guard);
+        waiting.await;
+        assert_eq!(navigations.get(), 1);
+        tokio::time::timeout(Duration::from_secs(1), cancelled)
+            .await
+            .unwrap();
+    }
 }

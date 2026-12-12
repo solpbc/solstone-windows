@@ -1280,6 +1280,11 @@ export type ImportTileRow = {
   phase?: ImportUploadPhase | null;
 };
 
+export type ImportTileTakeoutSignal = {
+  priority: "needs_attention" | "ready_to_review" | "sending" | "scanning" | "paused";
+  subline: string;
+};
+
 export type ImportTileInput = {
   rows: readonly ImportTileRow[];
   /** Queue is held because unpaired, mark held, pairing refused, offline, or journal too old. */
@@ -1288,12 +1293,14 @@ export type ImportTileInput = {
   needsAttention: boolean;
   /** Active local intake copying progress. */
   copying?: { done: number; total: number } | null;
-  /** Unseen repeat-check discovery matches (approved 3A: quiet idle sub-line only, strictly below active statuses). */
+  /** Unseen repeat-check discovery matches (quiet idle sub-line only, strictly below active statuses). */
   discoveryUnseen?: number;
+  /** Active one-time in-place Google Takeout photos signal rolled up with worst-signal-wins. */
+  takeoutPhotosSignal?: ImportTileTakeoutSignal | null;
 };
 
 export type ImportTileView = {
-  word: "" | "waiting" | "paused" | "sending" | "ready to review" | "needs attention";
+  word: "" | "waiting" | "paused" | "scanning" | "sending" | "ready to review" | "needs attention";
   sub: string;
   ariaLabel?: string;
 };
@@ -1319,7 +1326,9 @@ export function importTileView(input: ImportTileInput): ImportTileView {
   const pausedRows = input.rows.filter((r) => r.state === "paused");
   const waitingRows = input.rows.filter((r) => r.state === "waiting");
 
-  if (attentionRows.length > 0 || input.needsAttention) {
+  const tp = input.takeoutPhotosSignal ?? null;
+
+  if (attentionRows.length > 0 || input.needsAttention || tp?.priority === "needs_attention") {
     const word = "needs attention" as const;
     const heldPending = pausedRows.length + waitingRows.length;
     let sub: string;
@@ -1327,6 +1336,8 @@ export function importTileView(input: ImportTileInput): ImportTileView {
       sub = attentionRows[0].name;
     } else if (attentionRows.length > 1) {
       sub = quantity("items", attentionRows.length);
+    } else if (tp?.priority === "needs_attention" && !input.needsAttention) {
+      sub = tp.subline;
     } else if (heldPending === 1) {
       sub = (pausedRows[0] ?? waitingRows[0]).name;
     } else if (heldPending > 1) {
@@ -1341,14 +1352,16 @@ export function importTileView(input: ImportTileInput): ImportTileView {
     };
   }
 
-  if (reviewRows.length > 0) {
+  if (reviewRows.length > 0 || tp?.priority === "ready_to_review") {
     const word = "ready to review" as const;
     const sub =
       reviewRows.length === 1
         ? reviewRows[0].name
-        : t("windows.import.tilereadycount", {
-            display: number(reviewRows.length, { useGrouping: false }),
-          });
+        : reviewRows.length > 1
+          ? t("windows.import.tilereadycount", {
+              display: number(reviewRows.length, { useGrouping: false }),
+            })
+          : tp!.subline;
     return {
       word,
       sub,
@@ -1393,8 +1406,36 @@ export function importTileView(input: ImportTileInput): ImportTileView {
     };
   }
 
-  if (pausedRows.length > 0) {
+  if (tp?.priority === "sending") {
+    const word = "sending" as const;
+    const sub = tp.subline;
+    return {
+      word,
+      sub,
+      ariaLabel: t("windows.import.tilea11y", { state: stateWord(word), sub }),
+    };
+  }
+
+  if (tp?.priority === "scanning") {
+    const word = "scanning" as const;
+    const sub = tp.subline;
+    return {
+      word,
+      sub,
+      ariaLabel: t("windows.import.tilea11y", { state: stateWord(word), sub }),
+    };
+  }
+
+  if (pausedRows.length > 0 || tp?.priority === "paused") {
     const word = "paused" as const;
+    if (pausedRows.length === 0 && tp?.priority === "paused") {
+      const sub = tp.subline;
+      return {
+        word,
+        sub,
+        ariaLabel: t("windows.import.tilea11y", { state: stateWord(word), sub }),
+      };
+    }
     const head = pausedRows[0];
     const sent = formatTransferSize(head.bytes_sent ?? 0);
     const total = formatTransferSize(head.bytes_total ?? 0);

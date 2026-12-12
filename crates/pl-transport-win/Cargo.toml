@@ -12,6 +12,7 @@ description = "Framed-mTLS PL transport, credential pairing, and upload coordina
 workspace = true
 
 [dependencies]
+solstone-import-transfer.workspace = true
 observer-log.workspace = true
 observer-pl.workspace = true
 observer-model.workspace = true

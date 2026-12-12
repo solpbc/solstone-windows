@@ -2302,3 +2302,373 @@ windows.import.tilediscoverya11y = { $count ->
     [many] importation, { $count } exports possibles
    *[other] importation, { $count } exports possibles
 }
+
+windows.ui.takeoutphotos.action.addmissingparts = ajouter les parties manquantes…
+windows.ui.takeoutphotos.action.addmoreparts = ajouter d’autres parties…
+windows.ui.takeoutphotos.action.cancel = annuler
+windows.ui.takeoutphotos.action.cancelimport = annuler l’importation
+windows.ui.takeoutphotos.action.cancelscan = annuler l’analyse
+windows.ui.takeoutphotos.action.chooseanotherfolder = choisir un autre dossier…
+windows.ui.takeoutphotos.action.choosearchives = choisir des parties d’archive…
+windows.ui.takeoutphotos.action.chooseexporttoresume = choisir l’exportation pour reprendre…
+windows.ui.takeoutphotos.action.choosefolder = choisir un dossier décompressé…
+windows.ui.takeoutphotos.action.close = fermer
+windows.ui.takeoutphotos.action.dismiss = ignorer
+windows.ui.takeoutphotos.action.done = terminé
+windows.ui.takeoutphotos.action.locateexport = localiser l’exportation…
+windows.ui.takeoutphotos.action.openreview = examiner dans ton journal
+windows.ui.takeoutphotos.action.remove = retirer
+windows.ui.takeoutphotos.action.removea11y = retirer { $name } de la sélection
+windows.ui.takeoutphotos.action.rescantoresume = analyser à nouveau pour reprendre
+windows.ui.takeoutphotos.action.scanagain = analyser à nouveau
+windows.ui.takeoutphotos.action.scanexport = analyser l’exportation
+windows.ui.takeoutphotos.action.startfreshscan = lancer une nouvelle analyse
+windows.ui.takeoutphotos.action.stophere = arrêter ici
+windows.ui.takeoutphotos.action.tryagain = réessayer
+windows.ui.takeoutphotos.action.viewinjournal = voir dans ton journal
+windows.ui.takeoutphotos.availability.featuredisabled = l’analyse des photos Google Takeout n’est pas encore prête dans ce build. ton exportation reste à sa place et n’est pas copiée.
+windows.ui.takeoutphotos.availability.markunconfirmed = confirme la marque de ton journal avant d’analyser une exportation Google Takeout. rien ne parvient à ton journal avant cette confirmation.
+windows.ui.takeoutphotos.availability.offline = ton journal n’est pas joignable pour le moment. l’app solstone a besoin que ton journal choisisse les photos mémorables à importer. réessaie une fois la connexion rétablie.
+windows.ui.takeoutphotos.availability.serviceunavailable = l’analyse des photos Google Takeout est indisponible pour le moment. ton exportation reste à sa place et n’est pas copiée.
+windows.ui.takeoutphotos.availability.unpaired = connecte un journal pour importer des photos Google Takeout. ton journal choisit quelles photos mémorables importer.
+windows.ui.takeoutphotos.cancelconfirm.heading = arrêter d’importer les photos ?
+windows.ui.takeoutphotos.cancelconfirm.keepgoing = continuer
+windows.ui.takeoutphotos.cancelconfirm.matched = { $count ->
+    [one] { $display } photo correspondait déjà à une photo dans ton journal et reste liée.
+    [many] { $display } de photos correspondaient déjà à des photos dans ton journal et restent liées.
+   *[other] { $display } photos correspondaient déjà à des photos dans ton journal et restent liées.
+}
+windows.ui.takeoutphotos.cancelconfirm.received = { $count ->
+    [one] { $display } photo est déjà arrivée dans ton journal et y reste ; tu peux examiner cette importation ou supprimer des photos individuellement dans ton journal.
+    [many] { $display } de photos sont déjà arrivées dans ton journal et y restent ; tu peux examiner cette importation ou supprimer des photos individuellement dans ton journal.
+   *[other] { $display } photos sont déjà arrivées dans ton journal et y restent ; tu peux examiner cette importation ou supprimer des photos individuellement dans ton journal.
+}
+windows.ui.takeoutphotos.cancelconfirm.remaining = { $count ->
+    [one] { $display } photo restante ne sera pas importée.
+    [many] { $display } de photos restantes ne seront pas importées.
+   *[other] { $display } photos restantes ne seront pas importées.
+}
+windows.ui.takeoutphotos.cancelconfirm.stop = arrêter d’importer les photos
+windows.ui.takeoutphotos.cancelconfirm.untouched = ton exportation reste intacte.
+windows.ui.takeoutphotos.cancelled.bodynone = rien n’a été ajouté à ton journal. ton exportation reste à sa place.
+windows.ui.takeoutphotos.cancelled.heading = importation annulée
+windows.ui.takeoutphotos.cancelled.nomore = aucune autre photo ne sera importée. ton exportation reste à sa place.
+windows.ui.takeoutphotos.cancelled.received = { $count ->
+    [one] { $display } photo déjà arrivée reste dans ton journal.
+    [many] { $display } de photos déjà arrivées restent dans ton journal.
+   *[other] { $display } photos déjà arrivées restent dans ton journal.
+}
+windows.ui.takeoutphotos.cancelled.stoppedheading = importation arrêtée
+windows.ui.takeoutphotos.completed.availability = { $count ->
+    [one] si ton journal la garde, elle apparaît à sa date une fois que ton journal l’a décrite.
+    [many] les photos que ton journal garde apparaissent à leurs dates une fois que ton journal les a décrites.
+   *[other] les photos que ton journal garde apparaissent à leurs dates une fois que ton journal les a décrites.
+}
+windows.ui.takeoutphotos.completed.localdups = { $count ->
+    [one] { $display } copie en double dans cette exportation a été regroupée en local.
+    [many] { $display } de copies en double dans cette exportation ont été regroupées en local.
+   *[other] { $display } copies en double dans cette exportation ont été regroupées en local.
+}
+windows.ui.takeoutphotos.completed.maincopyplain = ton exportation reste à sa place et demeure ta copie principale.
+windows.ui.takeoutphotos.completed.maincopyreceived = ton exportation reste à sa place et demeure ta copie principale. tu peux examiner cette importation ou supprimer des photos individuellement dans ton journal.
+windows.ui.takeoutphotos.completed.matched.allbody = { $count ->
+    [one] { $display } photo choisie correspondait à une photo déjà dans ton journal et a été liée sans ajouter d’autre copie.
+    [many] { $display } de photos choisies correspondaient toutes à des photos déjà dans ton journal et ont été liées sans ajouter d’autre copie.
+   *[other] les { $display } photos choisies correspondaient toutes à des photos déjà dans ton journal et ont été liées sans ajouter d’autre copie.
+}
+windows.ui.takeoutphotos.completed.matched.heading = correspondances trouvées pour les photos Google Takeout
+windows.ui.takeoutphotos.completed.matched.partialbody = { $count ->
+    [one] { $display } photo choisie correspondait à une photo déjà dans ton journal et a été liée sans ajouter d’autre copie.
+    [many] { $display } de photos choisies correspondaient à des photos déjà dans ton journal et ont été liées sans ajouter d’autre copie.
+   *[other] { $display } photos choisies correspondaient à des photos déjà dans ton journal et ont été liées sans ajouter d’autre copie.
+}
+windows.ui.takeoutphotos.completed.otherleftout = { $count ->
+    [one] { $display } autre photo choisie avait déjà été exclue dans ton journal et l’est restée.
+    [many] { $display } d’autres photos choisies avaient déjà été exclues dans ton journal et le sont restées.
+   *[other] { $display } autres photos choisies avaient déjà été exclues dans ton journal et le sont restées.
+}
+windows.ui.takeoutphotos.completed.othermatched = { $count ->
+    [one] { $display } autre photo choisie correspondait à une photo déjà dans ton journal et a été liée sans ajouter d’autre copie.
+    [many] { $display } d’autres photos choisies correspondaient à des photos déjà dans ton journal et ont été liées sans ajouter d’autre copie.
+   *[other] { $display } autres photos choisies correspondaient à des photos déjà dans ton journal et ont été liées sans ajouter d’autre copie.
+}
+windows.ui.takeoutphotos.completed.othersuppressed = { $count ->
+    [one] { $display } autre photo choisie avait déjà été retirée de ton journal et est restée exclue.
+    [many] { $display } d’autres photos choisies avaient déjà été retirées de ton journal et sont restées exclues.
+   *[other] { $display } autres photos choisies avaient déjà été retirées de ton journal et sont restées exclues.
+}
+windows.ui.takeoutphotos.completed.received.heading = photos Google Takeout reçues
+windows.ui.takeoutphotos.completed.received.plain = { $count ->
+    [one] { $display } photo est arrivée dans ton journal.
+    [many] { $display } de photos sont arrivées dans ton journal.
+   *[other] { $display } photos sont arrivées dans ton journal.
+}
+windows.ui.takeoutphotos.completed.received.single = { $count ->
+    [one] { $display } photo est arrivée dans ton journal ({ $date }).
+    [many] { $display } de photos sont arrivées dans ton journal ({ $date }).
+   *[other] { $display } photos sont arrivées dans ton journal ({ $date }).
+}
+windows.ui.takeoutphotos.completed.received.span = { $display } photos sont arrivées dans ton journal ({ $earliest } – { $latest }).
+windows.ui.takeoutphotos.completed.stayedout.allleftout = { $count ->
+    [one] { $display } photo choisie avait déjà été exclue dans ton journal et l’est restée.
+    [many] { $display } de photos choisies avaient toutes déjà été exclues dans ton journal et le sont restées.
+   *[other] les { $display } photos choisies avaient toutes déjà été exclues dans ton journal et le sont restées.
+}
+windows.ui.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
+    [one] { $display } photo choisie avait déjà été retirée de ton journal et est restée exclue.
+    [many] { $display } de photos choisies avaient toutes déjà été retirées de ton journal et sont restées exclues.
+   *[other] les { $display } photos choisies avaient toutes déjà été retirées de ton journal et sont restées exclues.
+}
+windows.ui.takeoutphotos.completed.stayedout.heading = aucune nouvelle photo ajoutée
+windows.ui.takeoutphotos.destination = destination
+windows.ui.takeoutphotos.details.leftoutreceipt = { $count ->
+    [one] { $display } précédemment exclue dans ton journal (restée exclue)
+    [many] { $display } précédemment exclues dans ton journal (restées exclues)
+   *[other] { $display } précédemment exclues dans ton journal (restées exclues)
+}
+windows.ui.takeoutphotos.details.linked = { $count ->
+    [one] { $display } correspondance avec une photo déjà dans ton journal (photo liée)
+    [many] { $display } de correspondances avec des photos déjà dans ton journal (photos liées)
+   *[other] { $display } correspondances avec des photos déjà dans ton journal (photos liées)
+}
+windows.ui.takeoutphotos.details.localdups = { $count ->
+    [one] { $display } copie en double regroupée dans l’exportation
+    [many] { $display } de copies en double regroupées dans l’exportation
+   *[other] { $display } copies en double regroupées dans l’exportation
+}
+windows.ui.takeoutphotos.details.otherleftout = { $count ->
+    [one] { $display } autre élément exclu
+    [many] { $display } d’autres éléments exclus
+   *[other] { $display } autres éléments exclus
+}
+windows.ui.takeoutphotos.details.summary = détails de l’importation
+windows.ui.takeoutphotos.details.suppressed = { $count ->
+    [one] { $display } précédemment retirée de ton journal (restée exclue)
+    [many] { $display } précédemment retirées de ton journal (restées exclues)
+   *[other] { $display } précédemment retirées de ton journal (restées exclues)
+}
+windows.ui.takeoutphotos.details.unreadable = { $count ->
+    [one] { $display } élément illisible ignoré
+    [many] { $display } d’éléments illisibles ignorés
+   *[other] { $display } éléments illisibles ignorés
+}
+windows.ui.takeoutphotos.details.unsupported = { $count ->
+    [one] { $display } photo ignorée (format non pris en charge)
+    [many] { $display } de photos ignorées (formats non pris en charge)
+   *[other] { $display } photos ignorées (formats non pris en charge)
+}
+windows.ui.takeoutphotos.empty.noeligible.body = l’app solstone n’a trouvé aucune photo JPEG ou PNG éligible à vérifier dans cette exportation. ton exportation reste intacte.
+windows.ui.takeoutphotos.empty.noeligible.heading = aucune photo éligible à vérifier
+windows.ui.takeoutphotos.empty.nomemorable.body = { $count ->
+    [one] aucune photo mémorable n’a été choisie sur { $display } photo vérifiée. ton exportation reste intacte.
+    [many] aucune photo mémorable n’a été choisie sur { $display } de photos vérifiées. ton exportation reste intacte.
+   *[other] aucune photo mémorable n’a été choisie sur les { $display } photos vérifiées. ton exportation reste intacte.
+}
+windows.ui.takeoutphotos.empty.nomemorable.heading = aucune photo mémorable à importer
+windows.ui.takeoutphotos.empty.nophotos.body = l’app solstone n’a trouvé aucun fichier photo à vérifier dans cette exportation. ton exportation reste intacte.
+windows.ui.takeoutphotos.empty.nophotos.heading = aucune photo trouvée à vérifier
+windows.ui.takeoutphotos.failed.archive.body = une ou plusieurs parties d’archive semblent endommagées ou incomplètes. télécharge à nouveau la partie concernée ou demande une nouvelle exportation à Google Takeout, puis réessaie. rien n’a été copié.
+windows.ui.takeoutphotos.failed.archive.bodypartial = une ou plusieurs parties d’archive semblent endommagées ou incomplètes. télécharge à nouveau la partie concernée ou demande une nouvelle exportation à Google Takeout, puis relance l’analyse pour importer les éventuelles photos restantes. ton exportation reste à sa place.
+windows.ui.takeoutphotos.failed.archive.heading = impossible de lire cette archive
+windows.ui.takeoutphotos.failed.encrypted.body = l’app solstone ne peut pas analyser une archive protégée par mot de passe. décompresse-la d’abord et choisis plutôt le dossier. rien n’a été copié.
+windows.ui.takeoutphotos.failed.encrypted.heading = impossible de lire l’archive chiffrée
+windows.ui.takeoutphotos.failed.folder.body = l’app solstone n’a pas pu finir de lire ce dossier. vérifie qu’il contient des fichiers locaux lisibles sans raccourcis, alias ni fichiers en ligne uniquement, puis réessaie. rien n’a été copié.
+windows.ui.takeoutphotos.failed.folder.bodypartial = l’app solstone n’a pas pu finir de lire ce dossier. vérifie qu’il contient des fichiers locaux lisibles sans raccourcis, alias ni fichiers en ligne uniquement, puis relance l’analyse pour importer les éventuelles photos restantes. ton exportation reste à sa place.
+windows.ui.takeoutphotos.failed.folder.heading = impossible de lire ce dossier d’exportation
+windows.ui.takeoutphotos.failed.generic.body = une erreur est survenue avant la fin de l’importation. ton exportation reste à sa place et n’est pas copiée.
+windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } ton exportation reste à sa place et n’est pas copiée.
+windows.ui.takeoutphotos.failed.generic.bodypartial = une erreur est survenue avant la fin de l’importation. ton exportation reste à sa place.
+windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } ton exportation reste à sa place.
+windows.ui.takeoutphotos.failed.generic.heading = impossible de terminer l’importation des photos Google Takeout
+windows.ui.takeoutphotos.failed.limit.body = cette exportation contient plus de fichiers ou de données qu’une seule importation sur place ne peut en contenir. demande une exportation complète plus restreinte à Google Takeout plutôt que d’exclure des parties numérotées. rien n’a été copié.
+windows.ui.takeoutphotos.failed.limit.bodypartial = cette exportation dépasse la limite d’une seule importation sur place. demande une exportation complète plus restreinte à Google Takeout plutôt que d’exclure des parties numérotées. ton exportation reste à sa place.
+windows.ui.takeoutphotos.failed.limit.heading = cette exportation est trop volumineuse pour être importée en une fois
+windows.ui.takeoutphotos.failed.limittgz.body = cette exportation TGZ dépasse la limite d’une importation TGZ. décompresse-la d’abord et choisis le dossier, ou demande une exportation ZIP ou une exportation complète plus restreinte à Google Takeout. rien n’a été copié.
+windows.ui.takeoutphotos.failed.limittgz.bodypartial = cette exportation TGZ dépasse la limite d’une importation TGZ. décompresse-la d’abord et choisis le dossier, ou demande une exportation ZIP ou une exportation complète plus restreinte à Google Takeout pour importer les éventuelles photos restantes. ton exportation reste à sa place.
+windows.ui.takeoutphotos.failed.limittgz.heading = cette exportation est trop volumineuse pour une importation TGZ
+windows.ui.takeoutphotos.failed.space.body = libère de l’espace là où se trouve ton journal, puis recommence. ton exportation reste à sa place.
+windows.ui.takeoutphotos.failed.space.bodypartial = libère de l’espace là où se trouve ton journal, puis analyse à nouveau ton exportation inchangée pour importer le reste. ton exportation reste à sa place.
+windows.ui.takeoutphotos.failed.space.heading = pas assez d’espace pour ton journal
+windows.ui.takeoutphotos.heading = photos Google Takeout
+windows.ui.takeoutphotos.how.b1 = dans les parties ZIP ou TGZ de ton exportation ou dans un dossier d’exportation décompressé, l’app solstone lit en local les dates et les lieux des photos ainsi que les indications précisant si un élément figure parmi tes favoris, s’il s’agit d’une capture d’écran, s’il est partagé ou s’il se trouve dans la corbeille.
+windows.ui.takeoutphotos.how.b2 = ton journal choisit les photos mémorables qui ont leur place dans tes journées à partir de ces seuls détails ; les chemins de fichiers, noms de fichiers, noms d’albums et listes de personnes restent sur ce PC.
+windows.ui.takeoutphotos.how.b3 = avant ta confirmation, le contenu visuel des photos n’est pas transmis à ton journal. ensuite, seules de petites copies des photos choisies y sont importées.
+windows.ui.takeoutphotos.how.b4 = les photos partagées restent exclues, sauf si tu les as ajoutées aux favoris.
+windows.ui.takeoutphotos.how.b5 = cette version lit les photos JPEG et PNG ; les vidéos sont ignorées, et les autres formats photo comme HEIC sont ignorés et comptés.
+windows.ui.takeoutphotos.how.b6 = après ta confirmation, les archives TGZ nécessitent une seconde lecture locale pour les photos choisies.
+windows.ui.takeoutphotos.how.b7 = les fichiers en ligne uniquement ne sont pas téléchargés. cette importation ne se connecte jamais à Google et ne continue jamais d’elle-même à vérifier ton exportation.
+windows.ui.takeoutphotos.how.trigger = comment fonctionne l’analyse
+windows.ui.takeoutphotos.interrupted.changedheading = en pause · exportation modifiée
+windows.ui.takeoutphotos.interrupted.changedscanbody = comme l’exportation a changé pendant l’analyse, lance une nouvelle analyse. rien n’est arrivé dans ton journal.
+windows.ui.takeoutphotos.interrupted.changedtransferbody = comme l’exportation a changé depuis l’analyse, lance une nouvelle analyse pour importer les éventuelles photos restantes.
+windows.ui.takeoutphotos.interrupted.errorbodyinplace = cette importation a été interrompue avant la fin. analyse à nouveau ton exportation inchangée et confirme de nouveau pour importer les éventuelles photos restantes.
+windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } analyse à nouveau ton exportation inchangée et confirme de nouveau pour importer les éventuelles photos restantes.
+windows.ui.takeoutphotos.interrupted.errorbodyrechoose = cette importation a été interrompue avant la fin. choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation des éventuelles photos restantes.
+windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation des éventuelles photos restantes.
+windows.ui.takeoutphotos.interrupted.missingbody = reconnecte le lecteur ou localise l’exportation inchangée pour relancer l’analyse et finir d’importer le reste.
+windows.ui.takeoutphotos.interrupted.missingheading = impossible de reprendre · exportation introuvable
+windows.ui.takeoutphotos.interrupted.offlineautobody = l’importation reprend automatiquement si ton journal se reconnecte avant l’expiration de cette exécution ; sinon, tu peux analyser à nouveau ton exportation inchangée pour terminer.
+windows.ui.takeoutphotos.interrupted.offlineautoheading = en pause · en attente de ton journal
+windows.ui.takeoutphotos.interrupted.offlinemanualheading = en pause · journal injoignable
+windows.ui.takeoutphotos.interrupted.offlinemanualinplacebody = ton journal n’était pas joignable. dès qu’il se reconnecte, analyse à nouveau ton exportation inchangée et confirme de nouveau pour importer les éventuelles photos restantes.
+windows.ui.takeoutphotos.interrupted.offlinemanualrechoosebody = ton journal n’était pas joignable. dès qu’il se reconnecte, choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation des éventuelles photos restantes.
+windows.ui.takeoutphotos.interrupted.restartbodyinplace = { $count ->
+    [one] il reste { $display } photo à importer. analyse à nouveau ton exportation inchangée et confirme de nouveau pour importer cette photo.
+    [many] il reste { $display } de photos à importer. analyse à nouveau ton exportation inchangée et confirme de nouveau pour importer le reste.
+   *[other] il reste { $display } photos à importer. analyse à nouveau ton exportation inchangée et confirme de nouveau pour importer le reste.
+}
+windows.ui.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
+    [one] il reste { $display } photo à importer. choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation de cette photo.
+    [many] il reste { $display } de photos à importer. choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation du reste.
+   *[other] il reste { $display } photos à importer. choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation du reste.
+}
+windows.ui.takeoutphotos.interrupted.restartbodyunknown = ton importation précédente ne s’est pas terminée. choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation des éventuelles photos restantes.
+windows.ui.takeoutphotos.interrupted.restartheadingcounts = { $count ->
+    [one] importation en pause à { $doneDisplay } sur { $totalDisplay } photo choisie
+    [many] importation en pause à { $doneDisplay } sur { $totalDisplay } de photos choisies
+   *[other] importation en pause à { $doneDisplay } sur { $totalDisplay } photos choisies
+}
+windows.ui.takeoutphotos.interrupted.restartheadingplain = importation en pause
+windows.ui.takeoutphotos.interrupted.scanbody = rien n’est arrivé dans ton journal. ton exportation reste à sa place.
+windows.ui.takeoutphotos.interrupted.scanheading = l’analyse ne s’est pas terminée
+windows.ui.takeoutphotos.issue.cloud.body = pour ne pas déclencher de téléchargements, l’app solstone n’ouvre pas les fichiers en ligne uniquement. télécharge d’abord l’exportation complète en local, puis choisis-la à nouveau.
+windows.ui.takeoutphotos.issue.cloud.heading = { $count ->
+    [one] { $display } fichier n’est pas téléchargé sur ce PC
+    [many] { $display } de fichiers ne sont pas téléchargés sur ce PC
+   *[other] { $display } fichiers ne sont pas téléchargés sur ce PC
+}
+windows.ui.takeoutphotos.issue.gap.bodyplural = Google Takeout peut placer une photo dans une partie et le fichier qui en indique la date dans une autre. ajoute les parties { $missing } avant l’analyse pour que chaque photo puisse être mise en correspondance avec son fichier, même s’il se trouve dans une autre partie.
+windows.ui.takeoutphotos.issue.gap.bodysingular = Google Takeout peut placer une photo dans une partie et le fichier qui en indique la date dans une autre. ajoute la partie { $missing } avant l’analyse pour que chaque photo puisse être mise en correspondance avec son fichier, même s’il se trouve dans une autre partie.
+windows.ui.takeoutphotos.issue.gap.headingplural = les parties { $missing } manquent
+windows.ui.takeoutphotos.issue.gap.headingsingular = la partie { $missing } manque
+windows.ui.takeoutphotos.issue.location.body = choisis des fichiers ou un dossier sur un lecteur local, et non un raccourci, un alias ou un dossier réseau. rien n’a été copié.
+windows.ui.takeoutphotos.issue.location.heading = emplacement d’exportation non pris en charge
+windows.ui.takeoutphotos.issue.mixed.body = choisis des parties ZIP ou TGZ distinctes et numérotées issues d’une même exportation Google Takeout.
+windows.ui.takeoutphotos.issue.mixed.heading = ces parties ne peuvent pas être analysées ensemble
+windows.ui.takeoutphotos.issue.notphotos.body = l’app solstone n’a pas trouvé d’exportation Google Photos dans ce que tu as choisi. tes fichiers restent intacts.
+windows.ui.takeoutphotos.issue.notphotos.bodysuggested = ce contenu ressemble à { $kind } plutôt qu’à Google Photos. choisis-le plutôt avec "choisir des fichiers…".
+windows.ui.takeoutphotos.issue.notphotos.heading = aucune exportation Google Photos trouvée ici
+windows.ui.takeoutphotos.issue.unreadable.body = l’app solstone n’a pas pu ouvrir cette exportation locale. vérifie que les fichiers sont lisibles sur un lecteur local et réessaie. rien n’a été copié.
+windows.ui.takeoutphotos.issue.unreadable.heading = impossible de lire ce que tu as choisi
+windows.ui.takeoutphotos.picker.helper = sélectionne toutes les parties ZIP ou TGZ d’une même exportation, ou choisis un dossier Google Takeout décompressé.
+windows.ui.takeoutphotos.preparing.archives = { $count ->
+    [one] { $display } partie d’archive sélectionnée ({ $size })
+    [many] { $display } de parties d’archive sélectionnées ({ $size })
+   *[other] { $display } parties d’archive sélectionnées ({ $size })
+}
+windows.ui.takeoutphotos.preparing.folder = dossier d’exportation décompressé : { $folder }
+windows.ui.takeoutphotos.preparing.tgznote = les parties TGZ sont lues d’un bout à l’autre ; l’archive est donc lue en local une fois lors de l’analyse et une fois lors de l’importation des photos choisies.
+windows.ui.takeoutphotos.preparing.unknowntotal = { $count ->
+    [one] la partie { $parts } est sélectionnée. Google Takeout n’indique pas combien de parties compte une exportation ; s’il en reste, ajoute-les avant l’analyse.
+    [many] les parties { $parts } sont sélectionnées. Google Takeout n’indique pas combien de parties compte une exportation ; s’il en reste, ajoute-les avant l’analyse.
+   *[other] les parties { $parts } sont sélectionnées. Google Takeout n’indique pas combien de parties compte une exportation ; s’il en reste, ajoute-les avant l’analyse.
+}
+windows.ui.takeoutphotos.prescan.disclosure = ton exportation reste exactement à sa place et demeure ta copie principale. l’app solstone ne copie jamais l’archive entière, et seules les photos mémorables sont importées sous forme de petites copies. la lecture en local d’une exportation volumineuse peut prendre du temps.
+windows.ui.takeoutphotos.recap.leftout = { $count ->
+    [one] { $display } photo choisie avait déjà été exclue dans ton journal et l’est restée.
+    [many] { $display } de photos choisies avaient déjà été exclues dans ton journal et le sont restées.
+   *[other] { $display } photos choisies avaient déjà été exclues dans ton journal et le sont restées.
+}
+windows.ui.takeoutphotos.recap.matched = { $count ->
+    [one] { $display } photo choisie correspondait à une photo déjà dans ton journal et reste liée.
+    [many] { $display } de photos choisies correspondaient à des photos déjà dans ton journal et restent liées.
+   *[other] { $display } photos choisies correspondaient à des photos déjà dans ton journal et restent liées.
+}
+windows.ui.takeoutphotos.recap.none = aucune nouvelle photo n’est encore arrivée.
+windows.ui.takeoutphotos.recap.received = { $count ->
+    [one] { $display } photo est déjà arrivée dans ton journal et y reste.
+    [many] { $display } de photos sont déjà arrivées dans ton journal et y restent.
+   *[other] { $display } photos sont déjà arrivées dans ton journal et y restent.
+}
+windows.ui.takeoutphotos.recap.suppressed = { $count ->
+    [one] { $display } photo choisie avait déjà été retirée de ton journal et est restée exclue.
+    [many] { $display } de photos choisies avaient déjà été retirées de ton journal et sont restées exclues.
+   *[other] { $display } photos choisies avaient déjà été retirées de ton journal et sont restées exclues.
+}
+windows.ui.takeoutphotos.review.body = ton analyse est terminée. examine les photos choisies, la plage de dates et les détails dans ton journal avant toute importation. ton exportation reste à sa place.
+windows.ui.takeoutphotos.review.bodyresuming = la nouvelle analyse de ton exportation inchangée est terminée. confirme dans ton journal pour importer les éventuelles photos restantes. ton exportation reste à sa place.
+windows.ui.takeoutphotos.review.heading = importation prête à examiner dans ton journal
+windows.ui.takeoutphotos.review.headingresuming = importation prête à confirmer dans ton journal
+windows.ui.takeoutphotos.scan.localdetail = lecture des détails des photos et mise en correspondance des dates en cours localement. aucune photo importée pour l’instant.
+windows.ui.takeoutphotos.scan.localheading = analyse sur place de ton exportation en cours…
+windows.ui.takeoutphotos.scan.partcounter = partie { $done } sur { $total }
+windows.ui.takeoutphotos.scan.photoschecked = { $count ->
+    [one] { $display } photo vérifiée
+    [many] { $display } de photos vérifiées
+   *[other] { $display } photos vérifiées
+}
+windows.ui.takeoutphotos.scan.photosfound = { $count ->
+    [one] { $display } photo trouvée
+    [many] { $display } de photos trouvées
+   *[other] { $display } photos trouvées
+}
+windows.ui.takeoutphotos.scan.selectingdetail = ton journal choisit les photos qui ont leur place dans tes journées à partir de ces détails. aucune photo importée pour l’instant.
+windows.ui.takeoutphotos.scan.selectingheading = sélection des photos mémorables en cours avec ton journal…
+windows.ui.takeoutphotos.scan.unreadableskipped = { $count ->
+    [one] { $display } élément illisible ignoré
+    [many] { $display } d’éléments illisibles ignorés
+   *[other] { $display } éléments illisibles ignorés
+}
+windows.ui.takeoutphotos.scan.unsupportedskipped = { $count ->
+    [one] { $display } photo ignorée (format non pris en charge)
+    [many] { $display } de photos ignorées (formats non pris en charge)
+   *[other] { $display } photos ignorées (formats non pris en charge)
+}
+windows.ui.takeoutphotos.tile.attention = photos Google Takeout · ouvre "importation" pour voir pourquoi
+windows.ui.takeoutphotos.tile.paused = photos Google Takeout
+windows.ui.takeoutphotos.tile.review = examiner les photos Google Takeout
+windows.ui.takeoutphotos.tile.scanning = photos Google Takeout
+windows.ui.takeoutphotos.tile.scanningword = analyse en cours
+windows.ui.takeoutphotos.tile.sending = { $count ->
+    [one] { $doneDisplay } sur { $totalDisplay } photo Google Takeout
+    [many] { $doneDisplay } sur { $totalDisplay } de photos Google Takeout
+   *[other] { $doneDisplay } sur { $totalDisplay } photos Google Takeout
+}
+windows.ui.takeoutphotos.transfer.arrived = { $count ->
+    [one] { $display } photo est arrivée dans ton journal.
+    [many] { $display } de photos sont arrivées dans ton journal.
+   *[other] { $display } photos sont arrivées dans ton journal.
+}
+windows.ui.takeoutphotos.transfer.availability = les photos que ton journal garde apparaissent à leurs dates une fois que ton journal les a décrites.
+windows.ui.takeoutphotos.transfer.heading = importation des photos choisies en cours…
+windows.ui.takeoutphotos.transfer.linked = { $count ->
+    [one] { $display } photo correspondait à une photo déjà dans ton journal et a été liée sans ajouter d’autre copie.
+    [many] { $display } de photos correspondaient à des photos déjà dans ton journal et ont été liées sans ajouter d’autre copie.
+   *[other] { $display } photos correspondaient à des photos déjà dans ton journal et ont été liées sans ajouter d’autre copie.
+}
+windows.ui.takeoutphotos.transfer.progressarrived = { $count ->
+    [one] photo arrivée dans ton journal : { $doneDisplay } sur { $totalDisplay }
+    [many] photos arrivées dans ton journal : { $doneDisplay } sur { $totalDisplay }
+   *[other] photos arrivées dans ton journal : { $doneDisplay } sur { $totalDisplay }
+}
+windows.ui.takeoutphotos.transfer.progressfinished = { $count ->
+    [one] importation terminée pour { $doneDisplay } sur { $totalDisplay } photo choisie
+    [many] importation terminée pour { $doneDisplay } sur { $totalDisplay } de photos choisies
+   *[other] importation terminée pour { $doneDisplay } sur { $totalDisplay } photos choisies
+}
+windows.ui.takeoutphotos.transfer.tgznote = lecture locale en cours des photos choisies dans ton archive TGZ.
+windows.ui.takeoutphotos.transfer.unreadableskipped = { $count ->
+    [one] { $display } élément illisible a été ignoré pendant l’analyse.
+    [many] { $display } d’éléments illisibles ont été ignorés pendant l’analyse.
+   *[other] { $display } éléments illisibles ont été ignorés pendant l’analyse.
+}
+windows.ui.takeoutphotos.transfer.unsupportedskipped = { $count ->
+    [one] { $display } photo dans un format non pris en charge a été ignorée pendant l’analyse.
+    [many] { $display } de photos dans des formats non pris en charge ont été ignorées pendant l’analyse.
+   *[other] { $display } photos dans des formats non pris en charge ont été ignorées pendant l’analyse.
+}
+windows.ui.takeoutphotos.unsupported.body = ton journal a besoin d’une mise à jour pour choisir des photos à partir d’une analyse Google Takeout sur place. ton exportation reste à sa place et n’est pas copiée.
+windows.ui.takeoutphotos.unsupported.heading = mets ton journal à jour pour importer les photos Google Takeout
+windows.ui.takeoutphotos.discovery.kindphotos = exportation Google Photos possible
+windows.ui.takeoutphotos.discovery.kindphotosmixedzip = exportation Google Photos possible · ZIP mixte
+windows.ui.takeoutphotos.discovery.kindphotosmixedexport = exportation Google Photos possible · exportation mixte
+windows.ui.takeoutphotos.discovery.reasonphotos = la liste du ZIP correspond à Google Photos.
+windows.ui.takeoutphotos.discovery.reasonphotosgroup = { $count ->
+    [one] la liste du ZIP correspond à Google Photos dans { $display } partie.
+    [many] les listes des ZIP correspondent à Google Photos sur { $display } de parties.
+   *[other] les listes des ZIP correspondent à Google Photos sur { $display } parties.
+}
+windows.ui.takeoutphotos.discovery.guarantee = l’analyse se fait sur place. l’archive n’est pas copiée en entier, seules les photos mémorables sont importées et ton exportation reste la copie principale.
+windows.ui.takeoutphotos.discovery.mixedcaveat = les autres produits Google Takeout de cette exportation ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande une exportation séparée sans Google Photos.
+windows.ui.takeoutphotos.discovery.action.scanphotos = analyser les photos…
+windows.ui.takeoutphotos.discovery.a11y.scanphotos = vérifier et analyser les photos depuis { $name }

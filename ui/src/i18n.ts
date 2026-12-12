@@ -22,6 +22,7 @@ export function t(id: string, values: Record<string, string | number | boolean> 
 export function stateWord(word: string): string {
   const ids: Record<string, string> = {
     sending: "windows.ui.sendingword",
+    scanning: "windows.ui.takeoutphotos.tile.scanningword",
     waiting: "windows.ui.waitingword",
     off: "windows.desktop.shared.app.microphonemodeoff",
     on: "windows.desktop.shared.app.settingsdiagnosticson",

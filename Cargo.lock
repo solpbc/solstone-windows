@@ -3806,6 +3806,7 @@ dependencies = [
  "rustls-webpki",
  "serde",
  "serde_json",
+ "solstone-import-transfer",
  "spl-core",
  "spl-transport",
  "tempfile",
@@ -4967,6 +4968,10 @@ dependencies = [
  "winapi-util",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "solstone-import-transfer"
+version = "0.1.0"
 
 [[package]]
 name = "solstone-vault"

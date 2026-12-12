@@ -2212,3 +2212,283 @@ windows.import.tilediscovery = { $count ->
 windows.import.tilediscoverya11y = { $count ->
    *[other] นำเข้า ไฟล์ส่งออกที่เป็นไปได้ { $count } รายการ
 }
+
+windows.ui.takeoutphotos.action.addmissingparts = เพิ่มส่วนที่ขาด…
+windows.ui.takeoutphotos.action.addmoreparts = เพิ่มส่วนอื่น…
+windows.ui.takeoutphotos.action.cancel = ยกเลิก
+windows.ui.takeoutphotos.action.cancelimport = ยกเลิกการนำเข้า
+windows.ui.takeoutphotos.action.cancelscan = ยกเลิกการสแกน
+windows.ui.takeoutphotos.action.chooseanotherfolder = เลือกโฟลเดอร์อื่น…
+windows.ui.takeoutphotos.action.choosearchives = เลือกส่วนของไฟล์เก็บถาวร…
+windows.ui.takeoutphotos.action.chooseexporttoresume = เลือกไฟล์ส่งออกเพื่อทำต่อ…
+windows.ui.takeoutphotos.action.choosefolder = เลือกโฟลเดอร์ที่แตกไฟล์แล้ว…
+windows.ui.takeoutphotos.action.close = ปิด
+windows.ui.takeoutphotos.action.dismiss = ปิด
+windows.ui.takeoutphotos.action.done = เสร็จสิ้น
+windows.ui.takeoutphotos.action.locateexport = ระบุตำแหน่งไฟล์ส่งออก…
+windows.ui.takeoutphotos.action.openreview = ตรวจทานใน journal ของคุณ
+windows.ui.takeoutphotos.action.remove = นำออก
+windows.ui.takeoutphotos.action.removea11y = นำ { $name } ออกจากรายการที่เลือก
+windows.ui.takeoutphotos.action.rescantoresume = สแกนอีกครั้งเพื่อทำต่อ
+windows.ui.takeoutphotos.action.scanagain = สแกนอีกครั้ง
+windows.ui.takeoutphotos.action.scanexport = สแกนไฟล์ส่งออก
+windows.ui.takeoutphotos.action.startfreshscan = เริ่มสแกนใหม่
+windows.ui.takeoutphotos.action.stophere = หยุดตรงนี้
+windows.ui.takeoutphotos.action.tryagain = ลองอีกครั้ง
+windows.ui.takeoutphotos.action.viewinjournal = ดูใน journal ของคุณ
+windows.ui.takeoutphotos.availability.featuredisabled = การสแกนรูปภาพจาก Google Takeout ยังไม่พร้อมใช้งานในบิลด์นี้ ไฟล์ส่งออกของคุณยังอยู่ที่เดิมโดยไม่มีการคัดลอก
+windows.ui.takeoutphotos.availability.markunconfirmed = ยืนยันเครื่องหมายของ journal ของคุณก่อนสแกนไฟล์ส่งออกจาก Google Takeout จะไม่มีข้อมูลใดส่งเข้า journal ของคุณจนกว่าคุณจะยืนยัน
+windows.ui.takeoutphotos.availability.offline = ตอนนี้เชื่อมต่อกับ journal ของคุณไม่ได้ แอป solstone ต้องให้ journal เลือกว่าจะนำเข้ารูปภาพที่น่าจดจำรูปใด ลองอีกครั้งเมื่อเชื่อมต่อแล้ว
+windows.ui.takeoutphotos.availability.serviceunavailable = ตอนนี้ใช้การสแกนรูปภาพจาก Google Takeout ไม่ได้ ไฟล์ส่งออกของคุณยังอยู่ที่เดิมโดยไม่มีการคัดลอก
+windows.ui.takeoutphotos.availability.unpaired = เชื่อมต่อกับ journal เพื่อนำเข้ารูปภาพจาก Google Takeout โดย journal ของคุณจะเลือกว่าจะนำเข้ารูปภาพที่น่าจดจำรูปใด
+windows.ui.takeoutphotos.cancelconfirm.heading = หยุดนำเข้ารูปภาพไหม?
+windows.ui.takeoutphotos.cancelconfirm.keepgoing = นำเข้าต่อ
+windows.ui.takeoutphotos.cancelconfirm.matched = { $count ->
+   *[other] รูปภาพ { $display } รูปตรงกับรูปที่มีอยู่ใน journal ของคุณแล้ว และยังคงเชื่อมโยงไว้
+}
+windows.ui.takeoutphotos.cancelconfirm.received = { $count ->
+   *[other] รูปภาพ { $display } รูปมาถึง journal ของคุณแล้วและยังคงอยู่ที่นั่น คุณตรวจทานการนำเข้านี้หรือลบรูปภาพแต่ละรูปใน journal ได้
+}
+windows.ui.takeoutphotos.cancelconfirm.remaining = { $count ->
+   *[other] จะไม่นำเข้ารูปภาพที่เหลืออีก { $display } รูป
+}
+windows.ui.takeoutphotos.cancelconfirm.stop = หยุดนำเข้ารูปภาพ
+windows.ui.takeoutphotos.cancelconfirm.untouched = ไฟล์ส่งออกของคุณไม่มีการเปลี่ยนแปลง
+windows.ui.takeoutphotos.cancelled.bodynone = ไม่ได้เพิ่มอะไรลงใน journal ของคุณ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.cancelled.heading = ยกเลิกการนำเข้าแล้ว
+windows.ui.takeoutphotos.cancelled.nomore = จะไม่มีรูปภาพเข้ามาเพิ่มอีก ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.cancelled.received = { $count ->
+   *[other] รูปภาพ { $display } รูปที่มาถึงแล้วจะยังคงอยู่ใน journal ของคุณ
+}
+windows.ui.takeoutphotos.cancelled.stoppedheading = หยุดการนำเข้าแล้ว
+windows.ui.takeoutphotos.completed.availability = { $count ->
+   *[other] รูปภาพที่ journal ของคุณเก็บไว้จะปรากฏตามวันที่ถ่ายเมื่อ journal สร้างคำอธิบายให้รูปนั้นแล้ว
+}
+windows.ui.takeoutphotos.completed.localdups = { $count ->
+   *[other] ยุบรวมรายการที่เป็นสำเนาซ้ำในไฟล์ส่งออกนี้แล้ว { $display } รายการ โดยประมวลผลบนเครื่อง
+}
+windows.ui.takeoutphotos.completed.maincopyplain = ไฟล์ส่งออกของคุณยังอยู่ที่เดิมเป็นสำเนาหลัก
+windows.ui.takeoutphotos.completed.maincopyreceived = ไฟล์ส่งออกของคุณยังอยู่ที่เดิมเป็นสำเนาหลัก คุณตรวจทานการนำเข้านี้หรือลบรูปภาพแต่ละรูปใน journal ของคุณได้
+windows.ui.takeoutphotos.completed.matched.allbody = { $count ->
+   *[other] รูปภาพที่เลือกทั้งหมด { $display } รูปตรงกับรูปที่มีอยู่ใน journal ของคุณแล้ว จึงเชื่อมโยงไว้โดยไม่เพิ่มสำเนาซ้ำ
+}
+windows.ui.takeoutphotos.completed.matched.heading = รูปภาพจาก Google Takeout ตรงกับที่มีอยู่แล้ว
+windows.ui.takeoutphotos.completed.matched.partialbody = { $count ->
+   *[other] รูปภาพที่เลือก { $display } รูปตรงกับรูปที่มีอยู่ใน journal ของคุณแล้ว จึงเชื่อมโยงไว้โดยไม่เพิ่มสำเนาซ้ำ
+}
+windows.ui.takeoutphotos.completed.otherleftout = { $count ->
+   *[other] รูปภาพที่เลือกอีก { $display } รูปเคยเว้นไว้ใน journal ของคุณก่อนหน้านี้ และยังคงเว้นไว้
+}
+windows.ui.takeoutphotos.completed.othermatched = { $count ->
+   *[other] รูปภาพที่เลือกอีก { $display } รูปตรงกับรูปที่มีอยู่ใน journal ของคุณแล้ว จึงเชื่อมโยงไว้โดยไม่เพิ่มสำเนาซ้ำ
+}
+windows.ui.takeoutphotos.completed.othersuppressed = { $count ->
+   *[other] รูปภาพที่เลือกอีก { $display } รูปเคยนำออกจาก journal ของคุณก่อนหน้านี้ และยังคงเว้นไว้
+}
+windows.ui.takeoutphotos.completed.received.heading = ได้รับรูปภาพจาก Google Takeout แล้ว
+windows.ui.takeoutphotos.completed.received.plain = { $count ->
+   *[other] รูปภาพ { $display } รูปมาถึง journal ของคุณแล้ว
+}
+windows.ui.takeoutphotos.completed.received.single = { $count ->
+   *[other] รูปภาพ { $display } รูปมาถึง journal ของคุณแล้ว ({ $date })
+}
+windows.ui.takeoutphotos.completed.received.span = รูปภาพ { $display } รูปมาถึง journal ของคุณแล้ว ({ $earliest } ถึง { $latest })
+windows.ui.takeoutphotos.completed.stayedout.allleftout = { $count ->
+   *[other] รูปภาพที่เลือกทั้งหมด { $display } รูปเคยเว้นไว้ใน journal ของคุณก่อนหน้านี้ และยังคงเว้นไว้
+}
+windows.ui.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
+   *[other] รูปภาพที่เลือกทั้งหมด { $display } รูปเคยนำออกจาก journal ของคุณก่อนหน้านี้ และยังคงเว้นไว้
+}
+windows.ui.takeoutphotos.completed.stayedout.heading = ไม่มีรูปภาพใหม่ที่เพิ่มเข้ามา
+windows.ui.takeoutphotos.destination = ปลายทาง
+windows.ui.takeoutphotos.details.leftoutreceipt = { $count ->
+   *[other] เคยเว้นไว้ใน journal ของคุณก่อนหน้านี้ { $display } รูป (ยังคงเว้นไว้)
+}
+windows.ui.takeoutphotos.details.linked = { $count ->
+   *[other] ตรงกับที่มีอยู่ใน journal ของคุณแล้ว { $display } รูป (เชื่อมโยงแล้ว)
+}
+windows.ui.takeoutphotos.details.localdups = { $count ->
+   *[other] ยุบรวมรายการสำเนาซ้ำในไฟล์ส่งออกแล้ว { $display } รายการ
+}
+windows.ui.takeoutphotos.details.otherleftout = { $count ->
+   *[other] เว้นรายการอื่นไว้ { $display } รายการ
+}
+windows.ui.takeoutphotos.details.summary = รายละเอียดการนำเข้า
+windows.ui.takeoutphotos.details.suppressed = { $count ->
+   *[other] เคยนำออกจาก journal ของคุณก่อนหน้านี้ { $display } รูป (ยังคงเว้นไว้)
+}
+windows.ui.takeoutphotos.details.unreadable = { $count ->
+   *[other] ข้ามรายการที่อ่านไม่ได้ { $display } รายการ
+}
+windows.ui.takeoutphotos.details.unsupported = { $count ->
+   *[other] ข้ามรูปภาพในรูปแบบที่ไม่รองรับ { $display } รูป
+}
+windows.ui.takeoutphotos.empty.noeligible.body = แอป solstone ไม่พบรูปภาพ JPEG หรือ PNG ที่เข้าเงื่อนไขให้ตรวจสอบในไฟล์ส่งออกนี้ ไฟล์ส่งออกของคุณไม่มีการเปลี่ยนแปลง
+windows.ui.takeoutphotos.empty.noeligible.heading = ไม่มีรูปภาพที่เข้าเงื่อนไขให้ตรวจสอบ
+windows.ui.takeoutphotos.empty.nomemorable.body = { $count ->
+   *[other] ไม่พบรูปภาพที่น่าจดจำจากรูปภาพที่ตรวจสอบทั้งหมด { $display } รูป ไฟล์ส่งออกของคุณไม่มีการเปลี่ยนแปลง
+}
+windows.ui.takeoutphotos.empty.nomemorable.heading = ไม่มีรูปภาพที่น่าจดจำให้นำเข้า
+windows.ui.takeoutphotos.empty.nophotos.body = แอป solstone ไม่พบไฟล์รูปภาพให้ตรวจสอบในไฟล์ส่งออกนี้ ไฟล์ส่งออกของคุณไม่มีการเปลี่ยนแปลง
+windows.ui.takeoutphotos.empty.nophotos.heading = ไม่พบรูปภาพให้ตรวจสอบ
+windows.ui.takeoutphotos.failed.archive.body = ส่วนของไฟล์เก็บถาวรอย่างน้อย 1 ส่วนดูเหมือนเสียหายหรือไม่สมบูรณ์ ดาวน์โหลดส่วนที่มีปัญหาใหม่หรือขอไฟล์ส่งออกใหม่จาก Google Takeout แล้วลองอีกครั้ง ไม่ได้คัดลอกข้อมูลใด ๆ
+windows.ui.takeoutphotos.failed.archive.bodypartial = ส่วนของไฟล์เก็บถาวรอย่างน้อย 1 ส่วนดูเหมือนเสียหายหรือไม่สมบูรณ์ ดาวน์โหลดส่วนที่มีปัญหาใหม่หรือขอไฟล์ส่งออกใหม่จาก Google Takeout แล้วสแกนอีกครั้งเพื่อนำเข้ารูปภาพที่เหลือ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.failed.archive.heading = อ่านไฟล์เก็บถาวรนี้ไม่ได้
+windows.ui.takeoutphotos.failed.encrypted.body = แอป solstone สแกนไฟล์เก็บถาวรที่ป้องกันด้วยรหัสผ่านไม่ได้ แตกไฟล์ออกก่อนแล้วเลือกโฟลเดอร์แทน ไม่ได้คัดลอกข้อมูลใด ๆ
+windows.ui.takeoutphotos.failed.encrypted.heading = อ่านไฟล์เก็บถาวรที่เข้ารหัสไม่ได้
+windows.ui.takeoutphotos.failed.folder.body = แอป solstone อ่านโฟลเดอร์นี้ไม่เสร็จ ตรวจสอบว่าในโฟลเดอร์มีไฟล์บนเครื่องที่อ่านได้ และไม่มีทางลัด ไฟล์ชื่อแทน หรือตัวยึดตำแหน่งของไฟล์บนคลาวด์แบบออนไลน์เท่านั้น แล้วลองอีกครั้ง ไม่ได้คัดลอกข้อมูลใด ๆ
+windows.ui.takeoutphotos.failed.folder.bodypartial = แอป solstone อ่านโฟลเดอร์นี้ไม่เสร็จ ตรวจสอบว่าในโฟลเดอร์มีไฟล์บนเครื่องที่อ่านได้ และไม่มีทางลัด ไฟล์ชื่อแทน หรือตัวยึดตำแหน่งของไฟล์บนคลาวด์แบบออนไลน์เท่านั้น แล้วสแกนอีกครั้งเพื่อนำเข้ารูปภาพที่เหลือ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.failed.folder.heading = อ่านโฟลเดอร์ไฟล์ส่งออกนี้ไม่ได้
+windows.ui.takeoutphotos.failed.generic.body = เกิดข้อผิดพลาดก่อนการนำเข้าจะเสร็จสิ้น ไฟล์ส่งออกของคุณยังอยู่ที่เดิมโดยไม่มีการคัดลอก
+windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } ไฟล์ส่งออกของคุณยังอยู่ที่เดิมโดยไม่มีการคัดลอก
+windows.ui.takeoutphotos.failed.generic.bodypartial = เกิดข้อผิดพลาดก่อนการนำเข้าจะเสร็จสิ้น ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.failed.generic.heading = นำเข้ารูปภาพจาก Google Takeout ไม่เสร็จ
+windows.ui.takeoutphotos.failed.limit.body = ไฟล์ส่งออกนี้มีจำนวนไฟล์หรือปริมาณข้อมูลมากเกินกว่าจะนำเข้าจากตำแหน่งเดิมได้ในครั้งเดียว ขอไฟล์ส่งออกฉบับสมบูรณ์ที่มีขอบเขตแคบลงจาก Google Takeout แทนการเว้นส่วนที่มีหมายเลขกำกับไว้ ไม่ได้คัดลอกข้อมูลใด ๆ
+windows.ui.takeoutphotos.failed.limit.bodypartial = ไฟล์ส่งออกนี้เกินขีดจำกัดสำหรับการนำเข้าครั้งเดียวจากตำแหน่งเดิม ขอไฟล์ส่งออกฉบับสมบูรณ์ที่มีขอบเขตแคบลงจาก Google Takeout แทนการเว้นส่วนที่มีหมายเลขกำกับไว้ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.failed.limit.heading = ไฟล์ส่งออกใหญ่เกินกว่าจะนำเข้าในครั้งเดียว
+windows.ui.takeoutphotos.failed.limittgz.body = ไฟล์ส่งออก TGZ นี้เกินขีดจำกัดของการนำเข้าแบบ TGZ แตกไฟล์ออกก่อนแล้วเลือกโฟลเดอร์ หรือขอไฟล์ส่งออก ZIP หรือไฟล์ส่งออกฉบับสมบูรณ์ที่มีขอบเขตแคบลงจาก Google Takeout ไม่ได้คัดลอกข้อมูลใด ๆ
+windows.ui.takeoutphotos.failed.limittgz.bodypartial = ไฟล์ส่งออก TGZ นี้เกินขีดจำกัดของการนำเข้าแบบ TGZ แตกไฟล์ออกก่อนแล้วเลือกโฟลเดอร์ หรือขอไฟล์ส่งออก ZIP หรือไฟล์ส่งออกฉบับสมบูรณ์ที่มีขอบเขตแคบลงจาก Google Takeout เพื่อนำเข้ารูปภาพที่เหลือ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.failed.limittgz.heading = ไฟล์ส่งออกใหญ่เกินกว่าจะนำเข้าแบบ TGZ
+windows.ui.takeoutphotos.failed.space.body = เพิ่มพื้นที่ว่างในตำแหน่งที่เก็บ journal ของคุณ แล้วเริ่มใหม่อีกครั้ง ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.failed.space.bodypartial = เพิ่มพื้นที่ว่างในตำแหน่งที่เก็บ journal ของคุณ แล้วสแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงอีกครั้งเพื่อนำเข้าส่วนที่เหลือ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.failed.space.heading = พื้นที่ไม่พอสำหรับ journal ของคุณ
+windows.ui.takeoutphotos.heading = รูปภาพจาก Google Takeout
+windows.ui.takeoutphotos.how.b1 = แอป solstone อ่านข้อมูลบนเครื่องจากส่วนต่าง ๆ ของไฟล์ ZIP หรือ TGZ ของคุณ หรือจากโฟลเดอร์ไฟล์ส่งออกที่แตกไฟล์แล้ว โดยอ่านวันที่และตำแหน่งของรูปภาพ สถานะรายการโปรด และข้อมูลที่ระบุว่าแต่ละรายการเป็นภาพหน้าจอ เป็นรูปภาพที่แชร์ หรืออยู่ในถังขยะหรือไม่
+windows.ui.takeoutphotos.how.b2 = journal ของคุณใช้เฉพาะรายละเอียดเหล่านั้นในการเลือกรูปภาพที่น่าจดจำสำหรับแต่ละวัน พาธไฟล์ ชื่อไฟล์ ชื่ออัลบั้ม และรายชื่อผู้คนยังคงอยู่บนพีซีเครื่องนี้
+windows.ui.takeoutphotos.how.b3 = จะไม่มีรูปภาพใดเข้าสู่ journal ของคุณจนกว่าคุณจะยืนยัน และหลังจากนั้นจะนำเข้าเฉพาะสำเนาขนาดเล็กของรูปภาพที่เลือกเท่านั้น
+windows.ui.takeoutphotos.how.b4 = จะเว้นรูปภาพที่แชร์ไว้หากคุณไม่ได้ทำเครื่องหมายรูปนั้นเป็นรายการโปรด
+windows.ui.takeoutphotos.how.b5 = เวอร์ชันนี้อ่านรูปภาพ JPEG และ PNG โดยจะข้ามวิดีโอ ส่วนรูปภาพในรูปแบบอื่น เช่น HEIC จะข้ามและนับจำนวนไว้
+windows.ui.takeoutphotos.how.b6 = หลังจากที่คุณยืนยัน ระบบต้องอ่านไฟล์เก็บถาวร TGZ บนเครื่องอีกรอบเพื่อนำเข้ารูปภาพที่เลือก
+windows.ui.takeoutphotos.how.b7 = ระบบไม่ดาวน์โหลดตัวยึดตำแหน่งของไฟล์บนคลาวด์แบบออนไลน์เท่านั้น ไม่ลงชื่อเข้าใช้ Google และไม่ตรวจสอบไฟล์ส่งออกของคุณซ้ำ ๆ เอง
+windows.ui.takeoutphotos.how.trigger = การสแกนทำงานอย่างไร
+windows.ui.takeoutphotos.interrupted.changedheading = พักอยู่ · ไฟล์ส่งออกเปลี่ยนไป
+windows.ui.takeoutphotos.interrupted.changedscanbody = เนื่องจากไฟล์ส่งออกเปลี่ยนไประหว่างสแกน ให้เริ่มสแกนใหม่ ไม่มีข้อมูลใดเข้าสู่ journal ของคุณ
+windows.ui.takeoutphotos.interrupted.changedtransferbody = เนื่องจากไฟล์ส่งออกเปลี่ยนไปหลังจากสแกน ให้เริ่มสแกนใหม่เพื่อนำเข้ารูปภาพที่เหลือ
+windows.ui.takeoutphotos.interrupted.errorbodyinplace = มีบางอย่างขัดจังหวะการนำเข้านี้ก่อนเสร็จสิ้น สแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งและยืนยันใหม่เพื่อนำเข้ารูปภาพที่เหลือ
+windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } สแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งและยืนยันใหม่เพื่อนำเข้ารูปภาพที่เหลือ
+windows.ui.takeoutphotos.interrupted.errorbodyrechoose = มีบางอย่างขัดจังหวะการนำเข้านี้ก่อนเสร็จสิ้น เลือกไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งเพื่อสแกนซ้ำและยืนยันการนำเข้ารูปภาพที่เหลือ
+windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } เลือกไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งเพื่อสแกนซ้ำและยืนยันการนำเข้ารูปภาพที่เหลือ
+windows.ui.takeoutphotos.interrupted.missingbody = เชื่อมต่อไดรฟ์อีกครั้งหรือระบุตำแหน่งไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงเพื่อสแกนซ้ำและนำเข้าส่วนที่เหลือให้เสร็จ
+windows.ui.takeoutphotos.interrupted.missingheading = ทำต่อไม่ได้ · ไม่พบไฟล์ส่งออก
+windows.ui.takeoutphotos.interrupted.offlineautobody = จะทำต่อโดยอัตโนมัติหาก journal ของคุณเชื่อมต่อใหม่ก่อนรอบนี้หมดอายุ มิฉะนั้นคุณสแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงอีกครั้งเพื่อทำให้เสร็จได้
+windows.ui.takeoutphotos.interrupted.offlineautoheading = พักอยู่ · กำลังรอ journal ของคุณ
+windows.ui.takeoutphotos.interrupted.offlinemanualheading = พักอยู่ · เชื่อมต่อกับ journal ไม่ได้
+windows.ui.takeoutphotos.interrupted.offlinemanualinplacebody = เชื่อมต่อกับ journal ของคุณไม่ได้ เมื่อเชื่อมต่อใหม่แล้ว ให้สแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงอีกครั้งและยืนยันใหม่เพื่อนำเข้ารูปภาพที่เหลือ
+windows.ui.takeoutphotos.interrupted.offlinemanualrechoosebody = เชื่อมต่อกับ journal ของคุณไม่ได้ เมื่อเชื่อมต่อใหม่แล้ว ให้เลือกไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงอีกครั้งเพื่อสแกนซ้ำและยืนยันการนำเข้ารูปภาพที่เหลือ
+windows.ui.takeoutphotos.interrupted.restartbodyinplace = { $count ->
+   *[other] เหลือรูปภาพที่ต้องนำเข้าอีก { $display } รูป สแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งและยืนยันใหม่เพื่อนำเข้าส่วนที่เหลือ
+}
+windows.ui.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
+   *[other] เหลือรูปภาพที่ต้องนำเข้าอีก { $display } รูป เลือกไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งเพื่อสแกนซ้ำและยืนยันการนำเข้าส่วนที่เหลือ
+}
+windows.ui.takeoutphotos.interrupted.restartbodyunknown = การนำเข้าครั้งก่อนของคุณยังไม่เสร็จ เลือกไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงอีกครั้งเพื่อสแกนซ้ำและยืนยันการนำเข้ารูปภาพที่เหลือ
+windows.ui.takeoutphotos.interrupted.restartheadingcounts = { $count ->
+   *[other] พักการนำเข้าอยู่ที่ { $doneDisplay } จาก { $totalDisplay } รูปที่เลือก
+}
+windows.ui.takeoutphotos.interrupted.restartheadingplain = พักการนำเข้าแล้ว
+windows.ui.takeoutphotos.interrupted.scanbody = ไม่มีข้อมูลใดเข้าสู่ journal ของคุณ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.interrupted.scanheading = สแกนไม่เสร็จ
+windows.ui.takeoutphotos.issue.cloud.body = เพื่อไม่ให้เกิดการดาวน์โหลด แอป solstone จะไม่เปิดตัวยึดตำแหน่งของไฟล์บนคลาวด์แบบออนไลน์เท่านั้น ดาวน์โหลดไฟล์ส่งออกทั้งชุดลงเครื่องก่อน แล้วเลือกอีกครั้ง
+windows.ui.takeoutphotos.issue.cloud.heading = { $count ->
+   *[other] ไฟล์ { $display } ไฟล์ยังไม่ได้ดาวน์โหลดลงพีซีเครื่องนี้
+}
+windows.ui.takeoutphotos.issue.gap.bodyplural = Google Takeout อาจเก็บรูปภาพกับไฟล์ที่ระบุวันที่ถ่ายไว้คนละส่วน เพิ่มส่วน { $missing } ก่อนสแกนเพื่อให้จับคู่รูปภาพกับไฟล์นั้นได้แม้จะอยู่คนละส่วนกัน
+windows.ui.takeoutphotos.issue.gap.bodysingular = Google Takeout อาจเก็บรูปภาพกับไฟล์ที่ระบุวันที่ถ่ายไว้คนละส่วน เพิ่มส่วน { $missing } ก่อนสแกนเพื่อให้จับคู่รูปภาพกับไฟล์นั้นได้แม้จะอยู่คนละส่วนกัน
+windows.ui.takeoutphotos.issue.gap.headingplural = ขาดส่วน { $missing }
+windows.ui.takeoutphotos.issue.gap.headingsingular = ขาดส่วน { $missing }
+windows.ui.takeoutphotos.issue.location.body = เลือกไฟล์หรือโฟลเดอร์จากไดรฟ์บนเครื่อง ไม่ใช่ทางลัด ไฟล์ชื่อแทน หรือโฟลเดอร์บนเครือข่าย ไม่ได้คัดลอกข้อมูลใด ๆ
+windows.ui.takeoutphotos.issue.location.heading = ไม่รองรับตำแหน่งที่จัดเก็บไฟล์ส่งออกนี้
+windows.ui.takeoutphotos.issue.mixed.body = เลือกส่วน ZIP หรือ TGZ ที่มีหมายเลขกำกับไม่ซ้ำกันจากไฟล์ส่งออก Google Takeout ชุดเดียวกัน
+windows.ui.takeoutphotos.issue.mixed.heading = สแกนส่วนเหล่านี้ร่วมกันไม่ได้
+windows.ui.takeoutphotos.issue.notphotos.body = แอป solstone ไม่พบไฟล์ส่งออกของ Google Photos ในรายการที่คุณเลือก ไฟล์ของคุณไม่มีการเปลี่ยนแปลง
+windows.ui.takeoutphotos.issue.notphotos.bodysuggested = ดูเหมือนนี่จะเป็น { $kind } ไม่ใช่ Google Photos ให้เลือกด้วย "เลือกไฟล์…" แทน
+windows.ui.takeoutphotos.issue.notphotos.heading = ไม่พบ Google Photos ที่นี่
+windows.ui.takeoutphotos.issue.unreadable.body = แอป solstone เปิดไฟล์ส่งออกชุดนี้บนเครื่องไม่ได้ ตรวจสอบว่าอ่านไฟล์จากไดรฟ์บนเครื่องได้ แล้วลองอีกครั้ง ไม่ได้คัดลอกข้อมูลใด ๆ
+windows.ui.takeoutphotos.issue.unreadable.heading = อ่านรายการที่คุณเลือกไม่ได้
+windows.ui.takeoutphotos.picker.helper = เลือกส่วน ZIP หรือ TGZ ทั้งหมดจากไฟล์ส่งออกชุดเดียว หรือเลือกโฟลเดอร์ Google Takeout ที่แตกไฟล์แล้ว
+windows.ui.takeoutphotos.preparing.archives = { $count ->
+   *[other] เลือกไฟล์เก็บถาวรแล้ว { $display } ส่วน ({ $size })
+}
+windows.ui.takeoutphotos.preparing.folder = โฟลเดอร์ไฟล์ส่งออกที่แตกไฟล์แล้ว: { $folder }
+windows.ui.takeoutphotos.preparing.tgznote = ระบบอ่านส่วน TGZ ตั้งแต่ต้นจนจบ จึงต้องอ่านไฟล์เก็บถาวรบนเครื่อง 1 รอบตอนสแกน และอีก 1 รอบตอนนำเข้ารูปภาพที่เลือก
+windows.ui.takeoutphotos.preparing.unknowntotal = { $count ->
+   *[other] เลือกส่วน { $parts } แล้ว Google Takeout ไม่ระบุว่าไฟล์ส่งออกมีทั้งหมดกี่ส่วน หากมีส่วนที่ยังไม่ได้เลือก ให้เพิ่มก่อนสแกน
+}
+windows.ui.takeoutphotos.prescan.disclosure = ไฟล์ส่งออกของคุณยังอยู่ที่เดิมและเป็นสำเนาหลักต่อไป แอป solstone จะไม่คัดลอกไฟล์เก็บถาวรทั้งชุด และจะนำเข้าเฉพาะสำเนาขนาดเล็กของรูปภาพที่น่าจดจำเท่านั้น การอ่านไฟล์ส่งออกขนาดใหญ่บนเครื่องอาจใช้เวลาสักพัก
+windows.ui.takeoutphotos.recap.leftout = { $count ->
+   *[other] รูปภาพที่เลือก { $display } รูปเคยเว้นไว้ใน journal ของคุณก่อนหน้านี้ และยังคงเว้นไว้
+}
+windows.ui.takeoutphotos.recap.matched = { $count ->
+   *[other] รูปภาพที่เลือก { $display } รูปตรงกับรูปที่มีอยู่ใน journal ของคุณแล้ว และยังคงเชื่อมโยงไว้
+}
+windows.ui.takeoutphotos.recap.none = ยังไม่มีรูปภาพใหม่มาถึง
+windows.ui.takeoutphotos.recap.received = { $count ->
+   *[other] รูปภาพ { $display } รูปมาถึง journal ของคุณแล้ว และยังคงอยู่ที่นั่น
+}
+windows.ui.takeoutphotos.recap.suppressed = { $count ->
+   *[other] รูปภาพที่เลือก { $display } รูปเคยนำออกจาก journal ของคุณก่อนหน้านี้ และยังคงเว้นไว้
+}
+windows.ui.takeoutphotos.review.body = สแกนเสร็จแล้ว ตรวจทานรูปภาพที่เลือก ช่วงวันที่ และรายละเอียดใน journal ของคุณก่อนที่จะมีรายการใดเข้ามา ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.review.bodyresuming = สแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงอีกครั้งเสร็จแล้ว ยืนยันใน journal ของคุณเพื่อนำเข้ารูปภาพที่เหลือ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
+windows.ui.takeoutphotos.review.heading = พร้อมให้ตรวจทานใน journal ของคุณ
+windows.ui.takeoutphotos.review.headingresuming = พร้อมให้ยืนยันใน journal ของคุณ
+windows.ui.takeoutphotos.scan.localdetail = กำลังอ่านรายละเอียดรูปภาพและจับคู่วันที่กับแต่ละรูปบนเครื่อง ยังไม่ได้นำเข้ารูปภาพ
+windows.ui.takeoutphotos.scan.localheading = กำลังสแกนไฟล์ส่งออกของคุณในตำแหน่งเดิม…
+windows.ui.takeoutphotos.scan.partcounter = ส่วนที่ { $done } จาก { $total }
+windows.ui.takeoutphotos.scan.photoschecked = { $count ->
+   *[other] ตรวจสอบรูปภาพแล้ว { $display } รูป
+}
+windows.ui.takeoutphotos.scan.photosfound = { $count ->
+   *[other] พบรูปภาพ { $display } รูป
+}
+windows.ui.takeoutphotos.scan.selectingdetail = journal ของคุณกำลังเลือกรูปภาพสำหรับแต่ละวันโดยใช้รายละเอียดเหล่านั้น ยังไม่ได้นำเข้ารูปภาพ
+windows.ui.takeoutphotos.scan.selectingheading = กำลังเลือกรูปภาพที่น่าจดจำร่วมกับ journal ของคุณ…
+windows.ui.takeoutphotos.scan.unreadableskipped = { $count ->
+   *[other] ข้ามรายการที่อ่านไม่ได้ { $display } รายการ
+}
+windows.ui.takeoutphotos.scan.unsupportedskipped = { $count ->
+   *[other] ข้ามรูปภาพในรูปแบบที่ไม่รองรับ { $display } รูป
+}
+windows.ui.takeoutphotos.tile.attention = รูปภาพจาก Google Takeout · เปิด "นำเข้า" เพื่อดูเหตุผล
+windows.ui.takeoutphotos.tile.paused = รูปภาพจาก Google Takeout
+windows.ui.takeoutphotos.tile.review = ตรวจทานรูปภาพจาก Google Takeout
+windows.ui.takeoutphotos.tile.scanning = รูปภาพจาก Google Takeout
+windows.ui.takeoutphotos.tile.scanningword = กำลังสแกน
+windows.ui.takeoutphotos.tile.sending = { $count ->
+   *[other] รูปภาพจาก Google Takeout { $doneDisplay } จาก { $totalDisplay } รูป
+}
+windows.ui.takeoutphotos.transfer.arrived = { $count ->
+   *[other] รูปภาพ { $display } รูปมาถึง journal ของคุณแล้ว
+}
+windows.ui.takeoutphotos.transfer.availability = รูปภาพที่ journal ของคุณเก็บไว้จะปรากฏตามวันที่ถ่ายเมื่อ journal สร้างคำอธิบายให้รูปนั้นแล้ว
+windows.ui.takeoutphotos.transfer.heading = กำลังนำเข้ารูปภาพที่เลือก…
+windows.ui.takeoutphotos.transfer.linked = { $count ->
+   *[other] รูปภาพ { $display } รูปตรงกับรูปที่มีอยู่ใน journal ของคุณแล้ว จึงเชื่อมโยงไว้โดยไม่เพิ่มสำเนาซ้ำ
+}
+windows.ui.takeoutphotos.transfer.progressarrived = { $count ->
+   *[other] รูปภาพ { $doneDisplay } จาก { $totalDisplay } รูปมาถึง journal ของคุณแล้ว
+}
+windows.ui.takeoutphotos.transfer.progressfinished = { $count ->
+   *[other] เสร็จแล้ว { $doneDisplay } จาก { $totalDisplay } รูปที่เลือก
+}
+windows.ui.takeoutphotos.transfer.tgznote = กำลังอ่านรูปภาพที่เลือกจากไฟล์เก็บถาวร TGZ ของคุณบนเครื่อง
+windows.ui.takeoutphotos.transfer.unreadableskipped = { $count ->
+   *[other] ข้ามรายการที่อ่านไม่ได้ { $display } รายการระหว่างสแกน
+}
+windows.ui.takeoutphotos.transfer.unsupportedskipped = { $count ->
+   *[other] ข้ามรูปภาพในรูปแบบที่ไม่รองรับ { $display } รูประหว่างสแกน
+}
+windows.ui.takeoutphotos.unsupported.body = journal ของคุณต้องอัปเดตก่อนจึงจะเลือกรูปภาพจากการสแกน Google Takeout ในตำแหน่งเดิมได้ ไฟล์ส่งออกของคุณยังอยู่ที่เดิมโดยไม่มีการคัดลอก
+windows.ui.takeoutphotos.unsupported.heading = อัปเดต journal ของคุณเพื่อนำเข้ารูปภาพจาก Google Takeout
+windows.ui.takeoutphotos.discovery.kindphotos = อาจเป็นไฟล์ส่งออกจาก Google Photos
+windows.ui.takeoutphotos.discovery.kindphotosmixedzip = อาจเป็นไฟล์ส่งออกจาก Google Photos · ไฟล์ ZIP แบบผสม
+windows.ui.takeoutphotos.discovery.kindphotosmixedexport = อาจเป็นไฟล์ส่งออกจาก Google Photos · ไฟล์ส่งออกแบบผสม
+windows.ui.takeoutphotos.discovery.reasonphotos = รายการในไฟล์ ZIP ตรงกับ Google Photos
+windows.ui.takeoutphotos.discovery.reasonphotosgroup = { $count ->
+   *[other] รายการในไฟล์ ZIP { $display } ส่วนตรงกับ Google Photos
+}
+windows.ui.takeoutphotos.discovery.guarantee = สแกนในตำแหน่งเดิม ไม่คัดลอกไฟล์เก็บถาวรทั้งชุด นำเข้าเฉพาะรูปภาพที่น่าจดจำ และไฟล์ส่งออกของคุณยังคงเป็นสำเนาหลัก
+windows.ui.takeoutphotos.discovery.mixedcaveat = ที่นี่จะไม่นำเข้าผลิตภัณฑ์อื่นของ Google Takeout ในไฟล์ส่งออกนี้ หากต้องการนำเข้าผลิตภัณฑ์อื่นของ Google Takeout ที่รองรับ ให้ขอไฟล์ส่งออกแยกต่างหากที่ไม่มี Google Photos
+windows.ui.takeoutphotos.discovery.action.scanphotos = สแกนรูปภาพ…
+windows.ui.takeoutphotos.discovery.a11y.scanphotos = ตรวจทานและสแกนรูปภาพจาก { $name }

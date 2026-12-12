@@ -15,6 +15,7 @@ use pl_transport_win::import_client::{
     hash_file_sha256, read_file_chunk, CaptionReceipt, Handoff, ImportFile, ImportReply,
     ReconcileReply, ResumableConfig, ResumableProbe, ResumableUploadSession, RetryLadder,
     UploadChunkReply, UploadCommitReply, UploadCreateReply, UploadStatusReply,
+    MAX_CHUNK_CHECKSUM_RETRIES,
 };
 use pl_transport_win::import_store::{
     self, Intake, IntakeRefusal, ReconcileOutcome, Refusal, ResumableUploadState, ReviewState,
@@ -29,7 +30,6 @@ pub use pl_transport_win::import_store::{Document, Row};
 
 static SERVICE: OnceLock<Arc<Service>> = OnceLock::new();
 const DEFAULT_POLL_INTERVAL: Duration = Duration::from_secs(30);
-const MAX_CHUNK_CHECKSUM_RETRIES: usize = 3;
 /// Conservative size threshold used only when the capability probe itself fails transiently
 /// before the journal answers `/app/import/api/sources`, so large files pause instead of
 /// falling back to single-POST `/save` while offline.
@@ -658,7 +658,7 @@ async fn stage_resumable_upload(
     // 2. Resync an existing remote upload cursor via GET, or create a new session via POST.
     let (upload_id, mut next_offset, mut chunk_bytes, mut advertised_chunk_bytes) =
         if let Some(mut existing) = item.upload_for(journal).cloned() {
-            match session.get_status(&existing.upload_id).await {
+            match session.get_status(&existing.upload_id, &item.id).await {
                 Ok(UploadStatusReply::Open {
                     upload_id,
                     next_offset,
@@ -823,8 +823,13 @@ async fn stage_resumable_upload(
                 session.close().await;
                 return Ok(ResumableStageOutcome::PairingChanged);
             }
-            let len = usize::try_from((item.size - next_offset).min(chunk_bytes))
-                .expect("bounded chunk length");
+            let Some(len) = item
+                .upload
+                .as_ref()
+                .and_then(|state| state.next_len(next_offset, item.size, chunk_bytes))
+            else {
+                return Ok(ResumableStageOutcome::PausedTransient);
+            };
             let path_for_chunk = payload.to_path_buf();
             let read_offset = next_offset;
             let bytes = match tauri::async_runtime::spawn_blocking(move || {
@@ -880,7 +885,7 @@ async fn stage_resumable_upload(
                     publish(app, service);
                 }
                 Ok(UploadChunkReply::OffsetMismatch { next_offset: None }) => {
-                    match session.get_status(&upload_id).await {
+                    match session.get_status(&upload_id, &item.id).await {
                         Ok(UploadStatusReply::Open {
                             upload_id: refreshed_id,
                             next_offset: server_offset,
@@ -1001,7 +1006,7 @@ async fn stage_resumable_upload(
                     publish(app, service);
                     continue;
                 }
-                match session.get_status(&upload_id).await {
+                match session.get_status(&upload_id, &item.id).await {
                     Ok(UploadStatusReply::Open {
                         upload_id: confirmed_id,
                         next_offset: offset,

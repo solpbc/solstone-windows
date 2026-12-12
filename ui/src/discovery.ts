@@ -587,8 +587,22 @@ export function rowKindLabel(kind: DiscoveryRowKind): string {
     case "chat":
       return t("windows.import.discovery.kindchat");
     case "takeout_photos":
-      return "";
+      return t("windows.ui.takeoutphotos.discovery.kindphotos");
   }
+}
+
+export function rowKindLabelForRow(row: ImportDiscoveryRow): string {
+  if (row.kind !== "takeout_photos") return rowKindLabel(row.kind);
+  if (row.mixed) {
+    return row.group_id !== null || row.part !== null
+      ? t("windows.ui.takeoutphotos.discovery.kindphotosmixedexport")
+      : t("windows.ui.takeoutphotos.discovery.kindphotosmixedzip");
+  }
+  return t("windows.ui.takeoutphotos.discovery.kindphotos");
+}
+
+export function rowGuaranteeText(row: ImportDiscoveryRow): string | null {
+  return row.kind === "takeout_photos" ? t("windows.ui.takeoutphotos.discovery.guarantee") : null;
 }
 
 export function rowReasonText(row: ImportDiscoveryRow): string {
@@ -626,7 +640,7 @@ export function rowReasonText(row: ImportDiscoveryRow): string {
     case "chat":
       return t("windows.import.discovery.reasonchat");
     case "takeout_photos":
-      return "";
+      return t("windows.ui.takeoutphotos.discovery.reasonphotos");
   }
 }
 
@@ -639,6 +653,8 @@ export function rowMixedCaveatText(row: ImportDiscoveryRow): string | null {
     case "blogger":
     case "keep_blogger":
       return t("windows.import.discovery.mixedcaveattakeout");
+    case "takeout_photos":
+      return t("windows.ui.takeoutphotos.discovery.mixedcaveat");
     default:
       return null;
   }
@@ -874,7 +890,7 @@ function renderCandidateRow(
 
   const head = el("div", "desk-discovery-row-head");
   const titleWrap = el("div", "desk-discovery-row-titles");
-  const kindLabel = rowKindLabel(row.kind);
+  const kindLabel = rowKindLabelForRow(row);
   if (kindLabel) {
     titleWrap.append(el("span", "desk-discovery-kind", kindLabel));
   }
@@ -927,6 +943,10 @@ function renderCandidateRow(
     const reasonText = rowReasonText(row);
     if (reasonText) {
       li.append(el("p", "desk-discovery-reason", reasonText));
+    }
+    const guarantee = rowGuaranteeText(row);
+    if (guarantee) {
+      li.append(el("p", "desk-discovery-reason", guarantee));
     }
     const caveat = rowMixedCaveatText(row);
     if (caveat && !isConfirming) {
@@ -983,7 +1003,7 @@ function renderCandidateRow(
       if (rowCanChoose(row)) {
         actions.append(
           makeButton(
-            t("windows.import.discovery.actionimport"),
+            t("windows.ui.takeoutphotos.discovery.action.scanphotos"),
             "desk-connect desk-import-primary",
             `photos:${row.id}`,
             "prepare_photos",
@@ -995,7 +1015,7 @@ function renderCandidateRow(
                 callbacks.onAction("prepare_photos", mode.candidate_id);
               }
             },
-            t("windows.import.discovery.a11yimport", { name: row.name }),
+            t("windows.ui.takeoutphotos.discovery.a11y.scanphotos", { name: row.name }),
           ),
         );
       }
@@ -1392,6 +1412,18 @@ function renderCheckBody(
               "p",
               "desk-discovery-split-note",
               t("windows.import.discovery.splitunknown", { count: item.presentParts.length, parts: partsText }),
+            ),
+          );
+        }
+        if (item.rows.length > 0 && item.rows.every((r) => r.kind === "takeout_photos")) {
+          groupLi.append(
+            el(
+              "p",
+              "desk-discovery-split-note",
+              t("windows.ui.takeoutphotos.discovery.reasonphotosgroup", {
+                count: partCount,
+                display: number(partCount, { useGrouping: false }),
+              }),
             ),
           );
         }

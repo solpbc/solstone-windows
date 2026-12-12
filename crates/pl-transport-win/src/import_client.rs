@@ -4,6 +4,7 @@
 //! The linked-device import contract: streamed save, then idempotent start.
 
 use observer_model::i18n::message;
+use solstone_import_transfer::{self as transfer, Answer};
 
 use std::fs::File;
 use std::io;
@@ -22,7 +23,8 @@ use crate::{ObserverClient, RouteError, TransportError};
 pub use crate::streamed_request::{REQUEST_BODY_LIMIT, UPLOAD_BRIDGE_MAX_BODY_BYTES};
 pub const MAX_IMPORT_FILE_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 pub const RESUMABLE_CAPABILITY: &str = "resumable_import_uploads";
-pub const RESUMABLE_RETRY_LADDER_SECS: [u64; 6] = [1, 2, 5, 10, 30, 60];
+pub use solstone_import_transfer::RETRY_SECONDS as RESUMABLE_RETRY_LADDER_SECS;
+pub const MAX_CHUNK_CHECKSUM_RETRIES: usize = transfer::CHECKSUM_RETRIES as usize;
 
 /// Limits advertised by the journal on `GET /app/import/api/sources` when
 /// `resumable_import_uploads` is enabled.
@@ -175,8 +177,7 @@ impl RetryLadder {
 
     /// Compute the next backoff duration using deterministic jitter in `[-1.0, 1.0]`.
     pub fn next_delay_with_jitter(&mut self, unit_signed: f64) -> Duration {
-        let base_secs =
-            RESUMABLE_RETRY_LADDER_SECS[self.step.min(RESUMABLE_RETRY_LADDER_SECS.len() - 1)];
+        let base_secs = transfer::retry_seconds(self.step);
         if self.step + 1 < RESUMABLE_RETRY_LADDER_SECS.len() {
             self.step += 1;
         }
@@ -330,11 +331,7 @@ pub enum ReconcileReply {
 }
 
 /// True only for explicit confirmation-required refusal kinds.
-pub fn is_confirmation_required_kind(kind: &str) -> bool {
-    kind == "body_confirmation_required"
-        || kind == "confirmation_required"
-        || kind.ends_with("_confirmation_required")
-}
+pub use solstone_import_transfer::confirmation_required as is_confirmation_required_kind;
 
 /// What the journal page asked for when it handed a file to the app: the import
 /// area it was chosen for and the page's context, both passed through on save.
@@ -587,7 +584,7 @@ impl ResumableUploadSession {
                 body.len() as u64,
             )
             .await?;
-        Ok(classify_upload_create(&response))
+        Ok(classify_upload_create(file.id, total_bytes, &response))
     }
 
     pub async fn put_chunk(
@@ -619,7 +616,11 @@ impl ResumableUploadSession {
         classify_put_exchange(response, started.elapsed(), upload_id)
     }
 
-    pub async fn get_status(&mut self, upload_id: &str) -> Result<UploadStatusReply, RouteError> {
+    pub async fn get_status(
+        &mut self,
+        upload_id: &str,
+        item_id: &str,
+    ) -> Result<UploadStatusReply, RouteError> {
         if !is_valid_upload_id(upload_id) {
             return Ok(UploadStatusReply::UploadNotFound);
         }
@@ -628,7 +629,7 @@ impl ResumableUploadSession {
             .session
             .send("GET", &target, &[], [].as_slice(), 0)
             .await?;
-        Ok(classify_upload_status(&response))
+        Ok(classify_status_for(&response, Some((upload_id, item_id))))
     }
 
     pub async fn commit_upload(
@@ -754,22 +755,26 @@ pub fn classify(response: &HttpResponse, save: bool, expected_import: Option<&st
             }
         };
     };
-    if response.status == 400
-        && value["reason_code"] == "invalid_operation_for_state"
-        && value["kind"] == "already_imported"
-    {
+    let marker = transfer::answer(
+        response.status,
+        !save,
+        value["status"].as_str().unwrap_or_default(),
+        value["reason_code"].as_str().unwrap_or_default(),
+        value["kind"].as_str().unwrap_or_default(),
+    );
+    if marker == Answer::Duplicate {
         return ImportReply::Delivered;
     }
     if response.status == 200 {
-        if save && value["status"] == "staged" {
+        if marker == Answer::Staged {
             if let (Some(path), Some(timestamp)) =
                 (nonempty(&value, "path"), nonempty(&value, "timestamp"))
             {
                 return ImportReply::Saved(SavedImport { path, timestamp });
             }
-        } else if !save
-            && value["status"] == "ok"
+        } else if marker == Answer::Started
             && nonempty(&value, "task_id").is_some()
+            && expected_import.is_some()
             && nonempty(&value, "import_id").as_deref() == expected_import
         {
             let generation_ok = value.get("generation").is_none_or(|g| g.as_u64().is_some());
@@ -798,7 +803,7 @@ pub fn classify(response: &HttpResponse, save: bool, expected_import: Option<&st
             Some(_) => None,
         };
         if let (Some(kind_str), Some(import_id)) = (
-            kind.as_deref().filter(|k| is_confirmation_required_kind(k)),
+            kind.as_deref().filter(|_| marker == Answer::Review),
             candidate_id.filter(|id| observer_model::is_valid_import_id(id)),
         ) {
             return ImportReply::ReadyToReview {
@@ -869,12 +874,11 @@ pub fn classify_reconcile(response: &HttpResponse) -> ReconcileReply {
     let saved_state = saved_start
         .and_then(|s| s.get("state"))
         .and_then(serde_json::Value::as_str);
-    if matches!(
-        status,
-        Some("running" | "success" | "failed" | "unconfirmed" | "noted" | "unavailable")
-    ) || active
-        || saved_state == Some("consumed")
-    {
+    if transfer::confirmed(
+        status.unwrap_or_default(),
+        active,
+        saved_state.unwrap_or_default(),
+    ) {
         ReconcileReply::Confirmed
     } else {
         ReconcileReply::Unchanged
@@ -952,7 +956,11 @@ fn parse_space_fields(value: Option<&serde_json::Value>) -> (String, Option<u64>
     (sentence, required_bytes, available_bytes)
 }
 
-pub fn classify_upload_create(response: &HttpResponse) -> UploadCreateReply {
+pub fn classify_upload_create(
+    expected_item: &str,
+    expected_total: u64,
+    response: &HttpResponse,
+) -> UploadCreateReply {
     if matches!(response.status, 401 | 403) {
         return UploadCreateReply::AuthStop;
     }
@@ -988,6 +996,11 @@ pub fn classify_upload_create(response: &HttpResponse) -> UploadCreateReply {
                     (upload_id, next_offset, total_bytes, chunk_bytes)
                 {
                     if total_bytes > 0
+                        && total_bytes == expected_total
+                        && value
+                            .get("client_item_id")
+                            .and_then(serde_json::Value::as_str)
+                            == Some(expected_item)
                         && next_offset <= total_bytes
                         && chunk_bytes > 0
                         && chunk_bytes <= UPLOAD_BRIDGE_MAX_BODY_BYTES as u64
@@ -1009,7 +1022,17 @@ pub fn classify_upload_create(response: &HttpResponse) -> UploadCreateReply {
                 }
                 return UploadCreateReply::Retry;
             }
-            Some("already_imported") if response.status == 200 => {
+            Some(word)
+                if transfer::create_duplicate(
+                    response.status,
+                    word,
+                    value["reason_code"].as_str().unwrap_or_default(),
+                    value["kind"].as_str().unwrap_or_default(),
+                    value
+                        .get("import_id")
+                        .is_some_and(|v| v.is_null() || v.is_string()),
+                ) =>
+            {
                 let import_id = nonempty(&value, "import_id");
                 return UploadCreateReply::AlreadyImported { import_id };
             }
@@ -1105,9 +1128,8 @@ fn classify_upload_chunk_for(
         if let (Some(next_offset), Some(total_bytes), Some(complete)) =
             (next_offset, total_bytes, complete)
         {
-            let wrong_id = expected_id
-                .zip(value.get("upload_id"))
-                .is_some_and(|(expected, actual)| actual.as_str() != Some(expected));
+            let wrong_id =
+                expected_id.is_some_and(|expected| value["upload_id"].as_str() != Some(expected));
             if !wrong_id
                 && total_bytes > 0
                 && next_offset <= total_bytes
@@ -1156,6 +1178,13 @@ fn classify_upload_chunk_for(
 }
 
 pub fn classify_upload_status(response: &HttpResponse) -> UploadStatusReply {
+    classify_status_for(response, None)
+}
+
+fn classify_status_for(
+    response: &HttpResponse,
+    expected: Option<(&str, &str)>,
+) -> UploadStatusReply {
     if matches!(response.status, 401 | 403) {
         return UploadStatusReply::AuthStop;
     }
@@ -1173,7 +1202,12 @@ pub fn classify_upload_status(response: &HttpResponse) -> UploadStatusReply {
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(&response.body) else {
         return UploadStatusReply::Retry;
     };
-    if value.get("status").and_then(serde_json::Value::as_str) != Some("open") {
+    if value.get("status").and_then(serde_json::Value::as_str) != Some("open")
+        || expected.is_some_and(|(upload, item)| {
+            value["upload_id"].as_str() != Some(upload)
+                || value["client_item_id"].as_str() != Some(item)
+        })
+    {
         return UploadStatusReply::Retry;
     }
     let upload_id = nonempty(&value, "upload_id").filter(|id| is_valid_upload_id(id));
@@ -1299,6 +1333,61 @@ mod tests {
             status,
             headers: Vec::new(),
             body: body.as_bytes().into(),
+        }
+    }
+
+    #[test]
+    fn replay_and_status_must_identify_the_expected_operation() {
+        let duplicate = r#"{"status":"already_imported","import_id":null,"reason_code":"invalid_operation_for_state","kind":"already_imported"}"#;
+        assert!(matches!(
+            classify_upload_create("id-1", 33554432, &answer(200, duplicate)),
+            UploadCreateReply::AlreadyImported { import_id: None }
+        ));
+        for body in [
+            r#"{"status":"already_imported"}"#.to_owned(),
+            duplicate.replace("null", "false"),
+            duplicate.replace("invalid_operation_for_state", "other"),
+        ] {
+            assert_eq!(
+                classify_upload_create("id-1", 33554432, &answer(200, &body)),
+                UploadCreateReply::Retry
+            );
+        }
+        let id = "550e8400-e29b-41d4-a716-446655440000";
+        let status = answer(
+            200,
+            r#"{"upload_id":"550e8400-e29b-41d4-a716-446655440000","client_item_id":"item","status":"open","next_offset":8,"total_bytes":16,"chunk_bytes":8}"#,
+        );
+        assert!(matches!(
+            classify_status_for(&status, Some((id, "item"))),
+            UploadStatusReply::Open { .. }
+        ));
+        // Initial create and lost-commit probes share this classifier. A foreign
+        // session must never reach either PUT or best-effort abort.
+        assert!(matches!(
+            classify_upload_create("item", 16, &status),
+            UploadCreateReply::Open(_)
+        ));
+        for (item, total) in [("other", 16), ("item", 17)] {
+            assert_eq!(
+                classify_upload_create(item, total, &status),
+                UploadCreateReply::Retry
+            );
+        }
+        for ids in [(id, "other"), ("foreign", "item")] {
+            assert_eq!(
+                classify_status_for(&status, Some(ids)),
+                UploadStatusReply::Retry
+            );
+        }
+        for body in [
+            r#"{"next_offset":8,"total_bytes":16,"complete":false}"#,
+            r#"{"upload_id":"upload","next_offset":8.25,"total_bytes":16,"complete":false}"#,
+        ] {
+            assert_eq!(
+                classify_upload_chunk_for(&answer(200, body), Some("upload")),
+                UploadChunkReply::Retry
+            );
         }
     }
 
@@ -1846,10 +1935,14 @@ mod tests {
     #[test]
     fn upload_create_classifies_open_dedup_fallback_and_space_faults() {
         assert_eq!(
-            classify_upload_create(&answer(
-                201,
-                r#"{"upload_id":"550e8400-e29b-41d4-a716-446655440000","client_item_id":"id-1","status":"open","next_offset":0,"total_bytes":33554432,"chunk_bytes":4194304,"expires_at":"2026-12-01T00:00:00Z"}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    201,
+                    r#"{"upload_id":"550e8400-e29b-41d4-a716-446655440000","client_item_id":"id-1","status":"open","next_offset":0,"total_bytes":33554432,"chunk_bytes":4194304,"expires_at":"2026-12-01T00:00:00Z"}"#,
+                )
+            ),
             UploadCreateReply::Open(UploadOpen {
                 upload_id: "550e8400-e29b-41d4-a716-446655440000".into(),
                 next_offset: 0,
@@ -1859,38 +1952,50 @@ mod tests {
             })
         );
         assert_eq!(
-            classify_upload_create(&answer(
-                200,
-                r#"{"status":"already_staged","replay":true,"save_response":{"status":"staged","path":"/imports/20261125_120000/a.zip","timestamp":"20261125_120000"}}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    200,
+                    r#"{"status":"already_staged","replay":true,"save_response":{"status":"staged","path":"/imports/20261125_120000/a.zip","timestamp":"20261125_120000"}}"#,
+                )
+            ),
             UploadCreateReply::AlreadyStaged(SavedImport {
                 path: "/imports/20261125_120000/a.zip".into(),
                 timestamp: "20261125_120000".into(),
             })
         );
         assert_eq!(
-            classify_upload_create(&answer(
-                200,
-                r#"{"status":"already_imported","import_id":"20261125_120000","reason_code":"invalid_operation_for_state","kind":"already_imported"}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    200,
+                    r#"{"status":"already_imported","import_id":"20261125_120000","reason_code":"invalid_operation_for_state","kind":"already_imported"}"#,
+                )
+            ),
             UploadCreateReply::AlreadyImported {
                 import_id: Some("20261125_120000".into()),
             }
         );
         // Unprobed older journal returns 405 (or 404); both fall back identically.
         assert_eq!(
-            classify_upload_create(&answer(404, "")),
+            classify_upload_create("id-1", 33554432, &answer(404, "")),
             UploadCreateReply::Unsupported
         );
         assert_eq!(
-            classify_upload_create(&answer(405, "")),
+            classify_upload_create("id-1", 33554432, &answer(405, "")),
             UploadCreateReply::Unsupported
         );
         assert_eq!(
-            classify_upload_create(&answer(
-                507,
-                r#"{"error":"not enough room","reason_code":"insufficient_journal_space","detail":"low space","required_bytes":4294967296,"available_bytes":100}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    507,
+                    r#"{"error":"not enough room","reason_code":"insufficient_journal_space","detail":"low space","required_bytes":4294967296,"available_bytes":100}"#,
+                )
+            ),
             UploadCreateReply::InsufficientSpace {
                 sentence: "not enough room".into(),
                 required_bytes: Some(4_294_967_296),
@@ -1898,10 +2003,14 @@ mod tests {
             }
         );
         assert_eq!(
-            classify_upload_create(&answer(
-                409,
-                r#"{"error":"busy","reason_code":"journal_busy","detail":"busy"}"#,
-            )),
+            classify_upload_create(
+                "id-1",
+                33554432,
+                &answer(
+                    409,
+                    r#"{"error":"busy","reason_code":"journal_busy","detail":"busy"}"#,
+                )
+            ),
             UploadCreateReply::Retry
         );
     }

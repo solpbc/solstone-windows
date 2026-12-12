@@ -274,7 +274,7 @@ mod tests {
             Ok(())
         }
 
-        fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool> {
+        async fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool> {
             self.journal_focused.fetch_add(1, Ordering::SeqCst);
             if let Some(path) = path {
                 self.paths.lock().unwrap().push(path.to_owned());
