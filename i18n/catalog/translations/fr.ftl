@@ -2175,9 +2175,9 @@ windows.import.discovery.mixedcaveattakeout = ZIP mixte · choisir cet élément
 
 windows.import.discovery.onetimeaccess = l’app solstone n’a pas pu ouvrir { $folder }. vérifie les autorisations du dossier ou choisis un autre dossier.
 
-windows.import.discovery.onetimecloudbody = l’app solstone ignore les dossiers cloud, redirigés ou distants pour que la vérification ne déclenche pas de téléchargements. choisis plutôt un dossier local.
+windows.import.discovery.onetimecloudbody = essaie un autre dossier sur cet ordinateur ou sélectionne toi-même le fichier d’exportation.
 
-windows.import.discovery.onetimecloudheadline = { $folder } n’est pas un dossier local
+windows.import.discovery.onetimecloudheadline = l’app solstone ne peut pas vérifier { $folder }
 
 windows.import.discovery.otherheader = vérification ponctuelle · { $folder }
 
@@ -2197,9 +2197,9 @@ windows.import.discovery.pausedaccessbody = les suggestions précédentes ont é
 
 windows.import.discovery.pausedaccessheadline = vérification en pause · l’app solstone ne peut pas accéder à { $folder }
 
-windows.import.discovery.pausedcloudbody = l’app solstone n’a pas pu confirmer { $folder } à son emplacement local d’origine et ignore les dossiers cloud, redirigés ou distants pour que la vérification ne déclenche pas de téléchargements. choisis plutôt un dossier local.
+windows.import.discovery.pausedcloudbody = essaie un autre dossier sur cet ordinateur ou sélectionne toi-même le fichier d’exportation dans { $folder }.
 
-windows.import.discovery.pausedcloudheadline = vérification en pause · { $folder } a été déplacé ou n’est pas local
+windows.import.discovery.pausedcloudheadline = vérification en pause · l’app solstone ne peut pas vérifier { $folder }
 
 windows.import.discovery.reasonblogger = la liste du ZIP correspond à un export Blogger.
 

@@ -2256,9 +2256,9 @@ windows.import.discovery.mixedcaveattakeout = mixed ZIP · choosing this brings 
 
 windows.import.discovery.onetimeaccess = the solstone app couldn't open { $folder }. check folder permissions, or choose another folder.
 
-windows.import.discovery.onetimecloudbody = the solstone app skips cloud-backed, redirected, or remote folders so checking doesn't trigger downloads. choose a local folder instead.
+windows.import.discovery.onetimecloudbody = try another folder on this computer, or choose the export file yourself.
 
-windows.import.discovery.onetimecloudheadline = { $folder } isn't a local folder
+windows.import.discovery.onetimecloudheadline = the solstone app can't check { $folder }
 
 windows.import.discovery.otherheader = one-time check · { $folder }
 
@@ -2278,9 +2278,9 @@ windows.import.discovery.pausedaccessbody = previous suggestions were hidden. re
 
 windows.import.discovery.pausedaccessheadline = checking paused · the solstone app can't access { $folder }
 
-windows.import.discovery.pausedcloudbody = the solstone app couldn't confirm { $folder } in its original local spot, and skips cloud-backed, redirected, or remote folders so checking doesn't trigger downloads. choose a local folder instead.
+windows.import.discovery.pausedcloudbody = try another folder on this computer, or choose the export file from { $folder } yourself.
 
-windows.import.discovery.pausedcloudheadline = checking paused · { $folder } moved or isn't local
+windows.import.discovery.pausedcloudheadline = checking paused · the solstone app can't check { $folder }
 
 windows.import.discovery.reasonblogger = ZIP list matches a Blogger export.
 
