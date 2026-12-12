@@ -1489,6 +1489,43 @@ mod tests {
     }
 
     #[test]
+    fn local_transcript_detection_does_not_expand_cloud_downloads() {
+        for (downloads, documents) in [(false, false), (false, true), (true, false), (true, true)] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().join("OneDrive");
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis() as i64;
+            let platform = FakePlatform::new(now + 600_000, 0, dir.path().to_owned());
+            platform.set_cloud_folder(&root, true);
+            for name in ["table.csv", "sheet.tsv", "page.html"] {
+                let path = root.join(name);
+                write_settled(&path, b"ordinary document");
+                platform.set_placeholder(&path, true);
+            }
+            let mut engine = Engine::open(dir.path().join("state"), platform.clone());
+            engine.set_supported_list(crate::wire::parse_supported_list(br#"{"kinds":{"documents":{"extensions":["pdf","csv","tsv","html"]},"transcripts":{"extensions":["vtt","json","tsv","csv","html"]}}}"#).unwrap());
+            let id = engine.begin_setup(&root, None).unwrap();
+            engine.set_kinds(
+                &id,
+                FolderKinds {
+                    documents,
+                    transcripts: true,
+                    ..FolderKinds::default()
+                },
+            );
+            engine.set_downloads_from_cloud(&id, downloads);
+            engine.confirm_folder(&id, Span::All).unwrap();
+            engine.scan_all();
+            assert_eq!(
+                platform.take_fetched().len(),
+                if downloads && documents { 3 } else { 0 }
+            );
+        }
+    }
+
+    #[test]
     fn ambiguous_ignored_cloud_file_releases_immediately_and_never_redownloads() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("OneDrive");

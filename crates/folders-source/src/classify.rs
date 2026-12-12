@@ -414,7 +414,10 @@ pub fn could_be_content_for_photo_path(
         return kinds.transcripts;
     }
 
+    // The wire used to exclude document extensions here. Recognizing
+    // them locally must not cause extra placeholder downloads.
     if supported.transcript_extensions.contains(ext_str)
+        && !supported.document_extensions.contains(ext_str)
         && kinds.transcripts
         && size_bytes <= supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
     {
@@ -627,6 +630,30 @@ mod tests {
             assert_eq!(
                 classify(ext, input, off, &rules),
                 (FileKind::Transcript, DeliveryMode::MetadataOnly)
+            );
+        }
+        assert_eq!(
+            classify(
+                "csv",
+                "Speaker, \"Start Time\", \"End Time\", Sentence\nA,00:01,00:03,Hi",
+                off,
+                &rules
+            ),
+            (FileKind::Other, DeliveryMode::MetadataOnly)
+        );
+        for suffix in [0, 0xff] {
+            let mut damaged = valid.as_bytes().to_vec();
+            damaged.push(suffix);
+            assert_eq!(
+                classify_file(
+                    Some("tsv"),
+                    damaged.len() as u64,
+                    false,
+                    Some(&damaged),
+                    off,
+                    &rules
+                ),
+                (FileKind::Other, DeliveryMode::MetadataOnly)
             );
         }
         let too_long = format!("start\tend\ttext\n0\t1\t{}", "x".repeat(8180));
