@@ -170,6 +170,13 @@ fn validate_format(format: AudioFormat) -> Result<(), AudioError> {
     }
 }
 
+/// Convert an already bounded mono or multichannel microphone interval to
+/// signed 16 kHz mono. No level compensation or system audio is mixed in.
+pub fn microphone_pcm16(bytes: &[u8], format: AudioFormat) -> Result<Vec<i16>, AudioError> {
+    let samples = decode_source_timed(bytes, format, None)?;
+    Ok(samples.into_iter().map(f32_to_i16).collect())
+}
+
 fn decode_to_mono(bytes: &[u8], format: AudioFormat) -> Result<Vec<f32>, AudioError> {
     let channels = format.channels as usize;
     let bytes_per_sample = (format.bits_per_sample / 8) as usize;

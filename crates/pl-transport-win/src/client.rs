@@ -1949,7 +1949,7 @@ impl ObserverClient {
         headers: Vec<(String, String)>,
         body: &[u8],
     ) -> Result<HttpResponse, TransportError> {
-        self.tile_request_within(route, target, headers, body, Duration::from_secs(10))
+        self.request_within(route, target, headers, body, Duration::from_secs(10))
             .await
     }
 
@@ -1972,7 +1972,7 @@ impl ObserverClient {
         }
         let mut headers = self.v3_headers();
         headers.push(("Accept".into(), "application/cbor".into()));
-        self.tile_request_within(
+        self.request_within(
             OrdinaryRequest::TileManifestGet,
             Some(cid),
             headers,
@@ -1997,7 +1997,7 @@ impl ObserverClient {
             Some(crate::tile_view::BlobFetch::Assembled) => {
                 let mut headers = self.v3_headers();
                 headers.push(("Accept".into(), "application/octet-stream".into()));
-                self.tile_request_within(
+                self.request_within(
                     OrdinaryRequest::TileAssetGet,
                     Some(cid),
                     headers,
@@ -2017,10 +2017,7 @@ impl ObserverClient {
                 .await
                 .unwrap_or_else(|_| {
                     Err(RouteError::Transport(TransportError::Io(
-                        std::io::Error::new(
-                            std::io::ErrorKind::TimedOut,
-                            "tiles request timed out",
-                        ),
+                        std::io::Error::new(std::io::ErrorKind::TimedOut, "request timed out"),
                     )))
                 })
                 .map_err(|error| match error {
@@ -2055,7 +2052,7 @@ impl ObserverClient {
         let mut headers = self.v3_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
         headers.push(("Cache-Control".into(), "no-store".into()));
-        self.tile_request_within(
+        self.request_within(
             OrdinaryRequest::TileSessionData,
             Some(session_id),
             headers,
@@ -2082,7 +2079,36 @@ impl ObserverClient {
         .await
     }
 
-    async fn tile_request_within(
+    pub async fn glow_bundle(&self) -> Result<HttpResponse, TransportError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Cache-Control".into(), "no-store".into()));
+        self.request_within(
+            OrdinaryRequest::GlowBundle,
+            None,
+            headers,
+            &[],
+            Duration::from_secs(30),
+        )
+        .await
+    }
+
+    pub async fn glow_send(
+        &self,
+        finish: bool,
+        body: &[u8],
+    ) -> Result<HttpResponse, TransportError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        let route = if finish {
+            OrdinaryRequest::GlowFinish
+        } else {
+            OrdinaryRequest::GlowPart
+        };
+        self.request_within(route, None, headers, body, Duration::from_secs(90))
+            .await
+    }
+
+    async fn request_within(
         &self,
         route: OrdinaryRequest,
         target: Option<&str>,
@@ -2253,7 +2279,7 @@ impl ObserverClient {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        debug_assert_eq!(OrdinaryRequest::ALL.len(), 46);
+        debug_assert_eq!(OrdinaryRequest::ALL.len(), 49);
         let spec = route.spec();
         if spec.gated && !self.gate_open() {
             return Err(RouteError::AwaitingConfirmation);

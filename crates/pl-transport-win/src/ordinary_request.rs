@@ -64,6 +64,9 @@ pub(crate) enum OrdinaryRequest {
     TileSessionOpen,
     TileSessionData,
     TileSessionClose,
+    GlowBundle,
+    GlowPart,
+    GlowFinish,
 }
 
 /// One route's transport authority.
@@ -78,7 +81,7 @@ pub(crate) struct OrdinaryRequestSpec {
 }
 
 impl OrdinaryRequest {
-    pub(crate) const ALL: [Self; 46] = [
+    pub(crate) const ALL: [Self; 49] = [
         Self::ClientsListGet,
         Self::ClientsSelfGet,
         Self::ClientsSelfPut,
@@ -125,6 +128,9 @@ impl OrdinaryRequest {
         Self::TileSessionOpen,
         Self::TileSessionData,
         Self::TileSessionClose,
+        Self::GlowBundle,
+        Self::GlowPart,
+        Self::GlowFinish,
     ];
 
     pub(crate) const fn spec(self) -> OrdinaryRequestSpec {
@@ -442,6 +448,27 @@ impl OrdinaryRequest {
                 path_pattern: "/app/tiles/api/sessions/<session-id>/data",
                 replay: ReplayPolicy::ForbidAfterWrite,
                 response_cap: crate::tile_view::MAX_RELAY_RESPONSE_BYTES,
+                gated: true,
+            },
+            Self::GlowBundle => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/devices/ingest/glow/bundle",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: 520 * 1024,
+                gated: true,
+            },
+            Self::GlowPart => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: "/app/devices/ingest/glow/part",
+                replay: ReplayPolicy::ForbidAfterWrite,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
+            Self::GlowFinish => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: "/app/devices/ingest/glow/finish",
+                replay: ReplayPolicy::ForbidAfterWrite,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
                 gated: true,
             },
             Self::TileSessionClose => OrdinaryRequestSpec {
@@ -930,6 +957,30 @@ mod tests {
                 "POST",
                 "/app/tiles/api/sessions/<session-id>/close",
                 ReplayPolicy::ReplaySafe,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::GlowBundle,
+                "GET",
+                "/app/devices/ingest/glow/bundle",
+                ReplayPolicy::ReplaySafe,
+                520 * 1024,
+                true,
+            ),
+            (
+                OrdinaryRequest::GlowPart,
+                "POST",
+                "/app/devices/ingest/glow/part",
+                ReplayPolicy::ForbidAfterWrite,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::GlowFinish,
+                "POST",
+                "/app/devices/ingest/glow/finish",
+                ReplayPolicy::ForbidAfterWrite,
                 MAX_POST_CONNECT_RESPONSE_BYTES,
                 true,
             ),
