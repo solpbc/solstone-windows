@@ -758,6 +758,7 @@ fn navigate_journal(window: &WebviewWindow, path: &str) -> tauri::Result<()> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum OpenIntent<'a> {
     Normal(Option<&'a str>),
+    PhotosReview(&'a str),
     SocialJoin,
 }
 
@@ -960,6 +961,7 @@ where
 
             let (target_path, clear_after) = if phase == observer_model::PairingPhase::Paired {
                 match intent {
+                    OpenIntent::PhotosReview(path) => (Some(path.to_owned()), None),
                     OpenIntent::SocialJoin => {
                         if let Some(space_ref) = held_social.space_ref {
                             if held_social.pending_on_pair {

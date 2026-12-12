@@ -435,6 +435,14 @@ pub async fn import_discovery_action(
     run(&app, &action, &id).await;
     Ok(checked_view(&app).await)
 }
+// Pair replacement and both warm and cold journal opens serialize on this lock.
+async fn locked_review(
+    lock: &tokio::sync::Mutex<()>,
+    live: impl FnOnce() -> Option<String>,
+) -> Option<(tokio::sync::MutexGuard<'_, ()>, String)> {
+    let guard = lock.lock().await;
+    Some((guard, live()?))
+}
 fn photo_view() -> Value {
     let guard = PHOTOS.lock().unwrap();
     if let Some(p) = guard.as_ref().filter(|p| active() && p.session.valid()) {
@@ -466,9 +474,47 @@ pub async fn takeout_photos_action(
         run(&app, "prepare_photos", &id).await;
         return Ok(photo_view());
     }
+    if action == "open_review" {
+        use crate::windows::{self, OpenIntent, OpenJournalError};
+        let Some(session) = refresh(&app, true).await else {
+            return Ok(photo_view());
+        };
+        let Some(c) = controller(false) else {
+            return Ok(photo_view());
+        };
+        let state = app.state::<crate::app::AppState>();
+        let live = || {
+            if !session.valid() || !controller(false).is_some_and(|p| Arc::ptr_eq(&p, &c)) {
+                return None;
+            }
+            discovery::photos_review_path(&c.state(), &id)
+        };
+        let Some((guard, path)) = locked_review(&state.journal_open_lock, live).await else {
+            return Ok(photo_view());
+        };
+        let app_ref = &app;
+        let state_ref = &*state;
+        windows::open_journal_locked(
+            &guard,
+            state_ref,
+            app_ref,
+            OpenIntent::PhotosReview(&path),
+            Some(&session.binding),
+            || windows::probe_paired_social_status(state_ref),
+            |title, url| async move {
+                if live().is_none() {
+                    return Err(OpenJournalError::ConnectionChanged);
+                }
+                windows::launch_webview_journal_window(app_ref, state_ref, title, url).await
+            },
+        )
+        .await
+        .map_err(|e| e.token().to_string())?;
+        return Ok(photo_view());
+    }
     if matches!(
         action.as_str(),
-        "start_scan" | "open_review" | "retry_run" | "rescan_to_resume"
+        "start_scan" | "retry_run" | "rescan_to_resume"
     ) && refresh(&app, true).await.is_none()
     {
         return Ok(photo_view());
@@ -480,15 +526,6 @@ pub async fn takeout_photos_action(
     let Some(c) = controller(local) else {
         return Ok(photo_view());
     };
-    if action == "open_review" {
-        if let Some(path) = discovery::photos_review_path(&c.state(), &id) {
-            let state = app.state::<crate::app::AppState>();
-            crate::windows::open_journal_at_silent(&state, &app, Some(&app), Some(&path))
-                .await
-                .map_err(|e| e.token().to_string())?;
-        }
-        return Ok(photo_view());
-    }
     if action == "pick_folder" {
         if let Some(folder) = crate::folders::pick_folder(window).await? {
             let path = PathBuf::from(folder);
@@ -543,6 +580,37 @@ pub async fn takeout_photos_action(
 mod tests {
     use super::*;
     use std::{fs, time::SystemTime};
+
+    #[tokio::test]
+    async fn queued_review_cannot_focus_or_launch_after_replacement_or_cancel() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let lock = tokio::sync::Mutex::new(());
+        let id = "a".repeat(64);
+        for replaced in [false, true] {
+            let paired = AtomicBool::new(true);
+            let ready = AtomicBool::new(true);
+            let current = || {
+                if !paired.load(Ordering::Acquire) {
+                    return None;
+                }
+                let kind = if ready.load(Ordering::Acquire) {
+                    "ready_to_review"
+                } else {
+                    "idle"
+                };
+                discovery::photos_review_path(&json!({"kind":kind, "review_id":id}), &id)
+            };
+            let (held, _) = locked_review(&lock, current).await.unwrap();
+            let (result, ()) = tokio::join!(biased;
+                locked_review(&lock, current),
+                async {
+                    if replaced {paired.store(false,Ordering::Release)} else {ready.store(false,Ordering::Release)}
+                    drop(held);
+                },
+            );
+            assert!(result.is_none());
+        }
+    }
 
     #[test]
     fn discovery_skips_offline_files_and_unc_locations() {
