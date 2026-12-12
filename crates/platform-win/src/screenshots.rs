@@ -22,7 +22,24 @@ const FILE_ATTRIBUTE_SYSTEM: u32 = 0x4;
 #[derive(Debug, Default)]
 pub struct WindowsScreenshots;
 
+use screenshots_source::privacy::{History, Moment};
+
+pub fn private_intervals() -> &'static History {
+    static HISTORY: std::sync::OnceLock<History> = std::sync::OnceLock::new();
+    HISTORY.get_or_init(|| {
+        let ms = WindowsScreenshots.now_ms();
+        let offset_s = WindowsScreenshots
+            .offset_at(ms.div_euclid(1000))
+            .unwrap_or_default();
+        History::open(&crate::local_data_root(), Moment { ms, offset_s })
+    })
+}
+
 impl Platform for WindowsScreenshots {
+    fn private_intervals(&self) -> Option<&History> {
+        Some(private_intervals())
+    }
+
     fn now_ms(&self) -> i64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -49,7 +66,13 @@ impl Platform for WindowsScreenshots {
     }
 
     fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
-        std::fs::read(path)
+        use std::io::Read;
+        // A queued cloud placeholder may have been replaced during hydration.
+        let mut file = std::fs::File::open(path)?;
+        let mut bytes = Vec::new();
+        file.read_to_end(&mut bytes)?;
+        private_intervals().check(path, &file.metadata()?)?;
+        Ok(bytes)
     }
 
     fn read_for_scan(&self, path: &Path) -> io::Result<Vec<u8>> {

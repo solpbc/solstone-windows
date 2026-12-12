@@ -5011,6 +5011,17 @@ fn walk_folder(
                 let shot = platform.is_screenshot(root, &abs_path, pm.extension.as_deref());
                 (pm, shot)
             };
+            if is_screenshot
+                && crate::platform::is_image_path(&abs_path)
+                && let Some(history) = platform.private_intervals()
+                && let Err(err) = history.check(&abs_path, &meta)
+            {
+                if err.kind() != io::ErrorKind::NotFound {
+                    out.complete = false;
+                    out.unreadable += 1;
+                }
+                return Ok(());
+            }
             let mtime_ns = meta
                 .modified()
                 .ok()

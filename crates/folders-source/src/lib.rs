@@ -94,6 +94,7 @@ mod tests {
     use std::sync::atomic::{AtomicI64, Ordering};
 
     struct FakePlatform {
+        privacy: std::sync::OnceLock<screenshots_source::privacy::History>,
         ms: AtomicI64,
         offset_s: i32,
         home: PathBuf,
@@ -116,6 +117,7 @@ mod tests {
     impl FakePlatform {
         fn new(ms: i64, offset_s: i32, home: PathBuf) -> Arc<Self> {
             Arc::new(Self {
+                privacy: Default::default(),
                 ms: AtomicI64::new(ms),
                 offset_s,
                 home,
@@ -338,6 +340,9 @@ mod tests {
             CloudReleaseOutcome::Released
         }
 
+        fn private_intervals(&self) -> Option<&screenshots_source::privacy::History> {
+            self.privacy.get()
+        }
         fn is_screenshot(&self, _root: &Path, path: &Path, _ext: Option<&str>) -> bool {
             path.file_stem()
                 .and_then(|s| s.to_str())
@@ -1181,6 +1186,48 @@ mod tests {
         assert!(engine.next_delivery(false).is_none());
         assert!(engine.folders()[0].files.contains_key("report.pdf"));
         assert!(engine.folders()[0].files.contains_key("sub/notes.md"));
+    }
+
+    #[test]
+    fn private_capture_does_not_become_a_folder_photo() {
+        use screenshots_source::privacy::{History, Moment};
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path().join("Pictures");
+        let platform = FakePlatform::new(0, 0, d.path().to_path_buf());
+        let shot = root.join("Screenshot (2).png");
+        write_settled(&shot, b"private");
+        let ms = fs::metadata(&shot)
+            .unwrap()
+            .modified()
+            .unwrap()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64;
+        platform.ms.store(ms + 600_000, Ordering::SeqCst);
+        let m = Moment { ms, offset_s: 0 };
+        let h = platform.privacy.get_or_init(|| History::open(d.path(), m));
+        h.begin(m).unwrap();
+        h.end(m).unwrap();
+        write_settled(&root.join("photo.jpg"), b"photo");
+        write_settled(&root.join("memo.md"), b"# local");
+        let mut engine = Engine::open(d.path().join("app"), platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        let preview = engine.preview_folder(&id, Span::All).unwrap();
+        assert_eq!(preview.screenshots, 0);
+        engine.confirm_folder(&id, Span::All).unwrap();
+        engine.scan_all();
+        assert!(!engine.folders()[0].files.contains_key("Screenshot (2).png"));
+        assert_eq!(
+            engine::walk_existing_files_for_opt_in(&root, platform.as_ref()).len(),
+            2
+        );
+        assert!(platform.read_file(&root, &shot, 1024).is_err());
+        assert_eq!(
+            platform
+                .read_file(&root, &root.join("photo.jpg"), 1024)
+                .unwrap(),
+            b"photo"
+        );
     }
 
     #[test]

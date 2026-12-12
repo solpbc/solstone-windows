@@ -242,6 +242,10 @@ impl FolderPlatform for WindowsFolders {
         }
     }
 
+    fn private_intervals(&self) -> Option<&screenshots_source::privacy::History> {
+        Some(crate::screenshots::private_intervals())
+    }
+
     fn is_screenshot_by_name(&self, path: &Path) -> bool {
         if let Some(own) = crate::screenshots::own_folder() {
             if path_starts_with_ci(path, &own) {

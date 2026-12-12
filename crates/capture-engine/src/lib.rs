@@ -77,9 +77,43 @@ impl ProofGate {
     }
 }
 
+/// Exclusive, per-opening suppression of the ordinary inputs. Dropping an
+/// in-flight acquisition (including a cancelled await) releases its own hold.
+pub struct PrivateInput {
+    commands: mpsc::UnboundedSender<EngineCommand>,
+    id: u64,
+}
+
+impl PrivateInput {
+    pub async fn acquire(commands: &mpsc::UnboundedSender<EngineCommand>) -> Option<Self> {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        let hold = Self {
+            commands: commands.clone(),
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
+        };
+        let (ready, ack) = oneshot::channel();
+        commands
+            .send(EngineCommand::BeginPrivate { id: hold.id, ready })
+            .ok()?;
+        ack.await.ok()?;
+        Some(hold)
+    }
+}
+
+impl Drop for PrivateInput {
+    fn drop(&mut self) {
+        let _ = self.commands.send(EngineCommand::EndPrivate(self.id));
+    }
+}
+
 /// Commands the shell and lifecycle pump can send to the engine loop.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum EngineCommand {
+    BeginPrivate {
+        id: u64,
+        ready: oneshot::Sender<()>,
+    },
+    EndPrivate(u64),
     /// Pause capture. `duration_secs` bounds an operator pause (15m / 30m / 1h)
     /// after which the engine auto-resumes; `None` is an indefinite pause (the
     /// operator's "until I resume", or a system lock/suspend pause).
@@ -320,6 +354,7 @@ pub struct CaptureEngine<SFS: SegmentFs> {
     /// depends on screen and the pause (see `follow_desktop_activity`).
     activity_allowed: bool,
     /// Desktop activity keeps running through the main pause and with screen off.
+    private_input: Option<u64>,
     activity_through_pause: bool,
     counters: Option<source_counters::SharedCounters>,
     audio_byte_rate: BTreeMap<SourceKind, u64>,
@@ -416,6 +451,7 @@ where
             committed_activity_lens: std::collections::HashMap::new(),
             activity_batch_written: false,
             activity_allowed: observer_model::setup::DESKTOP_ACTIVITY_DEFAULT,
+            private_input: None,
             activity_through_pause: observer_model::setup::DESKTOP_ACTIVITY_THROUGH_PAUSE_DEFAULT,
             counters: None,
             audio_byte_rate: BTreeMap::new(),
@@ -841,7 +877,7 @@ where
     /// Forward display changes to the screen source. Segment rotation stays
     /// clock-driven.
     pub fn on_display_changed(&mut self) {
-        if !self.state.is_source_enabled(SourceKind::Screen) {
+        if self.private_input.is_some() || !self.state.is_source_enabled(SourceKind::Screen) {
             return;
         }
         self.clear_source_preview(SourceKind::Screen);
@@ -913,7 +949,8 @@ where
             .current_segment
             .as_ref()
             .map(|segment| segment.key.index);
-        let counting = index.is_some()
+        let counting = self.private_input.is_none()
+            && index.is_some()
             && self.state.is_source_enabled(SourceKind::Screen)
             && self.should_be_capturing();
         let at = self.clock.now_monotonic_us();
@@ -937,6 +974,37 @@ where
         // so it restarts capture even when nothing was paused.
         let restart = matches!(command, EngineCommand::Resume | EngineCommand::SystemResume);
         match command {
+            EngineCommand::BeginPrivate { id, ready } => {
+                if self.private_input.is_some()
+                    || ready.is_closed()
+                    || self
+                        .state
+                        .pause_snapshot(self.clock.now_epoch_secs())
+                        .is_some_and(|p| p.away)
+                {
+                    return;
+                }
+                self.drain_events();
+                for kind in [
+                    SourceKind::Mic,
+                    SourceKind::Screen,
+                    SourceKind::DesktopActivity,
+                ] {
+                    self.stop_source(kind);
+                    self.clear_source_preview(kind);
+                }
+                self.private_input = Some(id);
+                self.fold_source_states();
+                self.refresh_health();
+                if ready.send(()).is_err() {
+                    self.end_private(id);
+                }
+                return;
+            }
+            EngineCommand::EndPrivate(id) => {
+                self.end_private(id);
+                return;
+            }
             EngineCommand::Pause {
                 reason,
                 duration_secs,
@@ -1162,6 +1230,11 @@ where
     }
 
     fn handle_event(&mut self, event: CaptureEvent) {
+        if self.private_input.is_some()
+            && !matches!(event, CaptureEvent::Audio(SourceKind::SystemAudio, ..))
+        {
+            return;
+        }
         match event {
             CaptureEvent::Audio(kind, admission, chunk) => {
                 let current_gen = self
@@ -1432,6 +1505,9 @@ where
     }
 
     fn desktop_activity_may_run(&self) -> bool {
+        if self.private_input.is_some() {
+            return false;
+        }
         if !self.state.is_source_enabled(SourceKind::DesktopActivity) {
             return false;
         }
@@ -1549,6 +1625,9 @@ where
     }
 
     fn source_state(&self, kind: SourceKind) -> SourceState {
+        if self.private_input.is_some() && kind != SourceKind::SystemAudio {
+            return SourceState::Inactive;
+        }
         match kind {
             SourceKind::Mic => self.sources.mic.state(),
             SourceKind::SystemAudio => self.sources.system_audio.state(),
@@ -1573,7 +1652,7 @@ where
                 detail,
             }
         } else {
-            self.sources.screen.state()
+            self.source_state(SourceKind::Screen)
         };
         let reports = [
             SourceReport {
@@ -1881,7 +1960,29 @@ where
         self.health_tx.send_replace(dump);
     }
 
+    fn end_private(&mut self, id: u64) {
+        if self.private_input != Some(id) {
+            return;
+        }
+        self.private_input = None;
+        for kind in [
+            SourceKind::Mic,
+            SourceKind::Screen,
+            SourceKind::DesktopActivity,
+        ] {
+            if self.source_may_start(kind) && self.state.is_source_enabled(kind) {
+                self.ensure_segment_for_now();
+                self.start_source(kind);
+            }
+        }
+        self.fold_source_states();
+        self.refresh_health();
+    }
+
     fn start_source(&mut self, kind: SourceKind) {
+        if self.private_input.is_some() && kind != SourceKind::SystemAudio {
+            return;
+        }
         if !self.state.is_source_enabled(kind) {
             return;
         }
@@ -5313,6 +5414,54 @@ mod tests {
         assert_eq!(segment_fs.events(), Vec::new());
     }
 
+    #[test]
+    fn private_input_fences_late_mic_and_screen_across_rotation() {
+        let clock = FakeClock::new(299);
+        let fs = FakeSegmentFs::default();
+        let (sources, h) = fake_sources(
+            SourceState::Active,
+            SourceState::Active,
+            SourceState::Active,
+        );
+        let mut engine = engine_with(clock.clone(), fs.clone(), EngineConfig::default(), sources);
+        engine.start();
+        let mic = h.mic.last_sink().unwrap();
+        let screen = h.screen.last_sink().unwrap();
+        emit_audio(&mic, SourceKind::Mic, 1..2);
+        emit_screen(&screen, 1..2);
+        let (ready, mut ack) = oneshot::channel();
+        engine.apply_command(EngineCommand::BeginPrivate { id: 1, ready });
+        ack.try_recv().unwrap();
+        let (ready, mut denied) = oneshot::channel();
+        engine.apply_command(EngineCommand::BeginPrivate { id: 2, ready });
+        assert!(denied.try_recv().is_err());
+        engine.apply_command(EngineCommand::EndPrivate(2));
+        engine.apply_command(EngineCommand::DisplayChanged);
+        clock.set(300);
+        engine.pump();
+        emit_audio(&mic, SourceKind::Mic, 2..3);
+        emit_audio(
+            &h.system_audio.last_sink().unwrap(),
+            SourceKind::SystemAudio,
+            7..8,
+        );
+        emit_screen(&screen, 2..3);
+        engine.pump();
+        assert_eq!(h.mic.starts(), 1);
+        assert_eq!(h.screen.display_changes(), 0);
+        engine.apply_command(EngineCommand::EndPrivate(1));
+        emit_audio(&mic, SourceKind::Mic, 3..4);
+        emit_screen(&screen, 3..4);
+        emit_audio(&h.mic.last_sink().unwrap(), SourceKind::Mic, 4..5);
+        emit_screen(&h.screen.last_sink().unwrap(), 4..5);
+        engine.pump();
+        assert_eq!(
+            fs.writes().iter().map(|w| w.2).collect::<Vec<_>>(),
+            vec![1, 7, 4]
+        );
+        assert_eq!(h.screen_encoder.frames_consumed(), 2);
+    }
+
     mod activity_follows_screen {
         use super::*;
 
@@ -5349,6 +5498,27 @@ mod tests {
             config.desktop_activity_through_pause = through_pause.then_some(true);
             engine.set_source_choices(config.to_snapshot());
             (engine, handles)
+        }
+
+        #[test]
+        fn private_hold_survives_activity_override_and_owner_resume() {
+            let (mut engine, handles) =
+                screen_engine(FakeClock::new(0), FakeSegmentFs::default(), true);
+            engine.start();
+            engine.apply_command(pause());
+            let (ready, mut ack) = oneshot::channel();
+            engine.apply_command(EngineCommand::BeginPrivate { id: 1, ready });
+            ack.try_recv().unwrap();
+            engine.apply_command(EngineCommand::Resume);
+            engine.apply_command(pause());
+            engine.set_desktop_activity_through_pause(true);
+            engine.pump();
+            assert!(!handles.desktop_activity.running());
+            engine.apply_command(EngineCommand::EndPrivate(1));
+            assert!(handles.desktop_activity.running());
+            assert_eq!(handles.screen.starts(), 1);
+            engine.apply_command(EngineCommand::Resume);
+            assert_eq!(handles.screen.starts(), 2);
         }
 
         #[test]

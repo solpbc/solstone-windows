@@ -58,6 +58,9 @@ pub enum ConvertError {
 
 /// The computer, as far as the source needs it.
 pub trait Platform: Send + Sync + 'static {
+    fn private_intervals(&self) -> Option<&crate::privacy::History> {
+        None
+    }
     fn now_ms(&self) -> i64;
     /// The zone's offset from UTC at an instant, in seconds.
     fn offset_at(&self, secs: i64) -> Option<i32>;
@@ -542,7 +545,24 @@ impl Engine {
         // The look's time is shown, not kept: the ledger is written only when
         // a look changed what it holds.
         let before = self.ledger.clone();
-        let listing = self.platform.list(&dir);
+        let listing = self.platform.list(&dir).and_then(|mut entries| {
+            if let Some(history) = self.platform.private_intervals() {
+                let mut error = false;
+                entries.retain(
+                    |e| match history.excludes(&e.path, e.created_ms, e.modified_ms) {
+                        Ok(hidden) => !hidden,
+                        Err(_) => {
+                            error = true;
+                            false
+                        }
+                    },
+                );
+                if error {
+                    return Err(ListError::Unreadable);
+                }
+            }
+            Ok(entries)
+        });
         self.listing_incomplete = matches!(&listing, Err(ListError::Unreadable));
         let listing = match listing {
             Ok(listing) => {

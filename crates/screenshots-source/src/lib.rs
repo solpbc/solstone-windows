@@ -17,6 +17,7 @@
 mod engine;
 pub mod exif;
 pub mod ledger;
+pub mod privacy;
 pub mod rules;
 mod worker;
 

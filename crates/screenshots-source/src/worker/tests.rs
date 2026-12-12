@@ -37,6 +37,7 @@ struct File {
 
 #[derive(Default)]
 struct Fs {
+    privacy: std::sync::OnceLock<crate::privacy::History>,
     /// (folder, name) -> file
     files: Mutex<BTreeMap<(String, String), File>>,
     now_ms: AtomicI64,
@@ -80,6 +81,9 @@ impl Fs {
 }
 
 impl Platform for Arc<Fs> {
+    fn private_intervals(&self) -> Option<&crate::privacy::History> {
+        self.privacy.get()
+    }
     fn now_ms(&self) -> i64 {
         self.now()
     }
@@ -949,6 +953,38 @@ async fn a_new_screenshot_that_waits_across_ticks_does_not_trap() {
     f.worker.capability.clear();
     look(&mut f).await;
     assert_eq!(f.journal.count(), 1);
+}
+
+#[tokio::test]
+async fn private_screenshots_stay_out_of_backfill_across_off_and_relaunch() {
+    use crate::privacy::{History, Moment};
+    let mut f = fixture();
+    let t = |ago| Moment {
+        ms: NOW - ago,
+        offset_s: 0,
+    };
+    let h = History::open(f._temp.path(), t(DAY));
+    h.begin(t(3 * MINUTE)).unwrap();
+    shot(&f, "private.png", 2 * MINUTE);
+    h.end(t(MINUTE)).unwrap();
+    f.fs.privacy
+        .get_or_init(|| History::open(f._temp.path(), t(0)));
+    shot(&f, "before.png", 4 * MINUTE);
+    shot(&f, "after.png", MINUTE / 2);
+    assert_eq!(count_for(&turn_on(&mut f).await, Span::All), 2);
+    call(&mut f, Command::TurnOff).await;
+    let mut f = relaunch(f);
+    assert_eq!(count_for(&turn_on(&mut f).await, Span::All), 2);
+    confirm(&mut f, Span::All).await;
+    look(&mut f).await;
+    assert_eq!(f.fs.reads_of("private.png"), 0);
+    assert_eq!(
+        f.journal.names(),
+        [
+            crate::sha256_hex(&png("before.png")),
+            crate::sha256_hex(&png("after.png"))
+        ]
+    );
 }
 
 #[tokio::test]

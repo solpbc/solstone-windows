@@ -59,6 +59,14 @@ pub struct ConvertedImage {
     pub content_type: &'static str,
 }
 
+pub(crate) fn is_image_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|ext| {
+            screenshots_source::rules::image_kind(&ext.to_ascii_lowercase()).is_some()
+        })
+}
+
 /// Platform hooks supplied by the host app (on Windows, `platform-win`).
 pub trait FolderPlatform: Send + Sync + 'static {
     /// Current wall-clock time in UTC epoch milliseconds.
@@ -95,13 +103,33 @@ pub trait FolderPlatform: Send + Sync + 'static {
         solstone_folder_sync::files::open_local(&resolved)
     }
 
+    fn private_intervals(&self) -> Option<&screenshots_source::privacy::History> {
+        None
+    }
+
+    // Check the actual opened object after hydration, including a Game Bar
+    // image that was indistinguishable from a photo at listing time.
+    fn check_image(&self, path: &Path, file: &fs::File, bytes: &[u8]) -> io::Result<()> {
+        if let Some(history) = self.private_intervals()
+            && is_image_path(path)
+            && (self.is_screenshot_by_name(path)
+                || screenshots_source::rules::has_game_bar_marker(bytes))
+        {
+            history.check(path, &file.metadata()?)?;
+        }
+        Ok(())
+    }
+
     fn read_file(&self, root: &Path, path: &Path, limit: u64) -> io::Result<Vec<u8>> {
         let file = self.open_file(root, path)?;
         if file.metadata()?.len() > limit {
             return Err(io::Error::other("file exceeds size limit"));
         }
         let mut bytes = Vec::new();
-        file.take(limit.saturating_add(1)).read_to_end(&mut bytes)?;
+        (&file)
+            .take(limit.saturating_add(1))
+            .read_to_end(&mut bytes)?;
+        self.check_image(path, &file, &bytes)?;
         if bytes.len() as u64 > limit {
             return Err(io::Error::other("file exceeds size limit"));
         }
@@ -424,9 +452,13 @@ impl PlatformPhotoEdge {
             return Err(PhotoPrepareFailure::ExceedsMaxBytes);
         }
         let mut bytes = Vec::with_capacity(usize::try_from(len).unwrap_or(0).min(8 * 1024 * 1024));
-        file.take(max_bytes.saturating_add(1))
+        (&file)
+            .take(max_bytes.saturating_add(1))
             .read_to_end(&mut bytes)
             .map_err(|err| PhotoPrepareFailure::Unavailable(err.to_string()))?;
+        self.platform
+            .check_image(abs_path, &file, &bytes)
+            .map_err(map_open_error)?;
         if bytes.len() as u64 > max_bytes {
             return Err(PhotoPrepareFailure::ExceedsMaxBytes);
         }
