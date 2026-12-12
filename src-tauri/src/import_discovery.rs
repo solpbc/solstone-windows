@@ -240,9 +240,9 @@ async fn refresh(app: &AppHandle, mandatory: bool) -> Option<Arc<Session>> {
         false,
     );
     record_authority(&s);
-    let ready = catalog.as_ref().is_some_and(|v| {
-        v["takeout_photos"]["version"] == 1 && v["takeout_photos"]["mode"] == "in_place"
-    });
+    let ready = catalog
+        .as_ref()
+        .is_some_and(|v| discovery::dashboard_photos(&v["takeout_photos"]));
     let mut photos = PHOTOS.lock().unwrap();
     if photos
         .as_ref()
@@ -458,6 +458,9 @@ pub async fn takeout_photos_action(
     if !active() {
         return Ok(photo_view());
     }
+    if matches!(action.as_str(), "confirm_import" | "select_range") {
+        return Ok(photo_view());
+    }
     let id = id.unwrap_or_default();
     if action == "start_from_discovery" {
         run(&app, "prepare_photos", &id).await;
@@ -465,7 +468,7 @@ pub async fn takeout_photos_action(
     }
     if matches!(
         action.as_str(),
-        "start_scan" | "confirm_import" | "retry_run" | "rescan_to_resume"
+        "start_scan" | "open_review" | "retry_run" | "rescan_to_resume"
     ) && refresh(&app, true).await.is_none()
     {
         return Ok(photo_view());
@@ -477,6 +480,20 @@ pub async fn takeout_photos_action(
     let Some(c) = controller(local) else {
         return Ok(photo_view());
     };
+    if action == "open_review" {
+        if c.state()["kind"] == "ready_to_review" {
+            let state = app.state::<crate::app::AppState>();
+            crate::windows::open_journal_at_silent(
+                &state,
+                &app,
+                Some(&app),
+                Some("/app/import/#takeout-photos"),
+            )
+            .await
+            .map_err(|e| e.token().to_string())?;
+        }
+        return Ok(photo_view());
+    }
     if action == "pick_folder" {
         if let Some(folder) = crate::folders::pick_folder(window).await? {
             let path = PathBuf::from(folder);
