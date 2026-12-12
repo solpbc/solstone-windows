@@ -54,6 +54,9 @@ static LOCKS: Generation = Generation::new();
 static OPENING: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(|| tokio::sync::Mutex::new(()));
 /// Authorization for the active tile, including its controller setup.
 static OPEN: Mutex<Option<Arc<Live>>> = Mutex::new(None);
+/// During reload the old controller closes before the new session opens.
+/// Its revision remains a condition of the handoff throughout that interval.
+static RELOADING: Mutex<Option<Arc<Live>>> = Mutex::new(None);
 /// Hello windows the owner closed before the open finished.
 static CANCELLED: LazyLock<Mutex<HashSet<isize>>> = LazyLock::new(Mutex::default);
 /// The last pairing a publish named, for the cache purge.
@@ -265,10 +268,11 @@ fn invalidate_if_needed(last: &str, seen: &Published) {
         lock_event();
         return;
     }
-    let current = lock(&OPEN).clone();
+    let current = lock(&OPEN).clone().or_else(|| lock(&RELOADING).clone());
     if let Some(live) = current {
         let now = LockRevision::from_status(seen.lock_revision.as_ref());
         if seen.binding != live.binding || plan::revision_closes(&live.revision, &now) {
+            LOCKS.bump();
             revoke_view(live);
         }
     }
@@ -504,14 +508,30 @@ fn watch_limits(live: Arc<Live>) {
 }
 
 fn reload() {
+    let source = lock(&OPEN).clone();
+    if let Some(source) = source {
+        reload_from(source);
+    }
+}
+
+fn reload_allowed(source: &Arc<Live>, revision: &LockRevision) -> bool {
+    lock(&OPEN).as_ref().is_some_and(|current| {
+        Arc::ptr_eq(current, source) && current.alive() && current.revision == *revision
+    })
+}
+
+fn reload_from(source: Arc<Live>) {
     let Some(app) = APP.get().cloned() else {
         return;
     };
-    let Some(tile_id) = lock(&OPEN).as_ref().map(|live| live.tile_id.clone()) else {
-        return;
-    };
     tauri::async_runtime::spawn(async move {
-        let outcome = open(&app, &tile_id, Entry::Reload).await;
+        let _one = OPENING.lock().await;
+        if !reload_allowed(&source, &source.revision) {
+            return;
+        }
+        *lock(&RELOADING) = Some(source.clone());
+        let outcome = open_serialized(&app, &source.tile_id, Entry::Reload).await;
+        *lock(&RELOADING) = None;
         if outcome != Outcome::Opened {
             // A reload that failed after its tile was taken down closes the
             // window it kept, with that cause's line: never an empty window.
@@ -844,9 +864,8 @@ impl OpenEffects for Effects {
     }
 
     fn reload_holds(&self, revision: &LockRevision) -> bool {
-        lock(&OPEN)
-            .as_ref()
-            .is_some_and(|live| live.revision == *revision && LOCKS.holds(live.ticket))
+        let source = lock(&RELOADING).clone();
+        source.is_some_and(|live| reload_allowed(&live, revision))
     }
 
     async fn focus_if_open(&self, tile_id: &str, revision: &LockRevision) -> bool {
@@ -915,7 +934,18 @@ impl OpenEffects for Effects {
     }
 
     async fn close_open_tile(&self, keep_window: bool) {
-        let _ = on_ui(&self.app, move || close_view(Why::Quiet, keep_window)).await;
+        let source = lock(&RELOADING).clone();
+        let _ = on_ui(&self.app, move || {
+            if let Some(live) = source {
+                if !reload_allowed(&live, &live.revision) {
+                    LOCKS.bump();
+                    close_if(&live, Why::Quiet);
+                    return;
+                }
+            }
+            close_view(Why::Quiet, keep_window);
+        })
+        .await;
     }
 
     async fn package(&self, tile_id: &str) -> Result<(String, TilePackage), Refusal> {
@@ -1145,6 +1175,7 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
     let reader_app = input.app.clone();
     let reader: tile_host::ReadHandler =
         Arc::new(move |_scope, payload| relay(&reader_app, &reader_live, payload));
+    let key_source = live.clone();
     let ready_live = live.clone();
     let waker = window.waker();
     let failed_live = live.clone();
@@ -1163,9 +1194,12 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
         on_process_failed: Some(Box::new(move || {
             close_from_worker(&failed_live, Why::Closed)
         })),
-        on_key: Some(Box::new(|key| match key {
+        on_key: Some(Box::new(move |key| match key {
             HostKey::Close => defer(|| close_view(Why::Quiet, false)),
-            HostKey::Reload => defer(reload),
+            HostKey::Reload => {
+                let source = key_source.clone();
+                defer(move || reload_from(source));
+            }
         })),
     };
     let _ = std::fs::create_dir_all(udf_root());
@@ -1243,6 +1277,10 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
 /// Open a tile. Serialized; returns once the tile registers or the open ends.
 pub async fn open(app: &tauri::AppHandle, tile_id: &str, entry: Entry) -> Outcome {
     let _one = OPENING.lock().await;
+    open_serialized(app, tile_id, entry).await
+}
+
+async fn open_serialized(app: &tauri::AppHandle, tile_id: &str, entry: Entry) -> Outcome {
     let effects = Effects {
         app: app.clone(),
         tile_id: tile_id.to_owned(),
@@ -1398,12 +1436,27 @@ mod tests {
         seen.on = true;
         let opening = pending();
         assert!(reserve(&opening));
+        assert!(reload_allowed(&opening, &LockRevision::Off));
         seen.lock_revision = None;
         invalidate_if_needed("other", &seen);
         seen.lock_revision = Some(Value::String("off".into()));
         invalidate_if_needed("other", &seen);
         assert!(!opening.alive());
+        assert!(!reload_allowed(&opening, &LockRevision::Off));
         abandon(&opening);
+        let handoff = pending();
+        assert!(reserve(&handoff));
+        assert!(reload_allowed(&handoff, &LockRevision::Off));
+        *lock(&RELOADING) = Some(handoff.clone());
+        abandon(&handoff);
+        invalidate_if_needed("other", &seen);
+        assert!(LOCKS.holds(handoff.ticket));
+        seen.lock_revision = None;
+        invalidate_if_needed("other", &seen);
+        seen.lock_revision = Some(Value::String("off".into()));
+        invalidate_if_needed("other", &seen);
+        assert!(!LOCKS.holds(handoff.ticket));
+        *lock(&RELOADING) = None;
         let locked = pending();
         assert!(reserve(&locked));
         lock_event();
@@ -1411,6 +1464,8 @@ mod tests {
         abandon(&locked);
         let live = pending();
         assert!(reserve(&live));
+        assert!(!reload_allowed(&opening, &LockRevision::Off));
+        assert!(reload_allowed(&live, &LockRevision::Off));
         abandon(&opening);
         assert!(lock(&OPEN).as_ref().is_some_and(|o| Arc::ptr_eq(o, &live)));
         invalidate_if_needed("other", &seen);

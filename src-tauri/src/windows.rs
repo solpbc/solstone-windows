@@ -596,6 +596,55 @@ fn record_navigation_rechecks_authority_after_ui_setup() {
     }
 }
 
+/// A timed-out (or cancelled) request cannot run when the UI unblocks.
+async fn dispatch_record_focus(
+    guard: NavigationGuard,
+    wait: Duration,
+    enqueue: impl FnOnce(NavigationGuard, oneshot::Sender<tauri::Result<bool>>) -> tauri::Result<()>,
+) -> tauri::Result<bool> {
+    let request = Arc::new(());
+    let queued = Arc::downgrade(&request);
+    let guarded =
+        NavigationGuard::new(move || queued.upgrade().is_some() && guard.apply(|| Ok(())).is_ok());
+    let (tx, rx) = oneshot::channel();
+    enqueue(guarded, tx)?;
+    let result = tokio::time::timeout(wait, rx).await;
+    drop(request);
+    result
+        .ok()
+        .and_then(Result::ok)
+        .ok_or(tauri::Error::FailedToReceiveMessage)?
+}
+
+#[tokio::test]
+async fn expired_focus_cannot_navigate_and_the_next_open_proceeds() {
+    let journal = tokio::sync::Mutex::new(());
+    let mut delayed = None;
+    {
+        let _held = journal.lock().await;
+        let result =
+            dispatch_record_focus(NavigationGuard::default(), Duration::ZERO, |guard, tx| {
+                delayed = Some((guard, tx));
+                Ok(())
+            })
+            .await;
+        assert!(result.is_err());
+    }
+    let _next = journal.try_lock().unwrap();
+    let (stale, _) = delayed.unwrap();
+    assert!(stale.apply(|| panic!("late navigation")).is_err());
+    assert!(dispatch_record_focus(
+        NavigationGuard::default(),
+        Duration::from_secs(1),
+        |guard, tx| {
+            tx.send(guard.apply(|| Ok(true))).unwrap();
+            Ok(())
+        }
+    )
+    .await
+    .unwrap());
+}
+
 pub(crate) struct RecordSurface<'a> {
     pub app: &'a tauri::AppHandle,
     pub guard: NavigationGuard,
@@ -606,29 +655,29 @@ impl JournalSurface for RecordSurface<'_> {
         self.guard.apply(|| self.app.open_settings())
     }
 
-    fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool> {
+    async fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool> {
         let app = self.app.clone();
         let guard = self.guard.clone();
         let path = path.map(str::to_owned);
         // open_journal_locked runs off the UI thread. Keep the journal open
         // lock until the UI thread either navigates or rejects the record.
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.app.run_on_main_thread(move || {
-            let result = guard.apply(|| {
-                let Some(window) = opened_journal_window(&app) else {
-                    return Ok(false);
-                };
-                if let Some(path) = path {
-                    navigate_journal_guarded(&window, &path, &guard)?;
-                }
-                window.unminimize()?;
-                window.set_focus()?;
-                Ok(true)
-            });
-            let _ = tx.send(result);
-        })?;
-        rx.recv()
-            .map_err(|_| tauri::Error::FailedToReceiveMessage)?
+        dispatch_record_focus(guard, Duration::from_secs(5), |guard, tx| {
+            self.app.run_on_main_thread(move || {
+                let result = guard.apply(|| {
+                    let Some(window) = opened_journal_window(&app) else {
+                        return Ok(false);
+                    };
+                    if let Some(path) = path {
+                        navigate_journal_guarded(&window, &path, &guard)?;
+                    }
+                    window.unminimize()?;
+                    window.set_focus()?;
+                    Ok(true)
+                });
+                let _ = tx.send(result);
+            })
+        })
+        .await
     }
 
     fn close_journal(&self) {
@@ -638,7 +687,10 @@ impl JournalSurface for RecordSurface<'_> {
 
 pub trait JournalSurface: Send + Sync {
     fn open_settings(&self) -> tauri::Result<()>;
-    fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool>;
+    fn focus_journal_if_present(
+        &self,
+        path: Option<&str>,
+    ) -> impl std::future::Future<Output = tauri::Result<bool>> + Send;
     fn close_journal(&self);
 }
 
@@ -647,7 +699,7 @@ impl JournalSurface for tauri::AppHandle {
         open_settings(self)
     }
 
-    fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool> {
+    async fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool> {
         if let Some(window) = opened_journal_window(self) {
             if let Some(path) = path {
                 navigate_journal(&window, path)?;
@@ -1117,7 +1169,7 @@ where
             };
 
             if surface
-                .focus_journal_if_present(target_path.as_deref())
+                .focus_journal_if_present(target_path.as_deref()).await
                 .map_err(|_| OpenJournalError::OpenFailed)?
             {
                 if let Some(expected) = expected_binding {
