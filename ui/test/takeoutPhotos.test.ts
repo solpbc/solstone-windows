@@ -15,6 +15,7 @@ import {
   type TakeoutPhotosDocument,
 } from "../src/shell/takeoutPhotos";
 import { importTileView } from "../src/shell/derive";
+import { render as renderWindowsCatalog } from "../../i18n/generated/esm/windows/api.mjs";
 
 const VALID_REVIEW_ID = "a".repeat(64);
 const VALID_IMPORT_ID = "20261211_183000";
@@ -124,9 +125,23 @@ describe("Takeout Photos isolated Windows component — parsing, guards, and DOM
         ...readyPreparing,
         phase: { ...readyPreparing.phase, blocking_issue: { kind: "missing_parts", missing_numbers: [2] } },
       },
+      {
+        ...readyPreparing,
+        phase: { ...readyPreparing.phase, blocking_issue: { kind: "picker_limit" } },
+      },
+      {
+        ...readyPreparing,
+        phase: { ...readyPreparing.phase, blocking_issue: { kind: "future_issue" } },
+      },
+      {
+        ...readyPreparing,
+        phase: { ...readyPreparing.phase, items: [], total_bytes: null, blocking_issue: null, can_start_scan: true },
+      },
     ];
 
     for (const raw of negativeCases) {
+      const parsed = parseTakeoutPhotosDocument(raw);
+      expect(canStartTakeoutScan(parsed)).toBe(false);
       const { ctrl, actions } = mountSlot();
       ctrl.update(raw);
       const scanBtn = ctrl.activeRunRoot.querySelector<HTMLButtonElement>('[data-tp-action="start_scan"]');
@@ -522,5 +537,181 @@ describe("Takeout Photos isolated Windows component — parsing, guards, and DOM
     });
     expect(tpAttentionBeatsOrdinaryReview.word).toBe("needs attention");
     expect(tpAttentionBeatsOrdinaryReview.sub).toBe("sub-attn");
+  });
+
+  it("renders picker_limit with exact 2 actions, omits zero-item summaries and tgznote, and keeps positive twins", () => {
+    for (const totalBytes of [null, 0]) {
+      const { ctrl, actions } = mountSlot();
+      const raw = {
+        service_available: true,
+        availability: "ready",
+        destination_mark: { words: "amber · pine", chips: [{ hex: "#e8913a", rotated: false }] },
+        phase: {
+          kind: "preparing",
+          source: "manual",
+          input_kind: "archives",
+          items: [],
+          total_bytes: totalBytes,
+          has_tgz: true,
+          unknown_total_parts: false,
+          blocking_issue: { kind: "picker_limit" },
+          can_start_scan: true,
+        },
+      };
+      ctrl.update(raw);
+      const doc = ctrl.getDocument();
+      expect(canStartTakeoutScan(doc)).toBe(false);
+      expect(takeoutPhotosTileSignal(doc)).toBeNull();
+      expect(doc.phase.kind).toBe("preparing");
+      if (doc.phase.kind === "preparing") {
+        expect(doc.phase.blocking_issue).toEqual({ kind: "picker_limit" });
+        expect(doc.phase.can_start_scan).toBe(false);
+      }
+
+      const notice = ctrl.activeRunRoot.querySelector('[data-tp-issue="picker_limit"]');
+      expect(notice).not.toBeNull();
+      expect(notice?.getAttribute("role")).toBe("alert");
+      expect(notice?.textContent).toContain("[windows.ui.takeoutphotos.issue.pickerlimit.heading]");
+      expect(notice?.textContent).toContain("[windows.ui.takeoutphotos.issue.pickerlimit.body]");
+
+      // Zero empty archive summary or stale TGZ note
+      expect(ctrl.activeRunRoot.querySelector(".tp-summary")).toBeNull();
+      expect(ctrl.activeRunRoot.textContent).not.toContain("windows.ui.takeoutphotos.preparing.archives");
+      expect(ctrl.activeRunRoot.textContent).not.toContain("windows.ui.takeoutphotos.preparing.folder");
+      expect(ctrl.activeRunRoot.textContent).not.toContain("windows.ui.takeoutphotos.preparing.tgznote");
+
+      // Exact button count = 2: pick_archives (choosearchives) + dismiss_run (close)
+      const buttons = Array.from(ctrl.activeRunRoot.querySelectorAll<HTMLButtonElement>("button"));
+      expect(buttons).toHaveLength(2);
+      expect(buttons[0].getAttribute("data-tp-action")).toBe("pick_archives");
+      expect(buttons[0].textContent).toBe("[windows.ui.takeoutphotos.action.choosearchives]");
+      expect(buttons[1].getAttribute("data-tp-action")).toBe("dismiss_run");
+      expect(buttons[1].textContent).toBe("[windows.ui.takeoutphotos.action.close]");
+
+      buttons[0].click();
+      buttons[1].click();
+      expect(actions).toEqual([
+        ["pick_archives", undefined],
+        ["dismiss_run", undefined],
+      ]);
+    }
+
+    // Zero-item unreadable_input (archives) and unsupported_location (folder) omit .tp-summary and tgznote
+    for (const sample of [
+      {
+        input_kind: "archives",
+        blocking_issue: { kind: "unreadable_input" },
+      },
+      {
+        input_kind: "folder",
+        blocking_issue: { kind: "unsupported_location" },
+      },
+    ]) {
+      const { ctrl } = mountSlot();
+      ctrl.update({
+        service_available: true,
+        availability: "ready",
+        destination_mark: null,
+        phase: {
+          kind: "preparing",
+          source: "manual",
+          input_kind: sample.input_kind,
+          items: [],
+          total_bytes: null,
+          has_tgz: true,
+          unknown_total_parts: false,
+          blocking_issue: sample.blocking_issue,
+          can_start_scan: false,
+        },
+      });
+      expect(ctrl.activeRunRoot.querySelector(".tp-summary")).toBeNull();
+      expect(ctrl.activeRunRoot.textContent).not.toContain("windows.ui.takeoutphotos.preparing.tgznote");
+    }
+
+    // Positive twins: non-empty archive with total_bytes & has_tgz, and non-empty folder render .tp-summary
+    {
+      const { ctrl } = mountSlot();
+      ctrl.update({
+        service_available: true,
+        availability: "ready",
+        destination_mark: null,
+        phase: {
+          kind: "preparing",
+          source: "manual",
+          input_kind: "archives",
+          items: [{ id: "1", display_name: "takeout-001.tgz", size_bytes: 2048, part_number: 1, is_tgz: true }],
+          total_bytes: 2048,
+          has_tgz: true,
+          unknown_total_parts: false,
+          blocking_issue: null,
+          can_start_scan: true,
+        },
+      });
+      expect(ctrl.activeRunRoot.querySelector(".tp-summary")?.textContent).toContain(
+        "windows.ui.takeoutphotos.preparing.archives",
+      );
+      expect(ctrl.activeRunRoot.textContent).toContain("windows.ui.takeoutphotos.preparing.tgznote");
+    }
+    {
+      const { ctrl } = mountSlot();
+      ctrl.update({
+        service_available: true,
+        availability: "ready",
+        destination_mark: null,
+        phase: {
+          kind: "preparing",
+          source: "manual",
+          input_kind: "folder",
+          items: [{ id: "f1", display_name: "Takeout", size_bytes: null, part_number: null, is_tgz: false }],
+          total_bytes: null,
+          has_tgz: false,
+          unknown_total_parts: false,
+          blocking_issue: null,
+          can_start_scan: true,
+        },
+      });
+      expect(ctrl.activeRunRoot.querySelector(".tp-summary")?.textContent).toContain("Takeout");
+    }
+  });
+
+  it("resolves picker_limit and choosearchives across all 10 locales in the compiled ESM catalog and default translator", () => {
+    const locales = ["en-US", "de", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"];
+    const ids = [
+      "windows.ui.takeoutphotos.issue.pickerlimit.heading",
+      "windows.ui.takeoutphotos.issue.pickerlimit.body",
+      "windows.ui.takeoutphotos.action.choosearchives",
+    ];
+    for (const loc of locales) {
+      for (const id of ids) {
+        const rendered = renderWindowsCatalog(loc, id, []);
+        expect(rendered.trim().length).toBeGreaterThan(0);
+        expect(rendered).not.toContain(id);
+      }
+    }
+
+    // Default translator (no keyEcho override) renders picker_limit cleanly without raw keys
+    const ctrl = createTakeoutPhotosSlotController({
+      onAction: vi.fn(),
+      document,
+    });
+    ctrl.update({
+      service_available: true,
+      availability: "ready",
+      destination_mark: null,
+      phase: {
+        kind: "preparing",
+        source: "manual",
+        input_kind: "archives",
+        items: [],
+        total_bytes: null,
+        has_tgz: false,
+        unknown_total_parts: false,
+        blocking_issue: { kind: "picker_limit" },
+        can_start_scan: false,
+      },
+    });
+    const text = ctrl.activeRunRoot.textContent ?? "";
+    expect(text.trim().length).toBeGreaterThan(0);
+    expect(text).not.toContain("windows.ui.takeoutphotos.");
   });
 });
