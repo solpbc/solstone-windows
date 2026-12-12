@@ -79,6 +79,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// The registered tile, as every thread sees it.
 struct Live {
+    hwnd: isize,
     tile_id: String,
     binding: String,
     revision: LockRevision,
@@ -280,6 +281,10 @@ fn invalidate_if_needed(last: &str, seen: &Published) {
 
 /// Close the registered tile only if it is still `target`.
 fn close_if(target: &Arc<Live>, why: Why) {
+    close_target(target, why, false);
+}
+
+fn close_target(target: &Arc<Live>, why: Why, keep_window: bool) {
     let same = VIEW.with(|v| {
         v.try_borrow().ok().map(|v| {
             v.as_ref()
@@ -287,11 +292,11 @@ fn close_if(target: &Arc<Live>, why: Why) {
         })
     });
     match same {
-        Some(true) => close_view(why, false),
+        Some(true) => close_view(why, keep_window),
         Some(false) => {}
         None => {
             let target = target.clone();
-            defer(move || close_if(&target, why));
+            defer(move || close_target(&target, why, keep_window));
         }
     }
 }
@@ -301,7 +306,11 @@ fn close_view(why: Why, keep_window: bool) {
     let Some(view) = VIEW.with(|v| v.try_borrow_mut().ok().and_then(|mut v| v.take())) else {
         if VIEW.with(|v| v.try_borrow_mut().is_err()) {
             // Mid-event: try again once the handler returns.
-            defer(move || close_view(why, keep_window));
+            let current = lock(&OPEN).clone();
+            if let Some(live) = current {
+                live.revoke();
+                defer(move || close_target(&live, why, keep_window));
+            }
         }
         return;
     };
@@ -417,6 +426,15 @@ fn on_window_event(hwnd: isize, event: WindowEvent) {
             .unwrap_or(false)
     });
     if !is_view {
+        if matches!(event, WindowEvent::CloseRequested | WindowEvent::Destroyed) {
+            // Setup and reentrant callbacks may have authority without
+            // a borrowable UI view. Revoke only this window's source.
+            let target = lock(&OPEN).clone().filter(|live| live.hwnd == hwnd);
+            if let Some(live) = target {
+                revoke_view(live);
+                return;
+            }
+        }
         if event == WindowEvent::CloseRequested {
             // A Hello window closed mid-open, or a kept window: the open
             // that owns it sees this at registration.
@@ -520,6 +538,10 @@ fn reload_allowed(source: &Arc<Live>, revision: &LockRevision) -> bool {
     })
 }
 
+fn has_live_tile() -> bool {
+    lock(&OPEN).as_ref().is_some_and(|live| live.alive())
+}
+
 fn reload_from(source: Arc<Live>) {
     let Some(app) = APP.get().cloned() else {
         return;
@@ -535,14 +557,16 @@ fn reload_from(source: Arc<Live>) {
         if outcome != Outcome::Opened {
             // A reload that failed after its tile was taken down closes the
             // window it kept, with that cause's line: never an empty window.
-            let dropped = on_ui(&app, || {
-                KEPT.with(|k| k.borrow_mut().take())
-                    .map(|window| window.destroy())
-                    .is_some()
+            let _ = on_ui(&app, || {
+                if let Some(window) = KEPT.with(|k| k.borrow_mut().take()) {
+                    lock(&CANCELLED).remove(&(window.hwnd().0 as isize));
+                    window.destroy();
+                }
             })
-            .await
-            .unwrap_or(false);
-            if dropped {
+            .await;
+            // A setup failure may already have consumed KEPT. An early
+            // refusal can instead leave the original view fully active.
+            if !has_live_tile() {
                 crate::tiles::set_tile_open(&app, false);
             }
             tell(&app, Entry::Reload, outcome);
@@ -694,6 +718,7 @@ fn close_from_worker(live: &Arc<Live>, why: Why) {
     if !live.alive() {
         return;
     }
+    live.revoke();
     let target = live.clone();
     defer(move || close_if(&target, why));
 }
@@ -1055,7 +1080,7 @@ impl OpenEffects for Effects {
         let app = self.app.clone();
         let session = session.clone();
         let pending = window.map(|w| w.0);
-        let registered = on_ui(&self.app, move || {
+        on_ui(&self.app, move || {
             register_on_ui(RegisterInput {
                 app,
                 pending,
@@ -1073,11 +1098,7 @@ impl OpenEffects for Effects {
             })
         })
         .await
-        .unwrap_or(Err(Refusal::NotAvailable));
-        if registered.is_ok() {
-            crate::tiles::set_tile_open(&self.app, true);
-        }
-        registered
+        .unwrap_or(Err(Refusal::NotAvailable))
     }
 }
 
@@ -1143,7 +1164,7 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
         },
         (None, false) => new_window(&input.caption, input.pinned).ok_or(Refusal::NotAvailable)?,
     };
-    if !LOCKS.holds(input.ticket) {
+    if lock(&CANCELLED).remove(&(window.hwnd().0 as isize)) || !LOCKS.holds(input.ticket) {
         window.destroy();
         return Err(Refusal::Locked);
     }
@@ -1151,6 +1172,7 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
     window.set_menu(&menu(input.pinned));
     let revision = input.revision.clone();
     let live = Arc::new(Live {
+        hwnd: window.hwnd().0 as isize,
         tile_id: input.tile_id.clone(),
         binding: input.binding.clone(),
         revision: input.revision,
@@ -1195,7 +1217,7 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
             close_from_worker(&failed_live, Why::Closed)
         })),
         on_key: Some(Box::new(move |key| match key {
-            HostKey::Close => defer(|| close_view(Why::Quiet, false)),
+            HostKey::Close => revoke_view(key_source.clone()),
             HostKey::Reload => {
                 let source = key_source.clone();
                 defer(move || reload_from(source));
@@ -1269,6 +1291,7 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
             away,
         });
     });
+    crate::tiles::set_tile_open(&input.app, true);
     Ok(())
 }
 
@@ -1420,6 +1443,7 @@ mod tests {
         assert!(!LOCKS.holds(ticket));
         let pending = || {
             Arc::new(Live {
+                hwnd: 123,
                 tile_id: String::new(),
                 binding: seen.binding.clone(),
                 revision: LockRevision::Off,
@@ -1447,6 +1471,7 @@ mod tests {
         let handoff = pending();
         assert!(reserve(&handoff));
         assert!(reload_allowed(&handoff, &LockRevision::Off));
+        assert!(has_live_tile());
         *lock(&RELOADING) = Some(handoff.clone());
         abandon(&handoff);
         invalidate_if_needed("other", &seen);
@@ -1462,8 +1487,21 @@ mod tests {
         lock_event();
         assert!(!locked.alive());
         abandon(&locked);
+        let closing = pending();
+        assert!(reserve(&closing));
+        revoke_view(closing.clone());
+        assert!(!closing.alive());
+        abandon(&closing);
+        assert!(!has_live_tile());
+        let native = pending();
+        assert!(reserve(&native));
+        on_window_event(native.hwnd, WindowEvent::CloseRequested);
+        assert!(!native.alive());
+        abandon(&native);
         let live = pending();
         assert!(reserve(&live));
+        close_if(&closing, Why::Quiet);
+        assert!(has_live_tile());
         assert!(!reload_allowed(&opening, &LockRevision::Off));
         assert!(reload_allowed(&live, &LockRevision::Off));
         abandon(&opening);

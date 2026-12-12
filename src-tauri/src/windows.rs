@@ -632,7 +632,7 @@ async fn expired_focus_cannot_navigate_and_the_next_open_proceeds() {
     }
     let _next = journal.try_lock().unwrap();
     let (stale, _) = delayed.unwrap();
-    assert!(stale.apply(|| panic!("late navigation")).is_err());
+    assert!(stale.apply::<()>(|| panic!("late navigation")).is_err());
     assert!(dispatch_record_focus(
         NavigationGuard::default(),
         Duration::from_secs(1),
