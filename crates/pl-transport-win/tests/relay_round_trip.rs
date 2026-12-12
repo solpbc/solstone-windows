@@ -4028,6 +4028,7 @@ async fn interrupted_put_resumes_from_authenticated_offset_on_a_fresh_relay_sess
                     assert_eq!(path, route);
                     let status = json!({
                         "status": "open",
+                        "client_item_id": "stable",
                         "upload_id": ID,
                         "total_bytes": DATA.len(),
                         "next_offset": bytes.len(),
@@ -4047,6 +4048,7 @@ async fn interrupted_put_resumes_from_authenticated_offset_on_a_fresh_relay_sess
                     return None;
                 }
                 let ack = json!({
+                    "upload_id": ID,
                     "next_offset": bytes.len(),
                     "total_bytes": DATA.len(),
                     "complete": bytes.len() == DATA.len()
@@ -4088,7 +4090,7 @@ async fn interrupted_put_resumes_from_authenticated_offset_on_a_fresh_relay_sess
                 total_bytes,
                 chunk_bytes,
                 ..
-            } = resume.get_status(ID).await.unwrap()
+            } = resume.get_status(ID, "stable").await.unwrap()
             else {
                 panic!("expected durable cursor")
             };
