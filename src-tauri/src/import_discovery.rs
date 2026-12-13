@@ -118,6 +118,7 @@ fn engine() -> &'static Discovery {
             platform_win::screenshots::downloads_folder(),
         )
         .with_photos_slot()
+        .with_small_mixed_notes_slot()
     })
 }
 fn active() -> bool {
@@ -755,5 +756,220 @@ mod tests {
         assert_eq!(state["repeat_check"]["phase"], "paused");
         assert_eq!(state["repeat_check"]["rows"], json!([]));
         assert_eq!(state["unseen"], 0);
+    }
+
+    fn stored_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        let mut cd = Vec::new();
+        for (name, data) in entries {
+            let off = bytes.len() as u32;
+            let n = name.len() as u16;
+            let len = data.len() as u32;
+            let mut lh = [0u8; 30];
+            lh[0..4].copy_from_slice(&0x04034b50u32.to_le_bytes());
+            lh[4..6].copy_from_slice(&20u16.to_le_bytes());
+            lh[18..22].copy_from_slice(&len.to_le_bytes());
+            lh[22..26].copy_from_slice(&len.to_le_bytes());
+            lh[26..28].copy_from_slice(&n.to_le_bytes());
+            let mut ch = [0u8; 46];
+            ch[0..4].copy_from_slice(&0x02014b50u32.to_le_bytes());
+            ch[6..30].copy_from_slice(&lh[4..28]);
+            ch[42..46].copy_from_slice(&off.to_le_bytes());
+            cd.extend_from_slice(&ch);
+            cd.extend_from_slice(name.as_bytes());
+            bytes.extend_from_slice(&lh);
+            bytes.extend_from_slice(name.as_bytes());
+            bytes.extend_from_slice(data);
+        }
+        let cd_start = bytes.len() as u32;
+        let cd_len = cd.len() as u32;
+        bytes.extend_from_slice(&cd);
+        let mut eocd = [0u8; 22];
+        eocd[0..4].copy_from_slice(&0x06054b50u32.to_le_bytes());
+        eocd[8..10].copy_from_slice(&(entries.len() as u16).to_le_bytes());
+        eocd[10..12].copy_from_slice(&(entries.len() as u16).to_le_bytes());
+        eocd[12..16].copy_from_slice(&cd_len.to_le_bytes());
+        eocd[16..20].copy_from_slice(&cd_start.to_le_bytes());
+        bytes.extend_from_slice(&eocd);
+        bytes
+    }
+
+    fn write_settled(path: &std::path::Path, data: &[u8]) {
+        fs::write(path, data).unwrap();
+        fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(30))
+            .unwrap();
+    }
+
+    fn write_sparse_stored_zip(path: &std::path::Path, entries: &[(&str, u64)]) -> u64 {
+        use std::io::{Seek, SeekFrom, Write};
+        let mut file = fs::File::create(path).unwrap();
+        let mut offset = 0u64;
+        let mut cd = Vec::new();
+        for &(name, len) in entries {
+            let n = name.len() as u16;
+            let len32 = u32::try_from(len).unwrap();
+            let off32 = u32::try_from(offset).unwrap();
+            let mut lh = [0u8; 30];
+            lh[0..4].copy_from_slice(&0x04034b50u32.to_le_bytes());
+            lh[4..6].copy_from_slice(&20u16.to_le_bytes());
+            lh[18..22].copy_from_slice(&len32.to_le_bytes());
+            lh[22..26].copy_from_slice(&len32.to_le_bytes());
+            lh[26..28].copy_from_slice(&n.to_le_bytes());
+            let mut ch = [0u8; 46];
+            ch[0..4].copy_from_slice(&0x02014b50u32.to_le_bytes());
+            ch[6..30].copy_from_slice(&lh[4..28]);
+            ch[42..46].copy_from_slice(&off32.to_le_bytes());
+            cd.extend_from_slice(&ch);
+            cd.extend_from_slice(name.as_bytes());
+            file.seek(SeekFrom::Start(offset)).unwrap();
+            file.write_all(&lh).unwrap();
+            file.write_all(name.as_bytes()).unwrap();
+            offset += 30 + name.len() as u64 + len;
+        }
+        let cd_start = offset;
+        file.seek(SeekFrom::Start(cd_start)).unwrap();
+        file.write_all(&cd).unwrap();
+        let mut eocd = [0u8; 22];
+        eocd[0..4].copy_from_slice(&0x06054b50u32.to_le_bytes());
+        eocd[8..10].copy_from_slice(&(entries.len() as u16).to_le_bytes());
+        eocd[10..12].copy_from_slice(&(entries.len() as u16).to_le_bytes());
+        eocd[12..16].copy_from_slice(&u32::try_from(cd.len()).unwrap().to_le_bytes());
+        eocd[16..20].copy_from_slice(&u32::try_from(cd_start).unwrap().to_le_bytes());
+        file.write_all(&eocd).unwrap();
+        let total = cd_start + cd.len() as u64 + 22;
+        assert_eq!(file.metadata().unwrap().len(), total);
+        file.set_modified(SystemTime::now() - Duration::from_secs(30))
+            .unwrap();
+        total
+    }
+
+    #[test]
+    fn small_mixed_takeout_with_photos_offers_whole_zip_notes_and_enforces_cutoffs() {
+        let temp = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
+        let home = temp.path();
+        let downloads = home.join("Downloads");
+        fs::create_dir(&downloads).unwrap();
+
+        let qualifying = stored_zip(&[
+            ("Takeout/Keep/note.json", &[b'k'; 9000]),
+            ("Takeout/Google Photos/Album/a.jpg", &[b'p'; 500]),
+        ]);
+        let under_80 = stored_zip(&[
+            ("Takeout/Keep/note.json", &[b'k'; 100]),
+            ("Takeout/Google Photos/Album/a.jpg", &[b'p'; 5000]),
+        ]);
+        write_settled(
+            &downloads.join("takeout-20261212T000000Z-001.zip"),
+            &qualifying,
+        );
+        write_settled(&downloads.join("mostly-photos.zip"), &under_80);
+        write_settled(
+            &downloads.join("takeout-20261212T111111Z-001.zip"),
+            &qualifying,
+        );
+        write_settled(
+            &downloads.join("takeout-20261212T111111Z-002.zip"),
+            &stored_zip(&[("Takeout/Keep/p2.json", b"{}")]),
+        );
+        let k = "Takeout/Keep/note.json";
+        let p = "Takeout/Google Photos/Album/a.jpg";
+        let overhead =
+            ((30 + k.len()) + (30 + p.len()) + (46 + k.len()) + (46 + p.len()) + 22) as u64;
+        let keep_big = 90_000_000u64;
+        let over_100 = write_sparse_stored_zip(
+            &downloads.join("over-100mib.zip"),
+            &[(k, keep_big), (p, (100 << 20) + 1 - overhead - keep_big)],
+        );
+        assert_eq!(over_100, (100 << 20) + 1);
+
+        let cat = json!({
+            "version": 1,
+            "import_discovery": {"version": 1, "formats": ["keep", "blogger"]},
+            "takeout_photos": {"version": 2, "mode": "in_place", "review": "dashboard"},
+        });
+
+        // Default off: no whole-ZIP notes offer and choose fails closed.
+        let default_off =
+            Discovery::new(home, home.to_owned(), Some(downloads.clone())).with_photos_slot();
+        default_off.update_local("a", "first", Some(&cat), false, true);
+        default_off.action("a", "check_downloads", "").unwrap();
+        let default_rows = default_off.state_for("a")["one_time"]["rows"]
+            .as_array()
+            .unwrap()
+            .clone();
+        assert_eq!(default_rows.len(), 4, "{default_rows:?}");
+        assert!(default_rows
+            .iter()
+            .any(|r| r["name"] == "takeout-20261212T000000Z-001.zip"));
+        for row in &default_rows {
+            assert!(row["whole_zip_notes_kind"].is_null());
+            assert!(default_off
+                .action("a", "choose", row["id"].as_str().unwrap())
+                .is_err());
+        }
+
+        // Opted in: qualifying single ZIP offers Keep with whole_file_with_photos scope;
+        // under-80%, > 100 MiB, and multi-part controls stay local.
+        let d = Discovery::new(home, home.to_owned(), Some(downloads))
+            .with_photos_slot()
+            .with_small_mixed_notes_slot();
+        d.update_local("a", "first", Some(&cat), false, true);
+        d.action("a", "check_downloads", "").unwrap();
+        let rows = d.state_for("a")["one_time"]["rows"]
+            .as_array()
+            .unwrap()
+            .clone();
+        assert_eq!(rows.len(), 4, "{rows:?}");
+        let find = |name: &str| rows.iter().find(|r| r["name"] == name).unwrap().clone();
+
+        let single = find("takeout-20261212T000000Z-001.zip");
+        assert_eq!(single["kind"], "takeout_photos");
+        assert_eq!(single["includes_photos"], true);
+        assert_eq!(single["whole_zip_notes_kind"], "keep");
+
+        let small = find("mostly-photos.zip");
+        assert!(small["whole_zip_notes_kind"].is_null());
+        assert!(d
+            .action("a", "choose", small["id"].as_str().unwrap())
+            .is_err());
+
+        let over = find("over-100mib.zip");
+        assert_eq!(over["kind"], "takeout_photos");
+        assert!(over["whole_zip_notes_kind"].is_null());
+        assert!(d
+            .action("a", "choose", over["id"].as_str().unwrap())
+            .is_err());
+
+        let multi = find("takeout-20261212T111111Z-001.zip");
+        assert!(multi["whole_zip_notes_kind"].is_null());
+        assert!(d
+            .action("a", "choose", multi["id"].as_str().unwrap())
+            .is_err());
+
+        d.action("a", "choose", single["id"].as_str().unwrap())
+            .unwrap();
+        let confirm = d.state_for("a")["confirmation"].clone();
+        assert_eq!(confirm["scope"], "whole_file_with_photos");
+        let Effect::Import(choice) = d
+            .action("a", "confirm", confirm["id"].as_str().unwrap())
+            .unwrap()
+        else {
+            panic!("expected Effect::Import");
+        };
+        assert_eq!(choice.kind, "keep");
+        d.finish(&choice, true).unwrap();
+        let remaining = d.state_for("a")["one_time"]["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["name"] == "takeout-20261212T000000Z-001.zip")
+            .unwrap()
+            .clone();
+        assert_eq!(remaining["kind"], "takeout_photos");
+        assert!(remaining["whole_zip_notes_kind"].is_null());
     }
 }
