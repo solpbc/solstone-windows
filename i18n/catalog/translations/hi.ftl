@@ -190,11 +190,11 @@ windows.desktop.shared.updates.textcontent = पूरे नोट ऑनला
 
 windows.desktop.shared.updates.whatsnew = नया क्या है
 
-windows.logs.availablelogsareshownbelowcheckthe = उपलब्ध लॉग नीचे दिए गए हैं। कॉपी सहेजने से पहले देखें कि नोट में कहीं कुछ छूटा हुआ तो नहीं बताया गया है।
+windows.logs.availablelogsareshownbelowcheckthe = उपलब्ध लॉग नीचे दिए गए हैं। कॉपी सहेजने से पहले नोट में छूटे हिस्से देखें।
 
 windows.logs.copysaved = कॉपी सहेजी गई।
 
-windows.logs.couldntreadthelogfilestry = लॉग फ़ाइलें पढ़ी नहीं जा सकीं। फिर कोशिश करें।
+windows.logs.couldntreadthelogfilestry = लॉग फ़ाइलें पढ़ीं नहीं जा सकीं। फिर कोशिश करें।
 
 windows.logs.nologfilesareavailableyettry = अभी कोई लॉग फ़ाइल उपलब्ध नहीं है। ऐप इस्तेमाल करने के बाद फिर कोशिश करें।
 
@@ -238,7 +238,7 @@ windows.notice.yourjournalisoutofreach = आपके जर्नल से स
 
 windows.obsidian.chooseobsidianvault = अपना Obsidian वॉल्ट चुनें
 
-windows.tray.hrmin = { $count } घंटे { $count2 } मिनट
+windows.tray.hrmin = { $count } घंटा { $count2 } मिनट
 
 windows.tray.lessthanaminute = एक मिनट से कम
 
@@ -272,13 +272,13 @@ windows.tray.text = { $tooltip } { $notice }
 
 windows.tray.theneedspermissioninwindowssettings = { $value } के लिए Windows की सेटिंग्स में अनुमति चाहिए
 
-windows.tray.thestoppedgoingintoyourjournal = { $value } से सामग्री आपके जर्नल में जाना बंद हो गई
+windows.tray.thestoppedgoingintoyourjournal = { $value } का आपके जर्नल में जाना बंद हो गया
 
 windows.tray.unknownjournalseenat = { $name } पर अज्ञात जर्नल दिखा
 
 windows.tray.unknownjournalseenthroughtherelay = रिले के ज़रिए अनजान जर्नल दिखा
 
-windows.ui.accesswasdeniedcheckwindowspermissionsfor = पहुँच की अनुमति नहीं मिली। इस डेटा स्रोत के लिए Windows की अनुमतियाँ जाँचें, फिर कोशिश करें।
+windows.ui.accesswasdeniedcheckwindowspermissionsfor = पहुँच नहीं दी गई। इस डेटा स्रोत के लिए windows की अनुमतियाँ जाँचें, फिर कोशिश करें।
 
 windows.ui.addappnameswindowtitlesandpage = ऐप के नाम, विंडो के शीर्षक, पेज के पते और यह जानकारी अपने जर्नल में जोड़ें कि आप सक्रिय हैं या निष्क्रिय, या यह PC लॉक है। स्क्रीन चालू रहने पर यह चालू रहता है और उसके साथ रुकता है। पेज के पते में साइट और पाथ होते हैं। ? या # के बाद का कुछ नहीं होता।
 
@@ -288,7 +288,7 @@ windows.ui.aglobalshortcuttopauseandresume = कहीं से भी डे�
 
 windows.ui.allsourceson = सभी डेटा स्रोत चालू
 
-windows.ui.alouderinputforquietmicrophoneschanges = धीमी आवाज़ वाले माइक्रोफ़ोन का इनपुट तेज़ करता है। बदलाव तुरंत लागू होते हैं। आवाज़ ज़्यादा बढ़ाने पर शांत कमरे में भी पृष्ठभूमि की ज़्यादा आवाज़ आ सकती है।
+windows.ui.alouderinputforquietmicrophoneschanges = धीमी आवाज़ वाले माइक्रोफ़ोन के लिए तेज़ इनपुट। बदलाव तुरंत लागू होते हैं। आवाज़ ज़्यादा बढ़ाने पर शांत कमरे में भी पृष्ठभूमि की ज़्यादा आवाज़ आ सकती है।
 
 windows.ui.anotherpairinglinkcouldnotbeadded = जोड़ी बनाने का दूसरा लिंक जोड़ा नहीं जा सका।
 
@@ -348,7 +348,7 @@ windows.ui.couldntopenthestorepagein = { $value } में स्टोर प�
 
 windows.ui.couldntopenyourjournaltryagain = आपका जर्नल नहीं खुल सका। फिर कोशिश करें।
 
-windows.ui.couldntreachyourjournaloveryour = आपके निजी नेटवर्क से आपके जर्नल तक नहीं पहुँच सके। उसी Wi-Fi से जुड़ें जिससे आपका जर्नल जुड़ा है। फिर अपने जर्नल से जोड़ी बनाने का नया लिंक लेकर कोशिश करें।
+windows.ui.couldntreachyourjournaloveryour = आपके निजी नेटवर्क से आपके जर्नल तक पहुँच नहीं हो सकी। उसी Wi-Fi से जुड़ें जिससे आपका जर्नल जुड़ा है। फिर अपने जर्नल से जोड़ी बनाने का नया लिंक लेकर कोशिश करें।
 
 windows.ui.couldntreadyoursavedsourcechoices = डेटा स्रोतों के आपके सहेजे हुए विकल्प पढ़े नहीं जा सके। डेटा स्रोत बंद हैं। सेटिंग्स में अपने डेटा स्रोत फिर चुनें।
 
@@ -387,7 +387,7 @@ windows.ui.enablethepauseresumeshortcut = रोकने और फिर श�
 
 windows.ui.esctocancel = रद्द करने के लिए Esc दबाएँ
 
-windows.ui.exclusionactivity = शामिल न की गई सामग्री का ब्यौरा
+windows.ui.exclusionactivity = शामिल न करने की गतिविधि
 
 windows.ui.finishconnecting = कनेक्शन बनाना पूरा करें
 
@@ -410,11 +410,11 @@ windows.ui.hourago = { $count ->
 
 windows.ui.howoftentocheckforupdates = अपडेट कितनी बार ढूँढ़ें
 
-windows.ui.hrlefthrminleftboth = { $count } घंटे { $count2 } मिनट बाकी
+windows.ui.hrlefthrminleftboth = { $count } घंटा { $count2 } मिनट बाकी
 
 windows.ui.ifyouhaventyetaddthe = अगर अभी तक नहीं जोड़ा है, तो इस PC के किसी ब्राउज़र में solstone एक्सटेंशन जोड़ें। आप जो साझा करते हैं, वह आपके जर्नल में जाता है।
 
-windows.ui.inputgain = इनपुट की आवाज़ बढ़ाना
+windows.ui.inputgain = इनपुट गेन
 
 windows.ui.installingsolstone = solstone { $v } इंस्टॉल हो रहा है…
 
@@ -485,7 +485,7 @@ windows.ui.notesjournal = { $value2 } में से { $value } नोट आ�
 
 windows.ui.nothingexcludedyet = अभी कुछ भी शामिल होने से रोका नहीं गया है
 
-windows.ui.notreported = रिपोर्ट नहीं हुआ
+windows.ui.notreported = रिपोर्ट नहीं हुई
 
 windows.ui.notyet = अभी तक नहीं
 
@@ -545,11 +545,11 @@ windows.ui.restartintake = डेटा लेना फिर शुरू क�
 
 windows.ui.retrying = { $value } के लिए फिर कोशिश जारी है
 
-windows.ui.screenalsoaddstheappsyouuse = स्क्रीन चालू होने पर आपके इस्तेमाल किए गए ऐप की जानकारी, विंडो के शीर्षक और पेज के पते भी आपके जर्नल में जुड़ते हैं। आप इसे सेटिंग्स में बंद कर सकते हैं।
+windows.ui.screenalsoaddstheappsyouuse = स्क्रीन आपके इस्तेमाल किए गए ऐप, विंडो के शीर्षक और पेज के पते भी आपके जर्नल में जोड़ती है। आप इसे सेटिंग्स में बंद कर सकते हैं।
 
 windows.ui.screenpreview = स्क्रीन का प्रीव्यू
 
-windows.ui.segmentsthathavenotreachedyourjournal = जो खंड अभी आपके जर्नल तक नहीं पहुँचे हैं, वे कभी नहीं हटाए जाते।
+windows.ui.segmentsthathavenotreachedyourjournal = जो खंड अभी आपके जर्नल तक नहीं पहुँचे हैं, वे कभी नहीं मिटाए जाते।
 
 windows.ui.selecteddevice = चुना गया डिवाइस
 
@@ -565,11 +565,11 @@ windows.ui.skip = छोड़ें
 
 windows.ui.solstoneappcantreadvault = solstone ऐप यह वॉल्ट नहीं पढ़ सकता। देखें कि उसका फ़ोल्डर मौजूद है और जिस ड्राइव पर वह है, वह जुड़ी है। वॉल्ट तक पहुँच न होने के दौरान आपके जर्नल में कुछ नहीं बदलता।
 
-windows.ui.solstoneappcouldntsaveits = solstone ऐप इस वॉल्ट में अपनी मौजूदा स्थिति सहेज नहीं सका। देखें कि इस कंप्यूटर पर खाली जगह है।
+windows.ui.solstoneappcouldntsaveits = solstone ऐप इस वॉल्ट के लिए अपनी जगह सहेज नहीं सका। देखें कि इस कंप्यूटर पर खाली जगह है।
 
 windows.ui.solstoneappdidntfindvault = solstone ऐप को इस कंप्यूटर पर कोई वॉल्ट नहीं मिला। उसका फ़ोल्डर चुनें।
 
-windows.ui.solstoneapptakesnotesonevault = solstone ऐप इस कंप्यूटर पर एक वॉल्ट के नोट लेता है। पहले सभी नोट आपके जर्नल में जाते हैं, फिर हर नोट में बदलाव होने पर वह जाता है। आपका वॉल्ट जस का तस रहता है।
+windows.ui.solstoneapptakesnotesonevault = solstone ऐप इस कंप्यूटर पर एक वॉल्ट के नोट अंदर लेता है। पहले सभी नोट आपके जर्नल में जाते हैं, फिर हर नोट में बदलाव होने पर वह जाता है। आपका वॉल्ट जस का तस रहता है।
 
 windows.ui.solstoneisavailable = solstone { $v } उपलब्ध है
 
@@ -647,7 +647,7 @@ windows.ui.thispccantconnecttoyour = यह PC अपनी सहेजी ह�
 
 windows.ui.thispccouldntworkoutyour = यह PC आपके जर्नल का निशान पता नहीं कर सका, इसलिए तुलना के लिए कुछ नहीं है। केवल तभी जारी रखें जब आपको यकीन हो कि लिंक आपके जर्नल से आया है।
 
-windows.ui.thisreadsthewindowtitleandmatches = यह सुविधा विंडो का शीर्षक पढ़कर Edge और Firefox की निजी विंडो पहचानती है। इसकी जाँच Edge 153 और Firefox 156 में की गई थी, जब दोनों की भाषा अंग्रेज़ी थी। ब्राउज़र का अपडेट या दूसरी भाषा शीर्षक बदल सकती है। ऐसे में उसकी कोई निजी विंडो आपके जर्नल तक पहुँच सकती है। Chrome 153 और Brave 153 अपने शीर्षक में निजी मोड नहीं दिखाते। दूसरे ब्राउज़र की निजी विंडो की पहचान भी नहीं होती। इसलिए इन ब्राउज़र की निजी विंडो आपके जर्नल तक पहुँचती हैं। किसी ब्राउज़र की हर विंडो को अपने जर्नल से बाहर रखने के लिए उस ब्राउज़र को नीचे "शामिल नहीं किए गए ऐप" में जोड़ें।
+windows.ui.thisreadsthewindowtitleandmatches = यह सुविधा विंडो का शीर्षक पढ़कर Edge और Firefox की निजी विंडो पहचानती है। इसकी जाँच Edge 153 और Firefox 156 में की गई थी, जब दोनों की भाषा अंग्रेज़ी थी। ब्राउज़र का अपडेट या दूसरी भाषा शीर्षक बदल सकती है। ऐसे में उसकी कोई निजी विंडो आपके जर्नल तक पहुँच सकती है। Chrome 153 और Brave 153 अपने शीर्षक में निजी मोड नहीं दिखाते। दूसरे ब्राउज़र की निजी विंडो की पहचान भी नहीं होती। इसलिए Chrome, Brave और दूसरे ब्राउज़र की निजी विंडो आपके जर्नल तक पहुँचती हैं। किसी ब्राउज़र की हर विंडो को अपने जर्नल से बाहर रखने के लिए उस ब्राउज़र को नीचे "शामिल नहीं किए गए ऐप" में जोड़ें।
 
 windows.ui.thissetuplinkcouldnotbeused = यह सेटअप लिंक इस्तेमाल नहीं किया जा सका। नया लिंक पाने के लिए अपने जर्नल पर लौटें या यहाँ जोड़ी बनाने का लिंक पेस्ट करें।
 
@@ -721,7 +721,7 @@ windows.ui.home = होम
 
 windows.ui.privacy = निजता
 
-windows.ui.shortcut = कीबोर्ड शॉर्टकट
+windows.ui.shortcut = शॉर्टकट
 
 windows.ui.storage = स्टोरेज
 
@@ -737,7 +737,7 @@ windows.ui.nomicrophonefound = कोई माइक्रोफ़ोन न�
 
 windows.ui.nosoundoutputfound = कोई साउंड आउटपुट नहीं मिला।
 
-windows.ui.accesswasdenied = पहुँच की अनुमति नहीं मिली।
+windows.ui.accesswasdenied = पहुँच नहीं दी गई।
 
 windows.ui.addthesolstoneextension = solstone एक्सटेंशन जोड़ें।
 
@@ -765,7 +765,7 @@ windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = अपने ज�
 
 windows.ui.claimednotverified = दावा किया गया, पुष्टि नहीं हुई
 
-windows.ui.noidentitypresented = पहचान नहीं दिखाई गई
+windows.ui.noidentitypresented = कोई पहचान प्रस्तुत नहीं की गई
 
 windows.ui.privatewindows = निजी विंडो
 
@@ -829,9 +829,9 @@ windows.ui.screenshotsyoutakewhileitspauseddontcomein = इसके रुक�
 
 windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = आपके जर्नल में पहले से मौजूद स्क्रीनशॉट दोबारा नहीं लिए जाते।
 
-windows.ui.waitingtogotoyourjournal = आपके जर्नल में भेजने की प्रतीक्षा
+windows.ui.waitingtogotoyourjournal = आपके जर्नल में जाने की प्रतीक्षा
 
-windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = जर्नल के अपडेट की प्रतीक्षा है। आपके स्क्रीनशॉट इसी PC पर हैं।
+windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = जर्नल के अपडेट की प्रतीक्षा है। आपके स्क्रीनशॉट इसी PC पर प्रतीक्षा में हैं।
 
 windows.ui.folder = फ़ोल्डर
 
@@ -849,7 +849,7 @@ windows.ui.moreaboutthis = इसके बारे में और जान�
 
 windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = { $arg0 } में सहेजी गई हर तस्वीर आती है, सिर्फ़ आपके स्क्रीनशॉट ही नहीं।
 
-windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = अगर स्क्रीनशॉट सिर्फ़ क्लिपबोर्ड में कॉपी किया गया है, तो वह सहेजा नहीं जाता और इसलिए यहाँ नहीं आता।
+windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = अगर स्क्रीनशॉट सिर्फ़ क्लिपबोर्ड में कॉपी किया गया है, तो वह सहेजा नहीं जाता और इसलिए नहीं आता।
 
 windows.ui.chooseafolderxdbec742d = फ़ोल्डर चुनें…
 
@@ -879,7 +879,7 @@ windows.ui.whilethisisonthesolstoneapptakesinsoundandallofi = इसके च�
 
 windows.ui.whilethisisonthesolstoneapptakesinwhatsonyourscr = इसके चालू होने पर solstone ऐप आपकी स्क्रीन पर जो है, उसे लेता है। यह सब आपके जर्नल में जाता है।
 
-windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = जिन साइटों की आप अनुमति देते हैं, उनके पेज का टेक्स्ट और ढाँचे की मोटी रूपरेखा solstone एक्सटेंशन लेता है, और वह सब आपके जर्नल में जाता है।
+windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = जिन साइटों की अनुमति आप देते हैं, उनके पेज का टेक्स्ट और ढाँचे की मोटी रूपरेखा solstone एक्सटेंशन लेता है, और वह सब आपके जर्नल में जाता है।
 
 windows.ui.pauseduntilyouresume = आपके फिर शुरू करने तक रुका है
 
@@ -923,11 +923,11 @@ windows.ui.addspdfsaudioimagesandtextyouchoosehereordropont = अपने ज�
 
 windows.ui.choosefiles = फ़ाइलें चुनें…
 
-windows.ui.moreimports = इंपोर्ट के और विकल्प
+windows.ui.moreimports = और इंपोर्ट
 
 windows.ui.nothingwassavedonthisdevice = इस डिवाइस पर कुछ भी नहीं सहेजा गया।
 
-windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = आप जो जोड़ रहे थे, उसमें से कुछ पूरी तरह सहेजा नहीं गया। उसे फिर जोड़ें।
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = आप जो जोड़ रहे थे, वह पूरी तरह सहेजा नहीं गया। उसे फिर जोड़ें।
 
 windows.ui.onthisdevice = इस डिवाइस पर
 
@@ -953,7 +953,7 @@ windows.ui.copied = कॉपी हो गया
 
 windows.ui.installing = इंस्टॉल हो रहा है…
 
-windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = अगली बार solstone ऐप शुरू होने पर यह इंस्टॉल होगा। Windows में साइन इन करने पर ऐप शुरू हो, तब भी।
+windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = अगली बार solstone ऐप शुरू होने पर यह इंस्टॉल होगा, windows में साइन इन करने पर भी।
 
 windows.ui.thelastcheckforupdatesfailed = { $leading }· अपडेट की पिछली जाँच विफल रही
 
@@ -991,7 +991,7 @@ windows.ui.confirmthemark = निशान की पुष्टि करे�
 
 windows.ui.connected = कनेक्शन है
 
-windows.ui.allcaughtup = सिंक पूरा है
+windows.ui.allcaughtup = सब पूरा है
 
 windows.ui.everythingisinyourjournal = सब कुछ आपके जर्नल में है
 
@@ -1039,7 +1039,7 @@ windows.ui.connectajournal = जर्नल से कनेक्ट करे
 
 windows.ui.arg0minleft = { $arg0 } मिनट बाकी
 
-windows.ui.arg0hrleft = { $arg0 } घंटे बाकी
+windows.ui.arg0hrleft = { $arg0 } घंटा बाकी
 
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = स्क्रीन: { $arg0 } · कंप्यूटर की आवाज़: { $arg1 } · माइक्रोफ़ोन: { $arg2 } · डेस्कटॉप गतिविधि: { $arg3 }
 
@@ -1057,7 +1057,7 @@ windows.ui.activity = स्क्रीन गतिविधि
 
 windows.ui.pageaddresses = पेज के पते
 
-windows.ui.solstonearg0installsthenexttimethesolstoneappsta = अगली बार solstone ऐप शुरू होने पर solstone { $arg0 } इंस्टॉल होगा। Windows में साइन इन करने पर ऐप शुरू हो, तब भी।
+windows.ui.solstonearg0installsthenexttimethesolstoneappsta = अगली बार solstone ऐप शुरू होने पर solstone { $arg0 } इंस्टॉल होगा, windows में साइन इन करने पर भी।
 
 windows.ui.arg0 = { $leading }· { $arg0 }
 
@@ -1067,7 +1067,7 @@ windows.ui.unavailable = उपलब्ध नहीं
 
 windows.ui.not = नहीं
 
-windows.ui.presented = दिखाया गया
+windows.ui.presented = प्रस्तुत
 
 windows.ui.your = आपका
 
@@ -1098,7 +1098,7 @@ windows.ui.arg0arg1 = { $arg0 }
 
 windows.ui.arg0min = { $arg0 } मिनट
 
-windows.ui.arg0hr = { $arg0 } घंटे
+windows.ui.arg0hr = { $arg0 } घंटा
 
 windows.ui.value15minutes = 15 मिनट
 
@@ -1202,7 +1202,7 @@ windows.obsidian.warning = आपके जर्नल में किसी �
 
 windows.ui.choosethefolderyourscreenshotssaveto = वह फ़ोल्डर चुनें जहाँ आपके स्क्रीनशॉट सहेजे जाते हैं
 
-windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = इस डिवाइस पर इंपोर्ट पढ़े नहीं जा सके। कुछ भी हटाया नहीं गया है। फिर कोशिश करने के लिए solstone ऐप दोबारा शुरू करें।
+windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = इस डिवाइस पर इंपोर्ट पढ़े नहीं जा सके। कुछ भी हटाया नहीं गया है। फिर कोशिश करने के लिए solstone ऐप रीस्टार्ट करें।
 
 windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = आपके जर्नल ने इस डिवाइस को स्वीकार करना बंद कर दिया। फिर से जोड़ी बनाने तक इंपोर्ट यहीं रहते हैं।
 
@@ -1218,7 +1218,7 @@ windows.ui.importswaituntilyourjournalisupdated = आपका जर्नल �
 
 windows.ui.sendingtoyourjournal = आपके जर्नल में भेजा जा रहा है।
 
-windows.ui.waitingtogotoyourjournalx5d789db5 = आपके जर्नल में भेजने की प्रतीक्षा है।
+windows.ui.waitingtogotoyourjournalx5d789db5 = आपके जर्नल में जाने की प्रतीक्षा है।
 
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = अभी आपके जर्नल में नहीं जा रहे हैं। हर आइटम के साथ उसकी वजह दी गई है।
 
@@ -1323,7 +1323,7 @@ windows.ui.setupprogresscouldnotbesaved = सेटअप की प्रगत
 
 windows.ui.nolocaljournaltoconnectto = कनेक्ट करने के लिए कोई स्थानीय जर्नल नहीं है
 
-windows.ui.failedtoacquiresetuplock = सेटअप लॉक नहीं मिला
+windows.ui.failedtoacquiresetuplock = सेटअप लॉक लिया नहीं जा सका
 
 windows.ui.setupsequenceisunavailableinthisbuild = इस बिल्ड में सेटअप का क्रम उपलब्ध नहीं है
 
@@ -1344,8 +1344,8 @@ windows.screenshots.bringcount = { $count ->
     }
 
 windows.screenshots.cantcount = { $count ->
-        [one] यहाँ नहीं आ सके स्क्रीनशॉट: { $display }। ये फ़ोल्डर में ही हैं।
-       *[other] यहाँ नहीं आ सके स्क्रीनशॉट: { $display }। ये फ़ोल्डर में ही हैं।
+        [one] यहाँ नहीं आ सकते स्क्रीनशॉट: { $display }। ये फ़ोल्डर में ही हैं।
+       *[other] यहाँ नहीं आ सकते स्क्रीनशॉट: { $display }। ये फ़ोल्डर में ही हैं।
     }
 
 windows.screenshots.unreadablecount = { $count ->
@@ -1404,7 +1404,7 @@ windows.import.sectionreview = आपकी समीक्षा की प्�
 
 windows.import.reviewdetail = आपके जर्नल में सहेजा गया है। शुरू करने के लिए प्रीव्यू देखें और पुष्टि करें।
 
-windows.import.reviewdetailbody = आपके जर्नल में सहेजा गया। एक घंटे के भीतर समीक्षा करें, उसके बाद आपका जर्नल प्रतीक्षा में रखी कॉपी हटा देगा।
+windows.import.reviewdetailbody = आपके जर्नल में सहेजा गया। एक घंटे के भीतर समीक्षा करें, इससे पहले कि आपका जर्नल प्रतीक्षा में रखी कॉपी हटा दे।
 
 windows.import.reviewexpired = आपके जर्नल में प्रतीक्षा में रखी कॉपी की समय सीमा पूरी हो गई। इस डिवाइस पर फ़ाइल अब भी है।
 
@@ -1621,7 +1621,7 @@ windows.folders.estthoughtsone = ~1 विश्लेषण चरण
 
 windows.folders.estthoughtsmany = ~{ $count } विश्लेषण चरण
 
-windows.folders.estgloss = जिन फ़ाइलों के बदलाव का समय एक ही 5 मिनट की अवधि में है, वे उसी खंड में जाती हैं। सिर्फ़ विवरण वाली फ़ाइलों को विश्लेषण की ज़रूरत नहीं होती।
+windows.folders.estgloss = जिन फ़ाइलों के बदलाव का समय एक ही 5 मिनट की अवधि में है, वे उसी खंड में जाती हैं। सिर्फ़ विवरण वाली फ़ाइलें कोई विश्लेषण चरण नहीं लेतीं।
 
 windows.folders.estunpaired = अनुमान देखने के लिए किसी जर्नल से कनेक्शन बनाएँ। फिर भी पुष्टि कर सकते हैं। फ़ाइलें इस PC पर प्रतीक्षा करेंगी।
 
@@ -1719,7 +1719,7 @@ windows.folders.cloud.onnote = सिर्फ़ वही फ़ाइले�
 
 windows.folders.cloud.confirmtitle = क्या सिर्फ़ ऑनलाइन उपलब्ध फ़ाइलें डाउनलोड करें?
 
-windows.folders.cloud.confirmbody = इसे चालू करने पर ऐसी फ़ाइलें डाउनलोड होती हैं जिनकी सामग्री आपके जर्नल में जा सकती है। फ़ाइल के जर्नल में पहुँचने के बाद, अगर डाउनलोड की गई कॉपी बदली नहीं है, तो solstone ऐप Windows से उसकी जगह खाली करने को कहता है। जो फ़ाइलें आपके पास पहले से थीं या जिन्हें आपने इस PC पर रखने के लिए चुना था, वे वहीं रहती हैं। डेटा इस्तेमाल मापने वाले कनेक्शन पर और बैटरी बचत चालू होने पर डाउनलोड रुकते हैं।
+windows.folders.cloud.confirmbody = इसे चालू करने पर ऐसी फ़ाइलें डाउनलोड होती हैं जिनकी सामग्री आपके जर्नल में जा सकती है। फ़ाइल के आपके जर्नल में पहुँचने के बाद, अगर डाउनलोड की गई कॉपी बदली नहीं है, तो solstone ऐप windows से उसकी जगह खाली करने को कहता है। जो फ़ाइलें आपके पास पहले से थीं या जिन्हें आपने इस PC पर रखने के लिए चुना था, वे वहीं रहती हैं। डेटा इस्तेमाल मापने वाले कनेक्शन पर और बैटरी बचत चालू होने पर डाउनलोड रुकते हैं।
 
 windows.folders.cloud.confirmsize = लगभग { $size } डाउनलोड होगा।
 
@@ -1775,7 +1775,7 @@ windows.dashboardlock.pausedunavailable = डैशबोर्ड लॉक च
 
 windows.dashboardlock.turnoff = डैशबोर्ड लॉक बंद करें
 
-windows.dashboardlock.options = डिवाइस सेटिंग खोलें
+windows.dashboardlock.options = डिवाइस सेटिंग्स खोलें
 
 windows.dashboardlock.locked = आपका जर्नल डैशबोर्ड लॉक है
 
@@ -1889,7 +1889,7 @@ windows.addmore.offlinenote = अभी आपके जर्नल तक न�
 
 windows.addmore.loadingnote = आपके जर्नल की जाँच जारी है…
 
-windows.addmore.devicesunavailable = अभी यह लोड नहीं हो सका कि आपके दूसरे कौन-से डिवाइस इन स्रोतों का इस्तेमाल करते हैं।
+windows.addmore.devicesunavailable = अभी यह लोड नहीं हो सका कि आपके दूसरे कौन-से डिवाइस इन डेटा स्रोतों का इस्तेमाल करते हैं।
 
 windows.addmore.opensources = अपने जर्नल में डेटा स्रोत खोलें
 
@@ -2023,7 +2023,7 @@ windows.import.discovery.actionshowagain = फिर दिखाएँ
 
 windows.import.discovery.actionswitchrepeat = दोहराई जाने वाली जाँच { $folder } पर बदलें
 
-windows.import.discovery.actiontryagain = फिर प्रयास करें
+windows.import.discovery.actiontryagain = फिर कोशिश करें
 
 windows.import.discovery.actionturnoff = बंद करें
 
@@ -2053,9 +2053,9 @@ windows.import.discovery.confirmmixedbloggersized = पूरी { $size } फ�
 
 windows.import.discovery.confirmmixedbloggerunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Blogger लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
 
-windows.import.discovery.confirmmixedgeminisized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Gemini गतिविधि लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में Gemini के लिए मूल प्रतियाँ रखें चालू न हो।
+windows.import.discovery.confirmmixedgeminisized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Gemini गतिविधि लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में Gemini के लिए मूल प्रतियाँ रखना चालू न हो।
 
-windows.import.discovery.confirmmixedgeminiunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Gemini गतिविधि लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में Gemini के लिए मूल प्रतियाँ रखें चालू न हो।
+windows.import.discovery.confirmmixedgeminiunsized = पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Gemini गतिविधि लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में Gemini के लिए मूल प्रतियाँ रखना चालू न हो।
 
 windows.import.discovery.confirmmixedkeepbloggersized = पूरी { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है, भले ही यह इंपोर्ट केवल Google Keep और Blogger लेता हो। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
 
@@ -2069,15 +2069,15 @@ windows.import.discovery.confirmregularautoremovesized = यह { $size } फ़
 
 windows.import.discovery.confirmregularautoremoveunsized = यह फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है।
 
-windows.import.discovery.confirmregularkeepablesized = यह { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में इस फ़ॉर्मेट के लिए मूल प्रतियाँ रखें चालू न हो।
+windows.import.discovery.confirmregularkeepablesized = यह { $size } फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में इस फ़ॉर्मेट के लिए मूल प्रतियाँ रखना चालू न हो।
 
-windows.import.discovery.confirmregularkeepableunsized = यह फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में इस फ़ॉर्मेट के लिए मूल प्रतियाँ रखें चालू न हो।
+windows.import.discovery.confirmregularkeepableunsized = यह फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है। आपका जर्नल इसे जाँचता है और इंपोर्ट पूरा होने पर अपलोड की गई प्रति अपने आप हटा देता है, जब तक आपके जर्नल में इस फ़ॉर्मेट के लिए मूल प्रतियाँ रखना चालू न हो।
 
 windows.import.discovery.defermark = एक्सपोर्ट जाँचने से पहले अपने जर्नल के निशान की पुष्टि करें। आप अभी भी फ़ाइलें मैन्युअल रूप से चुन सकते हैं।
 
-windows.import.discovery.deferoffline = आपका जर्नल अभी उपलब्ध नहीं है, इसलिए यह ऐप पुष्टि नहीं कर सकता कि वह किन एक्सपोर्ट फ़ॉर्मेट का समर्थन करता है। फ़ाइलें मैन्युअल चुनें या कनेक्ट होने पर फिर प्रयास करें।
+windows.import.discovery.deferoffline = आपका जर्नल अभी पहुँच में नहीं है, इसलिए यह ऐप पुष्टि नहीं कर सकता कि वह किन एक्सपोर्ट फ़ॉर्मेट का समर्थन करता है। फ़ाइलें मैन्युअल चुनें या कनेक्ट होने पर फिर कोशिश करें।
 
-windows.import.discovery.deferunpaired = यहाँ एक्सपोर्ट खोजने के लिए कोई जर्नल कनेक्ट करें। आपका जर्नल इस ऐप को बताता है कि वह कौन से फ़ॉर्मेट समर्थन करता है। आप अभी भी फ़ाइलें मैन्युअल रूप से चुन सकते हैं।
+windows.import.discovery.deferunpaired = यहाँ एक्सपोर्ट खोजने के लिए कोई जर्नल कनेक्ट करें। आपका जर्नल इस ऐप को बताता है कि वह कौन से फ़ॉर्मेट का समर्थन करता है। आप अभी भी फ़ाइलें मैन्युअल रूप से चुन सकते हैं।
 
 windows.import.discovery.deferunsupported = यहाँ समर्थित एक्सपोर्ट खोजने के लिए अपना जर्नल अपडेट करें। आप अभी भी फ़ाइलें मैन्युअल रूप से चुन सकते हैं।
 
@@ -2085,7 +2085,7 @@ windows.import.discovery.detailsb1 = केवल आपके चुने फ�
 
 windows.import.discovery.detailsb2 = कभी भी एंट्री की सामग्री नहीं पढ़ती, आर्काइव नहीं निकालती, और फ़ाइल नाम, पथ या मिलान इस कंप्यूटर से बाहर नहीं भेजती।
 
-windows.import.discovery.detailsb3 = केवल-क्लाउड प्लेसहोल्डर, चल रहे डाउनलोड, छिपी फ़ाइलें, लिंक और एन्क्रिप्ट या अपठनीय आर्काइव छोड़ देती है।
+windows.import.discovery.detailsb3 = सिर्फ़ क्लाउड वाले प्लेसहोल्डर, चल रहे डाउनलोड, छिपी फ़ाइलें, लिंक और एन्क्रिप्ट या अपठनीय आर्काइव छोड़ देती है।
 
 windows.import.discovery.detailsb4 = आपके सिंक हो रहे फ़ोल्डरों से अलग रहती है; जाँच बंद करने पर उन पर कोई असर नहीं पड़ता।
 
@@ -2107,7 +2107,7 @@ windows.import.discovery.issuefailed = इस आइटम को इंपो�
 
 windows.import.discovery.issuegone = वह आइटम अब { $folder } में नहीं है। सूची ताज़ा करने के लिए फिर जाँचें।
 
-windows.import.discovery.issueunavailable = इस इंपोर्ट के लिए आपके जर्नल की पुष्टि नहीं हो सकी। अपने जर्नल का कनेक्शन जाँचें और फिर प्रयास करें।
+windows.import.discovery.issueunavailable = इस इंपोर्ट के लिए आपके जर्नल की पुष्टि नहीं हो सकी। अपने जर्नल का कनेक्शन जाँचें और फिर कोशिश करें।
 
 windows.import.discovery.kindblogger = संभावित Blogger एक्सपोर्ट
 
@@ -2129,7 +2129,7 @@ windows.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 windows.import.discovery.metaunsized = { $folder } · { $date }
 
-windows.import.discovery.mixedcaveatgemini = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है; जब तक Gemini के लिए मूल प्रतियाँ रखें चालू न हो, पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
+windows.import.discovery.mixedcaveatgemini = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है; जब तक Gemini के लिए मूल प्रतियाँ रखना चालू न हो, पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
 
 windows.import.discovery.mixedcaveattakeout = मिश्रित ZIP · इसे चुनने पर पूरी फ़ाइल इंपोर्ट प्रोसेसिंग के लिए आपके जर्नल में जाती है; पूरा होने पर आपका जर्नल अपलोड की गई प्रति हटा देता है।
 windows.import.discovery.actionimportkeep = Google Keep इंपोर्ट करें…
@@ -2157,7 +2157,7 @@ windows.import.discovery.confirmbtnsendentire = पूरी फ़ाइल भ
 
 windows.import.discovery.onetimeaccess = solstone ऐप { $folder } नहीं खोल सका। फ़ोल्डर की अनुमतियाँ जाँचें या दूसरा फ़ोल्डर चुनें।
 
-windows.import.discovery.onetimecloudbody = इस कंप्यूटर पर कोई दूसरा फ़ोल्डर आज़माएँ या एक्सपोर्ट फ़ाइल ख़ुद चुनें।
+windows.import.discovery.onetimecloudbody = इस कंप्यूटर पर कोई दूसरा फ़ोल्डर आज़माएँ या एक्सपोर्ट फ़ाइल खुद चुनें।
 
 windows.import.discovery.onetimecloudheadline = solstone ऐप { $folder } की जाँच नहीं कर सकता
 
@@ -2165,9 +2165,9 @@ windows.import.discovery.otherheader = एक बार की जाँच · {
 
 windows.import.discovery.othersubnote = दोहराई जाने वाली जाँच { $repeatfolder } पर बनी रहेगी।
 
-windows.import.discovery.overlaponetime = { $folder } फ़ोल्डर में भी सिंक हो रहा है। यहाँ एक्सपोर्ट जाँचना अलग है और फ़ोल्डर में सिंक को अनछुआ छोड़ता है।
+windows.import.discovery.overlaponetime = { $folder } "फ़ोल्डर" में भी सिंक हो रहा है। यहाँ एक्सपोर्ट जाँचना अलग है और "फ़ोल्डर" के सिंक पर कोई असर नहीं पड़ता।
 
-windows.import.discovery.overlaprepeat = { $folder } फ़ोल्डर में भी सिंक हो रहा है। यहाँ एक्सपोर्ट जाँचना अलग है; इसे बंद करने पर भी वह फ़ोल्डर में सिंक होता रहेगा।
+windows.import.discovery.overlaprepeat = { $folder } "फ़ोल्डर" में भी सिंक हो रहा है। यहाँ एक्सपोर्ट जाँचना अलग है; इसे बंद करने पर भी वह "फ़ोल्डर" में सिंक होता रहेगा।
 
 windows.import.discovery.oversizechip = बहुत बड़ा
 
@@ -2175,11 +2175,11 @@ windows.import.discovery.oversizedetailsized = { $size } · यह फ़ाइ�
 
 windows.import.discovery.oversizedetailunsized = यह फ़ाइल { $limit } की इंपोर्ट सीमा से बड़ी है। यदि सेवा छोटे एक्सपोर्ट देती है, तो छोटा एक्सपोर्ट मँगवाएँ।
 
-windows.import.discovery.pausedaccessbody = पिछले सुझाव छिपा दिए गए हैं। जाँच फिर शुरू करने के लिए अनुमति बहाल करें या दूसरा फ़ोल्डर चुनें।
+windows.import.discovery.pausedaccessbody = पिछले सुझाव छिपा दिए गए हैं। जाँच फिर शुरू करने के लिए पहुँच वापस लाएँ या दूसरा फ़ोल्डर चुनें।
 
 windows.import.discovery.pausedaccessheadline = जाँच रुकी हुई · solstone ऐप { $folder } तक नहीं पहुँच सकता
 
-windows.import.discovery.pausedcloudbody = इस कंप्यूटर पर कोई दूसरा फ़ोल्डर आज़माएँ या { $folder } से एक्सपोर्ट फ़ाइल ख़ुद चुनें।
+windows.import.discovery.pausedcloudbody = इस कंप्यूटर पर कोई दूसरा फ़ोल्डर आज़माएँ या { $folder } से एक्सपोर्ट फ़ाइल खुद चुनें।
 
 windows.import.discovery.pausedcloudheadline = जाँच रुकी हुई · solstone ऐप { $folder } की जाँच नहीं कर सकता
 
@@ -2245,7 +2245,7 @@ windows.import.discovery.splitgap = { $count ->
    *[other] भाग { $missing } यहाँ नहीं हैं, और कुल भागों की संख्या पता नहीं है। solstone ऐप भागों को अपने आप नहीं जोड़ता।
 }
 
-windows.import.discovery.splitguidance = साफ़ तरह से इंपोर्ट करने के लिए, केवल अपने ज़रूरी उत्पाद के साथ छोटा Google Takeout एक्सपोर्ट मँगवाएँ।
+windows.import.discovery.splitguidance = साफ़ तरह से इंपोर्ट करने के लिए, केवल मनचाहे उत्पाद वाला छोटा Google Takeout एक्सपोर्ट मँगवाएँ।
 
 windows.import.discovery.splitheading = { $count ->
     [one] संभावित विभाजित एक्सपोर्ट · { $count } भाग मिला
@@ -2332,8 +2332,8 @@ windows.ui.takeoutphotos.cancelled.received = { $count ->
 }
 windows.ui.takeoutphotos.cancelled.stoppedheading = इंपोर्ट रोका गया
 windows.ui.takeoutphotos.completed.availability = { $count ->
-    [one] अगर आपका जर्नल इसे रखता है, तो जर्नल के इसका विवरण तैयार कर लेने पर यह अपने दिन पर दिखती है।
-   *[other] आपका जर्नल जो फ़ोटो रखता है, जर्नल के उनका विवरण तैयार कर लेने पर वे अपने दिनों पर दिखती हैं।
+    [one] अगर आपका जर्नल इसे रखता है, तो जब जर्नल इसका विवरण तैयार कर ले, तब यह अपने दिन पर दिखती है।
+   *[other] आपका जर्नल जो फ़ोटो रखता है, जब जर्नल उनका विवरण तैयार कर ले, तब वे अपने दिनों पर दिखती हैं।
 }
 windows.ui.takeoutphotos.completed.localdups = { $count ->
     [one] इस एक्सपोर्ट के अंदर की { $display } डुप्लिकेट कॉपी स्थानीय रूप से समेट दी गई।
@@ -2568,7 +2568,7 @@ windows.ui.takeoutphotos.transfer.arrived = { $count ->
     [one] { $display } फ़ोटो आपके जर्नल में आई।
    *[other] { $display } फ़ोटो आपके जर्नल में आईं।
 }
-windows.ui.takeoutphotos.transfer.availability = आपका जर्नल जो फ़ोटो रखता है, जर्नल के उनका विवरण तैयार कर लेने पर वे अपने दिनों पर दिखती हैं।
+windows.ui.takeoutphotos.transfer.availability = जिन फ़ोटो को आपका जर्नल रखता है, वे अपने दिनों पर तब दिखती हैं, जब जर्नल उनका विवरण तैयार कर लेता है।
 windows.ui.takeoutphotos.transfer.heading = चुनी गई फ़ोटो लाई जा रही हैं…
 windows.ui.takeoutphotos.transfer.linked = { $count ->
     [one] { $display } फ़ोटो आपके जर्नल में पहले से मौजूद फ़ोटो से मेल खाई और बिना दूसरी कॉपी जोड़े लिंक हो गई।
