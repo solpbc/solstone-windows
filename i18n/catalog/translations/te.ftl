@@ -887,7 +887,7 @@ windows.ui.pausedlessthanaminuteleft = పాజ్ అయి ఉంది, ఒ�
 
 windows.ui.addmore = మరిన్ని చేర్చండి
 
-windows.ui.import = ఇంపోర్ట్
+windows.ui.import = దిగుమతి
 
 windows.ui.activityisstillon = స్క్రీన్ కార్యకలాపం ఇంకా ఆన్‌లో ఉంది.
 
@@ -911,7 +911,7 @@ windows.ui.removearg0 = { $arg0 } తీసివేయాలా?
 
 windows.ui.thecopyisalreadygonesothisonlyclearsitfromhere = కాపీ ఇప్పటికే పోయింది, కాబట్టి ఇది దాన్ని ఇక్కడి నుండి మాత్రమే తీసివేస్తుంది.
 
-windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్ తన దగ్గర ఇప్పటికే ఉన్న కాపీని ఇంకా ఇంపోర్ట్ చేయవచ్చు.
+windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్ తన దగ్గర ఇప్పటికే ఉన్న కాపీని ఇంకా దిగుమతి చేయవచ్చు.
 
 windows.ui.thisremovesthecopyonthisdevicesoitwontreachyourj = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది, కాబట్టి అది మీ జర్నల్‌కు చేరదు.
 
@@ -923,7 +923,7 @@ windows.ui.addspdfsaudioimagesandtextyouchoosehereordropont = మీ జర్�
 
 windows.ui.choosefiles = ఫైల్‌లు ఎంచుకోండి…
 
-windows.ui.moreimports = మరిన్ని ఇంపోర్ట్‌లు
+windows.ui.moreimports = మరిన్ని దిగుమతులు
 
 windows.ui.nothingwassavedonthisdevice = ఈ పరికరంలో ఏమీ సేవ్ కాలేదు.
 
@@ -1202,19 +1202,19 @@ windows.obsidian.warning = మీ జర్నల్‌లో ఇంకో ప�
 
 windows.ui.choosethefolderyourscreenshotssaveto = మీ స్క్రీన్‌షాట్‌లు సేవ్ అయ్యే ఫోల్డర్ ఎంచుకోండి
 
-windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = ఈ పరికరంలోని ఇంపోర్ట్‌లను చదవలేకపోయింది. ఏమీ తీసివేయబడలేదు. మళ్ళీ ప్రయత్నించడానికి solstone యాప్‌ను రీస్టార్ట్ చేయండి.
+windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = ఈ పరికరంలోని దిగుమతులను చదవలేకపోయింది. ఏమీ తీసివేయబడలేదు. మళ్ళీ ప్రయత్నించడానికి solstone యాప్‌ను రీస్టార్ట్ చేయండి.
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు ఇంపోర్ట్‌లు ఇక్కడ వేచి ఉంటాయి.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు దిగుమతులు ఇక్కడ వేచి ఉంటాయి.
 
-windows.ui.importswaitonthisdeviceuntilyouconnectajournal = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు ఇంపోర్ట్‌లు ఈ పరికరంలో వేచి ఉంటాయి.
+windows.ui.importswaitonthisdeviceuntilyouconnectajournal = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు దిగుమతులు ఈ పరికరంలో వేచి ఉంటాయి.
 
-windows.ui.importswaituntilyouconfirmyourjournalsmark = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+windows.ui.importswaituntilyouconfirmyourjournalsmark = మీరు మీ జర్నల్ మార్క్‌ను నిర్ధారించే వరకు దిగుమతులు వేచి ఉంటాయి.
 
-windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = ఈ పరికరం మీ జర్నల్‌తో పెయిర్ అయి లేదు. మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు ఇంపోర్ట్‌లు ఇక్కడ వేచి ఉంటాయి.
+windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = ఈ పరికరం మీ జర్నల్‌తో పెయిర్ అయి లేదు. మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు దిగుమతులు ఇక్కడ వేచి ఉంటాయి.
 
 windows.ui.checkingyourjournal = మీ జర్నల్‌ను సరిచూస్తోంది.
 
-windows.ui.importswaituntilyourjournalisupdated = మీ జర్నల్ అప్‌డేట్ అయే వరకు ఇంపోర్ట్‌లు వేచి ఉంటాయి.
+windows.ui.importswaituntilyourjournalisupdated = మీ జర్నల్ అప్‌డేట్ అయే వరకు దిగుమతులు వేచి ఉంటాయి.
 
 windows.ui.sendingtoyourjournal = మీ జర్నల్‌కు పంపుతోంది.
 
@@ -1394,11 +1394,11 @@ windows.import.tilesendingcount = { $count ->
 
 windows.import.tilereadycount = మీ జర్నల్‌లో { $display } సిద్ధంగా ఉంది
 
-windows.import.tilea11y = ఇంపోర్ట్, { $state }. { $sub }.
+windows.import.tilea11y = దిగుమతి, { $state }. { $sub }.
 
 windows.import.intro = మీరు ఇక్కడ ఎంచుకునే లేదా ఈ విండోపైకి లాగి వదిలే ఏ ఫైల్‌నైనా చేరుస్తుంది. అది ఏ రకం ఫైలో మీ జర్నల్ గుర్తిస్తుంది.
 
-windows.import.morehelper = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, ఇంపోర్ట్ చరిత్ర
+windows.import.morehelper = మీ జర్నల్‌లో గైడ్‌లు, ఆప్షన్‌లు, దిగుమతి చరిత్ర
 
 windows.import.sectionreview = మీ సమీక్ష కోసం వేచి ఉంది
 
@@ -1424,20 +1424,20 @@ windows.import.recentmeta = జర్నల్‌కు చేరింది ·
 
 windows.import.recenta11y = { $name }, జర్నల్‌కు చేరింది, { $relative }. మీ జర్నల్‌లో తెరవండి.
 
-windows.import.allhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
+windows.import.allhistory = మీ జర్నల్‌లో దిగుమతి చరిత్ర అంతా
 
 windows.import.removereadybody = ఇది ఈ పరికరంలోని కాపీని తీసివేస్తుంది. మీ జర్నల్‌లో వేచి ఉన్న కాపీని మీరు వదిలే వరకు లేదా దాని గడువు అయ్యే వరకు అది అక్కడే ఉంటుంది.
 
 windows.import.statusreviewheadline = { $count ->
-    [one] { $display } ఇంపోర్ట్ సమీక్షించడానికి సిద్ధంగా ఉంది
-   *[other] { $display } ఇంపోర్ట్‌లు సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
+    [one] { $display } దిగుమతి సమీక్షించడానికి సిద్ధంగా ఉంది
+   *[other] { $display } దిగుమతులు సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
 }
 
-windows.import.statusreviewsub = సమీక్షించి ప్రారంభించడానికి ఇంపోర్ట్ తెరవండి.
+windows.import.statusreviewsub = సమీక్షించి ప్రారంభించడానికి దిగుమతి తెరవండి.
 
-windows.import.statusattentionheadline = ఇంపోర్ట్‌లకు మీ శ్రద్ధ కావాలి
+windows.import.statusattentionheadline = దిగుమతులకు మీ శ్రద్ధ కావాలి
 
-windows.import.statusattentionsub = ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి.
+windows.import.statusattentionsub = ఎందుకో చూడటానికి దిగుమతి తెరవండి.
 
 windows.import.tilesendingbytes = మొత్తం { $total }లో { $sent }
 
@@ -1455,11 +1455,11 @@ windows.import.cancelaction = రద్దు చేయండి
 
 windows.import.cancelactiona11y = రద్దు చేయండి: { $name }
 
-windows.import.errornospace = ఈ ఫైల్‌కు మీ జర్నల్ ఉన్న చోట సరిపడా ఖాళీ లేదు లేదా అక్కడ చాలా పూర్తి కాని ఇంపోర్ట్‌లు వేచి ఉన్నాయి. చోటు ఖాళీ చేయండి లేదా ఇతర ఇంపోర్ట్‌లను పూర్తి చేసి, మళ్ళీ ప్రయత్నించండి.
+windows.import.errornospace = ఈ ఫైల్‌కు మీ జర్నల్ ఉన్న చోట సరిపడా ఖాళీ లేదు లేదా అక్కడ చాలా పూర్తి కాని దిగుమతులు వేచి ఉన్నాయి. చోటు ఖాళీ చేయండి లేదా ఇతర దిగుమతులను పూర్తి చేసి, మళ్ళీ ప్రయత్నించండి.
 
 windows.import.errorchecksum = ఫైల్ చెక్కుచెదరకుండా చేరలేదు. మళ్ళీ పంపడానికి ప్రయత్నించండి.
 
-windows.import.errorexpired = ఈ పూర్తి కాని ఇంపోర్ట్ మీ జర్నల్‌లో ఇక తెరిచి లేదు. మొదటి నుండి ప్రారంభించడానికి మళ్ళీ ప్రయత్నించండి.
+windows.import.errorexpired = ఈ పూర్తి కాని దిగుమతి మీ జర్నల్‌లో ఇక తెరిచి లేదు. మొదటి నుండి ప్రారంభించడానికి మళ్ళీ ప్రయత్నించండి.
 
 windows.import.errorunreadable = ఈ PCలో వేచి ఉన్న కాపీని ఇక చదవలేకపోయింది. దాన్ని తీసివేసి ఫైల్‌ను మళ్ళీ ఎంచుకోండి.
 
@@ -1725,13 +1725,13 @@ windows.folders.cloud.confirmsize = సుమారు { $size } డౌన్‌
 
 windows.folders.cloud.confirmaction = ఆన్‌లైన్‌లో మాత్రమే ఉన్న ఫైళ్లను డౌన్‌లోడ్ చేయండి
 
-windows.addmore.browseall = మీ జర్నల్‌లో అన్ని ఇంపోర్టర్‌లను చూడండి
+windows.addmore.browseall = మీ జర్నల్‌లో అన్ని దిగుమతి సాధనాలను చూడండి
 
 windows.addmore.browsealldesc = జర్నల్‌లు, బ్లాగ్‌లు, AI చాట్‌లు, నోట్‌లు, శరీరం
 
 windows.addmore.choosefiles = ఈ PC లో ఫైళ్లను ఎంచుకోండి
 
-windows.addmore.choosefilesdesc = PDFలు, ఆడియో, చిత్రాలు లేదా యాప్ ఎక్స్‌పోర్ట్
+windows.addmore.choosefilesdesc = PDFలు, ఆడియో, చిత్రాలు లేదా యాప్ ఎగుమతి
 
 windows.addmore.devicesunavailable = ప్రస్తుతం మీ ఇతర పరికరాల్లో ఏవి ఈ మూలాలను వాడుతున్నాయో లోడ్ చేయలేకపోయింది.
 
@@ -1755,23 +1755,23 @@ windows.addmore.localscreendesc = స్క్రీన్, యాప్ కా�
 
 windows.addmore.localscreenshotsdesc = ఈ PC లో సేవ్ చేసిన స్క్రీన్‌షాట్‌లు
 
-windows.addmore.offlinenote = ప్రస్తుతం మీ జర్నల్‌ను చేరలేకపోయింది. ఈ PC లోని మూలాలు, ఫైల్ ఇంపోర్ట్‌లు ఇంకా పనిచేస్తాయి.
+windows.addmore.offlinenote = ప్రస్తుతం మీ జర్నల్‌ను చేరలేకపోయింది. ఈ PC లోని మూలాలు, ఫైల్ దిగుమతులు ఇంకా పనిచేస్తాయి.
 
 windows.addmore.openfailed = ప్రస్తుతం మీ జర్నల్‌ను తెరవలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
-windows.addmore.openimports = మీ జర్నల్‌లో ఇంపోర్ట్‌లు తెరవండి
+windows.addmore.openimports = మీ జర్నల్‌లో దిగుమతులు తెరవండి
 
 windows.addmore.opensources = మీ జర్నల్‌లో మూలాలు తెరవండి
 
-windows.addmore.refusednote = మీ జర్నల్ ఈ PC ని అంగీకరించడం ఆపింది. దానికి కనెక్ట్ అయిన మూలాలు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి మళ్ళీ పెయిరింగ్ చేయండి.
+windows.addmore.refusednote = మీ జర్నల్ ఈ PC ని అంగీకరించడం ఆపింది. దానికి కనెక్ట్ అయిన మూలాలు, యాప్ దిగుమతి సాధనాలు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి మళ్ళీ పెయిరింగ్ చేయండి.
 
-windows.addmore.searcharia = మూలాలు, యాప్‌లు, ఇంపోర్ట్‌లను వెతకండి
+windows.addmore.searcharia = మూలాలు, యాప్‌లు, దిగుమతులను వెతకండి
 
 windows.addmore.searchclear = శోధన క్లియర్ చేయండి
 
-windows.addmore.searchplaceholder = మూలాలు, యాప్‌లు లేదా ఎక్స్‌పోర్ట్‌లను వెతకండి
+windows.addmore.searchplaceholder = మూలాలు, యాప్‌లు లేదా ఎగుమతులను వెతకండి
 
-windows.addmore.sectionimports = మరో యాప్ నుండి ఇంపోర్ట్ చేయండి
+windows.addmore.sectionimports = మరో యాప్ నుండి దిగుమతి చేయండి
 
 windows.addmore.sectionlocal = ఈ PC లో
 
@@ -1783,9 +1783,9 @@ windows.addmore.sectionsyncs = మీ జర్నల్‌కు కనెక�
 
 windows.addmore.setup = సెటప్ చేయండి
 
-windows.addmore.unpairednote = దానికి కనెక్ట్ అయిన మూలాలు, యాప్ ఇంపోర్టర్‌లు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి.
+windows.addmore.unpairednote = దానికి కనెక్ట్ అయిన మూలాలు, యాప్ దిగుమతి సాధనాలు, మీ ఇతర పరికరాల్లోని మూలాలను చూడటానికి జర్నల్‌ను కనెక్ట్ చేయండి.
 
-windows.addmore.unsupportednote = జర్నల్ మూలాలు, ఇంపోర్టర్‌లను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
+windows.addmore.unsupportednote = జర్నల్ మూలాలు, దిగుమతి సాధనాలను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
 
 windows.addmore.usedon = { $devices } లో వాడుకలో ఉంది
 
@@ -1815,7 +1815,7 @@ windows.dashboardlock.turnoff = డాష్‌బోర్డ్ లాక్ �
 
 windows.dashboardlock.unavailable = ఈ PC లో Windows Hello అందుబాటులో లేదు. మీ డాష్‌బోర్డ్‌ను లాక్ చేయడానికి, మీ జర్నల్ సెట్టింగ్‌లలో జర్నల్ PIN సెట్ చేయండి.
 
-windows.home.addmoresub = ఈ PC, జర్నల్, ఇంపోర్ట్‌లు
+windows.home.addmoresub = ఈ PC, జర్నల్, దిగుమతులు
 
 windows.home.discoverynotnow = ఇప్పుడు కాదు
 
@@ -1873,7 +1873,7 @@ windows.share.one = దీన్ని మీ జర్నల్‌లోకి 
 
 windows.share.text = పంచుకున్న వచనం
 
-windows.share.uncertain = మళ్ళీ పంచుకునే ముందు ఏది సేవ్ అయిందో చూడటానికి solstone యాప్‌లో ఇంపోర్ట్ సరిచూడండి.
+windows.share.uncertain = మళ్ళీ పంచుకునే ముందు ఏది సేవ్ అయిందో చూడటానికి solstone యాప్‌లో దిగుమతి సరిచూడండి.
 
 windows.share.unsupported = వచనం, చిత్రం లేదా ఫైల్‌ను పంచుకోండి.
 
@@ -1901,9 +1901,9 @@ windows.folders.photos.chooseinjournal = ఏవి రావాలో ఎంచ�
 
 windows.folders.photos.chooseolderinjournal = మీ జర్నల్‌లో పాత ఫోటోలను ఎంచుకోండి
 
-windows.folders.photos.exportgeneric = ఇది ఫోటో ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+windows.folders.photos.exportgeneric = ఇది ఫోటో ఎగుమతి లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
 
-windows.folders.photos.exporttakeout = ఇది Google Takeout ఎక్స్‌పోర్ట్ లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
+windows.folders.photos.exporttakeout = ఇది Google Takeout ఎగుమతి లాగా ఉంది. వివరాల కోసం మీ జర్నల్ తెరవండి.
 
 windows.folders.photos.futureonlynote = ఇకపై చేరే కొత్త ఫోటోలకు వర్తిస్తుంది. మీరు స్కాన్ చేసి మీ జర్నల్‌లో ఎంచుకునే వరకు పాత ఫోటోలు అలాగే ఉంటాయి.
 
@@ -1989,7 +1989,7 @@ windows.folders.photos.waitingdevice =
 
 windows.import.discovery.a11ydismiss = { $name } తీసివేయండి
 
-windows.import.discovery.a11yimport = { $name } ఇంపోర్ట్ చేయండి
+windows.import.discovery.a11yimport = { $name } దిగుమతి చేయండి
 
 windows.import.discovery.a11yrecover = { $name } మళ్ళీ చూపండి
 
@@ -2015,7 +2015,7 @@ windows.import.discovery.actionclose = ఫలితాలు మూసివే�
 
 windows.import.discovery.actiondismiss = తీసివేయండి
 
-windows.import.discovery.actionimport = ఇంపోర్ట్ చేయండి…
+windows.import.discovery.actionimport = దిగుమతి చేయండి…
 
 windows.import.discovery.actionreveal = File Explorerలో చూపండి
 
@@ -2037,49 +2037,49 @@ windows.import.discovery.checkingdetail = ఫైల్ పేర్లు మర
 
 windows.import.discovery.checkingfolder = { $folder } తనిఖీ అవుతోంది…
 
-windows.import.discovery.confirmbtnentire = మొత్తం ఫైల్ ఇంపోర్ట్ చేయండి
+windows.import.discovery.confirmbtnentire = మొత్తం ఫైల్ దిగుమతి చేయండి
 
-windows.import.discovery.confirmbtnfile = ఫైల్ ఇంపోర్ట్ చేయండి
+windows.import.discovery.confirmbtnfile = ఫైల్ దిగుమతి చేయండి
 
 windows.import.discovery.confirmbtnleave = ఇక్కడే ఉంచండి
 
 windows.import.discovery.confirmdestination = గమ్యం
 
-windows.import.discovery.confirmhealthsized = ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmhealthsized = దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmhealthunsized = ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmhealthunsized = దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedbloggersized = ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedbloggersized = ఈ దిగుమతి Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedbloggerunsized = ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedbloggerunsized = ఈ దిగుమతి Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedgeminisized = ఈ ఇంపోర్ట్ Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedgeminisized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedgeminiunsized = ఈ ఇంపోర్ట్ Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedgeminiunsized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedkeepbloggersized = ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedkeepbloggersized = ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedkeepbloggerunsized = ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedkeepbloggerunsized = ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedkeepsized = ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedkeepsized = ఈ దిగుమతి Google Keepని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedkeepunsized = ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తెచ్చినా, ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedkeepunsized = ఈ దిగుమతి Google Keepని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmregularautoremovesized = ఈ { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmregularautoremovesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmregularautoremoveunsized = ఈ ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmregularautoremoveunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.defermark = ఎక్స్‌పోర్ట్‌లను తనిఖీ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+windows.import.discovery.defermark = ఎగుమతులను తనిఖీ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
 
-windows.import.discovery.deferoffline = మీ జర్నల్ ప్రస్తుతం అందుబాటులో లేదు, కాబట్టి ఏ ఎక్స్‌పోర్ట్ ఫార్మాట్‌లకు మద్దతు ఉందో ఈ యాప్ నిర్ధారించలేదు. ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోండి లేదా కనెక్ట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
+windows.import.discovery.deferoffline = మీ జర్నల్ ప్రస్తుతం అందుబాటులో లేదు, కాబట్టి ఏ ఎగుమతి ఫార్మాట్‌లకు మద్దతు ఉందో ఈ యాప్ నిర్ధారించలేదు. ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోండి లేదా కనెక్ట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
 
-windows.import.discovery.deferunpaired = ఇక్కడ ఎక్స్‌పోర్ట్‌లను కనుగొనడానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఏ ఫార్మాట్‌లకు మద్దతు ఉందో మీ జర్నల్ ఈ యాప్‌కు చెబుతుంది. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+windows.import.discovery.deferunpaired = ఇక్కడ ఎగుమతులను కనుగొనడానికి జర్నల్‌ను కనెక్ట్ చేయండి. ఏ ఫార్మాట్‌లకు మద్దతు ఉందో మీ జర్నల్ ఈ యాప్‌కు చెబుతుంది. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
 
-windows.import.discovery.deferunsupported = ఇక్కడ మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లను కనుగొనడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+windows.import.discovery.deferunsupported = ఇక్కడ మద్దతు ఉన్న ఎగుమతులను కనుగొనడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
 
 windows.import.discovery.detailsb1 = మీరు ఎంచుకున్న ఫోల్డర్‌లో నేరుగా ఉన్న ఫైల్‌లను మరియు అక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను మాత్రమే చూస్తుంది.
 
@@ -2093,66 +2093,66 @@ windows.import.discovery.detailstoggle = తనిఖీ ఏమి చూస్�
 
 windows.import.discovery.dismissedtoggle = తీసివేసినవి ({ $count })
 
-windows.import.discovery.emptyclean = { $folder }లో మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లు ఏవీ కనబడలేదు.
+windows.import.discovery.emptyclean = { $folder }లో మద్దతు ఉన్న ఎగుమతులు ఏవీ కనబడలేదు.
 
-windows.import.discovery.emptypartial = { $folder }లో మద్దతు ఉన్న ఎక్స్‌పోర్ట్‌లు కనబడలేదు, కానీ కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
+windows.import.discovery.emptypartial = { $folder }లో మద్దతు ఉన్న ఎగుమతులు కనబడలేదు, కానీ కొన్ని అంశాలను తనిఖీ చేయలేకపోయాము.
 
-windows.import.discovery.heading = ఎక్స్‌పోర్ట్‌లను కనుగొనండి
+windows.import.discovery.heading = ఎగుమతులను కనుగొనండి
 
 windows.import.discovery.issueaccess = solstone యాప్ ఈ అంశాన్ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
 windows.import.discovery.issuechanged = చివరి తనిఖీ తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను చూసి మళ్ళీ ఎంచుకోండి.
 
-windows.import.discovery.issuefailed = ఈ అంశాన్ని ఇంపోర్ట్ కోసం సిద్ధం చేయలేకపోయాము. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
+windows.import.discovery.issuefailed = ఈ అంశాన్ని దిగుమతి కోసం సిద్ధం చేయలేకపోయాము. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
 
 windows.import.discovery.issuegone = ఆ అంశం ఇక { $folder }లో లేదు. జాబితాను రిఫ్రెష్ చేయడానికి మళ్ళీ తనిఖీ చేయండి.
 
-windows.import.discovery.issueunavailable = ఈ ఇంపోర్ట్ కోసం మీ జర్నల్‌ను నిర్ధారించలేకపోయాము. మీ జర్నల్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.
+windows.import.discovery.issueunavailable = ఈ దిగుమతి కోసం మీ జర్నల్‌ను నిర్ధారించలేకపోయాము. మీ జర్నల్ కనెక్షన్ తనిఖీ చేసి మళ్ళీ ప్రయత్నించండి.
 
-windows.import.discovery.kindblogger = సంభావ్య Blogger ఎక్స్‌పోర్ట్
+windows.import.discovery.kindblogger = సంభావ్య Blogger ఎగుమతి
 
-windows.import.discovery.kindchat = సంభావ్య చాట్ ఎక్స్‌పోర్ట్
+windows.import.discovery.kindchat = సంభావ్య చాట్ ఎగుమతి
 
-windows.import.discovery.kindenex = సంభావ్య Evernote ఎక్స్‌పోర్ట్
+windows.import.discovery.kindenex = సంభావ్య Evernote ఎగుమతి
 
-windows.import.discovery.kindgemini = సంభావ్య Gemini యాక్టివిటీ ఎక్స్‌పోర్ట్
+windows.import.discovery.kindgemini = సంభావ్య Gemini యాక్టివిటీ ఎగుమతి
 
-windows.import.discovery.kindhealth = సంభావ్య Apple Health ఎక్స్‌పోర్ట్
+windows.import.discovery.kindhealth = సంభావ్య Apple Health ఎగుమతి
 
-windows.import.discovery.kindjournal = సంభావ్య Apple Journal ఎక్స్‌పోర్ట్
+windows.import.discovery.kindjournal = సంభావ్య Apple Journal ఎగుమతి
 
-windows.import.discovery.kindkeep = సంభావ్య Google Keep ఎక్స్‌పోర్ట్
+windows.import.discovery.kindkeep = సంభావ్య Google Keep ఎగుమతి
 
-windows.import.discovery.kindkeepblogger = సంభావ్య Google Keep మరియు Blogger ఎక్స్‌పోర్ట్
+windows.import.discovery.kindkeepblogger = సంభావ్య Google Keep మరియు Blogger ఎగుమతి
 
 windows.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 windows.import.discovery.metaunsized = { $folder } · { $date }
 
-windows.import.discovery.mixedcaveatgemini = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+windows.import.discovery.mixedcaveatgemini = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; Gemini కోసం అసలు ప్రతులను ఉంచండి ఆన్‌లో లేకుంటే పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
 
-windows.import.discovery.mixedcaveattakeout = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-windows.import.discovery.actionimportkeep = Google Keep ఇంపోర్ట్ చేయండి…
-windows.import.discovery.actionimportblogger = Blogger ఇంపోర్ట్ చేయండి…
-windows.import.discovery.actionimportkeepblogger = Google Keep మరియు Blogger ఇంపోర్ట్ చేయండి…
-windows.import.discovery.a11yimportkeep = { $name } నుండి Google Keep ఇంపోర్ట్ చేయండి
-windows.import.discovery.a11yimportblogger = { $name } నుండి Blogger ఇంపోర్ట్ చేయండి
-windows.import.discovery.a11yimportkeepblogger = { $name } నుండి Google Keep మరియు Blogger ఇంపోర్ట్ చేయండి
+windows.import.discovery.mixedcaveattakeout = మిశ్రమ ZIP · దీన్ని ఎంచుకుంటే దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+windows.import.discovery.actionimportkeep = Google Keep దిగుమతి చేయండి…
+windows.import.discovery.actionimportblogger = Blogger దిగుమతి చేయండి…
+windows.import.discovery.actionimportkeepblogger = Google Keep మరియు Blogger దిగుమతి చేయండి…
+windows.import.discovery.a11yimportkeep = { $name } నుండి Google Keep దిగుమతి చేయండి
+windows.import.discovery.a11yimportblogger = { $name } నుండి Blogger దిగుమతి చేయండి
+windows.import.discovery.a11yimportkeepblogger = { $name } నుండి Google Keep మరియు Blogger దిగుమతి చేయండి
 windows.import.discovery.reasonphotoskeep = ZIP జాబితా Google Photos మరియు Google Keepతో సరిపోలుతోంది.
 windows.import.discovery.reasonphotosblogger = ZIP జాబితా Google Photos మరియు Bloggerతో సరిపోలుతోంది.
 windows.import.discovery.reasonphotoskeepblogger = ZIP జాబితా Google Photos, Google Keep మరియు Bloggerతో సరిపోలుతోంది.
-windows.import.discovery.mixedcaveatphotosdualkeep = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep ఇంపోర్ట్ చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మాత్రమే ఇంపోర్ట్ అవుతుంది.
-windows.import.discovery.mixedcaveatphotosdualblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Blogger ఇంపోర్ట్ చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Blogger మాత్రమే ఇంపోర్ట్ అవుతుంది.
-windows.import.discovery.mixedcaveatphotosdualkeepblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep మరియు Blogger ఇంపోర్ట్ చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మరియు Blogger మాత్రమే ఇంపోర్ట్ అవుతాయి.
-windows.import.discovery.mixedcaveatphotosnoteskeep = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-windows.import.discovery.mixedcaveatphotosnotesblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-windows.import.discovery.mixedcaveatphotosnoteskeepblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotoskeepsized = Google Photosతో సహా మొత్తం { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotoskeepunsized = Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotosbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotosbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ ఇంపోర్ట్ ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ ఇంపోర్ట్ Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, ఇంపోర్ట్ పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.mixedcaveatphotosdualkeep = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep దిగుమతి చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మాత్రమే దిగుమతి అవుతుంది.
+windows.import.discovery.mixedcaveatphotosdualblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Blogger దిగుమతి చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Blogger మాత్రమే దిగుమతి అవుతుంది.
+windows.import.discovery.mixedcaveatphotosdualkeepblogger = మొత్తం ఫైల్‌ను కాపీ చేయకుండా ఫోటోలను అవి ఉన్న చోటే స్కాన్ చేసి, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది. Google Keep మరియు Blogger దిగుమతి చేయడానికి, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది; Google Keep మరియు Blogger మాత్రమే దిగుమతి అవుతాయి.
+windows.import.discovery.mixedcaveatphotosnoteskeep = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+windows.import.discovery.mixedcaveatphotosnotesblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+windows.import.discovery.mixedcaveatphotosnoteskeepblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotoskeepsized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotoskeepunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotosbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotosbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 windows.import.discovery.confirmbtnsendentire = మొత్తం ఫైల్ పంపండి
 
 windows.import.discovery.onetimeaccess = solstone యాప్ { $folder }ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను తనిఖీ చేయండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
@@ -2165,15 +2165,15 @@ windows.import.discovery.otherheader = ఒకసారి తనిఖీ · { $
 
 windows.import.discovery.othersubnote = పునరావృత తనిఖీలు { $repeatfolder }లోనే ఉంటాయి.
 
-windows.import.discovery.overlaponetime = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు ఫోల్డర్‌లులో సింక్‌ను మార్చదు.
+windows.import.discovery.overlaponetime = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు ఫోల్డర్‌లులో సింక్‌ను మార్చదు.
 
-windows.import.discovery.overlaprepeat = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది ఫోల్డర్‌లులో సింక్ అవుతూనే ఉంటుంది.
+windows.import.discovery.overlaprepeat = { $folder } ఫోల్డర్‌లులో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతులను తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది ఫోల్డర్‌లులో సింక్ అవుతూనే ఉంటుంది.
 
 windows.import.discovery.oversizechip = చాలా పెద్దది
 
-windows.import.discovery.oversizedetailsized = { $size } · ఈ ఫైల్ { $limit } ఇంపోర్ట్ పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎక్స్‌పోర్ట్‌లను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
+windows.import.discovery.oversizedetailsized = { $size } · ఈ ఫైల్ { $limit } దిగుమతి పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎగుమతులను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
 
-windows.import.discovery.oversizedetailunsized = ఈ ఫైల్ { $limit } ఇంపోర్ట్ పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎక్స్‌పోర్ట్‌లను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
+windows.import.discovery.oversizedetailunsized = ఈ ఫైల్ { $limit } దిగుమతి పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎగుమతులను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
 
 windows.import.discovery.pausedaccessbody = మునుపటి సూచనలు దాచబడ్డాయి. తనిఖీని మళ్ళీ ప్రారంభించడానికి యాక్సెస్ పునరుద్ధరించండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
@@ -2183,21 +2183,21 @@ windows.import.discovery.pausedcloudbody = ఈ కంప్యూటర్‌ల
 
 windows.import.discovery.pausedcloudheadline = తనిఖీ విరామంలో ఉంది · solstone యాప్ { $folder }ని తనిఖీ చేయలేదు
 
-windows.import.discovery.reasonblogger = ZIP జాబితా Blogger ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+windows.import.discovery.reasonblogger = ZIP జాబితా Blogger ఎగుమతితో సరిపోలుతోంది.
 
 windows.import.discovery.reasonchat = ZIP జాబితాలో conversations.json ఉంది. అది ChatGPT లేదా Claude అనేది మీ జర్నల్ గుర్తిస్తుంది.
 
 windows.import.discovery.reasonenex = .enex ఫైల్.
 
-windows.import.discovery.reasongemini = ZIP జాబితా Gemini యాక్టివిటీ ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+windows.import.discovery.reasongemini = ZIP జాబితా Gemini యాక్టివిటీ ఎగుమతితో సరిపోలుతోంది.
 
-windows.import.discovery.reasonhealth = ZIP జాబితా Apple Health ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+windows.import.discovery.reasonhealth = ZIP జాబితా Apple Health ఎగుమతితో సరిపోలుతోంది.
 
-windows.import.discovery.reasonjournalfolder = ఫోల్డర్ Apple Journal ఎక్స్‌పోర్ట్ నిర్మాణంతో సరిపోలుతోంది.
+windows.import.discovery.reasonjournalfolder = ఫోల్డర్ Apple Journal ఎగుమతి నిర్మాణంతో సరిపోలుతోంది.
 
-windows.import.discovery.reasonjournalzip = ZIP జాబితా Apple Journal ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+windows.import.discovery.reasonjournalzip = ZIP జాబితా Apple Journal ఎగుమతితో సరిపోలుతోంది.
 
-windows.import.discovery.reasonkeep = ZIP జాబితా Google Keep ఎక్స్‌పోర్ట్‌తో సరిపోలుతోంది.
+windows.import.discovery.reasonkeep = ZIP జాబితా Google Keep ఎగుమతితో సరిపోలుతోంది.
 
 windows.import.discovery.reasonkeepblogger = ZIP జాబితా Google Keep మరియు Bloggerతో సరిపోలుతోంది.
 
@@ -2215,19 +2215,19 @@ windows.import.discovery.repeatmeta = చివరి తనిఖీ { $when }
 
 windows.import.discovery.repeatmetapartial = చివరి తనిఖీ { $when } · కొన్ని అంశాలు దాటవేయబడ్డాయి
 
-windows.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎక్స్‌పోర్ట్‌ను అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు ఇంపోర్ట్ తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి మరియు కొత్త ఎక్స్‌పోర్ట్ వచ్చినప్పుడు ఇంపోర్ట్‌పై సంఖ్యను చూపుతాయి.
+windows.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎగుమతిని అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి మరియు కొత్త ఎగుమతి వచ్చినప్పుడు దిగుమతిపై సంఖ్యను చూపుతాయి.
 
 windows.import.discovery.repeatoptinenable = { $folder }ని తనిఖీ చేస్తూ ఉండండి
 
 windows.import.discovery.repeatoptinheading = { $folder }ని తనిఖీ చేస్తూ ఉండాలా?
 
-windows.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు ఇంపోర్ట్ తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి. ఈ తనిఖీ ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎక్స్‌పోర్ట్‌లు మాత్రమే ఇంపోర్ట్‌పై సంఖ్యను చూపుతాయి.
+windows.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder }ని మళ్ళీ తనిఖీ చేయండి. పునరావృత తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి. ఈ తనిఖీ ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎగుమతులు మాత్రమే దిగుమతిపై సంఖ్యను చూపుతాయి.
 
 windows.import.discovery.repeatoptinnotnow = ఇప్పుడు కాదు
 
-windows.import.discovery.scopedefault = మీ జర్నల్ ఇంపోర్ట్ చేయగల ఎక్స్‌పోర్ట్‌ల కోసం { $folder }ని తనిఖీ చేయండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+windows.import.discovery.scopedefault = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతుల కోసం { $folder }ని తనిఖీ చేయండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
 
-windows.import.discovery.scopemanual = మీ జర్నల్ ఇంపోర్ట్ చేయగల ఎక్స్‌పోర్ట్‌లను తనిఖీ చేయడానికి లోకల్ ఫోల్డర్‌ను ఎంచుకోండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+windows.import.discovery.scopemanual = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతులను తనిఖీ చేయడానికి లోకల్ ఫోల్డర్‌ను ఎంచుకోండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
 
 windows.import.discovery.skippedbody = ఏదీ దానంతట అదే డౌన్‌లోడ్ కాకుండా solstone యాప్ క్లౌడ్ ప్లేస్‌హోల్డర్‌లను దాటవేస్తుంది; అలాగే కొనసాగుతున్న డౌన్‌లోడ్‌లు, లింక్‌లు, దాచిన అంశాలు, ఎన్‌క్రిప్ట్ లేదా చదవలేని ZIP ఫైల్‌లు, జాబితా పరిమితికి మించిన ఆర్కైవ్‌లు మరియు చాలా పెద్ద ఫోల్డర్ తనిఖీ పరిమితికి చేరితే మిగిలిన అంశాలను దాటవేస్తుంది.
 
@@ -2245,11 +2245,11 @@ windows.import.discovery.splitgap = { $count ->
    *[other] భాగాలు { $missing } ఇక్కడ లేవు, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
 }
 
-windows.import.discovery.splitguidance = సజావుగా ఇంపోర్ట్ చేయడానికి, మీకు కావలసిన ఉత్పత్తితో మాత్రమే చిన్న Google Takeout ఎక్స్‌పోర్ట్‌ను అభ్యర్థించండి.
+windows.import.discovery.splitguidance = సజావుగా దిగుమతి చేయడానికి, మీకు కావలసిన ఉత్పత్తితో మాత్రమే చిన్న Google Takeout ఎగుమతిని అభ్యర్థించండి.
 
 windows.import.discovery.splitheading = { $count ->
-    [one] సంభావ్య విభజించిన ఎక్స్‌పోర్ట్ · { $count } భాగం కనబడింది
-   *[other] సంభావ్య విభజించిన ఎక్స్‌పోర్ట్ · { $count } భాగాలు కనబడ్డాయి
+    [one] సంభావ్య విభజించిన ఎగుమతి · { $count } భాగం కనబడింది
+   *[other] సంభావ్య విభజించిన ఎగుమతి · { $count } భాగాలు కనబడ్డాయి
 }
 
 windows.import.discovery.splitunknown = { $count ->
@@ -2257,9 +2257,9 @@ windows.import.discovery.splitunknown = { $count ->
    *[other] ఇక్కడ భాగాలు { $parts } మాత్రమే ఉన్నాయి, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
 }
 
-windows.import.discovery.stopped = { $folder } తనిఖీ ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, తీసివేతలు తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న ఇంపోర్ట్‌లపై ప్రభావం ఉండదు.
+windows.import.discovery.stopped = { $folder } తనిఖీ ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, తీసివేతలు తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
-windows.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు సేవ్ చేసిన తీసివేతలు తొలగించబడతాయి. మీరు ఇప్పటికే ఎంచుకున్న ఇంపోర్ట్‌లపై ప్రభావం ఉండదు.
+windows.import.discovery.switchbody = { $oldfolder } తనిఖీ ఆగిపోతుంది మరియు సేవ్ చేసిన తీసివేతలు తొలగించబడతాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
 windows.import.discovery.switchconfirm = ఫోల్డర్ మార్చండి
 
@@ -2270,43 +2270,43 @@ windows.import.discovery.switchkeep = { $oldfolder }నే ఉంచండి
 windows.import.discovery.xdghome = ఈ కంప్యూటర్‌లో ప్రత్యేక Downloads ఫోల్డర్ సెట్ చేయలేదు. solstone యాప్ మీ మొత్తం హోమ్ ఫోల్డర్‌ను తనిఖీ చేయదు; బదులుగా నిర్దిష్ట ఫోల్డర్ ఎంచుకోండి.
 
 windows.import.tilediscovery = { $count ->
-    [one] { $count } సంభావ్య ఎక్స్‌పోర్ట్
-   *[other] { $count } సంభావ్య ఎక్స్‌పోర్ట్‌లు
+    [one] { $count } సంభావ్య ఎగుమతి
+   *[other] { $count } సంభావ్య ఎగుమతులు
 }
 
 windows.import.tilediscoverya11y = { $count ->
-    [one] ఇంపోర్ట్, { $count } సంభావ్య ఎక్స్‌పోర్ట్
-   *[other] ఇంపోర్ట్, { $count } సంభావ్య ఎక్స్‌పోర్ట్‌లు
+    [one] దిగుమతి, { $count } సంభావ్య ఎగుమతి
+   *[other] దిగుమతి, { $count } సంభావ్య ఎగుమతులు
 }
 
 windows.ui.takeoutphotos.action.addmissingparts = లేని భాగాలను చేర్చండి…
 windows.ui.takeoutphotos.action.addmoreparts = మరిన్ని భాగాలు చేర్చండి…
 windows.ui.takeoutphotos.action.cancel = రద్దు చేయండి
-windows.ui.takeoutphotos.action.cancelimport = ఇంపోర్ట్ రద్దు చేయండి
+windows.ui.takeoutphotos.action.cancelimport = దిగుమతి రద్దు చేయండి
 windows.ui.takeoutphotos.action.cancelscan = స్కాన్ రద్దు చేయండి
 windows.ui.takeoutphotos.action.chooseanotherfolder = మరో ఫోల్డర్ ఎంచుకోండి…
 windows.ui.takeoutphotos.action.choosearchives = ఆర్కైవ్ భాగాలు ఎంచుకోండి…
-windows.ui.takeoutphotos.action.chooseexporttoresume = కొనసాగించడానికి ఎక్స్‌పోర్ట్ ఎంచుకోండి…
+windows.ui.takeoutphotos.action.chooseexporttoresume = కొనసాగించడానికి ఎగుమతి ఎంచుకోండి…
 windows.ui.takeoutphotos.action.choosefolder = విప్పిన ఫోల్డర్ ఎంచుకోండి…
 windows.ui.takeoutphotos.action.close = మూసివేయండి
 windows.ui.takeoutphotos.action.dismiss = వదిలివేయండి
 windows.ui.takeoutphotos.action.done = పూర్తి
-windows.ui.takeoutphotos.action.locateexport = ఎక్స్‌పోర్ట్ కనుగొనండి…
+windows.ui.takeoutphotos.action.locateexport = ఎగుమతి కనుగొనండి…
 windows.ui.takeoutphotos.action.openreview = మీ జర్నల్‌లో సమీక్షించండి
 windows.ui.takeoutphotos.action.remove = తీసివేయండి
 windows.ui.takeoutphotos.action.removea11y = ఎంపిక నుండి { $name } తీసివేయండి
 windows.ui.takeoutphotos.action.rescantoresume = కొనసాగించడానికి మళ్ళీ స్కాన్ చేయండి
 windows.ui.takeoutphotos.action.scanagain = మళ్ళీ స్కాన్ చేయండి
-windows.ui.takeoutphotos.action.scanexport = ఎక్స్‌పోర్ట్ స్కాన్ చేయండి
+windows.ui.takeoutphotos.action.scanexport = ఎగుమతి స్కాన్ చేయండి
 windows.ui.takeoutphotos.action.startfreshscan = కొత్త స్కాన్ మొదలుపెట్టండి
 windows.ui.takeoutphotos.action.stophere = ఇక్కడ ఆపండి
 windows.ui.takeoutphotos.action.tryagain = మళ్ళీ ప్రయత్నించండి
 windows.ui.takeoutphotos.action.viewinjournal = మీ జర్నల్‌లో చూడండి
-windows.ui.takeoutphotos.availability.featuredisabled = ఈ బిల్డ్‌లో Google Takeout ఫోటో స్కాన్ ఇంకా సిద్ధంగా లేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
-windows.ui.takeoutphotos.availability.markunconfirmed = Google Takeout ఎక్స్‌పోర్ట్ స్కాన్ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు అలా చేసే వరకు మీ జర్నల్‌కు ఏమీ వెళ్ళదు.
+windows.ui.takeoutphotos.availability.featuredisabled = ఈ బిల్డ్‌లో Google Takeout ఫోటో స్కాన్ ఇంకా సిద్ధంగా లేదు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+windows.ui.takeoutphotos.availability.markunconfirmed = Google Takeout ఎగుమతి స్కాన్ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు అలా చేసే వరకు మీ జర్నల్‌కు ఏమీ వెళ్ళదు.
 windows.ui.takeoutphotos.availability.offline = ఇప్పుడు మీ జర్నల్‌తో కనెక్ట్ కాలేదు. గుర్తుండిపోయే ఫోటోలలో వేటిని తీసుకురావాలో మీ జర్నల్ ఎంచుకుంటుంది కాబట్టి solstone యాప్‌కు అది అవసరం. కనెక్ట్ అయ్యాక మళ్ళీ ప్రయత్నించండి.
-windows.ui.takeoutphotos.availability.serviceunavailable = Google Takeout ఫోటో స్కాన్ ఇప్పుడు అందుబాటులో లేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
-windows.ui.takeoutphotos.availability.unpaired = Google Takeout ఫోటోలను ఇంపోర్ట్ చేయడానికి జర్నల్‌ను కనెక్ట్ చేయండి. గుర్తుండిపోయే ఏ ఫోటోలను తీసుకురావాలో మీ జర్నల్ ఎంచుకుంటుంది.
+windows.ui.takeoutphotos.availability.serviceunavailable = Google Takeout ఫోటో స్కాన్ ఇప్పుడు అందుబాటులో లేదు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+windows.ui.takeoutphotos.availability.unpaired = Google Takeout ఫోటోలను దిగుమతి చేయడానికి జర్నల్‌ను కనెక్ట్ చేయండి. గుర్తుండిపోయే ఏ ఫోటోలను తీసుకురావాలో మీ జర్నల్ ఎంచుకుంటుంది.
 windows.ui.takeoutphotos.cancelconfirm.heading = ఫోటోలు తీసుకురావడం ఆపాలా?
 windows.ui.takeoutphotos.cancelconfirm.keepgoing = కొనసాగించండి
 windows.ui.takeoutphotos.cancelconfirm.matched = { $count ->
@@ -2314,33 +2314,33 @@ windows.ui.takeoutphotos.cancelconfirm.matched = { $count ->
    *[other] { $display } ఫోటోలు ఇప్పటికే మీ జర్నల్‌లోని ఫోటోలతో సరిపోయాయి. ఆ లింక్‌లు అలాగే ఉంటాయి.
 }
 windows.ui.takeoutphotos.cancelconfirm.received = { $count ->
-    [one] 1 ఫోటో ఇప్పటికే మీ జర్నల్‌కు చేరింది, అక్కడే ఉంటుంది; మీరు మీ జర్నల్‌లో ఈ ఇంపోర్ట్‌ను సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
-   *[other] { $display } ఫోటోలు ఇప్పటికే మీ జర్నల్‌కు చేరాయి, అక్కడే ఉంటాయి; మీరు మీ జర్నల్‌లో ఈ ఇంపోర్ట్‌ను సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
+    [one] 1 ఫోటో ఇప్పటికే మీ జర్నల్‌కు చేరింది, అక్కడే ఉంటుంది; మీరు మీ జర్నల్‌లో ఈ దిగుమతిని సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
+   *[other] { $display } ఫోటోలు ఇప్పటికే మీ జర్నల్‌కు చేరాయి, అక్కడే ఉంటాయి; మీరు మీ జర్నల్‌లో ఈ దిగుమతిని సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
 }
 windows.ui.takeoutphotos.cancelconfirm.remaining = { $count ->
     [one] మిగిలిన 1 ఫోటోను తీసుకురాదు.
    *[other] మిగిలిన { $display } ఫోటోలను తీసుకురాదు.
 }
 windows.ui.takeoutphotos.cancelconfirm.stop = ఫోటోలు తీసుకురావడం ఆపండి
-windows.ui.takeoutphotos.cancelconfirm.untouched = మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-windows.ui.takeoutphotos.cancelled.bodynone = మీ జర్నల్‌కు ఏమీ చేరలేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-windows.ui.takeoutphotos.cancelled.heading = ఇంపోర్ట్ రద్దయింది
-windows.ui.takeoutphotos.cancelled.nomore = ఇక ఏ ఫోటోలూ రావు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.cancelconfirm.untouched = మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+windows.ui.takeoutphotos.cancelled.bodynone = మీ జర్నల్‌కు ఏమీ చేరలేదు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.cancelled.heading = దిగుమతి రద్దయింది
+windows.ui.takeoutphotos.cancelled.nomore = ఇక ఏ ఫోటోలూ రావు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 windows.ui.takeoutphotos.cancelled.received = { $count ->
     [one] ఇప్పటికే చేరిన 1 ఫోటో మీ జర్నల్‌లోనే ఉంటుంది.
    *[other] ఇప్పటికే చేరిన { $display } ఫోటోలు మీ జర్నల్‌లోనే ఉంటాయి.
 }
-windows.ui.takeoutphotos.cancelled.stoppedheading = ఇంపోర్ట్ ఆగింది
+windows.ui.takeoutphotos.cancelled.stoppedheading = దిగుమతి ఆగింది
 windows.ui.takeoutphotos.completed.availability = { $count ->
     [one] మీ జర్నల్ ఆ ఫోటోను ఉంచుకుంటే, దాన్ని వివరించాక ఆ ఫోటో సంబంధిత తేదీ కింద కనిపిస్తుంది.
    *[other] మీ జర్నల్ ఉంచుకున్న ఫోటోలు, జర్నల్ వాటిని వివరించాక ఆయా తేదీల కింద కనిపిస్తాయి.
 }
 windows.ui.takeoutphotos.completed.localdups = { $count ->
-    [one] ఈ ఎక్స్‌పోర్ట్‌లోని 1 నకలు కాపీని లోకల్‌గా అదనపు ఫోటోగా పరిగణించలేదు.
-   *[other] ఈ ఎక్స్‌పోర్ట్‌లోని { $display } నకలు కాపీలను లోకల్‌గా అదనపు ఫోటోలుగా పరిగణించలేదు.
+    [one] ఈ ఎగుమతులోని 1 నకలు కాపీని లోకల్‌గా అదనపు ఫోటోగా పరిగణించలేదు.
+   *[other] ఈ ఎగుమతులోని { $display } నకలు కాపీలను లోకల్‌గా అదనపు ఫోటోలుగా పరిగణించలేదు.
 }
-windows.ui.takeoutphotos.completed.maincopyplain = మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది.
-windows.ui.takeoutphotos.completed.maincopyreceived = మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది. మీరు మీ జర్నల్‌లో ఈ ఇంపోర్ట్‌ను సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
+windows.ui.takeoutphotos.completed.maincopyplain = మీ ఎగుమతి ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది.
+windows.ui.takeoutphotos.completed.maincopyreceived = మీ ఎగుమతి ఉన్న చోటే మీ ప్రధాన కాపీగా ఉంటుంది. మీరు మీ జర్నల్‌లో ఈ దిగుమతిని సమీక్షించవచ్చు లేదా ఒక్కో ఫోటోను తొలగించవచ్చు.
 windows.ui.takeoutphotos.completed.matched.allbody = { $count ->
     [one] ఎంచుకున్న ఆ 1 ఫోటో మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోతో సరిపోయింది, మరో కాపీ చేర్చకుండానే లింక్ అయింది.
    *[other] ఎంచుకున్న { $display } ఫోటోలూ మీ జర్నల్‌లో ఇప్పటికే ఉన్న ఫోటోలతో సరిపోయాయి, మరో కాపీ చేర్చకుండానే లింక్ అయ్యాయి.
@@ -2391,14 +2391,14 @@ windows.ui.takeoutphotos.details.linked = { $count ->
    *[other] మీ జర్నల్‌లో ఇప్పటికే ఉన్నవాటితో { $display } సరిపోయాయి (లింక్ అయ్యాయి)
 }
 windows.ui.takeoutphotos.details.localdups = { $count ->
-    [one] ఎక్స్‌పోర్ట్‌లో 1 నకలు కాపీని అదనపు ఫోటోగా పరిగణించలేదు
-   *[other] ఎక్స్‌పోర్ట్‌లో { $display } నకలు కాపీలను అదనపు ఫోటోలుగా పరిగణించలేదు
+    [one] ఎగుమతులో 1 నకలు కాపీని అదనపు ఫోటోగా పరిగణించలేదు
+   *[other] ఎగుమతులో { $display } నకలు కాపీలను అదనపు ఫోటోలుగా పరిగణించలేదు
 }
 windows.ui.takeoutphotos.details.otherleftout = { $count ->
     [one] మరో 1 అంశం మినహాయించబడింది
    *[other] మరో { $display } అంశాలు మినహాయించబడ్డాయి
 }
-windows.ui.takeoutphotos.details.summary = ఇంపోర్ట్ వివరాలు
+windows.ui.takeoutphotos.details.summary = దిగుమతి వివరాలు
 windows.ui.takeoutphotos.details.suppressed = { $count ->
     [one] మీ జర్నల్ నుండి ఇంతకుముందు 1 తీసివేయబడింది (తిరిగి చేరలేదు)
    *[other] మీ జర్నల్ నుండి ఇంతకుముందు { $display } తీసివేయబడ్డాయి (తిరిగి చేరలేదు)
@@ -2411,77 +2411,77 @@ windows.ui.takeoutphotos.details.unsupported = { $count ->
     [one] మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది
    *[other] మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది
 }
-windows.ui.takeoutphotos.empty.noeligible.body = ఈ ఎక్స్‌పోర్ట్‌లో సరిచూడటానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+windows.ui.takeoutphotos.empty.noeligible.body = ఈ ఎగుమతులో సరిచూడటానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 windows.ui.takeoutphotos.empty.noeligible.heading = సరిచూడటానికి అర్హమైన ఫోటోలు లేవు
 windows.ui.takeoutphotos.empty.nomemorable.body = { $count ->
-    [one] సరిచూసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-   *[other] సరిచూసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+    [one] సరిచూసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+   *[other] సరిచూసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 }
 windows.ui.takeoutphotos.empty.nomemorable.heading = తీసుకురావడానికి గుర్తుండిపోయే ఫోటోలు లేవు
-windows.ui.takeoutphotos.empty.nophotos.body = ఈ ఎక్స్‌పోర్ట్‌లో సరిచూడటానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎక్స్‌పోర్ట్ ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+windows.ui.takeoutphotos.empty.nophotos.body = ఈ ఎగుమతులో సరిచూడటానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 windows.ui.takeoutphotos.empty.nophotos.heading = సరిచూడటానికి ఫోటోలు కనబడలేదు
-windows.ui.takeoutphotos.failed.archive.body = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎక్స్‌పోర్ట్ కోరండి. తర్వాత మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
-windows.ui.takeoutphotos.failed.archive.bodypartial = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎక్స్‌పోర్ట్ కోరండి. తర్వాత మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.failed.archive.body = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
+windows.ui.takeoutphotos.failed.archive.bodypartial = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 windows.ui.takeoutphotos.failed.archive.heading = ఈ ఆర్కైవ్‌ను చదవలేకపోయింది
 windows.ui.takeoutphotos.failed.encrypted.body = solstone యాప్‌కు పాస్‌వర్డ్‌తో రక్షించిన ఆర్కైవ్‌ను స్కాన్ చేయడం సాధ్యం కాదు. ముందు దాన్ని విప్పి, బదులుగా ఆ ఫోల్డర్‌ను ఎంచుకోండి. ఏమీ కాపీ కాలేదు.
 windows.ui.takeoutphotos.failed.encrypted.heading = ఎన్‌క్రిప్ట్ చేసిన ఆర్కైవ్‌ను చదవలేకపోయింది
 windows.ui.takeoutphotos.failed.folder.body = solstone యాప్ ఈ ఫోల్డర్ చదవడం పూర్తి చేయలేకపోయింది. ఇందులో చదవగల లోకల్ ఫైల్‌లు ఉన్నాయని, షార్ట్‌కట్‌లు, అలియాస్‌లు లేదా క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు లేవని సరిచూసి మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
-windows.ui.takeoutphotos.failed.folder.bodypartial = solstone యాప్ ఈ ఫోల్డర్ చదవడం పూర్తి చేయలేకపోయింది. ఇందులో చదవగల లోకల్ ఫైల్‌లు ఉన్నాయని, షార్ట్‌కట్‌లు, అలియాస్‌లు లేదా క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు లేవని సరిచూసి, మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-windows.ui.takeoutphotos.failed.folder.heading = ఈ ఎక్స్‌పోర్ట్ ఫోల్డర్‌ను చదవలేకపోయింది
-windows.ui.takeoutphotos.failed.generic.body = ఇంపోర్ట్ పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
-windows.ui.takeoutphotos.failed.generic.bodypartial = ఇంపోర్ట్ పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-windows.ui.takeoutphotos.failed.generic.heading = Google Takeout ఫోటోల ఇంపోర్ట్ పూర్తి చేయలేకపోయింది
-windows.ui.takeoutphotos.failed.limit.body = ఉన్న చోటు నుండే ఒకేసారి ఇంపోర్ట్ చేయగలిగే దానికంటే ఈ ఎక్స్‌పోర్ట్‌లో ఫైల్‌లు లేదా డేటా ఎక్కువగా ఉన్నాయి. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. ఏమీ కాపీ కాలేదు.
-windows.ui.takeoutphotos.failed.limit.bodypartial = ఉన్న చోటు నుండే ఒకేసారి ఇంపోర్ట్ చేయగల పరిమితిని ఈ ఎక్స్‌పోర్ట్ దాటింది. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-windows.ui.takeoutphotos.failed.limit.heading = ఒకేసారి ఇంపోర్ట్ చేయడానికి ఎక్స్‌పోర్ట్ చాలా పెద్దది
-windows.ui.takeoutphotos.failed.limittgz.body = ఈ TGZ ఎక్స్‌పోర్ట్, TGZ ఇంపోర్ట్ పరిమితిని దాటింది. ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. ఏమీ కాపీ కాలేదు.
-windows.ui.takeoutphotos.failed.limittgz.bodypartial = ఈ TGZ ఎక్స్‌పోర్ట్, TGZ ఇంపోర్ట్ పరిమితిని దాటింది. మిగిలిన ఫోటోలను తీసుకురావడానికి ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎక్స్‌పోర్ట్ కోరండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-windows.ui.takeoutphotos.failed.limittgz.heading = TGZ ఇంపోర్ట్‌కు ఎక్స్‌పోర్ట్ చాలా పెద్దది
-windows.ui.takeoutphotos.failed.space.body = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, తర్వాత మళ్ళీ మొదలుపెట్టండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-windows.ui.takeoutphotos.failed.space.bodypartial = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేయండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.failed.folder.bodypartial = solstone యాప్ ఈ ఫోల్డర్ చదవడం పూర్తి చేయలేకపోయింది. ఇందులో చదవగల లోకల్ ఫైల్‌లు ఉన్నాయని, షార్ట్‌కట్‌లు, అలియాస్‌లు లేదా క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు లేవని సరిచూసి, మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.failed.folder.heading = ఈ ఎగుమతి ఫోల్డర్‌ను చదవలేకపోయింది
+windows.ui.takeoutphotos.failed.generic.body = దిగుమతి పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
+windows.ui.takeoutphotos.failed.generic.bodypartial = దిగుమతి పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.failed.generic.heading = Google Takeout ఫోటోల దిగుమతి పూర్తి చేయలేకపోయింది
+windows.ui.takeoutphotos.failed.limit.body = ఉన్న చోటు నుండే ఒకేసారి దిగుమతి చేయగలిగే దానికంటే ఈ ఎగుమతులో ఫైల్‌లు లేదా డేటా ఎక్కువగా ఉన్నాయి. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. ఏమీ కాపీ కాలేదు.
+windows.ui.takeoutphotos.failed.limit.bodypartial = ఉన్న చోటు నుండే ఒకేసారి దిగుమతి చేయగల పరిమితిని ఈ ఎగుమతి దాటింది. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.failed.limit.heading = ఒకేసారి దిగుమతి చేయడానికి ఎగుమతి చాలా పెద్దది
+windows.ui.takeoutphotos.failed.limittgz.body = ఈ TGZ ఎగుమతి, TGZ దిగుమతి పరిమితిని దాటింది. ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. ఏమీ కాపీ కాలేదు.
+windows.ui.takeoutphotos.failed.limittgz.bodypartial = ఈ TGZ ఎగుమతి, TGZ దిగుమతి పరిమితిని దాటింది. మిగిలిన ఫోటోలను తీసుకురావడానికి ముందు దాన్ని విప్పి ఫోల్డర్‌ను ఎంచుకోండి, లేదా Google Takeout నుండి ZIP లేదా తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.failed.limittgz.heading = TGZ దిగుమతికి ఎగుమతి చాలా పెద్దది
+windows.ui.takeoutphotos.failed.space.body = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, తర్వాత మళ్ళీ మొదలుపెట్టండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.failed.space.bodypartial = మీ జర్నల్ కోసం వాడే నిల్వలో కొంత చోటు ఖాళీ చేసి, మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 windows.ui.takeoutphotos.failed.space.heading = మీ జర్నల్‌కు చోటు సరిపోదు
 windows.ui.takeoutphotos.heading = Google Takeout ఫోటోలు
-windows.ui.takeoutphotos.how.b1 = మీ ZIP లేదా TGZ భాగాల నుండి లేదా విప్పిన ఎక్స్‌పోర్ట్ ఫోల్డర్ నుండి ఫోటోల తేదీలు, స్థానాలు, ఫేవరెట్‌లతో పాటు ఏయే అంశాలు స్క్రీన్‌షాట్‌లు, ఏవి పంచుకున్నవి, ఏవి ట్రాష్‌లో ఉన్నాయన్న వివరాలను solstone యాప్ లోకల్‌గా చదువుతుంది.
+windows.ui.takeoutphotos.how.b1 = మీ ZIP లేదా TGZ భాగాల నుండి లేదా విప్పిన ఎగుమతి ఫోల్డర్ నుండి ఫోటోల తేదీలు, స్థానాలు, ఫేవరెట్‌లతో పాటు ఏయే అంశాలు స్క్రీన్‌షాట్‌లు, ఏవి పంచుకున్నవి, ఏవి ట్రాష్‌లో ఉన్నాయన్న వివరాలను solstone యాప్ లోకల్‌గా చదువుతుంది.
 windows.ui.takeoutphotos.how.b2 = ఆ వివరాల ఆధారంగా మాత్రమే మీ జర్నల్ ఆయా రోజులకు సంబంధించిన గుర్తుండిపోయే ఫోటోలను ఎంచుకుంటుంది; ఫైల్ పాత్‌లు, ఫైల్ పేర్లు, ఆల్బమ్ పేర్లు, వ్యక్తుల జాబితాలు ఈ PCలోనే ఉంటాయి.
 windows.ui.takeoutphotos.how.b3 = మీరు నిర్ధారించే వరకు ఏ ఫోటో చిత్రాలూ మీ జర్నల్‌లోకి వెళ్ళవు, ఆ తర్వాతే ఎంచుకున్న ఫోటోల చిన్న కాపీలు మాత్రమే వస్తాయి.
 windows.ui.takeoutphotos.how.b4 = పంచుకున్న ఫోటోలలో మీరు ఫేవరెట్‌లుగా గుర్తించనివి చేరవు.
 windows.ui.takeoutphotos.how.b5 = ఈ వెర్షన్ JPEG, PNG ఫోటోలను చదువుతుంది; వీడియోలను దాటవేస్తుంది, HEIC లాంటి ఇతర ఫోటో ఫార్మాట్‌లను దాటవేసి లెక్కిస్తుంది.
 windows.ui.takeoutphotos.how.b6 = మీరు నిర్ధారించాక ఎంచుకున్న ఫోటోల కోసం TGZ ఆర్కైవ్‌లను లోకల్‌గా రెండోసారి చదవాల్సి ఉంటుంది.
-windows.ui.takeoutphotos.how.b7 = క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు డౌన్‌లోడ్ కావు. ఇది ఎప్పుడూ Googleలో సైన్ ఇన్ చేయదు, దానంతట అదే మీ ఎక్స్‌పోర్ట్‌ను సరిచూస్తూ ఉండదు.
+windows.ui.takeoutphotos.how.b7 = క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు డౌన్‌లోడ్ కావు. ఇది ఎప్పుడూ Googleలో సైన్ ఇన్ చేయదు, దానంతట అదే మీ ఎగుమతిని సరిచూస్తూ ఉండదు.
 windows.ui.takeoutphotos.how.trigger = స్కాన్ ఎలా పని చేస్తుంది
-windows.ui.takeoutphotos.interrupted.changedheading = పాజ్ అయి ఉంది · ఎక్స్‌పోర్ట్ మారింది
-windows.ui.takeoutphotos.interrupted.changedscanbody = స్కాన్ జరుగుతున్నప్పుడు ఎక్స్‌పోర్ట్ మారింది, కాబట్టి కొత్త స్కాన్ మొదలుపెట్టండి. మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు.
-windows.ui.takeoutphotos.interrupted.changedtransferbody = స్కాన్ చేసిన తర్వాత ఎక్స్‌పోర్ట్ మారింది, కాబట్టి మిగిలిన ఫోటోలను తీసుకురావడానికి కొత్త స్కాన్ మొదలుపెట్టండి.
-windows.ui.takeoutphotos.interrupted.errorbodyinplace = ఈ ఇంపోర్ట్ పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
-windows.ui.takeoutphotos.interrupted.errorbodyrechoose = ఈ ఇంపోర్ట్ పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
-windows.ui.takeoutphotos.interrupted.missingbody = మళ్ళీ స్కాన్ చేసి మిగిలిన వాటిని తీసుకురావడం పూర్తి చేయడానికి, డ్రైవ్‌ను మళ్ళీ కనెక్ట్ చేయండి లేదా మారని ఎక్స్‌పోర్ట్‌ను కనుగొనండి.
-windows.ui.takeoutphotos.interrupted.missingheading = కొనసాగించడం సాధ్యం కాలేదు · ఎక్స్‌పోర్ట్ కనబడలేదు
-windows.ui.takeoutphotos.interrupted.offlineautobody = ఈ రన్ గడువు ముగిసేలోపు మీ జర్నల్ మళ్ళీ కనెక్ట్ అయితే ఇంపోర్ట్ దానంతట అదే కొనసాగుతుంది; లేకపోతే పూర్తి చేయడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేయవచ్చు.
+windows.ui.takeoutphotos.interrupted.changedheading = పాజ్ అయి ఉంది · ఎగుమతి మారింది
+windows.ui.takeoutphotos.interrupted.changedscanbody = స్కాన్ జరుగుతున్నప్పుడు ఎగుమతి మారింది, కాబట్టి కొత్త స్కాన్ మొదలుపెట్టండి. మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు.
+windows.ui.takeoutphotos.interrupted.changedtransferbody = స్కాన్ చేసిన తర్వాత ఎగుమతి మారింది, కాబట్టి మిగిలిన ఫోటోలను తీసుకురావడానికి కొత్త స్కాన్ మొదలుపెట్టండి.
+windows.ui.takeoutphotos.interrupted.errorbodyinplace = ఈ దిగుమతి పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+windows.ui.takeoutphotos.interrupted.errorbodyrechoose = ఈ దిగుమతి పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+windows.ui.takeoutphotos.interrupted.missingbody = మళ్ళీ స్కాన్ చేసి మిగిలిన వాటిని తీసుకురావడం పూర్తి చేయడానికి, డ్రైవ్‌ను మళ్ళీ కనెక్ట్ చేయండి లేదా మారని ఎగుమతిని కనుగొనండి.
+windows.ui.takeoutphotos.interrupted.missingheading = కొనసాగించడం సాధ్యం కాలేదు · ఎగుమతి కనబడలేదు
+windows.ui.takeoutphotos.interrupted.offlineautobody = ఈ రన్ గడువు ముగిసేలోపు మీ జర్నల్ మళ్ళీ కనెక్ట్ అయితే దిగుమతి దానంతట అదే కొనసాగుతుంది; లేకపోతే పూర్తి చేయడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేయవచ్చు.
 windows.ui.takeoutphotos.interrupted.offlineautoheading = పాజ్ అయి ఉంది · మీ జర్నల్ కోసం వేచి ఉంది
 windows.ui.takeoutphotos.interrupted.offlinemanualheading = పాజ్ అయి ఉంది · జర్నల్‌తో కనెక్ట్ కాలేదు
-windows.ui.takeoutphotos.interrupted.offlinemanualinplacebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
-windows.ui.takeoutphotos.interrupted.offlinemanualrechoosebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+windows.ui.takeoutphotos.interrupted.offlinemanualinplacebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+windows.ui.takeoutphotos.interrupted.offlinemanualrechoosebody = మీ జర్నల్‌తో కనెక్ట్ కాలేదు. అది మళ్ళీ కనెక్ట్ అయ్యాక, మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
 windows.ui.takeoutphotos.interrupted.restartbodyinplace = { $count ->
-    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. దాన్ని తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
-   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. దాన్ని తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
+   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మిగిలిన వాటిని తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
 }
 windows.ui.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
-    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, ఆ ఫోటోను తీసుకురావడాన్ని నిర్ధారించండి.
-   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన వాటిని తీసుకురావడాన్ని నిర్ధారించండి.
+    [one] తీసుకురావడానికి 1 ఫోటో మిగిలి ఉంది. మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, ఆ ఫోటోను తీసుకురావడాన్ని నిర్ధారించండి.
+   *[other] తీసుకురావడానికి { $display } ఫోటోలు మిగిలి ఉన్నాయి. మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన వాటిని తీసుకురావడాన్ని నిర్ధారించండి.
 }
-windows.ui.takeoutphotos.interrupted.restartbodyunknown = మీ మునుపటి ఇంపోర్ట్ పూర్తి కాలేదు. మారని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
+windows.ui.takeoutphotos.interrupted.restartbodyunknown = మీ మునుపటి దిగుమతి పూర్తి కాలేదు. మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
 windows.ui.takeoutphotos.interrupted.restartheadingcounts = { $count ->
-    [one] ఎంచుకున్న 1 ఫోటోలో { $doneDisplay } వద్ద ఇంపోర్ట్ పాజ్ అయి ఉంది
-   *[other] ఎంచుకున్న { $totalDisplay } ఫోటోలలో { $doneDisplay } వద్ద ఇంపోర్ట్ పాజ్ అయి ఉంది
+    [one] ఎంచుకున్న 1 ఫోటోలో { $doneDisplay } వద్ద దిగుమతి పాజ్ అయి ఉంది
+   *[other] ఎంచుకున్న { $totalDisplay } ఫోటోలలో { $doneDisplay } వద్ద దిగుమతి పాజ్ అయి ఉంది
 }
-windows.ui.takeoutphotos.interrupted.restartheadingplain = ఇంపోర్ట్ పాజ్ అయి ఉంది
-windows.ui.takeoutphotos.interrupted.scanbody = మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.interrupted.restartheadingplain = దిగుమతి పాజ్ అయి ఉంది
+windows.ui.takeoutphotos.interrupted.scanbody = మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 windows.ui.takeoutphotos.interrupted.scanheading = స్కాన్ పూర్తి కాలేదు
-windows.ui.takeoutphotos.issue.cloud.body = డౌన్‌లోడ్‌లు మొదలవకుండా ఉండేందుకు solstone యాప్ క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లను తెరవదు. ముందు పూర్తి ఎక్స్‌పోర్ట్‌ను లోకల్‌గా డౌన్‌లోడ్ చేసి, తర్వాత దాన్ని మళ్ళీ ఎంచుకోండి.
+windows.ui.takeoutphotos.issue.cloud.body = డౌన్‌లోడ్‌లు మొదలవకుండా ఉండేందుకు solstone యాప్ క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లను తెరవదు. ముందు పూర్తి ఎగుమతిని లోకల్‌గా డౌన్‌లోడ్ చేసి, తర్వాత దాన్ని మళ్ళీ ఎంచుకోండి.
 windows.ui.takeoutphotos.issue.cloud.heading = { $count ->
     [one] 1 ఫైల్ ఈ PCకి డౌన్‌లోడ్ కాలేదు
    *[other] { $display } ఫైల్‌లు ఈ PCకి డౌన్‌లోడ్ కాలేదు
@@ -2491,28 +2491,28 @@ windows.ui.takeoutphotos.issue.gap.bodysingular = Google Takeout ఒక భా�
 windows.ui.takeoutphotos.issue.gap.headingplural = భాగాలు { $missing } లేవు
 windows.ui.takeoutphotos.issue.gap.headingsingular = భాగం { $missing } లేదు
 windows.ui.takeoutphotos.issue.location.body = షార్ట్‌కట్, అలియాస్ లేదా నెట్‌వర్క్ ఫోల్డర్ కాకుండా, లోకల్ డ్రైవ్‌లోని ఫైల్‌లను లేదా ఫోల్డర్‌ను ఎంచుకోండి. ఏమీ కాపీ కాలేదు.
-windows.ui.takeoutphotos.issue.location.heading = మద్దతు లేని ఎక్స్‌పోర్ట్ స్థానం
-windows.ui.takeoutphotos.issue.mixed.body = ఒకే Google Takeout ఎక్స్‌పోర్ట్ నుండి వేర్వేరు నంబర్‌లు ఉన్న ZIP లేదా TGZ భాగాలను ఎంచుకోండి.
+windows.ui.takeoutphotos.issue.location.heading = మద్దతు లేని ఎగుమతి స్థానం
+windows.ui.takeoutphotos.issue.mixed.body = ఒకే Google Takeout ఎగుమతి నుండి వేర్వేరు నంబర్‌లు ఉన్న ZIP లేదా TGZ భాగాలను ఎంచుకోండి.
 windows.ui.takeoutphotos.issue.mixed.heading = ఈ భాగాలను కలిపి స్కాన్ చేయడం సాధ్యం కాదు
-windows.ui.takeoutphotos.issue.notphotos.body = మీరు ఎంచుకున్న దానిలో solstone యాప్‌కు Google Photos ఎక్స్‌పోర్ట్ కనబడలేదు. మీ ఫైల్‌లు ఏ మార్పూ లేకుండా అలాగే ఉంటాయి.
+windows.ui.takeoutphotos.issue.notphotos.body = మీరు ఎంచుకున్న దానిలో solstone యాప్‌కు Google Photos ఎగుమతి కనబడలేదు. మీ ఫైల్‌లు ఏ మార్పూ లేకుండా అలాగే ఉంటాయి.
 windows.ui.takeoutphotos.issue.notphotos.bodysuggested = ఇది Google Photos కాకుండా { $kind } లాగా కనిపిస్తోంది. బదులుగా "ఫైల్‌లు ఎంచుకోండి…" ఆప్షన్‌తో దీన్ని ఎంచుకోండి.
 windows.ui.takeoutphotos.issue.notphotos.heading = ఇక్కడ Google Photos కనబడలేదు
-windows.ui.takeoutphotos.issue.pickerlimit.body = మీరు ఒకేసారి గరిష్టంగా 128 ఆర్కైవ్ భాగాలను ఎంచుకోవచ్చు, కాబట్టి ముందుగా ఎంచుకున్న భాగాలతో సహా ఈ ఎంపిక క్లియర్ అయింది. ఒకే స్కాన్ ప్రారంభించే ముందు "మరిన్ని భాగాలు చేర్చండి…" వాడి, ఒక్కో బ్యాచ్‌లో గరిష్టంగా 128 భాగాలు ఉండేలా అన్ని భాగాలను మళ్ళీ ఎంచుకోండి. ఈ పరిమితి ఉన్నంత మాత్రాన మీకు కొత్త ఎక్స్‌పోర్ట్ అవసరమని కాదు; మునుపటి ఇంపోర్ట్‌లు, పాజ్ అయి ఉన్న ఏ ఇంపోర్ట్ అయినా అలాగే ఉంటాయి.
+windows.ui.takeoutphotos.issue.pickerlimit.body = మీరు ఒకేసారి గరిష్టంగా 128 ఆర్కైవ్ భాగాలను ఎంచుకోవచ్చు, కాబట్టి ముందుగా ఎంచుకున్న భాగాలతో సహా ఈ ఎంపిక క్లియర్ అయింది. ఒకే స్కాన్ ప్రారంభించే ముందు "మరిన్ని భాగాలు చేర్చండి…" వాడి, ఒక్కో బ్యాచ్‌లో గరిష్టంగా 128 భాగాలు ఉండేలా అన్ని భాగాలను మళ్ళీ ఎంచుకోండి. ఈ పరిమితి ఉన్నంత మాత్రాన మీకు కొత్త ఎగుమతి అవసరమని కాదు; మునుపటి దిగుమతులు, పాజ్ అయి ఉన్న ఏ దిగుమతి అయినా అలాగే ఉంటాయి.
 windows.ui.takeoutphotos.issue.pickerlimit.heading = ఒకేసారి చాలా ఎక్కువ ఆర్కైవ్ భాగాలు ఎంచుకున్నారు
-windows.ui.takeoutphotos.issue.unreadable.body = solstone యాప్ ఈ లోకల్ ఎక్స్‌పోర్ట్‌ను తెరవలేకపోయింది. ఫైల్‌లు లోకల్ డ్రైవ్‌లో చదవగలిగే స్థితిలో ఉన్నాయో సరిచూసి మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
+windows.ui.takeoutphotos.issue.unreadable.body = solstone యాప్ ఈ లోకల్ ఎగుమతిని తెరవలేకపోయింది. ఫైల్‌లు లోకల్ డ్రైవ్‌లో చదవగలిగే స్థితిలో ఉన్నాయో సరిచూసి మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
 windows.ui.takeoutphotos.issue.unreadable.heading = మీరు ఎంచుకున్నదాన్ని చదవలేకపోయింది
-windows.ui.takeoutphotos.picker.helper = ఒకే ఎక్స్‌పోర్ట్‌లోని అన్ని ZIP లేదా TGZ భాగాలను ఎంచుకోండి, లేదా విప్పిన Google Takeout ఫోల్డర్‌ను ఎంచుకోండి.
+windows.ui.takeoutphotos.picker.helper = ఒకే ఎగుమతులోని అన్ని ZIP లేదా TGZ భాగాలను ఎంచుకోండి, లేదా విప్పిన Google Takeout ఫోల్డర్‌ను ఎంచుకోండి.
 windows.ui.takeoutphotos.preparing.archives = { $count ->
     [one] 1 ఆర్కైవ్ భాగం ఎంపిక అయింది ({ $size })
    *[other] { $display } ఆర్కైవ్ భాగాలు ఎంపిక అయ్యాయి ({ $size })
 }
-windows.ui.takeoutphotos.preparing.folder = విప్పిన ఎక్స్‌పోర్ట్ ఫోల్డర్: { $folder }
+windows.ui.takeoutphotos.preparing.folder = విప్పిన ఎగుమతి ఫోల్డర్: { $folder }
 windows.ui.takeoutphotos.preparing.tgznote = TGZ భాగాలను మొదటి నుండి చివరి వరకు నేరుగా చదువుతుంది, కాబట్టి స్కాన్ చేయడానికి ఒకసారి, ఎంచుకున్న ఫోటోలను తీసుకురావడానికి మరోసారి ఆర్కైవ్‌ను లోకల్‌గా చదువుతుంది.
 windows.ui.takeoutphotos.preparing.unknowntotal = { $count ->
-    [one] భాగం { $parts } ఎంపిక అయింది. ఎక్స్‌పోర్ట్‌లో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
-   *[other] భాగాలు { $parts } ఎంపిక అయ్యాయి. ఎక్స్‌పోర్ట్‌లో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
+    [one] భాగం { $parts } ఎంపిక అయింది. ఎగుమతులో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
+   *[other] భాగాలు { $parts } ఎంపిక అయ్యాయి. ఎగుమతులో ఎన్ని భాగాలు ఉన్నాయో Google Takeout చెప్పదు, కాబట్టి స్కాన్ చేసే ముందు మిగిలిన భాగాలేవైనా ఉంటే చేర్చండి.
 }
-windows.ui.takeoutphotos.prescan.disclosure = మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది, మీ ప్రధాన కాపీగా అలాగే ఉంటుంది. solstone యాప్ మొత్తం ఆర్కైవ్‌ను ఎప్పుడూ కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలు మాత్రమే చిన్న కాపీలుగా వస్తాయి. పెద్ద ఎక్స్‌పోర్ట్‌ను లోకల్‌గా చదవడానికి కొంత సమయం పట్టవచ్చు.
+windows.ui.takeoutphotos.prescan.disclosure = మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, మీ ప్రధాన కాపీగా అలాగే ఉంటుంది. solstone యాప్ మొత్తం ఆర్కైవ్‌ను ఎప్పుడూ కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలు మాత్రమే చిన్న కాపీలుగా వస్తాయి. పెద్ద ఎగుమతిని లోకల్‌గా చదవడానికి కొంత సమయం పట్టవచ్చు.
 windows.ui.takeoutphotos.recap.leftout = { $count ->
     [one] ఎంచుకున్న 1 ఫోటో ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడింది, ఈసారీ చేరలేదు.
    *[other] ఎంచుకున్న { $display } ఫోటోలు ఇంతకుముందు మీ జర్నల్‌లో మినహాయించబడ్డాయి, ఈసారీ చేరలేదు.
@@ -2530,12 +2530,12 @@ windows.ui.takeoutphotos.recap.suppressed = { $count ->
     [one] ఎంచుకున్న వాటిలో ఇంతకుముందు మీ జర్నల్ నుండి తీసివేసిన 1 ఫోటో తిరిగి చేరలేదు.
    *[other] ఎంచుకున్న వాటిలో ఇంతకుముందు మీ జర్నల్ నుండి తీసివేసిన { $display } ఫోటోలు తిరిగి చేరలేదు.
 }
-windows.ui.takeoutphotos.review.body = మీ స్కాన్ పూర్తయింది. ఏమీ రాకముందే మీ జర్నల్‌లో ఎంచుకున్న ఫోటోలు, తేదీ పరిధి, వివరాలను సమీక్షించండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
-windows.ui.takeoutphotos.review.bodyresuming = మార్పులేవీ లేని మీ ఎక్స్‌పోర్ట్‌ను మళ్ళీ స్కాన్ చేయడం పూర్తయింది. మిగిలి ఉన్న ఫోటోలేవైనా తీసుకురావడానికి మీ జర్నల్‌లో నిర్ధారించండి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.review.body = మీ స్కాన్ పూర్తయింది. ఏమీ రాకముందే మీ జర్నల్‌లో ఎంచుకున్న ఫోటోలు, తేదీ పరిధి, వివరాలను సమీక్షించండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
+windows.ui.takeoutphotos.review.bodyresuming = మార్పులేవీ లేని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేయడం పూర్తయింది. మిగిలి ఉన్న ఫోటోలేవైనా తీసుకురావడానికి మీ జర్నల్‌లో నిర్ధారించండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 windows.ui.takeoutphotos.review.heading = మీ జర్నల్‌లో సమీక్షించడానికి సిద్ధంగా ఉంది
 windows.ui.takeoutphotos.review.headingresuming = మీ జర్నల్‌లో నిర్ధారించడానికి సిద్ధంగా ఉంది
 windows.ui.takeoutphotos.scan.localdetail = ఫోటో వివరాలను చదువుతూ తేదీలను లోకల్‌గా సరిపోలుస్తోంది. ఇంకా ఏ ఫోటోలూ తీసుకురాలేదు.
-windows.ui.takeoutphotos.scan.localheading = మీ ఎక్స్‌పోర్ట్‌ను ఉన్న చోటే స్కాన్ చేస్తోంది…
+windows.ui.takeoutphotos.scan.localheading = మీ ఎగుమతిని ఉన్న చోటే స్కాన్ చేస్తోంది…
 windows.ui.takeoutphotos.scan.partcounter = మొత్తం { $total } భాగాల్లో భాగం { $done }
 windows.ui.takeoutphotos.scan.photoschecked = { $count ->
     [one] 1 ఫోటో సరిచూసింది
@@ -2555,7 +2555,7 @@ windows.ui.takeoutphotos.scan.unsupportedskipped = { $count ->
     [one] మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది
    *[other] మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది
 }
-windows.ui.takeoutphotos.tile.attention = Google Takeout ఫోటోలు · ఎందుకో చూడటానికి ఇంపోర్ట్ తెరవండి
+windows.ui.takeoutphotos.tile.attention = Google Takeout ఫోటోలు · ఎందుకో చూడటానికి దిగుమతి తెరవండి
 windows.ui.takeoutphotos.tile.paused = Google Takeout ఫోటోలు
 windows.ui.takeoutphotos.tile.review = Google Takeout ఫోటోలను సమీక్షించండి
 windows.ui.takeoutphotos.tile.scanning = Google Takeout ఫోటోలు
@@ -2591,24 +2591,24 @@ windows.ui.takeoutphotos.transfer.unsupportedskipped = { $count ->
     [one] స్కాన్‌లో మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది.
    *[other] స్కాన్‌లో మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది.
 }
-windows.ui.takeoutphotos.unsupported.body = Google Takeout ఎక్స్‌పోర్ట్‌ను ఉన్న చోటే స్కాన్ చేసినప్పుడు ఫోటోలను ఎంచుకోవడానికి మీ జర్నల్‌కు అప్‌డేట్ కావాలి. మీ ఎక్స్‌పోర్ట్ ఉన్న చోటే ఉంటుంది. దాన్ని కాపీ చేయదు.
-windows.ui.takeoutphotos.unsupported.heading = Google Takeout ఫోటోలను ఇంపోర్ట్ చేయడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి
-windows.ui.takeoutphotos.discovery.kindphotos = సంభావ్య Google Photos ఎక్స్‌పోర్ట్
-windows.ui.takeoutphotos.discovery.kindphotosmixedzip = సంభావ్య Google Photos ఎక్స్‌పోర్ట్ · మిశ్రమ ZIP
-windows.ui.takeoutphotos.discovery.kindphotosmixedexport = సంభావ్య Google Photos ఎక్స్‌పోర్ట్ · మిశ్రమ ఎక్స్‌పోర్ట్
+windows.ui.takeoutphotos.unsupported.body = Google Takeout ఎగుమతిని ఉన్న చోటే స్కాన్ చేసినప్పుడు ఫోటోలను ఎంచుకోవడానికి మీ జర్నల్‌కు అప్‌డేట్ కావాలి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది. దాన్ని కాపీ చేయదు.
+windows.ui.takeoutphotos.unsupported.heading = Google Takeout ఫోటోలను దిగుమతి చేయడానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి
+windows.ui.takeoutphotos.discovery.kindphotos = సంభావ్య Google Photos ఎగుమతి
+windows.ui.takeoutphotos.discovery.kindphotosmixedzip = సంభావ్య Google Photos ఎగుమతి · మిశ్రమ ZIP
+windows.ui.takeoutphotos.discovery.kindphotosmixedexport = సంభావ్య Google Photos ఎగుమతి · మిశ్రమ ఎగుమతి
 windows.ui.takeoutphotos.discovery.reasonphotos = ZIP జాబితా Google Photosతో సరిపోతుంది.
 windows.ui.takeoutphotos.discovery.reasonphotosgroup = { $count ->
     [one] ZIP జాబితా 1 భాగంలో Google Photosతో సరిపోతుంది.
    *[other] ZIP జాబితాలు { $display } భాగాలలో Google Photosతో సరిపోతాయి.
 }
-windows.ui.takeoutphotos.discovery.guarantee = ఉన్న చోటే స్కాన్ చేస్తుంది. మొత్తం ఆర్కైవ్‌ను కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది, మీ ఎక్స్‌పోర్ట్ ప్రధాన కాపీగా ఉంటుంది.
-windows.ui.takeoutphotos.discovery.mixedcaveat = ఈ ఎక్స్‌పోర్ట్‌లోని ఇతర Google Takeout ఉత్పత్తులు ఇక్కడ ఇంపోర్ట్ కావు. మద్దతు ఉన్న మరో Google Takeout ఉత్పత్తిని తీసుకురావడానికి, Google Photos లేకుండా వేరే ఎక్స్‌పోర్ట్ కోరండి.
+windows.ui.takeoutphotos.discovery.guarantee = ఉన్న చోటే స్కాన్ చేస్తుంది. మొత్తం ఆర్కైవ్‌ను కాపీ చేయదు, గుర్తుండిపోయే ఫోటోలను మాత్రమే స్వీకరిస్తుంది, మీ ఎగుమతి ప్రధాన కాపీగా ఉంటుంది.
+windows.ui.takeoutphotos.discovery.mixedcaveat = ఈ ఎగుమతులోని ఇతర Google Takeout ఉత్పత్తులు ఇక్కడ దిగుమతి కావు. మద్దతు ఉన్న మరో Google Takeout ఉత్పత్తిని తీసుకురావడానికి, Google Photos లేకుండా వేరే ఎగుమతి కోరండి.
 windows.ui.takeoutphotos.discovery.action.scanphotos = ఫోటోలు స్కాన్ చేయండి…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = { $name } నుండి ఫోటోలను సమీక్షించి స్కాన్ చేయండి
 windows.import.recentarrivedplaina11y = { $name }, జర్నల్‌కు చేరింది, { $relative }.
-windows.import.recentcomplete = ఇంపోర్ట్ పూర్తయింది · { $relative }
-windows.import.recentcompletea11y = { $name }, ఇంపోర్ట్ పూర్తయింది, { $relative }. మీ జర్నల్‌లో తెరవండి.
-windows.import.recentcompleteplaina11y = { $name }, ఇంపోర్ట్ పూర్తయింది, { $relative }.
-windows.import.recentfailed = ఇంపోర్ట్ విఫలమైంది · { $relative }
-windows.import.recentfaileda11y = { $name }, ఇంపోర్ట్ విఫలమైంది, { $relative }. మీ జర్నల్‌లో తెరవండి.
-windows.import.recentfailedplaina11y = { $name }, ఇంపోర్ట్ విఫలమైంది, { $relative }.
+windows.import.recentcomplete = దిగుమతి పూర్తయింది · { $relative }
+windows.import.recentcompletea11y = { $name }, దిగుమతి పూర్తయింది, { $relative }. మీ జర్నల్‌లో తెరవండి.
+windows.import.recentcompleteplaina11y = { $name }, దిగుమతి పూర్తయింది, { $relative }.
+windows.import.recentfailed = దిగుమతి విఫలమైంది · { $relative }
+windows.import.recentfaileda11y = { $name }, దిగుమతి విఫలమైంది, { $relative }. మీ జర్నల్‌లో తెరవండి.
+windows.import.recentfailedplaina11y = { $name }, దిగుమతి విఫలమైంది, { $relative }.
