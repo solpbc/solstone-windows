@@ -1222,7 +1222,7 @@ windows.ui.waitingtogotoyourjournalx5d789db5 = आपके जर्नल म�
 
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = अभी आपके जर्नल में नहीं जा रहे हैं। हर आइटम के साथ उसकी वजह दी गई है।
 
-windows.ui.inyourjournal = आपके जर्नल में।
+windows.ui.inyourjournal = आपके जर्नल तक पहुँचा।
 
 windows.ui.nothingyetxec5a8da6 = अभी कुछ नहीं है।
 
@@ -1420,9 +1420,9 @@ windows.import.holdoffline = आपके जर्नल से फिर क�
 
 windows.import.rowsending = आपके जर्नल में भेजा जा रहा है…
 
-windows.import.recentmeta = आपके जर्नल में · { $relative }
+windows.import.recentmeta = आपके जर्नल तक पहुँचा · { $relative }
 
-windows.import.recenta11y = { $name }, आपके जर्नल में, { $relative }। अपने जर्नल में खोलें।
+windows.import.recenta11y = { $name }, आपके जर्नल तक पहुँचा, { $relative }। अपने जर्नल में खोलें।
 
 windows.import.allhistory = आपके जर्नल में इंपोर्ट का पूरा इतिहास
 
@@ -2605,3 +2605,10 @@ windows.ui.takeoutphotos.discovery.guarantee = मौजूदा जगह प�
 windows.ui.takeoutphotos.discovery.mixedcaveat = इस एक्सपोर्ट के अन्य Google Takeout उत्पाद यहाँ इंपोर्ट नहीं किए जाते। किसी अन्य समर्थित Google Takeout उत्पाद को यहाँ लाने के लिए, Google Photos के बिना अलग एक्सपोर्ट मँगवाएँ।
 windows.ui.takeoutphotos.discovery.action.scanphotos = फ़ोटो स्कैन करें…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = { $name } से फ़ोटो की समीक्षा करें और उन्हें स्कैन करें
+windows.import.recentarrivedplaina11y = { $name }, आपके जर्नल तक पहुँचा, { $relative }।
+windows.import.recentcomplete = इंपोर्ट पूरा हुआ · { $relative }
+windows.import.recentcompletea11y = { $name }, इंपोर्ट पूरा हुआ, { $relative }। अपने जर्नल में खोलें।
+windows.import.recentcompleteplaina11y = { $name }, इंपोर्ट पूरा हुआ, { $relative }।
+windows.import.recentfailed = इंपोर्ट विफल · { $relative }
+windows.import.recentfaileda11y = { $name }, इंपोर्ट विफल, { $relative }। अपने जर्नल में खोलें।
+windows.import.recentfailedplaina11y = { $name }, इंपोर्ट विफल, { $relative }।

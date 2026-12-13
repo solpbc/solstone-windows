@@ -1235,7 +1235,7 @@ windows.ui.waitingtogotoyourjournalx5d789db5 = en espera de envío a tu diario.
 
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = por ahora no van a tu diario. cada uno dice por qué.
 
-windows.ui.inyourjournal = en tu diario.
+windows.ui.inyourjournal = llegó a tu diario.
 
 windows.ui.nothingyetxec5a8da6 = todavía no hay nada.
 
@@ -1443,9 +1443,9 @@ windows.import.holdoffline = en espera de que tu diario vuelva a conectarse.
 
 windows.import.rowsending = enviando a tu diario…
 
-windows.import.recentmeta = en tu diario · { $relative }
+windows.import.recentmeta = llegó a tu diario · { $relative }
 
-windows.import.recenta11y = { $name }, en tu diario, { $relative }. abrir en tu diario.
+windows.import.recenta11y = { $name }, llegó a tu diario, { $relative }. abrir en tu diario.
 
 windows.import.allhistory = todo el historial de importación en tu diario
 
@@ -2696,3 +2696,10 @@ windows.ui.takeoutphotos.discovery.guarantee = se examina donde está. no se cop
 windows.ui.takeoutphotos.discovery.mixedcaveat = otros productos de Google Takeout en esta exportación no se importan aquí. para importar otro producto compatible de Google Takeout, solicita una exportación por separado sin Google Photos.
 windows.ui.takeoutphotos.discovery.action.scanphotos = examinar fotos…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = revisar y examinar fotos de { $name }
+windows.import.recentarrivedplaina11y = { $name }, llegó a tu diario, { $relative }.
+windows.import.recentcomplete = importación completa · { $relative }
+windows.import.recentcompletea11y = { $name }, importación completa, { $relative }. abrir en tu diario.
+windows.import.recentcompleteplaina11y = { $name }, importación completa, { $relative }.
+windows.import.recentfailed = no se pudo importar · { $relative }
+windows.import.recentfaileda11y = { $name }, no se pudo importar, { $relative }. abrir en tu diario.
+windows.import.recentfailedplaina11y = { $name }, no se pudo importar, { $relative }.

@@ -1235,7 +1235,7 @@ windows.ui.waitingtogotoyourjournalx5d789db5 = en attente d’envoi vers ton jou
 
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = ces éléments ne vont pas dans ton journal pour l’instant. chacun indique pourquoi.
 
-windows.ui.inyourjournal = dans ton journal.
+windows.ui.inyourjournal = arrivé dans ton journal.
 
 windows.ui.nothingyetxec5a8da6 = rien pour l’instant.
 
@@ -1443,9 +1443,9 @@ windows.import.holdoffline = en attente de la reconnexion de ton journal.
 
 windows.import.rowsending = envoi vers ton journal en cours…
 
-windows.import.recentmeta = dans ton journal · { $relative }
+windows.import.recentmeta = arrivé dans ton journal · { $relative }
 
-windows.import.recenta11y = { $name }, dans ton journal, { $relative }. ouvrir dans ton journal.
+windows.import.recenta11y = { $name }, arrivé dans ton journal, { $relative }. ouvrir dans ton journal.
 
 windows.import.allhistory = historique complet des importations dans ton journal
 
@@ -2696,3 +2696,10 @@ windows.ui.takeoutphotos.discovery.guarantee = l’analyse se fait sur place. l�
 windows.ui.takeoutphotos.discovery.mixedcaveat = les autres produits Google Takeout de cette exportation ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande une exportation séparée sans Google Photos.
 windows.ui.takeoutphotos.discovery.action.scanphotos = analyser les photos…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = vérifier et analyser les photos depuis { $name }
+windows.import.recentarrivedplaina11y = { $name }, arrivé dans ton journal, { $relative }.
+windows.import.recentcomplete = importation terminée · { $relative }
+windows.import.recentcompletea11y = { $name }, importation terminée, { $relative }. ouvrir dans ton journal.
+windows.import.recentcompleteplaina11y = { $name }, importation terminée, { $relative }.
+windows.import.recentfailed = échec de l’importation · { $relative }
+windows.import.recentfaileda11y = { $name }, échec de l’importation, { $relative }. ouvrir dans ton journal.
+windows.import.recentfailedplaina11y = { $name }, échec de l’importation, { $relative }.

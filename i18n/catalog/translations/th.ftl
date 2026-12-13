@@ -639,9 +639,9 @@ windows.import.morehelper = คู่มือ ตัวเลือก แล�
 
 windows.import.readytoreviewword = พร้อมให้ตรวจทาน
 
-windows.import.recenta11y = { $name } อยู่ใน journal ของคุณ { $relative } เปิดใน journal ของคุณ
+windows.import.recenta11y = { $name } ส่งถึง journal ของคุณแล้ว { $relative } เปิดใน journal ของคุณ
 
-windows.import.recentmeta = อยู่ใน journal ของคุณ · { $relative }
+windows.import.recentmeta = ส่งถึง journal ของคุณแล้ว · { $relative }
 
 windows.import.removereadybody = การดำเนินการนี้จะนำสำเนาบนอุปกรณ์นี้ออก สำเนาที่รออยู่ใน journal ของคุณจะยังอยู่จนกว่าคุณจะละทิ้งหรือจนกว่าจะหมดอายุ
 
@@ -1281,7 +1281,7 @@ windows.ui.installing = กำลังติดตั้ง…
 
 windows.ui.installingsolstone = กำลังติดตั้ง solstone { $v }…
 
-windows.ui.inyourjournal = อยู่ใน journal ของคุณ
+windows.ui.inyourjournal = ส่งถึง journal ของคุณแล้ว
 
 windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = ใน journal ของคุณ เลือก "จับคู่อุปกรณ์" แล้ววางลิงก์ที่นี่
 
@@ -2516,3 +2516,10 @@ windows.ui.takeoutphotos.discovery.guarantee = สแกนในตำแหน
 windows.ui.takeoutphotos.discovery.mixedcaveat = ที่นี่จะไม่นำเข้าผลิตภัณฑ์อื่นของ Google Takeout ในไฟล์ส่งออกนี้ หากต้องการนำเข้าผลิตภัณฑ์อื่นของ Google Takeout ที่รองรับ ให้ขอไฟล์ส่งออกแยกต่างหากที่ไม่มี Google Photos
 windows.ui.takeoutphotos.discovery.action.scanphotos = สแกนรูปภาพ…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = ตรวจทานและสแกนรูปภาพจาก { $name }
+windows.import.recentarrivedplaina11y = { $name } ส่งถึง journal ของคุณแล้ว { $relative }
+windows.import.recentcomplete = นำเข้าเสร็จแล้ว · { $relative }
+windows.import.recentcompletea11y = { $name } นำเข้าเสร็จแล้ว { $relative } เปิดใน journal ของคุณ
+windows.import.recentcompleteplaina11y = { $name } นำเข้าเสร็จแล้ว { $relative }
+windows.import.recentfailed = นำเข้าไม่สำเร็จ · { $relative }
+windows.import.recentfaileda11y = { $name } นำเข้าไม่สำเร็จ { $relative } เปิดใน journal ของคุณ
+windows.import.recentfailedplaina11y = { $name } นำเข้าไม่สำเร็จ { $relative }

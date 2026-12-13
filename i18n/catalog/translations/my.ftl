@@ -1223,7 +1223,7 @@ windows.ui.waitingtogotoyourjournalx5d789db5 = ဂျာနယ်ထဲ ပိ�
 
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = ယခု ဂျာနယ်ထဲ မရောက်ပါ။ အကြောင်းရင်းကို တစ်ခုချင်းစီတွင် ဖော်ပြထားသည်။
 
-windows.ui.inyourjournal = သင့်ဂျာနယ်ထဲတွင် ရှိသည်။
+windows.ui.inyourjournal = သင့်ဂျာနယ်သို့ ရောက်ပြီ။
 
 windows.ui.nothingyetxec5a8da6 = မရှိသေးပါ။
 
@@ -1421,9 +1421,9 @@ windows.import.holdoffline = ဂျာနယ် ပြန်ချိတ်ဆ�
 
 windows.import.rowsending = သင့်ဂျာနယ်ထဲ ပို့နေသည်…
 
-windows.import.recentmeta = သင့်ဂျာနယ်ထဲတွင် ရှိသည် · { $relative }
+windows.import.recentmeta = သင့်ဂျာနယ်သို့ ရောက်ပြီ · { $relative }
 
-windows.import.recenta11y = { $name }၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+windows.import.recenta11y = { $name }၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
 
 windows.import.allhistory = ဂျာနယ်ထဲရှိ ထည့်သွင်းမှုမှတ်တမ်း အားလုံး
 
@@ -2541,3 +2541,10 @@ windows.ui.takeoutphotos.discovery.guarantee = ရှိနေသည့်နေ
 windows.ui.takeoutphotos.discovery.mixedcaveat = ဤထုတ်ယူဖိုင်ရှိ အခြား Google Takeout ထုတ်ကုန်များကို ဤနေရာတွင် မထည့်သွင်းပါ။ ပံ့ပိုးသည့် အခြား Google Takeout ထုတ်ကုန်တစ်ခုကို ထည့်သွင်းရန် Google Photos မပါသည့် သီးခြား ထုတ်ယူဖိုင်ကို တောင်းခံပါ။
 windows.ui.takeoutphotos.discovery.action.scanphotos = ဓာတ်ပုံများ စကင်ဖတ်…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = { $name } မှ ဓာတ်ပုံများကို ပြန်စစ်ပြီး စကင်ဖတ်
+windows.import.recentarrivedplaina11y = { $name }၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ { $relative }။
+windows.import.recentcomplete = ထည့်သွင်းပြီးပါပြီ · { $relative }
+windows.import.recentcompletea11y = { $name }၊ ထည့်သွင်းပြီးပါပြီ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+windows.import.recentcompleteplaina11y = { $name }၊ ထည့်သွင်းပြီးပါပြီ၊ { $relative }။
+windows.import.recentfailed = ထည့်သွင်းမှု မအောင်မြင်ပါ · { $relative }
+windows.import.recentfaileda11y = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $relative }။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။
+windows.import.recentfailedplaina11y = { $name }၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ { $relative }။

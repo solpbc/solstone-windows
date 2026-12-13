@@ -645,9 +645,9 @@ windows.import.morehelper = Anleitungen, Optionen und der Importverlauf in deine
 
 windows.import.readytoreviewword = bereit zum Prüfen
 
-windows.import.recenta11y = { $name }, in deinem Journal, { $relative }. in deinem Journal öffnen.
+windows.import.recenta11y = { $name }, hat dein Journal erreicht, { $relative }. in deinem Journal öffnen.
 
-windows.import.recentmeta = in deinem Journal · { $relative }
+windows.import.recentmeta = hat dein Journal erreicht · { $relative }
 
 windows.import.removereadybody = das entfernt die Kopie auf diesem Gerät. die wartende Kopie in deinem Journal bleibt dort, bis du sie verwirfst oder sie abläuft.
 
@@ -1308,7 +1308,7 @@ windows.ui.installing = wird installiert…
 
 windows.ui.installingsolstone = solstone { $v } wird installiert…
 
-windows.ui.inyourjournal = in deinem Journal.
+windows.ui.inyourjournal = hat dein Journal erreicht.
 
 windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = in deinem Journal wähle "ein Gerät koppeln" und füge den Link hier ein.
 
@@ -2601,3 +2601,10 @@ windows.ui.takeoutphotos.discovery.guarantee = gescannt wird direkt am Speichero
 windows.ui.takeoutphotos.discovery.mixedcaveat = andere Google Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Photos an, um ein anderes unterstütztes Google Takeout-Produkt zu importieren.
 windows.ui.takeoutphotos.discovery.action.scanphotos = Fotos scannen…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = Fotos aus { $name } prüfen und scannen
+windows.import.recentarrivedplaina11y = { $name }, hat dein Journal erreicht, { $relative }.
+windows.import.recentcomplete = Import abgeschlossen · { $relative }
+windows.import.recentcompletea11y = { $name }, Import abgeschlossen, { $relative }. in deinem Journal öffnen.
+windows.import.recentcompleteplaina11y = { $name }, Import abgeschlossen, { $relative }.
+windows.import.recentfailed = Import fehlgeschlagen · { $relative }
+windows.import.recentfaileda11y = { $name }, Import fehlgeschlagen, { $relative }. in deinem Journal öffnen.
+windows.import.recentfailedplaina11y = { $name }, Import fehlgeschlagen, { $relative }.

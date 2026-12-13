@@ -17800,7 +17800,7 @@
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, hat dein Journal erreicht, ⁨sample⁩. in deinem Journal öffnen.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.recenta11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -17844,7 +17844,7 @@
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, hat dein Journal erreicht, ⁨sample⁩.",
       "message_id": "windows.import.recentarrivedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.recentarrivedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -17882,7 +17882,7 @@
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "import complete · ⁨sample⁩",
+      "logical_expected": "Import abgeschlossen · ⁨sample⁩",
       "message_id": "windows.import.recentcomplete",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.recentcomplete\", [[\"relative\", \"sample\"]])",
@@ -17926,7 +17926,7 @@
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, Import abgeschlossen, ⁨sample⁩. in deinem Journal öffnen.",
       "message_id": "windows.import.recentcompletea11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.recentcompletea11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -17970,7 +17970,7 @@
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, Import abgeschlossen, ⁨sample⁩.",
       "message_id": "windows.import.recentcompleteplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.recentcompleteplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -18008,7 +18008,7 @@
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "import failed · ⁨sample⁩",
+      "logical_expected": "Import fehlgeschlagen · ⁨sample⁩",
       "message_id": "windows.import.recentfailed",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.recentfailed\", [[\"relative\", \"sample\"]])",
@@ -18052,7 +18052,7 @@
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, Import fehlgeschlagen, ⁨sample⁩. in deinem Journal öffnen.",
       "message_id": "windows.import.recentfaileda11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.recentfaileda11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -18096,7 +18096,7 @@
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, Import fehlgeschlagen, ⁨sample⁩.",
       "message_id": "windows.import.recentfailedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.recentfailedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -18134,7 +18134,7 @@
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "reached your journal · ⁨sample⁩",
+      "logical_expected": "hat dein Journal erreicht · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.recentmeta\", [[\"relative\", \"sample\"]])",
@@ -28518,7 +28518,7 @@
       "folder": null,
       "inputs": {},
       "locale": "de",
-      "logical_expected": "reached your journal.",
+      "logical_expected": "hat dein Journal erreicht.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.inyourjournal\", [])",
@@ -105904,7 +105904,7 @@
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, llegó a tu diario, ⁨sample⁩. abrir en tu diario.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.recenta11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -105948,7 +105948,7 @@
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, llegó a tu diario, ⁨sample⁩.",
       "message_id": "windows.import.recentarrivedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.recentarrivedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -105986,7 +105986,7 @@
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "import complete · ⁨sample⁩",
+      "logical_expected": "importación completa · ⁨sample⁩",
       "message_id": "windows.import.recentcomplete",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.recentcomplete\", [[\"relative\", \"sample\"]])",
@@ -106030,7 +106030,7 @@
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, importación completa, ⁨sample⁩. abrir en tu diario.",
       "message_id": "windows.import.recentcompletea11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.recentcompletea11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -106074,7 +106074,7 @@
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, importación completa, ⁨sample⁩.",
       "message_id": "windows.import.recentcompleteplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.recentcompleteplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -106112,7 +106112,7 @@
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "import failed · ⁨sample⁩",
+      "logical_expected": "no se pudo importar · ⁨sample⁩",
       "message_id": "windows.import.recentfailed",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.recentfailed\", [[\"relative\", \"sample\"]])",
@@ -106156,7 +106156,7 @@
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, no se pudo importar, ⁨sample⁩. abrir en tu diario.",
       "message_id": "windows.import.recentfaileda11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.recentfaileda11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -106200,7 +106200,7 @@
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, no se pudo importar, ⁨sample⁩.",
       "message_id": "windows.import.recentfailedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.recentfailedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -106238,7 +106238,7 @@
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "reached your journal · ⁨sample⁩",
+      "logical_expected": "llegó a tu diario · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.recentmeta\", [[\"relative\", \"sample\"]])",
@@ -116622,7 +116622,7 @@
       "folder": null,
       "inputs": {},
       "locale": "es-419",
-      "logical_expected": "reached your journal.",
+      "logical_expected": "llegó a tu diario.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.inyourjournal\", [])",
@@ -149956,7 +149956,7 @@
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, arrivé dans ton journal, ⁨sample⁩. ouvrir dans ton journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.recenta11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -150000,7 +150000,7 @@
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, arrivé dans ton journal, ⁨sample⁩.",
       "message_id": "windows.import.recentarrivedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.recentarrivedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -150038,7 +150038,7 @@
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "import complete · ⁨sample⁩",
+      "logical_expected": "importation terminée · ⁨sample⁩",
       "message_id": "windows.import.recentcomplete",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.recentcomplete\", [[\"relative\", \"sample\"]])",
@@ -150082,7 +150082,7 @@
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, importation terminée, ⁨sample⁩. ouvrir dans ton journal.",
       "message_id": "windows.import.recentcompletea11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.recentcompletea11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -150126,7 +150126,7 @@
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, importation terminée, ⁨sample⁩.",
       "message_id": "windows.import.recentcompleteplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.recentcompleteplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -150164,7 +150164,7 @@
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "import failed · ⁨sample⁩",
+      "logical_expected": "échec de l’importation · ⁨sample⁩",
       "message_id": "windows.import.recentfailed",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.recentfailed\", [[\"relative\", \"sample\"]])",
@@ -150208,7 +150208,7 @@
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, échec de l’importation, ⁨sample⁩. ouvrir dans ton journal.",
       "message_id": "windows.import.recentfaileda11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.recentfaileda11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -150252,7 +150252,7 @@
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, échec de l’importation, ⁨sample⁩.",
       "message_id": "windows.import.recentfailedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.recentfailedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -150290,7 +150290,7 @@
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "reached your journal · ⁨sample⁩",
+      "logical_expected": "arrivé dans ton journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.recentmeta\", [[\"relative\", \"sample\"]])",
@@ -160674,7 +160674,7 @@
       "folder": null,
       "inputs": {},
       "locale": "fr",
-      "logical_expected": "reached your journal.",
+      "logical_expected": "arrivé dans ton journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.inyourjournal\", [])",
@@ -194008,7 +194008,7 @@
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, आपके जर्नल तक पहुँचा, ⁨sample⁩। अपने जर्नल में खोलें।",
       "message_id": "windows.import.recenta11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.recenta11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -194052,7 +194052,7 @@
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, आपके जर्नल तक पहुँचा, ⁨sample⁩।",
       "message_id": "windows.import.recentarrivedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.recentarrivedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -194090,7 +194090,7 @@
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "import complete · ⁨sample⁩",
+      "logical_expected": "इंपोर्ट पूरा हुआ · ⁨sample⁩",
       "message_id": "windows.import.recentcomplete",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.recentcomplete\", [[\"relative\", \"sample\"]])",
@@ -194134,7 +194134,7 @@
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, इंपोर्ट पूरा हुआ, ⁨sample⁩। अपने जर्नल में खोलें।",
       "message_id": "windows.import.recentcompletea11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.recentcompletea11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -194178,7 +194178,7 @@
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, इंपोर्ट पूरा हुआ, ⁨sample⁩।",
       "message_id": "windows.import.recentcompleteplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.recentcompleteplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -194216,7 +194216,7 @@
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "import failed · ⁨sample⁩",
+      "logical_expected": "इंपोर्ट विफल · ⁨sample⁩",
       "message_id": "windows.import.recentfailed",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.recentfailed\", [[\"relative\", \"sample\"]])",
@@ -194260,7 +194260,7 @@
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, इंपोर्ट विफल, ⁨sample⁩। अपने जर्नल में खोलें।",
       "message_id": "windows.import.recentfaileda11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.recentfaileda11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -194304,7 +194304,7 @@
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, इंपोर्ट विफल, ⁨sample⁩।",
       "message_id": "windows.import.recentfailedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.recentfailedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -194342,7 +194342,7 @@
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "reached your journal · ⁨sample⁩",
+      "logical_expected": "आपके जर्नल तक पहुँचा · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.recentmeta\", [[\"relative\", \"sample\"]])",
@@ -204726,7 +204726,7 @@
       "folder": null,
       "inputs": {},
       "locale": "hi",
-      "logical_expected": "reached your journal.",
+      "logical_expected": "आपके जर्नल तक पहुँचा।",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.inyourjournal\", [])",
@@ -238060,7 +238060,7 @@
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, arrivato nel tuo diario, ⁨sample⁩. apri nel tuo diario.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.recenta11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -238104,7 +238104,7 @@
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, arrivato nel tuo diario, ⁨sample⁩.",
       "message_id": "windows.import.recentarrivedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.recentarrivedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -238142,7 +238142,7 @@
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "import complete · ⁨sample⁩",
+      "logical_expected": "importazione completata · ⁨sample⁩",
       "message_id": "windows.import.recentcomplete",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.recentcomplete\", [[\"relative\", \"sample\"]])",
@@ -238186,7 +238186,7 @@
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, importazione completata, ⁨sample⁩. apri nel tuo diario.",
       "message_id": "windows.import.recentcompletea11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.recentcompletea11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -238230,7 +238230,7 @@
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, importazione completata, ⁨sample⁩.",
       "message_id": "windows.import.recentcompleteplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.recentcompleteplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -238268,7 +238268,7 @@
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "import failed · ⁨sample⁩",
+      "logical_expected": "importazione non riuscita · ⁨sample⁩",
       "message_id": "windows.import.recentfailed",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.recentfailed\", [[\"relative\", \"sample\"]])",
@@ -238312,7 +238312,7 @@
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, importazione non riuscita, ⁨sample⁩. apri nel tuo diario.",
       "message_id": "windows.import.recentfaileda11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.recentfaileda11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -238356,7 +238356,7 @@
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, importazione non riuscita, ⁨sample⁩.",
       "message_id": "windows.import.recentfailedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.recentfailedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -238394,7 +238394,7 @@
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "reached your journal · ⁨sample⁩",
+      "logical_expected": "arrivato nel tuo diario · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.recentmeta\", [[\"relative\", \"sample\"]])",
@@ -248778,7 +248778,7 @@
       "folder": null,
       "inputs": {},
       "locale": "it",
-      "logical_expected": "reached your journal.",
+      "logical_expected": "arrivato nel tuo diario.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.inyourjournal\", [])",
@@ -282112,7 +282112,7 @@
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ ⁨sample⁩။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။",
       "message_id": "windows.import.recenta11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.recenta11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -282156,7 +282156,7 @@
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩၊ သင့်ဂျာနယ်သို့ ရောက်ပြီ၊ ⁨sample⁩။",
       "message_id": "windows.import.recentarrivedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.recentarrivedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -282194,7 +282194,7 @@
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "import complete · ⁨sample⁩",
+      "logical_expected": "ထည့်သွင်းပြီးပါပြီ · ⁨sample⁩",
       "message_id": "windows.import.recentcomplete",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.recentcomplete\", [[\"relative\", \"sample\"]])",
@@ -282238,7 +282238,7 @@
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩၊ ထည့်သွင်းပြီးပါပြီ၊ ⁨sample⁩။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။",
       "message_id": "windows.import.recentcompletea11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.recentcompletea11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -282282,7 +282282,7 @@
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩၊ ထည့်သွင်းပြီးပါပြီ၊ ⁨sample⁩။",
       "message_id": "windows.import.recentcompleteplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.recentcompleteplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -282320,7 +282320,7 @@
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "import failed · ⁨sample⁩",
+      "logical_expected": "ထည့်သွင်းမှု မအောင်မြင်ပါ · ⁨sample⁩",
       "message_id": "windows.import.recentfailed",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.recentfailed\", [[\"relative\", \"sample\"]])",
@@ -282364,7 +282364,7 @@
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ ⁨sample⁩။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။",
       "message_id": "windows.import.recentfaileda11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.recentfaileda11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -282408,7 +282408,7 @@
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩၊ ထည့်သွင်းမှု မအောင်မြင်ပါ၊ ⁨sample⁩။",
       "message_id": "windows.import.recentfailedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.recentfailedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -282446,7 +282446,7 @@
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "reached your journal · ⁨sample⁩",
+      "logical_expected": "သင့်ဂျာနယ်သို့ ရောက်ပြီ · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.recentmeta\", [[\"relative\", \"sample\"]])",
@@ -292830,7 +292830,7 @@
       "folder": null,
       "inputs": {},
       "locale": "my",
-      "logical_expected": "reached your journal.",
+      "logical_expected": "သင့်ဂျာနယ်သို့ ရောက်ပြီ။",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.inyourjournal\", [])",
@@ -326164,7 +326164,7 @@
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, జర్నల్‌కు చేరింది, ⁨sample⁩. మీ జర్నల్‌లో తెరవండి.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.recenta11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -326208,7 +326208,7 @@
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, జర్నల్‌కు చేరింది, ⁨sample⁩.",
       "message_id": "windows.import.recentarrivedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.recentarrivedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -326246,7 +326246,7 @@
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "import complete · ⁨sample⁩",
+      "logical_expected": "ఇంపోర్ట్ పూర్తయింది · ⁨sample⁩",
       "message_id": "windows.import.recentcomplete",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.recentcomplete\", [[\"relative\", \"sample\"]])",
@@ -326290,7 +326290,7 @@
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, ఇంపోర్ట్ పూర్తయింది, ⁨sample⁩. మీ జర్నల్‌లో తెరవండి.",
       "message_id": "windows.import.recentcompletea11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.recentcompletea11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -326334,7 +326334,7 @@
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, ఇంపోర్ట్ పూర్తయింది, ⁨sample⁩.",
       "message_id": "windows.import.recentcompleteplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.recentcompleteplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -326372,7 +326372,7 @@
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "import failed · ⁨sample⁩",
+      "logical_expected": "ఇంపోర్ట్ విఫలమైంది · ⁨sample⁩",
       "message_id": "windows.import.recentfailed",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.recentfailed\", [[\"relative\", \"sample\"]])",
@@ -326416,7 +326416,7 @@
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, ఇంపోర్ట్ విఫలమైంది, ⁨sample⁩. మీ జర్నల్‌లో తెరవండి.",
       "message_id": "windows.import.recentfaileda11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.recentfaileda11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -326460,7 +326460,7 @@
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩, ఇంపోర్ట్ విఫలమైంది, ⁨sample⁩.",
       "message_id": "windows.import.recentfailedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.recentfailedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -326498,7 +326498,7 @@
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "reached your journal · ⁨sample⁩",
+      "logical_expected": "జర్నల్‌కు చేరింది · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.recentmeta\", [[\"relative\", \"sample\"]])",
@@ -336882,7 +336882,7 @@
       "folder": null,
       "inputs": {},
       "locale": "te",
-      "logical_expected": "reached your journal.",
+      "logical_expected": "జర్నల్‌కు చేరింది.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.inyourjournal\", [])",
@@ -370216,7 +370216,7 @@
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩ ส่งถึง journal ของคุณแล้ว ⁨sample⁩ เปิดใน journal ของคุณ",
       "message_id": "windows.import.recenta11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.recenta11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -370260,7 +370260,7 @@
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩ ส่งถึง journal ของคุณแล้ว ⁨sample⁩",
       "message_id": "windows.import.recentarrivedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.recentarrivedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -370298,7 +370298,7 @@
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "import complete · ⁨sample⁩",
+      "logical_expected": "นำเข้าเสร็จแล้ว · ⁨sample⁩",
       "message_id": "windows.import.recentcomplete",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.recentcomplete\", [[\"relative\", \"sample\"]])",
@@ -370342,7 +370342,7 @@
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩ นำเข้าเสร็จแล้ว ⁨sample⁩ เปิดใน journal ของคุณ",
       "message_id": "windows.import.recentcompletea11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.recentcompletea11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -370386,7 +370386,7 @@
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩ นำเข้าเสร็จแล้ว ⁨sample⁩",
       "message_id": "windows.import.recentcompleteplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.recentcompleteplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -370424,7 +370424,7 @@
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "import failed · ⁨sample⁩",
+      "logical_expected": "นำเข้าไม่สำเร็จ · ⁨sample⁩",
       "message_id": "windows.import.recentfailed",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.recentfailed\", [[\"relative\", \"sample\"]])",
@@ -370468,7 +370468,7 @@
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩ นำเข้าไม่สำเร็จ ⁨sample⁩ เปิดใน journal ของคุณ",
       "message_id": "windows.import.recentfaileda11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.recentfaileda11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -370512,7 +370512,7 @@
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩ นำเข้าไม่สำเร็จ ⁨sample⁩",
       "message_id": "windows.import.recentfailedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.recentfailedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -370550,7 +370550,7 @@
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "reached your journal · ⁨sample⁩",
+      "logical_expected": "ส่งถึง journal ของคุณแล้ว · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.recentmeta\", [[\"relative\", \"sample\"]])",
@@ -380934,7 +380934,7 @@
       "folder": null,
       "inputs": {},
       "locale": "th",
-      "logical_expected": "reached your journal.",
+      "logical_expected": "ส่งถึง journal ของคุณแล้ว",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.inyourjournal\", [])",
@@ -414268,7 +414268,7 @@
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩，已送到你的 journal，⁨sample⁩。在你的 journal 里打开。",
       "message_id": "windows.import.recenta11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recenta11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -414312,7 +414312,7 @@
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩，已送到你的 journal，⁨sample⁩。",
       "message_id": "windows.import.recentarrivedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentarrivedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -414350,7 +414350,7 @@
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "import complete · ⁨sample⁩",
+      "logical_expected": "导入已完成 · ⁨sample⁩",
       "message_id": "windows.import.recentcomplete",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentcomplete\", [[\"relative\", \"sample\"]])",
@@ -414394,7 +414394,7 @@
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩，导入已完成，⁨sample⁩。在你的 journal 里打开。",
       "message_id": "windows.import.recentcompletea11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentcompletea11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -414438,7 +414438,7 @@
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩，导入已完成，⁨sample⁩。",
       "message_id": "windows.import.recentcompleteplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentcompleteplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -414476,7 +414476,7 @@
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "import failed · ⁨sample⁩",
+      "logical_expected": "导入失败 · ⁨sample⁩",
       "message_id": "windows.import.recentfailed",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentfailed\", [[\"relative\", \"sample\"]])",
@@ -414520,7 +414520,7 @@
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩，导入失败，⁨sample⁩。在你的 journal 里打开。",
       "message_id": "windows.import.recentfaileda11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentfaileda11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -414564,7 +414564,7 @@
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "logical_expected": "⁨sample⁩，导入失败，⁨sample⁩。",
       "message_id": "windows.import.recentfailedplaina11y",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentfailedplaina11y\", [[\"name\", \"sample\"], [\"relative\", \"sample\"]])",
@@ -414602,7 +414602,7 @@
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "reached your journal · ⁨sample⁩",
+      "logical_expected": "已送到你的 journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentmeta\", [[\"relative\", \"sample\"]])",
@@ -424986,7 +424986,7 @@
       "folder": null,
       "inputs": {},
       "locale": "zh-Hans",
-      "logical_expected": "reached your journal.",
+      "logical_expected": "已送到你的 journal。",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.inyourjournal\", [])",

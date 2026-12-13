@@ -1209,7 +1209,7 @@ windows.ui.waitingtogotoyourjournalx5d789db5 = 等待发送到你的 journal。
 
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = 这些项目暂时不会送到你的 journal，每项都说明了原因。
 
-windows.ui.inyourjournal = 在你的 journal 里。
+windows.ui.inyourjournal = 已送到你的 journal。
 
 windows.ui.nothingyetxec5a8da6 = 还没有。
 
@@ -1397,9 +1397,9 @@ windows.import.holdoffline = 正在等待你的 journal 重新连接。
 
 windows.import.rowsending = 正在发送到你的 journal…
 
-windows.import.recentmeta = 在你的 journal 里 · { $relative }
+windows.import.recentmeta = 已送到你的 journal · { $relative }
 
-windows.import.recenta11y = { $name }，在你的 journal 里，{ $relative }。在你的 journal 里打开。
+windows.import.recenta11y = { $name }，已送到你的 journal，{ $relative }。在你的 journal 里打开。
 
 windows.import.allhistory = 你的 journal 里的全部导入历史
 
@@ -2516,3 +2516,10 @@ windows.ui.takeoutphotos.discovery.guarantee = 就地扫描。不会复制整个
 windows.ui.takeoutphotos.discovery.mixedcaveat = 这份导出中的其他 Google Takeout 产品不会在此导入。如需导入另一个受支持的 Google Takeout 产品，单独申请一份不含 Google Photos 的导出。
 windows.ui.takeoutphotos.discovery.action.scanphotos = 扫描照片…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = 检查并扫描来自 { $name } 的照片
+windows.import.recentarrivedplaina11y = { $name }，已送到你的 journal，{ $relative }。
+windows.import.recentcomplete = 导入已完成 · { $relative }
+windows.import.recentcompletea11y = { $name }，导入已完成，{ $relative }。在你的 journal 里打开。
+windows.import.recentcompleteplaina11y = { $name }，导入已完成，{ $relative }。
+windows.import.recentfailed = 导入失败 · { $relative }
+windows.import.recentfaileda11y = { $name }，导入失败，{ $relative }。在你的 journal 里打开。
+windows.import.recentfailedplaina11y = { $name }，导入失败，{ $relative }。

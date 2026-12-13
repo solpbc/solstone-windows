@@ -1154,23 +1154,23 @@ m77696e646f77732e696d706f72742e6d6f726568656c706572 = guide, opzioni e cronologi
 
 m77696e646f77732e696d706f72742e7265616479746f726576696577776f7264 = pronta da rivedere
 
-m77696e646f77732e696d706f72742e726563656e7461313179 = { $name }, reached your journal, { $relative }. open in your journal.
+m77696e646f77732e696d706f72742e726563656e7461313179 = { $name }, arrivato nel tuo diario, { $relative }. apri nel tuo diario.
 
-m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179 = { $name }, reached your journal, { $relative }.
+m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179 = { $name }, arrivato nel tuo diario, { $relative }.
 
-m77696e646f77732e696d706f72742e726563656e74636f6d706c657465 = import complete · { $relative }
+m77696e646f77732e696d706f72742e726563656e74636f6d706c657465 = importazione completata · { $relative }
 
-m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179 = { $name }, import complete, { $relative }. open in your journal.
+m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179 = { $name }, importazione completata, { $relative }. apri nel tuo diario.
 
-m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179 = { $name }, import complete, { $relative }.
+m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179 = { $name }, importazione completata, { $relative }.
 
-m77696e646f77732e696d706f72742e726563656e746661696c6564 = import failed · { $relative }
+m77696e646f77732e696d706f72742e726563656e746661696c6564 = importazione non riuscita · { $relative }
 
-m77696e646f77732e696d706f72742e726563656e746661696c656461313179 = { $name }, import failed, { $relative }. open in your journal.
+m77696e646f77732e696d706f72742e726563656e746661696c656461313179 = { $name }, importazione non riuscita, { $relative }. apri nel tuo diario.
 
-m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179 = { $name }, import failed, { $relative }.
+m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179 = { $name }, importazione non riuscita, { $relative }.
 
-m77696e646f77732e696d706f72742e726563656e746d657461 = reached your journal · { $relative }
+m77696e646f77732e696d706f72742e726563656e746d657461 = arrivato nel tuo diario · { $relative }
 
 m77696e646f77732e696d706f72742e72656d6f76657265616479626f6479 = questo rimuove la copia su questo dispositivo. la copia in attesa nel tuo diario resta lì finché non la scarti o non scade.
 
@@ -1888,7 +1888,7 @@ m77696e646f77732e75692e696e7374616c6c696e67 = installazione in corso…
 
 m77696e646f77732e75692e696e7374616c6c696e67736f6c73746f6e65 = installazione di solstone { $v } in corso…
 
-m77696e646f77732e75692e696e796f75726a6f75726e616c = reached your journal.
+m77696e646f77732e75692e696e796f75726a6f75726e616c = arrivato nel tuo diario.
 
 m77696e646f77732e75692e696e796f75726a6f75726e616c63686f6f73657061697261646576696365616e6470617374657468656c696e6b686572 = nel tuo diario, scegli "abbina un dispositivo" e incolla il link qui.
 

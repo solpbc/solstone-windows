@@ -266,9 +266,9 @@ windows.import.morehelper = guide, opzioni e cronologia delle importazioni nel t
 
 windows.import.readytoreviewword = pronta da rivedere
 
-windows.import.recenta11y = { $name }, nel tuo diario, { $relative }. apri nel tuo diario.
+windows.import.recenta11y = { $name }, arrivato nel tuo diario, { $relative }. apri nel tuo diario.
 
-windows.import.recentmeta = nel tuo diario · { $relative }
+windows.import.recentmeta = arrivato nel tuo diario · { $relative }
 
 windows.import.removereadybody = questo rimuove la copia su questo dispositivo. la copia in attesa nel tuo diario resta lì finché non la scarti o non scade.
 
@@ -877,7 +877,7 @@ windows.ui.installing = installazione in corso…
 
 windows.ui.installingsolstone = installazione di solstone { $v } in corso…
 
-windows.ui.inyourjournal = nel tuo diario.
+windows.ui.inyourjournal = arrivato nel tuo diario.
 
 windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = nel tuo diario, scegli "abbina un dispositivo" e incolla il link qui.
 
@@ -2696,3 +2696,10 @@ windows.ui.takeoutphotos.discovery.guarantee = la scansione avviene dove si trov
 windows.ui.takeoutphotos.discovery.mixedcaveat = gli altri prodotti Google Takeout in questa esportazione non vengono importati qui. per importare un altro prodotto Google Takeout supportato, richiedi un'esportazione separata senza Google Photos.
 windows.ui.takeoutphotos.discovery.action.scanphotos = scansiona foto…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = rivedi e scansiona le foto da { $name }
+windows.import.recentarrivedplaina11y = { $name }, arrivato nel tuo diario, { $relative }.
+windows.import.recentcomplete = importazione completata · { $relative }
+windows.import.recentcompletea11y = { $name }, importazione completata, { $relative }. apri nel tuo diario.
+windows.import.recentcompleteplaina11y = { $name }, importazione completata, { $relative }.
+windows.import.recentfailed = importazione non riuscita · { $relative }
+windows.import.recentfaileda11y = { $name }, importazione non riuscita, { $relative }. apri nel tuo diario.
+windows.import.recentfailedplaina11y = { $name }, importazione non riuscita, { $relative }.

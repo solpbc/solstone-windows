@@ -1222,7 +1222,7 @@ windows.ui.waitingtogotoyourjournalx5d789db5 = మీ జర్నల్‌ల�
 
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = ప్రస్తుతం ఇవి మీ జర్నల్‌కు వెళ్లడం లేదు. ఒక్కో దాని పక్కన కారణం కనిపిస్తుంది.
 
-windows.ui.inyourjournal = మీ జర్నల్‌లో.
+windows.ui.inyourjournal = జర్నల్‌కు చేరింది.
 
 windows.ui.nothingyetxec5a8da6 = ఇంకా ఏమీ లేదు.
 
@@ -1420,9 +1420,9 @@ windows.import.holdoffline = మీ జర్నల్ మళ్ళీ కనె
 
 windows.import.rowsending = మీ జర్నల్‌కు పంపిస్తోంది…
 
-windows.import.recentmeta = మీ జర్నల్‌లో · { $relative }
+windows.import.recentmeta = జర్నల్‌కు చేరింది · { $relative }
 
-windows.import.recenta11y = { $name }, మీ జర్నల్‌లో, { $relative }. మీ జర్నల్‌లో తెరవండి.
+windows.import.recenta11y = { $name }, జర్నల్‌కు చేరింది, { $relative }. మీ జర్నల్‌లో తెరవండి.
 
 windows.import.allhistory = మీ జర్నల్‌లో ఇంపోర్ట్ చరిత్ర అంతా
 
@@ -2605,3 +2605,10 @@ windows.ui.takeoutphotos.discovery.guarantee = ఉన్న చోటే స్�
 windows.ui.takeoutphotos.discovery.mixedcaveat = ఈ ఎక్స్‌పోర్ట్‌లోని ఇతర Google Takeout ఉత్పత్తులు ఇక్కడ ఇంపోర్ట్ కావు. మద్దతు ఉన్న మరో Google Takeout ఉత్పత్తిని తీసుకురావడానికి, Google Photos లేకుండా వేరే ఎక్స్‌పోర్ట్ కోరండి.
 windows.ui.takeoutphotos.discovery.action.scanphotos = ఫోటోలు స్కాన్ చేయండి…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = { $name } నుండి ఫోటోలను సమీక్షించి స్కాన్ చేయండి
+windows.import.recentarrivedplaina11y = { $name }, జర్నల్‌కు చేరింది, { $relative }.
+windows.import.recentcomplete = ఇంపోర్ట్ పూర్తయింది · { $relative }
+windows.import.recentcompletea11y = { $name }, ఇంపోర్ట్ పూర్తయింది, { $relative }. మీ జర్నల్‌లో తెరవండి.
+windows.import.recentcompleteplaina11y = { $name }, ఇంపోర్ట్ పూర్తయింది, { $relative }.
+windows.import.recentfailed = ఇంపోర్ట్ విఫలమైంది · { $relative }
+windows.import.recentfaileda11y = { $name }, ఇంపోర్ట్ విఫలమైంది, { $relative }. మీ జర్నల్‌లో తెరవండి.
+windows.import.recentfailedplaina11y = { $name }, ఇంపోర్ట్ విఫలమైంది, { $relative }.
