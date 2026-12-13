@@ -44,6 +44,157 @@ fn pause_for(duration_secs: Option<u64>) -> EngineCommand {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DynamicSlot {
+    Attention,
+    Update,
+    Glow,
+    Pause,
+    Resume,
+    Journal,
+    CheckUpdates,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct TrayVisibility {
+    attention: bool,
+    update: bool,
+    glow: bool,
+    paused: bool,
+    paired: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct TraySlots {
+    attention: bool,
+    update: bool,
+    glow_supported: bool,
+    glow: bool,
+    pause: bool,
+    resume: bool,
+    journal: bool,
+    check_updates: bool,
+}
+
+impl TraySlots {
+    fn initial(glow_supported: bool) -> Self {
+        Self {
+            attention: false,
+            update: false,
+            glow_supported,
+            glow: false,
+            pause: true,
+            resume: false,
+            journal: false,
+            check_updates: true,
+        }
+    }
+
+    fn place_slot(
+        shown: &mut bool,
+        slot: DynamicSlot,
+        want: bool,
+        at: usize,
+        apply: &mut impl FnMut(DynamicSlot, bool, usize) -> bool,
+    ) {
+        if *shown == want {
+            return;
+        }
+        if apply(slot, want, at) {
+            *shown = want;
+        }
+    }
+
+    /// Reconcile dynamic tray items from the `init()` baseline:
+    /// `[attention?], [update?], status, [glow?], pause|resume, open_settings, [journal?], about, [check_updates?], quit`.
+    fn reconcile(
+        &mut self,
+        want: TrayVisibility,
+        mut apply: impl FnMut(DynamicSlot, bool, usize) -> bool,
+    ) {
+        Self::place_slot(
+            &mut self.attention,
+            DynamicSlot::Attention,
+            want.attention,
+            0,
+            &mut apply,
+        );
+
+        let update_at = usize::from(self.attention);
+        Self::place_slot(
+            &mut self.update,
+            DynamicSlot::Update,
+            want.update,
+            update_at,
+            &mut apply,
+        );
+
+        let above_status = usize::from(self.attention) + usize::from(self.update);
+        if self.glow_supported {
+            Self::place_slot(
+                &mut self.glow,
+                DynamicSlot::Glow,
+                want.paired && want.glow,
+                above_status + 1,
+                &mut apply,
+            );
+        }
+
+        let pause_at = above_status + 1 + usize::from(self.glow);
+        if want.paused {
+            Self::place_slot(
+                &mut self.pause,
+                DynamicSlot::Pause,
+                false,
+                pause_at,
+                &mut apply,
+            );
+            Self::place_slot(
+                &mut self.resume,
+                DynamicSlot::Resume,
+                true,
+                pause_at,
+                &mut apply,
+            );
+        } else {
+            Self::place_slot(
+                &mut self.resume,
+                DynamicSlot::Resume,
+                false,
+                pause_at,
+                &mut apply,
+            );
+            Self::place_slot(
+                &mut self.pause,
+                DynamicSlot::Pause,
+                true,
+                pause_at,
+                &mut apply,
+            );
+        }
+
+        let pause_count = usize::from(self.pause) + usize::from(self.resume);
+        let journal_at = pause_at + pause_count + 1;
+        Self::place_slot(
+            &mut self.journal,
+            DynamicSlot::Journal,
+            want.paired,
+            journal_at,
+            &mut apply,
+        );
+
+        // Under about, while no update line shows.
+        let check_at = journal_at + usize::from(self.journal) + 1;
+        Self::place_slot(
+            &mut self.check_updates,
+            DynamicSlot::CheckUpdates,
+            !want.update,
+            check_at,
+            &mut apply,
+        );
+    }
+}
+
 pub struct TrayMenu {
     tray: TrayIcon,
     menu: Menu<Wry>,
@@ -53,16 +204,10 @@ pub struct TrayMenu {
     pause: Submenu<Wry>,
     resume: MenuItem<Wry>,
     glow: Option<MenuItem<Wry>>,
-    glow_shown: bool,
     journal: MenuItem<Wry>,
     check_updates: MenuItem<Wry>,
     attention_target: Arc<Mutex<String>>,
-    attention_shown: bool,
-    pause_shown: bool,
-    resume_shown: bool,
-    journal_shown: bool,
-    update_shown: bool,
-    check_updates_shown: bool,
+    slots: TraySlots,
     /// The icon's visual, and whether it carries the attention dot.
     icon_shown: Option<(TrayVisual, bool)>,
     tooltip_shown: Option<String>,
@@ -161,8 +306,9 @@ pub fn init(
     .build(app)?;
 
     // Status, pause, settings, about, check for updates, quit. Attention, the
-    // update line, resume, and the journal are inserted when the state calls for
-    // them. Pause and resume are never both here, nor the update line and the check.
+    // update line, glow (directly below status), resume, and the journal are
+    // inserted when the state calls for them. Pause and resume are never both
+    // here, nor the update line and the check.
     let menu = MenuBuilder::new(app)
         .item(&status)
         .item(&pause)
@@ -275,12 +421,13 @@ pub fn init(
                     let _ = crate::windows::open_about(&app);
                 });
             }
-            "glow" => crate::glow::open(false),
+            "glow" => crate::glow::open(),
             observer_contract::tray::MENU_QUIT => crate::lifecycle::quit(app),
             _ => {}
         })
         .build(app)?;
 
+    let glow_supported = glow.is_some();
     Ok(TrayMenu {
         tray,
         menu,
@@ -290,16 +437,10 @@ pub fn init(
         pause,
         resume,
         glow,
-        glow_shown: false,
         journal,
         check_updates,
         attention_target,
-        attention_shown: false,
-        pause_shown: true,
-        resume_shown: false,
-        journal_shown: false,
-        update_shown: false,
-        check_updates_shown: true,
+        slots: TraySlots::initial(glow_supported),
         icon_shown: None,
         tooltip_shown: None,
         status_shown: None,
@@ -317,18 +458,13 @@ fn attention_route(name: &str) -> &str {
     }
 }
 
-fn place(menu: &Menu<Wry>, item: &impl IsMenuItem<Wry>, shown: &mut bool, want: bool, at: usize) {
-    if *shown == want {
-        return;
-    }
+fn apply_slot(menu: &Menu<Wry>, item: &impl IsMenuItem<Wry>, want: bool, at: usize) -> bool {
     let result = if want {
         menu.insert(item, at)
     } else {
         menu.remove(item)
     };
-    if result.is_ok() {
-        *shown = want;
-    }
+    result.is_ok()
 }
 
 /// Hand `value` to the tray only when it differs from what the tray already
@@ -417,96 +553,44 @@ pub fn apply_state(
             *slot = attention_route(name).to_string();
         }
     }
-    place(
-        &menu.menu,
-        &menu.attention,
-        &mut menu.attention_shown,
-        source.is_some(),
-        0,
-    );
-
     if let Some(notice) = notice {
         let update = &menu.update;
         show(&mut menu.update_text_shown, update_line(notice), |text| {
             update.set_text(text).is_ok()
         });
     }
-    let update_at = usize::from(menu.attention_shown);
-    place(
-        &menu.menu,
-        &menu.update,
-        &mut menu.update_shown,
-        notice.is_some(),
-        update_at,
-    );
-    let above_status = usize::from(menu.attention_shown) + usize::from(menu.update_shown);
 
     let paused = dump.app_state == AppPhase::Paused;
-    let pause_at = above_status + 1;
-    if paused {
-        place(
-            &menu.menu,
-            &menu.pause,
-            &mut menu.pause_shown,
-            false,
-            pause_at,
-        );
-        place(
-            &menu.menu,
-            &menu.resume,
-            &mut menu.resume_shown,
-            true,
-            pause_at,
-        );
-    } else {
-        place(
-            &menu.menu,
-            &menu.resume,
-            &mut menu.resume_shown,
-            false,
-            pause_at,
-        );
-        place(
-            &menu.menu,
-            &menu.pause,
-            &mut menu.pause_shown,
-            true,
-            pause_at,
-        );
-    }
-
     let paired = dump.sync.pairing.phase == PairingPhase::Paired;
-    if let Some(glow) = &menu.glow {
-        place(
-            &menu.menu,
-            glow,
-            &mut menu.glow_shown,
-            paired && crate::glow::ready(),
-            above_status + 3,
-        );
-    }
-    let journal_at = above_status + 3 + usize::from(menu.glow_shown);
-    place(
-        &menu.menu,
-        &menu.journal,
-        &mut menu.journal_shown,
+    let want = TrayVisibility {
+        attention: source.is_some(),
+        update: notice.is_some(),
+        glow: crate::glow::ready(),
+        paused,
         paired,
-        journal_at,
-    );
+    };
+    let native_menu = &menu.menu;
+    let attention = &menu.attention;
+    let update = &menu.update;
+    let glow = menu.glow.as_ref();
+    let pause = &menu.pause;
+    let resume = &menu.resume;
+    let journal = &menu.journal;
+    let check_updates = &menu.check_updates;
+    menu.slots.reconcile(want, |slot, insert, at| match slot {
+        DynamicSlot::Attention => apply_slot(native_menu, attention, insert, at),
+        DynamicSlot::Update => apply_slot(native_menu, update, insert, at),
+        DynamicSlot::Glow => glow.is_some_and(|item| apply_slot(native_menu, item, insert, at)),
+        DynamicSlot::Pause => apply_slot(native_menu, pause, insert, at),
+        DynamicSlot::Resume => apply_slot(native_menu, resume, insert, at),
+        DynamicSlot::Journal => apply_slot(native_menu, journal, insert, at),
+        DynamicSlot::CheckUpdates => apply_slot(native_menu, check_updates, insert, at),
+    });
+
     if paired {
         let reachable = matches!(dump.sync.journal_link, Some(JournalLink::Connected));
         let _ = menu.journal.set_enabled(reachable);
     }
-
-    // Under about, while no update line shows.
-    let check_at = journal_at + 1 + usize::from(menu.journal_shown);
-    place(
-        &menu.menu,
-        &menu.check_updates,
-        &mut menu.check_updates_shown,
-        notice.is_none(),
-        check_at,
-    );
     (visual, blocked)
 }
 
@@ -586,6 +670,97 @@ mod tests {
         });
         assert_eq!(sets, 2);
         assert_eq!(shown, Some(TrayVisual::Healthy));
+    }
+
+    fn slot_name(slot: DynamicSlot) -> &'static str {
+        match slot {
+            DynamicSlot::Attention => "attention",
+            DynamicSlot::Update => "update",
+            DynamicSlot::Glow => "glow",
+            DynamicSlot::Pause => "pause",
+            DynamicSlot::Resume => "resume",
+            DynamicSlot::Journal => "journal",
+            DynamicSlot::CheckUpdates => "check_updates",
+        }
+    }
+
+    fn expected_order(want: TrayVisibility, glow_supported: bool) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        if want.attention {
+            out.push("attention");
+        }
+        if want.update {
+            out.push("update");
+        }
+        out.push("status");
+        if glow_supported && want.paired && want.glow {
+            out.push("glow");
+        }
+        out.push(if want.paused { "resume" } else { "pause" });
+        out.push("open_settings");
+        if want.paired {
+            out.push("journal");
+        }
+        out.push("about");
+        if !want.update {
+            out.push("check_updates");
+        }
+        out.push("quit");
+        out
+    }
+
+    #[test]
+    fn tray_reconcile_places_glow_directly_under_status_across_all_transitions() {
+        let all_states: Vec<TrayVisibility> = (0u8..32)
+            .map(|bits| TrayVisibility {
+                attention: bits & 1 != 0,
+                update: bits & 2 != 0,
+                glow: bits & 4 != 0,
+                paused: bits & 8 != 0,
+                paired: bits & 16 != 0,
+            })
+            .collect();
+
+        for glow_supported in [false, true] {
+            let mut slots = TraySlots::initial(glow_supported);
+            let mut items = vec![
+                "status",
+                "pause",
+                "open_settings",
+                "about",
+                "check_updates",
+                "quit",
+            ];
+
+            for &from in &all_states {
+                for &to in &all_states {
+                    for target in [from, to] {
+                        slots.reconcile(target, |slot, insert, at| {
+                            let name = slot_name(slot);
+                            if insert {
+                                assert!(
+                                    !items.contains(&name),
+                                    "duplicate insert of {name} into {items:?}"
+                                );
+                                items.insert(at, name);
+                            } else {
+                                let pos =
+                                    items.iter().position(|&x| x == name).unwrap_or_else(|| {
+                                        panic!("missing {name} to remove from {items:?}")
+                                    });
+                                items.remove(pos);
+                            }
+                            true
+                        });
+                        assert_eq!(
+                            items,
+                            expected_order(target, glow_supported),
+                            "mismatch for glow_supported={glow_supported}, target={target:?}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }
 

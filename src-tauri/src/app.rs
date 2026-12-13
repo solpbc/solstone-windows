@@ -1514,7 +1514,7 @@ pub fn run(
                                 }
                                 // The owner pressed the global hotkey -> toggle.
                                 platform_win::SystemNotification::GlowPressed => {
-                                    crate::glow::open(false);
+                                    crate::glow::open();
                                     None
                                 }
                                 platform_win::SystemNotification::HotkeyPressed => {

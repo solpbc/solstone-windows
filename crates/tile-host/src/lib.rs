@@ -38,6 +38,7 @@ use std::collections::BTreeMap;
 
 pub mod cache;
 pub mod descriptor;
+pub mod glow_layout;
 pub mod package;
 pub mod plan;
 pub mod scene;

@@ -26,7 +26,7 @@ use std::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Mutex, OnceLock,
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tile_host::{
@@ -484,14 +484,14 @@ pub fn glow_settings(window: WebviewWindow, settings: Value) -> Result<(), Strin
 }
 
 #[tauri::command]
-pub fn glow_open(window: WebviewWindow, guide: bool, retry: bool) -> Result<(), String> {
+pub fn glow_open(window: WebviewWindow, retry: bool) -> Result<(), String> {
     crate::logs::require_settings(&window)?;
     if retry {
         if let Some(s) = SERVICE.get() {
             s.wake.notify_one();
         }
     } else {
-        open(guide);
+        open();
     }
     Ok(())
 }
@@ -547,7 +547,7 @@ impl Drop for Exclusion {
     }
 }
 
-pub fn open(guide: bool) {
+pub fn open() {
     let Some(s) = SERVICE.get() else {
         return;
     };
@@ -602,7 +602,7 @@ pub fn open(guide: bool) {
                     pkg,
                     words,
                     st.prefs.settings.clone(),
-                    guide || st.prefs.guided != peer.binding,
+                    st.prefs.guided != peer.binding,
                 )
             };
             private_intervals().begin(moment()).map_err(|_| "storage")?;
@@ -618,30 +618,30 @@ pub fn open(guide: bool) {
                 allowed: lease.allowed.clone(),
                 copy: glow_window::Copy {
                     title: copy("name"),
+                    guide_title: copy("guide.desktop.title"),
+                    guide_body: copy("guide.desktop.body"),
+                    guide_steps: [
+                        copy("guide.desktop.step1"),
+                        copy("guide.desktop.step2.focusends"),
+                    ],
+                    accept: copy("guide.desktop.cta"),
                     editor: copy("editor.placeholder.a11y"),
                     close: copy("close.a11y"),
                     voice: copy("mode.voice.a11y"),
                     typing: copy("mode.type.a11y"),
                     settings: copy("settings.openossettings"),
-                    guide: format!(
-                        "\r\n{}\r\n\r\n{}\r\n\r\n{}\r\n\r\n{}",
-                        copy("guide.desktop.title"),
-                        copy("guide.desktop.body"),
-                        copy("guide.desktop.step1"),
-                        copy("guide.desktop.step2.focusends")
-                    ),
-                    accept: copy("guide.desktop.cta"),
                 },
             };
+            let named_mic = settings.mic.is_some();
             let session = Session {
                 service: s,
                 peer,
                 lease,
                 settings,
                 intro,
-                replay: guide,
                 origin: 0,
                 draft: None,
+                startup: StartupCoordinator::new(intro, named_mic),
                 voice: None,
                 notice: None,
                 stopped: false,
@@ -676,15 +676,178 @@ impl Drop for Voice {
     }
 }
 
+trait ArmedMic {
+    fn armed_state(&self) -> capture_wasapi::ArmedState;
+    fn activate(&mut self, timeout: Duration) -> Result<(), capture_wasapi::ActivateError>;
+    fn cancel_arm(&mut self);
+}
+
+impl ArmedMic for capture_wasapi::WasapiMicSource {
+    fn armed_state(&self) -> capture_wasapi::ArmedState {
+        self.armed_state()
+    }
+    fn activate(&mut self, timeout: Duration) -> Result<(), capture_wasapi::ActivateError> {
+        self.activate(timeout)
+    }
+    fn cancel_arm(&mut self) {
+        <Self as MicSource>::stop(self);
+    }
+}
+
+/// Pre-reveal armed microphone handle. Dropping without moving out stops and
+/// joins the parked worker via `ArmedMic::stop` / `WasapiMicSource::drop`.
+struct ArmedVoice<M: ArmedMic> {
+    mic: M,
+    sink: Arc<Microphone>,
+    started: Instant,
+}
+
+enum StartupOutcome<M: ArmedMic> {
+    Activated(M, Arc<Microphone>),
+    Fallback { cause: &'static str, link: bool },
+    DeferToListen,
+}
+
+/// Drives pre-reveal arming, timeout/cause fallback, and post-reveal activation
+/// for `Session`. Parameterized over `ArmedMic` so unit tests exercise the exact
+/// runtime chokepoint against a real `Draft`.
+struct StartupCoordinator<M: ArmedMic> {
+    intro: bool,
+    named_mic: bool,
+    armed: Option<ArmedVoice<M>>,
+    pending_fallback: Option<(&'static str, bool)>,
+}
+
+impl<M: ArmedMic> StartupCoordinator<M> {
+    fn new(intro: bool, named_mic: bool) -> Self {
+        Self {
+            intro,
+            named_mic,
+            armed: None,
+            pending_fallback: None,
+        }
+    }
+
+    fn prepare(
+        &mut self,
+        live: bool,
+        now: Instant,
+        spawn_armed: impl FnOnce(Arc<Microphone>) -> M,
+    ) -> glow_window::InitialMode {
+        if !live || self.intro {
+            self.cancel();
+            return glow_window::InitialMode::Typing;
+        }
+        if self.pending_fallback.is_some() {
+            return glow_window::InitialMode::Typing;
+        }
+        let armed = self.armed.get_or_insert_with(|| {
+            let sink = Arc::new(Microphone::default());
+            let mic = spawn_armed(sink.clone());
+            ArmedVoice {
+                mic,
+                sink,
+                started: now,
+            }
+        });
+        let state = armed.mic.armed_state();
+        match state {
+            capture_wasapi::ArmedState::Armed => glow_window::InitialMode::Voice,
+            capture_wasapi::ArmedState::Pending => {
+                if now.saturating_duration_since(armed.started) >= Duration::from_secs(1) {
+                    self.cancel();
+                    self.pending_fallback = Some(("state.micunavailable", false));
+                    glow_window::InitialMode::Typing
+                } else {
+                    glow_window::InitialMode::Pending
+                }
+            }
+            ref failed => {
+                let cause = armed_failure_cause(failed, self.named_mic)
+                    .unwrap_or(("state.micunavailable", false));
+                self.cancel();
+                self.pending_fallback = Some(cause);
+                glow_window::InitialMode::Typing
+            }
+        }
+    }
+
+    fn finish_start(
+        &mut self,
+        draft: &mut Draft,
+        activate_timeout: Duration,
+    ) -> io::Result<StartupOutcome<M>> {
+        if let Some(mut armed) = self.armed.take() {
+            match armed.mic.activate(activate_timeout) {
+                Ok(()) => {
+                    if let Err(e) = draft.mode(false, 0) {
+                        armed.mic.cancel_arm();
+                        return Err(e);
+                    }
+                    Ok(StartupOutcome::Activated(armed.mic, armed.sink))
+                }
+                Err(err) => {
+                    armed.mic.cancel_arm();
+                    let (cause, link) = activate_failure_cause(&err);
+                    draft.mode(true, 0)?;
+                    Ok(StartupOutcome::Fallback { cause, link })
+                }
+            }
+        } else if let Some((cause, link)) = self.pending_fallback.take() {
+            draft.mode(true, 0)?;
+            Ok(StartupOutcome::Fallback { cause, link })
+        } else {
+            Ok(StartupOutcome::DeferToListen)
+        }
+    }
+
+    fn cancel(&mut self) {
+        if let Some(mut armed) = self.armed.take() {
+            armed.mic.cancel_arm();
+        }
+    }
+}
+
+impl<M: ArmedMic> Drop for StartupCoordinator<M> {
+    fn drop(&mut self) {
+        self.cancel();
+    }
+}
+
+fn armed_failure_cause(
+    state: &capture_wasapi::ArmedState,
+    named_mic: bool,
+) -> Option<(&'static str, bool)> {
+    match state {
+        capture_wasapi::ArmedState::Pending | capture_wasapi::ArmedState::Armed => None,
+        capture_wasapi::ArmedState::AccessDenied => Some(("state.micdenied.desktop", true)),
+        capture_wasapi::ArmedState::NoInputDevice if named_mic => {
+            Some(("state.micselectedmissing", false))
+        }
+        capture_wasapi::ArmedState::NoInputDevice => Some(("state.micmissing", false)),
+        capture_wasapi::ArmedState::Faulted(_) => Some(("state.micunavailable", false)),
+    }
+}
+
+fn activate_failure_cause(err: &capture_wasapi::ActivateError) -> (&'static str, bool) {
+    match err {
+        capture_wasapi::ActivateError::AccessDenied => ("state.micdenied.desktop", true),
+        capture_wasapi::ActivateError::DeviceLost => ("state.miclost", false),
+        capture_wasapi::ActivateError::NotArmed | capture_wasapi::ActivateError::Unavailable(_) => {
+            ("state.micunavailable", false)
+        }
+    }
+}
+
 struct Session {
     service: &'static Service,
     peer: Peer,
     lease: Arc<Lease>,
     settings: Settings,
     intro: bool,
-    replay: bool,
     origin: u64,
     draft: Option<Draft>,
+    startup: StartupCoordinator<capture_wasapi::WasapiMicSource>,
     voice: Option<Voice>,
     notice: Option<(String, bool)>,
     stopped: bool,
@@ -764,12 +927,16 @@ impl Input for Session {
     fn guide(&self) -> bool {
         self.intro
     }
+    fn prepare(&mut self) -> glow_window::InitialMode {
+        let device = self.settings.mic.as_ref().map(|m| m.id.clone());
+        self.startup
+            .prepare(self.live(), Instant::now(), move |sink| {
+                capture_wasapi::WasapiMicSource::single_armed(device, sink)
+            })
+    }
     fn start(&mut self) -> bool {
-        if self.replay
-            || !self.live()
-            || self.draft.is_some()
-            || !platform_win::is_session_eligible()
-        {
+        if !self.live() || self.draft.is_some() || !platform_win::is_session_eligible() {
+            self.startup.cancel();
             return false;
         }
         if self.intro {
@@ -784,14 +951,43 @@ impl Input for Session {
             }
         }
         self.origin = monotonic_us();
-        match Draft::start(&outbox(), tile_host::new_uuid_v4(), stamp(moment())) {
-            Ok(d) => self.draft = Some(d),
+        let mut draft = match Draft::start(&outbox(), tile_host::new_uuid_v4(), stamp(moment())) {
+            Ok(d) => d,
             Err(e) => {
+                self.startup.cancel();
                 self.fail(e);
                 return false;
             }
+        };
+        let outcome = match self
+            .startup
+            .finish_start(&mut draft, Duration::from_millis(500))
+        {
+            Ok(o) => o,
+            Err(e) => {
+                self.draft = Some(draft);
+                self.fail(e);
+                return false;
+            }
+        };
+        self.draft = Some(draft);
+        match outcome {
+            StartupOutcome::Activated(mic, sink) => {
+                self.voice = Some(Voice {
+                    mic,
+                    sink,
+                    from: self.origin,
+                    checkpoint: self.origin,
+                    active: true,
+                });
+            }
+            StartupOutcome::Fallback { cause, link } => {
+                self.notice = Some((copy(cause), link));
+            }
+            StartupOutcome::DeferToListen => {
+                self.listen();
+            }
         }
-        self.listen();
         self.live()
     }
     fn typing(&self) -> bool {
@@ -850,7 +1046,7 @@ impl Input for Session {
                         }
                     }
                 }
-                return (v.sink.level() * self.settings.sensitivity).min(1.);
+                return v.sink.level(self.settings.sensitivity);
             }
             SourceState::Inactive if !v.active && now.saturating_sub(v.from) < 1_000_000 => {
                 return 0.
@@ -879,6 +1075,7 @@ impl Input for Session {
             return;
         }
         self.stopped = true;
+        self.startup.cancel();
         self.lease.cancel();
         let at = self.now();
         if let Err(e) = self.cut(at) {
@@ -907,8 +1104,226 @@ mod tests {
             assert!(!ENABLED);
             assert!(SERVICE.get().is_none());
             assert!(!ready());
-            open(false);
+            open();
             assert!(OPEN.lock().unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn startup_coordinator_covers_intro_arming_timeout_fallbacks_activate_and_cancel() {
+        use capture_wasapi::{ActivateError, ArmedState};
+        use std::sync::atomic::AtomicUsize;
+
+        #[derive(Clone)]
+        struct Probe {
+            state: Arc<Mutex<ArmedState>>,
+            activate_result: Arc<Mutex<Result<(), ActivateError>>>,
+            activates: Arc<AtomicUsize>,
+            stops: Arc<AtomicUsize>,
+        }
+
+        impl Probe {
+            fn new(state: ArmedState, activate_result: Result<(), ActivateError>) -> Self {
+                Self {
+                    state: Arc::new(Mutex::new(state)),
+                    activate_result: Arc::new(Mutex::new(activate_result)),
+                    activates: Arc::new(AtomicUsize::new(0)),
+                    stops: Arc::new(AtomicUsize::new(0)),
+                }
+            }
+        }
+
+        impl ArmedMic for Probe {
+            fn armed_state(&self) -> ArmedState {
+                self.state.lock().unwrap().clone()
+            }
+            fn activate(&mut self, _timeout: Duration) -> Result<(), ActivateError> {
+                self.activates.fetch_add(1, Ordering::SeqCst);
+                self.activate_result.lock().unwrap().clone()
+            }
+            fn cancel_arm(&mut self) {
+                self.stops.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+
+        let new_draft = |dir: &std::path::Path, id: &str| {
+            Draft::start(dir, id.into(), "2026-12-12T23:59:58.000-07:00".into()).unwrap()
+        };
+
+        // 1. First-use guide never spawns/arms a mic before `got it`, then defers to listen.
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let mut draft = new_draft(dir.path(), "00000000-0000-4000-8000-000000000011");
+            let mut coord = StartupCoordinator::<Probe>::new(true, false);
+            let mut spawned = 0usize;
+            let mode = coord.prepare(true, Instant::now(), |_| {
+                spawned += 1;
+                Probe::new(ArmedState::Armed, Ok(()))
+            });
+            assert_eq!(mode, glow_window::InitialMode::Typing);
+            assert_eq!(spawned, 0);
+            assert!(matches!(
+                coord
+                    .finish_start(&mut draft, Duration::from_millis(50))
+                    .unwrap(),
+                StartupOutcome::DeferToListen
+            ));
+        }
+
+        // 2. Pre-reveal arming timeout (>1 s) stops armed mic with 0 activates,
+        //    resolves Typing, sets state.micunavailable, and switches Draft to typing.
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let mut draft = new_draft(dir.path(), "00000000-0000-4000-8000-000000000012");
+            let probe = Probe::new(ArmedState::Pending, Ok(()));
+            let t0 = Instant::now();
+            let mut coord = StartupCoordinator::new(false, false);
+            assert_eq!(
+                coord.prepare(true, t0, |_| probe.clone()),
+                glow_window::InitialMode::Pending
+            );
+            assert_eq!(
+                coord.prepare(true, t0 + Duration::from_millis(1_000), |_| unreachable!()),
+                glow_window::InitialMode::Typing
+            );
+            assert_eq!(probe.activates.load(Ordering::SeqCst), 0);
+            assert_eq!(probe.stops.load(Ordering::SeqCst), 1);
+            assert!(matches!(
+                coord
+                    .finish_start(&mut draft, Duration::from_millis(50))
+                    .unwrap(),
+                StartupOutcome::Fallback {
+                    cause: "state.micunavailable",
+                    link: false
+                }
+            ));
+            draft.begin_edit().unwrap();
+            draft.replace(10, "typed after timeout".into()).unwrap();
+        }
+
+        // 3. Every pre-reveal arming failure maps exact cause, stops worker, and enables edits.
+        let arm_cases = [
+            (
+                ArmedState::AccessDenied,
+                false,
+                "state.micdenied.desktop",
+                true,
+            ),
+            (
+                ArmedState::NoInputDevice,
+                true,
+                "state.micselectedmissing",
+                false,
+            ),
+            (ArmedState::NoInputDevice, false, "state.micmissing", false),
+            (
+                ArmedState::Faulted("err".into()),
+                false,
+                "state.micunavailable",
+                false,
+            ),
+        ];
+        for (idx, (arm_state, named, want_cause, want_link)) in arm_cases.into_iter().enumerate() {
+            let dir = tempfile::tempdir().unwrap();
+            let mut draft = new_draft(
+                dir.path(),
+                &format!("00000000-0000-4000-8000-00000000002{idx}"),
+            );
+            let probe = Probe::new(arm_state, Ok(()));
+            let mut coord = StartupCoordinator::new(false, named);
+            assert_eq!(
+                coord.prepare(true, Instant::now(), |_| probe.clone()),
+                glow_window::InitialMode::Typing
+            );
+            assert_eq!(probe.activates.load(Ordering::SeqCst), 0);
+            assert_eq!(probe.stops.load(Ordering::SeqCst), 1);
+            match coord
+                .finish_start(&mut draft, Duration::from_millis(50))
+                .unwrap()
+            {
+                StartupOutcome::Fallback { cause, link } => {
+                    assert_eq!(cause, want_cause);
+                    assert_eq!(link, want_link);
+                }
+                _ => panic!("expected fallback for {want_cause}"),
+            }
+            draft.begin_edit().unwrap();
+            draft.replace(10, "first thought".into()).unwrap();
+        }
+
+        // 4. Dropping an armed coordinator without calling cancel() (e.g.
+        //    abort before reveal) stops the armed mic with zero activates.
+        {
+            let probe = Probe::new(ArmedState::Armed, Ok(()));
+            let mut coord = StartupCoordinator::new(false, false);
+            assert_eq!(
+                coord.prepare(true, Instant::now(), |_| probe.clone()),
+                glow_window::InitialMode::Voice
+            );
+            drop(coord);
+            assert_eq!(probe.activates.load(Ordering::SeqCst), 0);
+            assert_eq!(probe.stops.load(Ordering::SeqCst), 1);
+        }
+
+        // 5. Successful armed activation stays in voice mode (begin_edit rejected).
+        {
+            let dir = tempfile::tempdir().unwrap();
+            let mut draft = new_draft(dir.path(), "00000000-0000-4000-8000-000000000030");
+            let probe = Probe::new(ArmedState::Armed, Ok(()));
+            let mut coord = StartupCoordinator::new(false, false);
+            assert_eq!(
+                coord.prepare(true, Instant::now(), |_| probe.clone()),
+                glow_window::InitialMode::Voice
+            );
+            assert!(matches!(
+                coord
+                    .finish_start(&mut draft, Duration::from_millis(50))
+                    .unwrap(),
+                StartupOutcome::Activated(_, _)
+            ));
+            assert_eq!(probe.activates.load(Ordering::SeqCst), 1);
+            assert!(draft.begin_edit().is_err());
+        }
+
+        // 6. Post-reveal activate() failures map exact causes, stop mic, and enable typing edits.
+        let act_cases = [
+            (ActivateError::AccessDenied, "state.micdenied.desktop", true),
+            (ActivateError::DeviceLost, "state.miclost", false),
+            (
+                ActivateError::Unavailable("busy".into()),
+                "state.micunavailable",
+                false,
+            ),
+            (ActivateError::NotArmed, "state.micunavailable", false),
+        ];
+        for (idx, (err, want_cause, want_link)) in act_cases.into_iter().enumerate() {
+            let dir = tempfile::tempdir().unwrap();
+            let mut draft = new_draft(
+                dir.path(),
+                &format!("00000000-0000-4000-8000-00000000004{idx}"),
+            );
+            let probe = Probe::new(ArmedState::Armed, Err(err));
+            let mut coord = StartupCoordinator::new(false, false);
+            assert_eq!(
+                coord.prepare(true, Instant::now(), |_| probe.clone()),
+                glow_window::InitialMode::Voice
+            );
+            match coord
+                .finish_start(&mut draft, Duration::from_millis(50))
+                .unwrap()
+            {
+                StartupOutcome::Fallback { cause, link } => {
+                    assert_eq!(cause, want_cause);
+                    assert_eq!(link, want_link);
+                }
+                _ => panic!("expected fallback for {want_cause}"),
+            }
+            assert_eq!(probe.activates.load(Ordering::SeqCst), 1);
+            assert_eq!(probe.stops.load(Ordering::SeqCst), 1);
+            draft.begin_edit().unwrap();
+            draft
+                .replace(10, "typed after activate fail".into())
+                .unwrap();
         }
     }
 

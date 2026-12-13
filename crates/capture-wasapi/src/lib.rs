@@ -201,20 +201,317 @@ mod reselect {
     }
 }
 
+/// Readiness published by an armed single-interval microphone before `activate()`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ArmedState {
+    Pending,
+    Armed,
+    NoInputDevice,
+    AccessDenied,
+    Faulted(String),
+}
+
+/// Cause-specific failure returned by `activate()` after pre-reveal arming.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ActivateError {
+    NotArmed,
+    AccessDenied,
+    DeviceLost,
+    Unavailable(String),
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) mod arming {
+    use super::{ActivateError, ArmedState};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Condvar, Mutex};
+    use std::thread::JoinHandle;
+    use std::time::{Duration, Instant};
+
+    /// Background capture worker handle. Dropping it signals stop, cancels any
+    /// parked `ArmGate`, and joins the worker thread so an initialized stream
+    /// can never detach past teardown.
+    #[derive(Debug)]
+    pub(crate) struct Worker {
+        pub(crate) stop: Arc<AtomicBool>,
+        pub(crate) gate: Option<Arc<ArmGate>>,
+        pub(crate) join: Option<JoinHandle<()>>,
+    }
+
+    impl Worker {
+        fn stop_inner(&mut self) {
+            self.stop.store(true, Ordering::Relaxed);
+            if let Some(gate) = &self.gate {
+                gate.cancel();
+            }
+            if let Some(join) = self.join.take() {
+                let _ = join.join();
+            }
+        }
+
+        pub(crate) fn stop(mut self) {
+            self.stop_inner();
+        }
+    }
+
+    impl Drop for Worker {
+        fn drop(&mut self) {
+            self.stop_inner();
+        }
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub(crate) enum GateAction {
+        Wait,
+        Activate,
+        Cancel,
+    }
+
+    #[derive(Debug)]
+    struct GateState {
+        phase: ArmedState,
+        action: GateAction,
+        start_result: Option<Result<(), ActivateError>>,
+    }
+
+    /// Coordinates two-phase WASAPI microphone startup: the worker opens and
+    /// initializes `IAudioClient` without calling `Start()`, publishes readiness,
+    /// and parks on the condvar until the caller either calls `activate()` (after
+    /// the window is visible) or cancels / drops the handle.
+    #[derive(Debug)]
+    pub(crate) struct ArmGate {
+        state: Mutex<GateState>,
+        cv: Condvar,
+    }
+
+    impl ArmGate {
+        pub(crate) fn new() -> Self {
+            Self {
+                state: Mutex::new(GateState {
+                    phase: ArmedState::Pending,
+                    action: GateAction::Wait,
+                    start_result: None,
+                }),
+                cv: Condvar::new(),
+            }
+        }
+
+        pub(crate) fn phase(&self) -> ArmedState {
+            self.state.lock().unwrap().phase.clone()
+        }
+
+        pub(crate) fn publish_armed(&self) {
+            let mut g = self.state.lock().unwrap();
+            if g.phase == ArmedState::Pending {
+                g.phase = ArmedState::Armed;
+                self.cv.notify_all();
+            }
+        }
+
+        pub(crate) fn publish_failed(&self, failure: ArmedState) {
+            let mut g = self.state.lock().unwrap();
+            if g.phase == ArmedState::Pending {
+                g.phase = failure;
+                self.cv.notify_all();
+            }
+        }
+
+        pub(crate) fn wait_for_action(&self) -> GateAction {
+            let mut g = self.state.lock().unwrap();
+            while g.action == GateAction::Wait {
+                g = self.cv.wait(g).unwrap();
+            }
+            g.action
+        }
+
+        pub(crate) fn publish_start(&self, result: Result<(), ActivateError>) {
+            let mut g = self.state.lock().unwrap();
+            g.start_result = Some(result);
+            self.cv.notify_all();
+        }
+
+        pub(crate) fn cancel(&self) {
+            let mut g = self.state.lock().unwrap();
+            if g.action == GateAction::Wait {
+                g.action = GateAction::Cancel;
+            }
+            self.cv.notify_all();
+        }
+
+        pub(crate) fn activate(&self, timeout: Duration) -> Result<(), ActivateError> {
+            let mut g = self.state.lock().unwrap();
+            if g.phase != ArmedState::Armed || g.action != GateAction::Wait {
+                return Err(ActivateError::NotArmed);
+            }
+            g.action = GateAction::Activate;
+            self.cv.notify_all();
+            let deadline = Instant::now() + timeout;
+            while g.start_result.is_none() {
+                let Some(rem) = deadline.checked_duration_since(Instant::now()) else {
+                    g.action = GateAction::Cancel;
+                    self.cv.notify_all();
+                    return Err(ActivateError::Unavailable("start timeout".into()));
+                };
+                let (guard, timed_out) = self.cv.wait_timeout(g, rem).unwrap();
+                g = guard;
+                if timed_out.timed_out() && g.start_result.is_none() {
+                    g.action = GateAction::Cancel;
+                    self.cv.notify_all();
+                    return Err(ActivateError::Unavailable("start timeout".into()));
+                }
+            }
+            g.start_result.take().unwrap()
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        use std::thread;
+
+        #[test]
+        fn cancel_before_activate_wakes_worker_with_zero_starts() {
+            let gate = Arc::new(ArmGate::new());
+            let starts = Arc::new(AtomicUsize::new(0));
+            let w_gate = Arc::clone(&gate);
+            let w_starts = Arc::clone(&starts);
+            let handle = thread::spawn(move || {
+                w_gate.publish_armed();
+                if w_gate.wait_for_action() == GateAction::Activate {
+                    w_starts.fetch_add(1, Ordering::SeqCst);
+                    w_gate.publish_start(Ok(()));
+                }
+            });
+            while gate.phase() == ArmedState::Pending {
+                thread::sleep(Duration::from_millis(2));
+            }
+            assert_eq!(gate.phase(), ArmedState::Armed);
+            gate.cancel();
+            handle.join().unwrap();
+            assert_eq!(starts.load(Ordering::SeqCst), 0);
+        }
+
+        #[test]
+        fn activate_propagates_success_and_cause_specific_errors() {
+            for outcome in [
+                Ok(()),
+                Err(ActivateError::AccessDenied),
+                Err(ActivateError::DeviceLost),
+                Err(ActivateError::Unavailable("busy".into())),
+            ] {
+                let gate = Arc::new(ArmGate::new());
+                let w_gate = Arc::clone(&gate);
+                let expected = outcome.clone();
+                let handle = thread::spawn(move || {
+                    w_gate.publish_armed();
+                    assert_eq!(w_gate.wait_for_action(), GateAction::Activate);
+                    w_gate.publish_start(outcome);
+                });
+                while gate.phase() == ArmedState::Pending {
+                    thread::sleep(Duration::from_millis(2));
+                }
+                assert_eq!(gate.activate(Duration::from_secs(1)), expected);
+                handle.join().unwrap();
+            }
+        }
+
+        #[test]
+        fn activate_rejects_unarmed_or_failed_phases() {
+            for failure in [
+                ArmedState::Pending,
+                ArmedState::NoInputDevice,
+                ArmedState::AccessDenied,
+                ArmedState::Faulted("err".into()),
+            ] {
+                let gate = ArmGate::new();
+                if failure != ArmedState::Pending {
+                    gate.publish_failed(failure.clone());
+                }
+                assert_eq!(gate.phase(), failure);
+                assert_eq!(
+                    gate.activate(Duration::from_millis(50)),
+                    Err(ActivateError::NotArmed)
+                );
+            }
+        }
+
+        #[test]
+        fn activate_times_out_and_cancels_when_worker_never_reports_start() {
+            let gate = Arc::new(ArmGate::new());
+            let w_gate = Arc::clone(&gate);
+            let seen_action = Arc::new(Mutex::new(None));
+            let w_seen = Arc::clone(&seen_action);
+            let handle = thread::spawn(move || {
+                w_gate.publish_armed();
+                let action = w_gate.wait_for_action();
+                *w_seen.lock().unwrap() = Some(action);
+                // Deliberately never call `publish_start`, simulating a wedged driver.
+            });
+            while gate.phase() == ArmedState::Pending {
+                thread::sleep(Duration::from_millis(2));
+            }
+            let err = gate.activate(Duration::from_millis(30)).unwrap_err();
+            assert_eq!(err, ActivateError::Unavailable("start timeout".into()));
+            handle.join().unwrap();
+            assert_eq!(*seen_action.lock().unwrap(), Some(GateAction::Activate));
+            // Subsequent activate must be rejected because the gate was cancelled.
+            assert_eq!(
+                gate.activate(Duration::from_millis(20)),
+                Err(ActivateError::NotArmed)
+            );
+        }
+
+        #[test]
+        fn dropping_worker_wakes_and_joins_parked_arm_thread_with_zero_starts() {
+            let gate = Arc::new(ArmGate::new());
+            let stop = Arc::new(AtomicBool::new(false));
+            let starts = Arc::new(AtomicUsize::new(0));
+            let exited = Arc::new(AtomicBool::new(false));
+            let w_gate = Arc::clone(&gate);
+            let w_starts = Arc::clone(&starts);
+            let w_exited = Arc::clone(&exited);
+            let worker = Worker {
+                stop: Arc::clone(&stop),
+                gate: Some(Arc::clone(&gate)),
+                join: Some(thread::spawn(move || {
+                    w_gate.publish_armed();
+                    if w_gate.wait_for_action() == GateAction::Activate {
+                        w_starts.fetch_add(1, Ordering::SeqCst);
+                        w_gate.publish_start(Ok(()));
+                    }
+                    w_exited.store(true, Ordering::SeqCst);
+                })),
+            };
+            while gate.phase() == ArmedState::Pending {
+                thread::sleep(Duration::from_millis(2));
+            }
+            // Drop the real production `Worker` without calling `stop()` or `activate()`.
+            drop(worker);
+            assert!(stop.load(Ordering::Relaxed));
+            assert!(exited.load(Ordering::SeqCst));
+            assert_eq!(starts.load(Ordering::SeqCst), 0);
+        }
+    }
+}
+
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod imp {
     use std::ptr;
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::{Arc, Mutex, RwLock};
-    use std::thread::{self, JoinHandle};
+    use std::thread;
     use std::time::Duration;
 
+    use crate::arming::{ArmGate, GateAction, Worker};
     use crate::reselect::{
         consent_refuses, is_access_denied, is_render_reselect_error, packet_start_us,
         render_reopen_needed, MicTicks, CONSENT_EVERY_TICKS, MIC_CONSENT_DESKTOP_KEY,
         MIC_CONSENT_KEY,
     };
+    use crate::{ActivateError, ArmedState};
     use observer_mic::{apply_gain_f32, apply_gain_i16, MicConfig, MicDeviceRef};
     use observer_model::{
         monotonic_us, AudioFormat, CaptureChunk, CaptureSink, ErrorReason, MicSource, SourceError,
@@ -377,21 +674,6 @@ mod imp {
         fn drop(&mut self) {
             if self.initialized {
                 unsafe { CoUninitialize() };
-            }
-        }
-    }
-
-    #[derive(Debug)]
-    struct Worker {
-        stop: Arc<AtomicBool>,
-        join: Option<JoinHandle<()>>,
-    }
-
-    impl Worker {
-        fn stop(mut self) {
-            self.stop.store(true, Ordering::Relaxed);
-            if let Some(join) = self.join.take() {
-                let _ = join.join();
             }
         }
     }
@@ -610,9 +892,10 @@ mod imp {
         set_active(active, None);
     }
 
-    /// Activate, initialize and start a shared-mode capture stream on `device`.
-    /// `Ok(None)` when the endpoint reports an unusable mix format.
-    fn open_mic_stream(
+    /// Activate and initialize a shared-mode capture stream on `device` without
+    /// calling `IAudioClient::Start`. `Ok(None)` when the endpoint reports an
+    /// unusable mix format.
+    fn open_mic_stream_armed(
         device: &IMMDevice,
     ) -> WindowsResult<Option<(IAudioClient, IAudioCaptureClient, AudioFormat, usize)>> {
         let client: IAudioClient = unsafe { device.Activate(CLSCTX_ALL, None)? };
@@ -636,8 +919,25 @@ mod imp {
         unsafe { CoTaskMemFree(Some(format.cast())) };
         init?;
         let capture: IAudioCaptureClient = unsafe { client.GetService()? };
-        unsafe { client.Start()? };
         Ok(Some((client, capture, audio_format, bpf)))
+    }
+
+    enum MicMode {
+        Continuous,
+        Single(Option<Arc<ArmGate>>),
+    }
+
+    impl MicMode {
+        fn is_single(&self) -> bool {
+            matches!(self, Self::Single(_))
+        }
+
+        fn gate(&self) -> Option<&Arc<ArmGate>> {
+            match self {
+                Self::Continuous => None,
+                Self::Single(g) => g.as_ref(),
+            }
+        }
     }
 
     fn run_mic_loop(
@@ -647,8 +947,10 @@ mod imp {
         seq: Arc<AtomicU64>,
         config: Arc<RwLock<MicConfig>>,
         active: Arc<Mutex<Option<String>>>,
-        single: bool,
+        mode: MicMode,
     ) -> WindowsResult<()> {
+        let single = mode.is_single();
+        let gate = mode.gate().cloned();
         let _com = ComApartment::new()?;
         let enumerator: IMMDeviceEnumerator =
             unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)? };
@@ -687,6 +989,9 @@ mod imp {
             if devices.is_empty() {
                 set_state(&state, SourceState::NoInputDevice);
                 set_active(&active, None);
+                if let Some(gate) = &gate {
+                    gate.publish_failed(ArmedState::NoInputDevice);
+                }
                 if single {
                     return Ok(());
                 }
@@ -699,6 +1004,9 @@ mod imp {
                 set_active(&active, None);
                 if single {
                     set_state(&state, SourceState::NoInputDevice);
+                    if let Some(gate) = &gate {
+                        gate.publish_failed(ArmedState::NoInputDevice);
+                    }
                     return Ok(());
                 }
                 wait_for_change(&cfg);
@@ -707,6 +1015,9 @@ mod imp {
 
             if microphone_refused() {
                 report_refused(&state, &active);
+                if let Some(gate) = &gate {
+                    gate.publish_failed(ArmedState::AccessDenied);
+                }
                 if single {
                     return Ok(());
                 }
@@ -720,17 +1031,23 @@ mod imp {
                 Err(_) => {
                     if single {
                         set_state(&state, SourceState::NoInputDevice);
+                        if let Some(gate) = &gate {
+                            gate.publish_failed(ArmedState::NoInputDevice);
+                        }
                         return Ok(());
                     }
                     thread::sleep(MIC_RESELECT_INTERVAL);
                     continue;
                 }
             };
-            let (client, capture, audio_format, bpf) = match open_mic_stream(&device) {
+            let (client, capture, audio_format, bpf) = match open_mic_stream_armed(&device) {
                 Ok(Some(opened)) => opened,
                 Ok(None) => {
                     if single {
                         set_state(&state, SourceState::NoInputDevice);
+                        if let Some(gate) = &gate {
+                            gate.publish_failed(ArmedState::NoInputDevice);
+                        }
                         return Ok(());
                     }
                     thread::sleep(MIC_RESELECT_INTERVAL);
@@ -738,17 +1055,66 @@ mod imp {
                 }
                 Err(err) if is_access_denied(err.code().0) => {
                     report_refused(&state, &active);
+                    if let Some(gate) = &gate {
+                        gate.publish_failed(ArmedState::AccessDenied);
+                    }
                     if single {
                         return Ok(());
                     }
                     thread::sleep(MIC_RESELECT_INTERVAL);
                     continue;
                 }
-                Err(err) => return Err(err),
+                Err(err) => {
+                    if let Some(gate) = &gate {
+                        gate.publish_failed(ArmedState::Faulted(err.to_string()));
+                    }
+                    return Err(err);
+                }
             };
+            if let Some(gate) = &gate {
+                gate.publish_armed();
+                if gate.wait_for_action() != GateAction::Activate || stop.load(Ordering::Relaxed) {
+                    return Ok(());
+                }
+                if let Err(err) = unsafe { client.Start() } {
+                    let mapped = if is_access_denied(err.code().0) {
+                        report_refused(&state, &active);
+                        ActivateError::AccessDenied
+                    } else if is_render_reselect_error(err.code().0) {
+                        set_state(&state, SourceState::NoInputDevice);
+                        set_active(&active, None);
+                        ActivateError::DeviceLost
+                    } else {
+                        set_state(
+                            &state,
+                            SourceState::Faulted {
+                                reason: ErrorReason::Unknown,
+                                detail: err.to_string(),
+                            },
+                        );
+                        set_active(&active, None);
+                        ActivateError::Unavailable(err.to_string())
+                    };
+                    gate.publish_start(Err(mapped));
+                    return Ok(());
+                }
+            } else if let Err(err) = unsafe { client.Start() } {
+                if is_access_denied(err.code().0) {
+                    report_refused(&state, &active);
+                    if single {
+                        return Ok(());
+                    }
+                    thread::sleep(MIC_RESELECT_INTERVAL);
+                    continue;
+                }
+                return Err(err);
+            }
             let bits = audio_format.bits_per_sample;
             set_state(&state, SourceState::Active);
             set_active(&active, Some(selected.id.clone()));
+            if let Some(gate) = &gate {
+                gate.publish_start(Ok(()));
+            }
 
             let mut since_reselect = Duration::ZERO;
             let mut ticks = MicTicks::default();
@@ -858,11 +1224,13 @@ mod imp {
         seq: Arc<AtomicU64>,
         config: Arc<RwLock<MicConfig>>,
         active: Arc<Mutex<Option<String>>>,
-        single: bool,
+        mode: MicMode,
     ) -> Worker {
         let stop = Arc::new(AtomicBool::new(false));
         let worker_stop = Arc::clone(&stop);
         let worker_state = Arc::clone(&state);
+        let gate = mode.gate().cloned();
+        let worker_gate = gate.clone();
         let join = thread::spawn(move || {
             if let Err(err) = run_mic_loop(
                 sink,
@@ -871,8 +1239,11 @@ mod imp {
                 seq,
                 config,
                 active,
-                single,
+                mode,
             ) {
+                if let Some(g) = &worker_gate {
+                    g.publish_failed(ArmedState::Faulted(err.to_string()));
+                }
                 set_state(
                     &worker_state,
                     SourceState::Faulted {
@@ -884,6 +1255,7 @@ mod imp {
         });
         Worker {
             stop,
+            gate,
             join: Some(join),
         }
     }
@@ -1095,6 +1467,7 @@ mod imp {
         });
         Worker {
             stop,
+            gate: None,
             join: Some(join),
         }
     }
@@ -1147,6 +1520,12 @@ mod imp {
         }
     }
 
+    impl Drop for WasapiSystemAudioSource {
+        fn drop(&mut self) {
+            self.stop();
+        }
+    }
+
     /// WASAPI eCapture microphone source. Config-aware: it opens the owner's
     /// selected device (priority + disable) and applies input gain, reconciling
     /// both live. Owns the honest no-mic case via the loop's state reporting.
@@ -1158,6 +1537,7 @@ mod imp {
         seq: Arc<AtomicU64>,
         config: Arc<RwLock<MicConfig>>,
         active: Arc<Mutex<Option<String>>>,
+        gate: Option<Arc<ArmGate>>,
     }
 
     impl WasapiMicSource {
@@ -1172,6 +1552,7 @@ mod imp {
                 seq: Arc::new(AtomicU64::new(0)),
                 config,
                 active,
+                gate: None,
             }
         }
 
@@ -1186,8 +1567,46 @@ mod imp {
             mic
         }
 
+        /// Two-phase single voice interval: validates device/consent and initializes
+        /// `IAudioClient` without calling `Start()`, parking until `activate()`.
+        /// Dropping before `activate()` joins the worker cleanly with zero capture.
+        pub fn single_armed(device: Option<String>, sink: Arc<dyn CaptureSink>) -> Self {
+            let mut mic = Self::single(device);
+            let gate = Arc::new(ArmGate::new());
+            mic.gate = Some(Arc::clone(&gate));
+            mic.worker = Some(spawn_mic_worker(
+                sink,
+                Arc::clone(&mic.state),
+                Arc::clone(&mic.seq),
+                Arc::clone(&mic.config),
+                Arc::clone(&mic.active),
+                MicMode::Single(Some(gate)),
+            ));
+            mic
+        }
+
+        pub fn armed_state(&self) -> ArmedState {
+            self.gate
+                .as_ref()
+                .map(|g| g.phase())
+                .unwrap_or(ArmedState::NoInputDevice)
+        }
+
+        pub fn activate(&mut self, timeout: Duration) -> Result<(), ActivateError> {
+            let Some(gate) = self.gate.as_ref() else {
+                return Err(ActivateError::NotArmed);
+            };
+            gate.activate(timeout)
+        }
+
         pub fn has_input_device(&self) -> bool {
             has_input_device()
+        }
+    }
+
+    impl Drop for WasapiMicSource {
+        fn drop(&mut self) {
+            self.stop();
         }
     }
 
@@ -1197,18 +1616,26 @@ mod imp {
             // Always spawn the config-aware loop — it reports NoInputDevice when no
             // hardware exists and picks up a later hot-plug on its own cadence.
             set_state(&self.state, SourceState::Inactive);
+            let mode = if self.single {
+                MicMode::Single(None)
+            } else {
+                MicMode::Continuous
+            };
             self.worker = Some(spawn_mic_worker(
                 sink,
                 Arc::clone(&self.state),
                 Arc::clone(&self.seq),
                 Arc::clone(&self.config),
                 Arc::clone(&self.active),
-                self.single,
+                mode,
             ));
             Ok(())
         }
 
         fn stop(&mut self) {
+            if let Some(gate) = self.gate.take() {
+                gate.cancel();
+            }
             if let Some(worker) = self.worker.take() {
                 worker.stop();
             }
@@ -1235,6 +1662,38 @@ mod imp {
 
             assert_eq!(source.state(), SourceState::Inactive);
             assert!(source.worker.is_none());
+            assert!(active.lock().unwrap().is_none());
+        }
+
+        #[test]
+        fn dropping_wasapi_mic_source_cancels_and_joins_parked_armed_worker() {
+            let active = Arc::new(Mutex::new(Some("fake-mic".to_string())));
+            let mut source = WasapiMicSource::new(
+                Arc::new(RwLock::new(MicConfig::default())),
+                Arc::clone(&active),
+            );
+            let gate = Arc::new(ArmGate::new());
+            let stop = Arc::new(AtomicBool::new(false));
+            let exited = Arc::new(AtomicBool::new(false));
+            let w_gate = Arc::clone(&gate);
+            let w_exited = Arc::clone(&exited);
+            source.gate = Some(Arc::clone(&gate));
+            source.worker = Some(Worker {
+                stop: Arc::clone(&stop),
+                gate: Some(Arc::clone(&gate)),
+                join: Some(thread::spawn(move || {
+                    w_gate.publish_armed();
+                    let _ = w_gate.wait_for_action();
+                    w_exited.store(true, Ordering::SeqCst);
+                })),
+            });
+            while source.armed_state() == ArmedState::Pending {
+                thread::sleep(Duration::from_millis(2));
+            }
+            assert_eq!(source.armed_state(), ArmedState::Armed);
+            drop(source);
+            assert!(stop.load(Ordering::Relaxed));
+            assert!(exited.load(Ordering::SeqCst));
             assert!(active.lock().unwrap().is_none());
         }
     }
@@ -1281,6 +1740,21 @@ mod imp {
     impl WasapiMicSource {
         pub fn new(_config: Arc<RwLock<MicConfig>>, _active: Arc<Mutex<Option<String>>>) -> Self {
             Self
+        }
+
+        pub fn single_armed(_device: Option<String>, _sink: Arc<dyn CaptureSink>) -> Self {
+            Self
+        }
+
+        pub fn armed_state(&self) -> crate::ArmedState {
+            crate::ArmedState::NoInputDevice
+        }
+
+        pub fn activate(
+            &mut self,
+            _timeout: std::time::Duration,
+        ) -> Result<(), crate::ActivateError> {
+            Err(crate::ActivateError::NotArmed)
         }
 
         pub fn has_input_device(&self) -> bool {

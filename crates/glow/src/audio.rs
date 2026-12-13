@@ -107,7 +107,10 @@ impl CaptureSink for Microphone {
                 }
             })
             .sum();
-        p.level = (energy / (c.data.len() / size) as f32).sqrt().min(1.);
+        let rms = (energy / (c.data.len() / size) as f32).sqrt().min(1.);
+        if rms.is_finite() {
+            p.level = p.level.max(rms);
+        }
         p.bytes += c.data.len();
         if !p.new_stream {
             if let Some(last) = p
@@ -128,12 +131,34 @@ impl CaptureSink for Microphone {
     }
 }
 
+/// Map peak packet RMS and owner sensitivity to the `[0.0, 1.0]` scene voice
+/// level using a logarithmic response curve with soft high-end compression.
+pub fn voice_level(peak_rms: f32, sensitivity: f32) -> f32 {
+    if !peak_rms.is_finite() || !sensitivity.is_finite() || peak_rms <= 0.0 || sensitivity <= 0.0 {
+        return 0.0;
+    }
+    let scaled = peak_rms * sensitivity;
+    if !scaled.is_finite() || scaled <= 0.0 {
+        return 0.0;
+    }
+    let signal = (20.0 * scaled.log10() + 56.0) / 38.0;
+    if signal <= 0.0 {
+        0.0
+    } else if signal <= 0.65 {
+        signal
+    } else {
+        (1.0 - 0.35 * (-(signal - 0.65) / 0.35).exp()).clamp(0.0, 1.0)
+    }
+}
+
 impl Microphone {
-    pub fn level(&self) -> f32 {
-        self.0
+    pub fn level(&self, sensitivity: f32) -> f32 {
+        let peak = self
+            .0
             .lock()
             .map(|mut p| std::mem::take(&mut p.level))
-            .unwrap_or_default()
+            .unwrap_or_default();
+        voice_level(peak, sensitivity)
     }
 
     /// Periodic calls are made behind the capture frontier. On mode change
@@ -145,12 +170,17 @@ impl Microphone {
         from: &mut u64,
         cutoff: Option<u64>,
     ) -> io::Result<()> {
-        let p = std::mem::take(&mut *self.0.lock().map_err(|_| invalid())?);
+        let (runs, failed) = {
+            let mut p = self.0.lock().map_err(|_| invalid())?;
+            p.bytes = 0;
+            p.new_stream = false;
+            (std::mem::take(&mut p.runs), p.failed)
+        };
         let until = cutoff.unwrap_or(u64::MAX / 32);
         if until < origin || *from < origin {
             return Err(invalid());
         }
-        for run in p.runs {
+        for run in runs {
             if let Some((start, samples)) = run.cut(*from, until)? {
                 for (i, piece) in samples.chunks(960_000).enumerate() {
                     let at = (start - origin) / 1000 + i as u64 * 60_000;
@@ -160,7 +190,7 @@ impl Microphone {
                 *from = start + (samples.len() as u64 * 1000).div_ceil(16);
             }
         }
-        if p.failed {
+        if failed {
             return Err(invalid());
         }
         if let Some(cut) = cutoff {
@@ -240,5 +270,110 @@ mod tests {
             data: vec![0; 64],
         };
         assert_eq!(run.cut(0, 1063).unwrap().unwrap().1.len(), 17);
+    }
+
+    #[test]
+    fn voice_level_matches_log_response_and_soft_ceiling() {
+        for (rms, expected) in [
+            (0.002f32, 0.304f32),
+            (0.005, 0.514),
+            (0.010, 0.671),
+            (0.020, 0.791),
+            (0.050, 0.885),
+            (0.100, 0.927),
+        ] {
+            let got = voice_level(rms, 3.0);
+            assert!(
+                (got - expected).abs() < 0.005,
+                "rms={rms}: expected ~{expected}, got {got}"
+            );
+        }
+        for (rms, sens) in [
+            (0.0, 3.0),
+            (-0.1, 3.0),
+            (f32::NAN, 3.0),
+            (f32::INFINITY, 3.0),
+            (0.01, 0.0),
+            (0.01, -1.0),
+            (0.01, f32::NAN),
+            (0.01, f32::INFINITY),
+        ] {
+            assert_eq!(voice_level(rms, sens), 0.0);
+        }
+        assert!(voice_level(0.005, 0.5) < voice_level(0.005, 3.0));
+        assert!(voice_level(0.005, 3.0) < voice_level(0.005, 8.0));
+    }
+
+    #[test]
+    fn emit_retains_peak_rms_between_meter_reads_and_resets_after_read() {
+        let mic = Microphone::default();
+        let loud: Vec<u8> = (0..160).flat_map(|_| 655i16.to_le_bytes()).collect(); // ~0.020 RMS
+        let quiet: Vec<u8> = vec![0; 320];
+        mic.emit(CaptureChunk {
+            source: SourceKind::Mic,
+            seq: 0,
+            data: loud,
+            format: Some(fmt(16000)),
+            at_us: Some(0),
+        });
+        mic.emit(CaptureChunk {
+            source: SourceKind::Mic,
+            seq: 1,
+            data: quiet,
+            format: Some(fmt(16000)),
+            at_us: Some(10_000),
+        });
+        let level = mic.level(3.0);
+        assert!((level - voice_level(655.0 / 32768.0, 3.0)).abs() < 0.005);
+        assert_eq!(mic.level(3.0), 0.0);
+    }
+
+    #[test]
+    fn checkpoint_preserves_pending_meter_peak_while_draining_audio_and_propagating_failure() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = Draft::start(
+            d.path(),
+            "00000000-0000-4000-8000-000000000002".into(),
+            "2026-12-12T23:59:58.000-07:00".into(),
+        )
+        .unwrap();
+        let mic = Microphone::default();
+        let loud: Vec<u8> = (0..160).flat_map(|_| 328i16.to_le_bytes()).collect(); // ~0.010 RMS
+        let quiet: Vec<u8> = vec![0; 320];
+        mic.emit(CaptureChunk {
+            source: SourceKind::Mic,
+            seq: 0,
+            data: loud,
+            format: Some(fmt(16000)),
+            at_us: Some(0),
+        });
+        mic.emit(CaptureChunk {
+            source: SourceKind::Mic,
+            seq: 1,
+            data: quiet,
+            format: Some(fmt(16000)),
+            at_us: Some(10_000),
+        });
+        let mut from = 0;
+        mic.checkpoint(&mut draft, 0, &mut from, None).unwrap();
+        assert_eq!(from, 20_000);
+        {
+            let p = mic.0.lock().unwrap();
+            assert!(p.runs.is_empty());
+            assert_eq!(p.bytes, 0);
+        }
+        let level = mic.level(3.0);
+        assert!((level - voice_level(328.0 / 32768.0, 3.0)).abs() < 0.005);
+        assert_eq!(mic.level(3.0), 0.0);
+
+        // An invalid packet marks the sink failed; checkpoint drains and returns Err.
+        mic.emit(CaptureChunk {
+            source: SourceKind::Mic,
+            seq: 2,
+            data: vec![0; 3], // unaligned for 16-bit mono
+            format: Some(fmt(16000)),
+            at_us: Some(20_000),
+        });
+        assert!(mic.checkpoint(&mut draft, 0, &mut from, None).is_err());
     }
 }

@@ -2,8 +2,17 @@
 // Copyright (c) 2026 sol pbc
 
 //! One private input window on its own STA. A disabled child contains the
-//! scene. Only the native siblings receive keys, composition and clipboard.
+//! scene. Native interactive controls (`WS_EX_LAYERED` at `LWA_ALPHA = 1`)
+//! receive all keys, composition, clipboard, mouse hits, and UIA queries, while
+//! click-through `WS_EX_TRANSPARENT` layered siblings present crisp Direct2D /
+//! DirectWrite visuals and two-pass composited editor glyphs over the scene.
 
+pub use crate::glow_layout::InitialMode;
+use crate::glow_layout::{
+    self, caret_visible, close_hover_zone, composite_editor_pixels, edge_band, layout_close,
+    layout_editor, layout_guide, layout_mode_pill, layout_pill, next_focus, scale_px,
+    voice_payload, EditorAnchorState, EditorPalette, FocusTarget, PillState, RectI,
+};
 use crate::{HardeningProfile, OpenOptions, OriginScheme, SolstoneTileHost, TilePackage};
 use serde_json::json;
 use std::{
@@ -17,23 +26,57 @@ use std::{
 };
 use windows::core::{w, HSTRING};
 use windows::Win32::{
-    Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
-    Graphics::Gdi::*,
+    Foundation::{
+        COLORREF, D2DERR_RECREATE_TARGET, ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, RECT, SIZE,
+        WPARAM,
+    },
+    Graphics::{
+        Direct2D::{
+            Common::{D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_PIXEL_FORMAT, D2D_RECT_F},
+            D2D1CreateFactory, ID2D1DCRenderTarget, ID2D1Factory, ID2D1StrokeStyle,
+            D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_CAP_STYLE_ROUND, D2D1_DRAW_TEXT_OPTIONS_NONE,
+            D2D1_ELLIPSE, D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_FEATURE_LEVEL_DEFAULT,
+            D2D1_RENDER_TARGET_PROPERTIES, D2D1_RENDER_TARGET_TYPE_DEFAULT,
+            D2D1_RENDER_TARGET_USAGE_NONE, D2D1_ROUNDED_RECT, D2D1_STROKE_STYLE_PROPERTIES,
+            D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE,
+        },
+        DirectWrite::{
+            DWriteCreateFactory, IDWriteFactory, IDWriteTextFormat, IDWriteTextLayout,
+            DWRITE_FACTORY_TYPE_SHARED, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL,
+            DWRITE_FONT_WEIGHT, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_WEIGHT_SEMI_BOLD,
+            DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_CENTER,
+            DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TEXT_METRICS, DWRITE_WORD_WRAPPING_WRAP,
+        },
+        Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM,
+        Gdi::*,
+    },
     System::{
         Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED},
         LibraryLoader::GetModuleHandleW,
+        Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD},
     },
     UI::{
         HiDpi::GetDpiForWindow,
-        Input::KeyboardAndMouse::{GetKeyState, SetFocus, VK_CONTROL, VK_SHIFT},
+        Input::KeyboardAndMouse::{GetKeyState, SetFocus, VK_CONTROL, VK_LBUTTON, VK_SHIFT},
         Shell::{DefSubclassProc, SetWindowSubclass},
         WindowsAndMessaging::*,
     },
 };
 
+macro_rules! v2 {
+    ($x:expr, $y:expr) => {{
+        let mut p = D2D1_ELLIPSE::default().point;
+        p.X = $x;
+        p.Y = $y;
+        p
+    }};
+}
+
 pub struct Copy {
     pub title: String,
-    pub guide: String,
+    pub guide_title: String,
+    pub guide_body: String,
+    pub guide_steps: [String; 2],
     pub accept: String,
     pub editor: String,
     pub close: String,
@@ -46,6 +89,7 @@ pub struct Copy {
 pub trait Input {
     fn live(&self) -> bool;
     fn guide(&self) -> bool;
+    fn prepare(&mut self) -> InitialMode;
     fn start(&mut self) -> bool;
     fn typing(&self) -> bool;
     fn listening(&self) -> bool;
@@ -59,11 +103,16 @@ pub trait Input {
 }
 
 thread_local! {
-    static INPUT:RefCell<Option<Box<dyn Input>>>=const{RefCell::new(None)};
-    static DARK:Cell<bool>=const{Cell::new(true)};
-    static SHOWN:Cell<bool>=const{Cell::new(false)};
-    static END:Cell<bool>=const{Cell::new(false)};
-    static EDITED:Cell<bool>=const{Cell::new(false)};
+    static INPUT: RefCell<Option<Box<dyn Input>>> = const { RefCell::new(None) };
+    static SHOWN: Cell<bool> = const { Cell::new(false) };
+    static END: Cell<bool> = const { Cell::new(false) };
+    static EDITED: Cell<bool> = const { Cell::new(false) };
+    static EDIT_VISUAL_DIRTY: Cell<bool> = const { Cell::new(false) };
+    static CARET_RESET: Cell<bool> = const { Cell::new(false) };
+    static THEME_DIRTY: Cell<bool> = const { Cell::new(false) };
+    /// `0` = normal, `1` = WM_PRINTCLIENT pass 1 (white on black),
+    /// `2` = WM_PRINTCLIENT pass 2 (blue on green for lossless selection detection).
+    static PRINT_MODE: Cell<u8> = const { Cell::new(0) };
 }
 
 fn input<R>(f: impl FnOnce(&mut dyn Input) -> R) -> R {
@@ -87,13 +136,59 @@ const CLOSE: usize = 2;
 const MODE: usize = 3;
 const SETTINGS: usize = 4;
 const WAKE: u32 = WM_APP + 1;
-const EDIT_KEY: COLORREF = COLORREF(0x0e0602);
-const EM_SETLIMITTEXT: u32 = 0x00c5;
+const EM_GETSEL: u32 = 0x00b0;
+const EM_SETSEL: u32 = 0x00b1;
+const EM_SETRECTNP: u32 = 0x00b4;
+const EM_GETLINECOUNT: u32 = 0x00ba;
 const EM_REPLACESEL: u32 = 0x00c2;
+const EM_SETLIMITTEXT: u32 = 0x00c5;
 const EM_UNDO: u32 = 0x00c7;
+const EM_SETMARGINS: u32 = 0x00d3;
+const EC_LEFTMARGIN: usize = 1;
+const EC_RIGHTMARGIN: usize = 2;
+const MK_LBUTTON_FLAG: usize = 0x0001;
 
-// SAFETY: All windows and their callbacks live on this thread. No pointer to
-// an editor string, input or callback object is handed to the webview.
+const NIGHT_INK_RGB: [u8; 3] = [232, 248, 243]; // #E8F8F3
+const NIGHT_CARET_RGB: [u8; 3] = [104, 246, 174]; // #68F6AE
+const NIGHT_SEL_ALPHA: f32 = 0.28;
+
+fn color_rgb(hex: u32, alpha: f32) -> D2D1_COLOR_F {
+    D2D1_COLOR_F {
+        r: ((hex >> 16) & 0xff) as f32 / 255.0,
+        g: ((hex >> 8) & 0xff) as f32 / 255.0,
+        b: (hex & 0xff) as f32 / 255.0,
+        a: alpha,
+    }
+}
+
+fn colorref_rgb(c: u32) -> [u8; 3] {
+    [
+        (c & 0xff) as u8,
+        ((c >> 8) & 0xff) as u8,
+        ((c >> 16) & 0xff) as u8,
+    ]
+}
+
+fn system_dark_theme() -> bool {
+    let mut val: u32 = 1;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    // SAFETY: reads a DWORD registry value into stack storage.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"),
+            w!("AppsUseLightTheme"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&mut val as *mut u32).cast()),
+            Some(&mut size),
+        )
+    };
+    status == ERROR_SUCCESS && val == 0
+}
+
+// SAFETY: All windows and their callbacks live on this STA thread. No pointer
+// to an editor string, input, or callback object is handed to the webview.
 unsafe extern "system" fn edit_proc(
     hwnd: HWND,
     msg: u32,
@@ -115,9 +210,28 @@ unsafe extern "system" fn edit_proc(
             | EM_REPLACESEL
             | WM_SETTEXT
     ) || (msg == WM_KEYDOWN && w.0 == 46);
-    thread_local! {static NESTED:Cell<bool>=const{Cell::new(false)};}
+    let visual_only = matches!(
+        msg,
+        WM_KEYDOWN
+            | WM_KEYUP
+            | WM_LBUTTONDOWN
+            | WM_LBUTTONUP
+            | WM_LBUTTONDBLCLK
+            | WM_SETFOCUS
+            | WM_KILLFOCUS
+            | WM_VSCROLL
+            | WM_MOUSEWHEEL
+            | EM_SETSEL
+    ) || (msg == WM_MOUSEMOVE && (w.0 & MK_LBUTTON_FLAG) != 0);
+
+    thread_local! { static NESTED: Cell<bool> = const { Cell::new(false) }; }
     if !change || NESTED.get() {
-        return unsafe { DefSubclassProc(hwnd, msg, w, l) };
+        let result = unsafe { DefSubclassProc(hwnd, msg, w, l) };
+        if visual_only {
+            EDIT_VISUAL_DIRTY.set(true);
+            CARET_RESET.set(true);
+        }
+        return result;
     }
     if END.get() || !input(|i| i.typing() && i.begin_edit()) {
         return LRESULT(0);
@@ -130,54 +244,18 @@ unsafe extern "system" fn edit_proc(
     if let Ok(text) = String::from_utf16(&text[..len as usize]) {
         input(|i| i.replace(text.replace("\r\n", "\n")));
         EDITED.set(true);
+        EDIT_VISUAL_DIRTY.set(true);
+        CARET_RESET.set(true);
     }
     result
 }
 
-// The button keeps its localized accessible name. Only its painting is custom.
-unsafe extern "system" fn close_proc(
-    hwnd: HWND,
-    msg: u32,
-    w: WPARAM,
-    l: LPARAM,
-    _: usize,
-    _: usize,
-) -> LRESULT {
-    // SAFETY: the control is on this STA. The DC lives between BeginPaint and EndPaint.
-    unsafe {
-        if msg != WM_PAINT {
-            return DefSubclassProc(hwnd, msg, w, l);
-        }
-        let mut paint = PAINTSTRUCT::default();
-        let dc = BeginPaint(hwnd, &mut paint);
-        let mut r = RECT::default();
-        let _ = GetClientRect(hwnd, &mut r);
-        let (bg, fg) = if DARK.get() {
-            (0x2a1e18, 0xe4f3fc)
-        } else {
-            (0xf7fcfe, 0x1a1a1a)
-        };
-        let _ = SetDCBrushColor(dc, COLORREF(bg));
-        FillRect(dc, &r, HBRUSH(GetStockObject(DC_BRUSH).0));
-        let _ = SetBkMode(dc, TRANSPARENT);
-        let _ = SetTextColor(dc, COLORREF(fg));
-        let font = SendMessageW(hwnd, WM_GETFONT, None, None);
-        let prev = SelectObject(dc, HGDIOBJ(font.0 as _));
-        DrawTextW(
-            dc,
-            &mut [0x00d7],
-            &mut r,
-            DT_CENTER | DT_VCENTER | DT_SINGLELINE,
-        );
-        let _ = SelectObject(dc, prev);
-        if focus_handle() == hwnd {
-            let pad = r.right / 5;
-            let _ = InflateRect(&mut r, -pad, -pad);
-            let _ = DrawFocusRect(dc, &r);
-        }
-        let _ = EndPaint(hwnd, &paint);
-        LRESULT(0)
+/// Click-through layered visual child window proc.
+unsafe extern "system" fn layer_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if msg == WM_NCHITTEST {
+        return LRESULT(HTTRANSPARENT as isize);
     }
+    unsafe { DefWindowProcW(hwnd, msg, w, l) }
 }
 
 unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -192,21 +270,17 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
             WM_SIZE if SHOWN.get() && w.0 == SIZE_MINIMIZED as usize => end(),
             WM_SHOWWINDOW if SHOWN.get() && w.0 == 0 => end(),
             WM_DISPLAYCHANGE if SHOWN.get() => end(),
+            WM_SETTINGCHANGE => THEME_DIRTY.set(true),
             WM_COMMAND if matches!(w.0, ACCEPT | CLOSE | MODE | SETTINGS) => {
                 let _ = PostMessageW(Some(hwnd), WAKE, w, LPARAM(0));
             }
-            WM_CTLCOLOREDIT | WM_CTLCOLORSTATIC => {
+            WM_CTLCOLOREDIT => {
                 let dc = HDC(w.0 as _);
-                let dark = msg == WM_CTLCOLOREDIT;
-                let bg = if dark { EDIT_KEY } else { COLORREF(0xf7fcfe) };
-                let _ = SetTextColor(
-                    dc,
-                    if dark {
-                        COLORREF(0xe7efe9)
-                    } else {
-                        COLORREF(0x252833)
-                    },
-                );
+                let (bg, fg) = match PRINT_MODE.get() {
+                    2 => (COLORREF(0x00ff00), COLORREF(0xff0000)), // bg=green, fg=blue (0xBBGGRR)
+                    _ => (COLORREF(0x000000), COLORREF(0xffffff)), // bg=black, fg=white
+                };
+                let _ = SetTextColor(dc, fg);
                 let _ = SetBkColor(dc, bg);
                 let _ = SetDCBrushColor(dc, bg);
                 return LRESULT(GetStockObject(DC_BRUSH).0 as isize);
@@ -215,6 +289,1047 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
         }
         DefWindowProcW(hwnd, msg, w, l)
     }
+}
+
+/// Top-down 32-bit BGRA DIB section bound to a memory DC for `UpdateLayeredWindow`
+/// and `WM_PRINTCLIENT` captures.
+struct Dib {
+    dc: HDC,
+    bmp: HBITMAP,
+    old: HGDIOBJ,
+    bits: *mut u8,
+    width: i32,
+    height: i32,
+}
+
+impl Dib {
+    fn new(width: i32, height: i32) -> Result<Self, String> {
+        let width = width.max(1);
+        let height = height.max(1);
+        // SAFETY: allocates a top-down 32-bit DIB section owned by `Self`.
+        unsafe {
+            let dc = CreateCompatibleDC(None);
+            if dc.is_invalid() {
+                return Err("dib_dc".into());
+            }
+            let bmi = BITMAPINFO {
+                bmiHeader: BITMAPINFOHEADER {
+                    biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                    biWidth: width,
+                    biHeight: -height, // top-down
+                    biPlanes: 1,
+                    biBitCount: 32,
+                    biCompression: BI_RGB.0,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            let mut ptr: *mut std::ffi::c_void = std::ptr::null_mut();
+            let bmp = match CreateDIBSection(Some(dc), &bmi, DIB_RGB_COLORS, &mut ptr, None, 0) {
+                Ok(b) if !b.is_invalid() && !ptr.is_null() => b,
+                _ => {
+                    let _ = DeleteDC(dc);
+                    return Err("dib_alloc".into());
+                }
+            };
+            let old = SelectObject(dc, bmp.into());
+            let mut dib = Self {
+                dc,
+                bmp,
+                old,
+                bits: ptr.cast(),
+                width,
+                height,
+            };
+            dib.clear_rgba(0, 0, 0, 0);
+            Ok(dib)
+        }
+    }
+
+    fn byte_len(&self) -> usize {
+        (self.width as usize) * (self.height as usize) * 4
+    }
+
+    fn pixels(&self) -> &[u8] {
+        // SAFETY: `bits` points to `width * height * 4` valid bytes for `self`'s lifetime.
+        unsafe { std::slice::from_raw_parts(self.bits, self.byte_len()) }
+    }
+
+    fn pixels_mut(&mut self) -> &mut [u8] {
+        // SAFETY: exclusive borrow of `self` guarantees unique access to `bits`.
+        unsafe { std::slice::from_raw_parts_mut(self.bits, self.byte_len()) }
+    }
+
+    fn clear_rgba(&mut self, r: u8, g: u8, b: u8, a: u8) {
+        for px in self.pixels_mut().chunks_exact_mut(4) {
+            px[0] = b;
+            px[1] = g;
+            px[2] = r;
+            px[3] = a;
+        }
+    }
+}
+
+impl Drop for Dib {
+    fn drop(&mut self) {
+        // SAFETY: restores the original bitmap before deleting owned GDI objects.
+        unsafe {
+            let _ = SelectObject(self.dc, self.old);
+            let _ = DeleteObject(self.bmp.into());
+            let _ = DeleteDC(self.dc);
+        }
+    }
+}
+
+/// Reusable Direct2D + DirectWrite graphics context on the STA thread.
+struct D2d {
+    factory: ID2D1Factory,
+    dwrite: IDWriteFactory,
+    rt: ID2D1DCRenderTarget,
+    round_stroke: ID2D1StrokeStyle,
+}
+
+impl D2d {
+    fn new() -> Result<Self, String> {
+        // SAFETY: STA COM apartment is already initialized by caller.
+        unsafe {
+            let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)
+                .map_err(|_| "d2d_factory")?;
+            let dwrite: IDWriteFactory =
+                DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED).map_err(|_| "dwrite_factory")?;
+            let rt = Self::create_target(&factory)?;
+            let stroke_props = D2D1_STROKE_STYLE_PROPERTIES {
+                startCap: D2D1_CAP_STYLE_ROUND,
+                endCap: D2D1_CAP_STYLE_ROUND,
+                ..Default::default()
+            };
+            let round_stroke = factory
+                .CreateStrokeStyle(&stroke_props, None)
+                .map_err(|_| "d2d_stroke")?;
+            Ok(Self {
+                factory,
+                dwrite,
+                rt,
+                round_stroke,
+            })
+        }
+    }
+
+    fn create_target(factory: &ID2D1Factory) -> Result<ID2D1DCRenderTarget, String> {
+        let props = D2D1_RENDER_TARGET_PROPERTIES {
+            r#type: D2D1_RENDER_TARGET_TYPE_DEFAULT,
+            pixelFormat: D2D1_PIXEL_FORMAT {
+                format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED,
+            },
+            dpiX: 96.0,
+            dpiY: 96.0,
+            usage: D2D1_RENDER_TARGET_USAGE_NONE,
+            minLevel: D2D1_FEATURE_LEVEL_DEFAULT,
+        };
+        unsafe {
+            factory
+                .CreateDCRenderTarget(&props)
+                .map_err(|_| "d2d_rt".into())
+        }
+    }
+
+    fn text_format(
+        &self,
+        size: f32,
+        weight: DWRITE_FONT_WEIGHT,
+        center: bool,
+    ) -> Result<IDWriteTextFormat, String> {
+        unsafe {
+            let fmt = self
+                .dwrite
+                .CreateTextFormat(
+                    w!("Segoe UI"),
+                    None,
+                    weight,
+                    DWRITE_FONT_STYLE_NORMAL,
+                    DWRITE_FONT_STRETCH_NORMAL,
+                    size.max(8.0),
+                    w!(""),
+                )
+                .map_err(|_| "dwrite_format")?;
+            fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP)
+                .map_err(|_| "dwrite_wrap")?;
+            if center {
+                fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)
+                    .map_err(|_| "dwrite_align")?;
+                fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)
+                    .map_err(|_| "dwrite_palign")?;
+            } else {
+                fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING)
+                    .map_err(|_| "dwrite_align")?;
+            }
+            Ok(fmt)
+        }
+    }
+
+    fn text_layout(
+        &self,
+        text: &str,
+        fmt: &IDWriteTextFormat,
+        max_w: f32,
+        max_h: f32,
+    ) -> Result<(IDWriteTextLayout, DWRITE_TEXT_METRICS), String> {
+        let wide: Vec<u16> = text.encode_utf16().collect();
+        unsafe {
+            let layout = self
+                .dwrite
+                .CreateTextLayout(&wide, fmt, max_w.max(1.0), max_h.max(1.0))
+                .map_err(|_| "dwrite_layout")?;
+            let mut metrics = DWRITE_TEXT_METRICS::default();
+            layout
+                .GetMetrics(&mut metrics)
+                .map_err(|_| "dwrite_metrics")?;
+            Ok((layout, metrics))
+        }
+    }
+
+    /// Render onto `dib` and present onto layered child `hwnd` at `rect`
+    /// without altering sibling z-order. Fails closed if `D2DERR_RECREATE_TARGET`
+    /// recovery or `UpdateLayeredWindow` fails.
+    fn render_and_present(
+        &mut self,
+        hwnd: HWND,
+        rect: RectI,
+        mut draw: impl FnMut(&ID2D1DCRenderTarget, &ID2D1StrokeStyle) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let mut dib = Dib::new(rect.width(), rect.height())?;
+        let bounds = RECT {
+            left: 0,
+            top: 0,
+            right: dib.width,
+            bottom: dib.height,
+        };
+        for attempt in 0..2 {
+            dib.clear_rgba(0, 0, 0, 0);
+            unsafe {
+                self.rt.BindDC(dib.dc, &bounds).map_err(|_| "d2d_bind")?;
+                self.rt.BeginDraw();
+                self.rt.SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+                self.rt
+                    .SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+                let clear = D2D1_COLOR_F {
+                    r: 0.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 0.0,
+                };
+                self.rt.Clear(Some(&clear));
+                let draw_res = draw(&self.rt, &self.round_stroke);
+                let end_res = self.rt.EndDraw(None, None);
+                draw_res?;
+                match end_res {
+                    Ok(()) => break,
+                    Err(e) if e.code() == D2DERR_RECREATE_TARGET && attempt == 0 => {
+                        self.rt = Self::create_target(&self.factory)?;
+                    }
+                    Err(_) => return Err("d2d_end".into()),
+                }
+            }
+        }
+        present_layered(hwnd, rect, dib.dc)
+    }
+}
+
+/// Position a layered child preserving sibling z-order and present its
+/// premultiplied BGRA DIB via `UpdateLayeredWindow`.
+fn present_layered(hwnd: HWND, rect: RectI, src_dc: HDC) -> Result<(), String> {
+    let w = rect.width().max(1);
+    let h = rect.height().max(1);
+    // SAFETY: `hwnd` and `src_dc` live on this STA; `pptDst = None` updates
+    // bitmap+size at the child's `SetWindowPos` parent-client coordinates.
+    unsafe {
+        SetWindowPos(
+            hwnd,
+            None,
+            rect.left,
+            rect.top,
+            w,
+            h,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+        .map_err(|_| "layer_pos")?;
+        let size = SIZE { cx: w, cy: h };
+        let src_pt = POINT { x: 0, y: 0 };
+        let blend = BLENDFUNCTION {
+            BlendOp: AC_SRC_OVER as u8,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: AC_SRC_ALPHA as u8,
+        };
+        UpdateLayeredWindow(
+            hwnd,
+            None,
+            None,
+            Some(&size),
+            Some(src_dc),
+            Some(&src_pt),
+            COLORREF(0),
+            Some(&blend),
+            ULW_ALPHA,
+        )
+        .map_err(|_| "ulw")?;
+    }
+    Ok(())
+}
+
+fn place_preserve_z(hwnd: HWND, rect: RectI) {
+    // SAFETY: repositions a child on this STA without disturbing sibling z-order.
+    unsafe {
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            rect.left,
+            rect.top,
+            rect.width(),
+            rect.height(),
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+    }
+}
+
+struct GuideDraw<'a> {
+    window_w: i32,
+    window_h: i32,
+    scale: f32,
+    copy: &'a Copy,
+    dark_theme: bool,
+    cta_hovered: bool,
+    cta_pressed: bool,
+    cta_focused: bool,
+}
+
+fn render_guide(
+    d2d: &mut D2d,
+    guide_visual: HWND,
+    accept_btn: HWND,
+    spec: GuideDraw<'_>,
+) -> Result<RectI, String> {
+    let GuideDraw {
+        window_w,
+        window_h,
+        scale,
+        copy,
+        dark_theme,
+        cta_hovered,
+        cta_pressed,
+        cta_focused,
+    } = spec;
+    let pad = scale_px(24, scale) as f32;
+    let shadow_margin = scale_px(16, scale);
+    let card_w = (window_w - scale_px(48, scale))
+        .min(scale_px(440, scale))
+        .max(scale_px(240, scale));
+    let inner_w = (card_w as f32 - 2.0 * pad).max(120.0);
+    let bullet_indent = scale_px(16, scale) as f32;
+
+    let title_fmt = d2d.text_format(20.0 * scale, DWRITE_FONT_WEIGHT_SEMI_BOLD, false)?;
+    let body_fmt = d2d.text_format(14.0 * scale, DWRITE_FONT_WEIGHT_NORMAL, false)?;
+    let cta_fmt = d2d.text_format(14.0 * scale, DWRITE_FONT_WEIGHT_SEMI_BOLD, true)?;
+
+    let (title_l, title_m) = d2d.text_layout(&copy.guide_title, &title_fmt, inner_w, 400.0)?;
+    let (body_l, body_m) = d2d.text_layout(&copy.guide_body, &body_fmt, inner_w, 600.0)?;
+    let step_w = (inner_w - bullet_indent).max(80.0);
+    let (step1_l, step1_m) = d2d.text_layout(&copy.guide_steps[0], &body_fmt, step_w, 400.0)?;
+    let (step2_l, step2_m) = d2d.text_layout(&copy.guide_steps[1], &body_fmt, step_w, 400.0)?;
+    let (dot_l, _) = d2d.text_layout("•", &body_fmt, bullet_indent, 40.0)?;
+    let (_, cta_m) = d2d.text_layout(&copy.accept, &cta_fmt, inner_w, 80.0)?;
+
+    let gap_title = 10.0 * scale;
+    let gap_body = 14.0 * scale;
+    let gap_step = 8.0 * scale;
+    let gap_cta = 22.0 * scale;
+    let cta_h = 38.0 * scale;
+    let cta_w = (cta_m.widthIncludingTrailingWhitespace + 48.0 * scale)
+        .max(116.0 * scale)
+        .min(inner_w);
+
+    let total_card_h = (pad
+        + title_m.height
+        + gap_title
+        + body_m.height
+        + gap_body
+        + step1_m.height
+        + gap_step
+        + step2_m.height
+        + gap_cta
+        + cta_h
+        + pad)
+        .ceil() as i32;
+
+    let card_rect = layout_guide(window_w, window_h, scale, total_card_h);
+    let surface_rect = RectI::from_xywh(
+        card_rect.left - shadow_margin,
+        card_rect.top - shadow_margin,
+        card_rect.width() + 2 * shadow_margin,
+        card_rect.height() + 2 * shadow_margin,
+    );
+
+    let ox = shadow_margin as f32;
+    let oy = shadow_margin as f32;
+    let cw = card_rect.width() as f32;
+    let ch = card_rect.height() as f32;
+    let cta_x = ox + (cw - cta_w) * 0.5;
+    let cta_y = oy + ch - pad - cta_h;
+
+    let (cta_l, _) = d2d.text_layout(&copy.accept, &cta_fmt, cta_w, cta_h)?;
+    let accept_rect = RectI::from_xywh(
+        surface_rect.left + cta_x.round() as i32,
+        surface_rect.top + cta_y.round() as i32,
+        cta_w.round() as i32,
+        cta_h.round() as i32,
+    );
+    place_preserve_z(accept_btn, accept_rect);
+
+    let radius = 18.0 * scale;
+    let bg_hex = if dark_theme { 0x2b231c } else { 0xfefcf8 };
+    let border_hex = if dark_theme { 0x514840 } else { 0xe2d7bf };
+    let ink_hex = if dark_theme { 0xfcf3e4 } else { 0x1a1a1a };
+    let cta_bg_hex = if cta_pressed {
+        0xd9822d
+    } else if cta_hovered {
+        0xf09c46
+    } else {
+        0xe8913a
+    };
+    let focus_hex = if dark_theme { 0xfcf3e4 } else { 0x1a1a1a };
+    let shadow_alpha = if dark_theme { 0.11 } else { 0.06 };
+
+    d2d.render_and_present(guide_visual, surface_rect, |rt, _| unsafe {
+        // Soft multi-ring drop shadow without clipping.
+        for ring in (1..=4).rev() {
+            let expand = ring as f32 * 2.5 * scale;
+            let drop_y = ring as f32 * 1.4 * scale;
+            let s_brush = rt
+                .CreateSolidColorBrush(&color_rgb(0x000000, shadow_alpha), None)
+                .map_err(|_| "d2d_brush")?;
+            let sr = D2D1_ROUNDED_RECT {
+                rect: D2D_RECT_F {
+                    left: ox - expand,
+                    top: oy - expand * 0.5 + drop_y,
+                    right: ox + cw + expand,
+                    bottom: oy + ch + expand + drop_y,
+                },
+                radiusX: radius + expand * 0.5,
+                radiusY: radius + expand * 0.5,
+            };
+            rt.FillRoundedRectangle(&sr, &s_brush);
+        }
+
+        let card_brush = rt
+            .CreateSolidColorBrush(&color_rgb(bg_hex, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+        let border_brush = rt
+            .CreateSolidColorBrush(&color_rgb(border_hex, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+        let ink_brush = rt
+            .CreateSolidColorBrush(&color_rgb(ink_hex, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+        let cta_brush = rt
+            .CreateSolidColorBrush(&color_rgb(cta_bg_hex, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+        let cta_ink = rt
+            .CreateSolidColorBrush(&color_rgb(0x1a1a1a, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+
+        let card = D2D1_ROUNDED_RECT {
+            rect: D2D_RECT_F {
+                left: ox + 0.5,
+                top: oy + 0.5,
+                right: ox + cw - 0.5,
+                bottom: oy + ch - 0.5,
+            },
+            radiusX: radius,
+            radiusY: radius,
+        };
+        rt.FillRoundedRectangle(&card, &card_brush);
+        rt.DrawRoundedRectangle(&card, &border_brush, 1.0, None);
+
+        let mut y = oy + pad;
+        let x = ox + pad;
+        rt.DrawTextLayout(v2!(x, y), &title_l, &ink_brush, D2D1_DRAW_TEXT_OPTIONS_NONE);
+        y += title_m.height + gap_title;
+        rt.DrawTextLayout(v2!(x, y), &body_l, &ink_brush, D2D1_DRAW_TEXT_OPTIONS_NONE);
+        y += body_m.height + gap_body;
+        rt.DrawTextLayout(v2!(x, y), &dot_l, &ink_brush, D2D1_DRAW_TEXT_OPTIONS_NONE);
+        rt.DrawTextLayout(
+            v2!(x + bullet_indent, y),
+            &step1_l,
+            &ink_brush,
+            D2D1_DRAW_TEXT_OPTIONS_NONE,
+        );
+        y += step1_m.height + gap_step;
+        rt.DrawTextLayout(v2!(x, y), &dot_l, &ink_brush, D2D1_DRAW_TEXT_OPTIONS_NONE);
+        rt.DrawTextLayout(
+            v2!(x + bullet_indent, y),
+            &step2_l,
+            &ink_brush,
+            D2D1_DRAW_TEXT_OPTIONS_NONE,
+        );
+
+        let cta_rr = D2D1_ROUNDED_RECT {
+            rect: D2D_RECT_F {
+                left: cta_x,
+                top: cta_y,
+                right: cta_x + cta_w,
+                bottom: cta_y + cta_h,
+            },
+            radiusX: cta_h * 0.5,
+            radiusY: cta_h * 0.5,
+        };
+        rt.FillRoundedRectangle(&cta_rr, &cta_brush);
+        rt.DrawTextLayout(
+            v2!(cta_x, cta_y),
+            &cta_l,
+            &cta_ink,
+            D2D1_DRAW_TEXT_OPTIONS_NONE,
+        );
+
+        if cta_focused {
+            let focus_brush = rt
+                .CreateSolidColorBrush(&color_rgb(focus_hex, 1.0), None)
+                .map_err(|_| "d2d_brush")?;
+            let ring_gap = 3.0 * scale;
+            let focus_rr = D2D1_ROUNDED_RECT {
+                rect: D2D_RECT_F {
+                    left: cta_x - ring_gap,
+                    top: cta_y - ring_gap,
+                    right: cta_x + cta_w + ring_gap,
+                    bottom: cta_y + cta_h + ring_gap,
+                },
+                radiusX: cta_h * 0.5 + ring_gap,
+                radiusY: cta_h * 0.5 + ring_gap,
+            };
+            rt.DrawRoundedRectangle(&focus_rr, &focus_brush, 2.0 * scale, None);
+        }
+        Ok(())
+    })?;
+    Ok(accept_rect)
+}
+
+struct PillDraw<'a> {
+    window_w: i32,
+    scale: f32,
+    message: &'a str,
+    link_label: Option<&'a str>,
+    link_hovered: bool,
+    link_focused: bool,
+}
+
+fn render_pill(
+    d2d: &mut D2d,
+    pill_visual: HWND,
+    settings_btn: HWND,
+    spec: PillDraw<'_>,
+) -> Result<Option<RectI>, String> {
+    let PillDraw {
+        window_w,
+        scale,
+        message,
+        link_label,
+        link_hovered,
+        link_focused,
+    } = spec;
+    let pad_x = 18.0 * scale;
+    let pad_y = 9.0 * scale;
+    let gap = 12.0 * scale;
+    let link_pad_x = 8.0 * scale;
+    let link_pad_y = 3.0 * scale;
+    let side_reserve = scale_px(56 + 12, scale);
+    let max_pill_w = ((window_w - 2 * side_reserve).max(scale_px(160, scale))) as f32;
+
+    let msg_fmt = d2d.text_format(13.5 * scale, DWRITE_FONT_WEIGHT_NORMAL, false)?;
+    let link_fmt = d2d.text_format(13.5 * scale, DWRITE_FONT_WEIGHT_SEMI_BOLD, false)?;
+
+    let link_measured = if let Some(lbl) = link_label {
+        let (l, m) = d2d.text_layout(lbl, &link_fmt, max_pill_w, 80.0)?;
+        Some((l, m))
+    } else {
+        None
+    };
+
+    let link_box_w = link_measured
+        .as_ref()
+        .map(|(_, m)| m.widthIncludingTrailingWhitespace + 2.0 * link_pad_x)
+        .unwrap_or(0.0);
+    let msg_max_w = (max_pill_w
+        - 2.0 * pad_x
+        - if link_measured.is_some() {
+            gap + link_box_w
+        } else {
+            0.0
+        })
+    .max(80.0);
+    let (msg_l, msg_m) = d2d.text_layout(message, &msg_fmt, msg_max_w, 120.0)?;
+
+    let content_w = (2.0 * pad_x
+        + msg_m.widthIncludingTrailingWhitespace
+        + if link_measured.is_some() {
+            gap + link_box_w
+        } else {
+            0.0
+        })
+    .ceil() as i32;
+    let link_h = link_measured
+        .as_ref()
+        .map(|(_, m)| m.height + 2.0 * link_pad_y)
+        .unwrap_or(0.0);
+    let content_h = (2.0 * pad_y + msg_m.height.max(link_h)).ceil() as i32;
+
+    let pill_rect = layout_pill(window_w, scale, content_w, content_h);
+    let pw = pill_rect.width() as f32;
+    let ph = pill_rect.height() as f32;
+    let radius = (16.0 * scale).min(ph * 0.5);
+
+    let msg_x = pad_x;
+    let msg_y = (ph - msg_m.height) * 0.5;
+    let mut settings_rect = None;
+    let link_geom = if let Some((_, ref lm)) = link_measured {
+        let bx =
+            (msg_x + msg_m.widthIncludingTrailingWhitespace + gap).min(pw - pad_x - link_box_w);
+        let bh = lm.height + 2.0 * link_pad_y;
+        let by = (ph - bh) * 0.5;
+        let sr = RectI::from_xywh(
+            pill_rect.left + bx.round() as i32,
+            pill_rect.top + by.round() as i32,
+            link_box_w.round() as i32,
+            bh.round() as i32,
+        );
+        place_preserve_z(settings_btn, sr);
+        settings_rect = Some(sr);
+        Some((bx, by, link_box_w, bh, lm.height))
+    } else {
+        None
+    };
+
+    d2d.render_and_present(pill_visual, pill_rect, |rt, _| unsafe {
+        let bg = rt
+            .CreateSolidColorBrush(&color_rgb(0x1e1916, 0.96), None)
+            .map_err(|_| "d2d_brush")?;
+        let border = rt
+            .CreateSolidColorBrush(&color_rgb(0x484038, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+        let ink = rt
+            .CreateSolidColorBrush(&color_rgb(0xfcf3e4, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+
+        let rr = D2D1_ROUNDED_RECT {
+            rect: D2D_RECT_F {
+                left: 0.5,
+                top: 0.5,
+                right: pw - 0.5,
+                bottom: ph - 0.5,
+            },
+            radiusX: radius,
+            radiusY: radius,
+        };
+        rt.FillRoundedRectangle(&rr, &bg);
+        rt.DrawRoundedRectangle(&rr, &border, 1.0, None);
+        rt.DrawTextLayout(v2!(msg_x, msg_y), &msg_l, &ink, D2D1_DRAW_TEXT_OPTIONS_NONE);
+
+        if let (Some((ref ll, _)), Some((bx, by, bw, bh, lh))) = (&link_measured, link_geom) {
+            let link_rr = D2D1_ROUNDED_RECT {
+                rect: D2D_RECT_F {
+                    left: bx,
+                    top: by,
+                    right: bx + bw,
+                    bottom: by + bh,
+                },
+                radiusX: 8.0 * scale,
+                radiusY: 8.0 * scale,
+            };
+            if link_hovered || link_focused {
+                let hover_bg = rt
+                    .CreateSolidColorBrush(&color_rgb(0xf2a451, 0.16), None)
+                    .map_err(|_| "d2d_brush")?;
+                rt.FillRoundedRectangle(&link_rr, &hover_bg);
+            }
+            let link_ink = rt
+                .CreateSolidColorBrush(&color_rgb(0xf2a451, 1.0), None)
+                .map_err(|_| "d2d_brush")?;
+            rt.DrawTextLayout(
+                v2!(bx + link_pad_x, by + (bh - lh) * 0.5),
+                ll,
+                &link_ink,
+                D2D1_DRAW_TEXT_OPTIONS_NONE,
+            );
+            if link_focused {
+                rt.DrawRoundedRectangle(&link_rr, &link_ink, 1.75 * scale, None);
+            }
+        }
+        Ok(())
+    })?;
+
+    Ok(settings_rect)
+}
+
+fn render_close(
+    d2d: &mut D2d,
+    close_visual: HWND,
+    rect: RectI,
+    scale: f32,
+    dark: bool,
+    hovered: bool,
+    focused: bool,
+) -> Result<(), String> {
+    let d = rect.width() as f32;
+    let r = d * 0.5;
+    let fill_hex = match (dark, hovered) {
+        (true, false) => 0x181e2a,
+        (true, true) => 0x242c3c,
+        (false, false) => 0xfefcf7,
+        (false, true) => 0xf5efe2,
+    };
+    let border_hex = if dark { 0xfcf3e4 } else { 0xe2d7bf };
+    let border_alpha = if dark { 0.16 } else { 1.0 };
+    let glyph_hex = if dark { 0xfcf3e4 } else { 0x1a1a1a };
+    let focus_hex = if dark { 0xf2a451 } else { 0xb06a1a };
+
+    d2d.render_and_present(close_visual, rect, |rt, round_stroke| unsafe {
+        let fill = rt
+            .CreateSolidColorBrush(&color_rgb(fill_hex, 0.96), None)
+            .map_err(|_| "d2d_brush")?;
+        let border = rt
+            .CreateSolidColorBrush(&color_rgb(border_hex, border_alpha), None)
+            .map_err(|_| "d2d_brush")?;
+        let glyph = rt
+            .CreateSolidColorBrush(&color_rgb(glyph_hex, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+
+        let mut circle = D2D1_ELLIPSE::default();
+        circle.point = v2!(r, r);
+        circle.radiusX = r - 0.75;
+        circle.radiusY = r - 0.75;
+        rt.FillEllipse(&circle, &fill);
+        rt.DrawEllipse(&circle, &border, 1.0, None);
+
+        let arm = 5.5 * scale;
+        let stroke = 1.75 * scale;
+        rt.DrawLine(
+            v2!(r - arm, r - arm),
+            v2!(r + arm, r + arm),
+            &glyph,
+            stroke,
+            round_stroke,
+        );
+        rt.DrawLine(
+            v2!(r + arm, r - arm),
+            v2!(r - arm, r + arm),
+            &glyph,
+            stroke,
+            round_stroke,
+        );
+
+        if focused {
+            let focus = rt
+                .CreateSolidColorBrush(&color_rgb(focus_hex, 1.0), None)
+                .map_err(|_| "d2d_brush")?;
+            let mut ring = D2D1_ELLIPSE::default();
+            ring.point = v2!(r, r);
+            ring.radiusX = r - 2.25 * scale;
+            ring.radiusY = r - 2.25 * scale;
+            rt.DrawEllipse(&ring, &focus, 2.0 * scale, None);
+        }
+        Ok(())
+    })
+}
+
+struct ModeDraw<'a> {
+    window_w: i32,
+    window_h: i32,
+    scale: f32,
+    text: &'a str,
+    dark: bool,
+}
+
+fn render_mode(
+    d2d: &mut D2d,
+    mode_visual: HWND,
+    mode_btn: HWND,
+    spec: ModeDraw<'_>,
+) -> Result<RectI, String> {
+    let ModeDraw {
+        window_w,
+        window_h,
+        scale,
+        text,
+        dark,
+    } = spec;
+    let fmt = d2d.text_format(13.0 * scale, DWRITE_FONT_WEIGHT_SEMI_BOLD, true)?;
+    let (_, m) = d2d.text_layout(text, &fmt, (window_w as f32).max(160.0), 80.0)?;
+    let content_w = (m.widthIncludingTrailingWhitespace + 32.0 * scale).ceil() as i32;
+    let rect = layout_mode_pill(window_w, window_h, scale, content_w);
+    place_preserve_z(mode_btn, rect);
+
+    let pw = rect.width() as f32;
+    let ph = rect.height() as f32;
+    let (layout, _) = d2d.text_layout(text, &fmt, pw, ph)?;
+    let (bg_hex, border_hex, ink_hex, focus_hex) = if dark {
+        (0x1e1916, 0x484038, 0xfcf3e4, 0xf2a451)
+    } else {
+        (0xfefcf8, 0xe2d7bf, 0x1a1a1a, 0xb06a1a)
+    };
+
+    d2d.render_and_present(mode_visual, rect, |rt, _| unsafe {
+        let bg = rt
+            .CreateSolidColorBrush(&color_rgb(bg_hex, 0.96), None)
+            .map_err(|_| "d2d_brush")?;
+        let border = rt
+            .CreateSolidColorBrush(&color_rgb(border_hex, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+        let ink = rt
+            .CreateSolidColorBrush(&color_rgb(ink_hex, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+        let focus = rt
+            .CreateSolidColorBrush(&color_rgb(focus_hex, 1.0), None)
+            .map_err(|_| "d2d_brush")?;
+
+        let rr = D2D1_ROUNDED_RECT {
+            rect: D2D_RECT_F {
+                left: 1.5 * scale,
+                top: 1.5 * scale,
+                right: pw - 1.5 * scale,
+                bottom: ph - 1.5 * scale,
+            },
+            radiusX: ph * 0.5,
+            radiusY: ph * 0.5,
+        };
+        rt.FillRoundedRectangle(&rr, &bg);
+        rt.DrawRoundedRectangle(&rr, &border, 1.0, None);
+        rt.DrawRoundedRectangle(&rr, &focus, 2.0 * scale, None);
+        rt.DrawTextLayout(v2!(0.0, 0.0), &layout, &ink, D2D1_DRAW_TEXT_OPTIONS_NONE);
+        Ok(())
+    })?;
+    Ok(rect)
+}
+
+fn edit_selection(edit: HWND) -> (u32, u32) {
+    let mut start: u32 = 0;
+    let mut end: u32 = 0;
+    // SAFETY: `EM_GETSEL` writes two `u32` selection offsets on this STA.
+    unsafe {
+        let _ = SendMessageW(
+            edit,
+            EM_GETSEL,
+            Some(WPARAM((&mut start as *mut u32) as usize)),
+            Some(LPARAM((&mut end as *mut u32) as isize)),
+        );
+    }
+    (start, end)
+}
+
+struct EditorView {
+    window_w: i32,
+    window_h: i32,
+    scale: f32,
+    anchor: glow_layout::EditorAnchor,
+}
+
+fn sync_editor_layout(
+    edit: HWND,
+    label: HWND,
+    edit_font: HFONT,
+    view: EditorView,
+    current_rect: RectI,
+) -> (RectI, i32, bool) {
+    let EditorView {
+        window_w,
+        window_h,
+        scale,
+        anchor,
+    } = view;
+    // SAFETY: reads `edit` text and measures with the exact GDI `edit_font`.
+    unsafe {
+        let len = GetWindowTextLengthW(edit) as usize;
+        let has_text = len > 0;
+        let dc = CreateCompatibleDC(None);
+        let old = SelectObject(dc, edit_font.into());
+        let mut tm = TEXTMETRICW::default();
+        let line_h = if GetTextMetricsW(dc, &mut tm).as_bool() && tm.tmHeight > 0 {
+            tm.tmHeight + tm.tmExternalLeading
+        } else {
+            scale_px(36, scale)
+        };
+
+        let (measured_w, calc_h) = if has_text {
+            let mut buf = vec![0u16; len + 1];
+            let got = GetWindowTextW(edit, &mut buf) as usize;
+            buf.truncate(got);
+
+            let edge = edge_band(window_w, window_h, scale);
+            let inset = (edge + scale_px(8, scale))
+                .min((window_w / 4).max(0))
+                .min((window_h / 4).max(0));
+            let avail_w = (window_w - 2 * inset).max(scale_px(56, scale));
+            let max_w = avail_w.min(scale_px(540, scale));
+            let pad_x = scale_px(16, scale);
+            let max_inner_w = (max_w - 2 * pad_x).max(scale_px(24, scale));
+
+            let mut calc = RECT {
+                left: 0,
+                top: 0,
+                right: max_inner_w,
+                bottom: 0,
+            };
+            let _ = DrawTextW(
+                dc,
+                &mut buf,
+                &mut calc,
+                DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX | DT_EDITCONTROL,
+            );
+            let trailing_nl = buf.ends_with(&[b'\n' as u16]) || buf.ends_with(&[b'\r' as u16]);
+            let ch = (calc.bottom - calc.top) + if trailing_nl { line_h } else { 0 };
+            let mw = (calc.right - calc.left).min(max_inner_w);
+            (mw, ch.max(line_h))
+        } else {
+            (0, line_h)
+        };
+
+        let _ = SelectObject(dc, old);
+        let _ = DeleteDC(dc);
+
+        // Apply the DrawTextW-measured width FIRST so `EM_SETRECTNP` reflows
+        // the EDIT control at its target width before reading `EM_GETLINECOUNT`.
+        let mut rect = layout_editor(
+            window_w, window_h, scale, measured_w, calc_h, has_text, anchor,
+        );
+        if rect != current_rect {
+            apply_editor_rect(edit, label, rect, scale);
+        }
+        if has_text {
+            let lines = (SendMessageW(edit, EM_GETLINECOUNT, None, None).0 as i32).max(1);
+            let reflowed_h = lines * line_h;
+            if reflowed_h > calc_h {
+                let taller = layout_editor(
+                    window_w, window_h, scale, measured_w, reflowed_h, true, anchor,
+                );
+                if taller != rect {
+                    rect = taller;
+                    apply_editor_rect(edit, label, rect, scale);
+                }
+            }
+        }
+        (rect, line_h, has_text)
+    }
+}
+
+fn apply_editor_rect(edit: HWND, label: HWND, rect: RectI, scale: f32) {
+    place_preserve_z(label, RectI::from_xywh(rect.left, rect.top, 0, 0));
+    place_preserve_z(edit, rect);
+    let pad_x = scale_px(12, scale).min(rect.width() / 4);
+    let pad_y = scale_px(8, scale).min(rect.height() / 4);
+    let fmt = RECT {
+        left: pad_x,
+        top: pad_y,
+        right: (rect.width() - pad_x).max(pad_x + 1),
+        bottom: (rect.height() - pad_y).max(pad_y + 1),
+    };
+    // SAFETY: updates the multiline EDIT formatting rect without immediate repaint.
+    unsafe {
+        let _ = SendMessageW(
+            edit,
+            EM_SETRECTNP,
+            None,
+            Some(LPARAM((&fmt as *const RECT) as isize)),
+        );
+    }
+}
+
+fn render_editor(
+    edit: HWND,
+    edit_visual: HWND,
+    rect: RectI,
+    line_h: i32,
+    scale: f32,
+    show_caret: bool,
+) -> Result<(), String> {
+    let w = rect.width().max(1);
+    let h = rect.height().max(1);
+    let (sel_start, sel_end) = edit_selection(edit);
+    let has_sel = sel_start != sel_end;
+
+    let mut dib1 = Dib::new(w, h)?;
+    dib1.clear_rgba(0, 0, 0, 255);
+    PRINT_MODE.set(1);
+    // SAFETY: `WM_PRINTCLIENT` renders `edit` into our STA DIB memory DC.
+    unsafe {
+        let _ = SendMessageW(
+            edit,
+            WM_PRINTCLIENT,
+            Some(WPARAM(dib1.dc.0 as usize)),
+            Some(LPARAM(PRF_CLIENT as isize)),
+        );
+    }
+
+    let dib2 = if has_sel {
+        let mut d2 = Dib::new(w, h)?;
+        d2.clear_rgba(0, 255, 0, 255);
+        PRINT_MODE.set(2);
+        unsafe {
+            let _ = SendMessageW(
+                edit,
+                WM_PRINTCLIENT,
+                Some(WPARAM(d2.dc.0 as usize)),
+                Some(LPARAM(PRF_CLIENT as isize)),
+            );
+        }
+        Some(d2)
+    } else {
+        None
+    };
+    PRINT_MODE.set(0);
+
+    let (hl_bg, hl_fg) = unsafe {
+        (
+            colorref_rgb(GetSysColor(COLOR_HIGHLIGHT)),
+            colorref_rgb(GetSysColor(COLOR_HIGHLIGHTTEXT)),
+        )
+    };
+    let mut out = Dib::new(w, h)?;
+    composite_editor_pixels(
+        dib1.pixels(),
+        dib2.as_ref().map(|d| d.pixels()),
+        EditorPalette {
+            hl_bg_rgb: hl_bg,
+            hl_fg_rgb: hl_fg,
+            ink_rgb: NIGHT_INK_RGB,
+            sel_rgb: NIGHT_CARET_RGB,
+            sel_alpha: NIGHT_SEL_ALPHA,
+        },
+        out.pixels_mut(),
+    );
+
+    if show_caret && !has_sel {
+        let mut pt = POINT::default();
+        // SAFETY: reads the native EDIT caret position relative to `edit` client area.
+        if unsafe { GetCaretPos(&mut pt) }.is_ok() {
+            let cw = scale_px(2, scale).max(2);
+            let ch = line_h.clamp(scale_px(18, scale), h);
+            let x0 = pt.x.clamp(0, (w - cw).max(0));
+            let y0 = pt.y.clamp(0, (h - ch).max(0));
+            let x1 = (x0 + cw).min(w);
+            let y1 = (y0 + ch).min(h);
+            let pixels = out.pixels_mut();
+            let stride = w as usize * 4;
+            for py in y0..y1 {
+                let row = py as usize * stride;
+                for px in x0..x1 {
+                    let off = row + px as usize * 4;
+                    pixels[off] = NIGHT_CARET_RGB[2];
+                    pixels[off + 1] = NIGHT_CARET_RGB[1];
+                    pixels[off + 2] = NIGHT_CARET_RGB[0];
+                    pixels[off + 3] = 255;
+                }
+            }
+        }
+    }
+
+    present_layered(edit_visual, rect, out.dc)
 }
 
 struct Window(HWND);
@@ -242,11 +1357,37 @@ pub struct Opening {
 }
 
 pub fn run(opening: Opening, session: Box<dyn Input>) -> Result<(), String> {
+    END.set(false);
+    SHOWN.set(false);
+    EDITED.set(false);
+    EDIT_VISUAL_DIRTY.set(false);
+    CARET_RESET.set(false);
+    THEME_DIRTY.set(false);
+    PRINT_MODE.set(0);
     INPUT.set(Some(session));
     let result = show(opening);
     end();
     INPUT.set(None);
     result
+}
+
+const FRAME_GATE_INSTALL_JS: &str = r#"(()=>{if(!window.__solGate){window.__solPainted=false;window.__solGate=ev=>{let m;try{m=typeof ev.data==='string'?JSON.parse(ev.data):ev.data;}catch(_){return;}if(m&&m.type==='push'&&m.payload&&m.payload.type==='glow.state'){window.__solPainted=false;requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__solPainted=true;}));}};window.chrome.webview.addEventListener('message',window.__solGate);}return true;})()"#;
+
+fn frame_ready_js(expect_night: bool) -> &'static str {
+    if expect_night {
+        "(()=>{if(!window.__solPainted)return false;const c=document.getElementById('stage');if(!c||c.width<=1||c.height<=1)return false;const d=c.getContext('2d').getImageData(0,0,1,1).data;const s=d[0]+d[1]+d[2];return s>0&&s<384;})()"
+    } else {
+        "(()=>{if(!window.__solPainted)return false;const c=document.getElementById('stage');if(!c||c.width<=1||c.height<=1)return false;const d=c.getContext('2d').getImageData(0,0,1,1).data;const s=d[0]+d[1]+d[2];return s>=384;})()"
+    }
+}
+
+fn send_typing_clear(host: &SolstoneTileHost) -> Result<(), String> {
+    host.send(json!({
+        "type": "glow.typing",
+        "event": "clear",
+        "caret": {"x": 0, "y": 0, "valid": false},
+        "zone": {"left": 0, "right": 0, "top": 0, "bottom": 0, "hasText": false}
+    }))
 }
 
 fn show(opening: Opening) -> Result<(), String> {
@@ -258,7 +1399,7 @@ fn show(opening: Opening) -> Result<(), String> {
         copy,
     } = opening;
     // SAFETY: this function runs once on a dedicated new STA, owns all its
-    // handles and dispatches messages only for this thread.
+    // handles, and dispatches messages only for this thread.
     unsafe {
         CoInitializeEx(None, COINIT_APARTMENTTHREADED)
             .ok()
@@ -266,15 +1407,23 @@ fn show(opening: Opening) -> Result<(), String> {
         let _apartment = Apartment;
         let instance = GetModuleHandleW(None).map_err(|_| "instance")?.into();
         let class = w!("SolstonePrivateInput");
+        let layer_class = w!("SolstoneGlowLayer");
         static REGISTERED: OnceLock<bool> = OnceLock::new();
         if !*REGISTERED.get_or_init(|| {
-            RegisterClassW(&WNDCLASSW {
+            let main_ok = RegisterClassW(&WNDCLASSW {
                 hInstance: instance,
                 lpszClassName: class,
                 lpfnWndProc: Some(proc),
                 hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
                 ..Default::default()
-            }) != 0
+            }) != 0;
+            let layer_ok = RegisterClassW(&WNDCLASSW {
+                hInstance: instance,
+                lpszClassName: layer_class,
+                lpfnWndProc: Some(layer_proc),
+                ..Default::default()
+            }) != 0;
+            main_ok && layer_ok
         }) {
             return Err("class".into());
         }
@@ -295,6 +1444,7 @@ fn show(opening: Opening) -> Result<(), String> {
         .map_err(|_| "window")?;
         let _window = Window(hwnd);
         SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE).map_err(|_| "shield")?;
+
         let mut mouse = POINT::default();
         let _ = GetCursorPos(&mut mouse);
         let mut info = MONITORINFO {
@@ -317,9 +1467,11 @@ fn show(opening: Opening) -> Result<(), String> {
             SWP_NOACTIVATE,
         )
         .map_err(|_| "bounds")?;
-        let scale = GetDpiForWindow(hwnd) as f32 / 96.;
-        let px = |v: i32| (v as f32 * scale).round() as i32;
-        let child =
+
+        let scale = GetDpiForWindow(hwnd) as f32 / 96.0;
+        let mut d2d = D2d::new()?;
+
+        let make_child =
             |name: &str, text: &str, id: usize, style: WINDOW_STYLE, ex: WINDOW_EX_STYLE| {
                 CreateWindowExW(
                     ex,
@@ -328,8 +1480,8 @@ fn show(opening: Opening) -> Result<(), String> {
                     WS_CHILD | style,
                     0,
                     0,
-                    width,
-                    height,
+                    1,
+                    1,
                     Some(hwnd),
                     Some(HMENU(id as _)),
                     Some(instance),
@@ -337,56 +1489,106 @@ fn show(opening: Opening) -> Result<(), String> {
                 )
                 .map_err(|_| "control")
             };
-        let container = child(
+        let make_layer = |id: usize| {
+            CreateWindowExW(
+                WS_EX_LAYERED | WS_EX_TRANSPARENT,
+                layer_class,
+                w!(""),
+                WS_CHILD,
+                0,
+                0,
+                1,
+                1,
+                Some(hwnd),
+                Some(HMENU(id as _)),
+                Some(instance),
+                None,
+            )
+            .map_err(|_| "layer")
+        };
+        let make_ghost_button = |text: &str, id: usize| -> Result<HWND, String> {
+            let b = make_child("BUTTON", text, id, WS_TABSTOP, WS_EX_LAYERED)?;
+            SetLayeredWindowAttributes(b, COLORREF(0), 1, LWA_ALPHA).map_err(|_| "button_alpha")?;
+            Ok(b)
+        };
+
+        // Explicit top-to-bottom sibling z-order (preserved via SWP_NOZORDER on
+        // every relayout so static-precedes-control UIA labeling never breaks):
+        //   guide_visual -> guide_a11y -> accept
+        //   pill_visual  -> notice_a11y -> settings
+        //   close_visual -> close
+        //   mode_visual  -> mode
+        //   edit_visual  -> label -> edit
+        //   container (bottommost WebView2 scene)
+        let guide_visual = make_layer(101)?;
+        let guide_a11y_text = format!(
+            "{}. {} {} {}",
+            copy.guide_title, copy.guide_body, copy.guide_steps[0], copy.guide_steps[1]
+        );
+        let guide_a11y = make_child(
             "STATIC",
-            "",
-            0,
-            WS_VISIBLE | WS_DISABLED,
+            &guide_a11y_text,
+            12,
+            WINDOW_STYLE(0),
             WINDOW_EX_STYLE(0),
         )?;
-        let edit = child(
-            "EDIT",
-            "",
-            10,
-            WS_TABSTOP | WINDOW_STYLE((ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL) as u32),
-            WS_EX_LAYERED,
-        )?;
-        SetLayeredWindowAttributes(edit, EDIT_KEY, 255, LWA_COLORKEY).map_err(|_| "editor")?;
-        let _ = SendMessageW(edit, EM_SETLIMITTEXT, Some(WPARAM(0x7fff_fffe)), None);
-        if !SetWindowSubclass(edit, Some(edit_proc), 1, 0).as_bool() {
-            return Err("editor".into());
+        let accept = make_ghost_button(&copy.accept, ACCEPT)?;
+
+        let pill_visual = make_layer(102)?;
+        let notice_a11y = make_child("STATIC", "", 13, WINDOW_STYLE(0), WINDOW_EX_STYLE(0))?;
+        let settings = make_ghost_button(&copy.settings, SETTINGS)?;
+
+        let close_visual = make_layer(103)?;
+        let close = make_ghost_button(&copy.close, CLOSE)?;
+        let close_diameter = scale_px(40, scale);
+        let region = CreateEllipticRgn(0, 0, close_diameter, close_diameter);
+        if SetWindowRgn(close, Some(region), false) == 0 {
+            let _ = DeleteObject(region.into());
+            return Err("close".into());
         }
-        let label = child(
+
+        let mode_visual = make_layer(104)?;
+        let mode = make_ghost_button(&copy.typing, MODE)?;
+
+        let edit_visual = make_layer(105)?;
+        let label = make_child(
             "STATIC",
             &copy.editor,
             11,
             WINDOW_STYLE(0),
             WINDOW_EX_STYLE(0),
         )?;
-        let guide = child(
+        let edit = make_child(
+            "EDIT",
+            "",
+            10,
+            WS_TABSTOP
+                | WINDOW_STYLE((ES_MULTILINE | ES_CENTER | ES_WANTRETURN | ES_AUTOVSCROLL) as u32),
+            WS_EX_LAYERED,
+        )?;
+        SetLayeredWindowAttributes(edit, COLORREF(0), 1, LWA_ALPHA).map_err(|_| "editor_alpha")?;
+        let _ = SendMessageW(edit, EM_SETLIMITTEXT, Some(WPARAM(0x7fff_fffe)), None);
+        let _ = SendMessageW(
+            edit,
+            EM_SETMARGINS,
+            Some(WPARAM(EC_LEFTMARGIN | EC_RIGHTMARGIN)),
+            Some(LPARAM(0)),
+        );
+        if !SetWindowSubclass(edit, Some(edit_proc), 1, 0).as_bool() {
+            return Err("editor".into());
+        }
+
+        let container = make_child(
             "STATIC",
-            &copy.guide,
-            12,
-            WINDOW_STYLE(1),
+            "",
+            0,
+            WS_VISIBLE | WS_DISABLED,
             WINDOW_EX_STYLE(0),
         )?;
-        let notice = child("STATIC", "", 13, WINDOW_STYLE(1), WINDOW_EX_STYLE(0))?;
-        let button = |text: &str, id| child("BUTTON", text, id, WS_TABSTOP, WINDOW_EX_STYLE(0));
-        let accept = button(&copy.accept, ACCEPT)?;
-        let close = button(&copy.close, CLOSE)?;
-        let diameter = px(40);
-        let region = CreateEllipticRgn(0, 0, diameter, diameter);
-        if SetWindowRgn(close, Some(region), false) == 0 {
-            let _ = DeleteObject(region.into());
-            return Err("close".into());
-        }
-        if !SetWindowSubclass(close, Some(close_proc), 2, 0).as_bool() {
-            return Err("close".into());
-        }
-        let mode = button(&copy.typing, MODE)?;
-        let settings = button(&copy.settings, SETTINGS)?;
-        let font = CreateFontW(
-            -px(16),
+
+        // 27 DIP Segoe UI with grayscale antialiasing (zero ClearType fringes).
+        let edit_font = CreateFontW(
+            -scale_px(27, scale),
             0,
             0,
             0,
@@ -401,9 +1603,8 @@ fn show(opening: Opening) -> Result<(), String> {
             0,
             w!("Segoe UI"),
         );
-        for control in [label, edit, guide, notice, accept, close, mode, settings] {
-            let _ = SendMessageW(control, WM_SETFONT, Some(WPARAM(font.0 as usize)), None);
-        }
+        let _ = SendMessageW(edit, WM_SETFONT, Some(WPARAM(edit_font.0 as usize)), None);
+
         let failed = allowed.clone();
         let host = SolstoneTileHost::open_scene(
             container,
@@ -420,6 +1621,7 @@ fn show(opening: Opening) -> Result<(), String> {
                 on_process_failed: Some(Box::new(move || failed.store(false, Ordering::Release))),
             },
         )?;
+
         let mut motion = 1i32;
         let _ = SystemParametersInfoW(
             SPI_GETCLIENTAREAANIMATION,
@@ -427,20 +1629,52 @@ fn show(opening: Opening) -> Result<(), String> {
             Some((&mut motion as *mut i32).cast()),
             SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
         );
+
         let mut intro = input(|i| i.guide());
+        let mut initial_mode = if intro {
+            InitialMode::Typing
+        } else {
+            InitialMode::Pending
+        };
         let mut last_size = (0, 0);
-        let mut night = None;
+        // Track WebView scene polarity independently from mounted native controls
+        // so first-use guide dismissal or failed typing→voice fallback always
+        // mounts, shows, and focuses native typing chrome even when the sky was
+        // already night.
+        let mut scene_night: Option<bool> = None;
+        let mut ui_typing: Option<bool> = None;
         let mut rect = RECT::default();
-        let mut deadline = Instant::now() + Duration::from_secs(12);
-        let mut pill = None;
+        let started_at = Instant::now();
+        let deadline = started_at + Duration::from_secs(12);
+        let mut pill = PillState::default();
         let mut edge = 0;
-        let mut last_level = 0.;
         let mut activated = false;
         let mut sent = false;
+        let mut expected_initial_night = true;
+        let mut sys_dark = system_dark_theme();
+        let mut anchor_state = EditorAnchorState::default();
+        let mut edit_rect = RectI::default();
+        let mut edit_line_h = scale_px(36, scale);
+        let mut edit_has_text = false;
+        let mut close_rect = layout_close(width, scale);
+        let mut accept_rect = RectI::default();
+        let mut settings_rect: Option<RectI> = None;
+        let mut last_close_state: Option<(bool, bool, bool, bool)> = None;
+        let mut last_mode_state: Option<(bool, bool, bool)> = None;
+        let mut last_guide_state: Option<(bool, bool, bool, bool)> = None;
+        let mut last_pill_state: Option<(bool, bool, bool)> = None;
+        let mut last_caret_shown = false;
+        let mut caret_reset_ms: u64 = 0;
+        let blink_ms = GetCaretBlinkTime();
         let mut msg = MSG::default();
+
         if SetTimer(Some(hwnd), 1, 40, None) == 0 {
+            let _ = DeleteObject(edit_font.into());
             return Err("timer".into());
         }
+
+        let now_ms = || started_at.elapsed().as_millis() as u64;
+
         let result = (|| -> Result<(), String> {
             while !END.get() && input(|i| i.live()) && GetMessageW(&mut msg, None, 0, 0).0 > 0 {
                 if END.get() || !input(|i| i.live()) {
@@ -451,65 +1685,128 @@ fn show(opening: Opening) -> Result<(), String> {
                 if msg.message == WM_KEYDOWN && (key == 27 || (ctrl && key == 87)) {
                     break;
                 }
+
                 if msg.message == WM_TIMER && msg.hwnd == hwnd {
                     GetClientRect(hwnd, &mut rect).map_err(|_| "client")?;
                     let (w, h) = (rect.right, rect.bottom);
-                    if last_size != (w, h) {
+                    let size_changed = last_size != (w, h);
+                    if size_changed {
                         last_size = (w, h);
-                        edge = ((w.min(h) as f32 * 0.16).round() as i32).clamp(px(48), px(96));
-                        let place = |wnd, x, y, width, height| {
-                            let _ = SetWindowPos(
-                                wnd,
-                                Some(HWND_TOP),
-                                x,
-                                y,
-                                width,
-                                height,
-                                SWP_NOACTIVATE,
-                            );
-                        };
-                        let _ =
-                            SetWindowPos(container, Some(HWND_BOTTOM), 0, 0, w, h, SWP_NOACTIVATE);
+                        edge = edge_band(w, h, scale);
+                        place_preserve_z(container, RectI::from_xywh(0, 0, w, h));
                         host.fit_to_client();
-                        place(label, edge, edge, 0, 0);
-                        place(edit, edge, edge, w - 2 * edge, h - 2 * edge);
-                        let cw = (w - px(24)).min(px(480));
-                        let ch = (h - px(38)).min(px(330));
-                        place(guide, (w - cw) / 2, (h - ch) / 2, cw, ch);
-                        place(
-                            accept,
-                            (w - px(110)) / 2,
-                            (h + ch) / 2 - px(54),
-                            px(110),
-                            px(38),
-                        );
-                        place(notice, px(12), px(10), w - px(135), px(32));
-                        place(settings, (w - px(148)) / 2, px(46), px(148), px(30));
-                        place(close, w - px(56), px(16), diameter, diameter);
-                        place(mode, (w - px(160)) / 2, h - px(43), px(160), px(34));
+                        close_rect = layout_close(w, scale);
+                        place_preserve_z(close, close_rect);
+                        last_close_state = None;
+                        last_mode_state = None;
+                        last_guide_state = None;
+                        last_pill_state = None;
+                        EDIT_VISUAL_DIRTY.set(true);
                     }
+                    if THEME_DIRTY.replace(false) {
+                        let next_dark = system_dark_theme();
+                        if next_dark != sys_dark {
+                            sys_dark = next_dark;
+                            last_guide_state = None;
+                        }
+                    }
+
                     if !activated {
                         if Instant::now() > deadline {
                             return Err("timeout".into());
                         }
-                        if !host.is_ready() {
+                        if !intro && initial_mode == InitialMode::Pending {
+                            initial_mode = input(|i| i.prepare());
+                        }
+                        if !host.is_ready() || initial_mode == InitialMode::Pending {
                             continue;
                         }
                         if !sent {
+                            if host.eval_raw(FRAME_GATE_INSTALL_JS)? != "true" {
+                                return Err("frame_gate".into());
+                            }
+                            expected_initial_night = intro || initial_mode == InitialMode::Typing;
                             host.send(json!({"type":"glow.dictionary","words":words}))?;
                             host.send(json!({"type":"glow.lifecycle","phase":"active"}))?;
-                            host.send(json!({"type":"glow.state","mode":"typing","voiceBrightness":1,"keyboardBrightness":0.35,"reducedMotion":motion==0}))?;
+                            host.send(json!({
+                                "type": "glow.state",
+                                "mode": if expected_initial_night { "typing" } else { "voice" },
+                                "voiceBrightness": 1,
+                                "keyboardBrightness": 0.35,
+                                "reducedMotion": motion == 0
+                            }))?;
+                            scene_night = Some(expected_initial_night);
                             sent = true;
                             continue;
                         }
-                        if host.eval_raw("(()=>{const c=document.getElementById('stage');return !!c&&c.width>1&&c.height>1&&c.getContext('2d').getImageData(0,0,1,1).data.slice(0,3).some(x=>x>0)})()")? != "true" {continue;}
+                        if host.eval_raw(frame_ready_js(expected_initial_night))? != "true" {
+                            continue;
+                        }
                         if !input(|i| i.live()) || END.get() {
                             break;
                         }
+                        // Pre-render initial visuals before revealing the window so
+                        // any Direct2D/ULW error fails closed prior to ShowWindow.
+                        render_close(
+                            &mut d2d,
+                            close_visual,
+                            close_rect,
+                            scale,
+                            expected_initial_night,
+                            false,
+                            false,
+                        )?;
                         if intro {
-                            let _ = ShowWindow(guide, SW_SHOW);
-                            let _ = ShowWindow(accept, SW_SHOW);
+                            accept_rect = render_guide(
+                                &mut d2d,
+                                guide_visual,
+                                accept,
+                                GuideDraw {
+                                    window_w: w,
+                                    window_h: h,
+                                    scale,
+                                    copy: &copy,
+                                    dark_theme: sys_dark,
+                                    cta_hovered: false,
+                                    cta_pressed: false,
+                                    cta_focused: true,
+                                },
+                            )?;
+                            place_preserve_z(guide_a11y, RectI::from_xywh(0, 0, 0, 0));
+                            let _ = ShowWindow(guide_a11y, SW_SHOWNA);
+                            let _ = ShowWindow(accept, SW_SHOWNA);
+                            let _ = ShowWindow(guide_visual, SW_SHOWNA);
+                            last_guide_state = Some((sys_dark, false, false, true));
+                            ui_typing = None;
+                        } else if expected_initial_night {
+                            let _ = SetWindowTextW(mode, &HSTRING::from(&copy.voice));
+                            let (er, lh, ht) = sync_editor_layout(
+                                edit,
+                                label,
+                                edit_font,
+                                EditorView {
+                                    window_w: w,
+                                    window_h: h,
+                                    scale,
+                                    anchor: anchor_state.anchor(),
+                                },
+                                edit_rect,
+                            );
+                            edit_rect = er;
+                            edit_line_h = lh;
+                            edit_has_text = ht;
+                            let _ = ShowWindow(label, SW_SHOWNA);
+                            let _ = ShowWindow(edit, SW_SHOWNA);
+                            // Focus is not set until after ShowWindow; omit caret
+                            // on the pre-reveal frame so (0, 0) never flashes.
+                            render_editor(edit, edit_visual, edit_rect, edit_line_h, scale, false)?;
+                            let _ = ShowWindow(edit_visual, SW_SHOWNA);
+                            ui_typing = Some(true);
+                        } else {
+                            let _ = SetWindowTextW(mode, &HSTRING::from(&copy.typing));
+                            ui_typing = Some(false);
                         }
+
                         let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
                         let _ = SetForegroundWindow(hwnd);
                         if GetForegroundWindow() != hwnd {
@@ -519,94 +1816,339 @@ fn show(opening: Opening) -> Result<(), String> {
                         activated = true;
                         if intro {
                             let _ = SetFocus(Some(accept));
-                        } else if !input(|i| i.start()) {
-                            break;
+                        } else {
+                            if !input(|i| i.start()) {
+                                break;
+                            }
+                            if input(|i| i.typing()) {
+                                let _ = SetFocus(Some(edit));
+                                caret_reset_ms = now_ms();
+                                EDIT_VISUAL_DIRTY.set(true);
+                            }
                         }
                     }
+
                     if GetForegroundWindow() != hwnd || IsIconic(hwnd).as_bool() {
                         break;
                     }
-                    let dpi = GetDpiForWindow(hwnd) as f32 / 96.;
+
+                    let dpi = GetDpiForWindow(hwnd) as f32 / 96.0;
                     let css = |v: i32| v as f32 / dpi;
                     let _ = GetCursorPos(&mut mouse);
                     let _ = ScreenToClient(hwnd, &mut mouse);
-                    let (x, y) = (mouse.x, mouse.y);
-                    let _ = ShowWindow(
-                        close,
-                        if (x > w - px(76) && x < w && y >= 0 && y < px(76))
-                            || focus_handle() == close
-                        {
-                            SW_SHOWNA
-                        } else {
-                            SW_HIDE
-                        },
+                    let (mx, my) = (mouse.x, mouse.y);
+                    let focused = focus_handle();
+
+                    let close_hover = close_hover_zone(w, scale).contains(mx, my);
+                    let close_focused = focused == close;
+                    let close_shown = close_hover || close_focused;
+                    let dark_now = scene_night.unwrap_or(true);
+                    let close_state = (
+                        close_shown,
+                        dark_now,
+                        close_rect.contains(mx, my),
+                        close_focused,
                     );
+                    if last_close_state != Some(close_state) {
+                        if close_shown {
+                            render_close(
+                                &mut d2d,
+                                close_visual,
+                                close_rect,
+                                scale,
+                                dark_now,
+                                close_state.2,
+                                close_focused,
+                            )?;
+                            let _ = ShowWindow(close, SW_SHOWNA);
+                            let _ = ShowWindow(close_visual, SW_SHOWNA);
+                        } else {
+                            let _ = ShowWindow(close, SW_HIDE);
+                            let _ = ShowWindow(close_visual, SW_HIDE);
+                        }
+                        last_close_state = Some(close_state);
+                    }
+
                     if intro {
+                        let cta_hovered = accept_rect.contains(mx, my);
+                        let cta_pressed = cta_hovered && GetKeyState(VK_LBUTTON.0.into()) < 0;
+                        let g_state = (sys_dark, cta_hovered, cta_pressed, focused == accept);
+                        if last_guide_state != Some(g_state) {
+                            accept_rect = render_guide(
+                                &mut d2d,
+                                guide_visual,
+                                accept,
+                                GuideDraw {
+                                    window_w: w,
+                                    window_h: h,
+                                    scale,
+                                    copy: &copy,
+                                    dark_theme: sys_dark,
+                                    cta_hovered: g_state.1,
+                                    cta_pressed: g_state.2,
+                                    cta_focused: g_state.3,
+                                },
+                            )?;
+                            last_guide_state = Some(g_state);
+                        }
                         continue;
                     }
+
                     let level = input(|i| i.meter());
                     let typing = input(|i| i.typing());
                     if !typing && !input(|i| i.listening()) {
-                        // The device is still opening. Keep the sky dark and
-                        // prevent edits until the selected device answers.
+                        // Microphone is opening after guide dismissal or a
+                        // typing→voice request. Keep night sky calm and unmount
+                        // native editor/mode chrome until the mic resolves,
+                        // without stealing keyboard focus away from `close`.
+                        EDITED.set(false);
                         let _ = ShowWindow(edit, SW_HIDE);
-                        let _ = SetFocus(Some(hwnd));
-                        night = None;
+                        let _ = ShowWindow(edit_visual, SW_HIDE);
+                        let _ = ShowWindow(label, SW_HIDE);
+                        let _ = ShowWindow(mode, SW_HIDE);
+                        let _ = ShowWindow(mode_visual, SW_HIDE);
+                        if focus_handle() != close {
+                            let _ = SetFocus(Some(hwnd));
+                        }
+                        ui_typing = None;
+                        last_mode_state = None;
+                        if scene_night != Some(true) {
+                            host.send(json!({
+                                "type": "glow.state",
+                                "mode": "typing",
+                                "voiceBrightness": 1,
+                                "keyboardBrightness": 0.35,
+                                "reducedMotion": motion == 0
+                            }))?;
+                            scene_night = Some(true);
+                            last_close_state = None;
+                        }
                         continue;
                     }
-                    if night != Some(typing) {
-                        host.send(json!({"type":"glow.state","mode":if typing{"typing"}else{"voice"},"voiceBrightness":1,"keyboardBrightness":0.35,"reducedMotion":motion==0}))?;
-                        let _ = SetWindowTextW(
-                            mode,
-                            &HSTRING::from(if typing { &copy.voice } else { &copy.typing }),
-                        );
-                        let _ = ShowWindow(edit, if typing { SW_SHOW } else { SW_HIDE });
-                        let _ = SetFocus(Some(if typing { edit } else { hwnd }));
-                        DARK.set(typing);
-                        let _ = InvalidateRect(Some(close), None, true);
-                        night = Some(typing);
-                    }
-                    let _ = ShowWindow(
-                        mode,
-                        if focus_handle() == mode {
-                            SW_SHOWNA
+
+                    if scene_night != Some(typing) || ui_typing != Some(typing) {
+                        if !typing {
+                            // Typing → voice: clear typing zone, stale edit flag,
+                            // and click anchor first.
+                            EDITED.set(false);
+                            send_typing_clear(&host)?;
+                            anchor_state.on_leave_typing();
+                            let _ = ShowWindow(edit, SW_HIDE);
+                            let _ = ShowWindow(edit_visual, SW_HIDE);
+                            let _ = ShowWindow(label, SW_HIDE);
+                            if scene_night != Some(false) {
+                                host.send(json!({
+                                    "type": "glow.state",
+                                    "mode": "voice",
+                                    "voiceBrightness": 1,
+                                    "keyboardBrightness": 0.35,
+                                    "reducedMotion": motion == 0
+                                }))?;
+                                scene_night = Some(false);
+                            }
+                            let _ = SetWindowTextW(mode, &HSTRING::from(&copy.typing));
+                            let _ = SetFocus(Some(hwnd));
+                            ui_typing = Some(false);
                         } else {
-                            SW_HIDE
-                        },
-                    );
+                            // Voice / pending → typing: ensure night scene BEFORE
+                            // showing native editor chrome.
+                            if scene_night != Some(true) {
+                                host.send(json!({
+                                    "type": "glow.state",
+                                    "mode": "typing",
+                                    "voiceBrightness": 1,
+                                    "keyboardBrightness": 0.35,
+                                    "reducedMotion": motion == 0
+                                }))?;
+                                scene_night = Some(true);
+                            }
+                            let _ = SetWindowTextW(mode, &HSTRING::from(&copy.voice));
+                            let (er, lh, ht) = sync_editor_layout(
+                                edit,
+                                label,
+                                edit_font,
+                                EditorView {
+                                    window_w: w,
+                                    window_h: h,
+                                    scale,
+                                    anchor: anchor_state.anchor(),
+                                },
+                                edit_rect,
+                            );
+                            edit_rect = er;
+                            edit_line_h = lh;
+                            edit_has_text = ht;
+                            let _ = ShowWindow(label, SW_SHOWNA);
+                            let _ = ShowWindow(edit, SW_SHOWNA);
+                            let _ = SetFocus(Some(edit));
+                            caret_reset_ms = now_ms();
+                            render_editor(edit, edit_visual, edit_rect, edit_line_h, scale, true)?;
+                            let _ = ShowWindow(edit_visual, SW_SHOWNA);
+                            last_caret_shown = true;
+                            ui_typing = Some(true);
+                        }
+                        last_close_state = None;
+                        last_mode_state = None;
+                    }
+
+                    let mode_focused = focus_handle() == mode;
+                    let m_state = (mode_focused, typing, scene_night.unwrap_or(true));
+                    if last_mode_state != Some(m_state) {
+                        if mode_focused {
+                            let label_text = if typing { &copy.voice } else { &copy.typing };
+                            render_mode(
+                                &mut d2d,
+                                mode_visual,
+                                mode,
+                                ModeDraw {
+                                    window_w: w,
+                                    window_h: h,
+                                    scale,
+                                    text: label_text,
+                                    dark: dark_now,
+                                },
+                            )?;
+                            let _ = ShowWindow(mode, SW_SHOWNA);
+                            let _ = ShowWindow(mode_visual, SW_SHOWNA);
+                        } else {
+                            let _ = ShowWindow(mode, SW_HIDE);
+                            let _ = ShowWindow(mode_visual, SW_HIDE);
+                        }
+                        last_mode_state = Some(m_state);
+                    }
+
+                    let t_ms = now_ms();
+                    let mut notice_arrived = false;
                     if let Some((text, link)) = input(|i| i.notice()) {
-                        let _ = SetWindowTextW(notice, &HSTRING::from(text));
-                        let _ = ShowWindow(notice, SW_SHOWNA);
-                        let _ = ShowWindow(settings, if link { SW_SHOWNA } else { SW_HIDE });
-                        deadline = Instant::now() + Duration::from_secs(6);
-                        pill = Some(());
+                        EDITED.set(false);
+                        notice_arrived = true;
+                        pill.show(text, link, t_ms);
+                        let _ = SetWindowTextW(notice_a11y, &HSTRING::from(pill.text()));
+                        place_preserve_z(notice_a11y, RectI::from_xywh(0, 0, 0, 0));
+                        let _ = ShowWindow(notice_a11y, SW_SHOWNA);
+                        last_pill_state = None;
                     }
-                    if pill.is_some() && (Instant::now() > deadline || EDITED.get()) {
-                        pill = None;
-                        let _ = ShowWindow(notice, SW_HIDE);
+                    let settings_focused = focus_handle() == settings;
+                    let edited_now = !notice_arrived && EDITED.get();
+                    if pill.tick(t_ms, settings_focused, edited_now) {
+                        let _ = ShowWindow(notice_a11y, SW_HIDE);
                         let _ = ShowWindow(settings, SW_HIDE);
+                        let _ = ShowWindow(pill_visual, SW_HIDE);
+                        settings_rect = None;
+                        last_pill_state = None;
+                        if settings_focused {
+                            let _ = SetFocus(Some(if typing { edit } else { hwnd }));
+                        }
+                    } else if pill.is_shown() {
+                        let link_hovered = settings_rect.is_some_and(|r| r.contains(mx, my));
+                        let p_state = (pill.has_link(), link_hovered, settings_focused);
+                        if last_pill_state != Some(p_state) {
+                            settings_rect = render_pill(
+                                &mut d2d,
+                                pill_visual,
+                                settings,
+                                PillDraw {
+                                    window_w: w,
+                                    scale,
+                                    message: pill.text(),
+                                    link_label: pill.has_link().then_some(copy.settings.as_str()),
+                                    link_hovered,
+                                    link_focused: settings_focused,
+                                },
+                            )?;
+                            let _ = ShowWindow(
+                                settings,
+                                if pill.has_link() { SW_SHOWNA } else { SW_HIDE },
+                            );
+                            let _ = ShowWindow(pill_visual, SW_SHOWNA);
+                            last_pill_state = Some(p_state);
+                        }
                     }
+
                     if !typing {
-                        host.send(json!({"type":"glow.voice","level":level,"onset":last_level<0.1&&level>=0.1}))?;
-                        last_level = level;
+                        host.send(voice_payload(level))?;
                     } else {
+                        if CARET_RESET.replace(false) {
+                            caret_reset_ms = t_ms;
+                        }
+                        let (sel_start, sel_end) = edit_selection(edit);
+                        let has_sel = sel_start != sel_end;
+                        let show_caret = caret_visible(
+                            blink_ms,
+                            t_ms.saturating_sub(caret_reset_ms),
+                            focus_handle() == edit,
+                            has_sel,
+                        );
+                        let visual_dirty = EDIT_VISUAL_DIRTY.replace(false);
+                        if visual_dirty || show_caret != last_caret_shown {
+                            let (next_rect, lh, ht) = sync_editor_layout(
+                                edit,
+                                label,
+                                edit_font,
+                                EditorView {
+                                    window_w: w,
+                                    window_h: h,
+                                    scale,
+                                    anchor: anchor_state.anchor(),
+                                },
+                                edit_rect,
+                            );
+                            edit_rect = next_rect;
+                            edit_line_h = lh;
+                            edit_has_text = ht;
+                            render_editor(
+                                edit,
+                                edit_visual,
+                                edit_rect,
+                                edit_line_h,
+                                scale,
+                                show_caret,
+                            )?;
+                            let _ = ShowWindow(edit_visual, SW_SHOWNA);
+                            last_caret_shown = show_caret;
+                        }
+
                         let mut p = POINT::default();
                         let valid = GetCaretPos(&mut p).is_ok();
-                        host.send(json!({"type":"glow.typing","event":if EDITED.replace(false){"key"}else{"move"},
-                            "caret":{"x":css(p.x+edge),"y":css(p.y+edge),"valid":valid},
-                            "zone":{"left":css(edge),"right":css(w-edge),"top":css(edge),"bottom":css(h-edge),"hasText":GetWindowTextLengthW(edit)>0}}))?;
+                        let event = if EDITED.replace(false) { "key" } else { "move" };
+                        host.send(json!({
+                            "type": "glow.typing",
+                            "event": event,
+                            "caret": {
+                                "x": css(edit_rect.left + p.x),
+                                "y": css(edit_rect.top + p.y + edit_line_h / 2),
+                                "valid": valid
+                            },
+                            "zone": {
+                                "left": css(edit_rect.left),
+                                "right": css(edit_rect.right),
+                                "top": css(edit_rect.top),
+                                "bottom": css(edit_rect.bottom),
+                                "hasText": edit_has_text
+                            }
+                        }))?;
                     }
-                    host.send(json!({"type":"glow.pointer","x":css(x),"y":css(y),"active":x>=0&&x<w&&y>=0&&y<h,"isTouch":false}))?;
+
+                    host.send(json!({
+                        "type": "glow.pointer",
+                        "x": css(mx),
+                        "y": css(my),
+                        "active": mx >= 0 && mx < w && my >= 0 && my < h,
+                        "isTouch": false
+                    }))?;
                     continue;
                 }
+
                 if activated {
                     if intro
                         && ((msg.message == WAKE && key == ACCEPT)
                             || (msg.message == WM_KEYDOWN && key == 13))
                     {
                         let _ = ShowWindow(accept, SW_HIDE);
-                        let _ = ShowWindow(guide, SW_HIDE);
+                        let _ = ShowWindow(guide_a11y, SW_HIDE);
+                        let _ = ShowWindow(guide_visual, SW_HIDE);
                         intro = false;
+                        last_guide_state = None;
                         if !input(|i| i.start()) {
                             break;
                         }
@@ -620,23 +2162,88 @@ fn show(opening: Opening) -> Result<(), String> {
                             input(|i| i.settings());
                             break;
                         }
+                        // Raw WS_POPUP loop has no IsDialogMessageW: translate Enter
+                        // on keyboard-focused buttons explicitly.
+                        let mode_enter =
+                            msg.message == WM_KEYDOWN && key == 13 && focus_handle() == mode;
+                        if msg.message == WM_KEYDOWN && key == 13 && !mode_enter {
+                            let focused = focus_handle();
+                            if focused == close {
+                                break;
+                            }
+                            if focused == settings && pill.has_link() {
+                                input(|i| i.settings());
+                                break;
+                            }
+                        }
                         if msg.message == WM_KEYDOWN && key == 9 {
-                            let next = if focus_handle() == mode {
-                                close
-                            } else if focus_handle() == close && input(|i| i.typing()) {
-                                edit
-                            } else {
-                                mode
+                            let typing = input(|i| i.typing());
+                            let mic_pending = !typing && !input(|i| i.listening());
+                            let backward = GetKeyState(VK_SHIFT.0.into()) < 0;
+                            let current = match focus_handle() {
+                                h if h == edit => Some(FocusTarget::Edit),
+                                h if h == settings => Some(FocusTarget::Settings),
+                                h if h == mode => Some(FocusTarget::Mode),
+                                h if h == close => Some(FocusTarget::Close),
+                                _ => None,
                             };
-                            let _ = ShowWindow(next, SW_SHOWNA);
-                            let _ = SetFocus(Some(next));
+                            let target = if mic_pending {
+                                FocusTarget::Close
+                            } else {
+                                next_focus(current, backward, typing, pill.has_link())
+                            };
+                            let (w, h) = last_size;
+                            let dark_now = scene_night.unwrap_or(true);
+                            let next_hwnd = match target {
+                                FocusTarget::Edit => edit,
+                                FocusTarget::Settings => settings,
+                                FocusTarget::Mode => {
+                                    // Position and paint `mode` BEFORE ShowWindow/SetFocus
+                                    // so synchronous UIA focus events read its real rect
+                                    // and `mode_visual` appears without timer lag.
+                                    let label_text =
+                                        if typing { &copy.voice } else { &copy.typing };
+                                    render_mode(
+                                        &mut d2d,
+                                        mode_visual,
+                                        mode,
+                                        ModeDraw {
+                                            window_w: w.max(1),
+                                            window_h: h.max(1),
+                                            scale,
+                                            text: label_text,
+                                            dark: dark_now,
+                                        },
+                                    )?;
+                                    let _ = ShowWindow(mode_visual, SW_SHOWNA);
+                                    last_mode_state = Some((true, typing, dark_now));
+                                    mode
+                                }
+                                FocusTarget::Close => {
+                                    render_close(
+                                        &mut d2d,
+                                        close_visual,
+                                        close_rect,
+                                        scale,
+                                        dark_now,
+                                        false,
+                                        true,
+                                    )?;
+                                    let _ = ShowWindow(close_visual, SW_SHOWNA);
+                                    last_close_state = Some((true, dark_now, false, true));
+                                    close
+                                }
+                            };
+                            let _ = ShowWindow(next_hwnd, SW_SHOWNA);
+                            let _ = SetFocus(Some(next_hwnd));
                             continue;
                         }
                         let typing = input(|i| i.typing());
                         let printable = (msg.message == WM_CHAR && key >= 32)
                             || msg.message == WM_IME_STARTCOMPOSITION
                             || (msg.message == WM_KEYDOWN && ctrl && key == 86);
-                        let switch = if msg.message == WAKE && key == MODE {
+                        let mut click_anchor = None;
+                        let switch = if (msg.message == WAKE && key == MODE) || mode_enter {
                             Some(!typing)
                         } else if msg.message == WM_KEYDOWN
                             && GetKeyState(VK_CONTROL.0.into()) < 0
@@ -645,14 +2252,16 @@ fn show(opening: Opening) -> Result<(), String> {
                         {
                             Some(false)
                         } else if msg.message == WM_LBUTTONDOWN && msg.hwnd == hwnd {
-                            let x = msg.lParam.0 as i16 as i32;
-                            let y = (msg.lParam.0 >> 16) as i16 as i32;
-                            Some(
-                                x >= edge
-                                    && y >= edge
-                                    && x < rect.right - edge
-                                    && y < rect.bottom - edge,
-                            )
+                            let cx = msg.lParam.0 as i16 as i32;
+                            let cy = (msg.lParam.0 >> 16) as i16 as i32;
+                            let in_middle = cx >= edge
+                                && cy >= edge
+                                && cx < rect.right - edge
+                                && cy < rect.bottom - edge;
+                            if in_middle {
+                                click_anchor = Some((cx, cy));
+                            }
+                            Some(in_middle)
                         } else if printable
                             && !typing
                             && ![close, mode, settings].contains(&msg.hwnd)
@@ -662,16 +2271,83 @@ fn show(opening: Opening) -> Result<(), String> {
                             None
                         };
                         if let Some(target) = switch {
-                            input(|i| i.switch(target));
+                            if target {
+                                if let Some((cx, cy)) = click_anchor {
+                                    anchor_state.on_middle_click(
+                                        cx,
+                                        cy,
+                                        GetWindowTextLengthW(edit) > 0,
+                                    );
+                                }
+                            }
+                            if target != typing {
+                                input(|i| i.switch(target));
+                            }
                             if input(|i| i.typing()) {
-                                let _ = ShowWindow(edit, SW_SHOW);
+                                let (w, h) = last_size;
+                                if scene_night != Some(true) {
+                                    // Send glow.state typing BEFORE showing editor.
+                                    host.send(json!({
+                                        "type": "glow.state",
+                                        "mode": "typing",
+                                        "voiceBrightness": 1,
+                                        "keyboardBrightness": 0.35,
+                                        "reducedMotion": motion == 0
+                                    }))?;
+                                    scene_night = Some(true);
+                                    last_close_state = None;
+                                    last_mode_state = None;
+                                }
+                                let _ = SetWindowTextW(mode, &HSTRING::from(&copy.voice));
+                                let (er, lh, ht) = sync_editor_layout(
+                                    edit,
+                                    label,
+                                    edit_font,
+                                    EditorView {
+                                        window_w: w.max(1),
+                                        window_h: h.max(1),
+                                        scale,
+                                        anchor: anchor_state.anchor(),
+                                    },
+                                    edit_rect,
+                                );
+                                edit_rect = er;
+                                edit_line_h = lh;
+                                edit_has_text = ht;
+                                let _ = ShowWindow(label, SW_SHOWNA);
+                                let _ = ShowWindow(edit, SW_SHOWNA);
                                 let _ = SetFocus(Some(edit));
+                                caret_reset_ms = now_ms();
+                                render_editor(
+                                    edit,
+                                    edit_visual,
+                                    edit_rect,
+                                    edit_line_h,
+                                    scale,
+                                    true,
+                                )?;
+                                let _ = ShowWindow(edit_visual, SW_SHOWNA);
+                                last_caret_shown = true;
+                                ui_typing = Some(true);
                                 if printable {
                                     msg.hwnd = edit;
                                 } else {
                                     continue;
                                 }
                             } else {
+                                // Switching typing → voice: clear typing zone, click
+                                // anchor, and native editor/mode chrome immediately.
+                                EDITED.set(false);
+                                anchor_state.on_leave_typing();
+                                send_typing_clear(&host)?;
+                                let _ = ShowWindow(edit, SW_HIDE);
+                                let _ = ShowWindow(edit_visual, SW_HIDE);
+                                let _ = ShowWindow(label, SW_HIDE);
+                                let _ = ShowWindow(mode, SW_HIDE);
+                                let _ = ShowWindow(mode_visual, SW_HIDE);
+                                let _ = SetFocus(Some(hwnd));
+                                ui_typing = None;
+                                last_mode_state = None;
                                 continue;
                             }
                         }
@@ -679,14 +2355,56 @@ fn show(opening: Opening) -> Result<(), String> {
                 }
                 let _ = TranslateMessage(&msg);
                 DispatchMessageW(&msg);
+
+                // Immediate visual sync after typing/selection/scroll events so
+                // keystrokes never wait for the 40 ms timer tick.
+                if activated
+                    && !intro
+                    && ui_typing == Some(true)
+                    && EDIT_VISUAL_DIRTY.replace(false)
+                {
+                    let (w, h) = last_size;
+                    let (er, lh, ht) = sync_editor_layout(
+                        edit,
+                        label,
+                        edit_font,
+                        EditorView {
+                            window_w: w.max(1),
+                            window_h: h.max(1),
+                            scale,
+                            anchor: anchor_state.anchor(),
+                        },
+                        edit_rect,
+                    );
+                    edit_rect = er;
+                    edit_line_h = lh;
+                    edit_has_text = ht;
+                    let (s, e) = edit_selection(edit);
+                    if CARET_RESET.replace(false) {
+                        caret_reset_ms = now_ms();
+                    }
+                    let show_caret = caret_visible(
+                        blink_ms,
+                        now_ms().saturating_sub(caret_reset_ms),
+                        focus_handle() == edit,
+                        s != e,
+                    );
+                    render_editor(edit, edit_visual, edit_rect, edit_line_h, scale, show_caret)?;
+                    let _ = ShowWindow(edit_visual, SW_SHOWNA);
+                    last_caret_shown = show_caret;
+                }
             }
             Ok(())
         })();
+
+        if scene_night == Some(true) && host.is_ready() {
+            let _ = send_typing_clear(&host);
+        }
         end();
         let _ = ShowWindow(hwnd, SW_HIDE);
         host.close(false);
         drop(_window);
-        let _ = DeleteObject(font.into());
+        let _ = DeleteObject(edit_font.into());
         result
     }
 }

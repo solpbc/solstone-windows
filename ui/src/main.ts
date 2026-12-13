@@ -8907,8 +8907,81 @@ async function refreshGlow(): Promise<void> {
   if (latestHealth) requestRerender();
 }
 
-function openGlow(guide = false, retry = false): void {
-  if (currentGlow(latestHealth)) void invoke("glow_open", { guide, retry });
+function openGlow(retry = false): void {
+  if (currentGlow(latestHealth)) void invoke("glow_open", { retry });
+}
+
+function showGlowGuideDialog(trigger?: HTMLElement | null): void {
+  const existing = document.querySelector<HTMLDialogElement>("dialog.glow-guide-dialog");
+  if (existing) {
+    existing.querySelector<HTMLButtonElement>(".glow-guide-cta")?.focus();
+    return;
+  }
+  const dialog = document.createElement("dialog");
+  dialog.className = "glow-guide-dialog";
+  const title = text("h2", t("windows.glow.guide.desktop.title"));
+  title.id = "glow-guide-title";
+  dialog.setAttribute("aria-labelledby", title.id);
+
+  const body = text("p", t("windows.glow.guide.desktop.body"));
+  body.className = "glow-guide-body";
+
+  const steps = document.createElement("ul");
+  steps.className = "glow-guide-steps";
+  steps.append(
+    text("li", t("windows.glow.guide.desktop.step1")),
+    text("li", t("windows.glow.guide.desktop.step2.focusends")),
+  );
+
+  let closed = false;
+  const closeDialog = (): void => {
+    if (closed) return;
+    closed = true;
+    if (typeof dialog.close === "function") {
+      try {
+        dialog.close();
+        return;
+      } catch {
+        // Fallback for non-modal / jsdom dialogs.
+      }
+    }
+    dialog.removeAttribute("open");
+    dialog.dispatchEvent(new Event("close"));
+  };
+
+  const actions = document.createElement("div");
+  actions.className = "glow-guide-actions";
+  const cta = document.createElement("button");
+  cta.type = "button";
+  cta.className = "glow-guide-cta";
+  cta.textContent = t("windows.glow.guide.desktop.cta");
+  cta.onclick = () => closeDialog();
+  actions.append(cta);
+
+  dialog.append(title, body, steps, actions);
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeDialog();
+    }
+  });
+  dialog.addEventListener("close", () => {
+    closed = true;
+    dialog.remove();
+    if (trigger?.isConnected) {
+      trigger.focus();
+    } else {
+      root.querySelector<HTMLElement>("#glow-guide-button")?.focus();
+    }
+  }, { once: true });
+
+  document.body.append(dialog);
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "");
+  }
+  cta.focus();
 }
 
 type GlowDevices = { devices: MicDeviceRef[] | null; denied: boolean };
@@ -8927,6 +9000,8 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   body.className = "glow-options";
   const settings = view.settings;
   const saveFailure = helpCaption(t("windows.glow.settings.savefailed"));
+  saveFailure.classList.add("glow-save-failure");
+  saveFailure.style.color = "var(--danger)";
   saveFailure.setAttribute("role", "alert");
   const save = (patch: Partial<GlowSettings>) => {
     if (currentGlow(latestHealth)?.binding !== view.binding) return;
@@ -8944,8 +9019,16 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
     });
   };
   if (!view.ready) {
-    body.append(helpCaption(t("windows.glow.state.notready")));
-    if (view.network) body.append(actionButton(t("windows.glow.state.notready.retry"), undefined, true, () => openGlow(false, true)));
+    const band = document.createElement("div");
+    band.className = "glow-band";
+    band.append(helpCaption(t("windows.glow.state.notready")));
+    if (view.network) {
+      const retryWrap = document.createElement("div");
+      retryWrap.className = "glow-inline-action";
+      retryWrap.append(actionButton(t("windows.glow.state.notready.retry"), undefined, true, () => openGlow(true)));
+      band.append(retryWrap);
+    }
+    body.append(band);
   }
   const scene = section(t("windows.glow.settings.scene.heading"));
   const cards = document.createElement("div");
@@ -8962,6 +9045,8 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   }
   scene.append(cards);
   const response = section(t("windows.glow.settings.sensitivity.heading"));
+  const sliderRow = document.createElement("div");
+  sliderRow.className = "glow-sensitivity-row";
   const slider = document.createElement("input");
   slider.id = "glow-sensitivity";
   slider.type = "range";
@@ -8980,10 +9065,11 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   reflect();
   slider.oninput = reflect;
   slider.onchange = () => save({ sensitivity: Number(slider.value) });
-  response.append(slider, amount, reset, helpCaption(t("windows.glow.settings.sensitivity.help")));
+  sliderRow.append(slider, amount, reset);
+  response.append(sliderRow, helpCaption(t("windows.glow.settings.sensitivity.help")));
   const inputs = section(t("windows.glow.settings.inputs.heading"));
   const picker = document.createElement("select");
-  picker.className = "fluent-control";
+  picker.classList.add("fluent-control", "glow-select");
   picker.id = "glow-microphone";
   const micDevices = glowDevices?.devices ?? [];
   picker.disabled = !glowDevices?.devices;
@@ -8998,38 +9084,98 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   picker.onchange = () => save({ mic: micDevices.find((d) => d.id === picker.value) ?? null });
   inputs.append(valueRow(t("windows.glow.settings.mic.label"), picker));
   if (glowDevices?.denied || isAccessDenied(sourceByKind(dump, "mic"))) {
-    inputs.append(helpCaption(t("windows.glow.settings.mic.denied")), actionButton(t("windows.glow.settings.openossettings"), undefined, true,
+    inputs.append(helpCaption(t("windows.glow.settings.mic.denied")));
+    const openOsWrap = document.createElement("div");
+    openOsWrap.className = "glow-inline-action";
+    openOsWrap.append(actionButton(t("windows.glow.settings.openossettings"), undefined, true,
       () => void invoke("open_microphone_privacy_settings")));
+    inputs.append(openOsWrap);
   } else if (glowDevices?.devices === null) {
     inputs.append(helpCaption(t("windows.glow.settings.mic.listfailed")));
   } else if (glowDevices && !micDevices.length) inputs.append(helpCaption(t("windows.glow.settings.mic.none")));
 
   const shortcut = section(t("windows.glow.settings.shortcut.heading"));
   const combo = settings.shortcut;
+  const comboText = hotkeyHasCombo(combo) ? hotkeyComboString(combo) : "";
   const key = document.createElement("button");
-  key.className = "fluent-control";
+  key.type = "button";
+  key.classList.add("fluent-control", "glow-shortcut");
   key.id = "glow-shortcut";
-  const label = hotkeyComboString(combo) || t("windows.ui.clickthenpressyourshortcut");
-  key.textContent = label;
-  key.onclick = () => {
-    key.textContent = t("windows.ui.pressyourshortcut");
+  let capturing = false;
+  const renderShortcutIdle = () => {
+    capturing = false;
+    key.onkeydown = null;
+    key.dataset.capturing = "false";
+    key.replaceChildren();
+    if (comboText) {
+      const kbd = text("span", comboText);
+      kbd.className = "glow-shortcut-combo";
+      const hint = text("span", t("windows.ui.change"));
+      hint.className = "glow-shortcut-hint";
+      key.append(kbd, hint);
+    } else {
+      const lead = text("span", t("windows.ui.clickthenpressyourshortcut"));
+      lead.className = "glow-shortcut-placeholder";
+      const hint = text("span", t("windows.ui.set"));
+      hint.className = "glow-shortcut-set";
+      key.append(lead, hint);
+    }
+  };
+  const renderShortcutCapturing = () => {
+    capturing = true;
+    key.dataset.capturing = "true";
+    key.replaceChildren();
+    const lead = text("span", t("windows.ui.pressyourshortcut"));
+    lead.className = "glow-shortcut-prompt";
+    const hint = text("span", t("windows.ui.esctocancel"));
+    hint.className = "glow-shortcut-hint";
+    key.append(lead, hint);
     key.onkeydown = (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (event.key === "Escape") { key.blur(); return; }
+      if (event.key === "Escape") {
+        renderShortcutIdle();
+        key.blur();
+        return;
+      }
       const vk = vkFromKeydown(event);
       if (vk && (event.ctrlKey || event.altKey || event.shiftKey || event.metaKey)) {
         save({ shortcut: { enabled: true, ctrl: event.ctrlKey, alt: event.altKey, shift: event.shiftKey, win: event.metaKey, vk } });
+        renderShortcutIdle();
         key.blur();
       }
     };
   };
-  key.onblur = () => { key.onkeydown = null; key.textContent = label; };
-  shortcut.append(helpCaption(t("windows.glow.settings.shortcut.help")), key, microCaption(hotkeyStatusLabel(view.shortcut)));
-  if (combo.enabled) shortcut.append(actionButton(t("windows.ui.textcontent4"), undefined, true,
-    () => save({ shortcut: { ...combo, vk: 0, enabled: false } }), false, "standard"));
-  body.append(scene, response, inputs, shortcut,
-    actionButton(t("windows.glow.settings.guide.button"), undefined, view.ready, () => openGlow(true), false, "standard"));
+  renderShortcutIdle();
+  key.onclick = () => {
+    if (capturing) {
+      renderShortcutIdle();
+    } else {
+      renderShortcutCapturing();
+    }
+  };
+  key.onblur = () => {
+    if (capturing) renderShortcutIdle();
+  };
+  const [statusText, statusColor] = hotkeyStatusDisplay(view.shortcut);
+  const statusEl = microCaption(statusText);
+  statusEl.classList.add("glow-shortcut-status");
+  statusEl.style.color = statusColor;
+  statusEl.style.marginTop = "8px";
+  shortcut.append(helpCaption(t("windows.glow.settings.shortcut.help")), key, statusEl);
+  if (hotkeyHasCombo(combo)) {
+    const clearWrap = document.createElement("div");
+    clearWrap.className = "glow-inline-action";
+    clearWrap.append(actionButton(t("windows.ui.textcontent4"), undefined, true,
+      () => save({ shortcut: { enabled: false, ctrl: false, alt: false, shift: false, win: false, vk: 0 } }), false, "standard"));
+    shortcut.append(clearWrap);
+  }
+  const footer = document.createElement("div");
+  footer.className = "glow-footer";
+  const guideButton = actionButton(t("windows.glow.settings.guide.button"), undefined, true, () => showGlowGuideDialog(guideButton), false, "standard");
+  guideButton.id = "glow-guide-button";
+  footer.append(guideButton);
+  body.append(scene, response, inputs, shortcut, footer);
   return body;
 }
 
@@ -12311,6 +12457,13 @@ export const __test__ = {
     latestCounters = doc;
     countersFor = latestHealth;
   },
+  setGlow(view: GlowView | null, devices?: GlowDevices) {
+    latestGlow = view;
+    if (devices !== undefined) glowDevices = devices;
+  },
+  setDeskRow(row: typeof deskRow) {
+    deskRow = row;
+  },
   setObsidian(status: ObsidianStatus | null, found: ObsidianVault[] = [], refusal: ObsidianRefusal | null = null) {
     latestObsidian = status;
     obsidianFound = found;
@@ -12492,6 +12645,10 @@ export const __test__ = {
     deskPhonePane = false;
     latestCounters = undefined;
     countersFor = null;
+    latestGlow = null;
+    glowDevices = undefined;
+    glowRevision = 0;
+    document.querySelectorAll("dialog.glow-guide-dialog").forEach((el) => el.remove());
     startupDestination = null;
   },
 };
