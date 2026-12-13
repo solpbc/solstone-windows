@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: solpbc.Solstone
-PackageVersion: 2.0.74
+PackageVersion: 2.0.75
 PackageLocale: en-US
 Publisher: sol pbc
 PublisherUrl: https://solpbc.org
@@ -22,8 +22,12 @@ Tags:
   - self-determination
   - solstone
 ReleaseNotes: |-
-  Changed
-  - the photo settings for a folder now show in your windows language in each of the nine additional languages, instead of in English.
-ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.74
+  Added
+  - in import, you can check Downloads or another local folder for exports your journal supports. the app reads file lists inside ZIP files on this computer. you can check once or turn on repeat checks. you choose what to send.
+  - you can now bring Google Takeout photos into your journal from import in the solstone app on windows, once your journal is updated. the solstone app scans ZIP or TGZ parts or an unpacked export in place without copying the whole archive, and only small copies of the memorable photos your journal chooses come in. your export stays where it is as your main copy.
+  Fixed
+  - if you replaced a local screenshot while it was waiting to go into your journal, the new image could appear in your journal with the old screenshot's time. that's fixed.
+  - in folders you share, the solstone app for windows now uses your transcripts setting for recognized Whisper, Fireflies and Telegram exports, even when the file type also appears under documents.
+ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.75
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
