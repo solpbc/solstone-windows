@@ -1154,9 +1154,23 @@ m77696e646f77732e696d706f72742e6d6f726568656c706572 = guides, options et histori
 
 m77696e646f77732e696d706f72742e7265616479746f726576696577776f7264 = à examiner
 
-m77696e646f77732e696d706f72742e726563656e7461313179 = { $name }, dans ton journal, { $relative }. ouvrir dans ton journal.
+m77696e646f77732e696d706f72742e726563656e7461313179 = { $name }, reached your journal, { $relative }. open in your journal.
 
-m77696e646f77732e696d706f72742e726563656e746d657461 = dans ton journal · { $relative }
+m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179 = { $name }, reached your journal, { $relative }.
+
+m77696e646f77732e696d706f72742e726563656e74636f6d706c657465 = import complete · { $relative }
+
+m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179 = { $name }, import complete, { $relative }. open in your journal.
+
+m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179 = { $name }, import complete, { $relative }.
+
+m77696e646f77732e696d706f72742e726563656e746661696c6564 = import failed · { $relative }
+
+m77696e646f77732e696d706f72742e726563656e746661696c656461313179 = { $name }, import failed, { $relative }. open in your journal.
+
+m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179 = { $name }, import failed, { $relative }.
+
+m77696e646f77732e696d706f72742e726563656e746d657461 = reached your journal · { $relative }
 
 m77696e646f77732e696d706f72742e72656d6f76657265616479626f6479 = cette action retire la copie de cet appareil. la copie en attente dans ton journal y reste jusqu’à ce que tu l’abandonnes ou qu’elle expire.
 
@@ -1874,7 +1888,7 @@ m77696e646f77732e75692e696e7374616c6c696e67 = installation en cours…
 
 m77696e646f77732e75692e696e7374616c6c696e67736f6c73746f6e65 = installation de solstone { $v } en cours…
 
-m77696e646f77732e75692e696e796f75726a6f75726e616c = dans ton journal.
+m77696e646f77732e75692e696e796f75726a6f75726e616c = reached your journal.
 
 m77696e646f77732e75692e696e796f75726a6f75726e616c63686f6f73657061697261646576696365616e6470617374657468656c696e6b686572 = dans ton journal, choisis "associer un appareil" et colle le lien ici.
 

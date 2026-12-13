@@ -1307,7 +1307,7 @@ windows.ui.waitingtogotoyourjournalx5d789db5 = waiting to go to your journal.
 
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = not going to your journal right now. each one says why.
 
-windows.ui.inyourjournal = in your journal.
+windows.ui.inyourjournal = reached your journal.
 
 windows.ui.nothingyetxec5a8da6 = nothing yet.
 
@@ -1505,9 +1505,23 @@ windows.import.holdoffline = waiting for your journal to reconnect.
 
 windows.import.rowsending = sending to your journal…
 
-windows.import.recentmeta = in your journal · { $relative }
+windows.import.recentmeta = reached your journal · { $relative }
 
-windows.import.recenta11y = { $name }, in your journal, { $relative }. open in your journal.
+windows.import.recenta11y = { $name }, reached your journal, { $relative }. open in your journal.
+
+windows.import.recentarrivedplaina11y = { $name }, reached your journal, { $relative }.
+
+windows.import.recentcomplete = import complete · { $relative }
+
+windows.import.recentcompletea11y = { $name }, import complete, { $relative }. open in your journal.
+
+windows.import.recentcompleteplaina11y = { $name }, import complete, { $relative }.
+
+windows.import.recentfailed = import failed · { $relative }
+
+windows.import.recentfaileda11y = { $name }, import failed, { $relative }. open in your journal.
+
+windows.import.recentfailedplaina11y = { $name }, import failed, { $relative }.
 
 windows.import.allhistory = all import history in your journal
 

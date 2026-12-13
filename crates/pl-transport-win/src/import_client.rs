@@ -330,6 +330,17 @@ pub enum ReconcileReply {
     Unchanged,
 }
 
+/// Outcome of reconciling one recent import receipt via `GET /app/import/api/<id>`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecentReceiptReply {
+    Completed,
+    Failed,
+    Arrived,
+    NotFound,
+    AuthStop,
+    Unchanged,
+}
+
 /// True only for explicit confirmation-required refusal kinds.
 pub use solstone_import_transfer::confirmation_required as is_confirmation_required_kind;
 
@@ -507,6 +518,29 @@ impl ObserverClient {
             )
             .await?;
         Ok(classify_reconcile(&response))
+    }
+
+    pub async fn import_recent_status(
+        &self,
+        import_id: &str,
+    ) -> Result<RecentReceiptReply, RouteError> {
+        if !observer_model::is_valid_import_id(import_id) {
+            return Ok(RecentReceiptReply::Unchanged);
+        }
+        let headers = self.proxy_headers(&[]);
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::ImportStatusGet,
+                Some(import_id),
+                &headers,
+                &[],
+            )
+            .await?;
+        Ok(classify_recent_receipt_response(
+            response.status,
+            &response.body,
+            import_id,
+        ))
     }
 
     /// Probe whether the paired journal advertises `resumable_import_uploads`
@@ -882,6 +916,70 @@ pub fn classify_reconcile(response: &HttpResponse) -> ReconcileReply {
         ReconcileReply::Confirmed
     } else {
         ReconcileReply::Unchanged
+    }
+}
+
+/// Classify `GET /app/import/api/<expected_id>` for a recent import receipt.
+pub fn classify_recent_receipt_response(
+    status: u16,
+    body: &[u8],
+    expected_id: &str,
+) -> RecentReceiptReply {
+    if matches!(status, 401 | 403) {
+        return RecentReceiptReply::AuthStop;
+    }
+    if status == 404 {
+        return RecentReceiptReply::NotFound;
+    }
+    if status != 200 || expected_id.is_empty() {
+        return RecentReceiptReply::Unchanged;
+    }
+    let Ok(value) = serde_json::from_slice::<serde_json::Value>(body) else {
+        return RecentReceiptReply::Unchanged;
+    };
+    let Some(object) = value.as_object() else {
+        return RecentReceiptReply::Unchanged;
+    };
+    if object.get("timestamp").and_then(serde_json::Value::as_str) != Some(expected_id) {
+        return RecentReceiptReply::Unchanged;
+    }
+    match object.get("import_id") {
+        None | Some(serde_json::Value::Null) => {}
+        Some(serde_json::Value::String(id)) if id == expected_id => {}
+        _ => return RecentReceiptReply::Unchanged,
+    }
+    let Some(import_status) = object
+        .get("status")
+        .and_then(serde_json::Value::as_str)
+        .filter(|s| !s.is_empty())
+    else {
+        return RecentReceiptReply::Unchanged;
+    };
+    let body_state = match object.get("body_state") {
+        None | Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::String(state)) => Some(state.as_str()),
+        _ => return RecentReceiptReply::Unchanged,
+    };
+    if let Some(body_state) = body_state {
+        return match body_state {
+            "saved" => {
+                if import_status == "success" {
+                    RecentReceiptReply::Completed
+                } else {
+                    RecentReceiptReply::Arrived
+                }
+            }
+            "failed" => RecentReceiptReply::Failed,
+            _ => RecentReceiptReply::Arrived,
+        };
+    }
+    match import_status {
+        "success" => RecentReceiptReply::Completed,
+        "failed" => RecentReceiptReply::Failed,
+        "pending" | "running" | "unconfirmed" | "noted" | "unavailable" => {
+            RecentReceiptReply::Arrived
+        }
+        _ => RecentReceiptReply::Unchanged,
     }
 }
 
@@ -2175,5 +2273,165 @@ mod tests {
         assert_eq!(hex, sha256_hex(&data));
         let slice = read_file_chunk(&path, 1024, 4096).unwrap();
         assert_eq!(slice, &data[1024..5120]);
+    }
+
+    #[test]
+    fn recent_receipt_classification_follows_canonical_precedence_and_validation() {
+        let id = "20261213_100001";
+
+        // Auth refusals and 404.
+        assert_eq!(
+            classify_recent_receipt_response(401, b"", id),
+            RecentReceiptReply::AuthStop
+        );
+        assert_eq!(
+            classify_recent_receipt_response(403, b"", id),
+            RecentReceiptReply::AuthStop
+        );
+        assert_eq!(
+            classify_recent_receipt_response(404, br#"{"error":"not found"}"#, id),
+            RecentReceiptReply::NotFound
+        );
+
+        // Non-200 HTTP codes leave persisted outcome unchanged.
+        for code in [400, 429, 500, 502, 503] {
+            assert_eq!(
+                classify_recent_receipt_response(code, b"", id),
+                RecentReceiptReply::Unchanged,
+                "code={code}"
+            );
+        }
+
+        // Canonical precedence: body_state evaluated before status.
+        for (body, expected) in [
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "status": "failed",
+                    "body_state": "didnt_start"
+                }),
+                RecentReceiptReply::Arrived,
+            ),
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "status": "failed",
+                    "body_state": serde_json::Value::Null
+                }),
+                RecentReceiptReply::Failed,
+            ),
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "status": "failed"
+                }),
+                RecentReceiptReply::Failed,
+            ),
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "status": "noted",
+                    "body_state": "failed"
+                }),
+                RecentReceiptReply::Failed,
+            ),
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "status": "success",
+                    "body_state": "saved"
+                }),
+                RecentReceiptReply::Completed,
+            ),
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "status": "running",
+                    "body_state": "saved"
+                }),
+                RecentReceiptReply::Arrived,
+            ),
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "status": "success",
+                    "body_state": "partly_saved"
+                }),
+                RecentReceiptReply::Arrived,
+            ),
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "status": "success",
+                    "body_state": "stopped"
+                }),
+                RecentReceiptReply::Arrived,
+            ),
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "import_id": id,
+                    "status": "success",
+                    "body_state": serde_json::Value::Null
+                }),
+                RecentReceiptReply::Completed,
+            ),
+            (
+                serde_json::json!({
+                    "timestamp": id,
+                    "import_id": serde_json::Value::Null,
+                    "status": "success"
+                }),
+                RecentReceiptReply::Completed,
+            ),
+        ] {
+            let bytes = serde_json::to_vec(&body).unwrap();
+            assert_eq!(
+                classify_recent_receipt_response(200, &bytes, id),
+                expected,
+                "body={body}"
+            );
+        }
+
+        // Non-terminal statuses without body_state stay Arrived.
+        for status in ["pending", "running", "unconfirmed", "noted", "unavailable"] {
+            let body = serde_json::json!({
+                "timestamp": id,
+                "status": status,
+                "body_state": serde_json::Value::Null
+            });
+            let bytes = serde_json::to_vec(&body).unwrap();
+            assert_eq!(
+                classify_recent_receipt_response(200, &bytes, id),
+                RecentReceiptReply::Arrived,
+                "status={status}"
+            );
+        }
+
+        // Identity mismatch, malformed JSON, unknown status, or bad field types -> Unchanged.
+        for raw in [
+            "not json",
+            "[]",
+            "{}",
+            r#"{"timestamp":"20261213_999999","status":"success"}"#,
+            r#"{"timestamp":"20261213_100001","import_id":"20261213_999999","status":"success"}"#,
+            r#"{"timestamp":"20261213_100001","import_id":123,"status":"success"}"#,
+            r#"{"timestamp":"20261213_100001","status":""}"#,
+            r#"{"timestamp":"20261213_100001","status":null}"#,
+            r#"{"timestamp":"20261213_100001","status":"future_state"}"#,
+            r#"{"timestamp":"20261213_100001","status":"success","body_state":123}"#,
+            r#"{"timestamp":"20261213_100001","status":"success","body_state":false}"#,
+        ] {
+            assert_eq!(
+                classify_recent_receipt_response(200, raw.as_bytes(), id),
+                RecentReceiptReply::Unchanged,
+                "raw={raw}"
+            );
+        }
+        let empty_body = br#"{"timestamp":"","status":"success"}"#;
+        assert_eq!(
+            classify_recent_receipt_response(200, empty_body, ""),
+            RecentReceiptReply::Unchanged
+        );
     }
 }

@@ -157,6 +157,15 @@ pub struct ReviewState {
     pub expired: bool,
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum RecentReceiptOutcome {
+    #[default]
+    Arrived,
+    Completed,
+    Failed,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RecentReceipt {
     pub filename: String,
@@ -164,6 +173,8 @@ pub struct RecentReceipt {
     pub import_id: Option<String>,
     pub instance_id: String,
     pub delivered_at_epoch_ms: u64,
+    #[serde(default)]
+    pub outcome: RecentReceiptOutcome,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -607,14 +618,21 @@ impl Store {
         let Some(item) = self.items.get(id) else {
             return Ok(());
         };
+        let valid_import_id = import_id
+            .filter(|candidate| is_valid_import_id(candidate))
+            .map(str::to_owned);
         let mut next_recent = self.recent.clone();
+        if let Some(ref import_id) = valid_import_id {
+            next_recent.retain(|r| {
+                !(r.instance_id == journal && r.import_id.as_deref() == Some(import_id.as_str()))
+            });
+        }
         next_recent.push(RecentReceipt {
             filename: item.name.clone(),
-            import_id: import_id
-                .filter(|candidate| is_valid_import_id(candidate))
-                .map(str::to_owned),
+            import_id: valid_import_id,
             instance_id: journal.to_owned(),
             delivered_at_epoch_ms: now_ms,
+            outcome: RecentReceiptOutcome::Arrived,
         });
         prune_recent_receipts(&mut next_recent, now_ms);
         let disk = RecentFileV2 {
@@ -651,6 +669,66 @@ impl Store {
         prune_recent_receipts(&mut filtered, now_ms);
         filtered.truncate(RECENT_MAX_ITEMS);
         filtered
+    }
+
+    /// Up to 5 valid `import_id`s from visible recent receipts for `journal`, deduped in order.
+    pub fn recent_receipt_candidates(&self, journal: &str) -> Vec<String> {
+        self.recent_receipt_candidates_at(journal, now_epoch_ms())
+    }
+
+    /// Up to 5 valid `import_id`s from visible recent receipts for `journal` at `now_ms`.
+    pub fn recent_receipt_candidates_at(&self, journal: &str, now_ms: u64) -> Vec<String> {
+        let mut seen = BTreeSet::new();
+        let mut ids = Vec::new();
+        for receipt in self.recent_for(journal, now_ms) {
+            let Some(import_id) = receipt.import_id else {
+                continue;
+            };
+            if !is_valid_import_id(&import_id) {
+                continue;
+            }
+            if seen.insert(import_id.clone()) {
+                ids.push(import_id);
+                if ids.len() >= RECENT_MAX_ITEMS {
+                    break;
+                }
+            }
+        }
+        ids
+    }
+
+    /// Update matching recent receipts for `(import_id, journal)` and persist atomically
+    /// only when an outcome actually changes.
+    pub fn apply_recent_outcome(
+        &mut self,
+        import_id: &str,
+        journal: &str,
+        outcome: RecentReceiptOutcome,
+    ) -> io::Result<bool> {
+        if journal.is_empty() || !is_valid_import_id(import_id) {
+            return Ok(false);
+        }
+        let mut next_recent = self.recent.clone();
+        let mut changed = false;
+        for receipt in &mut next_recent {
+            if receipt.instance_id == journal
+                && receipt.import_id.as_deref() == Some(import_id)
+                && receipt.outcome != outcome
+            {
+                receipt.outcome = outcome;
+                changed = true;
+            }
+        }
+        if !changed {
+            return Ok(false);
+        }
+        let disk = RecentFileV2 {
+            delivered_to: self.delivered_to.clone(),
+            receipts: next_recent.clone(),
+        };
+        atomic_json(&self.root.join("recent.json"), &disk)?;
+        self.recent = next_recent;
+        Ok(true)
     }
 
     /// On re-pair to a different journal instance, discard remote upload cursors
@@ -2593,5 +2671,135 @@ mod tests {
         assert!(store.active.is_none());
         assert!(!store.items.contains_key(&item.id));
         assert!(!store.root().join(&item.id).exists());
+    }
+
+    #[test]
+    fn pre_change_recent_receipt_json_without_outcome_decodes_cleanly_to_arrived() {
+        let root = tempfile::tempdir().unwrap();
+        let import_dir = root.path().join("import");
+        fs::create_dir_all(&import_dir).unwrap();
+        let now = now_epoch_ms();
+        let legacy_v2 = serde_json::json!({
+            "delivered_to": "journal-a",
+            "receipts": [
+                {
+                    "filename": "notes.md",
+                    "import_id": "20261213_100001",
+                    "instance_id": "journal-a",
+                    "delivered_at_epoch_ms": now,
+                },
+                {
+                    "filename": "legacy.txt",
+                    "instance_id": "journal-a",
+                    "delivered_at_epoch_ms": now.saturating_sub(1_000),
+                }
+            ]
+        });
+        fs::write(
+            import_dir.join("recent.json"),
+            serde_json::to_vec(&legacy_v2).unwrap(),
+        )
+        .unwrap();
+
+        let store = Store::open(import_dir).unwrap();
+        let recent = store.recent_for("journal-a", now);
+        assert_eq!(recent.len(), 2);
+        assert_eq!(recent[0].outcome, RecentReceiptOutcome::Arrived);
+        assert_eq!(recent[1].outcome, RecentReceiptOutcome::Arrived);
+    }
+
+    #[test]
+    fn recent_receipt_candidates_and_apply_recent_outcome_enforce_isolation_and_reset() {
+        let root = tempfile::tempdir().unwrap();
+        let import_dir = root.path().join("import");
+        let mut store = Store::open(import_dir.clone()).unwrap();
+        let source = root.path().join("f.txt");
+        fs::write(&source, b"payload").unwrap();
+        let now = now_epoch_ms();
+        let expired = RECENT_WINDOW_MS + 60_000;
+
+        for (idx, offset_ms, journal, import_id) in [
+            (0u64, expired, "journal-a", Some("20261211_000001")),
+            (1, 50_000, "journal-a", Some("20261213_000001")),
+            (2, 40_000, "journal-a", None),
+            (3, 30_000, "journal-a", Some("20261213_000003")),
+            (4, 20_000, "journal-a", Some("20261213_000004")),
+            (5, 10_000, "journal-a", Some("20261213_000005")),
+            (6, 5_000, "journal-b", Some("20261213_000006")),
+        ] {
+            let id = format!("{:064x}", idx + 100);
+            let mut item = stage(store.root(), &source, id.clone(), idx + 1).unwrap();
+            item.name = format!("file-{idx}.txt");
+            store.put(item).unwrap();
+            store
+                .delivered_at(&id, journal, import_id, now.saturating_sub(offset_ms))
+                .unwrap();
+        }
+
+        // Zero review candidates does not affect visible recent receipt candidates.
+        assert!(store.review_candidates("journal-a").is_empty());
+        assert_eq!(
+            store.recent_receipt_candidates_at("journal-a", now),
+            vec![
+                "20261213_000005".to_string(),
+                "20261213_000004".to_string(),
+                "20261213_000003".to_string(),
+                "20261213_000001".to_string(),
+            ]
+        );
+        assert_eq!(
+            store.recent_receipt_candidates_at("journal-b", now),
+            vec!["20261213_000006".to_string()]
+        );
+        assert!(store.recent_receipt_candidates_at("", now).is_empty());
+
+        let id5 = "20261213_000005";
+        let id4 = "20261213_000004";
+        let arrived = RecentReceiptOutcome::Arrived;
+        let completed = RecentReceiptOutcome::Completed;
+        let failed = RecentReceiptOutcome::Failed;
+
+        // No-op update to current Arrived state returns false.
+        let changed = store
+            .apply_recent_outcome(id5, "journal-a", arrived)
+            .unwrap();
+        assert!(!changed);
+
+        // Pairing isolation: wrong journal leaves journal-a untouched.
+        let wrong = store
+            .apply_recent_outcome(id5, "journal-b", completed)
+            .unwrap();
+        assert!(!wrong);
+        let bad = store
+            .apply_recent_outcome("../escape", "journal-a", failed)
+            .unwrap();
+        assert!(!bad);
+
+        // Transition Arrived -> Completed persists durably; repeated write returns false.
+        assert!(store
+            .apply_recent_outcome(id5, "journal-a", completed)
+            .unwrap());
+        assert!(!store
+            .apply_recent_outcome(id5, "journal-a", completed)
+            .unwrap());
+        assert!(store
+            .apply_recent_outcome(id4, "journal-a", failed)
+            .unwrap());
+
+        let mut reopened = Store::open(import_dir.clone()).unwrap();
+        let a_recent = reopened.recent_for("journal-a", now);
+        assert_eq!(a_recent[0].outcome, completed);
+        assert_eq!(a_recent[1].outcome, failed);
+        assert_eq!(a_recent[2].outcome, arrived);
+        let b_recent = reopened.recent_for("journal-b", now);
+        assert_eq!(b_recent[0].outcome, arrived);
+
+        // Clearing back to Arrived (e.g. on 404) persists durably.
+        assert!(reopened
+            .apply_recent_outcome(id5, "journal-a", arrived)
+            .unwrap());
+        let after_clear = Store::open(import_dir).unwrap();
+        let cleared = after_clear.recent_for("journal-a", now);
+        assert_eq!(cleared[0].outcome, arrived);
     }
 }

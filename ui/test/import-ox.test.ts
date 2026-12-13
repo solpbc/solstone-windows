@@ -951,4 +951,159 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     expect(rowLi.querySelector(".desk-import-detail")?.textContent).toBe("checking the complete file");
     expect(byId("settings.import.row.big1.cancel")).toBeNull();
   });
+
+  it("renders distinct markers, state transitions, and openable/non-openable accessibility labels for all three recent receipt outcomes", () => {
+    const dump = deskDump();
+    const nowMs = Date.now();
+    app.__test__.setHealth(dump);
+    app.__test__.setImport(
+      importDoc({
+        recent_receipts: [
+          {
+            filename: "arrived-default.md",
+            import_id: "20261213_100001",
+            instance_id: "j-1",
+            delivered_at_epoch_ms: nowMs - 120_000,
+          },
+          {
+            filename: "completed-openable.md",
+            import_id: "20261213_100002",
+            instance_id: "j-1",
+            delivered_at_epoch_ms: nowMs - 120_000,
+            outcome: "completed",
+          },
+          {
+            filename: "failed-openable.md",
+            import_id: "20261213_100003",
+            instance_id: "j-1",
+            delivered_at_epoch_ms: nowMs - 120_000,
+            outcome: "failed",
+          },
+          {
+            filename: "plain-arrived.txt",
+            import_id: null,
+            instance_id: "j-1",
+            delivered_at_epoch_ms: nowMs - 120_000,
+            outcome: "arrived",
+          },
+          {
+            filename: "plain-failed.txt",
+            import_id: null,
+            instance_id: "j-1",
+            delivered_at_epoch_ms: nowMs - 120_000,
+            outcome: "failed",
+          },
+        ],
+      }),
+    );
+    app.__test__.openDeskSource("import");
+    expect(invokeMock).toHaveBeenCalledWith("import_reconcile");
+
+    const recentItems = Array.from(
+      document.querySelectorAll<HTMLLIElement>(".desk-import-recent-item"),
+    );
+    expect(recentItems.length).toBe(5);
+    expect(recentItems.map((li) => li.dataset.outcome)).toEqual([
+      "arrived",
+      "completed",
+      "failed",
+      "arrived",
+      "failed",
+    ]);
+
+    // Openable arrived (omitted outcome defaults to arrived): neutral marker, never green check.
+    const arrivedBtn = byId("settings.import.recent.20261213_100001") as HTMLButtonElement;
+    expect(arrivedBtn.querySelector("svg.desk-import-arrived")).not.toBeNull();
+    expect(arrivedBtn.querySelector("svg.desk-import-check")).toBeNull();
+    expect(arrivedBtn.querySelector("svg.desk-import-failed")).toBeNull();
+
+    // Openable completed: earned green check marker only.
+    const completedBtn = byId("settings.import.recent.20261213_100002") as HTMLButtonElement;
+    expect(completedBtn.querySelector("svg.desk-import-check")).not.toBeNull();
+    expect(completedBtn.querySelector("svg.desk-import-arrived")).toBeNull();
+    expect(completedBtn.querySelector("svg.desk-import-failed")).toBeNull();
+
+    // Openable failed: error diamond marker and failed meta styling.
+    const failedBtn = byId("settings.import.recent.20261213_100003") as HTMLButtonElement;
+    expect(failedBtn.querySelector("svg.desk-import-failed")).not.toBeNull();
+    expect(failedBtn.querySelector("svg.desk-import-check")).toBeNull();
+    expect(failedBtn.querySelector(".desk-import-recent-meta.is-failed")).not.toBeNull();
+
+    // Distinct non-empty visible subtitles and aria-labels across outcomes.
+    const metas = [arrivedBtn, completedBtn, failedBtn].map(
+      (btn) => btn.querySelector(".desk-import-recent-meta")?.textContent ?? "",
+    );
+    for (const meta of metas) expect(meta.length).toBeGreaterThan(0);
+    expect(new Set(metas).size).toBe(3);
+
+    const openLabels = [arrivedBtn, completedBtn, failedBtn].map(
+      (btn) => btn.getAttribute("aria-label") ?? "",
+    );
+    expect(openLabels[0]).toContain("arrived-default.md");
+    expect(openLabels[1]).toContain("completed-openable.md");
+    expect(openLabels[2]).toContain("failed-openable.md");
+    expect(new Set(openLabels).size).toBe(3);
+
+    // Non-openable rows carry role="group", distinct markers, and complete state-accurate aria-labels.
+    const plainRows = Array.from(
+      document.querySelectorAll<HTMLDivElement>(".desk-import-recent-row"),
+    );
+    expect(plainRows.length).toBe(2);
+    expect(plainRows[0].getAttribute("role")).toBe("group");
+    expect(plainRows[0].querySelector("svg.desk-import-arrived")).not.toBeNull();
+    expect(plainRows[0].getAttribute("aria-label")).toContain("plain-arrived.txt");
+    expect(plainRows[1].getAttribute("role")).toBe("group");
+    expect(plainRows[1].querySelector("svg.desk-import-failed")).not.toBeNull();
+    expect(plainRows[1].getAttribute("aria-label")).toContain("plain-failed.txt");
+    expect(plainRows[0].getAttribute("aria-label")).not.toBe(plainRows[1].getAttribute("aria-label"));
+
+    // Non-openable completed row + transition from arrived -> completed -> arrived (404 clear).
+    app.__test__.setImport(
+      importDoc({
+        recent_receipts: [
+          {
+            filename: "arrived-default.md",
+            import_id: "20261213_100001",
+            instance_id: "j-1",
+            delivered_at_epoch_ms: nowMs - 120_000,
+            outcome: "completed",
+          },
+          {
+            filename: "plain-completed.txt",
+            import_id: null,
+            instance_id: "j-1",
+            delivered_at_epoch_ms: nowMs - 120_000,
+            outcome: "completed",
+          },
+        ],
+      }),
+    );
+    app.__test__.renderSettings(dump);
+    const upgradedBtn = byId("settings.import.recent.20261213_100001") as HTMLButtonElement;
+    expect(upgradedBtn.querySelector("svg.desk-import-check")).not.toBeNull();
+    const plainCompleted = document.querySelector<HTMLDivElement>(".desk-import-recent-row")!;
+    expect(plainCompleted.getAttribute("role")).toBe("group");
+    expect(plainCompleted.querySelector("svg.desk-import-check")).not.toBeNull();
+    expect(plainCompleted.getAttribute("aria-label")).toContain("plain-completed.txt");
+    expect(plainCompleted.getAttribute("aria-label")).not.toBe(upgradedBtn.getAttribute("aria-label"));
+
+    // Reset back to arrived (e.g. deleted import 404) clears green check cleanly.
+    app.__test__.setImport(
+      importDoc({
+        recent_receipts: [
+          {
+            filename: "arrived-default.md",
+            import_id: "20261213_100001",
+            instance_id: "j-1",
+            delivered_at_epoch_ms: nowMs - 120_000,
+            outcome: "arrived",
+          },
+        ],
+      }),
+    );
+    app.__test__.renderSettings(dump);
+    const clearedBtn = byId("settings.import.recent.20261213_100001") as HTMLButtonElement;
+    expect(clearedBtn.querySelector("svg.desk-import-arrived")).not.toBeNull();
+    expect(clearedBtn.querySelector("svg.desk-import-check")).toBeNull();
+  });
 });

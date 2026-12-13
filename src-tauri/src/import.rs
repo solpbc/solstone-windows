@@ -13,13 +13,13 @@ use observer_model::i18n::message;
 use observer_model::{PairingPhase, SyncSnapshot};
 use pl_transport_win::import_client::{
     hash_file_sha256, read_file_chunk, CaptionReceipt, Handoff, ImportFile, ImportReply,
-    ReconcileReply, ResumableConfig, ResumableProbe, ResumableUploadSession, RetryLadder,
-    UploadChunkReply, UploadCommitReply, UploadCreateReply, UploadStatusReply,
+    RecentReceiptReply, ReconcileReply, ResumableConfig, ResumableProbe, ResumableUploadSession,
+    RetryLadder, UploadChunkReply, UploadCommitReply, UploadCreateReply, UploadStatusReply,
     MAX_CHUNK_CHECKSUM_RETRIES,
 };
 use pl_transport_win::import_store::{
-    self, Intake, IntakeRefusal, ReconcileOutcome, Refusal, ResumableUploadState, ReviewState,
-    SavedProgress, Store, UploadPhase, VersionGate,
+    self, Intake, IntakeRefusal, RecentReceiptOutcome, ReconcileOutcome, Refusal,
+    ResumableUploadState, ReviewState, SavedProgress, Store, UploadPhase, VersionGate,
 };
 use pl_transport_win::ObserverClient;
 use serde::Serialize;
@@ -180,7 +180,7 @@ pub fn on_changes() -> Option<watch::Receiver<()>> {
     SERVICE.get().map(|s| s.changes.subscribe())
 }
 
-/// Request reconciliation of `ready to review` items even when `waiting == 0`.
+/// Request reconciliation of `ready to review` items and recent receipts even when `waiting == 0`.
 pub fn trigger_reconcile() {
     if let Some(service) = SERVICE.get() {
         service.reconcile_requested.store(true, Ordering::Release);
@@ -444,6 +444,10 @@ pub(crate) async fn client(app: &tauri::AppHandle) -> Option<Arc<ObserverClient>
     pl_transport_win::access::load_current_client(&state.credential_access).await
 }
 
+fn is_suspended(service: &Service) -> bool {
+    service.power.borrow().suspended
+}
+
 async fn reconcile_reviews(
     app: &tauri::AppHandle,
     service: &Service,
@@ -451,6 +455,54 @@ async fn reconcile_reviews(
     binding: &str,
     journal: &str,
 ) -> std::io::Result<()> {
+    reconcile_reviews_with(
+        service,
+        binding,
+        journal,
+        || same_client(app, client),
+        |import_id| {
+            let client = client.clone();
+            async move { client.import_status(&import_id).await }
+        },
+        |import_id| {
+            let client = client.clone();
+            async move { client.import_recent_status(&import_id).await }
+        },
+        || publish(app, service),
+    )
+    .await
+}
+
+async fn reconcile_reviews_with<
+    IsCurrent,
+    IsCurrentFut,
+    FetchReview,
+    FetchReviewFut,
+    ReviewErr,
+    FetchRecent,
+    FetchRecentFut,
+    RecentErr,
+    OnPublish,
+>(
+    service: &Service,
+    binding: &str,
+    journal: &str,
+    mut is_current: IsCurrent,
+    mut fetch_review: FetchReview,
+    mut fetch_recent: FetchRecent,
+    mut on_publish: OnPublish,
+) -> std::io::Result<()>
+where
+    IsCurrent: FnMut() -> IsCurrentFut,
+    IsCurrentFut: std::future::Future<Output = bool>,
+    FetchReview: FnMut(String) -> FetchReviewFut,
+    FetchReviewFut: std::future::Future<Output = Result<ReconcileReply, ReviewErr>>,
+    ReviewErr: std::fmt::Display,
+    FetchRecent: FnMut(String) -> FetchRecentFut,
+    FetchRecentFut: std::future::Future<Output = Result<RecentReceiptReply, RecentErr>>,
+    RecentErr: std::fmt::Display,
+    OnPublish: FnMut(),
+{
     let candidates = {
         let store = service.store.lock().unwrap_or_else(|p| p.into_inner());
         let Some(store) = store.as_ref() else {
@@ -458,23 +510,32 @@ async fn reconcile_reviews(
         };
         store.review_candidates(journal)
     };
+    let mut halted = false;
     for (item_id, import_id) in candidates {
-        if service.power.borrow().suspended || !same_client(app, client).await {
+        if is_suspended(service) || !is_current().await {
+            halted = true;
             break;
         }
-        match client.import_status(&import_id).await {
+        let reply = fetch_review(import_id.clone()).await;
+        if is_suspended(service) || !is_current().await {
+            halted = true;
+            break;
+        }
+        match reply {
             Ok(ReconcileReply::AuthStop) => {
                 *service
                     .auth_blocked
                     .lock()
                     .unwrap_or_else(|p| p.into_inner()) = Some(binding.to_owned());
                 tracing::warn!(target: "import", "journal refused import reconciliation authentication");
+                halted = true;
                 break;
             }
             Ok(reply) => {
                 let outcome = {
                     let mut guard = service.store.lock().unwrap_or_else(|p| p.into_inner());
                     let Some(store) = guard.as_mut() else {
+                        halted = true;
                         break;
                     };
                     store.apply_reconcile(&item_id, &import_id, journal, reply, now_ms())?
@@ -482,16 +543,70 @@ async fn reconcile_reviews(
                 match outcome {
                     ReconcileOutcome::Confirmed => {
                         record_handoff_receipt(service, item_id, Some(import_id));
-                        publish(app, service);
+                        on_publish();
                     }
                     ReconcileOutcome::Expired => {
-                        publish(app, service);
+                        on_publish();
                     }
                     ReconcileOutcome::Unchanged | ReconcileOutcome::Stale => {}
                 }
             }
             Err(error) => {
                 tracing::warn!(target: "import", %error, item = %item_id, "import reconciliation left copy unchanged");
+            }
+        }
+    }
+    if halted {
+        return Ok(());
+    }
+
+    let recent_candidates = {
+        let store = service.store.lock().unwrap_or_else(|p| p.into_inner());
+        let Some(store) = store.as_ref() else {
+            return Ok(());
+        };
+        store.recent_receipt_candidates(journal)
+    };
+    for import_id in recent_candidates {
+        if is_suspended(service) || !is_current().await {
+            break;
+        }
+        let reply = fetch_recent(import_id.clone()).await;
+        if is_suspended(service) || !is_current().await {
+            break;
+        }
+        match reply {
+            Ok(RecentReceiptReply::AuthStop) => {
+                *service
+                    .auth_blocked
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner()) = Some(binding.to_owned());
+                tracing::warn!(target: "import", "journal refused recent import reconciliation authentication");
+                break;
+            }
+            Ok(RecentReceiptReply::Unchanged) => {}
+            Ok(reply) => {
+                let outcome = match reply {
+                    RecentReceiptReply::Completed => RecentReceiptOutcome::Completed,
+                    RecentReceiptReply::Failed => RecentReceiptOutcome::Failed,
+                    RecentReceiptReply::Arrived | RecentReceiptReply::NotFound => {
+                        RecentReceiptOutcome::Arrived
+                    }
+                    RecentReceiptReply::AuthStop | RecentReceiptReply::Unchanged => unreachable!(),
+                };
+                let changed = {
+                    let mut guard = service.store.lock().unwrap_or_else(|p| p.into_inner());
+                    let Some(store) = guard.as_mut() else {
+                        break;
+                    };
+                    store.apply_recent_outcome(&import_id, journal, outcome)?
+                };
+                if changed {
+                    on_publish();
+                }
+            }
+            Err(error) => {
+                tracing::warn!(target: "import", %error, import_id = %import_id, "recent import reconciliation left outcome unchanged");
             }
         }
     }
@@ -1172,8 +1287,8 @@ async fn deliver_pass(
         publish(app, service);
     }
 
-    // Reconcile `ready to review` items whenever triggered (close/blur, focus, reconnect, startup),
-    // even when `waiting == 0`.
+    // Reconcile `ready to review` items and recent receipts whenever triggered
+    // (close/blur, focus, import pane entry, reconnect, startup), even when `waiting == 0`.
     if service.reconcile_requested.swap(false, Ordering::AcqRel) {
         reconcile_reviews(app, service, &client, &binding, &journal).await?;
         if service
@@ -2706,5 +2821,431 @@ mod tests {
             .unwrap();
         assert!(matches!(step, ActiveStep::PausedForSleep));
         assert_eq!(active.load(Ordering::Acquire), 0);
+    }
+
+    fn test_service(store: Store) -> Service {
+        let (power, _) = watch::channel(PowerState::default());
+        let (cancel, _) = watch::channel(BTreeSet::new());
+        let (changes, _) = watch::channel(());
+        Service {
+            store: Mutex::new(Some(store)),
+            intake_lock: tokio::sync::Mutex::new(()),
+            wake: Notify::new(),
+            power,
+            cancel,
+            changes,
+            identity: Mutex::new(None),
+            auth_blocked: Mutex::new(None),
+            resumable_probe: Mutex::new(None),
+            retry_ladders: Mutex::new(BTreeMap::new()),
+            next_backoff: Mutex::new(None),
+            receipts: Mutex::new(VecDeque::new()),
+            counters: None,
+            reconcile_requested: AtomicBool::new(false),
+        }
+    }
+
+    fn deliver_recent(
+        store: &mut Store,
+        source: &std::path::Path,
+        id_seed: u64,
+        name: &str,
+        journal: &str,
+        import_id: &str,
+        delivered_ms: u64,
+    ) {
+        let id = format!("{id_seed:064x}");
+        let mut item = import_store::stage(store.root(), source, id.clone(), id_seed).unwrap();
+        item.name = name.into();
+        store.put(item).unwrap();
+        store
+            .delivered_at(&id, journal, Some(import_id), delivered_ms)
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn reconcile_reviews_updates_recent_receipts_with_zero_review_candidates_and_clears_404()
+    {
+        let root = tempfile::tempdir().unwrap();
+        let import_dir = root.path().join("import");
+        let mut store = Store::open(import_dir.clone()).unwrap();
+        let source = root.path().join("note.txt");
+        std::fs::write(&source, b"payload").unwrap();
+        let now = now_ms();
+
+        deliver_recent(
+            &mut store,
+            &source,
+            1,
+            "first.md",
+            "journal-a",
+            "20261213_100001",
+            now.saturating_sub(30_000),
+        );
+        deliver_recent(
+            &mut store,
+            &source,
+            2,
+            "second.md",
+            "journal-a",
+            "20261213_100002",
+            now.saturating_sub(20_000),
+        );
+        deliver_recent(
+            &mut store,
+            &source,
+            3,
+            "third.md",
+            "journal-a",
+            "20261213_100003",
+            now.saturating_sub(10_000),
+        );
+        deliver_recent(
+            &mut store,
+            &source,
+            4,
+            "foreign.md",
+            "journal-b",
+            "20261213_100004",
+            now.saturating_sub(5_000),
+        );
+        assert!(store.review_candidates("journal-a").is_empty());
+
+        let service = test_service(store);
+        let queried = Arc::new(Mutex::new(Vec::<String>::new()));
+        let publishes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let queried_cb = queried.clone();
+        let publishes_cb = publishes.clone();
+
+        reconcile_reviews_with(
+            &service,
+            "binding-a",
+            "journal-a",
+            || async { true },
+            |_id| async { Ok::<ReconcileReply, &'static str>(ReconcileReply::Unchanged) },
+            move |id| {
+                let queried = queried_cb.clone();
+                async move {
+                    queried.lock().unwrap().push(id.clone());
+                    let reply: Result<RecentReceiptReply, &'static str> = match id.as_str() {
+                        "20261213_100003" => Ok(RecentReceiptReply::Completed),
+                        "20261213_100002" => Ok(RecentReceiptReply::Failed),
+                        _ => Ok(RecentReceiptReply::Unchanged),
+                    };
+                    reply
+                }
+            },
+            move || {
+                publishes_cb.fetch_add(1, Ordering::AcqRel);
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(
+            *queried.lock().unwrap(),
+            vec!["20261213_100003", "20261213_100002", "20261213_100001"]
+        );
+        assert_eq!(publishes.load(Ordering::Acquire), 2);
+        {
+            let guard = service.store.lock().unwrap();
+            let recent = guard.as_ref().unwrap().recent_for("journal-a", now_ms());
+            assert_eq!(recent[0].outcome, RecentReceiptOutcome::Completed);
+            assert_eq!(recent[1].outcome, RecentReceiptOutcome::Failed);
+            assert_eq!(recent[2].outcome, RecentReceiptOutcome::Arrived);
+        }
+
+        // Second pass: 404 resets Completed back to Arrived; unchanged and transport Err leave state intact.
+        let publishes_2 = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let publishes_2_cb = publishes_2.clone();
+        reconcile_reviews_with(
+            &service,
+            "binding-a",
+            "journal-a",
+            || async { true },
+            |_id| async { Ok::<ReconcileReply, &'static str>(ReconcileReply::Unchanged) },
+            move |id| async move {
+                match id.as_str() {
+                    "20261213_100003" => Ok(RecentReceiptReply::NotFound),
+                    "20261213_100002" => Ok(RecentReceiptReply::Failed),
+                    _ => Err("offline"),
+                }
+            },
+            move || {
+                publishes_2_cb.fetch_add(1, Ordering::AcqRel);
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(publishes_2.load(Ordering::Acquire), 1);
+        let reopened = Store::open(import_dir).unwrap();
+        let persisted = reopened.recent_for("journal-a", now_ms());
+        assert_eq!(persisted[0].outcome, RecentReceiptOutcome::Arrived);
+        assert_eq!(persisted[1].outcome, RecentReceiptOutcome::Failed);
+        assert_eq!(persisted[2].outcome, RecentReceiptOutcome::Arrived);
+    }
+
+    #[tokio::test]
+    async fn reconcile_reviews_halts_recent_batch_on_auth_stop_without_querying_remaining() {
+        let root = tempfile::tempdir().unwrap();
+        let mut store = Store::open(root.path().join("import")).unwrap();
+        let source = root.path().join("note.txt");
+        std::fs::write(&source, b"payload").unwrap();
+        let now = now_ms();
+
+        deliver_recent(
+            &mut store,
+            &source,
+            10,
+            "older.md",
+            "journal-a",
+            "20261213_110001",
+            now.saturating_sub(20_000),
+        );
+        deliver_recent(
+            &mut store,
+            &source,
+            11,
+            "newer.md",
+            "journal-a",
+            "20261213_110002",
+            now.saturating_sub(10_000),
+        );
+
+        let service = test_service(store);
+        let queried = Arc::new(Mutex::new(Vec::<String>::new()));
+        let publishes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let queried_cb = queried.clone();
+        let publishes_cb = publishes.clone();
+
+        reconcile_reviews_with(
+            &service,
+            "binding-a",
+            "journal-a",
+            || async { true },
+            |_id| async { Ok::<ReconcileReply, &'static str>(ReconcileReply::Unchanged) },
+            move |id| {
+                let queried = queried_cb.clone();
+                async move {
+                    queried.lock().unwrap().push(id);
+                    Ok::<RecentReceiptReply, &'static str>(RecentReceiptReply::AuthStop)
+                }
+            },
+            move || {
+                publishes_cb.fetch_add(1, Ordering::AcqRel);
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(*queried.lock().unwrap(), vec!["20261213_110002"]);
+        assert_eq!(
+            service.auth_blocked.lock().unwrap().as_deref(),
+            Some("binding-a")
+        );
+        assert_eq!(publishes.load(Ordering::Acquire), 0);
+        let guard = service.store.lock().unwrap();
+        for receipt in guard.as_ref().unwrap().recent_for("journal-a", now_ms()) {
+            assert_eq!(receipt.outcome, RecentReceiptOutcome::Arrived);
+        }
+    }
+
+    #[tokio::test]
+    async fn reconcile_reviews_discards_in_flight_reply_when_pairing_changes_post_await() {
+        let root = tempfile::tempdir().unwrap();
+        let mut store = Store::open(root.path().join("import")).unwrap();
+        let source = root.path().join("note.txt");
+        std::fs::write(&source, b"payload").unwrap();
+        let now = now_ms();
+
+        // Case 1: pairing changes while awaiting a recent-receipt status reply.
+        deliver_recent(
+            &mut store,
+            &source,
+            20,
+            "older.md",
+            "journal-a",
+            "20261213_120001",
+            now.saturating_sub(20_000),
+        );
+        deliver_recent(
+            &mut store,
+            &source,
+            21,
+            "newer.md",
+            "journal-a",
+            "20261213_120002",
+            now.saturating_sub(10_000),
+        );
+        let service = test_service(store);
+        let current = Arc::new(AtomicBool::new(true));
+        let queried = Arc::new(Mutex::new(Vec::<String>::new()));
+        let publishes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let current_check = current.clone();
+        let current_flip = current.clone();
+        let queried_cb = queried.clone();
+        let publishes_cb = publishes.clone();
+
+        reconcile_reviews_with(
+            &service,
+            "binding-a",
+            "journal-a",
+            move || {
+                let current = current_check.clone();
+                async move { current.load(Ordering::Acquire) }
+            },
+            |_id| async { Ok::<ReconcileReply, &'static str>(ReconcileReply::Unchanged) },
+            move |id| {
+                let queried = queried_cb.clone();
+                let current = current_flip.clone();
+                async move {
+                    queried.lock().unwrap().push(id);
+                    current.store(false, Ordering::Release);
+                    Ok::<RecentReceiptReply, &'static str>(RecentReceiptReply::Completed)
+                }
+            },
+            move || {
+                publishes_cb.fetch_add(1, Ordering::AcqRel);
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(*queried.lock().unwrap(), vec!["20261213_120002"]);
+        assert_eq!(publishes.load(Ordering::Acquire), 0);
+        {
+            let guard = service.store.lock().unwrap();
+            for receipt in guard.as_ref().unwrap().recent_for("journal-a", now_ms()) {
+                assert_eq!(receipt.outcome, RecentReceiptOutcome::Arrived);
+            }
+        }
+
+        // Case 2: pairing changes while awaiting a review status reply; copy preserved and recent loop skipped.
+        let mut review_item = import_store::stage(
+            root.path().join("import").as_path(),
+            &source,
+            format!("{:064x}", 22),
+            22,
+        )
+        .unwrap();
+        review_item.review = Some(ReviewState {
+            journal: "journal-a".into(),
+            import_id: "20261213_120003".into(),
+            reason_code: "import_preview_required".into(),
+            kind: "body_confirmation_required".into(),
+            expired: false,
+        });
+        let review_id = review_item.id.clone();
+        service
+            .store
+            .lock()
+            .unwrap()
+            .as_mut()
+            .unwrap()
+            .put(review_item)
+            .unwrap();
+
+        let current_review = Arc::new(AtomicBool::new(true));
+        let recent_called = Arc::new(AtomicBool::new(false));
+        let current_review_check = current_review.clone();
+        let current_review_flip = current_review.clone();
+        let recent_called_cb = recent_called.clone();
+
+        reconcile_reviews_with(
+            &service,
+            "binding-a",
+            "journal-a",
+            move || {
+                let current = current_review_check.clone();
+                async move { current.load(Ordering::Acquire) }
+            },
+            move |_id| {
+                let current = current_review_flip.clone();
+                async move {
+                    current.store(false, Ordering::Release);
+                    Ok::<ReconcileReply, &'static str>(ReconcileReply::Confirmed)
+                }
+            },
+            move |_id| {
+                let recent_called = recent_called_cb.clone();
+                async move {
+                    recent_called.store(true, Ordering::Release);
+                    Ok::<RecentReceiptReply, &'static str>(RecentReceiptReply::Completed)
+                }
+            },
+            || {},
+        )
+        .await
+        .unwrap();
+
+        assert!(!recent_called.load(Ordering::Acquire));
+        let guard = service.store.lock().unwrap();
+        assert!(guard.as_ref().unwrap().items.contains_key(&review_id));
+        assert!(guard.as_ref().unwrap().payload(&review_id).exists());
+    }
+
+    #[tokio::test]
+    async fn reconcile_reviews_halts_recent_loop_on_suspend_before_and_after_await() {
+        let root = tempfile::tempdir().unwrap();
+        let mut store = Store::open(root.path().join("import")).unwrap();
+        let source = root.path().join("note.txt");
+        std::fs::write(&source, b"payload").unwrap();
+        let now = now_ms();
+
+        deliver_recent(
+            &mut store,
+            &source,
+            30,
+            "older.md",
+            "journal-a",
+            "20261213_130001",
+            now.saturating_sub(20_000),
+        );
+        deliver_recent(
+            &mut store,
+            &source,
+            31,
+            "newer.md",
+            "journal-a",
+            "20261213_130002",
+            now.saturating_sub(10_000),
+        );
+        let service = Arc::new(test_service(store));
+        let service_for_suspend = service.clone();
+        let queried = Arc::new(Mutex::new(Vec::<String>::new()));
+        let publishes = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let queried_cb = queried.clone();
+        let publishes_cb = publishes.clone();
+
+        // Suspend arrives while awaiting receipt #1 -> reply discarded, receipt #2 not queried.
+        reconcile_reviews_with(
+            &service,
+            "binding-a",
+            "journal-a",
+            || async { true },
+            |_id| async { Ok::<ReconcileReply, &'static str>(ReconcileReply::Unchanged) },
+            move |id| {
+                let queried = queried_cb.clone();
+                let service_for_suspend = service_for_suspend.clone();
+                async move {
+                    queried.lock().unwrap().push(id);
+                    mark_suspending(&service_for_suspend.power);
+                    Ok::<RecentReceiptReply, &'static str>(RecentReceiptReply::Completed)
+                }
+            },
+            move || {
+                publishes_cb.fetch_add(1, Ordering::AcqRel);
+            },
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(*queried.lock().unwrap(), vec!["20261213_130002"]);
+        assert_eq!(publishes.load(Ordering::Acquire), 0);
+        let guard = service.store.lock().unwrap();
+        for receipt in guard.as_ref().unwrap().recent_for("journal-a", now_ms()) {
+            assert_eq!(receipt.outcome, RecentReceiptOutcome::Arrived);
+        }
     }
 }

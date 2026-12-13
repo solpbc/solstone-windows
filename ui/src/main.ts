@@ -1150,11 +1150,14 @@ let folderConfirmCloudId: string | null = null;
 let folderPreviewLoadingId: string | null = null;
 let folderPhotoOpenError: string | null = null;
 
+type ImportReceiptOutcome = "arrived" | "completed" | "failed";
+
 interface ImportReceipt {
   filename: string;
   import_id?: string | null;
   instance_id?: string;
   delivered_at_epoch_ms: number;
+  outcome?: ImportReceiptOutcome;
 }
 interface ImportRow {
   id: string;
@@ -6379,6 +6382,7 @@ function openDeskSource(id: string): void {
   }
   rerender();
   if (deskPane === "import") {
+    void invoke("import_reconcile").catch(() => undefined);
     void maybeEnterDiscoveryPane();
     void refreshImportDiscoveryStatus();
     void maybeMarkDiscoverySeen();
@@ -7036,6 +7040,43 @@ function importCheckSvg(): SVGSVGElement {
   path.setAttribute("stroke-linecap", "round");
   path.setAttribute("stroke-linejoin", "round");
   svg.append(path);
+  return svg;
+}
+
+function importArrivedSvg(): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "desk-import-arrived");
+  const rect = document.createElementNS(ns, "rect");
+  rect.setAttribute("x", "3.25");
+  rect.setAttribute("y", "3.25");
+  rect.setAttribute("width", "9.5");
+  rect.setAttribute("height", "9.5");
+  rect.setAttribute("rx", "2.5");
+  rect.setAttribute("fill", "none");
+  rect.setAttribute("stroke", "currentColor");
+  rect.setAttribute("stroke-width", "1.75");
+  svg.append(rect);
+  return svg;
+}
+
+function importFailedSvg(): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "desk-import-failed");
+  const rect = document.createElementNS(ns, "rect");
+  rect.setAttribute("x", "4.25");
+  rect.setAttribute("y", "4.25");
+  rect.setAttribute("width", "7.5");
+  rect.setAttribute("height", "7.5");
+  rect.setAttribute("rx", "1.4");
+  rect.setAttribute("transform", "rotate(45 8 8)");
+  rect.setAttribute("fill", "currentColor");
+  svg.append(rect);
   return svg;
 }
 
@@ -8126,17 +8167,34 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     const now = nowSecs();
     const recentItems: HTMLLIElement[] = [];
     for (const receipt of receipts) {
+      const outcome: ImportReceiptOutcome =
+        receipt.outcome === "completed" || receipt.outcome === "failed"
+          ? receipt.outcome
+          : "arrived";
       const li = document.createElement("li");
       li.className = "desk-import-recent-item";
+      li.dataset.outcome = outcome;
       const deliveredSecs = Math.floor(receipt.delivered_at_epoch_ms / 1000);
       const rel = relativeTaken(deliveredSecs, now);
-      const metaText = t("windows.import.recentmeta", { relative: rel });
+      const metaText =
+        outcome === "completed"
+          ? t("windows.import.recentcomplete", { relative: rel })
+          : outcome === "failed"
+            ? t("windows.import.recentfailed", { relative: rel })
+            : t("windows.import.recentmeta", { relative: rel });
+      const markerSvg =
+        outcome === "completed"
+          ? importCheckSvg()
+          : outcome === "failed"
+            ? importFailedSvg()
+            : importArrivedSvg();
       const textWrap = document.createElement("span");
       textWrap.className = "desk-import-recent-text";
       const nameSpan = text("strong", receipt.filename);
       nameSpan.className = "desk-import-name";
       const metaSpan = text("span", metaText);
-      metaSpan.className = "desk-import-recent-meta";
+      metaSpan.className =
+        outcome === "failed" ? "desk-import-recent-meta is-failed" : "desk-import-recent-meta";
       textWrap.append(nameSpan, metaSpan);
 
       if (pairedConfirmed && isValidImportId(receipt.import_id)) {
@@ -8147,12 +8205,16 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
         btn.dataset.automationId = `settings.import.recent.${openId}`;
         btn.setAttribute(
           "aria-label",
-          t("windows.import.recenta11y", { name: receipt.filename, relative: rel }),
+          outcome === "completed"
+            ? t("windows.import.recentcompletea11y", { name: receipt.filename, relative: rel })
+            : outcome === "failed"
+              ? t("windows.import.recentfaileda11y", { name: receipt.filename, relative: rel })
+              : t("windows.import.recenta11y", { name: receipt.filename, relative: rel }),
         );
         const chev = text("span", "\u203A");
         chev.className = "desk-chevron";
         chev.setAttribute("aria-hidden", "true");
-        btn.append(importCheckSvg(), textWrap, chev);
+        btn.append(markerSvg, textWrap, chev);
         btn.onclick = () => {
           void importAction("import_open_journal_item", { id: openId });
         };
@@ -8160,7 +8222,16 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
       } else {
         const rowDiv = document.createElement("div");
         rowDiv.className = "desk-import-recent-row";
-        rowDiv.append(importCheckSvg(), textWrap);
+        rowDiv.setAttribute("role", "group");
+        rowDiv.setAttribute(
+          "aria-label",
+          outcome === "completed"
+            ? t("windows.import.recentcompleteplaina11y", { name: receipt.filename, relative: rel })
+            : outcome === "failed"
+              ? t("windows.import.recentfailedplaina11y", { name: receipt.filename, relative: rel })
+              : t("windows.import.recentarrivedplaina11y", { name: receipt.filename, relative: rel }),
+        );
+        rowDiv.append(markerSvg, textWrap);
         li.append(rowDiv);
       }
       recentItems.push(li);

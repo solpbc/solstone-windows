@@ -1391,11 +1391,24 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   background: var(--desk-line);
 }
 
-.desk-import-check {
+.desk-import-check,
+.desk-import-arrived,
+.desk-import-failed {
   width: 14px;
   height: 14px;
   flex: none;
+}
+
+.desk-import-check {
   color: var(--desk-connected);
+}
+
+.desk-import-arrived {
+  color: var(--desk-subtle);
+}
+
+.desk-import-failed {
+  color: var(--desk-danger);
 }
 
 .desk-import-recent-text {
@@ -1409,6 +1422,10 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
 .desk-import-recent-meta {
   color: var(--desk-subtle);
   font-size: 12.5px;
+}
+
+.desk-import-recent-meta.is-failed {
+  color: var(--desk-danger);
 }
 
 .desk-import-history-link {

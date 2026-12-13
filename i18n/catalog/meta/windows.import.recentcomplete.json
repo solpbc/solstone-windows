@@ -1,0 +1,21 @@
+{
+  "description": "Sub-line for a confirmed completed recent import receipt",
+  "context": "Windows app import pane recent section row detail.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "relative",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "808f67e05de062f13281df9d706198594669b9601f35061396074853aa5fef90",
+  "risk": "routine",
+  "auto_merge": true
+}

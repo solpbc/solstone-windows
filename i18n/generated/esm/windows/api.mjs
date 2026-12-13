@@ -3513,6 +3513,60 @@ const MESSAGES = {
       { name: "relative", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.import.recentarrivedplaina11y": {
+    resourceKey: "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "relative", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.recentcomplete": {
+    resourceKey: "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+    formatIntent: "text",
+    arguments: [
+      { name: "relative", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.recentcompletea11y": {
+    resourceKey: "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "relative", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.recentcompleteplaina11y": {
+    resourceKey: "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "relative", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.recentfailed": {
+    resourceKey: "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+    formatIntent: "text",
+    arguments: [
+      { name: "relative", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.recentfaileda11y": {
+    resourceKey: "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "relative", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.import.recentfailedplaina11y": {
+    resourceKey: "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "relative", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
   "windows.import.recentmeta": {
     resourceKey: "m77696e646f77732e696d706f72742e726563656e746d657461",
     formatIntent: "text",

@@ -17793,19 +17793,315 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩, in deinem Journal, ⁨sample⁩. in deinem Journal öffnen.",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩, in deinem Journal, ⁨sample⁩. in deinem Journal öffnen.",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"de\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -17832,13 +18128,13 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "in deinem Journal · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "de",
-      "logical_expected": "in deinem Journal · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"de\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -28218,11 +28514,11 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "in deinem Journal.",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "de",
-      "logical_expected": "in deinem Journal.",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"de\", \"windows.ui.inyourjournal\", &[])",
@@ -61549,19 +61845,315 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩, in your journal, ⁨sample⁩. open in your journal.",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "en-US",
-      "logical_expected": "⁨sample⁩, in your journal, ⁨sample⁩. open in your journal.",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"en-US\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -61588,13 +62180,13 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "in your journal · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "en-US",
-      "logical_expected": "in your journal · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"en-US\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -71974,11 +72566,11 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "in your journal.",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "en-US",
-      "logical_expected": "in your journal.",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"en-US\", \"windows.ui.inyourjournal\", &[])",
@@ -105305,19 +105897,315 @@
       },
       "cardinal": "one-many",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩, en tu diario, ⁨sample⁩. abrir en tu diario.",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩, en tu diario, ⁨sample⁩. abrir en tu diario.",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"es-419\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -105344,13 +106232,13 @@
       },
       "cardinal": "one-many",
       "expectation_kind": "resource-golden",
-      "expected": "en tu diario · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "en tu diario · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"es-419\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -115730,11 +116618,11 @@
       },
       "cardinal": "one-many",
       "expectation_kind": "resource-golden",
-      "expected": "en tu diario.",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "es-419",
-      "logical_expected": "en tu diario.",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"es-419\", \"windows.ui.inyourjournal\", &[])",
@@ -149061,19 +149949,315 @@
       },
       "cardinal": "one-zero-many",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩, dans ton journal, ⁨sample⁩. ouvrir dans ton journal.",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩, dans ton journal, ⁨sample⁩. ouvrir dans ton journal.",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"fr\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -149100,13 +150284,13 @@
       },
       "cardinal": "one-zero-many",
       "expectation_kind": "resource-golden",
-      "expected": "dans ton journal · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "fr",
-      "logical_expected": "dans ton journal · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"fr\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -159486,11 +160670,11 @@
       },
       "cardinal": "one-zero-many",
       "expectation_kind": "resource-golden",
-      "expected": "dans ton journal.",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "fr",
-      "logical_expected": "dans ton journal.",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"fr\", \"windows.ui.inyourjournal\", &[])",
@@ -192817,19 +194001,315 @@
       },
       "cardinal": "one-zero",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩, आपके जर्नल में, ⁨sample⁩। अपने जर्नल में खोलें।",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩, आपके जर्नल में, ⁨sample⁩। अपने जर्नल में खोलें।",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"hi\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -192856,13 +194336,13 @@
       },
       "cardinal": "one-zero",
       "expectation_kind": "resource-golden",
-      "expected": "आपके जर्नल में · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "hi",
-      "logical_expected": "आपके जर्नल में · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"hi\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -203242,11 +204722,11 @@
       },
       "cardinal": "one-zero",
       "expectation_kind": "resource-golden",
-      "expected": "आपके जर्नल में।",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "hi",
-      "logical_expected": "आपके जर्नल में।",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"hi\", \"windows.ui.inyourjournal\", &[])",
@@ -236573,19 +238053,315 @@
       },
       "cardinal": "one-many",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩, nel tuo diario, ⁨sample⁩. apri nel tuo diario.",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩, nel tuo diario, ⁨sample⁩. apri nel tuo diario.",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"it\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -236612,13 +238388,13 @@
       },
       "cardinal": "one-many",
       "expectation_kind": "resource-golden",
-      "expected": "nel tuo diario · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "it",
-      "logical_expected": "nel tuo diario · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"it\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -246998,11 +248774,11 @@
       },
       "cardinal": "one-many",
       "expectation_kind": "resource-golden",
-      "expected": "nel tuo diario.",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "it",
-      "logical_expected": "nel tuo diario.",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"it\", \"windows.ui.inyourjournal\", &[])",
@@ -280329,19 +282105,315 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ ⁨sample⁩။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩၊ သင့်ဂျာနယ်ထဲတွင် ရှိသည်၊ ⁨sample⁩။ ဂျာနယ်ထဲတွင် ဖွင့်ပါ။",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"my\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -280368,13 +282440,13 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "သင့်ဂျာနယ်ထဲတွင် ရှိသည် · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "my",
-      "logical_expected": "သင့်ဂျာနယ်ထဲတွင် ရှိသည် · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"my\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -290754,11 +292826,11 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "သင့်ဂျာနယ်ထဲတွင် ရှိသည်။",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "my",
-      "logical_expected": "သင့်ဂျာနယ်ထဲတွင် ရှိသည်။",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"my\", \"windows.ui.inyourjournal\", &[])",
@@ -324085,19 +326157,315 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩, మీ జర్నల్‌లో, ⁨sample⁩. మీ జర్నల్‌లో తెరవండి.",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩, మీ జర్నల్‌లో, ⁨sample⁩. మీ జర్నల్‌లో తెరవండి.",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"te\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -324124,13 +326492,13 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "మీ జర్నల్‌లో · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "te",
-      "logical_expected": "మీ జర్నల్‌లో · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"te\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -334510,11 +336878,11 @@
       },
       "cardinal": "en",
       "expectation_kind": "resource-golden",
-      "expected": "మీ జర్నల్‌లో.",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "te",
-      "logical_expected": "మీ జర్నల్‌లో.",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"te\", \"windows.ui.inyourjournal\", &[])",
@@ -367841,19 +370209,315 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩ อยู่ใน journal ของคุณ ⁨sample⁩ เปิดใน journal ของคุณ",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ อยู่ใน journal ของคุณ ⁨sample⁩ เปิดใน journal ของคุณ",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"th\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -367880,13 +370544,13 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "อยู่ใน journal ของคุณ · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "th",
-      "logical_expected": "อยู่ใน journal ของคุณ · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"th\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -378266,11 +380930,11 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "อยู่ใน journal ของคุณ",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "th",
-      "logical_expected": "อยู่ใน journal ของคุณ",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"th\", \"windows.ui.inyourjournal\", &[])",
@@ -411597,19 +414261,315 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "⁨sample⁩，在你的 journal 里，⁨sample⁩。在你的 journal 里打开。",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "folder": null,
       "inputs": {
         "name": "sample",
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩，在你的 journal 里，⁨sample⁩。在你的 journal 里打开。",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩. open in your journal.",
       "message_id": "windows.import.recenta11y",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recenta11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e696d706f72742e726563656e7461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentarrivedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.import.recentarrivedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "⁨sample⁩, reached your journal, ⁨sample⁩.",
+      "message_id": "windows.import.recentarrivedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentarrivedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcomplete\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.import.recentcomplete",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "import complete · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "import complete · ⁨sample⁩",
+      "message_id": "windows.import.recentcomplete",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentcomplete\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompletea11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.import.recentcompletea11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentcompletea11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentcompletea11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentcompleteplaina11y\u0004m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.import.recentcompleteplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "⁨sample⁩, import complete, ⁨sample⁩.",
+      "message_id": "windows.import.recentcompleteplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentcompleteplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailed\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.import.recentfailed",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "import failed · ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "relative": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "import failed · ⁨sample⁩",
+      "message_id": "windows.import.recentfailed",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentfailed\", &[(\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfaileda11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.import.recentfaileda11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩. open in your journal.",
+      "message_id": "windows.import.recentfaileda11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentfaileda11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c656461313179",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "relative",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.import.recentfailedplaina11y\u0004m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "gettext_plural_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.import.recentfailedplaina11y",
+        "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "folder": null,
+      "inputs": {
+        "name": "sample",
+        "relative": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "⁨sample⁩, import failed, ⁨sample⁩.",
+      "message_id": "windows.import.recentfailedplaina11y",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentfailedplaina11y\", &[(\"name\", Value::String(\"sample\")), (\"relative\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e696d706f72742e726563656e746661696c6564706c61696e61313179",
       "target": "rust"
     },
     {
@@ -411636,13 +414596,13 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "在你的 journal 里 · ⁨sample⁩",
+      "expected": "reached your journal · ⁨sample⁩",
       "folder": null,
       "inputs": {
         "relative": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "在你的 journal 里 · ⁨sample⁩",
+      "logical_expected": "reached your journal · ⁨sample⁩",
       "message_id": "windows.import.recentmeta",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.recentmeta\", &[(\"relative\", Value::String(\"sample\"))])",
@@ -422022,11 +424982,11 @@
       },
       "cardinal": "other",
       "expectation_kind": "resource-golden",
-      "expected": "在你的 journal 里。",
+      "expected": "reached your journal.",
       "folder": null,
       "inputs": {},
       "locale": "zh-Hans",
-      "logical_expected": "在你的 journal 里。",
+      "logical_expected": "reached your journal.",
       "message_id": "windows.ui.inyourjournal",
       "own_reader": "rust-api",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.inyourjournal\", &[])",

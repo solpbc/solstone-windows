@@ -1471,6 +1471,68 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.import.recentarrivedplaina11y": [
+    [
+      "name",
+      "string"
+    ],
+    [
+      "relative",
+      "string"
+    ]
+  ],
+  "windows.import.recentcomplete": [
+    [
+      "relative",
+      "string"
+    ]
+  ],
+  "windows.import.recentcompletea11y": [
+    [
+      "name",
+      "string"
+    ],
+    [
+      "relative",
+      "string"
+    ]
+  ],
+  "windows.import.recentcompleteplaina11y": [
+    [
+      "name",
+      "string"
+    ],
+    [
+      "relative",
+      "string"
+    ]
+  ],
+  "windows.import.recentfailed": [
+    [
+      "relative",
+      "string"
+    ]
+  ],
+  "windows.import.recentfaileda11y": [
+    [
+      "name",
+      "string"
+    ],
+    [
+      "relative",
+      "string"
+    ]
+  ],
+  "windows.import.recentfailedplaina11y": [
+    [
+      "name",
+      "string"
+    ],
+    [
+      "relative",
+      "string"
+    ]
+  ],
   "windows.import.recentmeta": [
     [
       "relative",
