@@ -2172,6 +2172,28 @@ windows.import.discovery.metaunsized = { $folder } · { $date }
 windows.import.discovery.mixedcaveatgemini = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
 
 windows.import.discovery.mixedcaveattakeout = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
+windows.import.discovery.actionimportkeep = importer Google Keep…
+windows.import.discovery.actionimportblogger = importer Blogger…
+windows.import.discovery.actionimportkeepblogger = importer Google Keep et Blogger…
+windows.import.discovery.a11yimportkeep = importer Google Keep depuis { $name }
+windows.import.discovery.a11yimportblogger = importer Blogger depuis { $name }
+windows.import.discovery.a11yimportkeepblogger = importer Google Keep et Blogger depuis { $name }
+windows.import.discovery.reasonphotoskeep = la liste du ZIP correspond à Google Photos et Google Keep.
+windows.import.discovery.reasonphotosblogger = la liste du ZIP correspond à Google Photos et Blogger.
+windows.import.discovery.reasonphotoskeepblogger = la liste du ZIP correspond à Google Photos, Google Keep et Blogger.
+windows.import.discovery.mixedcaveatphotosdualkeep = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Google Keep est importé.
+windows.import.discovery.mixedcaveatphotosdualblogger = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Blogger est importé.
+windows.import.discovery.mixedcaveatphotosdualkeepblogger = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep et Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seuls Google Keep et Blogger sont importés.
+windows.import.discovery.mixedcaveatphotosnoteskeep = ZIP mixte · si tu choisis cet élément, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep, jamais Google Photos, et ton journal supprime la copie envoyée une fois terminé.
+windows.import.discovery.mixedcaveatphotosnotesblogger = ZIP mixte · si tu choisis cet élément, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Blogger, jamais Google Photos, et ton journal supprime la copie envoyée une fois terminé.
+windows.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP mixte · si tu choisis cet élément, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep et Blogger, jamais Google Photos, et ton journal supprime la copie envoyée une fois terminé.
+windows.import.discovery.confirmwithphotoskeepsized = tout le fichier de { $size } part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep, jamais Google Photos. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+windows.import.discovery.confirmwithphotoskeepunsized = tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep, jamais Google Photos. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+windows.import.discovery.confirmwithphotosbloggersized = tout le fichier de { $size } part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Blogger, jamais Google Photos. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+windows.import.discovery.confirmwithphotosbloggerunsized = tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Blogger, jamais Google Photos. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+windows.import.discovery.confirmwithphotoskeepbloggersized = tout le fichier de { $size } part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep et Blogger, jamais Google Photos. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+windows.import.discovery.confirmwithphotoskeepbloggerunsized = tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep et Blogger, jamais Google Photos. ton journal le vérifie et supprime automatiquement la copie envoyée une fois l’importation terminée.
+windows.import.discovery.confirmbtnsendentire = envoyer tout le fichier
 
 windows.import.discovery.onetimeaccess = l’app solstone n’a pas pu ouvrir { $folder }. vérifie les autorisations du dossier ou choisis un autre dossier.
 

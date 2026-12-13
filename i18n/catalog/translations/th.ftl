@@ -2094,6 +2094,28 @@ windows.import.discovery.metaunsized = { $folder } · { $date }
 windows.import.discovery.mixedcaveatgemini = ZIP แบบผสม · การเลือกนี้จะนำไฟล์ทั้งหมดไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และ journal ของคุณจะลบสำเนาที่อัปโหลดเมื่อเสร็จสิ้น เว้นแต่จะเปิดเก็บไฟล์ต้นฉบับไว้สำหรับ Gemini
 
 windows.import.discovery.mixedcaveattakeout = ZIP แบบผสม · การเลือกนี้จะนำไฟล์ทั้งหมดไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และ journal ของคุณจะลบสำเนาที่อัปโหลดเมื่อเสร็จสิ้น
+windows.import.discovery.actionimportkeep = นำเข้า Google Keep…
+windows.import.discovery.actionimportblogger = นำเข้า Blogger…
+windows.import.discovery.actionimportkeepblogger = นำเข้า Google Keep และ Blogger…
+windows.import.discovery.a11yimportkeep = นำเข้า Google Keep จาก { $name }
+windows.import.discovery.a11yimportblogger = นำเข้า Blogger จาก { $name }
+windows.import.discovery.a11yimportkeepblogger = นำเข้า Google Keep และ Blogger จาก { $name }
+windows.import.discovery.reasonphotoskeep = รายชื่อใน ZIP ตรงกับ Google Photos และ Google Keep
+windows.import.discovery.reasonphotosblogger = รายชื่อใน ZIP ตรงกับ Google Photos และ Blogger
+windows.import.discovery.reasonphotoskeepblogger = รายชื่อใน ZIP ตรงกับ Google Photos, Google Keep และ Blogger
+windows.import.discovery.mixedcaveatphotosdualkeep = การสแกนรูปภาพทำงานในตำแหน่งเดิมโดยไม่คัดลอกทั้งไฟล์ และนำเข้าเฉพาะรูปภาพที่น่าจดจำ หากต้องการนำเข้า Google Keep จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และจะนำเข้าเฉพาะ Google Keep
+windows.import.discovery.mixedcaveatphotosdualblogger = การสแกนรูปภาพทำงานในตำแหน่งเดิมโดยไม่คัดลอกทั้งไฟล์ และนำเข้าเฉพาะรูปภาพที่น่าจดจำ หากต้องการนำเข้า Blogger จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และจะนำเข้าเฉพาะ Blogger
+windows.import.discovery.mixedcaveatphotosdualkeepblogger = การสแกนรูปภาพทำงานในตำแหน่งเดิมโดยไม่คัดลอกทั้งไฟล์ และนำเข้าเฉพาะรูปภาพที่น่าจดจำ หากต้องการนำเข้า Google Keep และ Blogger จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า และจะนำเข้าเฉพาะ Google Keep และ Blogger
+windows.import.discovery.mixedcaveatphotosnoteskeep = ZIP แบบผสม · หากคุณเลือกตัวเลือกนี้ จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep โดยไม่นำเข้า Google Photos เลย และ journal ของคุณจะนำสำเนาที่อัปโหลดออกเมื่อเสร็จสิ้น
+windows.import.discovery.mixedcaveatphotosnotesblogger = ZIP แบบผสม · หากคุณเลือกตัวเลือกนี้ จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Blogger โดยไม่นำเข้า Google Photos เลย และ journal ของคุณจะนำสำเนาที่อัปโหลดออกเมื่อเสร็จสิ้น
+windows.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP แบบผสม · หากคุณเลือกตัวเลือกนี้ จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep และ Blogger โดยไม่นำเข้า Google Photos เลย และ journal ของคุณจะนำสำเนาที่อัปโหลดออกเมื่อเสร็จสิ้น
+windows.import.discovery.confirmwithphotoskeepsized = จะส่งไฟล์ขนาด { $size } ทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+windows.import.discovery.confirmwithphotoskeepunsized = จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+windows.import.discovery.confirmwithphotosbloggersized = จะส่งไฟล์ขนาด { $size } ทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Blogger โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+windows.import.discovery.confirmwithphotosbloggerunsized = จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Blogger โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+windows.import.discovery.confirmwithphotoskeepbloggersized = จะส่งไฟล์ขนาด { $size } ทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep และ Blogger โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+windows.import.discovery.confirmwithphotoskeepbloggerunsized = จะส่งทั้งไฟล์ (รวมถึง Google Photos) ไปยัง journal ของคุณเพื่อประมวลผลการนำเข้า ครั้งนี้จะนำเข้าเฉพาะ Google Keep และ Blogger โดยไม่นำเข้า Google Photos เลย journal ของคุณจะตรวจสอบไฟล์ และเมื่อนำเข้าเสร็จจะนำสำเนาที่อัปโหลดออกโดยอัตโนมัติ
+windows.import.discovery.confirmbtnsendentire = ส่งทั้งไฟล์
 
 windows.import.discovery.onetimeaccess = แอป solstone เปิด { $folder } ไม่ได้ ตรวจสอบสิทธิ์โฟลเดอร์ หรือเลือกโฟลเดอร์อื่น
 

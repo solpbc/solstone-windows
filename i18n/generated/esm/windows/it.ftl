@@ -832,6 +832,12 @@ m77696e646f77732e696d706f72742e646973636f766572792e613131796469736d697373 = igno
 
 m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f7274 = importa { $name }
 
+m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f7274626c6f67676572 = importa Blogger da { $name }
+
+m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f72746b656570 = importa Google Keep da { $name }
+
+m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f72746b656570626c6f67676572 = importa Google Keep e Blogger da { $name }
+
 m77696e646f77732e696d706f72742e646973636f766572792e613131797265636f766572 = mostra di nuovo { $name }
 
 m77696e646f77732e696d706f72742e646973636f766572792e6131317972657665616c = mostra { $name } in Esplora file
@@ -858,6 +864,12 @@ m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e6469736d697373 = 
 
 m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f7274 = importa…
 
+m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f7274626c6f67676572 = importa Blogger…
+
+m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656570 = importa Google Keep…
+
+m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656570626c6f67676572 = importa Google Keep e Blogger…
+
 m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e72657665616c = mostra in Esplora file
 
 m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e73686f77616761696e = mostra di nuovo
@@ -883,6 +895,8 @@ m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e656e74697
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e66696c65 = importa file
 
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e6c65617665 = lascia qui
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e73656e64656e74697265 = invia intero file
 
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d64657374696e6174696f6e = destinazione
 
@@ -913,6 +927,18 @@ m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c6573697a6564 = questo file di { $size } va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per questo formato nel tuo diario.
 
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564 = questo file va nel tuo diario per l'elaborazione dell'importazione. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione, salvo che conserva gli originali sia attivo per questo formato nel tuo diario.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f6767657273697a6564 = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Blogger, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f67676572756e73697a6564 = l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Blogger, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f6767657273697a6564 = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep e Blogger, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f67676572756e73697a6564 = l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep e Blogger, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b65657073697a6564 = l'intero file di { $size } va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570756e73697a6564 = l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep, mai Google Photos. il tuo diario lo controlla e rimuove automaticamente la copia caricata al termine dell'importazione.
 
 m77696e646f77732e696d706f72742e646973636f766572792e64656665726d61726b = conferma la marca del tuo diario prima di cercare esportazioni. puoi comunque scegliere i file manualmente.
 
@@ -972,6 +998,18 @@ m77696e646f77732e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $f
 
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = ZIP misto · scegliendo questo l'intero file va al tuo diario per l'elaborazione dell'importazione; il tuo diario rimuove la copia caricata al termine, salvo che conserva gli originali sia attivo per Gemini.
 
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = la scansione delle foto avviene dove si trova il file, senza copiarlo per intero, e arrivano solo le foto memorabili. per importare Blogger, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso, e arriva solo Blogger.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = la scansione delle foto avviene dove si trova il file, senza copiarlo per intero, e arrivano solo le foto memorabili. per importare Google Keep, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso, e arriva solo Google Keep.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = la scansione delle foto avviene dove si trova il file, senza copiarlo per intero, e arrivano solo le foto memorabili. per importare Google Keep e Blogger, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso, e arrivano solo Google Keep e Blogger.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572 = ZIP misto · se scegli questo, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Blogger, mai Google Photos, e il tuo diario rimuove la copia caricata al termine.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570 = ZIP misto · se scegli questo, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep, mai Google Photos, e il tuo diario rimuove la copia caricata al termine.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572 = ZIP misto · se scegli questo, l'intero file va nel tuo diario per l'elaborazione dell'importazione, Google Photos incluso. questa importazione prende solo Google Keep e Blogger, mai Google Photos, e il tuo diario rimuove la copia caricata al termine.
+
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = ZIP misto · scegliendo questo l'intero file va al tuo diario per l'elaborazione dell'importazione; il tuo diario rimuove la copia caricata al termine.
 
 m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = l'app di solstone non è riuscita ad aprire { $folder }. controlla i permessi della cartella o scegli un'altra cartella.
@@ -1027,6 +1065,12 @@ m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d6978656467656d6
 m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570 = l'elenco ZIP corrisponde a Google Keep insieme ad altri file.
 
 m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572 = l'elenco ZIP corrisponde a Google Keep e Blogger insieme ad altri file.
+
+m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f73626c6f67676572 = l'elenco ZIP corrisponde a Google Photos e Blogger.
+
+m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570 = l'elenco ZIP corrisponde a Google Photos e Google Keep.
+
+m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570626c6f67676572 = l'elenco ZIP corrisponde a Google Photos, Google Keep e Blogger.
 
 m77696e646f77732e696d706f72742e646973636f766572792e72657065617461637469766569646c65 = controllo automatico di { $folder }
 

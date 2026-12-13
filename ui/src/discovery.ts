@@ -23,7 +23,8 @@ export type DiscoveryRowKind =
   | "enex"
   | "chat"
   | "takeout_photos";
-export type DiscoveryConfirmationScope = "whole_file" | "journal_package";
+export type DiscoveryWholeZipNotesKind = "keep" | "blogger" | "keep_blogger";
+export type DiscoveryConfirmationScope = "whole_file" | "whole_file_with_photos" | "journal_package";
 
 export interface ImportDiscoveryRow {
   id: string;
@@ -39,6 +40,8 @@ export interface ImportDiscoveryRow {
   part: number | null;
   gap: boolean;
   group_id: string | null;
+  includes_photos?: boolean;
+  whole_zip_notes_kind?: DiscoveryWholeZipNotesKind | null;
 }
 
 export interface ImportDiscoveryCheck {
@@ -161,7 +164,16 @@ const VALID_ROW_KINDS = new Set<DiscoveryRowKind>([
   "chat",
   "takeout_photos",
 ]);
-const VALID_SCOPES = new Set<DiscoveryConfirmationScope>(["whole_file", "journal_package"]);
+const VALID_WHOLE_ZIP_NOTES_KINDS = new Set<DiscoveryWholeZipNotesKind>([
+  "keep",
+  "blogger",
+  "keep_blogger",
+]);
+const VALID_SCOPES = new Set<DiscoveryConfirmationScope>([
+  "whole_file",
+  "whole_file_with_photos",
+  "journal_package",
+]);
 
 function nonEmptyString(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -184,7 +196,23 @@ function parseRow(raw: unknown): ImportDiscoveryRow | null {
   if (!id || !name || !kind) return null;
   const part = nonNegInt(r.part);
   const clampedPart = part !== null && part > 0 && part <= MAX_SPLIT_PART_NUMBER ? part : null;
+  const partEligibleForSingleZip =
+    r.part === undefined || r.part === null || clampedPart === 1;
   const oversize = kind === "takeout_photos" ? false : r.oversize === true;
+  const groupId = nonEmptyString(r.group_id);
+  const rawNotesKind =
+    typeof r.whole_zip_notes_kind === "string" &&
+    VALID_WHOLE_ZIP_NOTES_KINDS.has(r.whole_zip_notes_kind as DiscoveryWholeZipNotesKind)
+      ? (r.whole_zip_notes_kind as DiscoveryWholeZipNotesKind)
+      : null;
+  const gap = r.gap === true;
+  const includesPhotos = r.includes_photos === true;
+  const wholeZipNotesKind =
+    kind === "takeout_photos" && !gap && partEligibleForSingleZip ? rawNotesKind : null;
+  const canChoose =
+    includesPhotos && kind !== "takeout_photos" && !partEligibleForSingleZip
+      ? false
+      : r.can_choose === true;
   return {
     id,
     name,
@@ -195,10 +223,12 @@ function parseRow(raw: unknown): ImportDiscoveryRow | null {
     oversize,
     size_limit: nonNegInt(r.size_limit),
     dismissed: r.dismissed === true,
-    can_choose: r.can_choose === true,
+    can_choose: canChoose,
     part: clampedPart,
-    gap: r.gap === true,
-    group_id: nonEmptyString(r.group_id),
+    gap,
+    group_id: groupId,
+    includes_photos: includesPhotos,
+    whole_zip_notes_kind: wholeZipNotesKind,
   };
 }
 
@@ -414,7 +444,83 @@ export function rowActionMode(row: ImportDiscoveryRow): DiscoveryRowActionMode {
 
 export function rowCanChoose(row: ImportDiscoveryRow): boolean {
   if (row.kind === "takeout_photos") return row.can_choose;
+  if (row.includes_photos === true && effectivePhotosNotesKind(row) === null) return false;
   return row.can_choose && !row.oversize;
+}
+
+/**
+ * Returns the explicit Keep / Blogger whole-ZIP kind when a Photos-bearing row
+ * is eligible for the separate `whole_file_with_photos` confirmation path.
+ */
+export function effectivePhotosNotesKind(row: ImportDiscoveryRow): DiscoveryWholeZipNotesKind | null {
+  if (row.oversize || row.gap || (row.part !== null && row.part !== 1)) return null;
+  if (row.kind === "takeout_photos") {
+    const nk = row.whole_zip_notes_kind ?? null;
+    return nk !== null && VALID_WHOLE_ZIP_NOTES_KINDS.has(nk) ? nk : null;
+  }
+  if (
+    row.includes_photos === true &&
+    (row.kind === "keep" || row.kind === "blogger" || row.kind === "keep_blogger")
+  ) {
+    return row.kind;
+  }
+  return null;
+}
+
+/**
+ * Fail-closed gate for inline pre-send confirmation rendering:
+ * - Photos-bearing rows (`includes_photos === true` or `kind === "takeout_photos"`)
+ *   render confirmation ONLY for `scope === "whole_file_with_photos"` and ONLY when
+ *   the row carries an eligible Keep / Blogger whole-ZIP notes kind.
+ * - Non-Photos rows NEVER render `scope === "whole_file_with_photos"`.
+ */
+export function canRenderWholeFileConfirmation(
+  row: ImportDiscoveryRow,
+  confirmation: ImportDiscoveryConfirmation | null,
+): boolean {
+  if (
+    !confirmation ||
+    confirmation.row_id !== row.id ||
+    row.dismissed ||
+    row.oversize ||
+    !rowCanChoose(row)
+  ) {
+    return false;
+  }
+  const isPhotosBearing = row.includes_photos === true || row.kind === "takeout_photos";
+  if (isPhotosBearing) {
+    return confirmation.scope === "whole_file_with_photos" && effectivePhotosNotesKind(row) !== null;
+  }
+  if (confirmation.scope === "whole_file_with_photos") {
+    return false;
+  }
+  if (confirmation.scope === "journal_package") {
+    return row.kind === "journal" || row.kind === "journal_folder";
+  }
+  return confirmation.scope === "whole_file" && rowActionMode(row).kind === "whole_file_confirm";
+}
+
+function explicitNotesActionKeys(notesKind: DiscoveryWholeZipNotesKind): {
+  label: string;
+  a11y: string;
+} {
+  switch (notesKind) {
+    case "keep":
+      return {
+        label: "windows.import.discovery.actionimportkeep",
+        a11y: "windows.import.discovery.a11yimportkeep",
+      };
+    case "blogger":
+      return {
+        label: "windows.import.discovery.actionimportblogger",
+        a11y: "windows.import.discovery.a11yimportblogger",
+      };
+    case "keep_blogger":
+      return {
+        label: "windows.import.discovery.actionimportkeepblogger",
+        a11y: "windows.import.discovery.a11yimportkeepblogger",
+      };
+  }
 }
 
 /**
@@ -602,10 +708,19 @@ export function rowKindLabelForRow(row: ImportDiscoveryRow): string {
 }
 
 export function rowGuaranteeText(row: ImportDiscoveryRow): string | null {
-  return row.kind === "takeout_photos" ? t("windows.ui.takeoutphotos.discovery.guarantee") : null;
+  if (row.kind !== "takeout_photos") return null;
+  if (effectivePhotosNotesKind(row) !== null) return null;
+  return t("windows.ui.takeoutphotos.discovery.guarantee");
 }
 
 export function rowReasonText(row: ImportDiscoveryRow): string {
+  if (row.kind === "takeout_photos") {
+    const dualNotes = effectivePhotosNotesKind(row);
+    if (dualNotes === "keep") return t("windows.import.discovery.reasonphotoskeep");
+    if (dualNotes === "blogger") return t("windows.import.discovery.reasonphotosblogger");
+    if (dualNotes === "keep_blogger") return t("windows.import.discovery.reasonphotoskeepblogger");
+    return t("windows.ui.takeoutphotos.discovery.reasonphotos");
+  }
   if (row.mixed) {
     switch (row.kind) {
       case "keep":
@@ -639,13 +754,30 @@ export function rowReasonText(row: ImportDiscoveryRow): string {
       return t("windows.import.discovery.reasonenex");
     case "chat":
       return t("windows.import.discovery.reasonchat");
-    case "takeout_photos":
-      return t("windows.ui.takeoutphotos.discovery.reasonphotos");
   }
 }
 
 export function rowMixedCaveatText(row: ImportDiscoveryRow): string | null {
-  if (!row.mixed || row.oversize) return null;
+  if (row.oversize) return null;
+  const photosNotes = effectivePhotosNotesKind(row);
+  if (row.kind === "takeout_photos") {
+    if (photosNotes === "keep") return t("windows.import.discovery.mixedcaveatphotosdualkeep");
+    if (photosNotes === "blogger") return t("windows.import.discovery.mixedcaveatphotosdualblogger");
+    if (photosNotes === "keep_blogger") {
+      return t("windows.import.discovery.mixedcaveatphotosdualkeepblogger");
+    }
+    return row.mixed ? t("windows.ui.takeoutphotos.discovery.mixedcaveat") : null;
+  }
+  if (photosNotes !== null) {
+    if (!row.can_choose) return null;
+    if (photosNotes === "keep") return t("windows.import.discovery.mixedcaveatphotosnoteskeep");
+    if (photosNotes === "blogger") {
+      return t("windows.import.discovery.mixedcaveatphotosnotesblogger");
+    }
+    return t("windows.import.discovery.mixedcaveatphotosnoteskeepblogger");
+  }
+  if (row.includes_photos === true) return null;
+  if (!row.mixed) return null;
   switch (row.kind) {
     case "gemini":
       return t("windows.import.discovery.mixedcaveatgemini");
@@ -653,14 +785,28 @@ export function rowMixedCaveatText(row: ImportDiscoveryRow): string | null {
     case "blogger":
     case "keep_blogger":
       return t("windows.import.discovery.mixedcaveattakeout");
-    case "takeout_photos":
-      return t("windows.ui.takeoutphotos.discovery.mixedcaveat");
     default:
       return null;
   }
 }
 
 export function confirmationBodyKey(row: ImportDiscoveryRow, hasSize: boolean): string {
+  const photosNotes = effectivePhotosNotesKind(row);
+  if (photosNotes === "keep") {
+    return hasSize
+      ? "windows.import.discovery.confirmwithphotoskeepsized"
+      : "windows.import.discovery.confirmwithphotoskeepunsized";
+  }
+  if (photosNotes === "blogger") {
+    return hasSize
+      ? "windows.import.discovery.confirmwithphotosbloggersized"
+      : "windows.import.discovery.confirmwithphotosbloggerunsized";
+  }
+  if (photosNotes === "keep_blogger") {
+    return hasSize
+      ? "windows.import.discovery.confirmwithphotoskeepbloggersized"
+      : "windows.import.discovery.confirmwithphotoskeepbloggerunsized";
+  }
   if (row.kind === "health") {
     return hasSize
       ? "windows.import.discovery.confirmhealthsized"
@@ -707,6 +853,9 @@ export function confirmationBodyText(row: ImportDiscoveryRow): string {
 }
 
 export function confirmationPrimaryButtonText(row: ImportDiscoveryRow): string {
+  if (effectivePhotosNotesKind(row) !== null) {
+    return t("windows.import.discovery.confirmbtnsendentire");
+  }
   if (row.mixed) return t("windows.import.discovery.confirmbtnentire");
   return t("windows.import.discovery.confirmbtnfile");
 }
@@ -880,11 +1029,7 @@ function renderCandidateRow(
   const li = el("li", "desk-discovery-row");
   li.dataset.discoveryRowId = row.id;
   const mode = rowActionMode(row);
-  const isConfirming =
-    confirmation !== null &&
-    confirmation.row_id === row.id &&
-    mode.kind === "whole_file_confirm" &&
-    rowCanChoose(row);
+  const isConfirming = canRenderWholeFileConfirmation(row, confirmation);
   if (isConfirming) li.dataset.discoveryConfirming = "true";
   if (row.oversize) li.dataset.discoveryOversize = "true";
 
@@ -1018,17 +1163,34 @@ function renderCandidateRow(
             t("windows.ui.takeoutphotos.discovery.a11y.scanphotos", { name: row.name }),
           ),
         );
+        const dualNotes = effectivePhotosNotesKind(row);
+        if (dualNotes !== null) {
+          const keys = explicitNotesActionKeys(dualNotes);
+          actions.append(
+            makeButton(
+              t(keys.label),
+              "desk-action",
+              `choose:${row.id}`,
+              "choose",
+              ctx.busy,
+              () => callbacks.onAction("choose", row.id),
+              t(keys.a11y, { name: row.name }),
+            ),
+          );
+        }
       }
     } else if (rowCanChoose(row)) {
+      const photosNotes = effectivePhotosNotesKind(row);
+      const keys = photosNotes !== null ? explicitNotesActionKeys(photosNotes) : null;
       actions.append(
         makeButton(
-          t("windows.import.discovery.actionimport"),
+          t(keys ? keys.label : "windows.import.discovery.actionimport"),
           "desk-connect desk-import-primary",
           `choose:${row.id}`,
           "choose",
           ctx.busy,
           () => callbacks.onAction("choose", row.id),
-          t("windows.import.discovery.a11yimport", { name: row.name }),
+          t(keys ? keys.a11y : "windows.import.discovery.a11yimport", { name: row.name }),
         ),
       );
     }

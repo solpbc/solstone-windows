@@ -8,9 +8,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_TRANSFER_LIMIT_BYTES,
+  canRenderWholeFileConfirmation,
   checkEmptyKind,
   confirmationBodyKey,
   confirmationBodyText,
+  confirmationPrimaryButtonText,
+  effectivePhotosNotesKind,
   folderDisplayName,
   formatBinarySize,
   groupCheckRows,
@@ -20,6 +23,9 @@ import {
   confirmDiscoveryStopCompleted,
   isDiscoveryStateLockedOrCleared,
   rowCanChoose,
+  rowGuaranteeText,
+  rowMixedCaveatText,
+  rowReasonText,
   skippedSummaryKind,
   type ImportDiscoveryCheck,
   type ImportDiscoveryRow,
@@ -81,6 +87,8 @@ function makeRow(overrides: Partial<ImportDiscoveryRow> & { id: string; name: st
     part: overrides.part !== undefined ? overrides.part : null,
     gap: overrides.gap ?? false,
     group_id: overrides.group_id !== undefined ? overrides.group_id : null,
+    includes_photos: overrides.includes_photos ?? false,
+    whole_zip_notes_kind: overrides.whole_zip_notes_kind !== undefined ? overrides.whole_zip_notes_kind : null,
   };
 }
 
@@ -787,5 +795,480 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
     app.__test__.setHealth(otherDump);
     app.__test__.rerender();
     expect(root.textContent).not.toContain(t("windows.import.discovery.stopped", { folder: "Downloads" }));
+  });
+
+  it("handles small mixed Takeout with Photos dual-action, Case-B notes, post-accepted_notes, and fail-closed confirmation gating", async () => {
+    // Wire parser parses includes_photos, whole_zip_notes_kind, and whole_file_with_photos, failing closed on invalid inputs.
+    const parsed = parseImportDiscoveryState({
+      unseen: 0,
+      default_location: "C:\\Users\\alex\\Downloads",
+      one_time: {
+        id: "chk-sm",
+        location: "C:\\Users\\alex\\Downloads",
+        phase: "complete",
+        can_repeat: false,
+        overlaps_folders: false,
+        skipped: 0,
+        reasons: [],
+        rows: [
+          {
+            id: "dual-keep",
+            name: "takeout-small-keep.zip",
+            size: 18_874_368,
+            modified: 1_765_400_000,
+            kind: "takeout_photos",
+            mixed: true,
+            oversize: false,
+            dismissed: false,
+            can_choose: true,
+            includes_photos: true,
+            whole_zip_notes_kind: "keep",
+          },
+          {
+            id: "bad-notes-kind",
+            name: "takeout-unknown.zip",
+            size: 12_000_000,
+            kind: "takeout_photos",
+            mixed: true,
+            can_choose: true,
+            includes_photos: true,
+            whole_zip_notes_kind: "gemini",
+          },
+          {
+            id: "single-numbered-001",
+            name: "takeout-20261212T000000Z-001.zip",
+            size: 12_000_000,
+            kind: "takeout_photos",
+            mixed: true,
+            can_choose: true,
+            part: 1,
+            gap: false,
+            group_id: "grp-1",
+            includes_photos: true,
+            whole_zip_notes_kind: "keep",
+          },
+          {
+            id: "split-part-2",
+            name: "takeout-20261212T000000Z-002.zip",
+            size: 12_000_000,
+            kind: "takeout_photos",
+            mixed: true,
+            can_choose: true,
+            part: 2,
+            gap: false,
+            group_id: "grp-2",
+            includes_photos: true,
+            whole_zip_notes_kind: "keep",
+          },
+          {
+            id: "gap-part-1",
+            name: "takeout-20261212T000000Z-001.zip",
+            size: 12_000_000,
+            kind: "takeout_photos",
+            mixed: true,
+            can_choose: true,
+            part: 1,
+            gap: true,
+            group_id: "grp-gap",
+            includes_photos: true,
+            whole_zip_notes_kind: "keep",
+          },
+          {
+            id: "invalid-part-zero",
+            name: "takeout-000.zip",
+            size: 12_000_000,
+            kind: "takeout_photos",
+            mixed: true,
+            can_choose: true,
+            part: 0,
+            gap: false,
+            includes_photos: true,
+            whole_zip_notes_kind: "keep",
+          },
+          {
+            id: "invalid-part-overflow",
+            name: "takeout-1000.zip",
+            size: 12_000_000,
+            kind: "takeout_photos",
+            mixed: true,
+            can_choose: true,
+            part: 1000,
+            gap: false,
+            includes_photos: true,
+            whole_zip_notes_kind: "keep",
+          },
+          {
+            id: "case-b-invalid-part-zero",
+            name: "takeout-keep-000.zip",
+            size: 12_000_000,
+            kind: "keep",
+            mixed: true,
+            can_choose: true,
+            part: 0,
+            gap: false,
+            includes_photos: true,
+          },
+          {
+            id: "case-b-invalid-part-overflow",
+            name: "takeout-keep-1000.zip",
+            size: 12_000_000,
+            kind: "keep",
+            mixed: true,
+            can_choose: true,
+            part: 1000,
+            gap: false,
+            includes_photos: true,
+          },
+          {
+            id: "case-b-blogger",
+            name: "takeout-blogger.zip",
+            size: 20_000_000,
+            kind: "blogger",
+            mixed: true,
+            can_choose: true,
+            includes_photos: true,
+            whole_zip_notes_kind: "blogger",
+          },
+        ],
+      },
+      confirmation: {
+        id: "cfm-dual",
+        row_id: "dual-keep",
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      },
+    });
+    expect(parsed).not.toBeNull();
+    const rows = parsed!.one_time!.rows;
+    expect(rows[0].includes_photos).toBe(true);
+    expect(rows[0].whole_zip_notes_kind).toBe("keep");
+    expect(rows[1].whole_zip_notes_kind).toBeNull();
+    // Standard single-file takeout-<ts>-001.zip arrives with part: 1, group_id, gap: false and MUST keep dual-action.
+    expect(rows[2].whole_zip_notes_kind).toBe("keep");
+    expect(effectivePhotosNotesKind(rows[2])).toBe("keep");
+    expect(
+      canRenderWholeFileConfirmation(rows[2], {
+        id: "c-001",
+        row_id: rows[2].id,
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      }),
+    ).toBe(true);
+    // Multi-part part > 1, gap: true, part: 0, and part > MAX_SPLIT_PART_NUMBER all fail closed.
+    expect(rows[3].whole_zip_notes_kind).toBeNull();
+    expect(rows[4].whole_zip_notes_kind).toBeNull();
+    expect(rows[5].whole_zip_notes_kind).toBeNull();
+    expect(rows[6].whole_zip_notes_kind).toBeNull();
+    // Case-B with out-of-range/zero raw part also fails closed (cannot choose, no caveat, no confirmation).
+    expect(rows[7].can_choose).toBe(false);
+    expect(rowCanChoose(rows[7])).toBe(false);
+    expect(rowMixedCaveatText(rows[7])).toBeNull();
+    expect(
+      canRenderWholeFileConfirmation(rows[7], {
+        id: "c-b0",
+        row_id: rows[7].id,
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      }),
+    ).toBe(false);
+    expect(rows[8].can_choose).toBe(false);
+    expect(rowCanChoose(rows[8])).toBe(false);
+    expect(rowMixedCaveatText(rows[8])).toBeNull();
+    expect(rows[9].includes_photos).toBe(true);
+    expect(rows[9].whole_zip_notes_kind).toBeNull();
+    expect(parsed!.confirmation?.scope).toBe("whole_file_with_photos");
+
+    // Fail-closed confirmation gating matrix.
+    const dualKeep = rows[0];
+    const singleNumbered001 = rows[2];
+    const postAccepted = makeRow({
+      id: "dual-keep",
+      name: "takeout-small-keep.zip",
+      kind: "takeout_photos",
+      mixed: true,
+      can_choose: true,
+      includes_photos: true,
+      whole_zip_notes_kind: null,
+    });
+    const caseBKeepBlogger = makeRow({
+      id: "case-b-kb",
+      name: "takeout-kb.zip",
+      kind: "keep_blogger",
+      mixed: false,
+      can_choose: true,
+      includes_photos: true,
+      whole_zip_notes_kind: null,
+    });
+    const plainKeep = makeRow({
+      id: "plain-keep",
+      name: "keep-only.zip",
+      kind: "keep",
+      mixed: true,
+      can_choose: true,
+      includes_photos: false,
+      whole_zip_notes_kind: null,
+    });
+    const geminiWithPhotos = makeRow({
+      id: "gem-photos",
+      name: "takeout-gemini.zip",
+      kind: "gemini",
+      mixed: true,
+      can_choose: true,
+      includes_photos: true,
+      whole_zip_notes_kind: null,
+    });
+
+    // Photos-bearing rows accept ONLY whole_file_with_photos when eligible and refuse whole_file.
+    expect(
+      canRenderWholeFileConfirmation(dualKeep, {
+        id: "c1",
+        row_id: dualKeep.id,
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      }),
+    ).toBe(true);
+    expect(
+      canRenderWholeFileConfirmation(dualKeep, {
+        id: "c2",
+        row_id: dualKeep.id,
+        destination: "amber · pine",
+        scope: "whole_file",
+      }),
+    ).toBe(false);
+    // Post-accepted_notes (whole_zip_notes_kind == null) refuses both scopes.
+    expect(
+      canRenderWholeFileConfirmation(postAccepted, {
+        id: "c3",
+        row_id: postAccepted.id,
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      }),
+    ).toBe(false);
+    expect(
+      canRenderWholeFileConfirmation(postAccepted, {
+        id: "c4",
+        row_id: postAccepted.id,
+        destination: "amber · pine",
+        scope: "whole_file",
+      }),
+    ).toBe(false);
+    // Case-B notes row (includes_photos == true) accepts ONLY whole_file_with_photos, refuses whole_file.
+    expect(
+      canRenderWholeFileConfirmation(caseBKeepBlogger, {
+        id: "c5",
+        row_id: caseBKeepBlogger.id,
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      }),
+    ).toBe(true);
+    expect(
+      canRenderWholeFileConfirmation(caseBKeepBlogger, {
+        id: "c6",
+        row_id: caseBKeepBlogger.id,
+        destination: "amber · pine",
+        scope: "whole_file",
+      }),
+    ).toBe(false);
+    // Non-Photos row accepts whole_file and refuses whole_file_with_photos.
+    expect(
+      canRenderWholeFileConfirmation(plainKeep, {
+        id: "c7",
+        row_id: plainKeep.id,
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      }),
+    ).toBe(false);
+    expect(
+      canRenderWholeFileConfirmation(plainKeep, {
+        id: "c8",
+        row_id: plainKeep.id,
+        destination: "amber · pine",
+        scope: "whole_file",
+      }),
+    ).toBe(true);
+    // Non-Keep/Blogger kind or Case-B with gap/part>1 + includes_photos fails closed in rowCanChoose, caveat, and confirmation.
+    const caseBWithGap = makeRow({
+      id: "case-b-gap",
+      name: "takeout-gap.zip",
+      kind: "keep",
+      mixed: true,
+      can_choose: true,
+      part: 1,
+      gap: true,
+      includes_photos: true,
+    });
+    const dualWithGap = makeRow({
+      id: "dual-gap",
+      name: "takeout-dual-gap.zip",
+      kind: "takeout_photos",
+      mixed: true,
+      can_choose: true,
+      part: 1,
+      gap: true,
+      includes_photos: true,
+      whole_zip_notes_kind: "keep",
+    });
+    expect(effectivePhotosNotesKind(caseBWithGap)).toBeNull();
+    expect(effectivePhotosNotesKind(dualWithGap)).toBeNull();
+    expect(rowCanChoose(caseBWithGap)).toBe(false);
+    expect(rowMixedCaveatText(caseBWithGap)).toBeNull();
+    expect(rowCanChoose(geminiWithPhotos)).toBe(false);
+    expect(rowMixedCaveatText(geminiWithPhotos)).toBeNull();
+    expect(
+      canRenderWholeFileConfirmation(geminiWithPhotos, {
+        id: "c9",
+        row_id: geminiWithPhotos.id,
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      }),
+    ).toBe(false);
+    expect(
+      canRenderWholeFileConfirmation(geminiWithPhotos, {
+        id: "c10",
+        row_id: geminiWithPhotos.id,
+        destination: "amber · pine",
+        scope: "whole_file",
+      }),
+    ).toBe(false);
+    expect(
+      canRenderWholeFileConfirmation(caseBWithGap, {
+        id: "c11",
+        row_id: caseBWithGap.id,
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      }),
+    ).toBe(false);
+    expect(
+      canRenderWholeFileConfirmation(dualWithGap, {
+        id: "c12",
+        row_id: dualWithGap.id,
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      }),
+    ).toBe(false);
+
+    // Copy helpers select the dedicated keys for dual-action, Case-B (even with mixed == false), and post-accepted_notes.
+    expect(effectivePhotosNotesKind(dualKeep)).toBe("keep");
+    expect(rowGuaranteeText(dualKeep)).toBeNull();
+    expect(rowReasonText(dualKeep)).toBe(t("windows.import.discovery.reasonphotoskeep"));
+    expect(rowMixedCaveatText(dualKeep)).toBe(t("windows.import.discovery.mixedcaveatphotosdualkeep"));
+    expect(confirmationBodyKey(dualKeep, true)).toBe("windows.import.discovery.confirmwithphotoskeepsized");
+    expect(confirmationBodyKey(dualKeep, false)).toBe("windows.import.discovery.confirmwithphotoskeepunsized");
+    expect(confirmationPrimaryButtonText(dualKeep)).toBe(t("windows.import.discovery.confirmbtnsendentire"));
+
+    expect(effectivePhotosNotesKind(postAccepted)).toBeNull();
+    expect(rowGuaranteeText(postAccepted)).toBe(t("windows.ui.takeoutphotos.discovery.guarantee"));
+    expect(rowReasonText(postAccepted)).toBe(t("windows.ui.takeoutphotos.discovery.reasonphotos"));
+    expect(rowMixedCaveatText(postAccepted)).toBe(t("windows.ui.takeoutphotos.discovery.mixedcaveat"));
+
+    expect(effectivePhotosNotesKind(caseBKeepBlogger)).toBe("keep_blogger");
+    expect(rowMixedCaveatText(caseBKeepBlogger)).toBe(t("windows.import.discovery.mixedcaveatphotosnoteskeepblogger"));
+    expect(confirmationBodyKey(caseBKeepBlogger, true)).toBe("windows.import.discovery.confirmwithphotoskeepbloggersized");
+    expect(confirmationPrimaryButtonText(caseBKeepBlogger)).toBe(t("windows.import.discovery.confirmbtnsendentire"));
+
+    // DOM render: single-numbered takeout-<ts>-001.zip (part: 1, group_id, gap: false) renders both actions and inline confirmation via split-group path.
+    const numberedDom = mountImportPane(
+      makeState({
+        one_time: makeCheck({
+          id: "chk-numbered-001",
+          rows: [singleNumbered001],
+        }),
+      }),
+    );
+    const numRowEl = numberedDom.querySelector<HTMLElement>("[data-discovery-row-id='single-numbered-001']");
+    expect(numRowEl).not.toBeNull();
+    expect(numRowEl!.querySelector<HTMLButtonElement>("[data-discovery-action='prepare_photos']")?.textContent).toBe(
+      t("windows.ui.takeoutphotos.discovery.action.scanphotos"),
+    );
+    expect(numRowEl!.querySelector<HTMLButtonElement>("[data-discovery-action='choose']")?.textContent).toBe(
+      t("windows.import.discovery.actionimportkeep"),
+    );
+    app.__test__.setImportDiscovery(
+      makeState({
+        one_time: makeCheck({ id: "chk-numbered-001", rows: [singleNumbered001] }),
+        confirmation: {
+          id: "cfm-num-1",
+          row_id: "single-numbered-001",
+          destination: "amber · pine",
+          scope: "whole_file_with_photos",
+        },
+      }),
+    );
+    app.__test__.rerender();
+    expect(numberedDom.querySelector("[data-discovery-confirm-id='cfm-num-1']")).not.toBeNull();
+
+    // DOM render: dual-action row shows both scan photos and explicit Keep button, dispatches choose, then shows inline confirmation.
+    const dualAtRest = makeState({
+      one_time: makeCheck({
+        id: "chk-dual-dom",
+        rows: [dualKeep, caseBKeepBlogger],
+      }),
+    });
+    const root = mountImportPane(dualAtRest);
+    const dualRowEl = root.querySelector<HTMLElement>("[data-discovery-row-id='dual-keep']");
+    expect(dualRowEl).not.toBeNull();
+    const scanBtn = dualRowEl!.querySelector<HTMLButtonElement>("[data-discovery-action='prepare_photos']");
+    const chooseBtn = dualRowEl!.querySelector<HTMLButtonElement>("[data-discovery-action='choose']");
+    expect(scanBtn?.textContent).toBe(t("windows.ui.takeoutphotos.discovery.action.scanphotos"));
+    expect(chooseBtn?.textContent).toBe(t("windows.import.discovery.actionimportkeep"));
+    expect(chooseBtn?.getAttribute("aria-label")).toBe(
+      t("windows.import.discovery.a11yimportkeep", { name: dualKeep.name }),
+    );
+    expect(dualRowEl!.textContent).toContain(t("windows.import.discovery.reasonphotoskeep"));
+    expect(dualRowEl!.textContent).toContain(t("windows.import.discovery.mixedcaveatphotosdualkeep"));
+    expect(dualRowEl!.textContent).not.toContain(t("windows.ui.takeoutphotos.discovery.guarantee"));
+
+    // Case-B row uses explicit Keep and Blogger action label and Photos-bearing notes caveat.
+    const caseBRowEl = root.querySelector<HTMLElement>("[data-discovery-row-id='case-b-kb']");
+    expect(caseBRowEl).not.toBeNull();
+    expect(caseBRowEl!.querySelector("[data-discovery-action='prepare_photos']")).toBeNull();
+    expect(caseBRowEl!.querySelector<HTMLButtonElement>("[data-discovery-action='choose']")?.textContent).toBe(
+      t("windows.import.discovery.actionimportkeepblogger"),
+    );
+    expect(caseBRowEl!.textContent).toContain(t("windows.import.discovery.mixedcaveatphotosnoteskeepblogger"));
+
+    // Clicking the explicit Keep button dispatches choose with the row ID.
+    invokeMock.mockReset();
+    invokeMock.mockImplementation(() => Promise.resolve(null));
+    chooseBtn!.click();
+    await Promise.resolve();
+    expect(invokeMock).toHaveBeenCalledWith("import_discovery_action", { action: "choose", id: "dual-keep" });
+
+    // Inline confirmation renders for whole_file_with_photos and hides the pre-confirm caveat.
+    const confirmingState = makeState({
+      one_time: makeCheck({ id: "chk-dual-dom", rows: [dualKeep] }),
+      confirmation: {
+        id: "cfm-dual-1",
+        row_id: "dual-keep",
+        destination: "amber · pine",
+        scope: "whole_file_with_photos",
+      },
+    });
+    app.__test__.setImportDiscovery(confirmingState);
+    app.__test__.rerender();
+    const confirmBox = root.querySelector<HTMLElement>("[data-discovery-confirm-id='cfm-dual-1']");
+    expect(confirmBox).not.toBeNull();
+    expect(confirmBox!.textContent).toContain(
+      t("windows.import.discovery.confirmwithphotoskeepsized", { size: formatBinarySize(dualKeep.size!) }),
+    );
+    expect(confirmBox!.querySelector<HTMLButtonElement>("[data-discovery-action='confirm']")?.textContent).toBe(
+      t("windows.import.discovery.confirmbtnsendentire"),
+    );
+    expect(root.textContent).not.toContain(t("windows.import.discovery.mixedcaveatphotosdualkeep"));
+    expect(root.textContent).not.toContain(t("windows.ui.takeoutphotos.discovery.guarantee"));
+
+    // Post-accepted_notes state drops the explicit Keep button and restores the Photos-only state.
+    app.__test__.setImportDiscovery(
+      makeState({
+        one_time: makeCheck({ id: "chk-dual-dom", rows: [postAccepted] }),
+        confirmation: null,
+      }),
+    );
+    app.__test__.rerender();
+    const afterRowEl = root.querySelector<HTMLElement>("[data-discovery-row-id='dual-keep']");
+    expect(afterRowEl!.querySelector("[data-discovery-action='prepare_photos']")).not.toBeNull();
+    expect(afterRowEl!.querySelector("[data-discovery-action='choose']")).toBeNull();
+    expect(afterRowEl!.textContent).toContain(t("windows.ui.takeoutphotos.discovery.guarantee"));
+    expect(afterRowEl!.textContent).toContain(t("windows.ui.takeoutphotos.discovery.mixedcaveat"));
   });
 });

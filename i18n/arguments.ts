@@ -1011,6 +1011,24 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.import.discovery.a11yimportblogger": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.a11yimportkeep": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.a11yimportkeepblogger": [
+    [
+      "name",
+      "string"
+    ]
+  ],
   "windows.import.discovery.a11yrecover": [
     [
       "name",
@@ -1039,6 +1057,9 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.import.discovery.actionclose": [],
   "windows.import.discovery.actiondismiss": [],
   "windows.import.discovery.actionimport": [],
+  "windows.import.discovery.actionimportblogger": [],
+  "windows.import.discovery.actionimportkeep": [],
+  "windows.import.discovery.actionimportkeepblogger": [],
   "windows.import.discovery.actionreveal": [],
   "windows.import.discovery.actionshowagain": [],
   "windows.import.discovery.actionswitchrepeat": [
@@ -1071,6 +1092,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.import.discovery.confirmbtnentire": [],
   "windows.import.discovery.confirmbtnfile": [],
   "windows.import.discovery.confirmbtnleave": [],
+  "windows.import.discovery.confirmbtnsendentire": [],
   "windows.import.discovery.confirmdestination": [],
   "windows.import.discovery.confirmhealthsized": [
     [
@@ -1121,6 +1143,27 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.import.discovery.confirmregularkeepableunsized": [],
+  "windows.import.discovery.confirmwithphotosbloggersized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmwithphotosbloggerunsized": [],
+  "windows.import.discovery.confirmwithphotoskeepbloggersized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmwithphotoskeepbloggerunsized": [],
+  "windows.import.discovery.confirmwithphotoskeepsized": [
+    [
+      "size",
+      "string"
+    ]
+  ],
+  "windows.import.discovery.confirmwithphotoskeepunsized": [],
   "windows.import.discovery.defermark": [],
   "windows.import.discovery.deferoffline": [],
   "windows.import.discovery.deferunpaired": [],
@@ -1192,6 +1235,12 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.import.discovery.mixedcaveatgemini": [],
+  "windows.import.discovery.mixedcaveatphotosdualblogger": [],
+  "windows.import.discovery.mixedcaveatphotosdualkeep": [],
+  "windows.import.discovery.mixedcaveatphotosdualkeepblogger": [],
+  "windows.import.discovery.mixedcaveatphotosnotesblogger": [],
+  "windows.import.discovery.mixedcaveatphotosnoteskeep": [],
+  "windows.import.discovery.mixedcaveatphotosnoteskeepblogger": [],
   "windows.import.discovery.mixedcaveattakeout": [],
   "windows.import.discovery.onetimeaccess": [
     [
@@ -1279,6 +1328,9 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.import.discovery.reasonmixedgemini": [],
   "windows.import.discovery.reasonmixedkeep": [],
   "windows.import.discovery.reasonmixedkeepblogger": [],
+  "windows.import.discovery.reasonphotosblogger": [],
+  "windows.import.discovery.reasonphotoskeep": [],
+  "windows.import.discovery.reasonphotoskeepblogger": [],
   "windows.import.discovery.repeatactiveidle": [
     [
       "folder",

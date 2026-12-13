@@ -819,6 +819,12 @@ m77696e646f77732e696d706f72742e646973636f766572792e613131796469736d697373 = { $n
 
 m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f7274 = { $name } importieren
 
+m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f7274626c6f67676572 = Blogger aus { $name } importieren
+
+m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f72746b656570 = Google Keep aus { $name } importieren
+
+m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f72746b656570626c6f67676572 = Google Keep und Blogger aus { $name } importieren
+
 m77696e646f77732e696d706f72742e646973636f766572792e613131797265636f766572 = { $name } wieder anzeigen
 
 m77696e646f77732e696d706f72742e646973636f766572792e6131317972657665616c = { $name } im Datei-Explorer zeigen
@@ -845,6 +851,12 @@ m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e6469736d697373 = 
 
 m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f7274 = importieren…
 
+m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f7274626c6f67676572 = Blogger importieren…
+
+m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656570 = Google Keep importieren…
+
+m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656570626c6f67676572 = Google Keep und Blogger importieren…
+
 m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e72657665616c = im Datei-Explorer zeigen
 
 m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e73686f77616761696e = wieder anzeigen
@@ -870,6 +882,8 @@ m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e656e74697
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e66696c65 = Datei importieren
 
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e6c65617665 = hier lassen
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e73656e64656e74697265 = gesamte Datei senden
 
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d64657374696e6174696f6e = Ziel
 
@@ -900,6 +914,18 @@ m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c6573697a6564 = diese Datei ({ $size }) geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für dieses Format in deinem Journal eingeschaltet.
 
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564 = diese Datei geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für dieses Format in deinem Journal eingeschaltet.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f6767657273697a6564 = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f67676572756e73697a6564 = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f6767657273697a6564 = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f67676572756e73697a6564 = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b65657073697a6564 = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570756e73697a6564 = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
 m77696e646f77732e696d706f72742e646973636f766572792e64656665726d61726b = bestätige die mark deines Journals, bevor du nach Exporten suchst. du kannst Dateien weiterhin manuell wählen.
 
@@ -959,6 +985,18 @@ m77696e646f77732e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $f
 
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder, außer Originale behalten ist für Gemini eingeschaltet.
 
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Blogger wird übernommen.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep wird übernommen.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep und Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep und Blogger werden übernommen.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572 = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570 = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572 = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder.
 
 m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = die solstone-App konnte { $folder } nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
@@ -1014,6 +1052,12 @@ m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d6978656467656d6
 m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570 = ZIP-Liste passt zu Google Keep zusammen mit weiteren Dateien.
 
 m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572 = ZIP-Liste passt zu Google Keep und Blogger zusammen mit weiteren Dateien.
+
+m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f73626c6f67676572 = ZIP-Liste passt zu Google Photos und Blogger.
+
+m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570 = ZIP-Liste passt zu Google Photos und Google Keep.
+
+m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570626c6f67676572 = ZIP-Liste passt zu Google Photos, Google Keep und Blogger.
 
 m77696e646f77732e696d706f72742e646973636f766572792e72657065617461637469766569646c65 = { $folder } wird automatisch geprüft
 

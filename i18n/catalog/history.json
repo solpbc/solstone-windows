@@ -5979,6 +5979,66 @@
       "selector": null
     },
     {
+      "id": "windows.import.discovery.a11yimportblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f7274626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.a11yimportkeep",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f72746b656570",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.a11yimportkeepblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f72746b656570626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.import.discovery.a11yrecover",
       "resource": "m77696e646f77732e696d706f72742e646973636f766572792e613131797265636f766572",
       "namespace": "windows.import.discovery",
@@ -6149,6 +6209,42 @@
     {
       "id": "windows.import.discovery.actionimport",
       "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f7274",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionimportblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f7274626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionimportkeep",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656570",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.actionimportkeepblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656570626c6f67676572",
       "namespace": "windows.import.discovery",
       "owner": "windows",
       "tombstone": false,
@@ -6336,6 +6432,18 @@
     {
       "id": "windows.import.discovery.confirmbtnleave",
       "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e6c65617665",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmbtnsendentire",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d62746e73656e64656e74697265",
       "namespace": "windows.import.discovery",
       "owner": "windows",
       "tombstone": false,
@@ -6572,6 +6680,102 @@
     {
       "id": "windows.import.discovery.confirmregularkeepableunsized",
       "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmwithphotosbloggersized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f6767657273697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmwithphotosbloggerunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f67676572756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmwithphotoskeepbloggersized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f6767657273697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmwithphotoskeepbloggerunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f67676572756e73697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmwithphotoskeepsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b65657073697a6564",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "size",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.confirmwithphotoskeepunsized",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570756e73697a6564",
       "namespace": "windows.import.discovery",
       "owner": "windows",
       "tombstone": false,
@@ -6989,6 +7193,78 @@
     {
       "id": "windows.import.discovery.mixedcaveatgemini",
       "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.mixedcaveatphotosdualblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.mixedcaveatphotosdualkeep",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.mixedcaveatphotosdualkeepblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.mixedcaveatphotosnotesblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.mixedcaveatphotosnoteskeep",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.mixedcaveatphotosnoteskeepblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572",
       "namespace": "windows.import.discovery",
       "owner": "windows",
       "tombstone": false,
@@ -7420,6 +7696,42 @@
     {
       "id": "windows.import.discovery.reasonmixedkeepblogger",
       "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonphotosblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f73626c6f67676572",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonphotoskeep",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570",
+      "namespace": "windows.import.discovery",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.import.discovery.reasonphotoskeepblogger",
+      "resource": "m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570626c6f67676572",
       "namespace": "windows.import.discovery",
       "owner": "windows",
       "tombstone": false,
