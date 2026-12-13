@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- once your journal supports it, choose "open glow" from the solstone tray menu to speak or type a thought into your journal.
+
 ### Fixed
 
 - recent imports now show when a file reached your journal and only mark it complete or failed once your journal confirms the outcome, instead of marking every file as already in your journal.

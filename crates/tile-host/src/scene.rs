@@ -356,7 +356,10 @@ mod tests {
         let mut doc = json!({"v":1,"stars":read("stars.glow"),"garden":read("garden.glow"),"words":["larkspur"]});
         let d = tempfile::tempdir().unwrap();
         let mut c = Cache::open(d.path()).unwrap();
+        assert!(c.load("").is_err());
+        assert!(c.load("one").is_err());
         let t = c.reserve("one", 1).unwrap().unwrap();
+        assert!(c.load("one").is_err());
         c.publish(t, &serde_json::to_vec(&doc).unwrap(), 1).unwrap();
         c = Cache::open(d.path()).unwrap();
         assert!(c.reserve("one", DAY).unwrap().is_none());

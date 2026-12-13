@@ -26,11 +26,9 @@ fn main() {
 
     // Layered child windows require a compatibility declaration. Keep
     // Tauri's common-controls dependency and the normal release manifest.
-    let mut windows = tauri_build::WindowsAttributes::new();
-    if cfg!(feature = "glow-preview") {
-        println!("cargo:rerun-if-changed=preview.manifest");
-        windows = windows.app_manifest(include_str!("preview.manifest"));
-    }
+    println!("cargo:rerun-if-changed=preview.manifest");
+    let mut windows =
+        tauri_build::WindowsAttributes::new().app_manifest(include_str!("preview.manifest"));
 
     // Linux does not prove the PE resource; the caller native gate does.
     if observer_contract::SETUP_SEQUENCE_ENABLED

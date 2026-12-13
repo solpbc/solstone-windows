@@ -35,7 +35,7 @@ use tile_host::{
 };
 use tokio::sync::Notify;
 
-pub(crate) const ENABLED: bool = cfg!(all(debug_assertions, feature = "glow-preview"));
+pub(crate) const ENABLED: bool = true;
 
 #[derive(Serialize, Deserialize, Clone)]
 struct Settings {
@@ -1097,17 +1097,6 @@ impl Drop for Session {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn startup_without_preview_is_inert() {
-        if !cfg!(all(debug_assertions, feature = "glow-preview")) {
-            assert!(!ENABLED);
-            assert!(SERVICE.get().is_none());
-            assert!(!ready());
-            open();
-            assert!(OPEN.lock().unwrap().is_none());
-        }
-    }
 
     #[test]
     fn startup_coordinator_covers_intro_arming_timeout_fallbacks_activate_and_cancel() {
