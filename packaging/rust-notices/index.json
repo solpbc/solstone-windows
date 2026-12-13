@@ -1,5 +1,5 @@
 {
-  "cargo_lock_sha256": "0846081811067c9e8996ceac2de5c81ae2ab4934aa77c47b0848cff71c0688c8",
+  "cargo_lock_sha256": "111158e0800429330fe48bd5676496556cc41ce349dafc557fe130d8419c4d6a",
   "notice_texts": [
     {
       "byte_end_exclusive": 2129,
@@ -1835,7 +1835,7 @@
   "notices_sha256": "307c670f09d86de0b79bb45ad3ea71a0202c9b7b84f1a9283c1e5fcce8985f2a",
   "packages": [
     {
-      "identity": "spl-core@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=392c30f83a8f163ea90fe68645886dac40ce1af2#392c30f83a8f163ea90fe68645886dac40ce1af2)",
+      "identity": "spl-core@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=2f6821e165e5efe73910877e2b5712f214fd8394#2f6821e165e5efe73910877e2b5712f214fd8394)",
       "license_election": null,
       "license_expression": "AGPL-3.0-only",
       "name": "spl-core",
@@ -1847,11 +1847,11 @@
           "source_kind": "crate-archive"
         }
       ],
-      "source": "git+https://github.com/solpbc/spl-rust?rev=392c30f83a8f163ea90fe68645886dac40ce1af2#392c30f83a8f163ea90fe68645886dac40ce1af2",
+      "source": "git+https://github.com/solpbc/spl-rust?rev=2f6821e165e5efe73910877e2b5712f214fd8394#2f6821e165e5efe73910877e2b5712f214fd8394",
       "version": "0.1.0"
     },
     {
-      "identity": "spl-home@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=392c30f83a8f163ea90fe68645886dac40ce1af2#392c30f83a8f163ea90fe68645886dac40ce1af2)",
+      "identity": "spl-home@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=2f6821e165e5efe73910877e2b5712f214fd8394#2f6821e165e5efe73910877e2b5712f214fd8394)",
       "license_election": null,
       "license_expression": "AGPL-3.0-only",
       "name": "spl-home",
@@ -1863,11 +1863,11 @@
           "source_kind": "committed-override"
         }
       ],
-      "source": "git+https://github.com/solpbc/spl-rust?rev=392c30f83a8f163ea90fe68645886dac40ce1af2#392c30f83a8f163ea90fe68645886dac40ce1af2",
+      "source": "git+https://github.com/solpbc/spl-rust?rev=2f6821e165e5efe73910877e2b5712f214fd8394#2f6821e165e5efe73910877e2b5712f214fd8394",
       "version": "0.1.0"
     },
     {
-      "identity": "spl-transport@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=392c30f83a8f163ea90fe68645886dac40ce1af2#392c30f83a8f163ea90fe68645886dac40ce1af2)",
+      "identity": "spl-transport@0.1.0 (git+https://github.com/solpbc/spl-rust?rev=2f6821e165e5efe73910877e2b5712f214fd8394#2f6821e165e5efe73910877e2b5712f214fd8394)",
       "license_election": null,
       "license_expression": "AGPL-3.0-only",
       "name": "spl-transport",
@@ -1879,7 +1879,7 @@
           "source_kind": "committed-override"
         }
       ],
-      "source": "git+https://github.com/solpbc/spl-rust?rev=392c30f83a8f163ea90fe68645886dac40ce1af2#392c30f83a8f163ea90fe68645886dac40ce1af2",
+      "source": "git+https://github.com/solpbc/spl-rust?rev=2f6821e165e5efe73910877e2b5712f214fd8394#2f6821e165e5efe73910877e2b5712f214fd8394",
       "version": "0.1.0"
     },
     {
@@ -11480,7 +11480,7 @@
     "filter_platform": "x86_64-pc-windows-msvc",
     "notice_text_count": 305,
     "query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-pc-windows-msvc; follow non-dev edges from solstone-windows-app",
-    "query_utc": "2026-12-13T09:00:41.444557+00:00",
+    "query_utc": "2026-12-13T19:42:50.906563+00:00",
     "root_package": "solstone-windows-app",
     "source": "non-dev dependency closure; conservative inclusion, not exact PE link graph",
     "workspace_package_count": 32
