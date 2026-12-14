@@ -2907,3 +2907,31 @@ windows.screen.resetexclusionsfailed = couldn't save your left-out list. check f
 windows.screenshots.unreadable = can't read { $folder }.
 
 windows.ui.takeoutphotos.interrupted.journalerror.title = import needs attention
+
+windows.pill.syncing = { $display } syncing
+
+windows.pill.syncinglinger = syncing
+
+windows.pill.waiting = { $display } waiting
+
+windows.tray.connectedallcaughtup = connected · all caught up
+
+windows.tray.connectedwaiting = connected · { $display } waiting
+
+windows.ui.syncingtoyourjournal = syncing to your journal…
+
+windows.ui.whatiswaiting = what is waiting
+
+windows.technical.onthisdevice = on this PC
+
+windows.technical.quarantinenote = items that couldn't finish saving or go into your journal. they stay here unless you remove them.
+
+windows.technical.refusednote = { $display } waiting longer before trying again.
+
+windows.technical.remove = remove
+
+windows.technical.removeconfirm = remove from this PC?
+
+windows.technical.removefailed = couldn't remove this item right now.
+
+windows.technical.listfailed = couldn't read held items right now.

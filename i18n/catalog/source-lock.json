@@ -35806,6 +35806,20 @@
       ]
     },
     {
+      "id": "windows.pill.syncing",
+      "source": "2befa6c29f4e84944c34f5beb1344310d2ebe889436c4f2817ab7dfe309f24a9",
+      "contract": "d52d363b4317a29e996fbf28a9b6e0346b9bdca12d16f5efe948b4558663efb9",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.pill.syncinglinger",
+      "source": "d768e8c72ed45a3c76fbe689db4178483bc674da29966cea3b8af8a98cc7678e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.pill.syncpaused",
       "source": "4e63fb8d11f55cacc35cb295dcd50fa83c3babda589cbfb417bbb8758a4c89e0",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -35928,6 +35942,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "windows.pill.waiting",
+      "source": "0b4eb3f0724fa6b805e4c05acf6fdcc2455834a5b0beba2b0cb7dda095ff6272",
+      "contract": "d52d363b4317a29e996fbf28a9b6e0346b9bdca12d16f5efe948b4558663efb9",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "windows.quantity.hours",
@@ -38053,6 +38074,55 @@
       ]
     },
     {
+      "id": "windows.technical.listfailed",
+      "source": "a620d91d9a5a1cd8c0f7e66a7f6740ee83457ef90af6663deffd424367617f41",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.technical.onthisdevice",
+      "source": "d3b8138c8f425cdf95ae23f742036f12483d854ab95fc621c00f39e6f8ac83ab",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.technical.quarantinenote",
+      "source": "4ebc1924c77571d7fefa3d9f274674d7b46c6b37e46952d7de998b7470f6cecb",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.technical.refusednote",
+      "source": "01c94a8bad122f18166039330eb974aaed9087ca5eb61adb19717b65fdfcfad3",
+      "contract": "d52d363b4317a29e996fbf28a9b6e0346b9bdca12d16f5efe948b4558663efb9",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.technical.remove",
+      "source": "d257dacfdc4ab27815b38826a31678bbb77e1a516b0c365afa7277a9515652a1",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.technical.removeconfirm",
+      "source": "49b85daa515d93d0298b12b025567237770a5511f713ea5d45480000b2451621",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.technical.removefailed",
+      "source": "bda4c9afb30b762e1dee8e160b585e7575669c342458fce509432ac930bb259d",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.tile.menu.manage",
       "source": "e6f277de6f6a3990403d07def4bbd9a70706eb3a257f4762ebc88aa86dace891",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -38493,6 +38563,20 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "windows.tray.connectedallcaughtup",
+      "source": "b8ca845d9180e8f2869610ab414bf6caa8c3273ea5394eed8a81280224db1ebe",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.tray.connectedwaiting",
+      "source": "aa1c39f5ab6028d4ca2a4b244b70f0ce552734825bdd31213f863d7aa8b0c9a5",
+      "contract": "d52d363b4317a29e996fbf28a9b6e0346b9bdca12d16f5efe948b4558663efb9",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "windows.tray.hrmin",
@@ -61311,6 +61395,13 @@
       ]
     },
     {
+      "id": "windows.ui.syncingtoyourjournal",
+      "source": "d8606a4c783fd0d8e3793a5e5787ac1d8bd4e92a9dfd4bd1e4e286d870c5b18e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.ui.takeoutphotos.action.addmissingparts",
       "source": "f86378a9c652dcc8b55f703fff73d05ff0ed838f56665ed2195abc19bb71edb1",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -78490,6 +78581,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "windows.ui.whatiswaiting",
+      "source": "e4de227150260b4e4b12c0d27270f873988145ae3f374521f55cce8be6e8f69b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn",

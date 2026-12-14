@@ -65,7 +65,8 @@ impl CredentialAccess {
                 pairing_generation: pairing_generation(&credential.client_cert_pem),
                 access_mutation_generation: paired.access_mutation_generation,
             })
-            .with_observer(observer);
+            .with_observer(observer)
+            .with_transfer_activity(cfg.transfer_activity.clone());
         let client_slot = ClientSlot::new(Arc::new(client));
         let post_connect = Arc::new(PostConnectController::new(
             client_slot.clone(),
@@ -215,6 +216,7 @@ mod tests {
             confirmation: Arc::new(Mutex::new(String::new())),
             tombstone: Arc::new(Mutex::new(None)),
             liveness: Default::default(),
+            transfer_activity: Default::default(),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         };

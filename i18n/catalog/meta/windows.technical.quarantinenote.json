@@ -1,0 +1,16 @@
+{
+  "description": "Whole message: windows.technical.quarantinenote",
+  "context": "Technical details note explaining copies the journal could not take.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "4ebc1924c77571d7fefa3d9f274674d7b46c6b37e46952d7de998b7470f6cecb",
+  "risk": "routine",
+  "auto_merge": true
+}

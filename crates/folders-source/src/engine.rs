@@ -3473,6 +3473,42 @@ impl Engine {
         }
     }
 
+    /// Count sealed folder items (closed 5-minute windows) and eligible waiting
+    /// folder photos genuinely queued to sync at `now_ms`.
+    #[must_use]
+    pub fn sealed_waiting_count(&self, now_ms: i64, journal_lists: Option<bool>) -> u64 {
+        if journal_lists == Some(false) {
+            return 0;
+        }
+        let journal_photos = self.journal_lists_folder_photos == Some(true);
+        let mut total: u64 = 0;
+        for f in &self.ledger.folders {
+            if f.mode != FolderMode::On || f.attention.is_some() {
+                continue;
+            }
+            let closed_events = f
+                .pending
+                .iter()
+                .filter(|e| e.window_end_ms <= now_ms)
+                .count() as u64;
+            total = total.saturating_add(closed_events);
+
+            if journal_photos
+                && f.uses_shared_photo_path(true)
+                && f.kinds.photos
+                && !self.ledger.pending_photo_turn_offs.contains(&f.id)
+                && let Some(waiting_photos) = self
+                    .photo_states
+                    .get(&f.id)
+                    .and_then(|ps| ps.last_status.as_ref())
+                    .map(|st| st.counts.waiting_on_device)
+            {
+                total = total.saturating_add(waiting_photos);
+            }
+        }
+        total
+    }
+
     /// Build the IPC / UI status snapshot.
     #[must_use]
     pub fn document(

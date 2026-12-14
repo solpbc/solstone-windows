@@ -671,6 +671,7 @@ mod tests {
             confirmation: confirmation.clone(),
             tombstone: Arc::new(Mutex::new(None)),
             liveness: Default::default(),
+            transfer_activity: Default::default(),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         };

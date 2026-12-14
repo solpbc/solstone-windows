@@ -1154,3 +1154,90 @@ async fn reopen_custody_clears_local_io_failed_reconciles_counters_and_wakes_upl
     assert_eq!(reply["type"], "accepted");
     assert!(!hub.status().local_io_failed);
 }
+
+#[tokio::test]
+async fn sealed_waiting_keeps_count_on_relay_unavailable_and_zeros_on_journal_rejected() {
+    let rig = rig(false);
+    rig.hub.update_gates(paired(JOURNAL_A));
+    let (mut c, ack) = handshake(&rig.hub, "chrome", "production").await;
+    let generation = ack["destination_generation"].as_str().unwrap().to_string();
+
+    // Finalize two distinct periods into the outbox.
+    c.send(&batch(&generation, 1, snapshot("c1", "p1"))).await;
+    assert_eq!(c.recv_skipping_state().await.unwrap()["result"], "accepted");
+    rig.clock.fetch_add(300_000, Ordering::SeqCst);
+    rig.hub.tick();
+
+    c.send(&batch(&generation, 2, snapshot("c2", "p2"))).await;
+    loop {
+        if c.recv_skipping_state().await.unwrap()["result"] == "accepted" {
+            break;
+        }
+    }
+    rig.clock.fetch_add(300_000, Ordering::SeqCst);
+    rig.hub.tick();
+
+    assert_eq!(rig.hub.status().sealed_waiting, 2);
+
+    rig.hub.set_delivery_failure(Some("relay_unavailable"));
+    assert_eq!(rig.hub.status().sealed_waiting, 2);
+
+    rig.hub.set_delivery_failure(Some("journal_rejected"));
+    assert_eq!(rig.hub.status().sealed_waiting, 0);
+
+    // Filling custody (`queue_full`) masks top-level `failure` with `"queue_full"`,
+    // but `delivery_failure` remains `"journal_rejected"` so `sealed_waiting` stays 0.
+    let dir2 = tempfile::tempdir().unwrap();
+    let clock2 = Arc::new(AtomicU64::new(T0));
+    let c2_clk = Arc::clone(&clock2);
+    let store2 = Store::open(
+        dir2.path(),
+        Policy {
+            spool_bytes: 2000,
+            ..Policy::default()
+        },
+        Box::new(|s, l| (format!("d{s}"), format!("s{s}_{l}"))),
+        T0,
+    );
+    let hub2 = Hub::new(
+        HubConfig {
+            development: false,
+            app_version: "2.0.16".into(),
+            about: NativeAboutSnapshot::new(
+                "windows",
+                "11 26100",
+                "arm64",
+                "journal 2.0.16",
+                true,
+                Some(1_700_000_000),
+            )
+            .unwrap(),
+        },
+        store2,
+        Box::new(move || c2_clk.load(Ordering::SeqCst)),
+    );
+    hub2.update_gates(paired(JOURNAL_A));
+    let (mut c2, ack2) = handshake(&hub2, "chrome", "production").await;
+    let gen2 = ack2["destination_generation"].as_str().unwrap().to_string();
+    c2.send(&batch(&gen2, 1, snapshot("c1", &"x".repeat(150))))
+        .await;
+    assert_eq!(
+        c2.recv_skipping_state().await.unwrap()["result"],
+        "accepted"
+    );
+    clock2.fetch_add(300_000, Ordering::SeqCst);
+    hub2.tick();
+    assert_eq!(hub2.status().sealed_waiting, 1);
+    let boundary = c2.recv_skipping_state().await.unwrap();
+    assert_eq!(boundary["type"], "boundary");
+    c2.send(&batch(&gen2, 2, snapshot("c2", &"y".repeat(1800))))
+        .await;
+    let ack = c2.recv_skipping_state().await.unwrap();
+    assert_eq!(ack["type"], "accepted");
+    assert_eq!(ack["reason"], "queue_full");
+    assert!(hub2.status().custody.full);
+    assert_eq!(hub2.status().sealed_waiting, 1);
+    hub2.set_delivery_failure(Some("journal_rejected"));
+    assert_eq!(hub2.status().failure, Some("queue_full"));
+    assert_eq!(hub2.status().sealed_waiting, 0);
+}

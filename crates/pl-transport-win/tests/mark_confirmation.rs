@@ -189,6 +189,7 @@ async fn mark_confirmation_gated_routes_do_not_dial() {
         confirmation: confirmation.clone(),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -231,6 +232,7 @@ async fn mark_confirmation_rebuild_keeps_the_closed_gate() {
         confirmation: confirmation.clone(),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -294,6 +296,7 @@ async fn mark_confirmation_awaiting_tick_is_not_a_failure() {
         confirmation: confirmation.clone(),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -398,6 +401,7 @@ async fn mark_confirmation_kick_wakes_a_300s_backoff() {
         confirmation: confirmation.clone(),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -504,6 +508,7 @@ async fn mark_confirmation_kick_under_a_paused_clock() {
         confirmation: confirmation.clone(),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         awaiting_hold,
     };
 
@@ -629,6 +634,7 @@ async fn mark_confirmation_reject_deletes_the_der_id() {
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -769,6 +775,7 @@ async fn mark_confirmation_cancel_cleans_up_state() {
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -843,6 +850,7 @@ async fn mark_confirmation_reject_unreachable_journal_completes_local_retire() {
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -940,6 +948,7 @@ async fn mark_confirmation_reject_non_success_status_completes_local_retire() {
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -1042,6 +1051,7 @@ async fn mark_confirmation_reject_failed_answer_write_sends_no_delete_and_keeps_
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -1106,6 +1116,7 @@ async fn mark_confirmation_stale_answer_changes_nothing() {
         confirmation: confirmation.clone(),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -1993,6 +2004,7 @@ async fn mark_confirmation_launch_resume_awaits_until_confirmed_then_uploads() {
         confirmation: confirmation.clone(),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -2111,6 +2123,7 @@ async fn stored_id_that_is_not_its_cas_is_held_on_launch_and_asked_with_the_cas_
         confirmation: Arc::new(Mutex::new(String::new())),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -2275,6 +2288,7 @@ async fn session_pair_invalid_pairing_json_creates_empty_answer_file_and_leaves_
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -2352,6 +2366,7 @@ async fn session_pair_answer_tmp_is_dir_returns_error_and_leaves_pairing_json_un
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -2408,6 +2423,7 @@ async fn session_pair_success_creates_empty_answer_before_saving_credential_and_
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -2505,6 +2521,7 @@ async fn assert_failed_repair_preserves_incumbent(confirmed: bool) {
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -2616,6 +2633,7 @@ async fn session_pair_unreadable_answer_file_is_set_aside_and_held_for_the_mark(
         confirmation: confirmation.clone(),
         tombstone: tombstone.clone(),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -2753,6 +2771,7 @@ async fn native_finish_restores_missing_access_and_refuses_a_changed_saved_gener
             confirmation: Arc::new(Mutex::new(String::new())),
             tombstone: Arc::new(Mutex::new(None)),
             liveness: Default::default(),
+            transfer_activity: Default::default(),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         };
@@ -2861,6 +2880,7 @@ async fn native_saved_activation_without_answer_resumes_held_for_finish() {
         confirmation: Arc::new(Mutex::new(String::new())),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };

@@ -218,6 +218,33 @@ html:has(.desk-shell) #app {
   background: radial-gradient(circle, var(--desk-accent) 0 2px, transparent 2.4px);
 }
 
+@keyframes desk-sync-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.86);
+  }
+}
+
+.desk-pill[data-pill-kind="syncing"] {
+  border-color: var(--desk-review-border);
+}
+
+.desk-pill[data-pill-kind="syncing"]::before {
+  border: 0;
+  background: var(--desk-accent);
+  animation: desk-sync-pulse 1.4s ease-in-out infinite;
+}
+
+.desk-pill[data-pill-kind="waiting"]::before {
+  border: 1.5px solid currentColor;
+  background: transparent;
+  animation: none;
+}
+
 .desk-resume {
   appearance: none;
   align-self: flex-start;
@@ -530,6 +557,92 @@ html:has(.desk-shell) #app {
 .desk-lead-line {
   margin: 4px 0 0;
   color: var(--desk-subtle);
+}
+
+.desk-lead[data-syncing="true"] .desk-lead-headline[data-count="true"] + .desk-lead-line,
+.desk-lead[data-syncing="true"] .desk-lead-headline:not([data-count="true"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.desk-lead[data-syncing="true"] .desk-lead-headline[data-count="true"] + .desk-lead-line::before,
+.desk-lead[data-syncing="true"] .desk-lead-headline:not([data-count="true"])::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--desk-accent);
+  flex: none;
+  animation: desk-sync-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-pill[data-pill-kind="syncing"]::before,
+  .desk-lead[data-syncing="true"] .desk-lead-headline[data-count="true"] + .desk-lead-line::before,
+  .desk-lead[data-syncing="true"] .desk-lead-headline:not([data-count="true"])::before {
+    animation: none;
+  }
+}
+
+.desk-waiting-sources {
+  margin-top: 14px;
+}
+
+.desk-waiting-row {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--desk-hairline);
+  cursor: pointer;
+  text-align: left;
+}
+
+.desk-waiting-row .desk-glyph {
+  width: 18px;
+  height: 18px;
+}
+
+.desk-waiting-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.desk-technical-held {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.desk-technical-held-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--desk-hairline);
+}
+
+.desk-technical-held-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.desk-technical-held-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
 }
 
 .desk-facts {

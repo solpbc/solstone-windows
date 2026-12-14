@@ -153,10 +153,31 @@ describe("import OX pure derivations", () => {
     expect(journalPill(heldAuth)).toBe("pair again");
     expect(journalPillVisual(heldAuth)).toBe("neutral");
 
-    // Waiting to sync beats ready_to_review.
-    const syncingAndReview = { ...caughtUp, waitingToSync: true, waiting: 1, importsReadyToReview: 2 };
-    expect(journalPill(syncingAndReview)).toBe("waiting to sync");
-    expect(journalPillVisual(syncingAndReview)).toBe("neutral");
+    // Waiting and active syncing outrank heldForJournal and ready_to_review.
+    const waitingAndReview = { ...caughtUp, waitingToSync: true, waiting: 1, importsReadyToReview: 2 };
+    expect(journalPillVisual(waitingAndReview)).toBe("waiting");
+    expect(journalPill(waitingAndReview)).toContain("1");
+
+    const syncingAndHeld = {
+      ...caughtUp,
+      waitingToSync: true,
+      waiting: 2,
+      activelyTransferring: true,
+      heldForJournal: true,
+      importsReadyToReview: 3,
+    };
+    expect(journalPillVisual(syncingAndHeld)).toBe("syncing");
+    expect(journalPill(syncingAndHeld)).toContain("2");
+
+    const lingerAndReview = {
+      ...caughtUp,
+      waiting: 0,
+      syncingLingers: true,
+      heldForJournal: true,
+      importsReadyToReview: 2,
+    };
+    expect(journalPillVisual(lingerAndReview)).toBe("syncing");
+    expect(journalPill(lingerAndReview)).not.toMatch(/\d/);
   });
 
   it("status pane lead distinguishes caught up, ready to review, and journal/auth holds without duplicating import faults", () => {
@@ -182,6 +203,40 @@ describe("import OX pure derivations", () => {
     expect(statusLead({ ...caughtUp, heldForAuth: true, waiting: 0 }).headline).not.toBe(
       "all caught up",
     );
+    const activeLead = statusLead({
+      ...caughtUp,
+      waiting: 4,
+      activelyTransferring: true,
+      heldForJournal: true,
+      importsReadyToReview: 2,
+    });
+    expect(activeLead.leadIsCount).toBe(true);
+    expect(activeLead.syncingPulse).toBe(true);
+    expect(activeLead.headline).toContain("4");
+    expect(activeLead.lines.length).toBe(1);
+
+    const calmWaitingLead = statusLead({
+      ...caughtUp,
+      waiting: 4,
+      activelyTransferring: false,
+      heldForJournal: true,
+    });
+    expect(calmWaitingLead.leadIsCount).toBe(true);
+    expect(calmWaitingLead.syncingPulse).toBe(false);
+    expect(calmWaitingLead.headline).toContain("4");
+    expect(calmWaitingLead.lines.length).toBe(2);
+
+    const lingerLead = statusLead({
+      ...caughtUp,
+      waiting: 0,
+      syncingLingers: true,
+      heldForJournal: true,
+      importsReadyToReview: 2,
+    });
+    expect(lingerLead.leadIsCount).toBe(false);
+    expect(lingerLead.syncingPulse).toBe(true);
+    expect(lingerLead.headline).not.toMatch(/\d/);
+    expect(lingerLead.lines).toEqual([]);
   });
 
   it("home import tile stays quiet when idle and applies worst-signal-wins when active", () => {

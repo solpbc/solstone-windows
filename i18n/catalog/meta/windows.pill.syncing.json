@@ -1,0 +1,21 @@
+{
+  "description": "Whole message: windows.pill.syncing",
+  "context": "Status pill when paired and actively transferring queued items.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "2befa6c29f4e84944c34f5beb1344310d2ebe889436c4f2817ab7dfe309f24a9",
+  "risk": "routine",
+  "auto_merge": true
+}

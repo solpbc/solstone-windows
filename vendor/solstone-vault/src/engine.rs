@@ -127,6 +127,9 @@ pub struct Status {
     pub warning: Option<ListedVault>,
     pub last_checked_ms: Option<i64>,
     pub waiting: u64,
+    /// Sealed outbox files genuinely queued to deliver (excludes unclosed 90s pending and aside).
+    #[serde(default)]
+    pub sealed_waiting: u64,
     pub first_sync: Option<FirstSync>,
     pub not_on_device: u64,
     pub too_large: u64,
@@ -1615,6 +1618,7 @@ impl Engine {
     pub fn status(&self, paused: bool, capability: Option<bool>) -> Status {
         let (outbox_lines, _) = self.outbox_counts();
         let waiting = self.pending.len() as u64 + outbox_lines;
+        let sealed_waiting = self.outbox.len() as u64;
         let attention = if self.runtime.vault_unreadable {
             Some(Attention::VaultUnreadable)
         } else if self.runtime.storage_fault {
@@ -1660,6 +1664,7 @@ impl Engine {
             warning,
             last_checked_ms: self.runtime.last_checked_ms,
             waiting,
+            sealed_waiting,
             first_sync: self.table.as_ref().and_then(|table| table.first_sync),
             not_on_device: self.runtime.not_on_device,
             too_large: self.runtime.too_large,
@@ -1939,5 +1944,31 @@ mod tests {
             .unwrap();
         assert!(!added.inventory);
         assert!(added.first_sight);
+    }
+
+    #[test]
+    fn sealed_waiting_counts_only_outbox_files_and_gates_on_active_state() {
+        let temp = tempfile::tempdir().unwrap();
+        let vault = temp.path().join("Notes");
+        std::fs::create_dir_all(vault.join(".obsidian")).unwrap();
+        std::fs::write(vault.join("a.md"), "hello").unwrap();
+        let root = temp.path().join("engine");
+        let clock = Arc::new(FakeClock::new(1_760_000_000_000));
+        let mut engine = Engine::open(root, clock.clone()).unwrap();
+        engine.turn_on(&vault).unwrap();
+        engine.apply_vault_list(&[]).unwrap();
+        engine.scan(&AtomicBool::new(false)).unwrap();
+        // Unclosed pending window: waiting > 0, sealed_waiting == 0.
+        let before = engine.status(false, Some(true));
+        assert!(before.waiting > 0);
+        assert_eq!(before.sealed_waiting, 0);
+        // Close window into outbox: sealed_waiting >= 1.
+        clock.advance_ms(600_000);
+        assert!(engine.close_due_windows(10).unwrap() >= 1);
+        assert!(engine.status(false, Some(true)).sealed_waiting >= 1);
+        // Unsupported journal or Off -> 0.
+        assert_eq!(engine.status(false, Some(false)).sealed_waiting, 0);
+        engine.turn_off().unwrap();
+        assert_eq!(engine.status(false, Some(true)).sealed_waiting, 0);
     }
 }

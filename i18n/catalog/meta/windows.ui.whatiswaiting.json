@@ -1,0 +1,16 @@
+{
+  "description": "Whole message: windows.ui.whatiswaiting",
+  "context": "Status pane section heading listing sources that currently have items waiting to sync.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "e4de227150260b4e4b12c0d27270f873988145ae3f374521f55cce8be6e8f69b",
+  "risk": "routine",
+  "auto_merge": true
+}

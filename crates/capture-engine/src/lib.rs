@@ -2290,6 +2290,12 @@ where
             dump.listener_faults = shared.listener_faults.clone();
             // The screenshots source writes its own state word; carry it forward too.
             dump.screenshots_state = shared.screenshots_state;
+            // Sync-status overlay fields computed by the app's health loop are app-owned;
+            // carry them forward so engine ticks never reset them before the next overlay pass.
+            dump.sync.other_waiting = shared.sync.other_waiting;
+            dump.sync.waiting_sources = shared.sync.waiting_sources.clone();
+            dump.sync.actively_transferring = shared.sync.actively_transferring;
+            dump.sync.syncing_lingers = shared.sync.syncing_lingers;
             *shared = dump.clone();
         }
         self.health_tx.send_replace(dump);
@@ -3967,6 +3973,31 @@ mod tests {
             engine.health_watch().borrow().views.get("settings"),
             Some(&ViewRenderState::Rendered)
         );
+    }
+
+    #[test]
+    fn refresh_health_carries_sync_overlay_fields_forward() {
+        let (sources, _) = active_sources();
+        let mut engine = engine_with(
+            FakeClock::new(0),
+            FakeSegmentFs::default(),
+            EngineConfig::default(),
+            sources,
+        );
+        let handle = engine.health_handle();
+        {
+            let mut h = handle.lock().unwrap();
+            h.sync.other_waiting = 3;
+            h.sync.waiting_sources = vec!["screen".into(), "browsers".into()];
+            h.sync.actively_transferring = true;
+            h.sync.syncing_lingers = true;
+        }
+        engine.refresh_health();
+        let after = handle.lock().unwrap().clone();
+        assert_eq!(after.sync.other_waiting, 3);
+        assert_eq!(after.sync.waiting_sources, vec!["screen", "browsers"]);
+        assert!(after.sync.actively_transferring);
+        assert!(after.sync.syncing_lingers);
     }
 
     #[test]

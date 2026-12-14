@@ -110,6 +110,10 @@ pub struct BrowserStatus {
     pub connected: Vec<ConnectedBrowser>,
     pub custody: CustodyStatus,
     pub stores: Vec<&'static str>,
+    /// Finalized pending periods genuinely queued to sync (zeroed on custody/IO
+    /// failure or `journal_rejected`, while keeping transient `relay_unavailable` counted).
+    #[serde(default)]
+    pub sealed_waiting: u64,
 }
 
 pub type Clock = Box<dyn Fn() -> u64 + Send + Sync>;
@@ -464,6 +468,18 @@ impl Hub {
                 .cmp(&b.brand)
                 .then(a.connected_at_ms.cmp(&b.connected_at_ms))
         });
+        let upload_failure = *self.failure.lock().unwrap_or_else(|p| p.into_inner());
+        let delivery_rejected =
+            custody.held_bytes > 0 && upload_failure == Some("journal_rejected");
+        let sealed_waiting = if custody.failed
+            || local_io_failed
+            || failure == Some("journal_rejected")
+            || delivery_rejected
+        {
+            0
+        } else {
+            custody.sealed_waiting
+        };
         BrowserStatus {
             capture,
             delivery,
@@ -475,7 +491,14 @@ impl Hub {
                 .iter()
                 .map(|entry| entry.brand)
                 .collect(),
+            sealed_waiting,
         }
+    }
+
+    /// Count of finalized browser periods queued to sync, excluding custody/IO
+    /// failures and `journal_rejected` refusals.
+    pub fn sealed_waiting(&self) -> u64 {
+        self.status().sealed_waiting
     }
 
     #[allow(clippy::type_complexity)]

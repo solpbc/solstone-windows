@@ -392,6 +392,7 @@ fn service_config(state_path: PathBuf) -> SyncConfig {
         confirmation: Arc::new(Mutex::new(String::new())),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     }

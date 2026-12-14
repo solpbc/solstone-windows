@@ -1,0 +1,16 @@
+{
+  "description": "Whole message: windows.tray.connectedallcaughtup",
+  "context": "Tray menu status line when connected with nothing waiting to sync.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "b8ca845d9180e8f2869610ab414bf6caa8c3273ea5394eed8a81280224db1ebe",
+  "risk": "routine",
+  "auto_merge": true
+}

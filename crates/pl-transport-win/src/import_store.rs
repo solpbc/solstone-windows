@@ -1004,11 +1004,9 @@ pub fn build_document(
     let gate = version_gate(sync.journal_version.as_deref(), sync.journal_version_fresh);
     let version = sync.journal_version.as_deref().unwrap_or("");
     let mut rows = Vec::new();
-    let mut pending = store
-        .intake
-        .as_ref()
-        .filter(|intake| intake.copying)
-        .map_or(0, |intake| intake.total.saturating_sub(intake.done) as u64);
+    // Waiting counts include only sealed local custody items (sending/paused/waiting),
+    // never uncopied intake.copying remaining.
+    let mut pending = 0u64;
     let mut attention = 0u64;
     let mut ready_to_review = 0u64;
     let mut review_expired_count = 0u64;
@@ -1263,6 +1261,11 @@ pub fn build_document(
         message("windows.ui.nothingyetxec5a8da6", &[])
     };
 
+    let copying_left = store
+        .intake
+        .as_ref()
+        .filter(|intake| intake.copying)
+        .map_or(0, |intake| intake.total.saturating_sub(intake.done));
     Document {
         available: true,
         recent,
@@ -1277,8 +1280,8 @@ pub fn build_document(
             pending
         },
         ready_to_review,
-        held_for_journal: pending > 0 && gate == VersionGate::Old,
-        held_for_auth: pending > 0 && auth_blocked,
+        held_for_journal: (pending > 0 || copying_left > 0) && gate == VersionGate::Old,
+        held_for_auth: (pending > 0 || copying_left > 0) && auth_blocked,
         needs_owner: attention > 0 || review_expired_count > 0,
     }
 }
@@ -2834,5 +2837,29 @@ mod tests {
         let item: Item = serde_json::from_str(legacy).expect("legacy item.json must deserialize");
         assert_eq!(item.id, "legacy-item-1");
         assert_eq!(item.expired_upload_resets, 0);
+    }
+
+    #[test]
+    fn document_waiting_excludes_uncopied_intake_copying() {
+        let root = tempfile::tempdir().unwrap();
+        let mut store = Store::open(root.path().join("import")).unwrap();
+        store.intake = Some(Intake {
+            total: 5,
+            done: 1,
+            accepted: 0,
+            copying: true,
+            refused: Vec::new(),
+        });
+        let sync = SyncSnapshot {
+            journal_version: Some("2026.12.1".into()),
+            journal_version_fresh: true,
+            ..Default::default()
+        };
+
+        let doc = build_document(Some(&store), &sync, "journal-a", false, 1_000);
+        assert_eq!(
+            doc.waiting, 0,
+            "uncopied intake.copying files must not count as sealed waiting items"
+        );
     }
 }

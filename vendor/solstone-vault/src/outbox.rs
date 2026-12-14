@@ -149,6 +149,15 @@ impl Outbox {
         self.entries.values().next()
     }
 
+    /// Number of sealed outbox files waiting to deliver (excludes unclosed 90s pending and aside).
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     pub fn lines_waiting(&self) -> u64 {
         self.entries.values().map(|d| u64::from(d.lines)).sum()
     }

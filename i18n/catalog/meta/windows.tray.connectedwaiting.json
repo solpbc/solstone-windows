@@ -1,0 +1,21 @@
+{
+  "description": "Whole message: windows.tray.connectedwaiting",
+  "context": "Tray menu status line when connected and finished items are waiting between transfers.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "aa1c39f5ab6028d4ca2a4b244b70f0ce552734825bdd31213f863d7aa8b0c9a5",
+  "risk": "routine",
+  "auto_merge": true
+}

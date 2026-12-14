@@ -856,6 +856,8 @@ export type JournalPillInput = {
   connecting: boolean;
   waitingToSync: boolean;
   waiting: number;
+  activelyTransferring?: boolean;
+  syncingLingers?: boolean;
   sourceNeedsAttention: boolean;
   importsNeedOwner?: boolean;
   importsReadyToReview?: number;
@@ -863,13 +865,16 @@ export type JournalPillInput = {
   heldForAuth?: boolean;
 };
 
-export type JournalPillKind = "connected" | "review" | "neutral";
+export type JournalPillKind = "connected" | "syncing" | "waiting" | "review" | "neutral";
 
 /**
  * Pill indicator visual kind.
- * Green dot ("connected") only when paired, connected, nothing waiting, no journal/auth holds,
- * and no imports awaiting review. Orange bullseye ("review") when imports await review.
- * Neutral ring ("neutral") otherwise.
+ * Precedence when paired and connected:
+ * waiting > 0 ("syncing" pulsing orange if activelyTransferring, else calm "waiting")
+ * > syncingLingers ("syncing" pulsing orange)
+ * > heldForJournal ("neutral")
+ * > importsReadyToReview > 0 ("review" orange bullseye)
+ * > "connected" (green dot).
  */
 export function journalPillVisual(input: JournalPillInput): JournalPillKind {
   if (
@@ -878,12 +883,22 @@ export function journalPillVisual(input: JournalPillInput): JournalPillKind {
     input.refused ||
     input.syncPaused ||
     input.held ||
-    input.heldForJournal ||
     input.heldForAuth ||
     input.offline ||
-    input.connecting ||
-    input.waitingToSync
+    input.connecting
   ) {
+    return "neutral";
+  }
+  if (input.waiting > 0) {
+    return input.activelyTransferring ? "syncing" : "waiting";
+  }
+  if (input.syncingLingers) {
+    return "syncing";
+  }
+  if (input.waitingToSync) {
+    return "waiting";
+  }
+  if (input.heldForJournal) {
     return "neutral";
   }
   if ((input.importsReadyToReview ?? 0) > 0) return "review";
@@ -944,6 +959,13 @@ export function journalPill(input: JournalPillInput): string {
   if (input.held) return n === 0 ? t("windows.pill.held") : t("windows.pill.heldwaiting", { waiting: String(number(n, {useGrouping:false})) });
   if (input.offline) return n === 0 ? t("windows.pill.offline") : t("windows.pill.offlinewaiting", { waiting: String(number(n, {useGrouping:false})) });
   if (input.connecting) return t("windows.ui.connecting");
+  if (n > 0) {
+    const display = number(n, { useGrouping: false });
+    return input.activelyTransferring
+      ? t("windows.pill.syncing", { display })
+      : t("windows.pill.waiting", { display });
+  }
+  if (input.syncingLingers) return t("windows.pill.syncinglinger");
   if (input.waitingToSync) return t("windows.ui.waitingtosync");
   if (input.heldForJournal) return t("windows.ui.waitingjournalupdate");
   const ready = input.importsReadyToReview ?? 0;
@@ -956,16 +978,21 @@ export function journalPill(input: JournalPillInput): string {
 export type StatusLead = {
   headline: string;
   lines: readonly string[];
+  leadIsCount?: boolean;
+  syncingPulse?: boolean;
 };
 
 /**
  * Status-pane lead. Caught up is the phone's two lines.
+ * Active transfer shows pulsing count + "syncing to your journal…"; linger shows
+ * pulsing "syncing to your journal…" with no zero. Calm connected backlog shows
+ * count + "waiting to sync" + "connected".
  * Offline with a count leads with the pill's words, then where it waits.
  * A quiet offline lead is the word only: no zero, and nothing is on the device.
  */
 export function statusLead(input: JournalPillInput): StatusLead {
   const ready = input.importsReadyToReview ?? 0;
-  const connected =
+  const linkConnected =
     input.paired &&
     !input.needsNewLink &&
     !input.refused &&
@@ -973,8 +1000,12 @@ export function statusLead(input: JournalPillInput): StatusLead {
     !input.syncPaused &&
     !input.held &&
     !input.offline &&
-    !input.connecting &&
-    !input.waitingToSync;
+    !input.connecting;
+  const connectedIdle =
+    linkConnected &&
+    input.waiting === 0 &&
+    !input.waitingToSync &&
+    !input.syncingLingers;
   if (input.paired && !input.needsNewLink && input.heldForAuth) {
     return {
       headline: t("windows.pill.refused"),
@@ -987,16 +1018,44 @@ export function statusLead(input: JournalPillInput): StatusLead {
       lines: [],
     };
   }
-  if (connected && input.heldForJournal) {
+  if (linkConnected && input.waiting > 0) {
+    const display = number(input.waiting, { useGrouping: false });
+    if (input.activelyTransferring) {
+      return {
+        headline: display,
+        lines: [t("windows.ui.syncingtoyourjournal")],
+        leadIsCount: true,
+        syncingPulse: true,
+      };
+    }
+    return {
+      headline: display,
+      lines: [t("windows.ui.waitingtosync"), t("windows.ui.connected")],
+      leadIsCount: true,
+      syncingPulse: false,
+    };
+  }
+  if (linkConnected && input.syncingLingers) {
+    return {
+      headline: t("windows.ui.syncingtoyourjournal"),
+      lines: [],
+      leadIsCount: false,
+      syncingPulse: true,
+    };
+  }
+  if (linkConnected && input.waitingToSync) {
+    return { headline: t("windows.ui.waitingtosync"), lines: [t("windows.ui.onthisdevice")] };
+  }
+  if (connectedIdle && input.heldForJournal) {
     return {
       headline: t("windows.ui.waitingjournalupdate"),
       lines: [t("windows.ui.importswaituntilyourjournalisupdated")],
     };
   }
-  if (connected && ready === 0) {
+  if (connectedIdle && ready === 0) {
     return { headline: t("windows.ui.allcaughtup"), lines: [t("windows.ui.everythingisinyourjournal")] };
   }
-  if (connected && ready > 0) {
+  if (connectedIdle && ready > 0) {
     return {
       headline: t("windows.import.statusreviewheadline", {
         count: ready,
@@ -1013,9 +1072,6 @@ export function statusLead(input: JournalPillInput): StatusLead {
   }
   if (input.paired && input.connecting) {
     return { headline: t("windows.ui.connecting"), lines: [] };
-  }
-  if (input.paired && input.waitingToSync) {
-    return { headline: t("windows.ui.waitingtosync"), lines: [t("windows.ui.onthisdevice")] };
   }
   return { headline: "", lines: [] };
 }

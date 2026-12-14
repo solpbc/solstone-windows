@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { renderDesk, type DeskActions, type DeskView } from "../src/shell/view";
+import { patchDeskPill, renderDesk, type DeskActions, type DeskView } from "../src/shell/view";
 
 function shelfPageView(width: DeskView["width"]): DeskView {
   return {
@@ -70,11 +70,88 @@ describe("Glow availability", () => {
     expect(shell.querySelector("#settings-nav")?.textContent).toMatch(/glow/i);
     expect(shell.querySelector("#open-glow")).toBeNull();
   });
-  it("keeps Home free of launch controls even when ready and displays held sessions on Status", () => {
+  it("keeps Home free of launch controls and omits standalone glow count row from journal facts", () => {
     const glow = { ready: true, failure: null, waiting: 2, open: vi.fn() };
-    const shell = renderDesk({ ...home, glow }, parts(), actions());
+    const shell = renderDesk(
+      { ...home, glow, waitingSources: [{ id: "glow", name: "glow" }] },
+      parts(),
+      actions(),
+    );
     expect(shell.querySelector("#open-glow, .glow-open")).toBeNull();
-    expect(shell.querySelector(".desk-journal-facts")?.textContent).toMatch(/glow\s*2/i);
+    expect(shell.querySelector(".desk-journal-facts")?.textContent).not.toMatch(/glow/i);
+    const waitingRow = shell.querySelector<HTMLButtonElement>('.desk-waiting-row[data-waiting-source="glow"]');
+    expect(waitingRow).not.toBeNull();
+    expect(waitingRow!.textContent).not.toMatch(/\d/);
+    expect(waitingRow!.querySelector("svg")).not.toBeNull();
+  });
+});
+
+describe("Status pane syncing pulse, count flag, waiting sources, and pill patching", () => {
+  const baseHome = { ...shelfPageView("full"), row: "home" as const, shelfPage: false, connected: false };
+
+  it("attaches leadSyncingPulse and explicit leadIsCount even for formatted numerals", () => {
+    const shell = renderDesk(
+      {
+        ...baseHome,
+        pillKind: "syncing",
+        leadHeadline: "1,234",
+        leadLines: ["syncing to your journal…"],
+        leadIsCount: true,
+        leadSyncingPulse: true,
+      },
+      parts(),
+      actions(),
+    );
+    const lead = shell.querySelector<HTMLElement>(".desk-lead");
+    expect(lead?.dataset.syncing).toBe("true");
+    const headline = shell.querySelector<HTMLElement>(".desk-lead-headline");
+    expect(headline?.dataset.count).toBe("true");
+  });
+
+  it("hides what is waiting when empty and routes row clicks via onStatus without numbers", () => {
+    const emptyShell = renderDesk({ ...baseHome, waitingSources: [] }, parts(), actions());
+    expect(emptyShell.querySelector(".desk-waiting-sources")).toBeNull();
+
+    const act = actions();
+    const shell = renderDesk(
+      {
+        ...baseHome,
+        waitingSources: [
+          { id: "screen", name: "screen" },
+          { id: "glow", name: "glow" },
+        ],
+      },
+      parts(),
+      act,
+    );
+    const rows = Array.from(shell.querySelectorAll<HTMLButtonElement>(".desk-waiting-row"));
+    expect(rows.map((r) => r.dataset.waitingSource)).toEqual(["screen", "glow"]);
+    for (const r of rows) {
+      expect(r.textContent).not.toMatch(/\d/);
+    }
+    rows[1].click();
+    expect(act.onStatus).toHaveBeenCalledWith("glow");
+  });
+
+  it("patchDeskPill updates dataset.pillKind across syncing, waiting, review, and connected", () => {
+    const shell = renderDesk({ ...baseHome, pill: "connected", connected: true, pillKind: "connected" }, parts(), actions());
+    const pill = shell.querySelector<HTMLElement>(".desk-pill")!;
+    expect(pill.dataset.connected).toBe("true");
+    expect(pill.dataset.pillKind).toBeUndefined();
+
+    patchDeskPill(shell, { pill: "2 syncing", connected: false, pillKind: "syncing" });
+    expect(pill.dataset.connected).toBeUndefined();
+    expect(pill.dataset.pillKind).toBe("syncing");
+
+    patchDeskPill(shell, { pill: "2 waiting", connected: false, pillKind: "waiting" });
+    expect(pill.dataset.pillKind).toBe("waiting");
+
+    patchDeskPill(shell, { pill: "1 ready to review", connected: false, pillKind: "review" });
+    expect(pill.dataset.pillKind).toBe("review");
+
+    patchDeskPill(shell, { pill: "connected", connected: true, pillKind: "connected" });
+    expect(pill.dataset.connected).toBe("true");
+    expect(pill.dataset.pillKind).toBeUndefined();
   });
 });
 

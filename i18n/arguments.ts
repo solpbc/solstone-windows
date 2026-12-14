@@ -1850,10 +1850,23 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.pill.syncing": [
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.pill.syncinglinger": [],
   "windows.pill.syncpaused": [],
   "windows.pill.syncpausedwaiting": [
     [
       "waiting",
+      "string"
+    ]
+  ],
+  "windows.pill.waiting": [
+    [
+      "display",
       "string"
     ]
   ],
@@ -2032,6 +2045,18 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.socialjoin.stillneedsupdate": [],
   "windows.socialjoin.stillnotready": [],
   "windows.socialjoin.unreachable": [],
+  "windows.technical.listfailed": [],
+  "windows.technical.onthisdevice": [],
+  "windows.technical.quarantinenote": [],
+  "windows.technical.refusednote": [
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.technical.remove": [],
+  "windows.technical.removeconfirm": [],
+  "windows.technical.removefailed": [],
   "windows.tile.menu.manage": [],
   "windows.tile.menu.moreoptions": [],
   "windows.tile.menu.reload": [],
@@ -2102,6 +2127,13 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.tray.checkforupdates": [],
+  "windows.tray.connectedallcaughtup": [],
+  "windows.tray.connectedwaiting": [
+    [
+      "display",
+      "string"
+    ]
+  ],
   "windows.tray.hrmin": [
     [
       "count",
@@ -2845,6 +2877,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   ],
   "windows.ui.storedonthispc": [],
   "windows.ui.sync": [],
+  "windows.ui.syncingtoyourjournal": [],
   "windows.ui.takeoutphotos.action.addmissingparts": [],
   "windows.ui.takeoutphotos.action.addmoreparts": [],
   "windows.ui.takeoutphotos.action.cancel": [],
@@ -3690,6 +3723,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.waitingtosync": [],
   "windows.ui.waitingword": [],
   "windows.ui.whatanswered": [],
+  "windows.ui.whatiswaiting": [],
   "windows.ui.whatsalreadyinyourjournalstayswhenyoupauseorturn": [],
   "windows.ui.whatyousharestaysonthispc": [],
   "windows.ui.whatyouturnongoesintoyour": [],

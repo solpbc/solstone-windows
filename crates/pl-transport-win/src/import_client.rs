@@ -460,6 +460,7 @@ impl ObserverClient {
             .as_slice()
             .chain(payload.take(size))
             .chain(multipart.suffix.as_slice());
+        let _transfer_guard = self.transfer_activity().begin_transfer();
         let response = crate::streamed_request::post(
             self.clone(),
             OrdinaryRequest::ImportSavePost,
@@ -469,6 +470,13 @@ impl ObserverClient {
         )
         .await?;
         let reply = classify(&response, true, None);
+        if matches!(
+            reply,
+            ImportReply::Saved(_) | ImportReply::Delivered | ImportReply::AlreadyImported { .. }
+        ) {
+            self.transfer_activity()
+                .record_transferred_bytes(multipart.length);
+        }
         if file.caption.is_some() && matches!(reply, ImportReply::Delivered) {
             let body =
                 serde_json::from_slice::<serde_json::Value>(&response.body).unwrap_or_default();
@@ -587,12 +595,15 @@ impl ObserverClient {
 /// Reusable single-carrier session for `/app/import/api/uploads*`.
 pub struct ResumableUploadSession {
     session: UploadSession,
+    transfer_activity: Arc<observer_model::TransferActivityWindow>,
 }
 
 impl ResumableUploadSession {
     pub async fn open(client: Arc<ObserverClient>) -> Result<Self, RouteError> {
+        let transfer_activity = client.transfer_activity();
         Ok(Self {
             session: UploadSession::open(client).await?,
+            transfer_activity,
         })
     }
 
@@ -643,11 +654,17 @@ impl ResumableUploadSession {
             ("X-Chunk-Sha256".into(), chunk_sha),
         ];
         let started = tokio::time::Instant::now();
+        let _transfer_guard = self.transfer_activity.begin_transfer();
         let response = self
             .session
             .send("PUT", &target, &headers, bytes, bytes.len() as u64)
             .await;
-        classify_put_exchange(response, started.elapsed(), upload_id)
+        let reply = classify_put_exchange(response, started.elapsed(), upload_id)?;
+        if matches!(reply, UploadChunkReply::Accepted { .. }) {
+            self.transfer_activity
+                .record_transferred_bytes(bytes.len() as u64);
+        }
+        Ok(reply)
     }
 
     pub async fn get_status(

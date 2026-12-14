@@ -52,6 +52,7 @@ fn off_status() -> Status {
         warning: None,
         last_checked_ms: None,
         waiting: 0,
+        sealed_waiting: 0,
         first_sync: None,
         not_on_device: 0,
         too_large: 0,
@@ -104,6 +105,7 @@ struct HandleInner {
     cancel: Arc<AtomicBool>,
     cancel_notify: Arc<Notify>,
     on: watch::Receiver<bool>,
+    status_changes: watch::Receiver<u64>,
     wake: Arc<Wake>,
 }
 
@@ -125,6 +127,14 @@ impl ObsidianHandle {
         self.inner
             .as_ref()
             .map_or_else(|| watch::channel(false).1, |inner| inner.on.clone())
+    }
+
+    /// Monotonic revision counter that ticks whenever state, attention, or
+    /// `sealed_waiting` changes.
+    pub fn status_changes(&self) -> watch::Receiver<u64> {
+        self.inner
+            .as_ref()
+            .map_or_else(|| watch::channel(0).1, |inner| inner.status_changes.clone())
     }
 
     pub fn document(&self) -> ObsidianDocument {
@@ -195,6 +205,7 @@ pub(crate) struct Worker<J: Journal> {
     cancel: Arc<AtomicBool>,
     cancel_notify: Arc<Notify>,
     on: watch::Sender<bool>,
+    status_changes: watch::Sender<u64>,
     wake: Arc<Wake>,
     next_scan: CheckSchedule,
     next_vault_check: CheckSchedule,
@@ -213,6 +224,7 @@ impl<J: Journal> Worker<J> {
         let cancel = Arc::new(AtomicBool::new(false));
         let cancel_notify = Arc::new(Notify::new());
         let (on, on_rx) = watch::channel(false);
+        let (status_changes, status_changes_rx) = watch::channel(0u64);
         let wake = Arc::new(Wake::default());
         let handle = ObsidianHandle {
             inner: Some(Arc::new(HandleInner {
@@ -221,6 +233,7 @@ impl<J: Journal> Worker<J> {
                 cancel: Arc::clone(&cancel),
                 cancel_notify: Arc::clone(&cancel_notify),
                 on: on_rx,
+                status_changes: status_changes_rx,
                 wake: Arc::clone(&wake),
             })),
         };
@@ -233,6 +246,7 @@ impl<J: Journal> Worker<J> {
             cancel,
             cancel_notify,
             on,
+            status_changes,
             wake,
             next_scan: CheckSchedule::default(),
             next_vault_check: CheckSchedule::default(),
@@ -298,12 +312,23 @@ impl<J: Journal> Worker<J> {
             status.state = State::WaitingForJournalUpdate;
         }
         let on = status.state != State::Off;
-        *self.status.lock().unwrap_or_else(|p| p.into_inner()) = Some(status);
+        let next_key = (status.state, status.attention, status.sealed_waiting);
+        let prev_key = {
+            let mut slot = self.status.lock().unwrap_or_else(|p| p.into_inner());
+            let prev = slot
+                .as_ref()
+                .map(|s| (s.state, s.attention, s.sealed_waiting));
+            *slot = Some(status);
+            prev
+        };
         self.on.send_if_modified(|current| {
             let changed = *current != on;
             *current = on;
             changed
         });
+        if prev_key != Some(next_key) {
+            self.status_changes.send_modify(|n| *n = n.wrapping_add(1));
+        }
     }
 
     fn document(&self, refusal: Option<Refusal>) -> ObsidianDocument {

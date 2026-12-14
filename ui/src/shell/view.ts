@@ -89,10 +89,16 @@ export interface DeskView {
   paneIsStatus: boolean;
   /** Caught up: a green dot beside the word. No other pill is green. */
   connected: boolean;
-  /** Pill marker kind ("connected" green dot, "review" orange bullseye, "neutral" ring). */
-  pillKind?: "connected" | "review" | "neutral";
+  /** Pill marker kind ("connected" green dot, "syncing" pulsing orange, "waiting" calm ring, "review" orange bullseye, "neutral" ring). */
+  pillKind?: "connected" | "syncing" | "waiting" | "review" | "neutral";
   leadHeadline: string;
   leadLines: readonly string[];
+  /** Explicit flag that `leadHeadline` is a numeric backlog count (handles locale grouping/digits). */
+  leadIsCount?: boolean;
+  /** True while actively syncing or lingering, attaching the Status-pane pulsing state hook. */
+  leadSyncingPulse?: boolean;
+  /** Canonical deduped source rows currently holding sealed items waiting to sync (no per-row numbers). */
+  waitingSources?: readonly { id: string; name: string }[];
   /** Unpaired storage, when a real size is known. Not a journal fact. */
   kept: { label: string; value: string } | null;
   facts: readonly { label: string; value: string }[];
@@ -215,8 +221,8 @@ function applyPillState(
   } else {
     delete pill.dataset.connected;
   }
-  if (kind === "review") {
-    pill.dataset.pillKind = "review";
+  if (kind === "syncing" || kind === "waiting" || kind === "review") {
+    pill.dataset.pillKind = kind;
   } else {
     delete pill.dataset.pillKind;
   }
@@ -662,9 +668,12 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   if (view.paneIsStatus) {
     if (view.leadHeadline || view.leadLines.length > 0) {
       const lead = el("div", "desk-lead");
+      if (view.leadSyncingPulse) {
+        lead.dataset.syncing = "true";
+      }
       if (view.leadHeadline) {
         const headline = el("p", "desk-lead-headline", view.leadHeadline);
-        if (/^\d+$/.test(view.leadHeadline)) headline.dataset.count = "true";
+        if (view.leadIsCount) headline.dataset.count = "true";
         lead.append(headline);
       }
       for (const line of view.leadLines) lead.append(el("p", "desk-lead-line", line));
@@ -675,6 +684,23 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
       connect.type = "button";
       connect.onclick = () => actions.onShelf("journal");
       pane.append(connect);
+    }
+    if (view.waitingSources && view.waitingSources.length > 0) {
+      const waitingWrap = el("div", "desk-waiting-sources");
+      waitingWrap.append(el("h3", "desk-section", t("windows.ui.whatiswaiting")));
+      for (const source of view.waitingSources) {
+        const row = el("button", "desk-waiting-row");
+        row.type = "button";
+        row.dataset.waitingSource = source.id;
+        row.append(
+          glyph(glyphForTile(source.id)),
+          el("span", "desk-waiting-name", source.name),
+          el("span", "desk-chevron", "\u203A"),
+        );
+        row.onclick = () => actions.onStatus(source.id);
+        waitingWrap.append(row);
+      }
+      pane.append(waitingWrap);
     }
     const labels = el("div", "desk-status-labels");
     labels.append(
@@ -689,7 +715,6 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
     }
     const journal = el("div", "desk-journal-facts");
     journal.append(el("h3", "desk-section", t("windows.desktop.shared.copy.setupjournalcardheading")));
-    if (view.glow?.waiting) journal.append(factRow(t("windows.glow.name"), String(view.glow.waiting)));
     if (view.kept) journal.append(factRow(view.kept.label, view.kept.value));
     for (const fact of view.facts) journal.append(factRow(fact.label, fact.value));
     pane.append(journal);

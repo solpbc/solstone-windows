@@ -216,6 +216,36 @@ pub fn state_changes() -> Option<tokio::sync::watch::Receiver<Option<Screenshots
     handle().map(ScreenshotsHandle::state_changes)
 }
 
+/// Monotonic change receiver ticking whenever state, `waiting`, or `waiting_for_journal` changes.
+pub fn status_changes() -> Option<tokio::sync::watch::Receiver<u64>> {
+    handle().map(ScreenshotsHandle::status_changes)
+}
+
+/// Sealed screenshots queued to sync. Returns 0 when off, not set up, missing,
+/// unreadable, choosing, or waiting for a journal update.
+pub fn sealed_waiting() -> u64 {
+    handle()
+        .and_then(ScreenshotsHandle::status)
+        .map_or(0, |status| sealed_waiting_from_status(&status))
+}
+
+pub(crate) fn sealed_waiting_from_status(status: &screenshots_source::Status) -> u64 {
+    if status.waiting_for_journal {
+        return 0;
+    }
+    match status.state {
+        ScreenshotsState::On | ScreenshotsState::BringingIn | ScreenshotsState::Paused => {
+            u64::from(status.waiting)
+        }
+        ScreenshotsState::Off
+        | ScreenshotsState::NotSetUp
+        | ScreenshotsState::NoFolder
+        | ScreenshotsState::Choosing
+        | ScreenshotsState::FolderMissing
+        | ScreenshotsState::FolderUnreadable => 0,
+    }
+}
+
 fn handle() -> Option<&'static ScreenshotsHandle> {
     HANDLE.get()
 }
@@ -328,5 +358,51 @@ mod tests {
             Delivery::NoAnswer
         );
         assert_eq!(count.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn sealed_waiting_from_status_excludes_inactive_unsupported_and_fault_states() {
+        let mk = |state, waiting_for_journal, waiting| screenshots_source::Status {
+            state,
+            folder: Some("C:\\Screenshots".into()),
+            folder_line: None,
+            folder_name: None,
+            windows_folder: true,
+            counting: false,
+            count_failed: false,
+            counts: None,
+            span: screenshots_source::Span::All,
+            turned_back_on: false,
+            backlog: None,
+            waiting_for_journal,
+            waiting,
+            cant_come_in: 0,
+            unreadable: 0,
+            last_checked_ms: None,
+        };
+        assert_eq!(
+            sealed_waiting_from_status(&mk(ScreenshotsState::On, false, 4)),
+            4
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(ScreenshotsState::BringingIn, false, 4)),
+            4
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(ScreenshotsState::On, true, 4)),
+            0
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(ScreenshotsState::Off, false, 4)),
+            0
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(ScreenshotsState::NotSetUp, false, 4)),
+            0
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(ScreenshotsState::NoFolder, false, 4)),
+            0
+        );
     }
 }

@@ -53,7 +53,8 @@ export function glyphForTile(id: string): GlyphName {
     id === "obsidian" ||
     id === "screenshots" ||
     id === "folders" ||
-    id === "import"
+    id === "import" ||
+    id === "glow"
   )
     return id;
   return "plus";

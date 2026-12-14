@@ -138,6 +138,28 @@ fn takeout_photos_phase_needs_attention(phase: &Value) -> bool {
     }
 }
 
+pub(crate) fn takeout_photos_phase_waiting(phase: &Value) -> u64 {
+    if phase.get("kind").and_then(Value::as_str) != Some("transferring") {
+        return 0;
+    }
+    phase
+        .get("pending_to_deliver")
+        .and_then(Value::as_u64)
+        .unwrap_or(0)
+}
+
+/// Sealed items queued to transfer for an active Takeout Photos session.
+pub fn takeout_photos_waiting() -> u64 {
+    let guard = PHOTOS.lock().unwrap();
+    let Some(p) = guard.as_ref().filter(|p| active() && p.session.valid()) else {
+        return 0;
+    };
+    let Some(controller) = p.controller.as_ref() else {
+        return 0;
+    };
+    takeout_photos_phase_waiting(&controller.state())
+}
+
 /// True when Takeout Photos has an active valid session whose current phase
 /// requires owner attention (mirroring `takeoutPhotosTileSignal`).
 pub fn takeout_photos_needs_attention() -> bool {
@@ -1046,6 +1068,29 @@ mod tests {
             assert!(
                 takeout_photos_phase_needs_attention(&attention),
                 "expected attention for {attention}"
+            );
+        }
+    }
+
+    #[test]
+    fn takeout_photos_phase_waiting_counts_transferring_pending_only() {
+        assert_eq!(
+            takeout_photos_phase_waiting(&json!({"kind": "transferring", "pending_to_deliver": 5})),
+            5
+        );
+        for non_transferring in [
+            json!({"kind": "idle", "pending_to_deliver": 5}),
+            json!({"kind": "scanning", "pending_to_deliver": 5}),
+            json!({"kind": "ready_to_review", "pending_to_deliver": 5}),
+            json!({"kind": "interrupted", "pending_to_deliver": 5}),
+            json!({"kind": "completed", "pending_to_deliver": 5}),
+            json!({"kind": "failed", "pending_to_deliver": 5}),
+            json!({"kind": "transferring"}),
+        ] {
+            assert_eq!(
+                takeout_photos_phase_waiting(&non_transferring),
+                0,
+                "expected 0 for {non_transferring}"
             );
         }
     }

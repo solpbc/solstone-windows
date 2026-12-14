@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 sol pbc
 
-import { beforeEach, describe, expect, it } from "vitest";
+import "./setup";
+import { invoke } from "@tauri-apps/api/core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { automationContract } from "../src/lib/contract";
 import * as app from "../src/main";
-import { observingDump } from "./fixtures";
+import { observingDump, sampleMarkSpec } from "./fixtures";
+
+const invokeMock = vi.mocked(invoke);
 
 const ids = automationContract.automation_ids;
 
@@ -102,32 +106,233 @@ describe("paired send-state", () => {
     expect(homeStatusStripJournalValue()).toBe("waiting to sync");
   });
 
-  it("reserves needs attention for quarantined segments", () => {
-    const dump = pairedDump({
-      quarantined_segments: 1,
-      failed_segments: 2,
-      last_error: "http_400",
+  it("silences unfixable delivery faults on home status strip and journal sync row", () => {
+    const clean = pairedDump({
+      uploaded_segments: 3,
+      pending_segments: 1,
+      failed_segments: 0,
+      quarantined_segments: 0,
+      last_error: null,
     });
-    app.__test__.setRoute("home");
-    app.__test__.setHealth(dump);
-    app.__test__.renderSettings(dump);
-
-    expect(homeStatusStripJournalValue()).toBe("1 needs attention");
-  });
-
-  it("keeps raw transport codes off the journal sync row", () => {
-    const dump = pairedDump({
+    const faulted = pairedDump({
+      uploaded_segments: 3,
+      pending_segments: 1,
       failed_segments: 2,
       quarantined_segments: 4,
       last_error: "http_400",
     });
+
+    app.__test__.setRoute("home");
+    app.__test__.setHealth(clean);
+    app.__test__.renderSettings(clean);
+    const cleanStrip = homeStatusStripJournalValue();
+
+    app.__test__.setHealth(faulted);
+    app.__test__.renderSettings(faulted);
+    const faultedStrip = homeStatusStripJournalValue();
+    expect(faultedStrip).toBe(cleanStrip);
+    expect(faultedStrip).not.toContain("http_400");
+    expect(document.querySelector(".desk-technical-held")).toBeNull();
+
     app.__test__.setRoute("journal");
+    app.__test__.setHealth(clean);
+    app.__test__.renderSettings(clean);
+    const cleanRow = present(ids["settings.status.upload.state"]).textContent ?? "";
+
+    app.__test__.setHealth(faulted);
+    app.__test__.renderSettings(faulted);
+    const faultedRow = present(ids["settings.status.upload.state"]).textContent ?? "";
+    expect(faultedRow).toBe(cleanRow);
+    expect(faultedRow).not.toContain("last error:");
+    expect(faultedRow).not.toContain("http_400");
+
+    // Still reflects uploaded and pending counts when they change.
+    const changed = pairedDump({
+      uploaded_segments: 5,
+      pending_segments: 2,
+      failed_segments: 0,
+      quarantined_segments: 0,
+    });
+    app.__test__.setHealth(changed);
+    app.__test__.renderSettings(changed);
+    const changedRow = present(ids["settings.status.upload.state"]).textContent ?? "";
+    expect(changedRow).not.toBe(cleanRow);
+    expect(changedRow).toContain("5");
+    expect(changedRow).toContain("2");
+  });
+});
+
+function desktopShellDump(
+  upload: Partial<{
+    uploaded_segments: number;
+    pending_segments: number;
+    failed_segments: number;
+    quarantined_segments: number;
+    refused_segments: number;
+    waiting_primary_sources: string[];
+    actively_transferring: boolean;
+    last_error: string | null;
+  }> = {},
+) {
+  const base = observingDump();
+  return {
+    ...base,
+    sync: {
+      ...base.sync,
+      pairing: {
+        ...base.sync.pairing,
+        phase: "paired" as const,
+        binding: "journal-binding-1",
+        mark: sampleMarkSpec("amber", "pine", "#d97706"),
+      },
+      journal_link: "connected" as const,
+      upload: {
+        ...base.sync.upload,
+        uploaded_segments: 3,
+        pending_segments: 1,
+        failed_segments: 2,
+        quarantined_segments: 2,
+        refused_segments: 1,
+        waiting_primary_sources: ["screen"],
+        actively_transferring: false,
+        last_error: "http_400",
+        ...upload,
+      },
+    },
+    setup: {
+      sequence_enabled: true,
+      mic: true,
+      system_audio: true,
+      screen: true,
+      start_at_login: false,
+      wizard: "done" as const,
+      notice_dismissed: true,
+      desktop_activity: true,
+    },
+  };
+}
+
+async function flushMicrotasks(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+describe("desktop shell sync status and technical details held items", () => {
+  beforeEach(() => {
+    invokeMock.mockReset();
+    resetRoot();
+  });
+
+  it("keeps unfixable faults silent across Home, Status, your journal, and source detail panes", () => {
+    const dump = desktopShellDump();
     app.__test__.setHealth(dump);
     app.__test__.renderSettings(dump);
 
-    const row = present(ids["settings.status.upload.state"]).textContent ?? "";
-    expect(row).toBe("3 delivered · 1 pending · 2 retrying · 4 need attention");
-    expect(row).not.toContain("last error:");
-    expect(row).not.toContain("http_400");
+    // Real desktop shell mounted (not legacy settings-shell).
+    expect(document.querySelector(".desk-shell")).not.toBeNull();
+    // Home + Status pane: zero quarantine/removal controls or error codes.
+    expect(document.querySelector(".desk-technical-held")).toBeNull();
+    expect(document.querySelector(".desk-technical-held-row")).toBeNull();
+    expect(document.body.textContent ?? "").not.toContain("http_400");
+
+    // Open a source detail pane: still zero quarantine/removal controls.
+    const tile = document.querySelector<HTMLButtonElement>(".desk-tile");
+    expect(tile).not.toBeNull();
+    tile!.click();
+    expect(document.querySelector(".desk-technical-held")).toBeNull();
+
+    // Open `your journal` shelf row: still zero quarantine/removal controls or error codes.
+    const shelfButtons = Array.from(document.querySelectorAll<HTMLButtonElement>(".settings-nav-item"));
+    const journalBtn = shelfButtons.find((btn) =>
+      (btn.textContent ?? "").toLowerCase().includes("your journal"),
+    );
+    expect(journalBtn).toBeDefined();
+    journalBtn!.click();
+    expect(document.querySelector(".desk-technical-held")).toBeNull();
+    expect(document.body.textContent ?? "").not.toContain("http_400");
+  });
+
+  it("gates technical details removal on confirmation and surfaces list and remove errors", async () => {
+    const dump = desktopShellDump({ quarantined_segments: 1, refused_segments: 1 });
+    let listed = [
+      {
+        name: "42",
+        primary_source: "screen",
+        captured_epoch_secs: 1765700000,
+        byte_size: 4096,
+        file_count: 1,
+        refused_by: "journal-1",
+      },
+    ];
+    let failRemove = true;
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "list_quarantined_segments") return listed;
+      if (cmd === "remove_quarantined_segment") {
+        if (failRemove) throw new Error("permission denied");
+        listed = [];
+        return null;
+      }
+      if (cmd === "health_dump") return desktopShellDump({ quarantined_segments: listed.length, refused_segments: 0 });
+      return null;
+    });
+
+    app.__test__.setHealth(dump);
+    app.__test__.renderSettings(dump);
+
+    // Open technical details from Status pane.
+    const techBtn = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
+      (b) => (b.textContent ?? "").toLowerCase().includes("technical details"),
+    );
+    expect(techBtn).toBeDefined();
+    techBtn!.click();
+    await flushMicrotasks();
+
+    expect(invokeMock).toHaveBeenCalledWith("list_quarantined_segments");
+    expect(document.querySelector(".desk-technical-held")).not.toBeNull();
+    expect(document.querySelectorAll(".desk-technical-held-row").length).toBe(1);
+    expect(document.querySelectorAll(".desk-technical-note").length).toBeGreaterThanOrEqual(2);
+
+    // Clicking remove opens inline confirmation WITHOUT invoking removal yet.
+    const removeBtn = document.querySelector<HTMLButtonElement>(".desk-technical-held-row button");
+    expect(removeBtn).not.toBeNull();
+    removeBtn!.click();
+    expect(invokeMock).not.toHaveBeenCalledWith("remove_quarantined_segment", expect.anything());
+
+    // Confirming when remove fails surfaces inline error and keeps the row.
+    const confirmBtn = document.querySelector<HTMLButtonElement>(".desk-technical-remove-confirm");
+    expect(confirmBtn).not.toBeNull();
+    confirmBtn!.click();
+    await flushMicrotasks();
+    expect(invokeMock).toHaveBeenCalledWith("remove_quarantined_segment", { name: "42" });
+    expect(document.querySelector(".desk-technical-error")).not.toBeNull();
+    expect(document.querySelectorAll(".desk-technical-held-row").length).toBe(1);
+
+    // Retrying confirm when remove succeeds removes the row and clears error.
+    failRemove = false;
+    const retryConfirmBtn = document.querySelector<HTMLButtonElement>(".desk-technical-remove-confirm");
+    expect(retryConfirmBtn).not.toBeNull();
+    retryConfirmBtn!.click();
+    await flushMicrotasks();
+    expect(document.querySelectorAll(".desk-technical-held-row").length).toBe(0);
+    expect(document.querySelector(".desk-technical-error")).toBeNull();
+
+    // When list_quarantined_segments fails, technical details surfaces inline list error.
+    resetRoot();
+    invokeMock.mockReset();
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "list_quarantined_segments") throw new Error("io error");
+      return null;
+    });
+    const listErrDump = desktopShellDump({ quarantined_segments: 1, refused_segments: 0 });
+    app.__test__.setHealth(listErrDump);
+    app.__test__.renderSettings(listErrDump);
+    const techBtn2 = Array.from(document.querySelectorAll<HTMLButtonElement>("button")).find(
+      (b) => (b.textContent ?? "").toLowerCase().includes("technical details"),
+    );
+    techBtn2!.click();
+    await flushMicrotasks();
+    expect(document.querySelector(".desk-technical-held")).not.toBeNull();
+    expect(document.querySelector(".desk-technical-error")).not.toBeNull();
   });
 });

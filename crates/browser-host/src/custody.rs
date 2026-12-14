@@ -117,6 +117,10 @@ pub struct CustodyStatus {
     pub stale: bool,
     pub failed: bool,
     pub waiting: bool,
+    /// Finalized pending outbox periods (including reserved in-flight, excluding
+    /// tombstoned `terminal.json` and unfinalized open period).
+    #[serde(default)]
+    pub sealed_waiting: u64,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -460,6 +464,11 @@ impl Store {
             .map(|e| e.start_secs * 1000)
             .chain((open_bytes > 0).then_some(active.open.start_ms))
             .min();
+        let sealed_waiting = if self.failed {
+            0
+        } else {
+            self.outbox().len() as u64
+        };
         CustodyStatus {
             period_id: Some(active.open.id.clone()),
             held_bytes,
@@ -468,6 +477,7 @@ impl Store {
             stale: oldest.is_some_and(|at| now_ms.saturating_sub(at) >= self.policy.spool_age_ms),
             failed: self.failed,
             waiting: self.waiting(),
+            sealed_waiting,
         }
     }
 
@@ -2127,5 +2137,51 @@ mod tests {
         s.forget_pending_batches(&[("b1", "concurrent")]);
         assert!(s.pending_batches().unwrap().is_empty());
         assert!(!dir.path().join(PENDING_PAGES_FILE).exists());
+    }
+
+    #[test]
+    fn sealed_waiting_counts_finalized_and_reserved_outbox_excluding_open_and_tombstone() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = open(dir.path(), T0);
+
+        // Period 1 -> finalized, will be marked delivered with failed payload removal (terminal.json tombstone).
+        assert!(matches!(
+            offer(&mut s, &id(1), &[snapshot("c1", "p1")], T0),
+            BatchResult::Accepted { .. }
+        ));
+        assert!(s.tick(T0 + 300_000));
+        let p1 = s.outbox().into_iter().next().unwrap();
+        assert!(s.reserve(&p1));
+        s.fail_next_payload_removes(1);
+        let _ = s.delivered(&p1);
+        assert!(
+            p1.dir.join("terminal.json").exists(),
+            "expected terminal.json tombstone"
+        );
+
+        // Period 2 -> finalized, reserved in-flight (must count).
+        assert!(matches!(
+            offer(&mut s, &id(2), &[snapshot("c2", "p2")], T0 + 300_001),
+            BatchResult::Accepted { .. }
+        ));
+        assert!(s.tick(T0 + 600_000));
+        let p2 = s.outbox().into_iter().next().unwrap();
+        assert!(s.reserve(&p2));
+
+        // Period 3 -> finalized, unreserved (must count).
+        assert!(matches!(
+            offer(&mut s, &id(3), &[snapshot("c3", "p3")], T0 + 600_001),
+            BatchResult::Accepted { .. }
+        ));
+        assert!(s.tick(T0 + 900_000));
+
+        // Period 4 -> still open (must NOT count).
+        assert!(matches!(
+            offer(&mut s, &id(4), &[snapshot("c4", "p4")], T0 + 900_001),
+            BatchResult::Accepted { .. }
+        ));
+
+        let status = s.status(T0 + 900_002);
+        assert_eq!(status.sealed_waiting, 2);
     }
 }

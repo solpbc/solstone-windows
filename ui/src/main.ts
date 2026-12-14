@@ -320,6 +320,8 @@ interface UploadStatus {
   uploaded_segments: number;
   failed_segments: number;
   quarantined_segments?: number;
+  refused_segments?: number;
+  waiting_primary_sources?: string[];
   last_uploaded_segment: string | null;
   last_error: string | null;
   last_successful_sync?: number;
@@ -339,6 +341,10 @@ interface SyncSnapshot {
   imports_waiting?: number;
   imports_ready_to_review?: number;
   imports_need_owner?: boolean;
+  other_waiting?: number;
+  waiting_sources?: string[];
+  actively_transferring?: boolean;
+  syncing_lingers?: boolean;
   journal_version?: string | null;
   journal_version_fresh?: boolean;
   journal_display_line?: string;
@@ -1102,7 +1108,7 @@ type ObsidianStateName =
   | "paused"
   | "waiting_for_journal_update"
   | "needs_attention";
-type ObsidianAttention = "vault_unreadable" | "part_unreadable" | "file_refused" | "storage";
+type ObsidianAttention = "vault_unreadable" | "part_unreadable" | "storage";
 type ObsidianRefusal = "not_a_vault" | "unusable_name";
 type ObsidianStatus = {
   state: ObsidianStateName;
@@ -2209,26 +2215,11 @@ function presentedPairing(pairing: PairingState): PairingState {
   return pairing;
 }
 
-function quarantinedCount(upload: UploadStatus): number {
-  return upload.quarantined_segments ?? 0;
-}
-
-function needsAttentionLabel(count: number): string {
-  return t("windows.health.attentioncount", {count, display: number(count, {useGrouping:false})});
-}
-
 function uploadLabel(upload: UploadStatus): string {
   const parts = [
     t("windows.ui.delivered", { "value": String(upload.uploaded_segments) }),
     t("windows.ui.pending", { "value": String(upload.pending_segments) }),
   ];
-  if (upload.failed_segments > 0) {
-    parts.push(t("windows.ui.retrying", { "value": String(upload.failed_segments) }));
-  }
-  const quarantined = quarantinedCount(upload);
-  if (quarantined > 0) {
-    parts.push(needsAttentionLabel(quarantined));
-  }
   return parts.join(" · ");
 }
 
@@ -4322,7 +4313,6 @@ const OBSIDIAN_COPY = {
   attentionVault:
     t("windows.ui.solstoneappcantreadvault"),
   attentionPart: t("windows.ui.partvaultcantberead"),
-  attentionFile: t("windows.ui.somenotescouldntgointo"),
   attentionStorage: t("windows.ui.solstoneappcouldntsaveits"),
   warningHeading: t("windows.ui.vaultwithnamealreadyjournal"),
   waitingAnswer: t("windows.ui.waitingforyouranswer"),
@@ -4447,8 +4437,6 @@ function obsidianAttentionText(attention: ObsidianAttention): string {
       return OBSIDIAN_COPY.attentionVault;
     case "part_unreadable":
       return OBSIDIAN_COPY.attentionPart;
-    case "file_refused":
-      return OBSIDIAN_COPY.attentionFile;
     case "storage":
       return OBSIDIAN_COPY.attentionStorage;
   }
@@ -4832,10 +4820,6 @@ function syncSummary(sync: SyncSnapshot): string {
       return pairingPhaseLabel(pairing);
     case "paired": {
       const upload = sync.upload;
-      const quarantined = quarantinedCount(upload);
-      if (quarantined > 0) {
-        return needsAttentionLabel(quarantined);
-      }
       if (sync.journal_link === "offline") {
         return t("windows.ui.waitingtosync");
       }
@@ -6541,7 +6525,14 @@ function deskPausedLine(dump: HealthDump): string | null {
 
 function deskJournalInput(dump: HealthDump): JournalPillInput {
   const phase = dump.sync.pairing.phase;
-  const waiting = (currentGlow(dump)?.waiting ?? 0) + (dump.sync.upload.pending_segments ?? 0) + (latestImport?.waiting ?? dump.sync.imports_waiting ?? 0);
+  const otherWaiting =
+    typeof dump.sync.other_waiting === "number"
+      ? dump.sync.other_waiting
+      : (currentGlow(dump)?.waiting ?? 0);
+  const waiting =
+    (dump.sync.upload.pending_segments ?? 0) +
+    (latestImport?.waiting ?? dump.sync.imports_waiting ?? 0) +
+    otherWaiting;
   const extraStagedCount = visibleCatalogStagedReviews(dump).length;
   const readyFromDoc = latestImport
     ? (latestImport.ready_to_review ??
@@ -6564,6 +6555,8 @@ function deskJournalInput(dump: HealthDump): JournalPillInput {
       phase === "pairing" || (phase === "paired" && (link == null || link === "connecting")),
     waitingToSync: phase === "paired" && waiting > 0 && link === "connected",
     waiting,
+    activelyTransferring: Boolean(dump.sync.actively_transferring),
+    syncingLingers: Boolean(dump.sync.syncing_lingers),
     sourceNeedsAttention: false,
     importsNeedOwner: latestImport?.needs_owner ?? dump.sync.imports_need_owner ?? false,
     importsReadyToReview,
@@ -6596,6 +6589,7 @@ function deskSourceName(id: string): string {
   if (id === "screenshots") return t("windows.ui.screenshots");
   if (id === "folders") return t("windows.folders.tiletitle");
   if (id === "import") return t("windows.ui.import");
+  if (id === "glow") return t("windows.glow.name");
   return id;
 }
 
@@ -6625,6 +6619,14 @@ function browsersConfigured(): boolean {
 }
 
 function openDeskSource(id: string): void {
+  if (id === "glow") {
+    deskRow = "glow";
+    deskPhonePane = false;
+    deskShelfOpen = false;
+    rerender();
+    void refreshGlowDevices();
+    return;
+  }
   deskRow = "home";
   deskPane = id === "addMore" ? "addMore" : (id as Pane);
   if (deskPane !== "browsers" && browserDiscard !== "busy") {
@@ -8685,6 +8687,164 @@ function renderImportPage(dump: HealthDump): HTMLElement {
   return body;
 }
 
+type QuarantinedSegmentInfo = {
+  name: string;
+  primary_source: string | null;
+  total_bytes: number;
+  file_count: number;
+};
+let quarantinedSegments: QuarantinedSegmentInfo[] = [];
+let quarantinedListFailed = false;
+let quarantinedConfirmName: string | null = null;
+let quarantinedRemovingName: string | null = null;
+let quarantinedRemoveFailedName: string | null = null;
+
+async function refreshQuarantinedSegments(): Promise<void> {
+  try {
+    const list = await invoke<QuarantinedSegmentInfo[]>("list_quarantined_segments");
+    quarantinedSegments = Array.isArray(list) ? list : [];
+    quarantinedListFailed = false;
+    if (
+      quarantinedConfirmName &&
+      !quarantinedSegments.some((s) => s.name === quarantinedConfirmName)
+    ) {
+      quarantinedConfirmName = null;
+    }
+  } catch {
+    quarantinedSegments = [];
+    quarantinedListFailed = true;
+  }
+  requestRerender();
+}
+
+async function removeQuarantinedSegment(name: string): Promise<void> {
+  quarantinedRemovingName = name;
+  quarantinedRemoveFailedName = null;
+  rerender();
+  try {
+    await invoke<number>("remove_quarantined_segment", { name });
+    quarantinedSegments = quarantinedSegments.filter((s) => s.name !== name);
+    quarantinedConfirmName = null;
+    quarantinedRemovingName = null;
+    await refreshQuarantinedSegments();
+    void retryHealth();
+  } catch {
+    quarantinedRemovingName = null;
+    quarantinedRemoveFailedName = name;
+    requestRerender();
+  }
+}
+
+function renderTechnicalHeldSection(dump: HealthDump): HTMLElement | null {
+  const refused = dump.sync.upload.refused_segments ?? 0;
+  if (quarantinedSegments.length === 0 && !quarantinedListFailed && refused === 0) return null;
+
+  const wrap = document.createElement("div");
+  wrap.className = "desk-technical-held";
+  const heading = document.createElement("h3");
+  heading.className = "desk-section";
+  heading.textContent = t("windows.technical.onthisdevice");
+  wrap.append(heading);
+
+  if (refused > 0) {
+    const refusedNote = document.createElement("p");
+    refusedNote.className = "desk-technical-note";
+    refusedNote.textContent = t("windows.technical.refusednote", {
+      display: number(refused, { useGrouping: false }),
+    });
+    wrap.append(refusedNote);
+  }
+
+  if (quarantinedListFailed) {
+    const err = document.createElement("p");
+    err.className = "desk-technical-error";
+    err.textContent = t("windows.technical.listfailed");
+    wrap.append(err);
+    return wrap;
+  }
+
+  if (quarantinedSegments.length > 0) {
+    const note = document.createElement("p");
+    note.className = "desk-technical-note";
+    note.textContent = t("windows.technical.quarantinenote");
+    wrap.append(note);
+
+    for (const seg of quarantinedSegments) {
+      const row = document.createElement("div");
+      row.className = "desk-technical-held-row";
+      row.dataset.quarantinedSegment = seg.name;
+
+      const meta = document.createElement("div");
+      meta.className = "desk-technical-held-meta";
+      const nameEl = document.createElement("div");
+      nameEl.className = "desk-technical-name";
+      nameEl.textContent = seg.name;
+      const detailParts: string[] = [];
+      if (seg.primary_source) detailParts.push(deskSourceName(seg.primary_source));
+      if (seg.total_bytes > 0) detailParts.push(formatStorageBytes(seg.total_bytes));
+      meta.append(nameEl);
+      if (detailParts.length > 0) {
+        const subEl = document.createElement("div");
+        subEl.className = "desk-technical-sub";
+        subEl.textContent = detailParts.join(" · ");
+        meta.append(subEl);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "desk-technical-held-actions";
+      const removing = quarantinedRemovingName === seg.name;
+      if (quarantinedConfirmName === seg.name) {
+        const prompt = document.createElement("span");
+        prompt.className = "desk-technical-confirm";
+        prompt.textContent = t("windows.technical.removeconfirm");
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className = "desk-technical-remove-confirm";
+        confirmBtn.textContent = t("windows.technical.remove");
+        confirmBtn.disabled = removing;
+        confirmBtn.onclick = () => {
+          void removeQuarantinedSegment(seg.name);
+        };
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "desk-technical-remove-cancel";
+        cancelBtn.textContent = t("windows.desktop.shared.setup.cancel");
+        cancelBtn.disabled = removing;
+        cancelBtn.onclick = () => {
+          quarantinedConfirmName = null;
+          quarantinedRemoveFailedName = null;
+          rerender();
+        };
+        actions.append(prompt, confirmBtn, cancelBtn);
+      } else {
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "desk-technical-remove";
+        removeBtn.textContent = t("windows.technical.remove");
+        removeBtn.disabled = quarantinedRemovingName !== null;
+        removeBtn.onclick = () => {
+          quarantinedConfirmName = seg.name;
+          quarantinedRemoveFailedName = null;
+          rerender();
+        };
+        actions.append(removeBtn);
+      }
+
+      row.append(meta, actions);
+      wrap.append(row);
+
+      if (quarantinedRemoveFailedName === seg.name) {
+        const err = document.createElement("p");
+        err.className = "desk-technical-error";
+        err.textContent = t("windows.technical.removefailed");
+        wrap.append(err);
+      }
+    }
+  }
+
+  return wrap;
+}
+
 function deskPaneExtra(dump: HealthDump): HTMLElement | null {
   if (deskRow !== "home") return null;
   if (homeShowsPairing(dump) && deskPane === "status") return renderRouteContent("journal", dump);
@@ -8693,6 +8853,8 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
   if (deskPane === "import") return renderImportPage(dump);
   if (deskPane === "technical") {
     body.append(renderStatusStrip(dump));
+    const held = renderTechnicalHeldSection(dump);
+    if (held) body.append(held);
     const restart = deskRestart(dump, "technicalDetails");
     if (restart) body.append(restart);
     return body;
@@ -9853,6 +10015,13 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       ? allTiles.find((tile) => tile.id === deskPane) ?? null
       : null;
   const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump);
+  const waitingSources =
+    statusOpen && dump.sync.pairing.phase === "paired"
+      ? Array.from(new Set(dump.sync.waiting_sources ?? [])).map((id) => ({
+          id,
+          name: deskSourceName(id),
+        }))
+      : [];
   const view: DeskView = {
     glow: glow ?? undefined,
     width,
@@ -9881,6 +10050,9 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     pillKind,
     leadHeadline: lead.headline || pill,
     leadLines: lead.lines,
+    leadIsCount: Boolean(lead.leadIsCount),
+    leadSyncingPulse: Boolean(lead.syncingPulse),
+    waitingSources,
     kept: statusOpen ? deskKept(dump) : null,
     facts: deskFacts(dump),
     showConnect:
@@ -9952,7 +10124,10 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         deskPane = "technical";
         deskPhonePane = true;
         deskShelfOpen = false;
+        quarantinedConfirmName = null;
+        quarantinedRemoveFailedName = null;
         rerender();
+        void refreshQuarantinedSegments();
       },
       onTile: (id) => (isTileCardId(id) ? openPinnedTile(id) : openDeskSource(id)),
       onSwitch: (id, on) => onDeskSwitch(id, on),
@@ -12805,6 +12980,8 @@ export function start(): void {
     if (!latestHealth) startupDestination = event.payload;
   });
   void listen<HealthDump>("health://changed", (event) => {
+    const prevQuarantined = latestHealth?.sync.upload.quarantined_segments ?? 0;
+    const nextQuarantined = event.payload.sync.upload.quarantined_segments ?? 0;
     const lostPair = remoteDevices.length > 0 && (event.payload.sync.pairing.phase !== "paired" ||
       event.payload.sync.pairing.binding !== remoteBinding);
     setLatestHealth(event.payload);
@@ -12813,6 +12990,9 @@ export function start(): void {
       remoteBinding = "";
       remoteDevices = [];
       rerender();
+    }
+    if (deskPane === "technical" && nextQuarantined !== prevQuarantined) {
+      void refreshQuarantinedSegments();
     }
     void refreshBrowserStatus();
     void refreshObsidianStatus();
@@ -13026,6 +13206,11 @@ export const __test__ = {
     folderBringingOlder = false;
     folderPendingCheck = null;
     folderConfirmRemoveId = null;
+    quarantinedSegments = [];
+    quarantinedListFailed = false;
+    quarantinedConfirmName = null;
+    quarantinedRemovingName = null;
+    quarantinedRemoveFailedName = null;
     folderConfirmCloudId = null;
     folderPreviewLoadingId = null;
     folderPhotoOpenError = null;
@@ -13178,6 +13363,11 @@ export const __test__ = {
     folderBringingOlder = false;
     folderPendingCheck = null;
     folderConfirmRemoveId = null;
+    quarantinedSegments = [];
+    quarantinedListFailed = false;
+    quarantinedConfirmName = null;
+    quarantinedRemovingName = null;
+    quarantinedRemoveFailedName = null;
     folderConfirmCloudId = null;
     folderPreviewLoadingId = null;
     folderPhotoOpenError = null;

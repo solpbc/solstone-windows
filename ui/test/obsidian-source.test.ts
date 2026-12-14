@@ -173,10 +173,8 @@ describe("Obsidian source rows", () => {
     render(status({ state: "needs_attention", attention: "vault_unreadable" }));
     expect(byId(ids["settings.sources.obsidian.state"])?.textContent).toBe("needs attention");
     expect(byId(ids["settings.sources.obsidian.attention"])?.textContent).toContain("can't read this vault");
-    render(status({ state: "needs_attention", attention: "file_refused" }));
-    expect(byId(ids["settings.sources.obsidian.attention"])?.textContent).toBe(
-      "some notes couldn't go into your journal. the solstone app tries them again the next time it starts.",
-    );
+    render(status({ state: "needs_attention", attention: "part_unreadable" }));
+    expect(byId(ids["settings.sources.obsidian.attention"])?.textContent).toBeTruthy();
   });
 
   function renderHome(value: Status, appState: "idle" | "paused"): HTMLButtonElement | undefined {

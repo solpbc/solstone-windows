@@ -6667,4 +6667,46 @@ mod tests {
             "subsequent configure after facet:null ACK must omit facet"
         );
     }
+
+    #[test]
+    fn sealed_waiting_count_excludes_unclosed_paused_off_and_unsupported_journal() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("Docs");
+        fs::create_dir_all(&root).unwrap();
+        let base_ms = 1_760_000_000_000i64;
+        let platform = FakePlatform::new(base_ms, 0, dir.path().to_path_buf());
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        // Add a fresh file inside the currently-open 5-minute window.
+        let note = root.join("fresh.md");
+        write_settled(&note, b"hello");
+        fs::File::options()
+            .write(true)
+            .open(&note)
+            .unwrap()
+            .set_modified(
+                std::time::UNIX_EPOCH + std::time::Duration::from_millis((base_ms - 5_000) as u64),
+            )
+            .unwrap();
+        engine.scan_all();
+
+        // Before the 5-minute window closes, sealed_waiting_count is 0.
+        assert_eq!(engine.sealed_waiting_count(base_ms, Some(true)), 0);
+        // Once now_ms advances past the window close, sealed_waiting_count is 1.
+        let after_window = base_ms + 600_000;
+        assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 1);
+        // Unsupported journal -> 0.
+        assert_eq!(engine.sealed_waiting_count(after_window, Some(false)), 0);
+        // Paused -> 0.
+        assert!(engine.pause_folder(&id));
+        assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 0);
+        // Off -> 0.
+        assert!(engine.resume_folder(&id));
+        assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 1);
+        assert!(engine.turn_off_folder(&id));
+        assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 0);
+    }
 }

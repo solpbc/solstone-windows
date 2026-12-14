@@ -79,6 +79,13 @@ impl State {
     fn offered(&self) -> bool {
         !self.binding.is_empty() && self.binding == self.cache.binding()
     }
+    fn sealed_waiting_count(&self) -> u64 {
+        if self.binding.is_empty() || !self.offered() {
+            0
+        } else {
+            self.waiting as u64
+        }
+    }
     fn error(&mut self, e: &io::Error) {
         self.failure = Some(if e.kind() == io::ErrorKind::StorageFull {
             "state.savefailed.storagefull"
@@ -89,6 +96,7 @@ impl State {
     fn clear(&mut self) {
         interrupt();
         self.ready = false;
+        self.waiting = 0;
         self.prefs.guided.clear();
         if let Err(e) = self.cache.revoke().and_then(|_| self.persist()) {
             self.error(&e);
@@ -104,8 +112,29 @@ struct Service {
     app: AppHandle,
 }
 static SERVICE: OnceLock<Service> = OnceLock::new();
+static CHANGES: OnceLock<tokio::sync::watch::Sender<u64>> = OnceLock::new();
 static OPEN: Mutex<Option<Arc<Lease>>> = Mutex::new(None);
 static QUITTING: AtomicBool = AtomicBool::new(false);
+
+fn changes_tx() -> &'static tokio::sync::watch::Sender<u64> {
+    CHANGES.get_or_init(|| tokio::sync::watch::channel(0u64).0)
+}
+
+fn notify_changes() {
+    changes_tx().send_modify(|n| *n = n.wrapping_add(1));
+}
+
+pub fn on_changes() -> tokio::sync::watch::Receiver<u64> {
+    changes_tx().subscribe()
+}
+
+/// Sealed non-conflicted glow items genuinely queued for the active paired journal.
+pub fn sealed_waiting() -> u64 {
+    let Some(s) = SERVICE.get() else {
+        return 0;
+    };
+    s.lock().sealed_waiting_count()
+}
 
 fn root() -> PathBuf {
     platform_win::local_data_root().join("glow")
@@ -156,17 +185,34 @@ impl Service {
         };
         self.hotkey.activate(key);
         let _ = self.app.emit_to("settings", "glow://changed", ());
+        notify_changes();
     }
     fn count(&self) {
+        let (binding, offered) = {
+            let st = self.lock();
+            (st.binding.clone(), st.offered())
+        };
+        if binding.is_empty() || !offered {
+            self.lock().waiting = 0;
+            self.publish();
+            return;
+        }
         match queue::pending(&outbox()) {
-            Ok(q) => self.lock().waiting = q.len(),
-            Err(e) => self.lock().error(&e),
+            Ok(q) => {
+                let eligible = q.iter().filter(|g| !g.conflict(&binding)).count();
+                self.lock().waiting = eligible;
+            }
+            Err(e) => {
+                let mut st = self.lock();
+                st.waiting = 0;
+                st.error(&e);
+            }
         }
         self.publish();
     }
     fn disable(&self) {
         self.lock().clear();
-        self.publish();
+        self.count();
     }
 }
 
@@ -283,7 +329,10 @@ pub fn observe(dump: &HealthDump, network: bool) {
     st.connected = connected;
     st.network = network;
     drop(st);
-    if wake || purge {
+    if replace || purge {
+        s.count();
+        s.wake.notify_one();
+    } else if wake {
         s.publish();
         s.wake.notify_one();
     }
@@ -321,7 +370,7 @@ impl Peer {
             if state.binding == self.binding && state.offered() {
                 state.clear();
                 drop(state);
-                s.publish();
+                s.count();
             }
             return false;
         }
@@ -382,7 +431,7 @@ async fn sync(s: &Service) {
                 st.ready = true;
             }
             drop(st);
-            s.publish();
+            s.count();
         }
     }
     let Ok(items) = queue::pending(&outbox()) else {
@@ -419,7 +468,7 @@ async fn sync(s: &Service) {
                 }
                 Ok(Outcome::Conflict) => {
                     s.lock().conflict = true;
-                    s.publish();
+                    s.count();
                     break;
                 }
                 Ok(Outcome::RefreshStatus) => return,
@@ -1332,5 +1381,37 @@ mod tests {
             }),
             "1970-01-01T05:30:00.123+05:30"
         );
+    }
+
+    #[test]
+    fn glow_sealed_waiting_gates_on_active_binding_and_clears_on_revoke() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = Cache::open(&dir.path().join("cache")).unwrap();
+        let mut st = State {
+            cache,
+            prefs: Preferences::default(),
+            binding: String::new(),
+            ready: false,
+            network: true,
+            connected: true,
+            waiting: 2,
+            conflict: false,
+            failure: None,
+        };
+        // Unpaired / unoffered binding reports 0.
+        assert_eq!(st.sealed_waiting_count(), 0);
+        st.binding = "bind-1".into();
+        assert_eq!(st.sealed_waiting_count(), 0);
+        // Once cache is reserved for bind-1, offered() is true -> reports waiting.
+        assert!(st.cache.reserve("bind-1", 1_000).unwrap().is_some());
+        assert!(st.offered());
+        assert_eq!(st.sealed_waiting_count(), 2);
+        // Binding switch -> !offered() -> 0.
+        st.binding = "bind-2".into();
+        assert_eq!(st.sealed_waiting_count(), 0);
+        // Revoking cache / clearing waiting -> 0.
+        st.binding = "bind-1".into();
+        st.cache.revoke().unwrap();
+        assert_eq!(st.sealed_waiting_count(), 0);
     }
 }

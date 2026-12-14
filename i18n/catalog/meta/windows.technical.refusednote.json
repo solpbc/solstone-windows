@@ -1,0 +1,21 @@
+{
+  "description": "Whole message: windows.technical.refusednote",
+  "context": "Technical details quiet diagnostic note for copies pacing longer before retrying.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "01c94a8bad122f18166039330eb974aaed9087ca5eb61adb19717b65fdfcfad3",
+  "risk": "routine",
+  "auto_merge": true
+}

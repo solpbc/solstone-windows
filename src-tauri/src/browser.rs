@@ -40,6 +40,11 @@ pub fn on_changes() -> Option<tokio::sync::watch::Receiver<u64>> {
     None
 }
 
+#[cfg(not(feature = "browser-host"))]
+pub fn sealed_waiting() -> u64 {
+    0
+}
+
 #[cfg(feature = "browser-host")]
 mod imp {
     use std::path::PathBuf;
@@ -477,6 +482,10 @@ mod imp {
         if let Some(changes) = CHANGES.get() {
             changes.send_modify(|n| *n = n.wrapping_add(1));
         }
+    }
+
+    pub fn sealed_waiting() -> u64 {
+        HUB.get().map_or(0, |hub| hub.sealed_waiting())
     }
 
     pub fn on_changes() -> Option<tokio::sync::watch::Receiver<u64>> {

@@ -109,6 +109,7 @@ async fn replacement_during_send(same_journal: bool, old_outcome: UploadOutcome)
         confirmation: confirmation.clone(),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         awaiting_hold: None,
     };
     let a = credential("journal-a");

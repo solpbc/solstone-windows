@@ -271,6 +271,34 @@ pub fn on_changes() -> Option<tokio::sync::watch::Receiver<bool>> {
     handle().map(ObsidianHandle::on_changes)
 }
 
+/// Monotonic change receiver ticking whenever state, attention, or `sealed_waiting` changes.
+pub fn status_changes() -> Option<tokio::sync::watch::Receiver<u64>> {
+    handle().map(ObsidianHandle::status_changes)
+}
+
+/// Sealed Obsidian outbox files genuinely queued to sync. Returns 0 when off,
+/// checking/confirming, waiting for journal update, or unreadable/storage-faulted.
+pub fn sealed_waiting() -> u64 {
+    handle()
+        .and_then(ObsidianHandle::status)
+        .map_or(0, |status| sealed_waiting_from_status(&status))
+}
+
+pub(crate) fn sealed_waiting_from_status(status: &obsidian_source::Status) -> u64 {
+    match status.state {
+        obsidian_source::State::Off
+        | obsidian_source::State::Checking
+        | obsidian_source::State::Confirm
+        | obsidian_source::State::WaitingForJournalUpdate => 0,
+        obsidian_source::State::NeedsAttention => match status.attention {
+            Some(obsidian_source::Attention::VaultUnreadable)
+            | Some(obsidian_source::Attention::Storage) => 0,
+            _ => status.sealed_waiting,
+        },
+        obsidian_source::State::On | obsidian_source::State::Paused => status.sealed_waiting,
+    }
+}
+
 fn handle() -> Option<&'static ObsidianHandle> {
     HANDLE.get()
 }
@@ -761,6 +789,62 @@ mod tests {
             requests.lock().unwrap().len(),
             1,
             "only the capability check"
+        );
+    }
+
+    #[test]
+    fn sealed_waiting_from_status_excludes_inactive_confirm_unsupported_and_unreadable_states() {
+        let mk = |state, attention, sealed_waiting| obsidian_source::Status {
+            state,
+            vault: Some("Notes".into()),
+            warning: None,
+            last_checked_ms: None,
+            waiting: 9,
+            sealed_waiting,
+            first_sync: None,
+            not_on_device: 0,
+            too_large: 0,
+            attention,
+        };
+        assert_eq!(
+            sealed_waiting_from_status(&mk(obsidian_source::State::On, None, 3)),
+            3
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(obsidian_source::State::Off, None, 3)),
+            0
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(obsidian_source::State::Checking, None, 3)),
+            0
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(obsidian_source::State::Confirm, None, 3)),
+            0
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(
+                obsidian_source::State::WaitingForJournalUpdate,
+                None,
+                3
+            )),
+            0
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(
+                obsidian_source::State::NeedsAttention,
+                Some(obsidian_source::Attention::VaultUnreadable),
+                3
+            )),
+            0
+        );
+        assert_eq!(
+            sealed_waiting_from_status(&mk(
+                obsidian_source::State::NeedsAttention,
+                Some(obsidian_source::Attention::Storage),
+                3
+            )),
+            0
         );
     }
 }

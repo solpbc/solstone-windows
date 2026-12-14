@@ -59,6 +59,8 @@ pub struct SyncConfig {
     pub tombstone: Arc<Mutex<Option<String>>>,
     /// Status-check cadence and wake signals, shared with the app.
     pub liveness: Arc<crate::Liveness>,
+    /// Shared upload-activity window across all transport uploads for this app.
+    pub transfer_activity: Arc<observer_model::TransferActivityWindow>,
     #[cfg(feature = "awaiting-hold")]
     pub awaiting_hold: Option<crate::coordinator::AwaitingHold>,
 }
@@ -882,6 +884,7 @@ mod tests {
             confirmation: Arc::new(Mutex::new(String::new())),
             tombstone: Arc::new(Mutex::new(None)),
             liveness: Default::default(),
+            transfer_activity: Default::default(),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         }
@@ -992,6 +995,7 @@ mod tests {
             confirmation: Arc::new(Mutex::new(String::new())),
             tombstone: Arc::new(Mutex::new(None)),
             liveness: Default::default(),
+            transfer_activity: Default::default(),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         };
@@ -1026,6 +1030,7 @@ mod tests {
             confirmation: Arc::new(Mutex::new(String::new())),
             tombstone: Arc::new(Mutex::new(None)),
             liveness: Default::default(),
+            transfer_activity: Default::default(),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         };
@@ -1100,6 +1105,7 @@ mod tests {
                     confirmation: Arc::new(Mutex::new(binding)),
                     tombstone: Arc::new(Mutex::new(None)),
                     liveness: Default::default(),
+                    transfer_activity: Default::default(),
                     #[cfg(feature = "awaiting-hold")]
                     awaiting_hold: None,
                 };

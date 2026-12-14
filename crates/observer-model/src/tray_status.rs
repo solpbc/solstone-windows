@@ -143,11 +143,7 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
             ),
         };
     }
-    let waiting = dump
-        .sync
-        .upload
-        .pending_segments
-        .saturating_add(dump.sync.imports_waiting);
+    let waiting = dump.sync.total_waiting();
     match dump.sync.pairing.phase {
         PairingPhase::NotPaired | PairingPhase::Failed => {
             message("windows.desktop.shared.app.notpaired", &[])
@@ -175,13 +171,30 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
                 }
             }
             Some(crate::JournalLink::Connected) => {
-                match crate::connected_pill_state(waiting, dump.sync.imports_ready_to_review) {
+                match crate::connected_pill_state(
+                    waiting,
+                    dump.sync.actively_transferring,
+                    dump.sync.syncing_lingers,
+                    dump.sync.imports_ready_to_review,
+                ) {
+                    crate::ConnectedPillState::Syncing(count) => message(
+                        "windows.pill.syncing",
+                        &[("display", Value::String(&count.to_string()))],
+                    ),
+                    crate::ConnectedPillState::SyncingLinger => {
+                        message("windows.ui.syncingtoyourjournal", &[])
+                    }
+                    crate::ConnectedPillState::Waiting(count) => message(
+                        "windows.tray.connectedwaiting",
+                        &[("display", Value::String(&count.to_string()))],
+                    ),
                     crate::ConnectedPillState::ReadyToReview(count) => message(
                         "windows.pill.readytoreview",
                         &[("display", Value::String(&count.to_string()))],
                     ),
-                    crate::ConnectedPillState::WaitingToSync
-                    | crate::ConnectedPillState::Connected => message("windows.ui.connected", &[]),
+                    crate::ConnectedPillState::Connected => {
+                        message("windows.tray.connectedallcaughtup", &[])
+                    }
                 }
             }
             Some(crate::JournalLink::Connecting) | None => message("windows.ui.connecting", &[]),
@@ -1234,10 +1247,31 @@ mod tests {
         fault_and_review.sync.imports_need_owner = true;
         assert_eq!(menu_status_line(&fault_and_review), "2 ready to review");
 
-        // Waiting items keep connected in menu_status_line (no ready-to-review override).
-        let mut waiting_and_review = review;
+        // Waiting items outrank ready-to-review, splitting active syncing, linger, and calm waiting.
+        let mut waiting_and_review = review.clone();
         waiting_and_review.sync.imports_waiting = 1;
-        assert_eq!(menu_status_line(&waiting_and_review), "connected");
+        let calm_waiting = menu_status_line(&waiting_and_review);
+        assert_ne!(calm_waiting, menu_status_line(&review));
+        assert!(calm_waiting.contains('1'));
+
+        let mut syncing_and_review = waiting_and_review.clone();
+        syncing_and_review.sync.actively_transferring = true;
+        let active_syncing = menu_status_line(&syncing_and_review);
+        assert_ne!(active_syncing, calm_waiting);
+        assert!(active_syncing.contains('1'));
+
+        let mut linger_and_review = review.clone();
+        linger_and_review.sync.syncing_lingers = true;
+        let linger_line = menu_status_line(&linger_and_review);
+        assert_ne!(linger_line, menu_status_line(&review));
+        assert!(!linger_line.chars().any(|ch| ch.is_ascii_digit()));
+
+        // Non-segment other_waiting counts toward total_waiting().
+        let mut other_waiting =
+            dump_with(PairingPhase::Paired, Some(crate::JournalLink::Connected), 0);
+        other_waiting.sync.other_waiting = 3;
+        let other_line = menu_status_line(&other_waiting);
+        assert!(other_line.contains('3'));
     }
 
     fn dump_with(
@@ -1389,7 +1423,10 @@ mod tests {
                 .map(|mark| mark.words.clone()),
             Some(["bright".into(), "harbor".into()])
         );
-        assert_eq!(menu_status_line(&connected), "connected");
+        assert_eq!(
+            menu_status_line(&connected),
+            crate::i18n::message("windows.tray.connectedallcaughtup", &[])
+        );
 
         let mut offline = dump_with(PairingPhase::NotPaired, None, 0);
         apply_frame_journal(&mut offline, Some("frame"), Some("offline:12"), now);

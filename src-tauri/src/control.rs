@@ -339,6 +339,7 @@ mod tests {
             confirmation: Arc::new(std::sync::Mutex::new(String::new())),
             tombstone: Arc::new(std::sync::Mutex::new(None)),
             liveness: Default::default(),
+            transfer_activity: Default::default(),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         };
@@ -355,6 +356,7 @@ mod tests {
             proof: Arc::new(std::sync::Mutex::new(capture_engine::ProofGate::new())),
             about_observation: observer_model::about::WindowsObservation::default(),
             sync_config,
+            sync_wake: Arc::new(tokio::sync::Notify::new()),
             _shutdown: std::sync::Mutex::new(None),
             shutdown_complete: tokio::sync::watch::channel(true).1,
             uploader_slot: tokio::sync::Mutex::new(pl_transport_win::UploaderSlot::new()),

@@ -2474,7 +2474,7 @@ mod tests {
     }
 
     #[test]
-    fn copying_material_prevents_a_false_caught_up_status() {
+    fn copying_material_is_not_counted_as_sealed_waiting() {
         let root = tempfile::tempdir().unwrap();
         let mut store = Store::open(root.path().join("import")).unwrap();
         store.intake = Some(Intake {
@@ -2488,7 +2488,7 @@ mod tests {
         sync.journal_version = Some("2.0.52".into());
         sync.journal_version_fresh = true;
         let copying = document_for(Some(&store), &sync, "one", false);
-        assert_eq!(copying.waiting, 1);
+        assert_eq!(copying.waiting, 0);
         assert!(copying.rows.is_empty());
         sync.journal_version = Some("2.0.51".into());
         let old = document_for(Some(&store), &sync, "one", false);

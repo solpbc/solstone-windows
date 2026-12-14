@@ -1,0 +1,16 @@
+{
+  "description": "Whole message: windows.technical.removefailed",
+  "context": "Technical details inline error when removing a held local copy fails.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "bda4c9afb30b762e1dee8e160b585e7575669c342458fce509432ac930bb259d",
+  "risk": "routine",
+  "auto_merge": true
+}

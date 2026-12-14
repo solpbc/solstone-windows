@@ -1,0 +1,16 @@
+{
+  "description": "Whole message: windows.ui.syncingtoyourjournal",
+  "context": "Status pane subtitle/headline while actively transferring to the journal or during post-drain linger.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "d8606a4c783fd0d8e3793a5e5787ac1d8bd4e92a9dfd4bd1e4e286d870c5b18e",
+  "risk": "routine",
+  "auto_merge": true
+}

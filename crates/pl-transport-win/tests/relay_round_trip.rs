@@ -220,6 +220,7 @@ async fn start_test_bridge(
         confirmation: Arc::new(Mutex::new(binding)),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };

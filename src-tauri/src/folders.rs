@@ -799,6 +799,11 @@ pub fn needs_attention() -> bool {
     handle().is_some_and(FoldersHandle::needs_attention)
 }
 
+/// Sealed closed-window folder events and eligible folder photos genuinely queued to sync.
+pub fn sealed_waiting() -> u64 {
+    handle().map_or(0, FoldersHandle::sealed_waiting)
+}
+
 /// Current folders status snapshot serialized for the Settings window.
 pub fn status() -> Option<serde_json::Value> {
     let h = handle()?;

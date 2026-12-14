@@ -69,6 +69,7 @@ struct HandleInner {
     commands: mpsc::Sender<Command>,
     status: Arc<Mutex<Option<Status>>>,
     state: watch::Receiver<Option<ScreenshotsState>>,
+    status_changes: watch::Receiver<u64>,
     generation: Arc<AtomicU64>,
     wake: Arc<Wake>,
 }
@@ -94,6 +95,14 @@ impl ScreenshotsHandle {
         self.inner
             .as_ref()
             .map_or_else(|| watch::channel(None).1, |inner| inner.state.clone())
+    }
+
+    /// Monotonic revision counter ticking whenever state, `waiting`, or
+    /// `waiting_for_journal` changes.
+    pub fn status_changes(&self) -> watch::Receiver<u64> {
+        self.inner
+            .as_ref()
+            .map_or_else(|| watch::channel(0).1, |inner| inner.status_changes.clone())
     }
 
     async fn call(
@@ -152,6 +161,7 @@ pub(crate) struct Worker<J: Journal<Upload = Upload, Reply = Delivery>> {
     paused: Paused,
     status: Arc<Mutex<Option<Status>>>,
     state: watch::Sender<Option<ScreenshotsState>>,
+    status_changes: watch::Sender<u64>,
     commands: mpsc::Receiver<Command>,
     generation: Arc<AtomicU64>,
     wake: Arc<Wake>,
@@ -164,6 +174,7 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
         let (commands, receiver) = mpsc::channel(8);
         let status = Arc::new(Mutex::new(None));
         let (state, state_rx) = watch::channel(None);
+        let (status_changes, status_changes_rx) = watch::channel(0u64);
         let generation = Arc::new(AtomicU64::new(0));
         let wake = Arc::new(Wake::default());
         let handle = ScreenshotsHandle {
@@ -171,6 +182,7 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
                 commands,
                 status: Arc::clone(&status),
                 state: state_rx,
+                status_changes: status_changes_rx,
                 generation: Arc::clone(&generation),
                 wake: Arc::clone(&wake),
             })),
@@ -181,6 +193,7 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
             paused,
             status,
             state,
+            status_changes,
             commands: receiver,
             generation,
             wake,
@@ -222,12 +235,23 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
             self.capability.listed() == Some(false),
         );
         let state = status.state;
-        *self.status.lock().unwrap_or_else(|p| p.into_inner()) = Some(status);
+        let next_key = (status.state, status.waiting, status.waiting_for_journal);
+        let prev_key = {
+            let mut slot = self.status.lock().unwrap_or_else(|p| p.into_inner());
+            let prev = slot
+                .as_ref()
+                .map(|s| (s.state, s.waiting, s.waiting_for_journal));
+            *slot = Some(status);
+            prev
+        };
         self.state.send_if_modified(|current| {
             let changed = *current != Some(state);
             *current = Some(state);
             changed
         });
+        if prev_key != Some(next_key) {
+            self.status_changes.send_modify(|n| *n = n.wrapping_add(1));
+        }
     }
 
     fn reply(&self, reply: oneshot::Sender<ScreenshotsDocument>) {

@@ -2139,3 +2139,62 @@ pub async fn open_journal_path(
         .await
         .map_err(|e| e.token().to_string())
 }
+
+/// Remove one quarantined segment directory safely, recount quarantined media dirs
+/// immediately into `sync` and `health`, and wake the health loop.
+pub(crate) fn remove_quarantined_and_recount(
+    segments_root: &std::path::Path,
+    period_secs: u64,
+    sync: &std::sync::Arc<std::sync::Mutex<observer_model::SyncSnapshot>>,
+    health: &std::sync::Arc<std::sync::Mutex<observer_model::HealthDump>>,
+    sync_wake: &std::sync::Arc<tokio::sync::Notify>,
+    name: &str,
+) -> Result<u64, String> {
+    use pl_transport_win::sealed::{LocalSealedStore, SealedStore};
+    let store = LocalSealedStore::new(segments_root, period_secs);
+    store
+        .remove_quarantined_segment(name)
+        .map_err(|e| e.to_string())?;
+    let remaining = store.quarantined_media_dirs().unwrap_or(0);
+    if let Ok(mut snap) = sync.lock() {
+        snap.upload.quarantined_segments = remaining;
+    }
+    if let Ok(mut h) = health.lock() {
+        h.sync.upload.quarantined_segments = remaining;
+    }
+    sync_wake.notify_one();
+    Ok(remaining)
+}
+
+/// List quarantined segment directories on disk for the Settings technical details pane.
+#[tauri::command]
+pub fn list_quarantined_segments(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, crate::app::AppState>,
+) -> Result<Vec<pl_transport_win::sealed::QuarantinedSegmentInfo>, String> {
+    crate::logs::require_settings(&window)?;
+    let store = pl_transport_win::sealed::LocalSealedStore::new(
+        &state.sync_config.segments_root,
+        state.sync_config.period_secs,
+    );
+    store.list_quarantined_segments().map_err(|e| e.to_string())
+}
+
+/// Remove one flat, non-reparse quarantined segment directory on disk from Settings
+/// technical details, immediately recounting `quarantined_segments` and waking health.
+#[tauri::command]
+pub fn remove_quarantined_segment(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, crate::app::AppState>,
+    name: String,
+) -> Result<u64, String> {
+    crate::logs::require_settings(&window)?;
+    remove_quarantined_and_recount(
+        &state.sync_config.segments_root,
+        state.sync_config.period_secs,
+        &state.sync,
+        &state.health,
+        &state.sync_wake,
+        &name,
+    )
+}

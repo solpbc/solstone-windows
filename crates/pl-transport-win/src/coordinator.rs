@@ -375,9 +375,11 @@ impl UploadEvent {
 
 #[derive(Debug, Clone)]
 struct SegmentBound {
+    segment_index: u64,
     until_epoch: u64,
     last_error_signature: String,
     streak: u32,
+    refusal_bounded: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -605,10 +607,12 @@ impl UploadCoordinator {
 
     fn register_segment_error(
         &self,
+        segment_index: u64,
         day: &str,
         segment_key: &str,
         error_signature: &str,
         now: u64,
+        refusal_bounded: bool,
     ) {
         let key = (
             self.client.journal_identity(),
@@ -620,10 +624,14 @@ impl UploadCoordinator {
             .lock()
             .unwrap_or_else(|e| e.into_inner());
         let entry = bounds.entry(key).or_insert_with(|| SegmentBound {
+            segment_index,
             until_epoch: 0,
             last_error_signature: String::new(),
             streak: 0,
+            refusal_bounded: false,
         });
+        entry.segment_index = segment_index;
+        entry.refusal_bounded |= refusal_bounded;
         if entry.last_error_signature == error_signature {
             entry.streak = entry.streak.saturating_add(1);
         } else {
@@ -634,13 +642,16 @@ impl UploadCoordinator {
         entry.until_epoch = now.saturating_add(duration_secs);
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn register_segment_bound(
         &self,
+        segment_index: u64,
         day: &str,
         segment_key: &str,
         error_signature: &str,
         now: u64,
         duration_secs: u64,
+        refusal_bounded: bool,
     ) {
         let key = (
             self.client.journal_identity(),
@@ -651,18 +662,104 @@ impl UploadCoordinator {
             .segment_bounds
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        bounds.insert(
-            key,
-            SegmentBound {
-                until_epoch: now.saturating_add(duration_secs),
-                last_error_signature: error_signature.to_string(),
-                streak: 1,
-            },
+        let entry = bounds.entry(key).or_insert_with(|| SegmentBound {
+            segment_index,
+            until_epoch: 0,
+            last_error_signature: String::new(),
+            streak: 0,
+            refusal_bounded: false,
+        });
+        entry.segment_index = segment_index;
+        entry.refusal_bounded |= refusal_bounded;
+        entry.until_epoch = now.saturating_add(duration_secs);
+        entry.last_error_signature = error_signature.to_string();
+        entry.streak = 1;
+    }
+
+    fn register_received_not_written(
+        &self,
+        segment_index: u64,
+        day: &str,
+        segment_key: &str,
+        now: u64,
+    ) {
+        self.register_segment_bound(
+            segment_index,
+            day,
+            segment_key,
+            "received_not_written",
+            now,
+            86400,
+            true,
         );
     }
 
-    fn register_received_not_written(&self, day: &str, segment_key: &str, now: u64) {
-        self.register_segment_bound(day, segment_key, "received_not_written", now, 86400);
+    /// Recompute sealed waiting segment count, refusal-bounded count, quarantined
+    /// media count, and canonical deduped primary sources from current store + bounds.
+    fn recompute_upload_counts(&self, now: u64) {
+        let quarantined = self.store.quarantined_media_dirs().ok();
+        let scanned = match self.store.scan() {
+            Ok(segments) => Some(segments),
+            Err(error) => {
+                tracing::warn!(%error, "sealed segment scan failed; preserving prior upload counts");
+                None
+            }
+        };
+        let identity = self.client.journal_identity();
+        let bounds = self
+            .segment_bounds
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+
+        let computed = scanned.map(|segments| {
+            let mut pending: u64 = 0;
+            let mut refused: u64 = 0;
+            let mut has_screen = false;
+            let mut has_audio = false;
+
+            for seg in segments {
+                if self.is_held(seg.index, now) || seg.files.is_empty() {
+                    continue;
+                }
+                let is_refusal_bounded = bounds.iter().any(|((bound_id, _, _), bound)| {
+                    bound_id == &identity
+                        && bound.segment_index == seg.index
+                        && bound.refusal_bounded
+                });
+
+                if is_refusal_bounded {
+                    refused = refused.saturating_add(1);
+                } else {
+                    pending = pending.saturating_add(1);
+                    match seg.primary_source() {
+                        Some("screen") => has_screen = true,
+                        Some("audio") => has_audio = true,
+                        _ => {}
+                    }
+                }
+            }
+
+            let mut sources = Vec::new();
+            if has_audio {
+                sources.push("audio".to_string());
+            }
+            if has_screen {
+                sources.push("screen".to_string());
+            }
+            (pending, refused, sources)
+        });
+        drop(bounds);
+
+        if let Ok(mut snapshot) = self.sync.lock() {
+            if let Some((pending, refused, sources)) = computed {
+                snapshot.upload.pending_segments = pending;
+                snapshot.upload.refused_segments = refused;
+                snapshot.upload.waiting_primary_sources = sources;
+            }
+            if let Some(q) = quarantined {
+                snapshot.upload.quarantined_segments = q;
+            }
+        }
     }
 
     /// The journal reports the owner removed this segment: remove the local copy.
@@ -1255,12 +1352,6 @@ impl UploadCoordinator {
         }
     }
 
-    fn set_pending(&self, pending: u64) {
-        if let Ok(mut snapshot) = self.sync.lock() {
-            snapshot.upload.pending_segments = pending;
-        }
-    }
-
     /// One pass: upload + reconcile every sealed segment currently on disk.
     /// Returns the number of segments confirmed landed this pass.
     pub async fn tick(&self) -> Result<usize, RouteError> {
@@ -1322,6 +1413,15 @@ impl UploadCoordinator {
         &self,
         cancel: &watch::Receiver<SlotExit>,
     ) -> Result<Vec<ConfirmedUpload>, RouteError> {
+        let result = self.tick_body(cancel).await;
+        self.recompute_upload_counts(self.monotonic_now_epoch_secs());
+        result
+    }
+
+    async fn tick_body(
+        &self,
+        cancel: &watch::Receiver<SlotExit>,
+    ) -> Result<Vec<ConfirmedUpload>, RouteError> {
         if let Some(slot) = &self.client_slot {
             if !slot.load().gate_open() {
                 #[cfg(feature = "awaiting-hold")]
@@ -1378,11 +1478,7 @@ impl UploadCoordinator {
             .store
             .scan()
             .map_err(|e| RouteError::Transport(TransportError::Io(e)))?;
-        let pending_count = segments
-            .iter()
-            .filter(|s| !self.is_held(s.index, now))
-            .count() as u64;
-        self.set_pending(pending_count);
+        self.recompute_upload_counts(now);
         let mut witnesses = Vec::new();
 
         struct UnknownSegmentFact {
@@ -1575,6 +1671,7 @@ impl UploadCoordinator {
                                 metadata.path,
                                 metadata.attempts,
                             );
+                            self.recompute_upload_counts(now);
                             witnesses.push(ConfirmedUpload {
                                 server_segment: receipt.server_segment().to_string(),
                                 files: ack.files,
@@ -1601,7 +1698,12 @@ impl UploadCoordinator {
                             );
                         }
                         Err(ReceiptFault::ReceivedNotWritten { .. }) => {
-                            self.register_received_not_written(&day, &segment_key, now);
+                            self.register_received_not_written(
+                                segment.index,
+                                &day,
+                                &segment_key,
+                                now,
+                            );
                             UploadEvent::new(
                                 &segment_key,
                                 bytes,
@@ -1615,7 +1717,14 @@ impl UploadCoordinator {
                         }
                         Err(fault) => {
                             self.on_invalid_receipt();
-                            self.register_segment_error(&day, &segment_key, "invalid_receipt", now);
+                            self.register_segment_error(
+                                segment.index,
+                                &day,
+                                &segment_key,
+                                "invalid_receipt",
+                                now,
+                                true,
+                            );
                             UploadEvent::new(
                                 &segment_key,
                                 bytes,
@@ -1659,7 +1768,15 @@ impl UploadCoordinator {
                         continue 'segments;
                     }
 
-                    self.register_segment_error(&day, &segment_key, reason_code, now);
+                    let refusal_bounded = !matches!(response.status, IngestStatus::Failed);
+                    self.register_segment_error(
+                        segment.index,
+                        &day,
+                        &segment_key,
+                        reason_code,
+                        now,
+                        refusal_bounded,
+                    );
                     let error = TransportError::Rejected {
                         status: match response.status {
                             IngestStatus::Conflict => 409,
@@ -1723,10 +1840,12 @@ impl UploadCoordinator {
                     if is_attributable_rejection(&e) {
                         self.register_reject(segment.index);
                         self.register_segment_error(
+                            segment.index,
                             &day,
                             &segment_key,
                             &transport_error_code(&e),
                             now,
+                            true,
                         );
                         continue 'segments;
                     }
@@ -1744,7 +1863,16 @@ impl UploadCoordinator {
                             .ok()
                             .and_then(|v| v.get("reason_code")?.as_str().map(str::to_string))
                             .unwrap_or_else(|| format!("http_{status}"));
-                        self.register_segment_error(&day, &segment_key, &reason, now);
+                        let refusal_bounded = (400..=499).contains(&status)
+                            && !matches!(status, 401 | 403 | 408 | 425 | 429);
+                        self.register_segment_error(
+                            segment.index,
+                            &day,
+                            &segment_key,
+                            &reason,
+                            now,
+                            refusal_bounded,
+                        );
                         continue 'segments;
                     }
                     return Err(RouteError::Transport(e));
@@ -1907,11 +2035,13 @@ impl UploadCoordinator {
                             } else {
                                 self.on_unknown_kept();
                                 self.register_segment_bound(
+                                    unk.index,
                                     &day,
                                     &unk.segment_key,
                                     "unknown_kept",
                                     now,
                                     86400,
+                                    true,
                                 );
                             }
                         }
@@ -1949,12 +2079,6 @@ impl UploadCoordinator {
             }
         }
 
-        self.set_pending(
-            self.store
-                .scan()
-                .map(|s| s.iter().filter(|seg| !self.is_held(seg.index, now)).count() as u64)
-                .unwrap_or(0),
-        );
         Ok(witnesses)
     }
 
@@ -3481,7 +3605,9 @@ mod tests {
         assert_eq!(confirmed, 1);
         assert_eq!(handle.pending_indices(), vec![1]);
         assert!(handle.removed(2));
-        assert_eq!(snapshot.upload.pending_segments, 1);
+        // Attributable HTTP 400 sets refusal_bounded: excluded from pending_segments, counted in refused_segments.
+        assert_eq!(snapshot.upload.pending_segments, 0);
+        assert_eq!(snapshot.upload.refused_segments, 1);
         assert!(snapshot.upload.failed_segments >= 1);
         assert_eq!(snapshot.upload.quarantined_segments, 0);
         assert_eq!(snapshot.upload.recent_error_count, 0);
@@ -6631,5 +6757,129 @@ mod tests {
             assert!(dir.join(UPLOADED_MARKER).exists());
             assert!(dir.join("screen.mp4").exists());
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn conflict_latches_refusal_bounded_across_503_retry_while_pure_503_stays_waiting() {
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let boundary1 = 1_700_000_100;
+        let boundary2 = boundary1 + 300;
+        let store = MultiSegmentStore::new(vec![
+            (1, boundary1, "display_1_screen.mp4", b"seg1".to_vec()),
+            (2, boundary2, "audio.flac", b"seg2".to_vec()),
+        ]);
+        let conflict = scripted_ingest("conflict", None, Some("conflict"), Vec::new(), 1);
+        let client = FakeClient::new(
+            vec![
+                // Tick 1: seg 1 gets Conflict (refusal_bounded = true); seg 2 gets HTTP 503 (transient).
+                conflict,
+                Err(TransportError::Rejected {
+                    status: 503,
+                    body: "busy".to_string(),
+                }),
+                // Tick 2 (after 1h): seg 1 hits transient 503 — must stay latched refused!
+                Err(TransportError::Rejected {
+                    status: 503,
+                    body: "busy".to_string(),
+                }),
+                // Seg 2 aborts early with TransportError::Io — recompute_upload_counts still runs!
+                Err(TransportError::Io(std::io::Error::new(
+                    std::io::ErrorKind::ConnectionReset,
+                    "reset",
+                ))),
+            ],
+            vec![],
+        );
+        let coordinator = coordinator_with_client(client, Box::new(store), sync.clone());
+
+        assert_eq!(coordinator.tick().await.unwrap(), 0);
+        let snap1 = sync.lock().unwrap().clone();
+        assert_eq!(snap1.upload.refused_segments, 1);
+        assert_eq!(snap1.upload.pending_segments, 1);
+        assert_eq!(snap1.upload.waiting_primary_sources, vec!["audio"]);
+
+        // Advance past the 1-hour pacing bound.
+        tokio::time::advance(Duration::from_secs(3601)).await;
+        let second = coordinator.tick().await;
+        assert!(matches!(
+            second,
+            Err(RouteError::Transport(TransportError::Io(_)))
+        ));
+        let snap2 = sync.lock().unwrap().clone();
+        assert_eq!(
+            snap2.upload.refused_segments, 1,
+            "latched refusal_bounded must survive transient 503 retry and early IO abort"
+        );
+        assert_eq!(snap2.upload.pending_segments, 1);
+        assert_eq!(snap2.upload.waiting_primary_sources, vec!["audio"]);
+    }
+
+    #[tokio::test]
+    async fn recompute_upload_counts_preserves_prior_backlog_when_scan_errors() {
+        struct FailingScanStore;
+        impl SealedStore for FailingScanStore {
+            fn scan(&self) -> std::io::Result<Vec<SealedSegment>> {
+                Err(std::io::Error::new(
+                    std::io::ErrorKind::PermissionDenied,
+                    "scan blocked",
+                ))
+            }
+            fn read_file(&self, _: u64, _: &str) -> std::io::Result<Vec<u8>> {
+                Err(std::io::Error::other("unused"))
+            }
+            fn remove(&self, _: u64) -> std::io::Result<()> {
+                Ok(())
+            }
+            fn quarantine(&self, _: u64, _: &str) -> std::io::Result<()> {
+                Ok(())
+            }
+            fn release_refused(&self, _: &str) -> std::io::Result<u64> {
+                Ok(0)
+            }
+            fn mark_confirmed(&self, _: u64) -> std::io::Result<()> {
+                Ok(())
+            }
+            fn confirmed(&self) -> std::io::Result<Vec<SealedSegment>> {
+                Ok(Vec::new())
+            }
+            fn list_entries(&self, _: u64) -> std::io::Result<Vec<DirEntryFact>> {
+                Ok(Vec::new())
+            }
+            fn remove_entry(&self, _: u64, _: &str) -> std::io::Result<()> {
+                Ok(())
+            }
+            fn modified(&self, _: u64, _: &str) -> std::io::Result<std::time::SystemTime> {
+                Ok(std::time::SystemTime::UNIX_EPOCH)
+            }
+            fn remove_dir(&self, _: u64) -> std::io::Result<()> {
+                Ok(())
+            }
+            fn read_ack(&self, _: u64) -> std::io::Result<Option<crate::ack::UploadAck>> {
+                Ok(None)
+            }
+            fn write_ack(&self, _: u64, _: &crate::ack::UploadAck) -> std::io::Result<()> {
+                Ok(())
+            }
+            fn quarantined_media_dirs(&self) -> std::io::Result<u64> {
+                Ok(2)
+            }
+        }
+
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        {
+            let mut snap = sync.lock().unwrap();
+            snap.upload.pending_segments = 4;
+            snap.upload.refused_segments = 1;
+            snap.upload.waiting_primary_sources = vec!["screen".to_string()];
+        }
+        let client = FakeClient::new(vec![], vec![]);
+        let coordinator = coordinator_with_client(client, Box::new(FailingScanStore), sync.clone());
+        coordinator.recompute_upload_counts(1_700_000_500);
+
+        let after = sync.lock().unwrap().clone();
+        assert_eq!(after.upload.pending_segments, 4);
+        assert_eq!(after.upload.refused_segments, 1);
+        assert_eq!(after.upload.waiting_primary_sources, vec!["screen"]);
+        assert_eq!(after.upload.quarantined_segments, 2);
     }
 }

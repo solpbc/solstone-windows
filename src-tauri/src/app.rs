@@ -33,6 +33,8 @@ pub struct AppState {
     pub about_observation: observer_model::about::WindowsObservation,
     /// Static identity + paths the sync layer needs to pair/upload.
     pub sync_config: SyncConfig,
+    /// Wakes the app's health loop on transfer-activity or quarantine changes.
+    pub sync_wake: Arc<tokio::sync::Notify>,
     pub _shutdown: Mutex<Option<oneshot::Sender<()>>>,
     pub shutdown_complete: tokio::sync::watch::Receiver<bool>,
     /// Single uploader lifecycle slot; also serializes pair/replace requests.
@@ -456,6 +458,7 @@ fn build_sync_config() -> SyncConfig {
         confirmation: Arc::new(Mutex::new(String::new())),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     }
@@ -543,6 +546,80 @@ fn present_journal_link_with(
     )
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct SourceWaitingCounts {
+    pub browsers: u64,
+    pub obsidian: u64,
+    pub screenshots: u64,
+    pub folders: u64,
+    pub takeout_photos: u64,
+    pub glow: u64,
+}
+
+/// Overlay shared sync fields (including `upload` counters/sources so non-`rx`
+/// wakeups never clobber fresh values with a stale watch snapshot), non-segment
+/// waiting counts, canonical deduped `waiting_sources`, and active transfer state.
+pub(crate) fn apply_sync_overlay(
+    dump: &mut HealthDump,
+    shared_sync: &Arc<Mutex<SyncSnapshot>>,
+    sources: SourceWaitingCounts,
+    actively_transferring: bool,
+) {
+    if let Ok(sync) = shared_sync.lock() {
+        dump.sync.upload = sync.upload.clone();
+        dump.sync.imports_waiting = sync.imports_waiting;
+        dump.sync.imports_ready_to_review = sync.imports_ready_to_review;
+        dump.sync.imports_need_owner = sync.imports_need_owner;
+    }
+    let other_waiting = sources
+        .browsers
+        .saturating_add(sources.obsidian)
+        .saturating_add(sources.screenshots)
+        .saturating_add(sources.folders)
+        .saturating_add(sources.takeout_photos)
+        .saturating_add(sources.glow);
+    let mut waiting_sources = Vec::new();
+    if dump
+        .sync
+        .upload
+        .waiting_primary_sources
+        .iter()
+        .any(|s| s == "audio")
+    {
+        waiting_sources.push("audio".to_string());
+    }
+    if dump
+        .sync
+        .upload
+        .waiting_primary_sources
+        .iter()
+        .any(|s| s == "screen")
+    {
+        waiting_sources.push("screen".to_string());
+    }
+    if sources.browsers > 0 {
+        waiting_sources.push("browsers".to_string());
+    }
+    if sources.obsidian > 0 {
+        waiting_sources.push("obsidian".to_string());
+    }
+    if sources.screenshots > 0 {
+        waiting_sources.push("screenshots".to_string());
+    }
+    if sources.folders > 0 {
+        waiting_sources.push("folders".to_string());
+    }
+    if dump.sync.imports_waiting > 0 || sources.takeout_photos > 0 {
+        waiting_sources.push("import".to_string());
+    }
+    if sources.glow > 0 {
+        waiting_sources.push("glow".to_string());
+    }
+    dump.sync.other_waiting = other_waiting;
+    dump.sync.waiting_sources = waiting_sources;
+    dump.sync.actively_transferring = actively_transferring;
+}
+
 fn teardown_engine_watch_closed(
     health: &Arc<Mutex<HealthDump>>,
     shared_sync: &Arc<Mutex<SyncSnapshot>>,
@@ -551,6 +628,8 @@ fn teardown_engine_watch_closed(
     liveness.set_cadence(0);
     if let Ok(mut sync) = shared_sync.lock() {
         sync.journal_link = None;
+        sync.actively_transferring = false;
+        sync.syncing_lingers = false;
     }
     let (
         sources,
@@ -577,11 +656,14 @@ fn teardown_engine_watch_closed(
         })
         .unwrap_or_default();
     if let Ok(shared) = shared_sync.lock() {
+        sync.upload = shared.upload.clone();
         sync.imports_waiting = shared.imports_waiting;
         sync.imports_ready_to_review = shared.imports_ready_to_review;
         sync.imports_need_owner = shared.imports_need_owner;
     }
     sync.journal_link = None;
+    sync.actively_transferring = false;
+    sync.syncing_lingers = false;
     let terminal = HealthDump {
         app_state: AppPhase::Error,
         sources,
@@ -732,6 +814,8 @@ pub fn run(
             crate::ipc::retry_desktop_activity,
             crate::ipc::quit,
             crate::ipc::get_health,
+            crate::ipc::list_quarantined_segments,
+            crate::ipc::remove_quarantined_segment,
             crate::ipc::get_source_counters,
             crate::import_discovery::import_discovery_state,
             crate::import_discovery::import_discovery_action,
@@ -1077,7 +1161,29 @@ pub fn run(
             // upload loop now. A fresh pairing is started by the
             // `pair` IPC command instead.
             let sync_config = build_sync_config();
+            let sync_wake = Arc::new(tokio::sync::Notify::new());
+            {
+                let wake_cb = Arc::clone(&sync_wake);
+                sync_config
+                    .transfer_activity
+                    .set_on_change(Arc::new(move || wake_cb.notify_one()));
+            }
+            // Seed quarantined_segments once at startup even when unpaired so
+            // technical details diagnostics match list_quarantined_segments.
+            {
+                use pl_transport_win::sealed::{LocalSealedStore, SealedStore};
+                let initial_quarantined = LocalSealedStore::new(
+                    &sync_config.segments_root,
+                    sync_config.period_secs,
+                )
+                .quarantined_media_dirs()
+                .unwrap_or(0);
+                if let Ok(mut snapshot) = sync.lock() {
+                    snapshot.upload.quarantined_segments = initial_quarantined;
+                }
+            }
             let liveness = sync_config.liveness.clone();
+            let transfer_activity = sync_config.transfer_activity.clone();
             let mut slot = UploaderSlot::new();
             let credential_access = tauri::async_runtime::block_on(
                 pl_transport_win::service::launch_resume(&sync_config, &sync, &mut slot),
@@ -1126,6 +1232,7 @@ pub fn run(
                 proof: engine.proof_gate(),
                 about_observation: about_observation.clone(),
                 sync_config,
+                sync_wake: Arc::clone(&sync_wake),
                 _shutdown: Mutex::new(Some(shutdown_tx)),
                 shutdown_complete: shutdown_complete_rx,
                 uploader_slot: tokio::sync::Mutex::new(slot),
@@ -1261,6 +1368,8 @@ pub fn run(
                 let health = health.clone();
                 let shared_sync = sync.clone();
                 let liveness = liveness.clone();
+                let transfer_activity = transfer_activity.clone();
+                let sync_wake = Arc::clone(&sync_wake);
                 let mut rx = watch_rx;
                 let mut previous_pairing = shared_sync.lock().ok().map(|s| s.pairing.phase);
                 let mut previous_link = shared_sync.lock().ok().and_then(|s| s.journal_link);
@@ -1273,41 +1382,73 @@ pub fn run(
                     let notify_id = crate::notify::identity_async().await;
                     let mut notifier = observer_model::TransitionNotifier::default();
                     let mut presenter = observer_model::LinkPresenter::default();
+                    let mut linger_presenter = observer_model::SyncLingerPresenter::new();
                     let mut link_watch = LinkWatch::default();
                     let started = tokio::time::Instant::now();
-                    // Obsidian turning on or off changes the attention row without a new
-                    // health dump.
-                    let mut obsidian_on = crate::obsidian::on_changes();
-                    // So does the screenshots folder going away.
-                    let mut screenshots_state = crate::screenshots::state_changes();
+                    // Obsidian turning on/off or changing sealed_waiting changes status without a new engine dump.
+                    let mut obsidian_changes = crate::obsidian::status_changes();
+                    // So does the screenshots folder state or waiting count changing.
+                    let mut screenshots_changes = crate::screenshots::status_changes();
                     let mut folders_changes = crate::folders::state_changes();
                     let mut import_changes = crate::import::on_changes();
                     let mut discovery_changes = crate::import_discovery::on_changes();
+                    let mut glow_changes = crate::glow::on_changes();
                     let mut mic_changes = app.state::<crate::mic::MicController>().on_changes();
                     let mut browser_changes = crate::browser::on_changes();
                     // And an update the menu names, or stops naming.
                     let mut update_notice = app.state::<crate::update::UpdateController>().notice();
                     loop {
                         let mut dump = rx.borrow_and_update().clone();
-                        if let Ok(sync) = shared_sync.lock() {
-                            dump.sync.imports_waiting = sync.imports_waiting;
-                            dump.sync.imports_ready_to_review = sync.imports_ready_to_review;
-                            dump.sync.imports_need_owner = sync.imports_need_owner;
-                        }
+                        let source_waiting = SourceWaitingCounts {
+                            browsers: crate::browser::sealed_waiting(),
+                            obsidian: crate::obsidian::sealed_waiting(),
+                            screenshots: crate::screenshots::sealed_waiting(),
+                            folders: crate::folders::sealed_waiting(),
+                            takeout_photos: crate::import_discovery::takeout_photos_waiting(),
+                            glow: crate::glow::sealed_waiting(),
+                        };
+                        let actively_transferring = transfer_activity.is_active();
+                        apply_sync_overlay(
+                            &mut dump,
+                            &shared_sync,
+                            source_waiting,
+                            actively_transferring,
+                        );
                         // One presented link for the tray, its notices and Settings.
+                        let elapsed_ms = started.elapsed().as_millis() as u64;
                         let link = present_journal_link(
                             &mut presenter,
                             &mut link_watch,
                             &liveness,
                             &dump,
-                            started.elapsed().as_millis() as u64,
+                            elapsed_ms,
+                        );
+                        let connected = link == Some(observer_model::JournalLink::Connected);
+                        let syncing_lingers = linger_presenter.update(
+                            connected,
+                            dump.sync.total_waiting(),
+                            actively_transferring,
+                            elapsed_ms,
                         );
                         dump.sync.journal_link = link;
+                        dump.sync.syncing_lingers = syncing_lingers;
                         if let Ok(mut sync) = shared_sync.lock() {
                             sync.journal_link = link;
+                            sync.other_waiting = dump.sync.other_waiting;
+                            sync.waiting_sources = dump.sync.waiting_sources.clone();
+                            sync.actively_transferring = actively_transferring;
+                            sync.syncing_lingers = syncing_lingers;
                         }
                         if let Ok(mut h) = health.lock() {
+                            h.sync.upload = dump.sync.upload.clone();
+                            h.sync.imports_waiting = dump.sync.imports_waiting;
+                            h.sync.imports_ready_to_review = dump.sync.imports_ready_to_review;
+                            h.sync.imports_need_owner = dump.sync.imports_need_owner;
                             h.sync.journal_link = link;
+                            h.sync.other_waiting = dump.sync.other_waiting;
+                            h.sync.waiting_sources = dump.sync.waiting_sources.clone();
+                            h.sync.actively_transferring = actively_transferring;
+                            h.sync.syncing_lingers = syncing_lingers;
                         }
                         crate::shared_sources::observe(&app, &dump, link_watch.had_network);
                         crate::tiles::observe(&app, &dump, link_watch.had_network);
@@ -1398,17 +1539,29 @@ pub fn run(
                         if changed {
                             let _ = app.emit("health://changed", &dump);
                         }
-                        // The next reading, or the moment the link would change on
-                        // its own, whichever comes first.
-                        let next_change = presenter
-                            .next_change_ms(started.elapsed().as_millis() as u64)
+                        // The next reading, or the moment the link, linger, or
+                        // transfer-activity window would change on its own.
+                        let now_elapsed_ms = started.elapsed().as_millis() as u64;
+                        let link_next = presenter
+                            .next_change_ms(now_elapsed_ms)
                             .map(|at| started + Duration::from_millis(at));
+                        let linger_next = linger_presenter
+                            .next_change_ms(now_elapsed_ms)
+                            .map(|at| started + Duration::from_millis(at));
+                        let transfer_next = transfer_activity
+                            .next_decay_deadline()
+                            .map(tokio::time::Instant::from_std);
+                        let next_change = [link_next, linger_next, transfer_next]
+                            .into_iter()
+                            .flatten()
+                            .min();
                         tokio::select! {
                             changed = rx.changed() => {
                                 if changed.is_err() {
                                     break;
                                 }
                             }
+                            _ = sync_wake.notified() => {}
                             _ = async {
                                 match next_change {
                                     Some(at) => tokio::time::sleep_until(at).await,
@@ -1432,9 +1585,9 @@ pub fn run(
                                 }
                             } => {}
                             _ = async {
-                                match screenshots_state.as_mut() {
-                                    Some(state) => {
-                                        if state.changed().await.is_err() {
+                                match screenshots_changes.as_mut() {
+                                    Some(changes) => {
+                                        if changes.changed().await.is_err() {
                                             std::future::pending::<()>().await;
                                         }
                                     }
@@ -1454,9 +1607,9 @@ pub fn run(
                                 let _ = app.emit_to("settings", "folders://changed", ());
                             }
                             _ = async {
-                                match obsidian_on.as_mut() {
-                                    Some(on) => {
-                                        if on.changed().await.is_err() {
+                                match obsidian_changes.as_mut() {
+                                    Some(changes) => {
+                                        if changes.changed().await.is_err() {
                                             std::future::pending::<()>().await;
                                         }
                                     }
@@ -1465,6 +1618,11 @@ pub fn run(
                             } => {}
                             _ = async {
                                 if discovery_changes.changed().await.is_err() {
+                                    std::future::pending::<()>().await;
+                                }
+                            } => {}
+                            _ = async {
+                                if glow_changes.changed().await.is_err() {
                                     std::future::pending::<()>().await;
                                 }
                             } => {}
@@ -2264,5 +2422,101 @@ mod tests {
         }
         order.push("notices_observe");
         assert_eq!(order, vec!["record_device_notice", "notices_observe"]);
+    }
+
+    #[test]
+    fn apply_sync_overlay_copies_fresh_upload_fields_and_teardown_clears_transfer_flags() {
+        let shared_sync = Arc::new(Mutex::new(SyncSnapshot {
+            upload: observer_model::UploadStatus {
+                pending_segments: 2,
+                refused_segments: 1,
+                quarantined_segments: 3,
+                waiting_primary_sources: vec!["audio".into(), "screen".into()],
+                ..Default::default()
+            },
+            imports_waiting: 4,
+            ..Default::default()
+        }));
+        // Simulate a stale `rx` snapshot with zero upload counts on a non-rx wakeup.
+        let mut stale = paired_ready_dump(AppPhase::Observing);
+        stale.sync.upload.pending_segments = 0;
+        stale.sync.upload.quarantined_segments = 0;
+
+        apply_sync_overlay(
+            &mut stale,
+            &shared_sync,
+            SourceWaitingCounts {
+                browsers: 1,
+                obsidian: 0,
+                screenshots: 2,
+                folders: 0,
+                takeout_photos: 0,
+                glow: 1,
+            },
+            true,
+        );
+        assert_eq!(stale.sync.upload.pending_segments, 2);
+        assert_eq!(stale.sync.upload.refused_segments, 1);
+        assert_eq!(stale.sync.upload.quarantined_segments, 3);
+        assert_eq!(stale.sync.other_waiting, 4);
+        assert_eq!(stale.sync.total_waiting(), 10);
+        assert!(stale.sync.actively_transferring);
+        assert_eq!(
+            stale.sync.waiting_sources,
+            vec![
+                "audio",
+                "screen",
+                "browsers",
+                "screenshots",
+                "import",
+                "glow"
+            ]
+        );
+
+        // Teardown clears actively_transferring and syncing_lingers.
+        let health = Arc::new(Mutex::new(stale));
+        {
+            let mut s = shared_sync.lock().unwrap();
+            s.actively_transferring = true;
+            s.syncing_lingers = true;
+        }
+        let liveness = pl_transport_win::Liveness::default();
+        let terminal = teardown_engine_watch_closed(&health, &shared_sync, &liveness);
+        assert!(!terminal.sync.actively_transferring);
+        assert!(!terminal.sync.syncing_lingers);
+        assert!(!shared_sync.lock().unwrap().actively_transferring);
+        assert!(!shared_sync.lock().unwrap().syncing_lingers);
+    }
+
+    #[test]
+    fn remove_quarantined_and_recount_updates_sync_and_health_when_unpaired() {
+        let dir = tempfile::tempdir().unwrap();
+        let seg = dir.path().join("quarantine").join("42");
+        std::fs::create_dir_all(&seg).unwrap();
+        std::fs::write(seg.join("audio.flac"), b"FLAC").unwrap();
+
+        let sync = Arc::new(Mutex::new(SyncSnapshot {
+            upload: observer_model::UploadStatus {
+                quarantined_segments: 1,
+                ..Default::default()
+            },
+            ..Default::default()
+        }));
+        let health = Arc::new(Mutex::new(paired_ready_dump(AppPhase::Observing)));
+        health.lock().unwrap().sync.upload.quarantined_segments = 1;
+        let wake = Arc::new(tokio::sync::Notify::new());
+
+        let remaining = crate::ipc::remove_quarantined_and_recount(
+            dir.path(),
+            300,
+            &sync,
+            &health,
+            &wake,
+            "42",
+        )
+        .unwrap();
+        assert_eq!(remaining, 0);
+        assert_eq!(sync.lock().unwrap().upload.quarantined_segments, 0);
+        assert_eq!(health.lock().unwrap().sync.upload.quarantined_segments, 0);
     }
 }

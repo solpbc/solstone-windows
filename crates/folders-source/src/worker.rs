@@ -58,6 +58,7 @@ enum Command {
 struct Published {
     doc: FoldersDocument,
     declarations: Vec<FolderDeclaration>,
+    sealed_waiting: u64,
 }
 
 /// Handle to the running folder source worker. Default is an unavailable handle.
@@ -131,6 +132,20 @@ impl FoldersHandle {
             .folders
             .iter()
             .any(|f| matches!(f.mode, FolderMode::On | FolderMode::Paused))
+    }
+
+    /// Count of sealed closed-window folder events and eligible folder photos
+    /// genuinely queued to sync.
+    #[must_use]
+    pub fn sealed_waiting(&self) -> u64 {
+        let Some(ref inner) = self.inner else {
+            return 0;
+        };
+        inner
+            .published
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .sealed_waiting
     }
 
     /// Monotonic revision counter that ticks whenever the snapshot or
@@ -225,6 +240,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
             ..FoldersDocument::default()
         },
         declarations: Vec::new(),
+        sealed_waiting: 0,
     };
     let published = Arc::new(Mutex::new(initial));
     let (cmd_tx, cmd_rx) = mpsc::channel(32);
@@ -1568,7 +1584,13 @@ async fn publish_snapshot<T: FolderTransport>(
             journal_lists,
         );
         let declarations = eng.declared_folders(computer_paused);
-        Published { doc, declarations }
+        let now_ms = eng.platform().now_ms();
+        let sealed_waiting = eng.sealed_waiting_count(now_ms, journal_lists);
+        Published {
+            doc,
+            declarations,
+            sealed_waiting,
+        }
     })
     .await
     .ok()
@@ -1579,11 +1601,14 @@ async fn publish_snapshot<T: FolderTransport>(
             ..FoldersDocument::default()
         },
         declarations: Vec::new(),
+        sealed_waiting: 0,
     });
 
     let changed = {
         let mut guard = published.lock().unwrap_or_else(|p| p.into_inner());
-        let diff = guard.doc != next.doc || guard.declarations != next.declarations;
+        let diff = guard.doc != next.doc
+            || guard.declarations != next.declarations
+            || guard.sealed_waiting != next.sealed_waiting;
         *guard = next.clone();
         diff
     };

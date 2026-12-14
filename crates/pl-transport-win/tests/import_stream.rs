@@ -439,6 +439,7 @@ async fn window_bridge_one_time_token_redirects_directly_to_target_and_serves_of
         confirmation: Arc::new(Mutex::new(binding)),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };
@@ -1005,6 +1006,7 @@ async fn bind_window_bridge_for_test(
         confirmation: Arc::new(Mutex::new(binding)),
         tombstone: Arc::new(Mutex::new(None)),
         liveness: Default::default(),
+        transfer_activity: Default::default(),
         #[cfg(feature = "awaiting-hold")]
         awaiting_hold: None,
     };

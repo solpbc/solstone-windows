@@ -1,0 +1,16 @@
+{
+  "description": "Whole message: windows.pill.syncinglinger",
+  "context": "Status pill during the brief post-drain linger right after an active transfer finishes.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "d768e8c72ed45a3c76fbe689db4178483bc674da29966cea3b8af8a98cc7678e",
+  "risk": "routine",
+  "auto_merge": true
+}

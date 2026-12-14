@@ -35,6 +35,46 @@ pub struct SealedSegment {
     pub files: Vec<String>,
 }
 
+impl SealedSegment {
+    /// Single primary origin source for this sealed segment (`"screen"` or `"audio"`).
+    ///
+    /// Precedence: any `*.mp4` (`display_1_screen.mp4` or legacy `screen.mp4`) >
+    /// audio (`audio.flac`, `mic.pcm`, `system-audio.pcm`) > standalone
+    /// `*_desktop_activity.jsonl` (mapped under `"screen"`). Empty segments return `None`.
+    pub fn primary_source(&self) -> Option<&'static str> {
+        primary_source_for_files(&self.files)
+    }
+}
+
+/// Primary origin source for a set of sealed segment media filenames.
+pub fn primary_source_for_files(files: &[String]) -> Option<&'static str> {
+    if files.iter().any(|name| name.ends_with(".mp4")) {
+        return Some("screen");
+    }
+    if files
+        .iter()
+        .any(|name| name == AUDIO_FILE_NAME || name == "mic.pcm" || name == "system-audio.pcm")
+    {
+        return Some("audio");
+    }
+    if files
+        .iter()
+        .any(|name| name.ends_with("_desktop_activity.jsonl"))
+    {
+        return Some("screen");
+    }
+    None
+}
+
+/// Metadata summary of one quarantined segment directory on disk, for technical details.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct QuarantinedSegmentInfo {
+    pub name: String,
+    pub primary_source: Option<String>,
+    pub total_bytes: u64,
+    pub file_count: usize,
+}
+
 /// Metadata fact about a single directory entry inside a sealed segment directory.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DirEntryFact {
@@ -124,6 +164,163 @@ impl LocalSealedStore {
     fn segment_dir(&self, index: u64) -> PathBuf {
         self.root.join(index.to_string())
     }
+
+    /// List quarantined segment directories holding media files. Returns an empty
+    /// list cleanly when `quarantine/` does not exist yet.
+    pub fn list_quarantined_segments(&self) -> std::io::Result<Vec<QuarantinedSegmentInfo>> {
+        let quarantine = self.root.join("quarantine");
+        let root_meta = match std::fs::symlink_metadata(&quarantine) {
+            Ok(meta) => meta,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(e),
+        };
+        if is_reparse_or_symlink(&root_meta) || !root_meta.is_dir() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "quarantine root is not a regular directory",
+            ));
+        }
+
+        let mut items = Vec::new();
+        for entry in std::fs::read_dir(&quarantine)? {
+            let entry = entry?;
+            let meta = std::fs::symlink_metadata(entry.path())?;
+            if is_reparse_or_symlink(&meta) || !meta.is_dir() {
+                continue;
+            }
+            let Some(name) = entry.file_name().to_str().map(str::to_string) else {
+                continue;
+            };
+            if !is_safe_flat_component(&name) {
+                continue;
+            }
+            let mut media_files = Vec::new();
+            let mut total_bytes: u64 = 0;
+            for child in std::fs::read_dir(entry.path())? {
+                let child = child?;
+                let child_meta = std::fs::symlink_metadata(child.path())?;
+                if is_reparse_or_symlink(&child_meta) || !child_meta.is_file() {
+                    continue;
+                }
+                let Some(fname) = child.file_name().to_str().map(str::to_string) else {
+                    continue;
+                };
+                if fname != LEN_FILE_NAME
+                    && fname != AUDIO_SOURCES_FILE_NAME
+                    && fname != UPLOADED_MARKER
+                    && fname != UPLOADED_TMP_MARKER
+                    && fname != REFUSED_BY_MARKER
+                {
+                    total_bytes = total_bytes.saturating_add(child_meta.len());
+                    media_files.push(fname);
+                }
+            }
+            if !media_files.is_empty() {
+                items.push(QuarantinedSegmentInfo {
+                    name,
+                    primary_source: primary_source_for_files(&media_files).map(str::to_string),
+                    total_bytes,
+                    file_count: media_files.len(),
+                });
+            }
+        }
+        items.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(items)
+    }
+
+    /// Safely remove one flat, non-reparse quarantined segment directory by name.
+    ///
+    /// Rejects path traversal, separators, empty/dot names, symlink/junction roots,
+    /// symlink/junction targets, and any nested subdirectories or reparse points inside
+    /// the target directory before deleting anything.
+    pub fn remove_quarantined_segment(&self, name: &str) -> std::io::Result<()> {
+        if !is_safe_flat_component(name) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "invalid quarantined segment name",
+            ));
+        }
+        let quarantine = self.root.join("quarantine");
+        let root_meta = std::fs::symlink_metadata(&quarantine)?;
+        if is_reparse_or_symlink(&root_meta) || !root_meta.is_dir() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "quarantine root is not a regular directory",
+            ));
+        }
+
+        let target = quarantine.join(name);
+        let target_meta = std::fs::symlink_metadata(&target)?;
+        if is_reparse_or_symlink(&target_meta) || !target_meta.is_dir() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "quarantined segment is not a regular directory",
+            ));
+        }
+
+        let canonical_root = std::fs::canonicalize(&quarantine)?;
+        let canonical_target = std::fs::canonicalize(&target)?;
+        if canonical_target.parent() != Some(canonical_root.as_path()) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "quarantined segment escapes quarantine root",
+            ));
+        }
+
+        // First validate every child entry is a flat regular non-reparse file.
+        let mut child_paths = Vec::new();
+        for child in std::fs::read_dir(&canonical_target)? {
+            let child = child?;
+            let child_path = child.path();
+            let child_meta = std::fs::symlink_metadata(&child_path)?;
+            if is_reparse_or_symlink(&child_meta) || !child_meta.is_file() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "quarantined segment contains non-regular or nested entry",
+                ));
+            }
+            child_paths.push(child_path);
+        }
+
+        for child_path in child_paths {
+            std::fs::remove_file(child_path)?;
+        }
+        std::fs::remove_dir(&canonical_target)?;
+        Ok(())
+    }
+}
+
+fn is_safe_flat_component(name: &str) -> bool {
+    if name.is_empty()
+        || name == "."
+        || name == ".."
+        || name.contains('\0')
+        || name.contains('/')
+        || name.contains('\\')
+        || name.contains(':')
+    {
+        return false;
+    }
+    let mut comps = Path::new(name).components();
+    matches!(
+        (comps.next(), comps.next()),
+        (Some(std::path::Component::Normal(_)), None)
+    )
+}
+
+fn is_reparse_or_symlink(meta: &std::fs::Metadata) -> bool {
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+            return true;
+        }
+    }
+    false
 }
 
 fn parse_sealed_index(name: &str) -> Option<u64> {
@@ -354,22 +551,43 @@ impl SealedStore for LocalSealedStore {
 
     fn quarantined_media_dirs(&self) -> std::io::Result<u64> {
         let quarantine = self.root.join("quarantine");
-        let dir = match std::fs::read_dir(&quarantine) {
-            Ok(d) => d,
+        let q_meta = match std::fs::symlink_metadata(&quarantine) {
+            Ok(m) => m,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
             Err(e) => return Err(e),
         };
+        if is_reparse_or_symlink(&q_meta) || !q_meta.is_dir() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "quarantine root is not a regular directory",
+            ));
+        }
+        let dir = std::fs::read_dir(&quarantine)?;
         let mut count = 0;
         for entry in dir {
             let entry = entry?;
-            if !entry.file_type()?.is_dir() {
+            let Some(dir_name) = entry.file_name().to_str().map(str::to_string) else {
+                continue;
+            };
+            if !is_safe_flat_component(&dir_name) {
+                continue;
+            }
+            let entry_meta = match std::fs::symlink_metadata(entry.path()) {
+                Ok(m) => m,
+                Err(_) => continue,
+            };
+            if is_reparse_or_symlink(&entry_meta) || !entry_meta.is_dir() {
                 continue;
             }
             let child_dir = std::fs::read_dir(entry.path())?;
             let mut has_media = false;
             for child in child_dir {
                 let child = child?;
-                if !child.file_type()?.is_file() {
+                let child_meta = match std::fs::symlink_metadata(child.path()) {
+                    Ok(m) => m,
+                    Err(_) => continue,
+                };
+                if is_reparse_or_symlink(&child_meta) || !child_meta.is_file() {
                     continue;
                 }
                 let Some(name) = child.file_name().to_str().map(str::to_string) else {
@@ -878,5 +1096,117 @@ mod tests {
         let segs = store.scan().unwrap();
         assert_eq!(segs[0].files, vec![SCREEN_FILE_NAME]);
         assert!(!seg.join(REFUSED_BY_MARKER).exists());
+    }
+
+    #[test]
+    fn primary_source_prefers_screen_then_audio_then_activity_as_screen() {
+        let seg = |files: &[&str]| SealedSegment {
+            index: 1,
+            boundary_epoch_secs: 300,
+            len_secs: None,
+            audio_sources: Vec::new(),
+            files: files.iter().map(|s| (*s).to_string()).collect(),
+        };
+        assert_eq!(
+            seg(&[
+                SCREEN_FILE_NAME,
+                AUDIO_FILE_NAME,
+                "000000_a_desktop_activity.jsonl"
+            ])
+            .primary_source(),
+            Some("screen")
+        );
+        assert_eq!(
+            seg(&["screen.mp4", AUDIO_FILE_NAME]).primary_source(),
+            Some("screen")
+        );
+        assert_eq!(
+            seg(&[AUDIO_FILE_NAME, "000000_a_desktop_activity.jsonl"]).primary_source(),
+            Some("audio")
+        );
+        assert_eq!(seg(&["mic.pcm"]).primary_source(), Some("audio"));
+        assert_eq!(
+            seg(&["000000_a_desktop_activity.jsonl"]).primary_source(),
+            Some("screen")
+        );
+        assert_eq!(seg(&[]).primary_source(), None);
+        assert_eq!(seg(&["unrelated.bin"]).primary_source(), None);
+    }
+
+    #[test]
+    fn list_and_remove_quarantined_segment_enforces_flat_non_reparse_boundary() {
+        let root = temp_root();
+        let store = LocalSealedStore::new(root.path(), 300);
+
+        // Missing quarantine dir lists cleanly as empty.
+        assert!(store.list_quarantined_segments().unwrap().is_empty());
+
+        let seg = root.path().join("42");
+        std::fs::create_dir_all(&seg).unwrap();
+        std::fs::write(seg.join(AUDIO_FILE_NAME), b"FLAC1234").unwrap();
+        store.quarantine(42, "journal-a").unwrap();
+
+        let listed = store.list_quarantined_segments().unwrap();
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].name, "42");
+        assert_eq!(listed[0].primary_source.as_deref(), Some("audio"));
+        assert_eq!(listed[0].file_count, 1);
+        assert_eq!(listed[0].total_bytes, 8);
+
+        // Reject invalid segment names.
+        for bad in ["", ".", "..", "a/b", r"a\b", "../42"] {
+            assert!(
+                store.remove_quarantined_segment(bad).is_err(),
+                "expected invalid name {bad:?} to be rejected"
+            );
+        }
+
+        // Reject nested subdirectory inside quarantined segment.
+        let nested = root.path().join("quarantine/99");
+        std::fs::create_dir_all(nested.join("sub")).unwrap();
+        std::fs::write(nested.join("sub/file.bin"), b"x").unwrap();
+        assert!(store.remove_quarantined_segment("99").is_err());
+        assert!(nested.is_dir());
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            let outside = temp_root();
+            let outside_file = outside.path().join("secret.txt");
+            std::fs::write(&outside_file, b"keep").unwrap();
+
+            // Target directory symlink must be rejected.
+            symlink(outside.path(), root.path().join("quarantine/linkdir")).unwrap();
+            assert!(store.remove_quarantined_segment("linkdir").is_err());
+            assert!(outside_file.exists());
+
+            // Nested file symlink inside quarantined segment must be rejected.
+            let with_link = root.path().join("quarantine/100");
+            std::fs::create_dir_all(&with_link).unwrap();
+            symlink(&outside_file, with_link.join("bad.mp4")).unwrap();
+            assert!(store.remove_quarantined_segment("100").is_err());
+            assert!(outside_file.exists());
+            assert!(with_link.exists());
+        }
+
+        // Valid flat quarantined segment removes cleanly.
+        store.remove_quarantined_segment("42").unwrap();
+        assert!(!root.path().join("quarantine/42").exists());
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            let sym_root = temp_root();
+            let outside_q = temp_root();
+            let target_seg = outside_q.path().join("77");
+            std::fs::create_dir_all(&target_seg).unwrap();
+            std::fs::write(target_seg.join("screen.mp4"), b"keep").unwrap();
+            symlink(outside_q.path(), sym_root.path().join("quarantine")).unwrap();
+            let sym_store = LocalSealedStore::new(sym_root.path().to_path_buf(), 300);
+            assert!(sym_store.quarantined_media_dirs().is_err());
+            assert!(sym_store.list_quarantined_segments().is_err());
+            assert!(sym_store.remove_quarantined_segment("77").is_err());
+            assert!(target_seg.join("screen.mp4").exists());
+        }
     }
 }

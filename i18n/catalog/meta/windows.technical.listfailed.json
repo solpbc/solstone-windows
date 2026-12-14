@@ -1,0 +1,16 @@
+{
+  "description": "Whole message: windows.technical.listfailed",
+  "context": "Technical details inline error when reading held local copies fails.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "a620d91d9a5a1cd8c0f7e66a7f6740ee83457ef90af6663deffd424367617f41",
+  "risk": "routine",
+  "auto_merge": true
+}

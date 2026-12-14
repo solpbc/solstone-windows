@@ -19,7 +19,7 @@ use crate::credential::{pairing_generation, CasKey, Credential, WindowsTokenTran
 use crate::ordinary_request::OrdinaryRequest;
 use crate::pairing::{map_request_error, map_shared_error, windows_to_shared_credential};
 use crate::{ObserverHandle, TransportError};
-use observer_model::{LocalZone, TransportPath};
+use observer_model::{LocalZone, TransferActivityWindow, TransportPath};
 use observer_pl::ingest::{
     DayManifest, FilePart, FolderMeta, IngestManifest, IngestMultipart, IngestResponse,
     IngestStatus, SegmentsEnvelope,
@@ -451,13 +451,18 @@ mod tests {
         let cred = relay_credential();
         let client =
             Arc::new(ObserverClient::new(cred.clone(), Arc::new(AtomicBool::new(true))).unwrap());
+        let original_tracker = client.transfer_activity().clone();
         let slot = ClientSlot::new(client);
         let cas = slot.load().current_cas_key().unwrap();
 
-        // 1. Preserve on eligible incumbent stays eligible and advances
+        // 1. Preserve on eligible incumbent stays eligible, advances, and preserves TransferActivityWindow.
         let replaced = slot
             .replace_from_incumbent(cred.clone(), cas, RelayEligibility::Preserve)
             .unwrap();
+        assert!(Arc::ptr_eq(
+            &original_tracker,
+            &replaced.transfer_activity()
+        ));
         assert!(slot.relay_fence.allows(2));
         assert!(replaced.relay_fence.allows(2));
 
@@ -921,6 +926,7 @@ pub struct ObserverClient {
     /// Handshake refusals for this pairing, kept across access rebuilds.
     refusals: Arc<std::sync::Mutex<RefusalTracker>>,
     gate: Arc<AtomicBool>,
+    transfer_activity: Arc<TransferActivityWindow>,
 }
 
 fn lan_unreachable(error: &RequestError) -> bool {
@@ -953,7 +959,17 @@ impl ObserverClient {
             Arc::new(std::sync::Mutex::new(RefusalTracker::new())),
             watch::channel(None).0,
             gate,
+            Arc::new(TransferActivityWindow::new()),
         )
+    }
+
+    pub fn with_transfer_activity(mut self, window: Arc<TransferActivityWindow>) -> Self {
+        self.transfer_activity = window;
+        self
+    }
+
+    pub fn transfer_activity(&self) -> Arc<TransferActivityWindow> {
+        Arc::clone(&self.transfer_activity)
     }
 
     pub fn open_gate(&self) {
@@ -975,6 +991,7 @@ impl ObserverClient {
         refusals: Arc<std::sync::Mutex<RefusalTracker>>,
         source_advert: watch::Sender<Option<SourceAdvert>>,
         gate: Arc<AtomicBool>,
+        transfer_activity: Arc<TransferActivityWindow>,
     ) -> Result<Self, TransportError> {
         let transaction = Arc::new(WindowsTokenTransaction::new(
             state_path.clone(),
@@ -1059,6 +1076,7 @@ impl ObserverClient {
             post_connect_lan_transports,
             refusals,
             gate,
+            transfer_activity,
         })
     }
 
@@ -1085,6 +1103,7 @@ impl ObserverClient {
             incumbent.refusals.clone(),
             incumbent.source_advert.clone(),
             incumbent.gate.clone(),
+            incumbent.transfer_activity.clone(),
         )
     }
 
@@ -1472,8 +1491,22 @@ impl ObserverClient {
         let mut headers = self.v3_headers();
         headers.push(("Content-Type".to_string(), request.content_type()));
 
-        self.ordinary_request(OrdinaryRequest::IngestPost, None, &headers, &body)
-            .await
+        let _transfer_guard = self.transfer_activity.begin_transfer();
+        let result = self
+            .ordinary_request(OrdinaryRequest::IngestPost, None, &headers, &body)
+            .await;
+        if let Ok((ref response, _)) = result {
+            let accepted_status = response.status == 200
+                && serde_json::from_slice::<serde_json::Value>(&response.body)
+                    .ok()
+                    .and_then(|v| v.get("status")?.as_str().map(str::to_owned))
+                    .is_some_and(|s| matches!(s.as_str(), "ok" | "duplicate" | "collision"));
+            if accepted_status {
+                self.transfer_activity
+                    .record_transferred_bytes(body.len() as u64);
+            }
+        }
+        result
     }
 
     async fn send_ingest(
@@ -2104,8 +2137,17 @@ impl ObserverClient {
         } else {
             OrdinaryRequest::GlowPart
         };
-        self.request_within(route, None, headers, body, Duration::from_secs(90))
-            .await
+        let _transfer_guard = self.transfer_activity.begin_transfer();
+        let result = self
+            .request_within(route, None, headers, body, Duration::from_secs(90))
+            .await;
+        if let Ok(ref response) = result {
+            if response.is_success() {
+                self.transfer_activity
+                    .record_transferred_bytes(body.len() as u64);
+            }
+        }
+        result
     }
 
     async fn request_within(

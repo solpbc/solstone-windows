@@ -11,6 +11,13 @@ pub enum TakeoutPostError {
     Unavailable,
 }
 
+pub(crate) fn is_copy_upload_action(body: &serde_json::Value) -> bool {
+    body.get("action")
+        .and_then(|action| action.get("op"))
+        .and_then(|op| op.as_str())
+        == Some("copy")
+}
+
 impl ObserverClient {
     /// The caller keeps this client for the run and checks that the active
     /// pairing still matches before and after dispatch.
@@ -30,8 +37,10 @@ impl ObserverClient {
         if bytes.len() > 4 * 1024 * 1024 {
             return Err(TakeoutPostError::Oversized);
         }
+        let is_copy = is_copy_upload_action(body);
         let mut headers = self.v3_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
+        let _transfer_guard = is_copy.then(|| self.transfer_activity().begin_transfer());
         let (response, _) = tokio::time::timeout(
             Duration::from_secs(120),
             self.ordinary_request(OrdinaryRequest::TakeoutPhotos, None, &headers, &bytes),
@@ -42,6 +51,28 @@ impl ObserverClient {
         if !allowed() {
             return Err(TakeoutPostError::Unavailable);
         }
+        if is_copy && (200..300).contains(&response.status) {
+            self.transfer_activity()
+                .record_transferred_bytes(bytes.len() as u64);
+        }
         Ok((response.status, response.body))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_copy_upload_action;
+    use serde_json::json;
+
+    #[test]
+    fn only_copy_op_counts_as_transfer_activity() {
+        assert!(is_copy_upload_action(&json!({"action": {"op": "copy"}})));
+        for non_copy in ["status", "batch", "seal", "cancel", "claim", "finish"] {
+            assert!(
+                !is_copy_upload_action(&json!({"action": {"op": non_copy}})),
+                "op={non_copy} must not activate transfer window"
+            );
+        }
+        assert!(!is_copy_upload_action(&json!({})));
     }
 }

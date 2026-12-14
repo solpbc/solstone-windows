@@ -29,6 +29,7 @@ pub mod launch;
 pub mod notice;
 pub mod scheme;
 pub mod setup;
+pub mod transfer_activity;
 pub mod tray_status;
 
 pub use desktop_activity::{
@@ -50,6 +51,10 @@ pub use setup::{
     atomic_write_setup, evaluate_login_decision, load_or_classify, read_setup_read_only, CopyClass,
     FailedSourceWrite, HandoffOverlay, LoadOutcome, LoginDecision, RegistryReadState, RetryOutcome,
     SetupAuthority, SetupConfig, SetupSnapshot, WizardStep, CURRENT_SETUP_VERSION, SETUP_FILE_NAME,
+};
+pub use transfer_activity::{
+    SyncLingerPresenter, TransferActivityWindow, TransferGuard, SYNC_LINGER_MS,
+    TRANSFER_ACTIVITY_WINDOW,
 };
 pub use tray_status::{
     apply_frame_journal, attention_source, classify_tray, menu_status_line, owner_fault_detail,
@@ -610,6 +615,12 @@ pub struct UploadStatus {
     /// The number of quarantine directories on disk that hold media, counted at the start of a sync tick.
     #[serde(default)]
     pub quarantined_segments: u64,
+    /// Sealed segments held back on refusal pacing (excluded from waiting counts).
+    #[serde(default)]
+    pub refused_segments: u64,
+    /// Canonical deduped primary source IDs ("screen", "audio") for pending sealed segments.
+    #[serde(default)]
+    pub waiting_primary_sources: Vec<String>,
     /// Invalid upload receipts encountered.
     #[serde(default)]
     pub invalid_receipts: u64,
@@ -755,6 +766,29 @@ pub struct SyncSnapshot {
     /// [`LinkPresenter`]. `None` unless taking things in while paired.
     #[serde(default)]
     pub journal_link: Option<JournalLink>,
+    /// Sealed queued items waiting across non-segment sources (browsers, Obsidian,
+    /// screenshots, folders + folder photos, Takeout Photos, glow).
+    #[serde(default)]
+    pub other_waiting: u64,
+    /// Canonical deduped source IDs currently holding sealed queued items waiting to sync.
+    #[serde(default)]
+    pub waiting_sources: Vec<String>,
+    /// True only while bytes are actively transferring or inside the 15s rolling transfer window.
+    #[serde(default)]
+    pub actively_transferring: bool,
+    /// True during the 1.5s post-drain linger after an active transfer drains waiting to zero.
+    #[serde(default)]
+    pub syncing_lingers: bool,
+}
+
+impl SyncSnapshot {
+    /// Total sealed items genuinely queued to sync across segments, imports, and other sources.
+    pub fn total_waiting(&self) -> u64 {
+        self.upload
+            .pending_segments
+            .saturating_add(self.imports_waiting)
+            .saturating_add(self.other_waiting)
+    }
 }
 
 impl Default for SyncSnapshot {
@@ -775,6 +809,10 @@ impl Default for SyncSnapshot {
             about_block: unknown,
             unknown_journals: Vec::new(),
             journal_link: None,
+            other_waiting: 0,
+            waiting_sources: Vec::new(),
+            actively_transferring: false,
+            syncing_lingers: false,
         }
     }
 }
