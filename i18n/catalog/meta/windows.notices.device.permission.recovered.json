@@ -1,6 +1,6 @@
 {
-  "description": "Detail text of an unsynced local notification item after a blocked source resumed.",
-  "context": "Detail text of an unsynced local notification item after a blocked source resumed.",
+  "description": "Detail of a pending local notification after the permission warning cleared.",
+  "context": "The owner may have turned the source off. Whether permission was granted or the source resumed is unknown.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 220,
-  "source_revision": "3b19ab99aa1da048b8e034d49862405d5e2fe7c2d0a05af22b7dab3c80fd8204",
+  "source_revision": "83b8ac5329a7b79094b41d2647c9c7aab71af5fa227821c98702dbc0b60edb5d",
   "risk": "routine",
   "auto_merge": true
 }

@@ -1978,7 +1978,7 @@ windows.notices.device.permission.title = a source on this PC needed permission
 
 windows.notices.device.permission.body = windows blocked access to a source. check your sources and windows privacy settings.
 
-windows.notices.device.permission.recovered = access was restored and the source resumed.
+windows.notices.device.permission.recovered = the permission warning cleared. check your sources to see what's on.
 
 windows.notices.device.stopped.title = intake ran into a problem on this PC
 
