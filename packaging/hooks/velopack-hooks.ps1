@@ -8,7 +8,7 @@
 # src-tauri/src/main.rs handles them in-process, which is what makes the binary
 # Velopack-aware (a non-aware exe was the spike's non-zero-hook gotcha).
 #
-# The real velopack 1.2.0 installer hooks `run()` acts on and then exits:
+# The real velopack installer hooks `run()` acts on and then exits:
 #   --veloapp-install      an install, first or over an existing one; moves the
 #                          owner's state back from the folder Setup is replacing
 #   --veloapp-updated      an update was applied

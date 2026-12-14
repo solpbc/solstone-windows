@@ -9,6 +9,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Added
 
 - once your journal supports it, choose "open glow" from the solstone tray menu to speak or type a thought into your journal.
+- the windows installer now shows in Telugu and Burmese too, and follows your windows preferred languages list even when your display language stays in English.
 
 ### Fixed
 

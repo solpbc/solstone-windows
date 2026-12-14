@@ -30,9 +30,14 @@ fn action(program: &str, argv: &[&str]) -> Value {
 }
 
 fn valid_selection(mode: SelectionMode) -> Value {
-    let rust_version = xtask::rust_release_manifest::project_release_toolchain(workspace_root())
-        .expect("release toolchain")
-        .cargo_version;
+    let projection = xtask::rust_release_manifest::project_release_toolchain(workspace_root())
+        .expect("release toolchain");
+    let rust_version = projection.cargo_version;
+    let vpk_version = projection
+        .unsigned_native_tools
+        .get("vpk")
+        .expect("vpk version")
+        .clone();
     let cargo = format!("{PRIVATE_ROOT}/cargo.exe");
     let npm = format!("{PRIVATE_ROOT}/npm.cmd");
     let powershell = format!("{PRIVATE_ROOT}/powershell.exe");
@@ -54,7 +59,7 @@ fn valid_selection(mode: SelectionMode) -> Value {
             "path": format!("{PRIVATE_ROOT}/dotnet.exe"),
             "version": "8.0.422"
         },
-        "vpk": { "path": vpk, "version": "1.2.0", "packageId": "vpk" },
+        "vpk": { "path": vpk, "version": vpk_version, "packageId": "vpk" },
         "node": {
             "path": format!("{PRIVATE_ROOT}/node.exe"),
             "version": "24.16.0"
@@ -94,7 +99,7 @@ fn valid_selection(mode: SelectionMode) -> Value {
                 "--packDir", "{stage_dir}", "--mainExe", "solstone-windows-app.exe",
                 "--outputDir", "{output_dir}", "--packTitle", PACK_TITLE, "--packAuthors",
                 "sol pbc", "--icon", "src-tauri/icons/icon.ico", "--channel", "win",
-                "--framework", "webview2", "--releaseNotes", "{release_notes}"
+                "--runtime", "win-x64", "--framework", "webview2", "--releaseNotes", "{release_notes}"
             ]
         ),
         "cargo_deny_advisories": action(
@@ -715,5 +720,36 @@ fn selected_identity_must_match_committed_projection() {
             .sanitized_projection(workspace_root())
             .expect_err("authority mismatch must fail"),
         SelectionError::SelectedIdentityMismatch { tool: "cargo" }
+    );
+}
+
+#[test]
+fn vpk_pack_requires_explicit_win_x64_runtime() {
+    let mut missing_runtime = valid_selection(SelectionMode::Unsigned);
+    let argv = missing_runtime["actions"]["vpk_pack"]["argv"]
+        .as_array_mut()
+        .expect("vpk_pack argv");
+    let idx = argv
+        .iter()
+        .position(|value| value == "--runtime")
+        .expect("--runtime flag");
+    argv.drain(idx..=idx + 1);
+    assert_eq!(
+        parse(&missing_runtime).expect_err("missing --runtime win-x64 must fail"),
+        SelectionError::ActionArgvMismatch { action: "vpk_pack" }
+    );
+
+    let mut wrong_runtime = valid_selection(SelectionMode::Unsigned);
+    let argv = wrong_runtime["actions"]["vpk_pack"]["argv"]
+        .as_array_mut()
+        .expect("vpk_pack argv");
+    let idx = argv
+        .iter()
+        .position(|value| value == "--runtime")
+        .expect("--runtime flag");
+    argv[idx + 1] = json!("win-x86");
+    assert_eq!(
+        parse(&wrong_runtime).expect_err("wrong --runtime must fail"),
+        SelectionError::ActionArgvMismatch { action: "vpk_pack" }
     );
 }

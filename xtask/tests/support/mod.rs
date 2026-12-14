@@ -109,7 +109,7 @@ pub const VELOPACK_NUPKG_ENTRY_NAMES: [&str; 13] = [
     "_rels/.rels",
     "lib/app/solstone-windows-app.exe",
     "lib/app/THIRD_PARTY_NOTICES.md",
-    "lib/app/solstone-windows-app_ExecutionStub.exe",
+    "lib/app/solstone_ExecutionStub.exe",
     "lib/app/sq.version",
     "lib/app/Squirrel.exe",
     "lib/app/RUST_DEPENDENCY_NOTICES.txt",
@@ -1230,7 +1230,7 @@ impl FakeReleaseRunner {
                 .extend(
                     [
                         "solstone-windows-app.exe",
-                        "solstone-windows-app_ExecutionStub.exe",
+                        "solstone_ExecutionStub.exe",
                         "Squirrel.exe",
                         "solstone-share-target.exe",
                         default_velopack_setup_basename(),
@@ -1901,15 +1901,20 @@ fn action(program: &str, argv: &[&str]) -> Value {
 }
 
 fn selection_value(mode: SelectionMode) -> Value {
-    let rust_version = xtask::rust_release_manifest::project_release_toolchain(workspace_root())
-        .expect("release toolchain")
-        .cargo_version;
+    let projection = xtask::rust_release_manifest::project_release_toolchain(workspace_root())
+        .expect("release toolchain");
+    let rust_version = projection.cargo_version;
+    let vpk_version = projection
+        .unsigned_native_tools
+        .get("vpk")
+        .expect("vpk version")
+        .clone();
     let mut tools = json!({
         "rustc": {"path": format!("{FAKE_TOOLS_ROOT}/rustc"), "version": rust_version, "host": "x86_64-pc-windows-msvc"},
         "cargo": {"path": CARGO, "version": rust_version},
         "cargo-deny": {"path": format!("{FAKE_TOOLS_ROOT}/cargo-deny"), "version": "0.20.2"},
         "dotnet": {"path": DOTNET, "version": "8.0.422"},
-        "vpk": {"path": VPK, "version": "1.2.0", "packageId": "vpk"},
+        "vpk": {"path": VPK, "version": vpk_version, "packageId": "vpk"},
         "node": {"path": format!("{FAKE_TOOLS_ROOT}/node"), "version": "24.16.0"},
         "npm": {"path": NPM, "version": "11.13.0"},
         "msvc-cl": {
@@ -1926,7 +1931,7 @@ fn selection_value(mode: SelectionMode) -> Value {
         "npm_ci": action(NPM, &["--prefix", "ui", "ci", "--offline"]),
         "npm_build": action(NPM, &["--prefix", "ui", "run", "build"]),
         "cargo_release_build": action(CARGO, &["build", "--locked", "-p", "solstone-windows-app", "--release", "--features", "custom-protocol"]),
-        "vpk_pack": action(VPK, &["pack", "--packId", "Solstone", "--packVersion", "{version}", "--packDir", "{stage_dir}", "--mainExe", "solstone-windows-app.exe", "--outputDir", "{output_dir}", "--packTitle", PACK_TITLE, "--packAuthors", "sol pbc", "--icon", "src-tauri/icons/icon.ico", "--channel", "win", "--framework", "webview2", "--releaseNotes", "{release_notes}"]),
+        "vpk_pack": action(VPK, &["pack", "--packId", "Solstone", "--packVersion", "{version}", "--packDir", "{stage_dir}", "--mainExe", "solstone-windows-app.exe", "--outputDir", "{output_dir}", "--packTitle", PACK_TITLE, "--packAuthors", "sol pbc", "--icon", "src-tauri/icons/icon.ico", "--channel", "win", "--runtime", "win-x64", "--framework", "webview2", "--releaseNotes", "{release_notes}"]),
         "cargo_deny_advisories": action(CARGO, &["deny", "--locked", "--offline", "--config", "{advisory_config}", "check", "advisories"]),
         "native_smoke": action(POWERSHELL, &["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/smoke.ps1", "-AppExe", "{installed_exe}", "-ExpectedVersion", "{expected_version}", "-ExpectedSha256", "{expected_sha256}", "-DisableInstalledFallback", "-DotnetPath", "{dotnet_path}"])
     });

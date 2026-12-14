@@ -56,9 +56,10 @@ function Save-Contract($Contract) {
 
 function Fresh-Contract {
     $contract = Get-Content -LiteralPath $SourceContract -Raw -Encoding UTF8 | ConvertFrom-Json
-    # Frozen synthetic compiler inputs stay independent of production pin bumps.
+    # Frozen synthetic compiler and packager inputs stay independent of production pin bumps.
     $contract.tools.rustc.expected.release = "1.96.0"
     $contract.tools.cargo.expected.version = "1.96.0"
+    $contract.tools.vpk.expected.version = "1.2.0"
     $signtoolPath = Join-Path $FakeKits "bin\10.0.26100.0\x64\signtool.exe"
     $cmdMetadata = [Diagnostics.FileVersionInfo]::GetVersionInfo($signtoolPath)
     $contract.tools.signtool.expected.path = $signtoolPath
@@ -527,6 +528,23 @@ exit /b 98
         Assert-True ($result.stderr.Contains($case[1])) "$($case[0]) vpk row exact expected/actual/repair diagnostic"
     }
     $env:FAKE_VPK_ROW_MODE = "normal"
+
+    # Verify prerelease SemVer vpk versions (e.g. fork builds) round-trip cleanly and reject mismatches.
+    $preContract = Fresh-Contract
+    $preContract.tools.vpk.expected.version = "1.3.41-sol.1"
+    Save-Contract $preContract
+    $env:FAKE_VPK_VERSION = "1.3.41-sol.1"
+    $result = Run-Preflight
+    Assert-True ($result.status -eq 0) "prerelease vpk version succeeds"
+    Assert-True (($result.stdout | ConvertFrom-Json).tools.vpk.version -eq "1.3.41-sol.1") "selected prerelease vpk version"
+    foreach ($wrong in @("1.3.41", "1.3.41-sol.2")) {
+        $env:FAKE_VPK_VERSION = $wrong
+        $result = Run-Preflight
+        Assert-True ($result.status -ne 0) "prerelease vpk mismatch $wrong fails"
+        Assert-True ($result.stderr.Contains("ERROR: release tool mismatch: vpk.version expected 1.3.41-sol.1, actual $wrong. Install the pinned Velopack global tool on the Windows build box.")) "prerelease vpk mismatch $wrong exact diagnostic"
+    }
+    $env:FAKE_VPK_VERSION = "1.2.0"
+    Save-Contract (Fresh-Contract)
 
     foreach ($case in @(
         ,@("rustc", "Run 'make rust-toolchain' on the Windows build box.")

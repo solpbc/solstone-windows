@@ -31,10 +31,8 @@ AppsAndFeaturesEntries:
 InstallationMetadata:
   DefaultInstallLocation: '%LocalAppData%\Solstone'
 Installers:
-  # x64: the Setup.exe stub is a 32-bit Velopack shim, but the application it
-  # installs (solstone-windows-app.exe) is PE32+ x86-64. Architecture describes the
-  # app's applicability, not the stub -- tools that sniff the stub guess x86. Do not
-  # let one "correct" this to x86.
+  # x64: both the native 64-bit Setup.exe stub (--runtime win-x64) and the
+  # installed application (solstone-windows-app.exe) are PE32+ x86-64. Keep x64.
   - Architecture: x64
     InstallerUrl: https://github.com/solpbc/solstone-windows/releases/download/v2.0.75/solstone-setup-2.0.75.exe
     InstallerSha256: 0BAAC966F100987E20AF7C008A961D91B71AE79B57D58F28E5513A96DAE1FA6D

@@ -57,7 +57,7 @@ const SIGNING_POLICY: &str = "packaging/signing-policy.json";
 /// stub and the updater. The setup is signed separately.
 const NUPKG_SIGNED_INTERNALS: [&str; 4] = [
     "lib/app/solstone-windows-app.exe",
-    "lib/app/solstone-windows-app_ExecutionStub.exe",
+    "lib/app/solstone_ExecutionStub.exe",
     "lib/app/Squirrel.exe",
     "lib/app/solstone-share-target.exe",
 ];

@@ -224,7 +224,7 @@ fn signed_happy_path_keeps_stage_unsigned_and_uses_signed_container_baseline() {
         runner.template_signatures(),
         [
             "solstone-windows-app.exe",
-            "solstone-windows-app_ExecutionStub.exe",
+            "solstone_ExecutionStub.exe",
             "Squirrel.exe",
             "solstone-share-target.exe",
             "Solstone-win-Setup.exe",
@@ -422,7 +422,7 @@ fn the_setup_takes_digicert_then_its_nested_signature_after_reconciliation() {
             "solstone-share-target.msix".to_owned(),
             format!("solstone-setup-{VERSION}.exe"),
             "nupkg-solstone-windows-app.exe".to_owned(),
-            "nupkg-solstone-windows-app_ExecutionStub.exe".to_owned(),
+            "nupkg-solstone_ExecutionStub.exe".to_owned(),
             "nupkg-Squirrel.exe".to_owned(),
             "nupkg-solstone-share-target.exe".to_owned(),
             "portable-solstone-windows-app.exe".to_owned(),

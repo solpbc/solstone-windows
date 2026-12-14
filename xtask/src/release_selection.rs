@@ -530,6 +530,8 @@ impl ReleaseToolSelection {
                 "src-tauri/icons/icon.ico",
                 "--channel",
                 "win",
+                "--runtime",
+                "win-x64",
                 "--framework",
                 "webview2",
                 "--releaseNotes",

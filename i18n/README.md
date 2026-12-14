@@ -54,9 +54,10 @@ The native browser-host About base line remains an English protocol value;
 its owner-visible version line is rendered separately from the catalog.
 
 The app's update settings and status use this catalog. Velopack owns its Setup,
-Update and uninstall dialogs and bundled translations. Version 1.2.0 provides
-no application-catalog override. Its locale can differ from the app's selected
-locale. The Start menu, shortcut, notification header and uninstall identity
+Update and uninstall dialogs and bundled translations. The pinned `vpk` build
+includes Telugu (`te`) and Burmese (`my`) catalogs and reads Windows preferred
+app languages (`GlobalizationPreferences.Languages`) before falling back to the
+Windows display language and English. The Start menu, shortcut, notification header and uninstall identity
 retain the brand name `solstone` (and publisher `sol pbc`). Release notes are
 release content, separate from this catalog.
 

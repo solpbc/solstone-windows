@@ -41,7 +41,7 @@ fn measured_velopack_shapes_produce_the_expected_evidence() {
         add_file(writer, NUPKG_NOTICE, b"notice", CompressionMethod::Stored);
         add_file(
             writer,
-            "lib/app/solstone-windows-app_ExecutionStub.exe",
+            "lib/app/solstone_ExecutionStub.exe",
             b"stub",
             CompressionMethod::Stored,
         );

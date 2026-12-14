@@ -108,10 +108,10 @@ treating submission as done.
 
 **Two things a tool will try to "fix" wrongly — don't let it:**
 
-- **`Architecture: x64` is correct.** Velopack's `Setup.exe` is a 32-bit stub, so
-  anything that sniffs the PE header (komac did) writes `x86`. The application it
-  installs, `solstone-windows-app.exe`, is PE32+ x86-64. Architecture describes the
-  app's applicability, not the stub.
+- **`Architecture: x64` is correct.** Both the native 64-bit `Setup.exe` stub
+  (packed with `--runtime win-x64`) and the application it installs
+  (`solstone-windows-app.exe`) are PE32+ x86-64. Older 32-bit Velopack stubs
+  misled PE sniffers into guessing `x86`; keep `Architecture: x64`.
 - **`AppsAndFeaturesEntries.ProductCode: Solstone`** — the Velopack `--packId`
   (capital S), not `--packTitle` / ARP DisplayName (`sol` today, `solstone` next).
   Omit DisplayName so correlation spans that transition; do not write either name

@@ -25,7 +25,7 @@ packaging, and FlaUI smoke** require the Windows build box.
 - **Node.js 24.16.0** and **npm 11.13.0** (for the locked Vite webview build).
 - The **WebView2** runtime (evergreen; present on current Windows).
 - The **.NET SDK 8.0.422** with net48 targeting support (for the FlaUI harness).
-- The Velopack global tool **vpk 1.2.0** for packaging. The full box release-tool
+- The pinned Velopack global tool **vpk** (`1.3.41-sol.1`) for packaging. The full box release-tool
   contract, including MSVC/SDK/PowerShell and signed-mode tools, is pinned in
   `packaging/release-toolchain.json` and observed by `make preflight-release-tools`.
 
