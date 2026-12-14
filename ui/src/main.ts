@@ -5966,17 +5966,142 @@ function dashboardLockSettings(): HTMLElement | null {
   return card;
 }
 
+type PendingDeviceNotice = {
+  event_id: string;
+  kind: string;
+  at: string;
+  recovered_at?: string | null;
+  read: boolean;
+};
 type NoticeDoor = {
   state: "unpaired" | "offline" | "older" | "api_only" | "ready" | "locked";
   alerts_on: boolean;
   os?: "allowed" | "denied" | "unknown";
+  pending_device?: PendingDeviceNotice[];
+  device_older_journal?: boolean;
 };
 let noticeDoor: NoticeDoor | null = null;
 let noticePending = false;
+const openedPendingDeviceIds = new Set<string>();
+
+function formatDeviceNoticeTime(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat(formatLocale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(parsed);
+  } catch {
+    return "";
+  }
+}
+
+function pendingDeviceCopy(kind: string, recovered: boolean): { title: string; body: string } {
+  const stem = kind === "windows_permission"
+    ? "permission"
+    : kind === "windows_offline"
+      ? "offline"
+      : "stopped";
+  const baseTitle = t(`windows.notices.device.${stem}.title`);
+  const title = recovered
+    ? t("windows.desktop.shared.copy.text", {
+      value: baseTitle,
+      value2: t("windows.notices.device.resolved"),
+    })
+    : baseTitle;
+  const body = t(`windows.notices.device.${stem}.${recovered ? "recovered" : "body"}`);
+  return { title, body };
+}
 
 async function refreshNotices(render = true): Promise<void> {
   noticeDoor = await invoke<NoticeDoor>("notices_door").catch(() => null);
+  const currentIds = new Set((noticeDoor?.pending_device ?? []).map((item) => item.event_id));
+  for (const id of [...openedPendingDeviceIds]) {
+    if (!currentIds.has(id)) openedPendingDeviceIds.delete(id);
+  }
   if (render) rerender();
+}
+
+function renderPendingDeviceNotices(door: NoticeDoor): HTMLElement | null {
+  const items = door.pending_device ?? [];
+  if (door.state === "unpaired" || items.length === 0) return null;
+
+  const block = document.createElement("div");
+  block.dataset.section = "pending-device-notices";
+  block.dataset.devicePendingState = door.device_older_journal ? "older" : "pending";
+  block.style.marginTop = "14px";
+  block.style.paddingTop = "12px";
+  block.style.borderTop = "1px solid var(--desk-hairline)";
+  block.append(subheadLabel(t(door.device_older_journal ? "windows.ui.waitingjournalupdate" : "windows.ui.waitingtosync")));
+
+  for (const item of items) {
+    const recovered = Boolean(item.recovered_at);
+    const copy = pendingDeviceCopy(item.kind, recovered);
+    const details = document.createElement("details");
+    details.classList.add("pending-device-notice");
+    details.dataset.deviceNoticeId = item.event_id;
+    details.dataset.deviceNoticeKind = item.kind;
+    details.dataset.deviceNoticeRead = String(item.read);
+    details.style.marginTop = "8px";
+    // Restore open state BEFORE attaching `toggle` so re-renders never fire mark_read again.
+    details.open = openedPendingDeviceIds.has(item.event_id);
+
+    const summary = document.createElement("summary");
+    summary.style.cursor = "pointer";
+    summary.style.fontSize = "13px";
+    summary.style.fontWeight = "600";
+    summary.style.color = "var(--fg)";
+    summary.style.padding = "4px 0";
+
+    const titleEl = text("span", copy.title);
+    const when = formatDeviceNoticeTime(item.recovered_at ?? item.at);
+    summary.append(titleEl);
+    if (when) {
+      const whenEl = text("span", when);
+      whenEl.style.marginLeft = "8px";
+      whenEl.style.fontWeight = "400";
+      whenEl.style.color = "var(--fg-subtle)";
+      summary.append(whenEl);
+    }
+    const viewDetails = text("span", t("windows.ui.viewdetails"));
+    viewDetails.style.marginLeft = "8px";
+    viewDetails.style.fontWeight = "400";
+    viewDetails.style.color = "var(--fg-subtle)";
+    summary.append(viewDetails);
+    details.append(summary);
+
+    const detailBody = document.createElement("div");
+    detailBody.style.marginTop = "6px";
+    detailBody.style.paddingLeft = "14px";
+    detailBody.append(helpCaption(copy.body));
+    details.append(detailBody);
+
+    details.addEventListener("toggle", () => {
+      if (details.open) {
+        openedPendingDeviceIds.add(item.event_id);
+        if (!item.read) {
+          item.read = true;
+          details.dataset.deviceNoticeRead = "true";
+          void invoke("notices_device_mark_read", { id: item.event_id }).catch(() => {});
+        }
+      } else {
+        openedPendingDeviceIds.delete(item.event_id);
+      }
+    });
+    block.append(details);
+  }
+
+  if (door.state === "ready" || door.state === "locked") {
+    const retryBtn = actionButton(t("windows.desktop.shared.copy.tryagain"), undefined, true, () => {
+      void invoke("notices_device_retry").catch(() => {});
+    });
+    retryBtn.dataset.action = "notices-device-retry";
+    retryBtn.style.marginTop = "10px";
+    block.append(retryBtn);
+  }
+
+  return block;
 }
 
 function historyDoorSettings(): HTMLElement | null {
@@ -6055,6 +6180,8 @@ function historyDoorSettings(): HTMLElement | null {
       btn.style.marginTop = "8px";
       card.append(btn);
     }
+    const pendingDevice = renderPendingDeviceNotices(door);
+    if (pendingDevice) card.append(pendingDevice);
   }
   return card;
 }

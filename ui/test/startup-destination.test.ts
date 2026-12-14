@@ -47,7 +47,19 @@ async function openWindow(
   health: () => object,
   hello: { availability: string; enabled: boolean } = { availability: "available", enabled: false },
   onSetHello?: (enabled: boolean) => Promise<boolean>,
-  door: { state: string; alerts_on: boolean; os?: string } | null = null,
+  door: {
+    state: string;
+    alerts_on: boolean;
+    os?: string;
+    pending_device?: Array<{
+      event_id: string;
+      kind: string;
+      at: string;
+      recovered_at?: string | null;
+      read: boolean;
+    }>;
+    device_older_journal?: boolean;
+  } | null = null,
 ) {
   window.history.replaceState({}, "", route ? `/?route=${route}` : "/");
   const core = await import("@tauri-apps/api/core");
@@ -321,4 +333,131 @@ describe("where the settings window opens", () => {
       expect(document.querySelector("#history-door")).toBeNull();
     },
   );
+
+  it("omits pending device notices when empty and hides them when unpaired", async () => {
+    await openWindow(null, finished, { availability: "available", enabled: false }, undefined, {
+      state: "ready",
+      alerts_on: true,
+      os: "allowed",
+      pending_device: [],
+      device_older_journal: false,
+    });
+    openThisPc();
+    expect(document.querySelector('#history-door [data-section="pending-device-notices"]')).toBeNull();
+
+    vi.resetModules();
+    document.body.innerHTML = '<div id="app"></div>';
+    await openWindow(null, finished, { availability: "available", enabled: false }, undefined, {
+      state: "unpaired",
+      alerts_on: false,
+      os: "allowed",
+      pending_device: [
+        {
+          event_id: "0123456789abcdef0123456789abcdef",
+          kind: "windows_offline",
+          at: "2026-12-13T18:00:00Z",
+          read: false,
+        },
+      ],
+      device_older_journal: true,
+    });
+    openThisPc();
+    expect(document.querySelector('#history-door [data-section="pending-device-notices"]')).toBeNull();
+  });
+
+  it("renders collapsed pending device notices without marking read, marks read once on expand across rerender, and routes retry separately on ready/locked", async () => {
+    const idActive = "0123456789abcdef0123456789abcdef";
+    const idRecovered = "fedcba9876543210fedcba9876543210";
+    let currentDoor = {
+      state: "ready",
+      alerts_on: true,
+      os: "allowed",
+      pending_device: [
+        {
+          event_id: idRecovered,
+          kind: "windows_stopped",
+          at: "2026-12-13T18:00:00Z",
+          recovered_at: "2026-12-13T18:10:00Z",
+          read: false,
+        },
+        {
+          event_id: idActive,
+          kind: "windows_permission",
+          at: "2026-12-13T17:00:00Z",
+          read: false,
+        },
+      ],
+      device_older_journal: true,
+    };
+
+    const { invoke, listeners } = await openWindow(
+      null,
+      finished,
+      { availability: "available", enabled: false },
+      undefined,
+      currentDoor,
+    );
+    // Keep notices_door reflecting updated read state across notices://changed rerenders.
+    const prevImpl = invoke.getMockImplementation();
+    invoke.mockImplementation((cmd, args) => {
+      if (cmd === "notices_door") {
+        return Promise.resolve({
+          ...currentDoor,
+          pending_device: currentDoor.pending_device.map((item) => ({ ...item })),
+        });
+      }
+      if (cmd === "notices_device_mark_read") {
+        const id = (args as { id?: string } | undefined)?.id;
+        currentDoor = {
+          ...currentDoor,
+          pending_device: currentDoor.pending_device.map((item) =>
+            item.event_id === id ? { ...item, read: true } : item,
+          ),
+        };
+        return Promise.resolve(null);
+      }
+      return prevImpl ? prevImpl(cmd, args) : Promise.resolve(null);
+    });
+
+    openThisPc();
+    const pendingSection = document.querySelector<HTMLElement>('#history-door [data-section="pending-device-notices"]');
+    expect(pendingSection).not.toBeNull();
+    expect(pendingSection?.dataset.devicePendingState).toBe("older");
+
+    const rows = [...document.querySelectorAll<HTMLDetailsElement>("#history-door details.pending-device-notice")];
+    expect(rows.length).toBe(2);
+    expect(rows[0].open).toBe(false);
+    expect(rows[1].open).toBe(false);
+    expect(invoke).not.toHaveBeenCalledWith("notices_device_mark_read", expect.anything());
+
+    // Expanding the first item calls notices_device_mark_read once.
+    rows[0].open = true;
+    rows[0].dispatchEvent(new Event("toggle"));
+    await Promise.resolve();
+    expect(
+      invoke.mock.calls.filter(([cmd]) => cmd === "notices_device_mark_read"),
+    ).toEqual([["notices_device_mark_read", { id: idRecovered }]]);
+
+    // A notices://changed re-render keeps the expanded row open and does not re-fire mark_read.
+    listeners.get("notices://changed")?.({ payload: null });
+    await vi.runAllTimersAsync();
+    await Promise.resolve();
+    flushAnimationFrames();
+
+    const rerendered = document.querySelector<HTMLDetailsElement>(
+      `#history-door details.pending-device-notice[data-device-notice-id="${idRecovered}"]`,
+    );
+    expect(rerendered?.open).toBe(true);
+    expect(rerendered?.dataset.deviceNoticeRead).toBe("true");
+    expect(
+      invoke.mock.calls.filter(([cmd]) => cmd === "notices_device_mark_read"),
+    ).toHaveLength(1);
+
+    // Retry button on ready state invokes notices_device_retry and never notices_history_open.
+    const retry = document.querySelector<HTMLButtonElement>('#history-door button[data-action="notices-device-retry"]');
+    expect(retry).not.toBeNull();
+    retry!.click();
+    expect(invoke).toHaveBeenCalledWith("notices_device_retry");
+    expect(invoke).not.toHaveBeenCalledWith("notices_history_open");
+  });
 });

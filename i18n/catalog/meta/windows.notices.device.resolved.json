@@ -1,0 +1,16 @@
+{
+  "description": "Short status label appended to a locally buffered device-problem notice that has already resolved.",
+  "context": "Short status label appended to a locally buffered device-problem notice that has already resolved.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "5df74665d0a0dadb10f76aed332f217785e55dc1ca17835449b7d5d2c0f531f7",
+  "risk": "routine",
+  "auto_merge": true
+}

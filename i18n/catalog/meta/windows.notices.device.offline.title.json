@@ -1,0 +1,16 @@
+{
+  "description": "Title of an unsynced local notification item when this PC could not reach the journal.",
+  "context": "Title of an unsynced local notification item when this PC could not reach the journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "f455fd26d0f7623de76722b1b66096ea0483585683a546e6f4bc54019a5f2541",
+  "risk": "routine",
+  "auto_merge": true
+}

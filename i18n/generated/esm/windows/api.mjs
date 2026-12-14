@@ -3964,6 +3964,66 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.notices.device.offline.body": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.device.offline.recovered": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e7265636f7665726564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.device.offline.title": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.device.permission.body": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.device.permission.recovered": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e7265636f7665726564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.device.permission.title": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.device.resolved": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e7265736f6c766564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.device.stopped.body": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.device.stopped.recovered": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e7265636f7665726564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.device.stopped.title": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.notices.history": {
     resourceKey: "m77696e646f77732e6e6f74696365732e686973746f7279",
     formatIntent: "text",

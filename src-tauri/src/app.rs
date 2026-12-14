@@ -844,6 +844,8 @@ pub fn run(
             crate::notices::notices_alerts_set,
             crate::notices::notices_history_open,
             crate::notices::notices_open_os_settings,
+            crate::notices::notices_device_mark_read,
+            crate::notices::notices_device_retry,
         ])
         .setup(move |app| {
             match crate::lifecycle::acquire_single_instance() {
@@ -1305,6 +1307,16 @@ pub fn run(
                         }
                         crate::shared_sources::observe(&app, &dump, link_watch.had_network);
                         crate::tiles::observe(&app, &dump, link_watch.had_network);
+                        // Classify and record lasting local problems/recoveries on the
+                        // pre-frame dump before waking `notices::observe`, so an
+                        // `Offline -> Connected` recovery attaches `recovered_at` before
+                        // the flusher wakes and screenshot frames never drive notices.
+                        let (live_visual, live_blocked) = crate::tray::classify_for_notice(&dump);
+                        if let Some(notice) =
+                            notifier.observe(live_visual, live_blocked, started.elapsed().as_secs())
+                        {
+                            handle_local_notice(&app, &dump, notify_id.as_deref(), notice);
+                        }
                         crate::notices::observe(&app, &dump, link_watch.had_network);
                         crate::glow::observe(&dump, link_watch.had_network);
                         // After the transport copy, so a frame never becomes a real pair.
@@ -1369,15 +1381,7 @@ pub fn run(
                             .is_none_or(|prev| should_emit(prev, &dump));
                         previous = Some(dump.clone());
                         let notice = *update_notice.borrow_and_update();
-                        let (visual, blocked) =
-                            crate::tray::apply_state(&mut tray_menu, &dump, notice);
-                        if let Some(notice) =
-                            notifier.observe(visual, blocked, started.elapsed().as_secs())
-                        {
-                            if let Some(id) = notify_id.as_deref() {
-                                crate::notify::post(id, notice);
-                            }
-                        }
+                        let _ = crate::tray::apply_state(&mut tray_menu, &dump, notice);
                         if changed {
                             let _ = app.emit("health://changed", &dump);
                         }
@@ -1719,6 +1723,42 @@ fn should_resume_held_link_on_pair(
     !notice_pending_for_binding()
 }
 
+fn verified_device_notice_binding(dump: &observer_model::HealthDump) -> Option<&str> {
+    (dump.sync.pairing.phase == observer_model::PairingPhase::Paired
+        && !dump.sync.pairing.binding.is_empty())
+    .then_some(dump.sync.pairing.binding.as_str())
+}
+
+fn dispatch_local_notice(
+    dump: &observer_model::HealthDump,
+    notify_id: Option<&str>,
+    notice: observer_model::Notice,
+    record: impl FnOnce(&str, observer_model::Notice),
+    post_toast: impl FnOnce(&str, observer_model::Notice),
+) {
+    if let Some(binding) = verified_device_notice_binding(dump) {
+        record(binding, notice);
+    }
+    if let Some(id) = notify_id {
+        post_toast(id, notice);
+    }
+}
+
+fn handle_local_notice(
+    app: &tauri::AppHandle,
+    dump: &observer_model::HealthDump,
+    notify_id: Option<&str>,
+    notice: observer_model::Notice,
+) {
+    dispatch_local_notice(
+        dump,
+        notify_id,
+        notice,
+        |binding, notice| crate::notices::record_device_notice(app, binding, notice),
+        crate::notify::post,
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2031,5 +2071,138 @@ mod tests {
             &mut suppress,
             || true,
         ));
+    }
+
+    #[test]
+    fn local_notice_dispatch_records_without_toast_id_and_only_for_verified_pairings() {
+        use observer_model::{Notice, PairingPhase, Problem};
+
+        let mut paired = paired_ready_dump(AppPhase::Observing);
+        paired.sync.pairing.binding = "binding-verified".to_owned();
+
+        // Missing toast identity (`notify_id = None`) still records device history.
+        let mut recorded = Vec::new();
+        let mut toasted = Vec::new();
+        dispatch_local_notice(
+            &paired,
+            None,
+            Notice::Problem(Problem::Offline),
+            |binding, notice| recorded.push((binding.to_owned(), notice)),
+            |id, notice| toasted.push((id.to_owned(), notice)),
+        );
+        assert_eq!(
+            recorded,
+            vec![(
+                "binding-verified".to_owned(),
+                Notice::Problem(Problem::Offline)
+            )]
+        );
+        assert!(toasted.is_empty());
+
+        // Present toast identity still records even if the toast callback fails/no-ops.
+        recorded.clear();
+        dispatch_local_notice(
+            &paired,
+            Some("solstone.app.id"),
+            Notice::Problem(Problem::Stopped),
+            |binding, notice| recorded.push((binding.to_owned(), notice)),
+            |id, notice| toasted.push((id.to_owned(), notice)),
+        );
+        assert_eq!(
+            recorded,
+            vec![(
+                "binding-verified".to_owned(),
+                Notice::Problem(Problem::Stopped)
+            )]
+        );
+        assert_eq!(
+            toasted,
+            vec![(
+                "solstone.app.id".to_owned(),
+                Notice::Problem(Problem::Stopped)
+            )]
+        );
+
+        // Unverified / unpaired phases never record device history.
+        for phase in [
+            PairingPhase::NotPaired,
+            PairingPhase::Pairing,
+            PairingPhase::AwaitingConfirmation,
+            PairingPhase::Failed,
+        ] {
+            let mut dump = paired_ready_dump(AppPhase::Observing);
+            dump.sync.pairing.phase = phase;
+            dump.sync.pairing.binding = "binding-unverified".to_owned();
+            let mut count = 0usize;
+            dispatch_local_notice(
+                &dump,
+                None,
+                Notice::Problem(Problem::Offline),
+                |_, _| count += 1,
+                |_, _| {},
+            );
+            assert_eq!(count, 0, "phase {phase:?} must not record device history");
+        }
+    }
+
+    #[test]
+    fn pre_frame_classification_ignores_screenshot_frame_and_recovers_offline_before_observe() {
+        use observer_model::{
+            JournalLink, Notice, PairingPhase, Problem, TransitionNotifier, TrayVisual,
+        };
+
+        // Screenshot-frame override applied after `classify_for_notice` never turns an
+        // unpaired dump into a verified pairing or triggers TransitionNotifier.
+        let mut unpaired = paired_ready_dump(AppPhase::Observing);
+        unpaired.sync.pairing.phase = PairingPhase::NotPaired;
+        unpaired.sync.pairing.binding.clear();
+        let (visual, blocked) = crate::tray::classify_for_notice(&unpaired);
+        let mut notifier = TransitionNotifier::default();
+        assert!(notifier.observe(visual, blocked, 0).is_none());
+        assert!(verified_device_notice_binding(&unpaired).is_none());
+        observer_model::apply_frame_journal(
+            &mut unpaired,
+            Some("frame.png"),
+            Some("offline"),
+            1_700_000_000_000,
+        );
+        assert_eq!(
+            crate::tray::classify_for_notice(&unpaired).0,
+            TrayVisual::Offline,
+            "post-frame dump still renders the requested tray visual"
+        );
+
+        // Live `Offline -> Connected` emits `Recovered(Offline)` before `notices::observe`.
+        let mut dump = paired_ready_dump(AppPhase::Observing);
+        dump.sync.pairing.binding = "binding-live".to_owned();
+        dump.sync.journal_link = Some(JournalLink::Offline);
+
+        let mut live_notifier = TransitionNotifier::default();
+        let (v0, b0) = crate::tray::classify_for_notice(&dump);
+        assert_eq!(v0, TrayVisual::Offline);
+        assert!(live_notifier.observe(v0, b0, 0).is_none());
+        assert_eq!(
+            live_notifier.observe(v0, b0, observer_model::notice::OFFLINE_DWELL.as_secs()),
+            Some(Notice::Problem(Problem::Offline))
+        );
+
+        dump.sync.journal_link = Some(JournalLink::Connected);
+        let mut order: Vec<&'static str> = Vec::new();
+        let (v1, b1) = crate::tray::classify_for_notice(&dump);
+        assert_eq!(v1, TrayVisual::Healthy);
+        if let Some(notice) =
+            live_notifier.observe(v1, b1, observer_model::notice::OFFLINE_DWELL.as_secs() + 5)
+        {
+            assert_eq!(notice, Notice::Recovered(Problem::Offline));
+            dispatch_local_notice(
+                &dump,
+                None,
+                notice,
+                |_, _| order.push("record_device_notice"),
+                |_, _| {},
+            );
+        }
+        order.push("notices_observe");
+        assert_eq!(order, vec!["record_device_notice", "notices_observe"]);
     }
 }

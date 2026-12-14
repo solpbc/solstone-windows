@@ -1,0 +1,16 @@
+{
+  "description": "Title of an unsynced local notification item when intake stopped on this PC.",
+  "context": "Title of an unsynced local notification item when intake stopped on this PC.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "98cce932edf017fc498a3889251f2cb827bc5da30672c3810cc449f21ebc99ae",
+  "risk": "routine",
+  "auto_merge": true
+}

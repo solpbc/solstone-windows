@@ -1972,6 +1972,26 @@ windows.notices.deniedcta = open windows settings
 
 windows.notices.recovery = couldn't open that notification. open notification history to see it.
 
+windows.notices.device.resolved = resolved
+
+windows.notices.device.permission.title = a source on this PC needed permission
+
+windows.notices.device.permission.body = windows blocked access to a source. check your sources and windows privacy settings.
+
+windows.notices.device.permission.recovered = access was restored and the source resumed.
+
+windows.notices.device.stopped.title = intake ran into a problem on this PC
+
+windows.notices.device.stopped.body = intake ran into a problem. check the solstone icon in the taskbar if it hasn't cleared.
+
+windows.notices.device.stopped.recovered = the problem cleared and intake resumed.
+
+windows.notices.device.offline.title = this PC couldn't reach your journal
+
+windows.notices.device.offline.body = everything saved stays on this PC while your journal is out of reach.
+
+windows.notices.device.offline.recovered = this PC reconnected once your journal was back in reach.
+
 windows.dashboardlock.heading = dashboard lock
 
 windows.dashboardlock.toggle = unlock with Windows Hello

@@ -71,6 +71,7 @@ pub(crate) enum OrdinaryRequest {
     NoticesListGet,
     NoticesItemGet,
     NoticesChangesGet,
+    NoticesDevicePost,
 }
 
 /// One route's transport authority.
@@ -85,7 +86,7 @@ pub(crate) struct OrdinaryRequestSpec {
 }
 
 impl OrdinaryRequest {
-    pub(crate) const ALL: [Self; 53] = [
+    pub(crate) const ALL: [Self; 54] = [
         Self::ClientsListGet,
         Self::ClientsSelfGet,
         Self::ClientsSelfPut,
@@ -139,6 +140,7 @@ impl OrdinaryRequest {
         Self::NoticesListGet,
         Self::NoticesItemGet,
         Self::NoticesChangesGet,
+        Self::NoticesDevicePost,
     ];
 
     pub(crate) const fn spec(self) -> OrdinaryRequestSpec {
@@ -503,6 +505,13 @@ impl OrdinaryRequest {
             Self::NoticesChangesGet => OrdinaryRequestSpec {
                 method: "GET",
                 path_pattern: "/api/notifications/changes?<query>",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
+            Self::NoticesDevicePost => OrdinaryRequestSpec {
+                method: "POST",
+                path_pattern: "/api/notifications/device",
                 replay: ReplayPolicy::ReplaySafe,
                 response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
                 gated: true,
@@ -1060,6 +1069,14 @@ mod tests {
                 OrdinaryRequest::NoticesChangesGet,
                 "GET",
                 "/api/notifications/changes?<query>",
+                ReplayPolicy::ReplaySafe,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::NoticesDevicePost,
+                "POST",
+                "/api/notifications/device",
                 ReplayPolicy::ReplaySafe,
                 MAX_POST_CONNECT_RESPONSE_BYTES,
                 true,

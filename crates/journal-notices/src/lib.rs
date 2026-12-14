@@ -5,6 +5,7 @@
 //! vendored `decide`. This crate does not open a network connection.
 
 mod book;
+mod device;
 mod door;
 mod feed;
 mod keys;
@@ -15,6 +16,12 @@ mod tap;
 pub use book::{
     confirmed_absent, detail_http, interrupts_unless_visible, removal, Book, Consideration,
     DetailHttp, Lens, NoticeOp, NoticeRow, NoticeState, Posted, Removal,
+};
+pub use device::{
+    binding_hash, classify_device_post, device_post_body, format_rfc3339_utc_secs,
+    is_valid_event_id, parse_rfc3339_utc_secs, DeviceEvent, DeviceEventKind, DeviceFlushPolicy,
+    DeviceLoadError, DevicePendingBook, DevicePostOutcome, DevicePostSnapshot, DEVICE_BACKOFF_SECS,
+    DEVICE_PENDING_CAP,
 };
 pub use door::{
     history_click, history_door, named_door, uncover, DoorState, HistoryClick, HistoryDoor,

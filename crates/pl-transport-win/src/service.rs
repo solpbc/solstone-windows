@@ -477,6 +477,15 @@ pub async fn launch_resume(
                     "journal origin retirement launch reconciliation failed"
                 );
             }
+            if let Err(error) =
+                crate::device_notices::reconcile_with_paired_state(&cfg.state_path, None)
+            {
+                tracing::warn!(
+                    target: "notices",
+                    error = %error,
+                    "device notice retirement launch reconciliation failed"
+                );
+            }
         }
     }
     if let Err(error) = crate::retirement::reconcile_on_launch(&cfg.state_path).await {
@@ -504,6 +513,16 @@ pub async fn launch_resume(
                         target: "window",
                         error = %error,
                         "journal origin launch reconciliation failed"
+                    );
+                }
+                if let Err(error) = crate::device_notices::reconcile_with_paired_state(
+                    &cfg.state_path,
+                    Some(&binding),
+                ) {
+                    tracing::warn!(
+                        target: "notices",
+                        error = %error,
+                        "device notice launch reconciliation failed"
                     );
                 }
             }
@@ -542,6 +561,15 @@ pub async fn launch_resume(
                     target: "window",
                     error = %error,
                     "journal origin unpaired launch reconciliation failed"
+                );
+            }
+            if let Err(error) =
+                crate::device_notices::reconcile_with_paired_state(&cfg.state_path, None)
+            {
+                tracing::warn!(
+                    target: "notices",
+                    error = %error,
+                    "device notice unpaired launch reconciliation failed"
                 );
             }
         }
@@ -1120,8 +1148,17 @@ mod tests {
         );
         let sidecar_before =
             std::fs::read(crate::journal_origin::sidecar_path(&cfg.state_path)).unwrap();
+        let device_doc = serde_json::json!({
+            "v": 1,
+            "binding_hash": spl_core::ca::sha256_hex(binding.as_bytes()),
+            "events": []
+        })
+        .to_string();
+        assert!(
+            crate::device_notices::store(&cfg.state_path, &binding, Some(&device_doc)).unwrap()
+        );
 
-        // Malformed pairing.json must not wipe the sidecar.
+        // Malformed pairing.json must not wipe either sidecar.
         std::fs::write(&cfg.state_path, b"{not json").unwrap();
         let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
         let mut slot = crate::slot::UploaderSlot::default();
@@ -1130,14 +1167,19 @@ mod tests {
             std::fs::read(crate::journal_origin::sidecar_path(&cfg.state_path)).unwrap(),
             sidecar_before
         );
+        assert_eq!(
+            crate::device_notices::read(&cfg.state_path).as_deref(),
+            Some(device_doc.as_str())
+        );
 
-        // External deletion of pairing.json queues the orphaned profile for deletion.
+        // External deletion of pairing.json queues the orphaned profile and removes device notices.
         std::fs::remove_file(&cfg.state_path).unwrap();
         assert!(launch_resume(&cfg, &sync, &mut slot).await.is_none());
         assert!(crate::journal_origin::is_pending_removal(
             &cfg.state_path,
             &origin.profile_name
         ));
+        assert!(crate::device_notices::read(&cfg.state_path).is_none());
 
         // A pairing carrying an active retirement_intent clears journal origin when
         // launch reconciliation finishes or sees the pending retirement.
@@ -1154,6 +1196,16 @@ mod tests {
             crate::journal_origin::prepare_for_open(&cfg.state_path, &bind_ret, &inst_ret)
                 .unwrap()
                 .unwrap();
+        let ret_device_doc = serde_json::json!({
+            "v": 1,
+            "binding_hash": spl_core::ca::sha256_hex(bind_ret.as_bytes()),
+            "events": []
+        })
+        .to_string();
+        assert!(
+            crate::device_notices::store(&cfg.state_path, &bind_ret, Some(&ret_device_doc))
+                .unwrap()
+        );
         let owner_gen = crate::credential::pairing_generation(&cred_ret.client_cert_pem);
         let raw_ret = PairedState {
             credential: Some(cred_ret.clone()),
@@ -1175,5 +1227,6 @@ mod tests {
             &cfg.state_path,
             &origin_ret.profile_name
         ));
+        assert!(crate::device_notices::read(&cfg.state_path).is_none());
     }
 }

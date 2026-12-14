@@ -1,0 +1,16 @@
+{
+  "description": "Detail text of an unsynced local notification item after a blocked source resumed.",
+  "context": "Detail text of an unsynced local notification item after a blocked source resumed.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "3b19ab99aa1da048b8e034d49862405d5e2fe7c2d0a05af22b7dab3c80fd8204",
+  "risk": "routine",
+  "auto_merge": true
+}

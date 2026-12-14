@@ -1,0 +1,16 @@
+{
+  "description": "Title of an unsynced local notification item when Windows blocked access to a source on this PC.",
+  "context": "Title of an unsynced local notification item when Windows blocked access to a source on this PC.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "e8e611e94ad27f04f000446aed21f79950309cfdcb94689c6367c079f1f2f520",
+  "risk": "routine",
+  "auto_merge": true
+}

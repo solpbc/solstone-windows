@@ -487,6 +487,26 @@ fn update_line(notice: UpdateNotice) -> String {
     }
 }
 
+/// Classify the tray visual and permission-blocked source from `dump` without
+/// mutating tray widgets. Called on the live pre-frame dump so screenshot
+/// frames never drive `TransitionNotifier` or device-history recording.
+pub fn classify_for_notice(dump: &HealthDump) -> (TrayVisual, Option<SourceKind>) {
+    let fault_detail = owner_fault_detail(&dump.sources, dump.storage.as_ref(), |kind| {
+        dump.setup.is_enabled(kind)
+    });
+    let blocked = permission_blocked(&dump.sources, |kind| dump.setup.is_enabled(kind));
+    let deliberate_off = dump.setup.deliberate_off();
+    let (visual, _tooltip) = classify_tray(
+        dump.app_state,
+        &dump.sync,
+        dump.pause.as_ref(),
+        fault_detail.as_deref(),
+        blocked,
+        deliberate_off,
+    );
+    (visual, blocked)
+}
+
 /// Re-render the tray from `dump` and the update `notice`; returns what it
 /// shows, for the notifier. The icon carries its dot exactly when the menu
 /// names an update, so the dot always has words.

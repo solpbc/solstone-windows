@@ -12,6 +12,7 @@ description = "Journal notice subscriber, local alert preference, and settings d
 workspace = true
 
 [dependencies]
+jiff = { version = "1.0.0", default-features = false, features = ["alloc"] }
 serde_json.workspace = true
 sha2.workspace = true
 solstone-notice-presentation = { workspace = true }

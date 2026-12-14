@@ -734,6 +734,13 @@ impl PairedState {
                 "failed to retire journal origin sidecar after archiving refused pairing"
             );
         }
+        if let Err(error) = crate::device_notices::forget_locked(path) {
+            tracing::warn!(
+                target: "notices",
+                error = %error,
+                "failed to clear device notice store after archiving refused pairing"
+            );
+        }
         Ok(true)
     }
 
@@ -950,6 +957,13 @@ impl PairedState {
                     target: "window",
                     error = %error,
                     "failed to retire journal origin sidecar after publishing pairing state"
+                );
+            }
+            if let Err(error) = crate::device_notices::forget_locked(path) {
+                tracing::warn!(
+                    target: "notices",
+                    error = %error,
+                    "failed to clear device notice store after publishing pairing state"
                 );
             }
         }
@@ -2563,6 +2577,123 @@ mod tests {
         PairedState::default().save(&path).unwrap();
         assert!(PairedState::load(&path).unwrap().setup_history_unavailable);
         assert!(PairedState::setup_handoff_history(&path).is_err());
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn device_notices_survive_token_refresh_and_failed_repair_and_clear_on_unpair_replace_or_refusal(
+    ) {
+        let path = temp_pairing_path("device-notices-lifecycle");
+        let state_a = paired_state_with("KEY-A", Some("TOKEN-1"));
+        let binding_a =
+            crate::ack::JournalIdentity::from_credential(state_a.credential.as_ref().unwrap())
+                .client_cert_sha256;
+        state_a.save(&path).unwrap();
+
+        let doc = serde_json::json!({
+            "v": 1,
+            "binding_hash": spl_core::ca::sha256_hex(binding_a.as_bytes()),
+            "events": [{
+                "event_id": "0123456789abcdef0123456789abcdef",
+                "kind": "windows_offline",
+                "at": "2026-12-13T18:00:00Z",
+                "read": false,
+                "pending_sync": true,
+                "active": true
+            }]
+        })
+        .to_string();
+        assert!(!crate::device_notices::store(&path, "wrong-binding", Some(&doc)).unwrap());
+        assert!(crate::device_notices::read(&path).is_none());
+        assert!(crate::device_notices::store(&path, &binding_a, Some(&doc)).unwrap());
+        assert_eq!(
+            crate::device_notices::read(&path).as_deref(),
+            Some(doc.as_str())
+        );
+
+        // Token refresh of the same credential preserves pending device notices.
+        let cas = CasKey {
+            pairing_generation: pairing_generation(
+                &state_a.credential.as_ref().unwrap().client_cert_pem,
+            ),
+            access_mutation_generation: 0,
+        };
+        PairedState::mutate(&path, cas, |cred| {
+            cred.device_token = Some("TOKEN-2".into());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(
+            crate::device_notices::read(&path).as_deref(),
+            Some(doc.as_str())
+        );
+
+        // A failed re-pair save before rename (FS_FAIL_POINT == 1) preserves incumbent notices.
+        let mut state_b = paired_state_with("KEY-B", None);
+        state_b.credential.as_mut().unwrap().client_cert_pem = "CERT-B".into();
+        FS_FAIL_POINT.with(|f| f.set(1));
+        let failed = state_b.save(&path);
+        FS_FAIL_POINT.with(|f| f.set(0));
+        assert!(failed.is_err());
+        assert_eq!(
+            crate::device_notices::read(&path).as_deref(),
+            Some(doc.as_str())
+        );
+
+        // Confirmed pairing replacement discards incumbent pending notices.
+        state_b.save(&path).unwrap();
+        assert!(crate::device_notices::read(&path).is_none());
+        assert!(!crate::device_notices::store_path(&path).exists());
+
+        // Confirmed unpair discards pending notices.
+        let binding_b =
+            crate::ack::JournalIdentity::from_credential(state_b.credential.as_ref().unwrap())
+                .client_cert_sha256;
+        assert!(crate::device_notices::store(&path, &binding_b, Some(&doc)).unwrap());
+        // Saving a retirement intent also discards pending notices.
+        let cred_b = state_b.credential.clone().unwrap();
+        let mut retiring = state_b.clone();
+        retiring.retirement_intent = Some(RetirementIntent {
+            schema: 1,
+            operation_id: "22222222-2222-4222-8222-222222222222".into(),
+            phase: RetirementPhase::Succeeded,
+            owner_generation: pairing_generation(&cred_b.client_cert_pem),
+            access_mutation_generation: 0,
+            client_id: "cid-b".into(),
+            credential: cred_b,
+        });
+        retiring.save(&path).unwrap();
+        assert!(crate::device_notices::read(&path).is_none());
+        state_b.save(&path).unwrap();
+        assert!(crate::device_notices::store(&path, &binding_b, Some(&doc)).unwrap());
+        PairedState::default().save(&path).unwrap();
+        assert!(crate::device_notices::read(&path).is_none());
+
+        // Refused-pairing archival discards pending notices only after archival succeeds.
+        let state_ref = paired_state_with(&format!("{CREDENTIAL_WRAP_MARKER}S0s="), None);
+        let binding_ref =
+            crate::ack::JournalIdentity::from_credential(state_ref.credential.as_ref().unwrap())
+                .client_cert_sha256;
+        write_raw_state(&path, &state_ref);
+        assert!(crate::device_notices::store(&path, &binding_ref, Some(&doc)).unwrap());
+        let refusing = TestProtector::new(TestMode::AlwaysFail);
+        // Without evidence, archival fails and preserves pending notices.
+        assert!(matches!(
+            PairedState::set_aside_refused_client_key_with(&refusing, &path),
+            Err(TransportError::CredentialRecoveryRequired)
+        ));
+        assert_eq!(
+            crate::device_notices::read(&path).as_deref(),
+            Some(doc.as_str())
+        );
+        // Once evidence is persisted and archival commits, pending notices are removed.
+        assert!(matches!(
+            PairedState::load_with(&refusing, &path),
+            Err(TransportError::ClientKeyProtectionRefused)
+        ));
+        assert!(PairedState::set_aside_refused_client_key_with(&refusing, &path).unwrap());
+        assert!(crate::device_notices::read(&path).is_none());
+
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

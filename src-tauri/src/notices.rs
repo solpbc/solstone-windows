@@ -13,17 +13,19 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use journal_notices::{
-    classify_probe, confirmed_absent, deliver, detail_http, detail_in_scope, feed_gap,
-    finish_retire, group_digest, history_click, history_door, holds_without_probe, host_document,
-    host_update, interrupts_unless_visible, named_door, note_open_failed, notice_foreground,
-    parse_changes, parse_detail, parse_snapshot, pending_pair, pending_remove, protocol_version,
-    registered_host, removal, resume_target, row_from_detail, selection_step, selection_text,
-    visible_notice_sample, Arrival, Book, ChangeBody, DetailHttp, DoorState, Effect, FeedGap,
-    HistoryClick, HostUpdate, ItemText, Lens, NoticeOp, NoticeRow, NoticeState, OpenRecord,
-    PendingRemove, Preferences, Probe, ProbeHttp, RegisteredHost, Removal, Resume, RetireFinish,
-    SelectionClock, SelectionStep, TapFile,
+    binding_hash, classify_device_post, classify_probe, confirmed_absent, deliver, detail_http,
+    detail_in_scope, device_post_body, feed_gap, finish_retire, group_digest, history_click,
+    history_door, holds_without_probe, host_document, host_update, interrupts_unless_visible,
+    named_door, note_open_failed, notice_foreground, parse_changes, parse_detail, parse_snapshot,
+    pending_pair, pending_remove, protocol_version, registered_host, removal, resume_target,
+    row_from_detail, selection_step, selection_text, visible_notice_sample, Arrival, Book,
+    ChangeBody, DetailHttp, DeviceEventKind, DeviceFlushPolicy, DeviceLoadError, DevicePendingBook,
+    DevicePostOutcome, DevicePostSnapshot, DoorState, Effect, FeedGap, HistoryClick, HostUpdate,
+    ItemText, Lens, NoticeOp, NoticeRow, NoticeState, OpenRecord, PendingRemove, Preferences,
+    Probe, ProbeHttp, RegisteredHost, Removal, Resume, RetireFinish, SelectionClock, SelectionStep,
+    TapFile, DEVICE_PENDING_CAP,
 };
-use observer_model::{HealthDump, JournalLink, PairingPhase};
+use observer_model::{HealthDump, JournalLink, Notice, PairingPhase, Problem};
 use pl_transport_win::ObserverClient;
 use tauri::{Emitter, Manager};
 use tokio::sync::{watch, Notify};
@@ -47,6 +49,7 @@ struct Hub {
     wake: Notify,
     door: Mutex<DoorView>,
     retry: AtomicBool,
+    device: Mutex<DeviceRuntime>,
 }
 
 #[derive(Clone, Default, PartialEq, Eq)]
@@ -57,11 +60,23 @@ struct Input {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct PendingDeviceView {
+    pub event_id: String,
+    pub kind: String,
+    pub at: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recovered_at: Option<String>,
+    pub read: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct DoorView {
     pub state: String,
     pub alerts_on: bool,
     /// `allowed`, `denied`, or `unknown`. A failed query is `unknown`, not denied.
     pub os: String,
+    pub pending_device: Vec<PendingDeviceView>,
+    pub device_older_journal: bool,
 }
 
 impl Default for DoorView {
@@ -70,8 +85,307 @@ impl Default for DoorView {
             state: "unpaired".to_owned(),
             alerts_on: false,
             os: "unknown".to_owned(),
+            pending_device: Vec::new(),
+            device_older_journal: false,
         }
     }
+}
+
+struct DeviceRuntime {
+    state_path: std::path::PathBuf,
+    started: Instant,
+    book: Option<DevicePendingBook>,
+    binding: String,
+    connection: u64,
+    policy: DeviceFlushPolicy,
+}
+
+impl DeviceRuntime {
+    fn new(state_path: std::path::PathBuf) -> Self {
+        Self {
+            state_path,
+            started: Instant::now(),
+            book: None,
+            binding: String::new(),
+            connection: 0,
+            policy: DeviceFlushPolicy::default(),
+        }
+    }
+
+    fn now_secs(&self) -> u64 {
+        self.started.elapsed().as_secs()
+    }
+
+    fn persist_current(&self) {
+        let Some(book) = self.book.as_ref() else {
+            return;
+        };
+        if self.binding.is_empty() {
+            return;
+        }
+        let doc = if book.is_empty() {
+            None
+        } else {
+            Some(book.to_json())
+        };
+        if let Err(error) =
+            pl_transport_win::device_notices::store(&self.state_path, &self.binding, doc.as_deref())
+        {
+            tracing::warn!(
+                target: "notices",
+                error = %error,
+                "failed to persist local device notice book"
+            );
+        }
+    }
+
+    fn ensure_binding(&mut self, binding: &str, connection: Option<u64>) -> bool {
+        if binding.is_empty() {
+            let had_state = !self.binding.is_empty() || self.book.is_some();
+            self.binding.clear();
+            self.book = None;
+            self.connection = 0;
+            self.policy.sync_connection("", 0);
+            return had_state;
+        }
+        if self.binding != binding {
+            let mut book = match pl_transport_win::device_notices::read(&self.state_path) {
+                Some(raw) => match DevicePendingBook::load(&raw, binding) {
+                    Ok(loaded) => loaded,
+                    Err(DeviceLoadError::ForeignBinding) => {
+                        tracing::warn!(
+                            target: "notices",
+                            "discarding foreign local device notice book"
+                        );
+                        DevicePendingBook::new(binding)
+                    }
+                    Err(DeviceLoadError::Corrupt) => {
+                        tracing::warn!(
+                            target: "notices",
+                            "ignoring corrupt local device notice book"
+                        );
+                        DevicePendingBook::new(binding)
+                    }
+                },
+                None => DevicePendingBook::new(binding),
+            };
+            let pruned = book.on_startup();
+            self.binding = binding.to_owned();
+            self.book = Some(book);
+            self.connection = connection.unwrap_or(0);
+            self.policy
+                .sync_connection(&binding_hash(binding), self.connection);
+            if pruned {
+                self.persist_current();
+            }
+            return true;
+        }
+        if let Some(conn) = connection {
+            if conn != self.connection {
+                self.connection = conn;
+                self.policy.sync_connection(&binding_hash(binding), conn);
+                return true;
+            }
+        }
+        false
+    }
+
+    fn record_notice(
+        &mut self,
+        binding: &str,
+        notice: Notice,
+        epoch_secs: u64,
+        new_id: impl FnOnce() -> std::io::Result<String>,
+    ) -> bool {
+        if binding.is_empty() {
+            return false;
+        }
+        self.ensure_binding(binding, None);
+        let Some(book) = self.book.as_mut() else {
+            return false;
+        };
+        let mutated = match notice {
+            Notice::Problem(problem) => {
+                let kind = map_problem_kind(problem);
+                match new_id() {
+                    Ok(event_id) => book.record_problem(event_id, kind, epoch_secs),
+                    Err(error) => {
+                        tracing::warn!(
+                            target: "notices",
+                            error = %error,
+                            "failed to generate device notice event id"
+                        );
+                        false
+                    }
+                }
+            }
+            Notice::Recovered(problem) => {
+                book.record_recovery(map_problem_kind(problem), epoch_secs)
+            }
+        };
+        if mutated {
+            self.persist_current();
+        }
+        mutated
+    }
+
+    fn mark_read(&mut self, binding: &str, event_id: &str) -> bool {
+        if binding.is_empty() {
+            return false;
+        }
+        self.ensure_binding(binding, None);
+        let Some(book) = self.book.as_mut() else {
+            return false;
+        };
+        if !book.mark_read(event_id) {
+            return false;
+        }
+        self.persist_current();
+        true
+    }
+
+    fn clear_retry_hold(&mut self, binding: &str) -> bool {
+        if binding.is_empty() {
+            self.policy.clear_hold_and_backoff();
+            return false;
+        }
+        self.ensure_binding(binding, None);
+        let was_older = self
+            .policy
+            .is_older_journal(&binding_hash(binding), self.connection);
+        self.policy.clear_hold_and_backoff();
+        was_older
+            || self
+                .book
+                .as_ref()
+                .is_some_and(DevicePendingBook::has_pending)
+    }
+
+    fn projection(&mut self, binding: &str) -> (Vec<PendingDeviceView>, bool) {
+        if binding.is_empty() {
+            self.ensure_binding("", None);
+            return (Vec::new(), false);
+        }
+        self.ensure_binding(binding, None);
+        let pending = self
+            .book
+            .as_ref()
+            .map(|book| {
+                book.pending_newest_first()
+                    .into_iter()
+                    .map(|event| PendingDeviceView {
+                        event_id: event.event_id.clone(),
+                        kind: event.kind.wire_kind().to_owned(),
+                        at: event.at.clone(),
+                        recovered_at: event.recovered_at.clone(),
+                        read: event.read,
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let older = !pending.is_empty()
+            && self
+                .policy
+                .is_older_journal(&binding_hash(binding), self.connection);
+        (pending, older)
+    }
+
+    fn next_flushable(
+        &mut self,
+        binding: &str,
+        connection: u64,
+        now_secs: u64,
+    ) -> Option<DevicePostSnapshot> {
+        if binding.is_empty() {
+            return None;
+        }
+        self.ensure_binding(binding, Some(connection));
+        if !self
+            .policy
+            .can_flush(&binding_hash(binding), connection, now_secs)
+        {
+            return None;
+        }
+        self.book.as_ref()?.next_pending()
+    }
+
+    fn next_retry_delay(
+        &mut self,
+        binding: &str,
+        connection: u64,
+        now_secs: u64,
+    ) -> Option<Duration> {
+        if binding.is_empty() {
+            return None;
+        }
+        self.ensure_binding(binding, Some(connection));
+        if !self
+            .book
+            .as_ref()
+            .is_some_and(DevicePendingBook::has_pending)
+        {
+            return None;
+        }
+        let bhash = binding_hash(binding);
+        if self.policy.can_flush(&bhash, connection, now_secs) {
+            return None;
+        }
+        self.policy
+            .next_delay_secs(&bhash, connection, now_secs)
+            .map(|secs| Duration::from_secs(secs.max(1)))
+    }
+
+    fn finish_post(
+        &mut self,
+        binding: &str,
+        connection: u64,
+        sent: &DevicePostSnapshot,
+        outcome: DevicePostOutcome,
+        now_secs: u64,
+    ) -> bool {
+        if binding.is_empty() || self.binding != binding {
+            return false;
+        }
+        let bhash = binding_hash(binding);
+        let was_older = self.policy.is_older_journal(&bhash, self.connection);
+        if self.connection == connection {
+            match &outcome {
+                DevicePostOutcome::Accepted { .. } | DevicePostOutcome::Deleted => {
+                    self.policy.record_success();
+                }
+                DevicePostOutcome::OlderJournal => {
+                    self.policy.record_older_journal(&bhash, connection);
+                }
+                DevicePostOutcome::RetryLater => {
+                    self.policy.record_retryable_failure(now_secs);
+                }
+            }
+        }
+        let book_changed = self
+            .book
+            .as_mut()
+            .is_some_and(|book| book.apply_post_result(sent, outcome));
+        if book_changed {
+            self.persist_current();
+        }
+        let is_older = self.policy.is_older_journal(&bhash, self.connection);
+        book_changed || was_older != is_older
+    }
+}
+
+fn map_problem_kind(problem: Problem) -> DeviceEventKind {
+    match problem {
+        Problem::NeedsPermission(_) => DeviceEventKind::WindowsPermission,
+        Problem::Stopped => DeviceEventKind::WindowsStopped,
+        Problem::Offline => DeviceEventKind::WindowsOffline,
+    }
+}
+
+fn current_epoch_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or(0)
 }
 
 fn nonce() -> String {
@@ -288,14 +602,38 @@ fn clear_unopened(intent: &str) {
 }
 
 pub fn start(app: tauri::AppHandle) {
+    let state_path = app.state::<AppState>().sync_config.state_path.clone();
     let (input, rx) = watch::channel(Input::default());
     app.manage(Hub {
         input,
         wake: Notify::new(),
         door: Mutex::new(DoorView::default()),
         retry: AtomicBool::new(false),
+        device: Mutex::new(DeviceRuntime::new(state_path)),
     });
     tauri::async_runtime::spawn(run(app, rx));
+}
+
+pub fn record_device_notice(app: &tauri::AppHandle, binding: &str, notice: Notice) {
+    let Some(hub) = app.try_state::<Hub>() else {
+        return;
+    };
+    let mutated = hub
+        .device
+        .lock()
+        .map(|mut runtime| {
+            runtime.record_notice(
+                binding,
+                notice,
+                current_epoch_secs(),
+                pl_transport_win::device_notices::new_event_id,
+            )
+        })
+        .unwrap_or(false);
+    if mutated {
+        refresh_door_device_view(app, binding);
+        hub.wake.notify_one();
+    }
 }
 
 pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) {
@@ -347,8 +685,56 @@ pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) {
 pub fn retry_probe(app: &tauri::AppHandle) {
     if let Some(hub) = app.try_state::<Hub>() {
         hub.retry.store(true, Ordering::Relaxed);
+        let bound = binding(app).unwrap_or_default();
+        let cleared = hub
+            .device
+            .lock()
+            .map(|mut runtime| runtime.clear_retry_hold(&bound))
+            .unwrap_or(false);
+        if cleared && !bound.is_empty() {
+            refresh_door_device_view(app, &bound);
+        }
         hub.wake.notify_one();
     }
+}
+
+#[tauri::command]
+pub fn notices_device_mark_read(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    let Some(bound) = binding(&app) else {
+        return Ok(());
+    };
+    let Some(hub) = app.try_state::<Hub>() else {
+        return Ok(());
+    };
+    let changed = hub
+        .device
+        .lock()
+        .map(|mut runtime| runtime.mark_read(&bound, &id))
+        .unwrap_or(false);
+    if changed {
+        refresh_door_device_view(&app, &bound);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn notices_device_retry(app: tauri::AppHandle) -> Result<(), String> {
+    let Some(bound) = binding(&app) else {
+        return Ok(());
+    };
+    let Some(hub) = app.try_state::<Hub>() else {
+        return Ok(());
+    };
+    let should_wake = hub
+        .device
+        .lock()
+        .map(|mut runtime| runtime.clear_retry_hold(&bound))
+        .unwrap_or(false);
+    refresh_door_device_view(&app, &bound);
+    if should_wake {
+        hub.wake.notify_one();
+    }
+    Ok(())
 }
 
 pub fn release_held(app: &tauri::AppHandle) {
@@ -456,9 +842,48 @@ async fn open_history(app: &tauri::AppHandle) {
     }
 }
 
+fn refresh_door_device_view(app: &tauri::AppHandle, binding: &str) {
+    let Some(hub) = app.try_state::<Hub>() else {
+        return;
+    };
+    let (pending_device, device_older_journal) = hub
+        .device
+        .lock()
+        .map(|mut runtime| runtime.projection(binding))
+        .unwrap_or_default();
+    let changed = hub
+        .door
+        .lock()
+        .map(|mut door| {
+            let effective_pending = if door.state == "unpaired" {
+                Vec::new()
+            } else {
+                pending_device
+            };
+            let effective_older = door.state != "unpaired" && device_older_journal;
+            let changed = door.pending_device != effective_pending
+                || door.device_older_journal != effective_older;
+            door.pending_device = effective_pending;
+            door.device_older_journal = effective_older;
+            changed
+        })
+        .unwrap_or(false);
+    if changed {
+        let _ = app.emit_to("settings", "notices://changed", ());
+    }
+}
+
 fn publish_door(app: &tauri::AppHandle, binding: &str, state: DoorState) {
     let Some(hub) = app.try_state::<Hub>() else {
         return;
+    };
+    let (pending_device, device_older_journal) = if state == DoorState::Unpaired {
+        (Vec::new(), false)
+    } else {
+        hub.device
+            .lock()
+            .map(|mut runtime| runtime.projection(binding))
+            .unwrap_or_default()
     };
     let next = DoorView {
         state: match state {
@@ -472,6 +897,8 @@ fn publish_door(app: &tauri::AppHandle, binding: &str, state: DoorState) {
         .to_owned(),
         alerts_on: !binding.is_empty() && preferences(&root()).allows(binding),
         os: crate::notify::os_alerts_token().to_owned(),
+        pending_device,
+        device_older_journal,
     };
     let changed = hub
         .door
@@ -487,12 +914,108 @@ fn publish_door(app: &tauri::AppHandle, binding: &str, state: DoorState) {
     }
 }
 
+fn has_ready_device_work(app: &tauri::AppHandle, input: &Input) -> bool {
+    let Some(hub) = app.try_state::<Hub>() else {
+        return false;
+    };
+    hub.device
+        .lock()
+        .ok()
+        .and_then(|mut runtime| {
+            let now = runtime.now_secs();
+            runtime.next_flushable(&input.binding, input.connection, now)
+        })
+        .is_some()
+}
+
+fn next_device_retry_delay(app: &tauri::AppHandle, input: &Input) -> Option<Duration> {
+    let hub = app.try_state::<Hub>()?;
+    let mut runtime = hub.device.lock().ok()?;
+    let now = runtime.now_secs();
+    runtime.next_retry_delay(&input.binding, input.connection, now)
+}
+
+async fn flush_device_runtime<F, Fut>(
+    runtime_lock: &Mutex<DeviceRuntime>,
+    binding: &str,
+    connection: u64,
+    still_bound: impl Fn() -> bool,
+    mut send: F,
+    mut on_change: impl FnMut(),
+) where
+    F: FnMut(Vec<u8>) -> Fut,
+    Fut: std::future::Future<Output = DevicePostOutcome>,
+{
+    for _ in 0..(DEVICE_PENDING_CAP * 2) {
+        if !still_bound() {
+            return;
+        }
+        let snapshot = {
+            let Ok(mut runtime) = runtime_lock.lock() else {
+                return;
+            };
+            let now = runtime.now_secs();
+            runtime.next_flushable(binding, connection, now)
+        };
+        let Some(snapshot) = snapshot else {
+            return;
+        };
+        let body = device_post_body(&snapshot);
+        let outcome = send(body).await;
+        if !still_bound() {
+            return;
+        }
+        let stop_draining = matches!(
+            outcome,
+            DevicePostOutcome::OlderJournal | DevicePostOutcome::RetryLater
+        );
+        let changed = {
+            let Ok(mut runtime) = runtime_lock.lock() else {
+                return;
+            };
+            let now = runtime.now_secs();
+            runtime.finish_post(binding, connection, &snapshot, outcome, now)
+        };
+        if changed {
+            on_change();
+        }
+        if stop_draining {
+            return;
+        }
+    }
+}
+
+async fn flush_device_pending(app: &tauri::AppHandle, client: &ObserverClient, input: &Input) {
+    let Some(hub) = app.try_state::<Hub>() else {
+        return;
+    };
+    flush_device_runtime(
+        &hub.device,
+        &input.binding,
+        input.connection,
+        || !rx_binding_changed(app, input),
+        |body| async move {
+            match client.notices_device(&body).await {
+                Ok(response) => classify_device_post(response.status, &response.body),
+                Err(_) => DevicePostOutcome::RetryLater,
+            }
+        },
+        || refresh_door_device_view(app, &input.binding),
+    )
+    .await;
+}
+
 async fn run(app: tauri::AppHandle, mut rx: watch::Receiver<Input>) {
     let mut stopped_for: Option<(String, DoorState)> = None;
     loop {
         let input = rx.borrow().clone();
         if input.binding.is_empty() {
             stopped_for = None;
+            if let Some(hub) = app.try_state::<Hub>() {
+                if let Ok(mut runtime) = hub.device.lock() {
+                    runtime.ensure_binding("", None);
+                }
+            }
             publish_door(&app, "", DoorState::Unpaired);
             if rx.changed().await.is_err() {
                 break;
@@ -500,24 +1023,50 @@ async fn run(app: tauri::AppHandle, mut rx: watch::Receiver<Input>) {
             continue;
         }
         if !input.online {
+            if let Some(hub) = app.try_state::<Hub>() {
+                if let Ok(mut runtime) = hub.device.lock() {
+                    runtime.ensure_binding(&input.binding, Some(input.connection));
+                }
+            }
             publish_door(&app, &input.binding, DoorState::Offline);
             wait_for(&app, &mut rx, Duration::from_secs(15)).await;
             continue;
         }
+        let maybe_client = if has_ready_device_work(&app, &input) {
+            let client = current(&app, &input.binding).await;
+            if let Some(client) = client.as_ref() {
+                flush_device_pending(&app, client, &input).await;
+            }
+            if rx_binding_changed(&app, &input) {
+                continue;
+            }
+            client
+        } else {
+            None
+        };
         let retry = app
             .try_state::<Hub>()
             .is_some_and(|hub| hub.retry.swap(false, Ordering::Relaxed));
         if let Some((binding, state)) = stopped_for.clone() {
             if holds_without_probe(binding == input.binding, retry) {
                 publish_door(&app, &input.binding, state);
-                wait_for(&app, &mut rx, Duration::from_secs(3600)).await;
+                let wait = next_device_retry_delay(&app, &input)
+                    .unwrap_or(Duration::from_secs(3600))
+                    .min(Duration::from_secs(3600));
+                wait_for(&app, &mut rx, wait).await;
                 continue;
             }
         }
-        let Some(client) = current(&app, &input.binding).await else {
-            publish_door(&app, &input.binding, DoorState::Offline);
-            wait_for(&app, &mut rx, Duration::from_secs(15)).await;
-            continue;
+        let client = match maybe_client {
+            Some(client) => client,
+            None => match current(&app, &input.binding).await {
+                Some(client) => client,
+                None => {
+                    publish_door(&app, &input.binding, DoorState::Offline);
+                    wait_for(&app, &mut rx, Duration::from_secs(15)).await;
+                    continue;
+                }
+            },
         };
         match probe(&client).await {
             Probe::Older => {
@@ -637,11 +1186,24 @@ async fn follow(app: &tauri::AppHandle, client: &ObserverClient, input: &Input) 
         if rx_binding_changed(app, input) {
             return Follow::Continue;
         }
+        if has_ready_device_work(app, input) {
+            flush_device_pending(app, client, input).await;
+            if rx_binding_changed(app, input) {
+                return Follow::Continue;
+            }
+        }
         let since = book.cursor.unwrap_or(0);
+        let device_delay = next_device_retry_delay(app, input);
         let response = tokio::select! {
             response = client.notices_changes(book.generation(), since, 25) => Some(response),
             () = until_pairing_changes(app, &input.binding) => return Follow::Offline,
             () = hub_notified(app) => None,
+            () = async {
+                match device_delay {
+                    Some(delay) => tokio::time::sleep(delay).await,
+                    None => std::future::pending::<()>().await,
+                }
+            } => None,
         };
         let Some(response) = response else {
             redecide_outstanding(app, &mut book, &input.binding);
@@ -1556,5 +2118,269 @@ mod tests {
             pending_matches_binding(Some(&unopened), None, binding, Some(scope_gen)),
             "unopened in-memory tap matching current binding suppresses held-link resume"
         );
+    }
+
+    fn save_test_pairing(state_path: &Path, cert_pem: &str) -> String {
+        let cred = pl_transport_win::Credential {
+            client_key_pem: "TEST-KEY".to_owned(),
+            client_cert_pem: cert_pem.to_owned(),
+            ca_chain_pem: vec!["TEST-CA".to_owned()],
+            ca_fp_prefix: vec![7; 16],
+            instance_id: "inst-test".to_owned(),
+            home_label: "pc".to_owned(),
+            endpoints: Vec::new(),
+            relay_origin: None,
+            device_token: None,
+            device_token_expires_at: None,
+        };
+        let binding =
+            pl_transport_win::ack::JournalIdentity::from_credential(&cred).client_cert_sha256;
+        pl_transport_win::PairedState {
+            credential: Some(cred),
+            ..Default::default()
+        }
+        .save(state_path)
+        .unwrap();
+        binding
+    }
+
+    #[tokio::test]
+    async fn device_runtime_persists_offline_restarts_retries_same_id_and_coalesces_recoveries() {
+        let dir = tempfile::tempdir().unwrap();
+        let state_path = dir.path().join("pairing.json");
+        let binding = save_test_pairing(&state_path, "CERT-A");
+
+        // Record an offline problem and mark it read explicitly in local Settings before restart.
+        let mut rt1 = DeviceRuntime::new(state_path.clone());
+        assert!(rt1.record_notice(
+            &binding,
+            Notice::Problem(Problem::Offline),
+            1_700_000_000,
+            || Ok("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_owned()),
+        ));
+        assert!(rt1.mark_read(&binding, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+        assert!(!rt1.mark_read(&binding, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
+
+        // Simulated process restart loads the unsynced offline occurrence from disk.
+        let rt2 = Mutex::new(DeviceRuntime::new(state_path.clone()));
+        {
+            let mut guard = rt2.lock().unwrap();
+            let (pending, older) = guard.projection(&binding);
+            assert!(!older);
+            assert_eq!(pending.len(), 1);
+            assert_eq!(pending[0].event_id, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+            assert!(pending[0].read);
+        }
+
+        // First flush attempt loses the response -> retained unchanged with same event_id & at.
+        let mut sent_bodies: Vec<serde_json::Value> = Vec::new();
+        flush_device_runtime(
+            &rt2,
+            &binding,
+            1,
+            || true,
+            |body| {
+                sent_bodies.push(serde_json::from_slice(&body).unwrap());
+                async { DevicePostOutcome::RetryLater }
+            },
+            || {},
+        )
+        .await;
+        assert_eq!(sent_bodies.len(), 1);
+        assert_eq!(
+            sent_bodies[0]["event_id"],
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        );
+        assert_eq!(sent_bodies[0]["read"], true);
+        assert!(sent_bodies[0].get("recovered_at").is_none());
+
+        // Reconnect (`connection = 2`) clears backoff and delivers the exact same event_id & at.
+        let mut second_bodies: Vec<serde_json::Value> = Vec::new();
+        flush_device_runtime(
+            &rt2,
+            &binding,
+            2,
+            || true,
+            |body| {
+                second_bodies.push(serde_json::from_slice(&body).unwrap());
+                async {
+                    DevicePostOutcome::Accepted {
+                        id: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_owned(),
+                    }
+                }
+            },
+            || {},
+        )
+        .await;
+        assert_eq!(second_bodies, sent_bodies);
+        assert!(rt2.lock().unwrap().projection(&binding).0.is_empty());
+        assert!(pl_transport_win::device_notices::read(&state_path).is_none());
+
+        // Recovery before first sync coalesces into ONE combined POST.
+        assert!(rt2.lock().unwrap().record_notice(
+            &binding,
+            Notice::Problem(Problem::Stopped),
+            1_700_000_500,
+            || Ok("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".to_owned()),
+        ));
+        assert!(rt2.lock().unwrap().record_notice(
+            &binding,
+            Notice::Recovered(Problem::Stopped),
+            1_700_000_700,
+            || unreachable!("recovery never allocates a new id"),
+        ));
+        let mut combined: Vec<serde_json::Value> = Vec::new();
+        flush_device_runtime(
+            &rt2,
+            &binding,
+            2,
+            || true,
+            |body| {
+                combined.push(serde_json::from_slice(&body).unwrap());
+                async {
+                    DevicePostOutcome::Accepted {
+                        id: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".to_owned(),
+                    }
+                }
+            },
+            || {},
+        )
+        .await;
+        assert_eq!(combined.len(), 1);
+        assert_eq!(combined[0]["event_id"], "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+        assert_eq!(combined[0]["kind"], "windows_stopped");
+        assert!(combined[0].get("recovered_at").is_some());
+
+        // Recovery after sync reuses the exact event_id and original `at`.
+        assert!(rt2.lock().unwrap().record_notice(
+            &binding,
+            Notice::Problem(Problem::NeedsPermission(observer_model::SourceKind::Mic)),
+            1_700_001_000,
+            || Ok("cccccccccccccccccccccccccccccccc".to_owned()),
+        ));
+        let mut synced_first: Vec<serde_json::Value> = Vec::new();
+        flush_device_runtime(
+            &rt2,
+            &binding,
+            2,
+            || true,
+            |body| {
+                synced_first.push(serde_json::from_slice(&body).unwrap());
+                async {
+                    DevicePostOutcome::Accepted {
+                        id: "cccccccccccccccccccccccccccccccc".to_owned(),
+                    }
+                }
+            },
+            || {},
+        )
+        .await;
+        assert_eq!(synced_first.len(), 1);
+        assert!(synced_first[0].get("recovered_at").is_none());
+        assert!(rt2.lock().unwrap().record_notice(
+            &binding,
+            Notice::Recovered(Problem::NeedsPermission(observer_model::SourceKind::Mic)),
+            1_700_001_060,
+            || unreachable!(),
+        ));
+        let mut synced_recovery: Vec<serde_json::Value> = Vec::new();
+        flush_device_runtime(
+            &rt2,
+            &binding,
+            2,
+            || true,
+            |body| {
+                synced_recovery.push(serde_json::from_slice(&body).unwrap());
+                async {
+                    DevicePostOutcome::Accepted {
+                        id: "cccccccccccccccccccccccccccccccc".to_owned(),
+                    }
+                }
+            },
+            || {},
+        )
+        .await;
+        assert_eq!(synced_recovery.len(), 1);
+        assert_eq!(synced_recovery[0]["event_id"], synced_first[0]["event_id"]);
+        assert_eq!(synced_recovery[0]["at"], synced_first[0]["at"]);
+        assert!(synced_recovery[0].get("recovered_at").is_some());
+    }
+
+    #[tokio::test]
+    async fn device_runtime_handles_404_405_older_journal_and_refuses_cross_pairing_flush() {
+        let dir = tempfile::tempdir().unwrap();
+        let state_path = dir.path().join("pairing.json");
+        let binding_a = save_test_pairing(&state_path, "CERT-A");
+
+        let rt = Mutex::new(DeviceRuntime::new(state_path.clone()));
+        assert!(rt.lock().unwrap().record_notice(
+            &binding_a,
+            Notice::Problem(Problem::Offline),
+            1_700_000_000,
+            || Ok("dddddddddddddddddddddddddddddddd".to_owned()),
+        ));
+
+        for status in [404u16, 405u16] {
+            rt.lock().unwrap().clear_retry_hold(&binding_a);
+            let mut attempts = 0usize;
+            flush_device_runtime(
+                &rt,
+                &binding_a,
+                1,
+                || true,
+                |_| {
+                    attempts += 1;
+                    async move { classify_device_post(status, b"") }
+                },
+                || {},
+            )
+            .await;
+            assert_eq!(attempts, 1);
+            let (pending, older) = rt.lock().unwrap().projection(&binding_a);
+            assert_eq!(pending.len(), 1);
+            assert!(
+                older,
+                "HTTP {status} must hold flush and mark older journal"
+            );
+            // Same connection does not re-attempt while held.
+            let mut second_attempts = 0usize;
+            flush_device_runtime(
+                &rt,
+                &binding_a,
+                1,
+                || true,
+                |_| {
+                    second_attempts += 1;
+                    async { DevicePostOutcome::RetryLater }
+                },
+                || {},
+            )
+            .await;
+            assert_eq!(second_attempts, 0);
+        }
+
+        // Re-pair to binding B discards pairing A's pending file and refuses cross-pairing flush.
+        let binding_b = save_test_pairing(&state_path, "CERT-B");
+        assert!(pl_transport_win::device_notices::read(&state_path).is_none());
+        let (pending_b, older_b) = rt.lock().unwrap().projection(&binding_b);
+        assert!(pending_b.is_empty());
+        assert!(!older_b);
+
+        // Even if an in-flight POST for binding A finishes after switching to B, B is untouched.
+        let snap = DevicePostSnapshot {
+            event_id: "dddddddddddddddddddddddddddddddd".to_owned(),
+            kind: DeviceEventKind::WindowsOffline,
+            at: "2023-11-14T22:13:20Z".to_owned(),
+            read: false,
+            recovered_at: None,
+        };
+        assert!(!rt.lock().unwrap().finish_post(
+            &binding_a,
+            1,
+            &snap,
+            DevicePostOutcome::OlderJournal,
+            10,
+        ));
+        assert!(!rt.lock().unwrap().projection(&binding_b).1);
     }
 }

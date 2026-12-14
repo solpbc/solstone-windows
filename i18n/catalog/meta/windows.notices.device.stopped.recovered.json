@@ -1,0 +1,16 @@
+{
+  "description": "Detail text of an unsynced local notification item after intake started running again.",
+  "context": "Detail text of an unsynced local notification item after intake started running again.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "99c0693c6a9dd6201065daa91a971ccf796be46d54cb7a0fbcf01ac9ced9ac1e",
+  "risk": "routine",
+  "auto_merge": true
+}

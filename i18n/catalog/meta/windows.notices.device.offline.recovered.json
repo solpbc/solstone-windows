@@ -1,0 +1,16 @@
+{
+  "description": "Detail text of an unsynced local notification item after this PC reconnected to the journal.",
+  "context": "Detail text of an unsynced local notification item after this PC reconnected to the journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "33a60fcc9b03e1e8e8d059aeb2b989e389d630d6c9dc17b8acba646afa9ab1d0",
+  "risk": "routine",
+  "auto_merge": true
+}

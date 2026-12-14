@@ -2334,6 +2334,16 @@ impl ObserverClient {
         Ok(response)
     }
 
+    pub async fn notices_device(&self, body: &[u8]) -> Result<HttpResponse, RouteError> {
+        let mut headers = self.v3_headers();
+        headers.push(("Content-Type".into(), "application/json".into()));
+        headers.push(("Accept".into(), "application/json".into()));
+        let (response, _) = self
+            .ordinary_request(OrdinaryRequest::NoticesDevicePost, None, &headers, body)
+            .await?;
+        Ok(response)
+    }
+
     pub(crate) fn ordinary_request_path(route: OrdinaryRequest, target: Option<&str>) -> String {
         match route {
             OrdinaryRequest::IngestManifestDayGet | OrdinaryRequest::IngestSegmentsDayGet => {
@@ -2364,7 +2374,7 @@ impl ObserverClient {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        debug_assert_eq!(OrdinaryRequest::ALL.len(), 53);
+        debug_assert_eq!(OrdinaryRequest::ALL.len(), 54);
         let spec = route.spec();
         if spec.gated && !self.gate_open() {
             return Err(RouteError::AwaitingConfirmation);
@@ -2628,6 +2638,13 @@ mod notice_path_tests {
             ObserverClient::ordinary_request_path(OrdinaryRequest::NoticesReadyGet, None),
             "/app/notifications/ready.json"
         );
+        assert_eq!(
+            ObserverClient::ordinary_request_path(OrdinaryRequest::NoticesDevicePost, None),
+            "/api/notifications/device"
+        );
+        assert!(!super::forbidden_revokes_pairing(
+            OrdinaryRequest::NoticesDevicePost
+        ));
     }
 }
 

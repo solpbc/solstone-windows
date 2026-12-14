@@ -1158,3 +1158,112 @@ async fn takeout_has_one_paired_post_and_a_bounded_selection_response() {
         assert_eq!(accepts.load(Ordering::SeqCst), 1);
     }
 }
+
+#[tokio::test]
+async fn notices_device_post_is_gated_sends_exact_body_handles_statuses_and_never_follows_redirects(
+) {
+    use pl_transport_win::client::SourceAdvert;
+    use pl_transport_win::RouteError;
+
+    let payload = br#"{"event_id":"0123456789abcdef0123456789abcdef","kind":"windows_offline","at":"2026-12-13T18:00:00Z","read":false}"#;
+
+    // Closed gate refuses without dialing.
+    let (cert, _key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let gated_client = ObserverClient::new(
+        direct_credential(pin, port),
+        Arc::new(AtomicBool::new(false)),
+    )
+    .unwrap();
+    assert!(matches!(
+        gated_client.notices_device(payload).await,
+        Err(RouteError::AwaitingConfirmation)
+    ));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(50), listener.accept())
+            .await
+            .is_err(),
+        "gated notices_device must not dial while gate_open() is false"
+    );
+
+    // 200, 403 (does not revoke pairing), 404, 405, 410 all return verbatim over the paired route.
+    for (status, reason, body) in [
+        (200u16, "OK", r#"{"id":"0123456789abcdef0123456789abcdef"}"#),
+        (403, "Forbidden", r#"{"error":"disabled"}"#),
+        (404, "Not Found", ""),
+        (405, "Method Not Allowed", ""),
+        (410, "Gone", ""),
+    ] {
+        let (cert, key) = self_signed();
+        let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let accepts = Arc::new(AtomicUsize::new(0));
+        let response = format!(
+            "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        let server = tokio::spawn(serve_direct_once(
+            listener,
+            TlsAcceptor::from(Arc::new(server_config(cert, key))),
+            accepts.clone(),
+            response.into_bytes(),
+        ));
+        let client = ObserverClient::new(
+            direct_credential(pin, port),
+            Arc::new(AtomicBool::new(true)),
+        )
+        .unwrap();
+        let resp = client.notices_device(payload).await.unwrap();
+        assert_eq!(resp.status, status);
+        assert_eq!(resp.body, body.as_bytes());
+        assert_ne!(client.source_advert(), Some(SourceAdvert::Revoked));
+        assert!(client.refusal_stop().is_none());
+        let request = server.await.unwrap();
+        let raw = String::from_utf8_lossy(&request);
+        assert!(raw.starts_with("POST /api/notifications/device HTTP/1.1\r\n"));
+        assert_eq!(raw.matches("X-Solstone-Protocol-Version: 3").count(), 1);
+        assert!(raw.contains("Content-Type: application/json\r\n"));
+        assert!(raw.contains("Accept: application/json\r\n"));
+        let (_, req_body) = raw
+            .split_once("\r\n\r\n")
+            .expect("HTTP head/body separator");
+        assert_eq!(req_body.as_bytes(), payload);
+        assert_eq!(accepts.load(Ordering::SeqCst), 1);
+    }
+
+    // 302 with Location pointing to a second listener must never follow the redirect.
+    let (cert_a, key_a) = self_signed();
+    let pin_a = spl_core::ca::sha256(cert_a.as_ref())[..16].to_vec();
+    let listener_a = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port_a = listener_a.local_addr().unwrap().port();
+    let listener_b = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port_b = listener_b.local_addr().unwrap().port();
+    let accepts_a = Arc::new(AtomicUsize::new(0));
+    let redirect = format!(
+        "HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{port_b}/api/notifications/device\r\nContent-Length: 0\r\n\r\n"
+    );
+    let server_a = tokio::spawn(serve_direct_once(
+        listener_a,
+        TlsAcceptor::from(Arc::new(server_config(cert_a, key_a))),
+        accepts_a.clone(),
+        redirect.into_bytes(),
+    ));
+    let client = ObserverClient::new(
+        direct_credential(pin_a, port_a),
+        Arc::new(AtomicBool::new(true)),
+    )
+    .unwrap();
+    let resp = client.notices_device(payload).await.unwrap();
+    assert_eq!(resp.status, 302);
+    let _ = server_a.await.unwrap();
+    assert_eq!(accepts_a.load(Ordering::SeqCst), 1);
+    assert!(
+        tokio::time::timeout(Duration::from_millis(80), listener_b.accept())
+            .await
+            .is_err(),
+        "302 Location target must receive 0 connections"
+    );
+}
