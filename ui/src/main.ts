@@ -1536,6 +1536,11 @@ body {
   cursor: default;
 }
 
+/* Keep HTML hidden authoritative over author display rules. */
+[hidden] {
+  display: none !important;
+}
+
 #app {
   height: 100vh;
   min-height: 100vh;
