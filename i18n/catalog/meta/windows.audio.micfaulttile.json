@@ -1,0 +1,16 @@
+{
+  "description": "Windows app audio source microphone fault tile sub-line",
+  "context": "Windows app Home audio tile sub-line when persistent microphone intake stops after retries.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "9b414c54455a5dfaff0d9fcca1e2a8c5cc49687304b3ecc1a99f97221cc92117",
+  "risk": "routine",
+  "auto_merge": true
+}

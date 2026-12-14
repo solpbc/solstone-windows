@@ -1023,3 +1023,134 @@ fn counters_attach_completes_for_a_fresh_store() {
         .recv_timeout(std::time::Duration::from_secs(5))
         .expect("attaching counters must release the store before clearing its pending batches");
 }
+
+#[tokio::test]
+async fn reopen_custody_clears_local_io_failed_reconciles_counters_and_wakes_uploader() {
+    let dir = tempfile::tempdir().unwrap();
+    let custody_dir = dir.path().join("custody");
+    let stash_dir = dir.path().join("custody-stash");
+    let counts_dir = dir.path().join("counts");
+    let clock = Arc::new(AtomicU64::new(T0));
+    let about = || {
+        NativeAboutSnapshot::new(
+            "windows",
+            "11 26100",
+            "arm64",
+            "journal 2.0.16",
+            true,
+            Some(1_700_000_000),
+        )
+        .unwrap()
+    };
+
+    // 1. Seed a real un-counted pending batch into custody_dir (with no counters attached yet).
+    {
+        let c = Arc::clone(&clock);
+        let seed_store = Store::open(
+            &custody_dir,
+            Policy::default(),
+            Box::new(|s, l| (format!("d{s}"), format!("s{s}_{l}"))),
+            T0,
+        );
+        let seed_hub = Hub::new(
+            HubConfig {
+                development: false,
+                app_version: "2.0.16".into(),
+                about: about(),
+            },
+            seed_store,
+            Box::new(move || c.load(Ordering::SeqCst)),
+        );
+        seed_hub.update_gates(paired(JOURNAL_A));
+        let (mut conn, ack) = handshake(&seed_hub, "chrome", "production").await;
+        let generation = ack["destination_generation"].as_str().unwrap().to_string();
+        conn.send(&batch(
+            &generation,
+            1,
+            json!([{
+                "t": "segment_start",
+                "ts": T0,
+                "ctx": "c1",
+                "site": "example.com",
+                "url": "https://example.com/seeded",
+                "blocks": [{"id": "b1", "text": "seeded-before-reopen"}]
+            }]),
+        ))
+        .await;
+        let reply = conn.recv_skipping_state().await.unwrap();
+        assert_eq!(reply["type"], "accepted");
+    }
+
+    // 2. Stash the seeded custody dir and place a regular file at custody_dir so Store::open fails.
+    std::fs::rename(&custody_dir, &stash_dir).unwrap();
+    std::fs::write(&custody_dir, b"not a directory").unwrap();
+
+    let c = Arc::clone(&clock);
+    let store = Store::open(
+        &custody_dir,
+        Policy::default(),
+        Box::new(|s, l| (format!("d{s}"), format!("s{s}_{l}"))),
+        T0,
+    );
+    let hub = Hub::new(
+        HubConfig {
+            development: false,
+            app_version: "2.0.16".into(),
+            about: about(),
+        },
+        store,
+        Box::new(move || c.load(Ordering::SeqCst)),
+    );
+    let counters = source_counters::SharedCounters::open(&counts_dir, "2026-11-10").unwrap();
+    hub.set_counters(counters);
+    assert!(hub.status().local_io_failed);
+    // Before reopen, the un-reconciled seeded batch has not been counted yet.
+    let before = source_counters::read_window_counters(&counts_dir).unwrap();
+    assert!(
+        matches!(
+            before,
+            source_counters::WindowCounterRead::NoRows
+                | source_counters::WindowCounterRead::Document(
+                    source_counters::WindowCounterDocument {
+                        browsers: source_counters::WindowSourceTotal { total: 0, .. },
+                        ..
+                    }
+                )
+        ),
+        "unexpected browser count before reopen: {before:?}"
+    );
+
+    // 3. Restore the seeded custody directory and reopen: must clear local_io_failed,
+    //    reconcile the seeded pending batch into counters, and wake the uploader.
+    std::fs::remove_file(&custody_dir).unwrap();
+    std::fs::rename(&stash_dir, &custody_dir).unwrap();
+    let wake = hub.uploader_wake();
+    let notified = wake.notified();
+    tokio::pin!(notified);
+    notified.as_mut().enable();
+
+    let status = hub.reopen_custody();
+    assert!(!status.local_io_failed);
+    tokio::time::timeout(Duration::from_secs(1), notified)
+        .await
+        .expect("reopen_custody must wake uploader");
+    match source_counters::read_window_counters(&counts_dir).unwrap() {
+        source_counters::WindowCounterRead::Document(doc) => {
+            assert_eq!(
+                doc.browsers.total, 1,
+                "reopen_custody must reconcile the seeded pending batch into counters"
+            );
+        }
+        other => panic!("expected counter document with browsers.total == 1, got {other:?}"),
+    }
+
+    // 4. Hub can continue accepting new batches cleanly after reopening.
+    hub.update_gates(paired(JOURNAL_A));
+    let (mut c, ack) = handshake(&hub, "chrome", "production").await;
+    let generation = ack["destination_generation"].as_str().unwrap().to_string();
+    c.send(&batch(&generation, 2, snapshot("c2", "after-reopen")))
+        .await;
+    let reply = c.recv_skipping_state().await.unwrap();
+    assert_eq!(reply["type"], "accepted");
+    assert!(!hub.status().local_io_failed);
+}

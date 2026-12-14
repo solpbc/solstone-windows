@@ -729,6 +729,7 @@ pub fn run(
         .invoke_handler(tauri::generate_handler![
             crate::ipc::pause,
             crate::ipc::resume,
+            crate::ipc::retry_desktop_activity,
             crate::ipc::quit,
             crate::ipc::get_health,
             crate::ipc::get_source_counters,
@@ -750,6 +751,7 @@ pub fn run(
             crate::ipc::import_cancel_remove,
             crate::ipc::import_retry,
             crate::ipc::import_dismiss_interrupted,
+            crate::ipc::import_reopen_store,
             crate::logs::read_recent_logs,
             crate::logs::save_recent_logs,
             crate::ipc::open_settings,
@@ -760,6 +762,7 @@ pub fn run(
             crate::ipc::pair,
             crate::ipc::get_exclusions,
             crate::ipc::set_exclusions,
+            crate::ipc::reset_exclusions,
             crate::ipc::list_running_apps,
             crate::ipc::get_hotkey,
             crate::ipc::set_hotkey,
@@ -790,6 +793,7 @@ pub fn run(
             crate::dashboard_lock::dashboard_hello_options,
             crate::ipc::open_browser_store,
             crate::ipc::browser_discard_waiting,
+            crate::ipc::browser_reopen_custody,
             crate::ipc::obsidian_status,
             crate::shared_sources::known_sources,
             crate::tiles::tiles_view,
@@ -807,6 +811,7 @@ pub fn run(
             crate::ipc::obsidian_turn_off,
             crate::ipc::obsidian_continue_warning,
             crate::ipc::obsidian_cancel_warning,
+            crate::ipc::obsidian_try_again,
             crate::ipc::screenshots_status,
             crate::ipc::screenshots_turn_on,
             crate::ipc::screenshots_turn_off,
@@ -985,10 +990,10 @@ pub fn run(
                 screen: Box::new(capture_wgc::WgcScreenSource::new(exclusions.rules_handle(), exclusions.availability_handle())),
                 screen_encoder: Box::new(capture_screen_encode::MfScreenEncoder::new()),
                 system_audio: Box::new(capture_wasapi::WasapiSystemAudioSource::new()),
-                mic: Box::new(capture_wasapi::WasapiMicSource::new(
-                    mic.config_handle(),
-                    mic.active_handle(),
-                )),
+                mic: Box::new(
+                    capture_wasapi::WasapiMicSource::new(mic.config_handle(), mic.active_handle())
+                        .with_all_disabled(mic.all_disabled_handle()),
+                ),
                 desktop_activity: Box::new(platform_win::DesktopActivityProbe::new()),
             };
             let engine_config = EngineConfig::default();
@@ -1280,6 +1285,8 @@ pub fn run(
                     let mut screenshots_state = crate::screenshots::state_changes();
                     let mut folders_changes = crate::folders::state_changes();
                     let mut import_changes = crate::import::on_changes();
+                    let mut discovery_changes = crate::import_discovery::on_changes();
+                    let mut mic_changes = app.state::<crate::mic::MicController>().on_changes();
                     let mut browser_changes = crate::browser::on_changes();
                     // And an update the menu names, or stops naming.
                     let mut update_notice = app.state::<crate::update::UpdateController>().notice();
@@ -1381,7 +1388,13 @@ pub fn run(
                             .is_none_or(|prev| should_emit(prev, &dump));
                         previous = Some(dump.clone());
                         let notice = *update_notice.borrow_and_update();
-                        let _ = crate::tray::apply_state(&mut tray_menu, &dump, notice);
+                        let mic_all_disabled = app.state::<crate::mic::MicController>().is_all_disabled();
+                        let _ = crate::tray::apply_state(
+                            &mut tray_menu,
+                            &dump,
+                            notice,
+                            mic_all_disabled,
+                        );
                         if changed {
                             let _ = app.emit("health://changed", &dump);
                         }
@@ -1451,6 +1464,16 @@ pub fn run(
                                 }
                             } => {}
                             _ = async {
+                                if discovery_changes.changed().await.is_err() {
+                                    std::future::pending::<()>().await;
+                                }
+                            } => {}
+                            _ = async {
+                                if mic_changes.changed().await.is_err() {
+                                    std::future::pending::<()>().await;
+                                }
+                            } => {}
+                            _ = async {
                                 if update_notice.changed().await.is_err() {
                                     std::future::pending::<()>().await;
                                 }
@@ -1469,7 +1492,12 @@ pub fn run(
                     crate::tiles::observe(&app, &terminal, platform_win::network_available());
                     crate::notices::observe(&app, &terminal, platform_win::network_available());
                     log_health_transitions(previous.as_ref(), &terminal);
-                    crate::tray::apply_state(&mut tray_menu, &terminal, *update_notice.borrow());
+                    crate::tray::apply_state(
+                        &mut tray_menu,
+                        &terminal,
+                        *update_notice.borrow(),
+                        app.state::<crate::mic::MicController>().is_all_disabled(),
+                    );
                     let _ = app.emit("health://changed", &terminal);
                 }
             });

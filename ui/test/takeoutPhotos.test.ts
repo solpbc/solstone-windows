@@ -714,4 +714,73 @@ describe("Takeout Photos isolated Windows component — parsing, guards, and DOM
     expect(text.trim().length).toBeGreaterThan(0);
     expect(text).not.toContain("windows.ui.takeoutphotos.");
   });
+
+  it("keeps no_photos and journal_unsupported calm on Home tile, and preserves scanning source_missing and journal_error headings", () => {
+    for (const reason of ["no_photos", "journal_unsupported"] as const) {
+      expect(
+        takeoutPhotosTileSignal({
+          service_available: true,
+          availability: "ready",
+          destination_mark: null,
+          phase: { kind: "failed", reason, received_count: 0, can_retry: false },
+        }),
+      ).toBeNull();
+    }
+    expect(
+      takeoutPhotosTileSignal({
+        service_available: true,
+        availability: "ready",
+        destination_mark: null,
+        phase: { kind: "failed", reason: "limit", received_count: 0, can_retry: false },
+      })?.priority,
+    ).toBe("needs_attention");
+
+    // Scanning + source_missing renders missing heading and locate action, not calm scan heading.
+    {
+      const { ctrl } = mountSlot();
+      ctrl.update({
+        service_available: true,
+        availability: "ready",
+        destination_mark: null,
+        phase: {
+          kind: "interrupted",
+          stage_before_interrupt: "scanning",
+          reason: "source_missing",
+          input_kind: "archives",
+          can_resume_in_place: false,
+          can_relocate: true,
+          auto_resumes_when_online: false,
+        },
+      });
+      expect(ctrl.activeRunRoot.textContent).toContain("windows.ui.takeoutphotos.interrupted.missingheading");
+      expect(ctrl.activeRunRoot.textContent).not.toContain("windows.ui.takeoutphotos.interrupted.scanheading");
+      expect(ctrl.activeRunRoot.querySelector('[data-tp-action="relocate_export"]')).not.toBeNull();
+    }
+
+    // Scanning + journal_error renders journalerror title (not import paused or scan heading).
+    {
+      const { ctrl } = mountSlot();
+      ctrl.update({
+        service_available: true,
+        availability: "ready",
+        destination_mark: null,
+        phase: {
+          kind: "interrupted",
+          stage_before_interrupt: "scanning",
+          reason: "journal_error",
+          input_kind: "archives",
+          can_resume_in_place: true,
+          can_relocate: true,
+          auto_resumes_when_online: false,
+        },
+      });
+      expect(ctrl.activeRunRoot.textContent).toContain(
+        "windows.ui.takeoutphotos.interrupted.journalerror.title",
+      );
+      expect(ctrl.activeRunRoot.textContent).not.toContain("windows.ui.takeoutphotos.interrupted.scanheading");
+      expect(ctrl.activeRunRoot.textContent).not.toContain(
+        "windows.ui.takeoutphotos.interrupted.restartheadingplain",
+      );
+    }
+  });
 });

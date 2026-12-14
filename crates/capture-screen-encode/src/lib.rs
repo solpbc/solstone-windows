@@ -249,6 +249,10 @@ mod imp {
             self.accounting.last_error()
         }
 
+        fn clear_error(&mut self) {
+            self.accounting.clear_error();
+        }
+
         fn health(&self) -> EncoderHealth {
             self.accounting.health()
         }

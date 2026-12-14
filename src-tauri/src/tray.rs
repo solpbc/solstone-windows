@@ -508,12 +508,13 @@ pub fn classify_for_notice(dump: &HealthDump) -> (TrayVisual, Option<SourceKind>
 }
 
 /// Re-render the tray from `dump` and the update `notice`; returns what it
-/// shows, for the notifier. The icon carries its dot exactly when the menu
-/// names an update, so the dot always has words.
+/// shows, for the notifier. The icon carries its dot whenever the menu names
+/// an update or a source needing attention, so the dot always has words.
 pub fn apply_state(
     menu: &mut TrayMenu,
     dump: &HealthDump,
     notice: Option<UpdateNotice>,
+    mic_all_disabled: bool,
 ) -> (TrayVisual, Option<SourceKind>) {
     let fault_detail = owner_fault_detail(&dump.sources, dump.storage.as_ref(), |kind| {
         dump.setup.is_enabled(kind)
@@ -528,24 +529,13 @@ pub fn apply_state(
         blocked,
         deliberate_off,
     );
-    let tray = &menu.tray;
-    show(
-        &mut menu.icon_shown,
-        (visual, notice.is_some()),
-        |(visual, dot)| tray.set_icon(Some(icon_for(*visual, *dot))).is_ok(),
-    );
-    show(&mut menu.tooltip_shown, tooltip, |tooltip| {
-        tray.set_tooltip(Some(tooltip.as_str())).is_ok()
-    });
-    let status = &menu.status;
-    show(&mut menu.status_shown, menu_status_line(dump), |line| {
-        status.set_text(line).is_ok()
-    });
 
     #[cfg(feature = "browser-host")]
     let browsers = crate::browser::needs_attention();
     #[cfg(not(feature = "browser-host"))]
     let browsers = false;
+    let imports_attention =
+        dump.sync.imports_need_owner || crate::import_discovery::takeout_photos_needs_attention();
     let source = attention_source(
         &dump.sources,
         |kind| dump.setup.is_enabled(kind),
@@ -553,9 +543,23 @@ pub fn apply_state(
         crate::obsidian::needs_attention(),
         crate::screenshots::needs_attention(),
         crate::folders::needs_attention(),
-        dump.sync.imports_need_owner,
+        imports_attention,
         dump.app_state == AppPhase::Paused,
+        mic_all_disabled,
     );
+
+    let tray = &menu.tray;
+    let dot = notice.is_some() || source.is_some();
+    show(&mut menu.icon_shown, (visual, dot), |(visual, dot)| {
+        tray.set_icon(Some(icon_for(*visual, *dot))).is_ok()
+    });
+    show(&mut menu.tooltip_shown, tooltip, |tooltip| {
+        tray.set_tooltip(Some(tooltip.as_str())).is_ok()
+    });
+    let status = &menu.status;
+    show(&mut menu.status_shown, menu_status_line(dump), |line| {
+        status.set_text(line).is_ok()
+    });
     if let Some(name) = source {
         let attention = &menu.attention;
         show(

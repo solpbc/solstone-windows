@@ -1287,7 +1287,7 @@ windows.obsidian.warning = your journal already has a vault named { $vault } fro
 
 windows.ui.choosethefolderyourscreenshotssaveto = choose the folder your screenshots save to
 
-windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = couldn't read imports on this device. nothing has been removed. restart the solstone app to try again.
+windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = couldn't read imports on this PC. nothing has been removed.
 
 windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = your journal stopped accepting this device. imports wait here until you pair again.
 
@@ -2869,3 +2869,41 @@ windows.glow.state.sendconflict = a glow couldn't be added to your journal and s
 windows.glow.state.savefailed.storagefull = a glow couldn't be saved because storage is full. free up space on this device and try again.
 
 windows.glow.state.savefailed.generic = a glow couldn't be saved on this device. try again in a moment.
+
+windows.browser.storagefailed = couldn't read browser pages on this PC. nothing has been removed.
+
+windows.audio.micfaulttile = microphone intake stopped.
+
+windows.audio.micfaultdetail = microphone intake stopped after retrying. check your microphone connection, then restart intake.
+
+windows.audio.soundfaulttile = computer sound intake stopped.
+
+windows.audio.soundfaultdetail = computer sound intake stopped after retrying. check your sound output, then restart intake.
+
+windows.audio.micsdisabled = all microphones are turned off.
+
+windows.audio.enablemics = turn microphones back on
+
+windows.screen.faulttile = screen intake stopped.
+
+windows.screen.faultdetail = screen intake stopped after retrying. restart intake to try again.
+
+windows.screen.activityfaulttile = activity intake stopped.
+
+windows.screen.activityfaultdetail = activity intake stopped after retrying. restart intake to try again.
+
+windows.screen.activitydegradeddetail = activity intake stopped on this PC. turn off activity if you don't need it right now.
+
+windows.screen.turnoffactivity = turn off activity
+
+windows.screen.policyfaulttile = couldn't read your left-out list.
+
+windows.screen.policyfaultdetail = screen intake and app, window, and page details stop while your left-out list can't be read. reset it to the default list.
+
+windows.screen.resetexclusions = reset left-out list
+
+windows.screen.resetexclusionsfailed = couldn't save your left-out list. check free space on this PC, then try again.
+
+windows.screenshots.unreadable = can't read { $folder }.
+
+windows.ui.takeoutphotos.interrupted.journalerror.title = import needs attention

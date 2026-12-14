@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source unreadable exclusions list tile sub-line",
+  "context": "Windows app Home screen tile sub-line when the left-out exclusions list cannot be read.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "79160de994f2a9d399e4cf2782817c66fe6ce3d7536497a36b6293a92853e6dc",
+  "risk": "routine",
+  "auto_merge": true
+}

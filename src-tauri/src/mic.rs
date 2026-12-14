@@ -11,7 +11,9 @@
 //! the `capture-wasapi` platform tier; this is only I/O + sharing.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
+use tokio::sync::watch;
 
 use observer_mic::{MicConfig, MicView};
 
@@ -20,6 +22,8 @@ use observer_mic::{MicConfig, MicView};
 pub struct MicController {
     config: Arc<RwLock<MicConfig>>,
     active: Arc<Mutex<Option<String>>>,
+    all_disabled: Arc<AtomicBool>,
+    changes: watch::Sender<u64>,
     path: Arc<PathBuf>,
 }
 
@@ -32,9 +36,12 @@ impl MicController {
             .and_then(|text| serde_json::from_str::<MicConfig>(&text).ok())
             .unwrap_or_default()
             .normalized();
+        let (changes, _) = watch::channel(0u64);
         Self {
             config: Arc::new(RwLock::new(loaded)),
             active: Arc::new(Mutex::new(None)),
+            all_disabled: Arc::new(AtomicBool::new(false)),
+            changes,
             path: Arc::new(path),
         }
     }
@@ -47,6 +54,19 @@ impl MicController {
     /// The shared handle the mic source publishes the actually-open device id into.
     pub fn active_handle(&self) -> Arc<Mutex<Option<String>>> {
         Arc::clone(&self.active)
+    }
+
+    /// Shared handle reporting whether microphones exist but every one is disabled.
+    pub fn all_disabled_handle(&self) -> Arc<AtomicBool> {
+        Arc::clone(&self.all_disabled)
+    }
+
+    pub fn is_all_disabled(&self) -> bool {
+        self.all_disabled.load(Ordering::Relaxed)
+    }
+
+    pub fn on_changes(&self) -> watch::Receiver<u64> {
+        self.changes.subscribe()
     }
 
     /// The config + the actually-open device id, for the Settings render.
@@ -65,6 +85,7 @@ impl MicController {
             *guard = normalized.clone();
         }
         self.persist(&normalized);
+        self.changes.send_modify(|n| *n = n.wrapping_add(1));
     }
 
     fn persist(&self, config: &MicConfig) {

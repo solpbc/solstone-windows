@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source fault detail diagnosis",
+  "context": "Windows app screen Detail diagnosis when persistent screen intake stops after retries.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "2cfdcc8c5e246a6ee2860187cdc7f245f3e3c6e2f65e5cccac8b922392e5948e",
+  "risk": "routine",
+  "auto_merge": true
+}

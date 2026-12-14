@@ -195,6 +195,7 @@ export const automationContract = {
     "error_reason": [
       "access_denied",
       "endpoint_lost",
+      "policy_unavailable",
       "unknown",
       "write_failed"
     ],
@@ -219,6 +220,7 @@ export const automationContract = {
       "bringing_in",
       "choosing",
       "folder_missing",
+      "folder_unreadable",
       "no_folder",
       "not_set_up",
       "off",

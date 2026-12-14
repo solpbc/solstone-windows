@@ -25,27 +25,19 @@ pub fn import_item_journal_path(id: &str) -> Option<String> {
 /// Paired-and-connected status pill state when no sync hold or offline fault applies.
 ///
 /// Precedence when `waiting == 0`:
-/// `needs attention` (`Attention`, non-green `connected`)
-///   > `ready to review` (`ReadyToReview(n)`, orange bullseye, non-fault)
-///   > `connected` (`Connected`, green dot).
+/// `ready to review` (`ReadyToReview(n)`, orange bullseye, non-fault),
+/// then `connected` (`Connected`, green dot).
+/// Import faults belong on the `import` source tile, not on Status.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConnectedPillState {
     WaitingToSync,
-    Attention,
     ReadyToReview(u64),
     Connected,
 }
 
-pub fn connected_pill_state(
-    waiting: u64,
-    imports_need_owner: bool,
-    imports_ready_to_review: u64,
-) -> ConnectedPillState {
+pub fn connected_pill_state(waiting: u64, imports_ready_to_review: u64) -> ConnectedPillState {
     if waiting > 0 {
         return ConnectedPillState::WaitingToSync;
-    }
-    if imports_need_owner {
-        return ConnectedPillState::Attention;
     }
     if imports_ready_to_review > 0 {
         return ConnectedPillState::ReadyToReview(imports_ready_to_review);
@@ -89,26 +81,15 @@ mod tests {
     }
 
     #[test]
-    fn status_pill_precedence_ranks_waiting_then_attention_then_review_then_connected() {
+    fn status_pill_precedence_ranks_waiting_then_review_then_connected() {
         assert_eq!(
-            connected_pill_state(2, true, 3),
+            connected_pill_state(2, 3),
             ConnectedPillState::WaitingToSync
         );
         assert_eq!(
-            connected_pill_state(0, true, 3),
-            ConnectedPillState::Attention
-        );
-        assert_eq!(
-            connected_pill_state(0, true, 0),
-            ConnectedPillState::Attention
-        );
-        assert_eq!(
-            connected_pill_state(0, false, 3),
+            connected_pill_state(0, 3),
             ConnectedPillState::ReadyToReview(3)
         );
-        assert_eq!(
-            connected_pill_state(0, false, 0),
-            ConnectedPillState::Connected
-        );
+        assert_eq!(connected_pill_state(0, 0), ConnectedPillState::Connected);
     }
 }

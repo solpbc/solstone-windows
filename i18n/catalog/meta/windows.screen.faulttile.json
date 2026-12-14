@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source fault tile sub-line",
+  "context": "Windows app Home screen tile sub-line when persistent screen intake stops after retries.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "aa3cd49e60d47e249dc76732e27a981f0aa20d69beb4cb228351fd2704041f2b",
+  "risk": "routine",
+  "auto_merge": true
+}

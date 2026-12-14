@@ -67,11 +67,14 @@ export function derivedComputerSoundWanted(
 export type AudioTileInput = {
   micEnabled: boolean;
   micAccessDenied: boolean;
+  micFaulted?: boolean;
   micDevicePresent: boolean;
   micTakingIn: boolean;
   systemAudioEnabled: boolean;
   systemAudioFaulted: boolean;
+  systemAudioDevicePresent?: boolean;
   systemAudioTakingIn: boolean;
+  micAllDisabled?: boolean;
   appPaused: boolean;
   wanted: boolean | null;
 };
@@ -89,22 +92,26 @@ export type TileView = {
 };
 
 export function audioTile(input: AudioTileInput): TileView {
-  const micLive = input.micEnabled && input.micDevicePresent;
-  const soundLive = input.systemAudioEnabled;
-  const eitherOn = micLive || soundLive;
+  const eitherOn = input.micEnabled || input.systemAudioEnabled;
   const fault =
-    (input.micEnabled && input.micAccessDenied) ||
+    (input.micEnabled && (input.micAccessDenied || Boolean(input.micFaulted))) ||
     (input.systemAudioEnabled && input.systemAudioFaulted);
+  const micCanStart = input.micEnabled && input.micDevicePresent && !input.micAllDisabled;
+  const soundCanStart = input.systemAudioEnabled && input.systemAudioDevicePresent !== false;
   let word: StateWord;
   if (fault) word = "needs attention";
   else if (!eitherOn) word = "off";
   else if (input.appPaused) word = "paused";
   else if (input.micTakingIn || input.systemAudioTakingIn) word = "on";
-  // A missing microphone with nothing else taking in is steady, not startup.
-  else if (!input.micDevicePresent) word = "needs attention";
-  else word = "setting up";
+  else if (micCanStart || soundCanStart) word = "setting up";
+  else if (input.micDevicePresent && input.micAllDisabled && !input.systemAudioEnabled) word = "paused";
+  else word = "needs attention";
   const namesMicrophone =
-    word === "on" && input.micEnabled && input.micDevicePresent && input.micTakingIn;
+    word === "on" &&
+    input.micEnabled &&
+    input.micDevicePresent &&
+    !input.micAllDisabled &&
+    input.micTakingIn;
   return {
     word,
     switchOn: eitherOn,
@@ -128,7 +135,7 @@ export type ScreenTileInput = {
 };
 
 export function screenTile(input: ScreenTileInput): TileView {
-  const fault = input.accessDenied || input.failed || input.activityFailed;
+  const fault = (input.enabled && (input.accessDenied || input.failed)) || input.activityFailed;
   const activityKept = input.activityRunning && (!input.enabled || input.appPaused);
   let word: StateWord;
   if (fault) word = "needs attention";
@@ -153,11 +160,12 @@ export function browsersTile(input: {
   capture: BrowserCapture;
   deliveryFailed: boolean;
   custodyFull?: boolean;
+  custodyFailed?: boolean;
   configured: boolean;
   appPaused: boolean;
 }): TileView {
   let word: StateWord;
-  if (input.capture === "intake_off" || input.deliveryFailed || input.custodyFull) {
+  if (input.capture === "intake_off" || Boolean(input.custodyFull) || Boolean(input.custodyFailed)) {
     word = "needs attention";
   } else if (
     input.capture === "not_paired" ||
@@ -204,7 +212,13 @@ export function obsidianTile(input: {
   else if (input.armed && input.vault === null) word = "ready to set up";
   else word = "off";
   const switchOn =
-    word === "off" ? false : word === "on" || word === "paused" || word === "ready to set up" ? true : null;
+    input.state === "off"
+      ? input.armed && input.vault === null
+        ? true
+        : false
+      : input.state === "confirm"
+        ? null
+        : true;
   return {
     word,
     switchOn,
@@ -219,6 +233,7 @@ export type ScreenshotsStateName =
   | "off"
   | "no_folder"
   | "folder_missing"
+  | "folder_unreadable"
   | "choosing"
   | "bringing_in"
   | "on"
@@ -227,7 +242,7 @@ export type ScreenshotsStateName =
 /** The screenshots tile's word and switch. Not yet reported reads as off. */
 export function screenshotsTile(state: ScreenshotsStateName | null): TileView {
   let word: StateWord;
-  if (state === "folder_missing") word = "needs attention";
+  if (state === "folder_missing" || state === "folder_unreadable") word = "needs attention";
   else if (state === "not_set_up" || state === "no_folder" || state === "choosing") word = "ready to set up";
   else if (state === "paused") word = "paused";
   else if (state === "on" || state === "bringing_in") word = "on";
@@ -244,6 +259,7 @@ export function screenshotsTile(state: ScreenshotsStateName | null): TileView {
 export type ScreenshotsReason =
   | "noFolder"
   | "folderGone"
+  | "folderUnreadable"
   | "countFailed"
   | "paused"
   | "waitingForJournal"
@@ -281,7 +297,10 @@ export function screenshotsPage(input: ScreenshotsPageInput): ScreenshotsPage {
   let action: ScreenshotsAction | null = null;
   if (input.state === "no_folder") reason = "noFolder";
   else if (input.state === "folder_missing") reason = "folderGone";
-  else if (input.state === "choosing" && input.countFailed) {
+  else if (input.state === "folder_unreadable") {
+    reason = "folderUnreadable";
+    action = "tryAgain";
+  } else if (input.state === "choosing" && input.countFailed) {
     reason = "countFailed";
     action = "tryAgain";
   } else if (input.state === "paused") {
@@ -772,26 +791,21 @@ export function foldersTileLines(doc: FoldersDocumentValue | null): {
       });
     } else if (active.length > 0 && !doc?.paired) {
       companion = t("windows.folders.unpaired");
+    } else if (active.length > 0 && paused.length > 0) {
+      companion = t("windows.folders.split", {
+        on: number(active.length),
+        paused: number(paused.length),
+      });
+    } else if (active.length === 1) {
+      companion = active[0].name;
+    } else if (active.length === 2) {
+      companion = t("windows.folders.two", { first: active[0].name, second: active[1].name });
+    } else if (active.length >= 3) {
+      companion = t("windows.folders.many", { count: number(active.length) });
+    } else if (paused.length > 0) {
+      companion = t("windows.folders.pausedcomputer");
     } else {
-      const totalWaiting = active.reduce((sum, f) => sum + f.waiting, 0);
-      if (totalWaiting > 0 && (doc?.offline || doc?.journal_lists === false)) {
-        companion = t("windows.folders.waiting", { count: number(totalWaiting) });
-      } else if (active.length > 0 && paused.length > 0) {
-        companion = t("windows.folders.split", {
-          on: number(active.length),
-          paused: number(paused.length),
-        });
-      } else if (active.length === 1) {
-        companion = active[0].name;
-      } else if (active.length === 2) {
-        companion = t("windows.folders.two", { first: active[0].name, second: active[1].name });
-      } else if (active.length >= 3) {
-        companion = t("windows.folders.many", { count: number(active.length) });
-      } else if (paused.length > 0) {
-        companion = t("windows.folders.pausedcomputer");
-      } else {
-        companion = folders[0]?.name ?? "";
-      }
+      companion = folders[0]?.name ?? "";
     }
   }
   return { companion, setup: t("windows.folders.addfolder"), settingUp, attention };
@@ -845,15 +859,17 @@ export type JournalPillInput = {
   sourceNeedsAttention: boolean;
   importsNeedOwner?: boolean;
   importsReadyToReview?: number;
+  heldForJournal?: boolean;
+  heldForAuth?: boolean;
 };
 
 export type JournalPillKind = "connected" | "review" | "neutral";
 
 /**
  * Pill indicator visual kind.
- * Green dot ("connected") only when paired, connected, nothing waiting, no import faults,
- * and no imports awaiting review. Orange bullseye ("review") when imports await review and
- * no faults exist. Neutral ring ("neutral") otherwise (including import faults when waiting == 0).
+ * Green dot ("connected") only when paired, connected, nothing waiting, no journal/auth holds,
+ * and no imports awaiting review. Orange bullseye ("review") when imports await review.
+ * Neutral ring ("neutral") otherwise.
  */
 export function journalPillVisual(input: JournalPillInput): JournalPillKind {
   if (
@@ -862,13 +878,14 @@ export function journalPillVisual(input: JournalPillInput): JournalPillKind {
     input.refused ||
     input.syncPaused ||
     input.held ||
+    input.heldForJournal ||
+    input.heldForAuth ||
     input.offline ||
     input.connecting ||
     input.waitingToSync
   ) {
     return "neutral";
   }
-  if (input.importsNeedOwner) return "neutral";
   if ((input.importsReadyToReview ?? 0) > 0) return "review";
   return "connected";
 }
@@ -902,7 +919,7 @@ export function sourceSubline(input: {
   }
   if (input.word === "setting up") {
     if (input.settingUp) return input.settingUp;
-    return input.paired ? t("windows.ui.gettingreadyconnectingtoyourjournal") : t("windows.ui.gettingready");
+    return t("windows.ui.gettingready");
   }
   if (input.word === "ready to set up") return input.setup;
   return input.companion;
@@ -918,14 +935,19 @@ export function journalPill(input: JournalPillInput): string {
   const n = input.waiting;
   if (!input.paired) return t("windows.desktop.shared.app.notpaired");
   if (input.needsNewLink) return t("windows.ui.yourjournalneedsanewlink");
-  if (input.refused) return n === 0 ? t("windows.pill.refused") : t("windows.pill.refusedwaiting", { waiting: String(number(n, {useGrouping:false})) });
+  if (input.refused || input.heldForAuth) {
+    return n === 0
+      ? t("windows.pill.refused")
+      : t("windows.pill.refusedwaiting", { waiting: String(number(n, { useGrouping: false })) });
+  }
   if (input.syncPaused) return n === 0 ? t("windows.pill.syncpaused") : t("windows.pill.syncpausedwaiting", { waiting: String(number(n, {useGrouping:false})) });
   if (input.held) return n === 0 ? t("windows.pill.held") : t("windows.pill.heldwaiting", { waiting: String(number(n, {useGrouping:false})) });
   if (input.offline) return n === 0 ? t("windows.pill.offline") : t("windows.pill.offlinewaiting", { waiting: String(number(n, {useGrouping:false})) });
   if (input.connecting) return t("windows.ui.connecting");
   if (input.waitingToSync) return t("windows.ui.waitingtosync");
+  if (input.heldForJournal) return t("windows.ui.waitingjournalupdate");
   const ready = input.importsReadyToReview ?? 0;
-  if (!input.importsNeedOwner && ready > 0) {
+  if (ready > 0) {
     return t("windows.pill.readytoreview", { display: number(ready, { useGrouping: false }) });
   }
   return t("windows.ui.connected");
@@ -947,19 +969,32 @@ export function statusLead(input: JournalPillInput): StatusLead {
     input.paired &&
     !input.needsNewLink &&
     !input.refused &&
+    !input.heldForAuth &&
     !input.syncPaused &&
     !input.held &&
     !input.offline &&
     !input.connecting &&
     !input.waitingToSync;
-  if (connected && !input.importsNeedOwner && ready === 0) {
-    return { headline: t("windows.ui.allcaughtup"), lines: [t("windows.ui.everythingisinyourjournal")] };
-  }
-  if (connected && input.importsNeedOwner) {
+  if (input.paired && !input.needsNewLink && input.heldForAuth) {
     return {
-      headline: t("windows.import.statusattentionheadline"),
-      lines: [t("windows.import.statusattentionsub")],
+      headline: t("windows.pill.refused"),
+      lines: [t("windows.ui.yourjournalstoppedacceptingthisdeviceimportswait")],
     };
+  }
+  if (input.paired && !input.needsNewLink && input.refused) {
+    return {
+      headline: t("windows.pill.refused"),
+      lines: [],
+    };
+  }
+  if (connected && input.heldForJournal) {
+    return {
+      headline: t("windows.ui.waitingjournalupdate"),
+      lines: [t("windows.ui.importswaituntilyourjournalisupdated")],
+    };
+  }
+  if (connected && ready === 0) {
+    return { headline: t("windows.ui.allcaughtup"), lines: [t("windows.ui.everythingisinyourjournal")] };
   }
   if (connected && ready > 0) {
     return {
@@ -1064,14 +1099,34 @@ export function menuRows(input: {
 
 export type RestartPlace = "audio" | "screen" | "technicalDetails" | "absent";
 
-export function restartPlace(input: {
+export type RestartPaneInput = {
   phaseError: boolean;
+  pausedActivityFault?: boolean;
   micFaulted: boolean;
   systemAudioFaulted: boolean;
   screenFaulted: boolean;
   activityFaulted: boolean;
   storageFault: boolean;
-}): RestartPlace {
+};
+
+export function canRestartInPane(
+  input: RestartPaneInput,
+  pane: "audio" | "screen" | "technicalDetails",
+): boolean {
+  if (pane === "screen" && input.pausedActivityFault && input.activityFaulted) return true;
+  if (!input.phaseError) return false;
+  if (pane === "audio") return input.micFaulted || input.systemAudioFaulted;
+  if (pane === "screen") return input.screenFaulted || input.activityFaulted;
+  const anySourceFault =
+    input.micFaulted ||
+    input.systemAudioFaulted ||
+    input.screenFaulted ||
+    input.activityFaulted;
+  return !anySourceFault && input.storageFault;
+}
+
+export function restartPlace(input: RestartPaneInput): RestartPlace {
+  if (input.pausedActivityFault && input.activityFaulted) return "screen";
   if (!input.phaseError) return "absent";
   if (input.micFaulted || input.systemAudioFaulted) return "audio";
   if (input.screenFaulted || input.activityFaulted) return "screen";
@@ -1223,7 +1278,15 @@ export function relativeTaken(unixSecs: number, nowSecs: number): string {
 
 /** `null` is an absent, unreadable, or failed read: no rows, and not `nothing yet`. */
 export function counterFacts(document: CounterDocument | null): SourceFacts[] | null {
-  if (document === null) return null;
+  if (
+    document === null ||
+    !document.audio ||
+    !document.screen ||
+    !document.browsers ||
+    !document.obsidian
+  ) {
+    return null;
+  }
   const rows: Array<[CounterSourceName, number, number | null]> = [
     ["audio", document.audio.seconds, document.audio.last],
     ["screen", document.screen.seconds, document.screen.last],

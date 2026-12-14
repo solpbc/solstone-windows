@@ -106,7 +106,21 @@ m77696e646f77732e6164646d6f72652e756e737570706f727465646e6f7465 = mets ton journ
 
 m77696e646f77732e6164646d6f72652e757365646f6e = utilisée sur { $devices }
 
+m77696e646f77732e617564696f2e656e61626c656d696373 = turn microphones back on
+
+m77696e646f77732e617564696f2e6d69636661756c7464657461696c = microphone intake stopped after retrying. check your microphone connection, then restart intake.
+
+m77696e646f77732e617564696f2e6d69636661756c7474696c65 = microphone intake stopped.
+
+m77696e646f77732e617564696f2e6d69637364697361626c6564 = all microphones are turned off.
+
+m77696e646f77732e617564696f2e736f756e646661756c7464657461696c = computer sound intake stopped after retrying. check your sound output, then restart intake.
+
+m77696e646f77732e617564696f2e736f756e646661756c7474696c65 = computer sound intake stopped.
+
 m77696e646f77732e62726f777365722e646973636172646564 = supprimé
+
+m77696e646f77732e62726f777365722e73746f726167656661696c6564 = couldn't read browser pages on this PC. nothing has been removed.
 
 m77696e646f77732e64617368626f6172646c6f636b2e68656164696e67 = verrouillage du tableau de bord
 
@@ -1436,6 +1450,26 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] { $display } captures d’écran
 }
 
+m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = activity intake stopped on this PC. turn off activity if you don't need it right now.
+
+m77696e646f77732e73637265656e2e61637469766974796661756c7464657461696c = activity intake stopped after retrying. restart intake to try again.
+
+m77696e646f77732e73637265656e2e61637469766974796661756c7474696c65 = activity intake stopped.
+
+m77696e646f77732e73637265656e2e6661756c7464657461696c = screen intake stopped after retrying. restart intake to try again.
+
+m77696e646f77732e73637265656e2e6661756c7474696c65 = screen intake stopped.
+
+m77696e646f77732e73637265656e2e706f6c6963796661756c7464657461696c = screen intake and app, window, and page details stop while your left-out list can't be read. reset it to the default list.
+
+m77696e646f77732e73637265656e2e706f6c6963796661756c7474696c65 = couldn't read your left-out list.
+
+m77696e646f77732e73637265656e2e72657365746578636c7573696f6e73 = reset left-out list
+
+m77696e646f77732e73637265656e2e72657365746578636c7573696f6e736661696c6564 = couldn't save your left-out list. check free space on this PC, then try again.
+
+m77696e646f77732e73637265656e2e7475726e6f66666163746976697479 = turn off activity
+
 m77696e646f77732e73637265656e73686f74732e6272696e67636f756e74 = { $i18nCategory ->
     [one] importer { $display } capture d’écran
     [many] importer { $display } de captures d’écran
@@ -1447,6 +1481,8 @@ m77696e646f77732e73637265656e73686f74732e63616e74636f756e74 = { $i18nCategory ->
     [many] impossible d’importer { $display } de captures d’écran. elles restent dans le dossier.
    *[other] impossible d’importer { $display } captures d’écran. elles restent dans le dossier.
 }
+
+m77696e646f77732e73637265656e73686f74732e756e7265616461626c65 = can't read { $folder }.
 
 m77696e646f77732e73637265656e73686f74732e756e7265616461626c65636f756e74 = { $i18nCategory ->
     [one] impossible de lire { $display } capture d’écran.
@@ -1804,7 +1840,7 @@ m77696e646f77732e75692e636f756c646e746f70656e796f75726a6f75726e616c7472796167616
 
 m77696e646f77732e75692e636f756c646e747265616368796f75726a6f75726e616c6f766572796f7572 = impossible de joindre ton journal via ton réseau privé. connecte-toi au même réseau wi-fi que ton journal, puis réessaie avec un nouveau lien d’association issu de ton journal.
 
-m77696e646f77732e75692e636f756c646e7472656164696d706f7274736f6e746869736465766963656e6f7468696e676861736265656e72656d6f = impossible de lire les importations sur cet appareil. rien n’a été supprimé. redémarre l’app solstone pour réessayer.
+m77696e646f77732e75692e636f756c646e7472656164696d706f7274736f6e746869736465766963656e6f7468696e676861736265656e72656d6f = couldn't read imports on this PC. nothing has been removed.
 
 m77696e646f77732e75692e636f756c646e7472656164796f75727361766564736f7572636563686f69636573 = impossible de lire tes choix de sources enregistrés. les sources sont désactivées. choisis-les à nouveau dans les paramètres.
 
@@ -2631,6 +2667,8 @@ m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e65727
 m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365 = cette importation a été interrompue avant la fin. choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation des éventuelles photos restantes.
 
 m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367 = { $errorMessage } choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation des éventuelles photos restantes.
+
+m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6a6f75726e616c6572726f722e7469746c65 = import needs attention
 
 m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e67626f6479 = reconnecte le lecteur ou localise l’exportation inchangée pour relancer l’analyse et finir d’importer le reste.
 

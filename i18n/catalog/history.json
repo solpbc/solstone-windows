@@ -872,8 +872,92 @@
       "selector": null
     },
     {
+      "id": "windows.audio.enablemics",
+      "resource": "m77696e646f77732e617564696f2e656e61626c656d696373",
+      "namespace": "windows.audio",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.audio.micfaultdetail",
+      "resource": "m77696e646f77732e617564696f2e6d69636661756c7464657461696c",
+      "namespace": "windows.audio",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.audio.micfaulttile",
+      "resource": "m77696e646f77732e617564696f2e6d69636661756c7474696c65",
+      "namespace": "windows.audio",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.audio.micsdisabled",
+      "resource": "m77696e646f77732e617564696f2e6d69637364697361626c6564",
+      "namespace": "windows.audio",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.audio.soundfaultdetail",
+      "resource": "m77696e646f77732e617564696f2e736f756e646661756c7464657461696c",
+      "namespace": "windows.audio",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.audio.soundfaulttile",
+      "resource": "m77696e646f77732e617564696f2e736f756e646661756c7474696c65",
+      "namespace": "windows.audio",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.browser.discarded",
       "resource": "m77696e646f77732e62726f777365722e646973636172646564",
+      "namespace": "windows.browser",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.browser.storagefailed",
+      "resource": "m77696e646f77732e62726f777365722e73746f726167656661696c6564",
       "namespace": "windows.browser",
       "owner": "windows",
       "tombstone": false,
@@ -10334,6 +10418,126 @@
       }
     },
     {
+      "id": "windows.screen.activitydegradeddetail",
+      "resource": "m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.screen.activityfaultdetail",
+      "resource": "m77696e646f77732e73637265656e2e61637469766974796661756c7464657461696c",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.screen.activityfaulttile",
+      "resource": "m77696e646f77732e73637265656e2e61637469766974796661756c7474696c65",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.screen.faultdetail",
+      "resource": "m77696e646f77732e73637265656e2e6661756c7464657461696c",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.screen.faulttile",
+      "resource": "m77696e646f77732e73637265656e2e6661756c7474696c65",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.screen.policyfaultdetail",
+      "resource": "m77696e646f77732e73637265656e2e706f6c6963796661756c7464657461696c",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.screen.policyfaulttile",
+      "resource": "m77696e646f77732e73637265656e2e706f6c6963796661756c7474696c65",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.screen.resetexclusions",
+      "resource": "m77696e646f77732e73637265656e2e72657365746578636c7573696f6e73",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.screen.resetexclusionsfailed",
+      "resource": "m77696e646f77732e73637265656e2e72657365746578636c7573696f6e736661696c6564",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.screen.turnoffactivity",
+      "resource": "m77696e646f77732e73637265656e2e7475726e6f66666163746976697479",
+      "namespace": "windows.screen",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.screenshots.bringcount",
       "resource": "m77696e646f77732e73637265656e73686f74732e6272696e67636f756e74",
       "namespace": "windows.screenshots",
@@ -10396,6 +10600,26 @@
         "enum_values": [],
         "enum_default": null
       }
+    },
+    {
+      "id": "windows.screenshots.unreadable",
+      "resource": "m77696e646f77732e73637265656e73686f74732e756e7265616461626c65",
+      "namespace": "windows.screenshots",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
     },
     {
       "id": "windows.screenshots.unreadablecount",
@@ -19618,6 +19842,18 @@
           "max": null
         }
       ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.journalerror.title",
+      "resource": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6a6f75726e616c6572726f722e7469746c65",
+      "namespace": "windows.ui.takeoutphotos.interrupted.journalerror",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
       "protected_slots": [],
       "selector": null
     },

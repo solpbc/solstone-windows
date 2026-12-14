@@ -1,0 +1,16 @@
+{
+  "description": "Windows app browsers source storage error: windows.browser.storagefailed",
+  "context": "Windows app browsers tile sub-line and Detail diagnosis when local browser custody storage couldn't open or read.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "88b8fcd7da4295a1d560acb22c249a167895210aa9617d84310b030b42ddb299",
+  "risk": "routine",
+  "auto_merge": true
+}

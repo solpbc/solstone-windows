@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source inline error when resetting left-out list fails",
+  "context": "Windows app screen Detail feedback when resetting the left-out exclusions list could not be saved.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "163936a88b89ba9e39530290fa6c4610c29c1529c3e25fced382af9311c44ecd",
+  "risk": "routine",
+  "auto_merge": true
+}

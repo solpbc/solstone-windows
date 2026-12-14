@@ -5,7 +5,7 @@
 //! The app's own test drives the real client against the journal's literal bodies.
 
 use super::*;
-use solstone_vault::{Attention, Clock};
+use solstone_vault::Clock;
 use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -293,7 +293,7 @@ async fn a_file_gone_from_the_outbox_is_sent_again_from_the_vault() {
     turn_on(&mut f).await;
     assert_eq!(f.journal.delivered_count(), 1);
     let doc = state(&f);
-    assert_eq!(doc.status.attention, Some(Attention::FileRefused));
+    assert_eq!(doc.status.attention, None);
     assert_eq!(doc.status.waiting, 0, "the entry was dropped");
 
     // The next scan reports the note again, and it goes through.
@@ -449,8 +449,9 @@ async fn the_answers_table_is_honoured_end_to_end() {
     ]);
     turn_on(&mut f).await;
     f.worker.step().await;
-    // Invalid is set aside and the rest carry on: the next file is offered.
-    assert_eq!(state(&f).status.state, State::NeedsAttention);
+    // Invalid is set aside and the rest carry on: the next file is offered without alarming.
+    assert_eq!(state(&f).status.state, State::On);
+    assert_eq!(state(&f).status.attention, None);
     assert_eq!(
         state(&f).status.waiting,
         2,
@@ -489,8 +490,9 @@ async fn the_answers_table_is_honoured_end_to_end() {
     assert_eq!(f.journal.delivered_count(), 6, "every file went: {names:?}");
     let doc = state(&f);
     assert_eq!(doc.status.waiting, 0);
-    // A refused file still needs attention; the app can't send it again.
-    assert_eq!(doc.status.state, State::NeedsAttention);
+    // A refused file stays set aside without raising a source-wide fault.
+    assert_eq!(doc.status.state, State::On);
+    assert_eq!(doc.status.attention, None);
 }
 
 #[tokio::test]
@@ -677,4 +679,42 @@ async fn the_running_source_takes_a_restart_without_a_command() {
     .await
     .expect("the note went again");
     task.abort();
+}
+
+#[tokio::test]
+async fn worker_turn_on_switches_vault_even_when_healthy_and_keeps_current_on_refusal() {
+    let mut f = fixture();
+    write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);
+    turn_on(&mut f).await;
+    steps_until_quiet(&mut f).await;
+    assert_eq!(state(&f).status.state, State::On);
+    let first_name = state(&f).status.vault.clone();
+
+    let not_a_vault = f.temp.path().join("plain-folder");
+    std::fs::create_dir_all(&not_a_vault).unwrap();
+    let (tx, rx) = oneshot::channel();
+    f.worker
+        .handle(Command::TurnOn {
+            path: not_a_vault.to_string_lossy().into_owned(),
+            reply: tx,
+        })
+        .await;
+    let refused = rx.await.unwrap();
+    assert!(refused.refusal.is_some());
+    assert_eq!(refused.status.state, State::On);
+    assert_eq!(refused.status.vault, first_name);
+
+    let second = f.temp.path().join("SecondVault");
+    std::fs::create_dir_all(second.join(".obsidian")).unwrap();
+    let (tx, rx) = oneshot::channel();
+    f.worker
+        .handle(Command::TurnOn {
+            path: second.to_string_lossy().into_owned(),
+            reply: tx,
+        })
+        .await;
+    let switched = rx.await.unwrap();
+    assert!(switched.refusal.is_none());
+    assert!(!switched.failed);
+    assert_eq!(switched.status.vault.as_deref(), Some("SecondVault"));
 }

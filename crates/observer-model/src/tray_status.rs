@@ -47,6 +47,7 @@ pub fn attention_source(
     folders_need_attention: bool,
     imports_need_attention: bool,
     paused: bool,
+    mic_all_disabled: bool,
 ) -> Option<&'static str> {
     let faulted = |kind: SourceKind| {
         is_enabled(kind)
@@ -57,9 +58,10 @@ pub fn attention_source(
     if faulted(SourceKind::Mic) || faulted(SourceKind::SystemAudio) {
         return Some("audio");
     }
-    // No microphone, computer sound wanted, and nothing taking in. That is steady,
-    // so the menu names it. A pause still reads as paused. NoInputDevice stays
-    // its own state: this is not a capture fault.
+    // Missing audio hardware only needs attention when EVERY enabled audio leg
+    // cannot start (e.g. mic-only with no mic, or sound-only with no output, or
+    // all mics disabled while sound has no output). When computer sound is enabled
+    // and can start, a missing microphone stays calm.
     let state_of = |kind: SourceKind| {
         sources
             .iter()
@@ -68,9 +70,18 @@ pub fn attention_source(
     };
     let active = |kind: SourceKind| matches!(state_of(kind), Some(SourceState::Active));
     let mic_missing = matches!(state_of(SourceKind::Mic), Some(SourceState::NoInputDevice));
+    let sound_missing = matches!(
+        state_of(SourceKind::SystemAudio),
+        Some(SourceState::NoInputDevice)
+    );
+    let mic_can_start = is_enabled(SourceKind::Mic) && !mic_missing && !mic_all_disabled;
+    let sound_can_start = is_enabled(SourceKind::SystemAudio) && !sound_missing;
+    let any_enabled_missing = (is_enabled(SourceKind::Mic) && mic_missing)
+        || (is_enabled(SourceKind::SystemAudio) && sound_missing);
     if !paused
-        && is_enabled(SourceKind::SystemAudio)
-        && mic_missing
+        && any_enabled_missing
+        && !mic_can_start
+        && !sound_can_start
         && !active(SourceKind::Mic)
         && !active(SourceKind::SystemAudio)
     {
@@ -163,19 +174,16 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
                     )
                 }
             }
-            Some(crate::JournalLink::Connected) => match crate::connected_pill_state(
-                waiting,
-                dump.sync.imports_need_owner,
-                dump.sync.imports_ready_to_review,
-            ) {
-                crate::ConnectedPillState::ReadyToReview(count) => message(
-                    "windows.pill.readytoreview",
-                    &[("display", Value::String(&count.to_string()))],
-                ),
-                crate::ConnectedPillState::WaitingToSync
-                | crate::ConnectedPillState::Attention
-                | crate::ConnectedPillState::Connected => message("windows.ui.connected", &[]),
-            },
+            Some(crate::JournalLink::Connected) => {
+                match crate::connected_pill_state(waiting, dump.sync.imports_ready_to_review) {
+                    crate::ConnectedPillState::ReadyToReview(count) => message(
+                        "windows.pill.readytoreview",
+                        &[("display", Value::String(&count.to_string()))],
+                    ),
+                    crate::ConnectedPillState::WaitingToSync
+                    | crate::ConnectedPillState::Connected => message("windows.ui.connected", &[]),
+                }
+            }
             Some(crate::JournalLink::Connecting) | None => message("windows.ui.connecting", &[]),
         },
     }
@@ -272,7 +280,12 @@ pub fn owner_fault_detail(
         .iter()
         .filter(|source| is_enabled(source.kind))
         .find_map(|source| match &source.state {
-            SourceState::Faulted { reason, .. } if *reason != ErrorReason::AccessDenied => {
+            SourceState::Faulted { reason, .. }
+                if !matches!(
+                    reason,
+                    ErrorReason::AccessDenied | ErrorReason::PolicyUnavailable
+                ) =>
+            {
                 Some(message(
                     "windows.tray.thestoppedgoingintoyourjournal",
                     &[(
@@ -961,77 +974,119 @@ mod tests {
             faulted_source(SourceKind::Screen, "x"),
         ];
         assert_eq!(
-            attention_source(&mic, |_| true, true, true, false, false, false, false),
+            attention_source(
+                &mic,
+                |_| true,
+                true,
+                true,
+                false,
+                false,
+                false,
+                false,
+                false
+            ),
             Some("audio")
         );
         let screen = [faulted_source(SourceKind::DesktopActivity, "x")];
         assert_eq!(
-            attention_source(&screen, |_| true, false, false, false, false, false, false),
+            attention_source(
+                &screen,
+                |_| true,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+            ),
             Some("screen")
         );
         assert_eq!(
-            attention_source(&[], |_| true, true, true, false, false, false, false),
+            attention_source(&[], |_| true, true, true, false, false, false, false, false),
             Some("browsers")
         );
         assert_eq!(
-            attention_source(&[], |_| true, false, true, false, false, false, false),
+            attention_source(
+                &[],
+                |_| true,
+                false,
+                true,
+                false,
+                false,
+                false,
+                false,
+                false
+            ),
             Some("Obsidian")
         );
         assert_eq!(
-            attention_source(&[], |_| true, false, false, true, false, false, false),
+            attention_source(
+                &[],
+                |_| true,
+                false,
+                false,
+                true,
+                false,
+                false,
+                false,
+                false
+            ),
             Some("screenshots")
         );
         assert_eq!(
-            attention_source(&[], |_| true, false, false, false, true, false, false),
+            attention_source(
+                &[],
+                |_| true,
+                false,
+                false,
+                false,
+                true,
+                false,
+                false,
+                false
+            ),
             Some("folders")
         );
         assert_eq!(
-            attention_source(&[], |_| true, false, false, false, false, true, false),
+            attention_source(
+                &[],
+                |_| true,
+                false,
+                false,
+                false,
+                false,
+                true,
+                false,
+                false
+            ),
             Some("import")
         );
         assert_eq!(
-            attention_source(&[], |_| true, false, true, true, true, true, false),
+            attention_source(&[], |_| true, false, true, true, true, true, false, false),
             Some("Obsidian"),
             "in tile order"
         );
         assert_eq!(
-            attention_source(&[], |_| true, false, false, false, false, false, false),
+            attention_source(
+                &[],
+                |_| true,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+            ),
             None
         );
         let off = [denied(SourceKind::Mic)];
         assert_eq!(
-            attention_source(&off, |_| false, false, false, false, false, false, false),
-            None
-        );
-    }
-
-    #[test]
-    fn a_missing_microphone_with_computer_sound_wanted_and_nothing_taking_in_is_audio() {
-        let sources = [
-            SourceReport {
-                kind: SourceKind::Mic,
-                state: SourceState::NoInputDevice,
-                device: None,
-            },
-            SourceReport {
-                kind: SourceKind::SystemAudio,
-                state: SourceState::Inactive,
-                device: None,
-            },
-        ];
-        let enabled = |kind: SourceKind| kind == SourceKind::SystemAudio;
-        assert_eq!(
-            attention_source(&sources, enabled, false, false, false, false, false, false),
-            Some("audio")
-        );
-        assert_eq!(
-            attention_source(&sources, enabled, false, false, false, false, false, true),
-            None
-        );
-        assert_eq!(
             attention_source(
-                &sources,
+                &off,
                 |_| false,
+                false,
                 false,
                 false,
                 false,
@@ -1044,15 +1099,140 @@ mod tests {
     }
 
     #[test]
-    fn menu_status_line_shows_ready_to_review_only_without_waiting_or_faults() {
+    fn missing_audio_hardware_only_triggers_attention_when_no_enabled_leg_can_start() {
+        let missing_mic_sound_starting = [
+            SourceReport {
+                kind: SourceKind::Mic,
+                state: SourceState::NoInputDevice,
+                device: None,
+            },
+            SourceReport {
+                kind: SourceKind::SystemAudio,
+                state: SourceState::Inactive,
+                device: None,
+            },
+        ];
+        // Both enabled, mic missing, computer sound starting: stays calm.
+        assert_eq!(
+            attention_source(
+                &missing_mic_sound_starting,
+                |k| matches!(k, SourceKind::Mic | SourceKind::SystemAudio),
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+            ),
+            None
+        );
+        // Mic-only enabled and mic missing: needs attention unless paused.
+        assert_eq!(
+            attention_source(
+                &missing_mic_sound_starting,
+                |k| k == SourceKind::Mic,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+            ),
+            Some("audio")
+        );
+        assert_eq!(
+            attention_source(
+                &missing_mic_sound_starting,
+                |k| k == SourceKind::Mic,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true,
+                false
+            ),
+            None
+        );
+        // Sound-only enabled and sound missing: needs attention.
+        let missing_sound_mic_inactive = [
+            SourceReport {
+                kind: SourceKind::Mic,
+                state: SourceState::Inactive,
+                device: None,
+            },
+            SourceReport {
+                kind: SourceKind::SystemAudio,
+                state: SourceState::NoInputDevice,
+                device: None,
+            },
+        ];
+        // Mic starting (not all disabled) while sound missing: stays calm.
+        assert_eq!(
+            attention_source(
+                &missing_sound_mic_inactive,
+                |k| matches!(k, SourceKind::Mic | SourceKind::SystemAudio),
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false
+            ),
+            None
+        );
+        // All mics disabled + sound missing: matches audioTile needs attention.
+        assert_eq!(
+            attention_source(
+                &missing_sound_mic_inactive,
+                |k| matches!(k, SourceKind::Mic | SourceKind::SystemAudio),
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                true
+            ),
+            Some("audio")
+        );
+        // PolicyUnavailable is excluded from owner_fault_detail so unrelated errors name the real fault.
+        let policy_and_mic = [
+            SourceReport {
+                kind: SourceKind::Screen,
+                state: SourceState::Faulted {
+                    reason: ErrorReason::PolicyUnavailable,
+                    detail: String::new(),
+                },
+                device: None,
+            },
+            SourceReport {
+                kind: SourceKind::Mic,
+                state: SourceState::Faulted {
+                    reason: ErrorReason::EndpointLost,
+                    detail: "gone".into(),
+                },
+                device: None,
+            },
+        ];
+        let detail = owner_fault_detail(&policy_and_mic, None, |_| true).unwrap();
+        assert!(detail.contains("microphone"), "got: {detail}");
+        assert!(!detail.contains("screen"), "got: {detail}");
+    }
+
+    #[test]
+    fn menu_status_line_keeps_ready_to_review_even_when_import_fault_exists() {
         let mut review = dump_with(PairingPhase::Paired, Some(crate::JournalLink::Connected), 0);
         review.sync.imports_ready_to_review = 2;
         assert_eq!(menu_status_line(&review), "2 ready to review");
 
-        // Attention outranks ready-to-review and keeps fault text out of the pill.
+        // Import faults belong on the import tile and do not suppress ready-to-review.
         let mut fault_and_review = review.clone();
         fault_and_review.sync.imports_need_owner = true;
-        assert_eq!(menu_status_line(&fault_and_review), "connected");
+        assert_eq!(menu_status_line(&fault_and_review), "2 ready to review");
 
         // Waiting items keep connected in menu_status_line (no ready-to-review override).
         let mut waiting_and_review = review;

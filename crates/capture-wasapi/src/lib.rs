@@ -947,6 +947,7 @@ mod imp {
         seq: Arc<AtomicU64>,
         config: Arc<RwLock<MicConfig>>,
         active: Arc<Mutex<Option<String>>>,
+        all_disabled: Arc<AtomicBool>,
         mode: MicMode,
     ) -> WindowsResult<()> {
         let single = mode.is_single();
@@ -987,6 +988,7 @@ mod imp {
                     .collect();
             }
             if devices.is_empty() {
+                all_disabled.store(false, Ordering::Relaxed);
                 set_state(&state, SourceState::NoInputDevice);
                 set_active(&active, None);
                 if let Some(gate) = &gate {
@@ -1000,6 +1002,7 @@ mod imp {
             }
             let Some(selected) = cfg.select(&devices).cloned() else {
                 // Devices exist but the owner disabled them all -> not producing.
+                all_disabled.store(!single, Ordering::Relaxed);
                 set_state(&state, SourceState::Inactive);
                 set_active(&active, None);
                 if single {
@@ -1012,6 +1015,7 @@ mod imp {
                 wait_for_change(&cfg);
                 continue;
             };
+            all_disabled.store(false, Ordering::Relaxed);
 
             if microphone_refused() {
                 report_refused(&state, &active);
@@ -1224,6 +1228,7 @@ mod imp {
         seq: Arc<AtomicU64>,
         config: Arc<RwLock<MicConfig>>,
         active: Arc<Mutex<Option<String>>>,
+        all_disabled: Arc<AtomicBool>,
         mode: MicMode,
     ) -> Worker {
         let stop = Arc::new(AtomicBool::new(false));
@@ -1239,6 +1244,7 @@ mod imp {
                 seq,
                 config,
                 active,
+                all_disabled,
                 mode,
             ) {
                 if let Some(g) = &worker_gate {
@@ -1537,6 +1543,7 @@ mod imp {
         seq: Arc<AtomicU64>,
         config: Arc<RwLock<MicConfig>>,
         active: Arc<Mutex<Option<String>>>,
+        all_disabled: Arc<AtomicBool>,
         gate: Option<Arc<ArmGate>>,
     }
 
@@ -1552,8 +1559,14 @@ mod imp {
                 seq: Arc::new(AtomicU64::new(0)),
                 config,
                 active,
+                all_disabled: Arc::new(AtomicBool::new(false)),
                 gate: None,
             }
+        }
+
+        pub fn with_all_disabled(mut self, all_disabled: Arc<AtomicBool>) -> Self {
+            self.all_disabled = all_disabled;
+            self
         }
 
         /// An independent voice interval. No ordinary gain or fallback.
@@ -1580,6 +1593,7 @@ mod imp {
                 Arc::clone(&mic.seq),
                 Arc::clone(&mic.config),
                 Arc::clone(&mic.active),
+                Arc::clone(&mic.all_disabled),
                 MicMode::Single(Some(gate)),
             ));
             mic
@@ -1627,6 +1641,7 @@ mod imp {
                 Arc::clone(&self.seq),
                 Arc::clone(&self.config),
                 Arc::clone(&self.active),
+                Arc::clone(&self.all_disabled),
                 mode,
             ));
             Ok(())
@@ -1639,6 +1654,7 @@ mod imp {
             if let Some(worker) = self.worker.take() {
                 worker.stop();
             }
+            self.all_disabled.store(false, Ordering::Relaxed);
             set_state(&self.state, SourceState::Inactive);
             set_active(&self.active, None);
         }
@@ -1740,6 +1756,10 @@ mod imp {
     impl WasapiMicSource {
         pub fn new(_config: Arc<RwLock<MicConfig>>, _active: Arc<Mutex<Option<String>>>) -> Self {
             Self
+        }
+
+        pub fn with_all_disabled(self, _all_disabled: Arc<std::sync::atomic::AtomicBool>) -> Self {
+            self
         }
 
         pub fn single_armed(_device: Option<String>, _sink: Arc<dyn CaptureSink>) -> Self {

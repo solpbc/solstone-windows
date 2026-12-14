@@ -1586,6 +1586,7 @@ async fn deliver_pass(
                         });
                         item.upload = None;
                         item.refusal = None;
+                        item.expired_upload_resets = 0;
                         reset_retry_ladder(service, &id);
                         persist_item_snapshot(service, &item)?;
                         // Fall through below to `start_import` with `item.saved` populated.
@@ -1699,23 +1700,27 @@ async fn deliver_pass(
                         continue;
                     }
                     ResumableStageOutcome::Expired => {
+                        let mut auto_reset = false;
                         {
                             let mut guard = service.store.lock().unwrap_or_else(|p| p.into_inner());
                             if let Some(store) = guard.as_mut() {
-                                store.clear_active();
-                                store.clear_paused(&id);
-                                item.upload = None;
-                                item.review = None;
-                                item.refusal = Some(Refusal {
-                                    journal: journal.clone(),
-                                    version: version.clone(),
-                                    sentence: message("windows.import.errorexpired", &[]),
-                                    retryable: true,
-                                    reason_code: Some("upload_not_found".into()),
-                                    kind: None,
-                                });
-                                store.put(item)?;
+                                auto_reset = apply_expired_upload_reset(
+                                    store, &mut item, &id, &journal, &version,
+                                )?;
                             }
+                        }
+                        if auto_reset {
+                            let delay = next_retry_delay(service, &id);
+                            schedule_backoff(service, delay);
+                            tracing::info!(
+                                target: "import",
+                                item = %id,
+                                resets = item.expired_upload_resets,
+                                backoff_ms = delay.as_millis() as u64,
+                                "resumable import session expired; reset cursor and scheduled backoff"
+                            );
+                            publish(app, service);
+                            break;
                         }
                         reset_retry_ladder(service, &id);
                         publish(app, service);
@@ -2306,6 +2311,68 @@ pub fn send_again(app: &tauri::AppHandle, id: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+fn apply_expired_upload_reset(
+    store: &mut Store,
+    item: &mut import_store::Item,
+    id: &str,
+    journal: &str,
+    version: &str,
+) -> std::io::Result<bool> {
+    store.clear_active();
+    store.clear_paused(id);
+    item.upload = None;
+    item.expired_upload_resets = item.expired_upload_resets.saturating_add(1);
+    let auto_reset = item.expired_upload_resets <= import_store::MAX_EXPIRED_UPLOAD_RESETS;
+    if auto_reset {
+        item.refusal = None;
+    } else {
+        item.review = None;
+        item.refusal = Some(Refusal {
+            journal: journal.to_owned(),
+            version: version.to_owned(),
+            sentence: message("windows.import.errorexpired", &[]),
+            retryable: true,
+            reason_code: Some("upload_not_found".into()),
+            kind: None,
+        });
+    }
+    store.put(item.clone())?;
+    Ok(auto_reset)
+}
+
+fn reopen_store_into(slot: &Mutex<Option<Store>>, root: PathBuf) -> bool {
+    if slot.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
+        return true;
+    }
+    match Store::open(root) {
+        Ok(opened) => {
+            let mut guard = slot.lock().unwrap_or_else(|p| p.into_inner());
+            if guard.is_none() {
+                *guard = Some(opened);
+            }
+            true
+        }
+        Err(error) => {
+            tracing::warn!(target: "import", %error, "import custody reopen failed");
+            false
+        }
+    }
+}
+
+pub fn reopen_store(app: &tauri::AppHandle) -> bool {
+    let Some(service) = SERVICE.get() else {
+        return false;
+    };
+    let root = platform_win::local_data_root().join("import");
+    let ok = reopen_store_into(&service.store, root);
+    publish(app, service);
+    if ok {
+        mark_resumed(&service.power);
+        service.wake.notify_one();
+    }
+    ok
+}
+
 pub fn dismiss_interrupted(app: &tauri::AppHandle) -> std::io::Result<()> {
     if let Some(service) = SERVICE.get() {
         if let Some(store) = service
@@ -2378,7 +2445,9 @@ mod tests {
         sync.journal_version = Some("2.0.51".into());
         let old = document_for(Some(&store), &sync, "one", false);
         assert_eq!(old.waiting, 0);
-        assert!(old.needs_owner);
+        assert!(!old.needs_owner);
+        assert!(old.held_for_journal);
+        assert!(!old.held_for_auth);
         sync.journal_version = Some("2.0.52".into());
         item.refusal = Some(Refusal {
             journal: "one".into(),
@@ -2399,7 +2468,9 @@ mod tests {
         assert_eq!(repaired.rows[0].state, "waiting");
         let blocked = document_for(Some(&store), &sync, "two", true);
         assert_eq!(blocked.waiting, 0);
-        assert!(blocked.needs_owner);
+        assert!(!blocked.needs_owner);
+        assert!(blocked.held_for_auth);
+        assert!(!blocked.held_for_journal);
     }
 
     #[test]
@@ -2422,11 +2493,75 @@ mod tests {
         sync.journal_version = Some("2.0.51".into());
         let old = document_for(Some(&store), &sync, "one", false);
         assert_eq!(old.waiting, 0);
-        assert!(old.needs_owner);
+        assert!(!old.needs_owner);
+        assert!(old.held_for_journal);
         store.intake.as_mut().unwrap().done = 2;
         let complete = document_for(Some(&store), &sync, "one", false);
         assert_eq!(complete.waiting, 0);
         assert!(!complete.needs_owner);
+        assert!(!complete.held_for_journal);
+    }
+
+    #[test]
+    fn expired_upload_resets_silently_twice_then_escalates_on_third() {
+        let root = tempfile::tempdir().unwrap();
+        let mut store = Store::open(root.path().join("import")).unwrap();
+        let source = root.path().join("big.zip");
+        std::fs::write(&source, b"payload").unwrap();
+        let mut item =
+            import_store::stage(store.root(), &source, import_store::new_id().unwrap(), 1).unwrap();
+        let id = item.id.clone();
+        item.upload = Some(ResumableUploadState {
+            journal: "j1".into(),
+            upload_id: "550e8400-e29b-41d4-a716-446655440000".into(),
+            next_offset: 3,
+            total_bytes: 7,
+            chunk_bytes: 4,
+            unanswered_bytes: None,
+        });
+        store.put(item.clone()).unwrap();
+        store.set_active(id.clone(), true, Some(UploadPhase::Sending));
+        store.mark_paused(&id);
+
+        assert!(apply_expired_upload_reset(&mut store, &mut item, &id, "j1", "2.0.100").unwrap());
+        assert_eq!(item.expired_upload_resets, 1);
+        assert!(item.upload.is_none());
+        assert!(item.refusal.is_none());
+        assert!(store.active.is_none());
+        assert!(!store.paused_uploads.contains(&id));
+
+        assert!(apply_expired_upload_reset(&mut store, &mut item, &id, "j1", "2.0.100").unwrap());
+        assert_eq!(item.expired_upload_resets, 2);
+        assert!(item.refusal.is_none());
+
+        assert!(!apply_expired_upload_reset(&mut store, &mut item, &id, "j1", "2.0.100").unwrap());
+        assert_eq!(item.expired_upload_resets, 3);
+        let refusal = item
+            .refusal
+            .as_ref()
+            .expect("third expiry surfaces refusal");
+        assert!(refusal.retryable);
+        assert_eq!(refusal.reason_code.as_deref(), Some("upload_not_found"));
+    }
+
+    #[test]
+    fn reopen_store_into_opens_none_and_is_noop_when_already_open() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("import");
+        let slot: Mutex<Option<Store>> = Mutex::new(None);
+        assert!(reopen_store_into(&slot, dir.clone()));
+        {
+            let mut guard = slot.lock().unwrap();
+            let store = guard.as_mut().expect("opened");
+            store.set_active("a".repeat(64), true, Some(UploadPhase::Sending));
+        }
+        // Negative twin: repeat reopen does not replace the open store or clear active state.
+        assert!(reopen_store_into(&slot, dir));
+        let guard = slot.lock().unwrap();
+        assert_eq!(
+            guard.as_ref().unwrap().active.as_deref(),
+            Some("a".repeat(64).as_str())
+        );
     }
 
     #[test]

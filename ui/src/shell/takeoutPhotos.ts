@@ -554,6 +554,9 @@ export function takeoutPhotosTileSignal(
 ): TakeoutPhotosTileSignal | null {
   switch (doc.phase.kind) {
     case "failed":
+      if (doc.phase.reason === "no_photos" || doc.phase.reason === "journal_unsupported") {
+        return null;
+      }
       return {
         priority: "needs_attention",
         wordKey: "windows.ui.needsattentionword",
@@ -1524,7 +1527,12 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
     const busy = Boolean(currentCtx.busy);
     const actions = createEl(doc, "div", "tp-actions");
 
-    if (phase.stage_before_interrupt === "scanning" && phase.reason !== "source_changed") {
+    if (
+      phase.stage_before_interrupt === "scanning" &&
+      phase.reason !== "source_changed" &&
+      phase.reason !== "source_missing" &&
+      phase.reason !== "journal_error"
+    ) {
       card.append(createText(doc, "h3", tr("windows.ui.takeoutphotos.interrupted.scanheading"), "tp-heading"));
       card.append(createText(doc, "p", tr("windows.ui.takeoutphotos.interrupted.scanbody"), "tp-body"));
       if (phase.can_resume_in_place) {
@@ -1696,7 +1704,7 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
         break;
       }
       case "journal_error":
-        card.append(createText(doc, "h3", tr("windows.ui.takeoutphotos.interrupted.restartheadingplain"), "tp-heading"));
+        card.append(createText(doc, "h3", tr("windows.ui.takeoutphotos.interrupted.journalerror.title"), "tp-heading"));
         appendRecapLines(card, phase, true);
         if (phase.error_message) {
           card.append(

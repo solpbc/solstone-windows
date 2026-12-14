@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source activity fault detail diagnosis",
+  "context": "Windows app screen Detail diagnosis when desktop activity intake stops after retries.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "08dc77d6d93312f645e46c63f1f1f5355a603be470aea5648c925feedb2292bb",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -131,12 +131,20 @@ impl StateMachine {
         }
     }
 
+    pub fn is_system_paused(&self) -> bool {
+        self.system_pause.is_some()
+    }
+
     fn any_enabled_faulted(&self) -> bool {
         let is_faulted = |opt: &Option<SourceState>| {
             matches!(
                 opt,
                 Some(SourceState::Faulted { reason, .. })
-                    if *reason != observer_model::ErrorReason::AccessDenied
+                    if !matches!(
+                        reason,
+                        observer_model::ErrorReason::AccessDenied
+                            | observer_model::ErrorReason::PolicyUnavailable
+                    )
             )
         };
         (self.screen_enabled && is_faulted(&self.screen))

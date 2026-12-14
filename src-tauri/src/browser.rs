@@ -293,13 +293,20 @@ mod imp {
         // pairing or the journal connection tries again at once.
         let upload_app = app;
         let upload_hub = hub;
+        let upload_wake = upload_hub.uploader_wake();
         tauri::async_runtime::spawn(async move {
             let mut tick = tokio::time::interval(RetryDelay::FIRST);
             let mut delay = RetryDelay::new();
             let mut next_pass = tokio::time::Instant::now();
             let mut connection = None;
             loop {
-                tick.tick().await;
+                tokio::select! {
+                    _ = tick.tick() => {}
+                    _ = upload_wake.notified() => {
+                        delay.reset();
+                        next_pass = tokio::time::Instant::now();
+                    }
+                }
                 if upload_hub.outbox().is_empty() {
                     delay.reset();
                     continue;
@@ -480,11 +487,22 @@ mod imp {
         HUB.get().map(|hub| hub.status())
     }
 
-    /// Store full, or a delivery that failed. The tile has no switch.
+    /// Store full or local browser storage failed. Retryable delivery backlogs stay calm.
     pub fn needs_attention() -> bool {
         status().is_some_and(|status| {
-            status.capture == "intake_off" || status.delivery == "failed" || status.custody.full
+            status.capture == "intake_off"
+                || status.custody.full
+                || status.custody.failed
+                || status.local_io_failed
         })
+    }
+
+    /// Re-open a failed local browser custody store and immediately retry delivery.
+    pub fn reopen_custody() -> Option<BrowserStatus> {
+        let status = HUB.get().map(|hub| hub.reopen_custody())?;
+        let mut published = Vec::new();
+        write_status(&status, &mut published);
+        Some(status)
     }
 
     /// `--browser-status`: print what the running app last published.

@@ -1,0 +1,16 @@
+{
+  "description": "Windows app audio source computer sound fault detail diagnosis",
+  "context": "Windows app audio Detail diagnosis when persistent computer sound intake stops after retries.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "eb082de2b2335afd9b5d84531a687548066c1507b8835d4af4cb37b668e33a47",
+  "risk": "routine",
+  "auto_merge": true
+}

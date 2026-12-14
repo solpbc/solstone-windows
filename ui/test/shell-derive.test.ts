@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   audioTile,
   browsersTile,
+  canRestartInPane,
   counterFacts,
+  foldersTileLines,
   aboutJournalValue,
   audioSubline,
   sourceSubline,
@@ -94,15 +96,50 @@ describe("audio", () => {
     expect(audioTile({ ...quietAudio, micDevicePresent: false }).word).toBe("off");
   });
 
-  it("treats a missing microphone with nothing taking in as needs attention, and a present one as startup", () => {
+  it("keeps audio calm while computer sound can start without a mic, and surfaces missing hardware only when no enabled leg can start", () => {
     expect(
       audioTile({
         ...quietAudio,
+        micEnabled: true,
         micDevicePresent: false,
         systemAudioEnabled: true,
         systemAudioTakingIn: false,
-      }).word,
-    ).toBe("needs attention");
+      }),
+    ).toMatchObject({ word: "setting up", switchOn: true });
+    expect(
+      audioTile({
+        ...quietAudio,
+        micEnabled: true,
+        micDevicePresent: false,
+        systemAudioEnabled: false,
+      }),
+    ).toMatchObject({ word: "needs attention", switchOn: true });
+    expect(
+      audioTile({
+        ...quietAudio,
+        micEnabled: true,
+        micDevicePresent: true,
+        micAllDisabled: true,
+        systemAudioEnabled: false,
+      }),
+    ).toMatchObject({ word: "paused", switchOn: true });
+    expect(
+      audioTile({
+        ...quietAudio,
+        micEnabled: true,
+        micDevicePresent: true,
+        micAllDisabled: true,
+        systemAudioEnabled: true,
+        systemAudioDevicePresent: false,
+      }),
+    ).toMatchObject({ word: "needs attention", switchOn: true });
+    expect(
+      audioTile({
+        ...quietAudio,
+        micEnabled: true,
+        micFaulted: true,
+      }),
+    ).toMatchObject({ word: "needs attention", switchOn: true });
     expect(audioTile({ ...quietAudio, micEnabled: true, micDevicePresent: true }).word).toBe(
       "setting up",
     );
@@ -204,10 +241,12 @@ describe("screen", () => {
     expect(tile.activityAlongside).toBe(true);
   });
 
-  it("is needs attention when access is denied", () => {
+  it("is needs attention when access is denied while enabled, and stays off when disabled", () => {
     expect(screenTile({ ...quietScreen, enabled: true, accessDenied: true }).word).toBe(
       "needs attention",
     );
+    expect(screenTile({ ...quietScreen, enabled: false, accessDenied: true }).word).toBe("off");
+    expect(screenTile({ ...quietScreen, enabled: false, failed: true }).word).toBe("off");
   });
 });
 
@@ -273,8 +312,29 @@ describe("browsers", () => {
         capture: "paused",
         deliveryFailed: true,
         custodyFull: false,
-        configured: false,
+        custodyFailed: false,
+        configured: true,
         appPaused: true,
+      }).word,
+    ).toBe("paused");
+    expect(
+      browsersTile({
+        capture: "permitted",
+        deliveryFailed: true,
+        custodyFull: false,
+        custodyFailed: false,
+        configured: true,
+        appPaused: false,
+      }).word,
+    ).toBe("on");
+    expect(
+      browsersTile({
+        capture: "permitted",
+        deliveryFailed: false,
+        custodyFull: false,
+        custodyFailed: true,
+        configured: true,
+        appPaused: false,
       }).word,
     ).toBe("needs attention");
     expect(
@@ -290,16 +350,32 @@ describe("browsers", () => {
 
 describe("obsidian", () => {
   it("maps the existing state names", () => {
-    expect(obsidianTile({ state: "needs_attention", vault: "v", foundCount: 1 }).word).toBe(
-      "needs attention",
-    );
-    expect(obsidianTile({ state: "paused", vault: "v", foundCount: 1 }).word).toBe("paused");
-    expect(obsidianTile({ state: "on", vault: "v", foundCount: 1 }).word).toBe("on");
-    expect(obsidianTile({ state: "waiting_for_journal_update", vault: "v", foundCount: 1 }).word).toBe(
-      "setting up",
-    );
-    expect(obsidianTile({ state: "confirm", vault: null, foundCount: 1 }).word).toBe("setting up");
-    expect(obsidianTile({ state: "checking", vault: null, foundCount: 0 }).word).toBe("checking…");
+    expect(obsidianTile({ state: "needs_attention", vault: "v", foundCount: 1 })).toMatchObject({
+      word: "needs attention",
+      switchOn: true,
+    });
+    expect(obsidianTile({ state: "paused", vault: "v", foundCount: 1 })).toMatchObject({
+      word: "paused",
+      switchOn: true,
+    });
+    expect(obsidianTile({ state: "on", vault: "v", foundCount: 1 })).toMatchObject({
+      word: "on",
+      switchOn: true,
+    });
+    expect(
+      obsidianTile({ state: "waiting_for_journal_update", vault: "v", foundCount: 1 }),
+    ).toMatchObject({
+      word: "setting up",
+      switchOn: true,
+    });
+    expect(obsidianTile({ state: "confirm", vault: null, foundCount: 1 })).toMatchObject({
+      word: "setting up",
+      switchOn: null,
+    });
+    expect(obsidianTile({ state: "checking", vault: null, foundCount: 0 })).toMatchObject({
+      word: "checking…",
+      switchOn: true,
+    });
     expect(obsidianTile({ state: "off", vault: null, foundCount: 0 }).word).toBe("off");
     expect(obsidianTile({ state: "off", vault: "v", foundCount: 1 }).word).toBe("off");
     expect(obsidianTile({ state: "off", vault: null, foundCount: 0, armed: true }).word).toBe(
@@ -315,7 +391,7 @@ describe("setting-up line", () => {
   it("names what a source waits on when it knows, and falls back when it doesn't", () => {
     const base = { word: "setting up" as const, paired: true, companion: "", setup: "", attention: "" };
     expect(sourceSubline({ ...base, settingUp: "waiting on the owner" })).toBe("waiting on the owner");
-    expect(sourceSubline(base)).toBe(sourceSubline({ ...base, settingUp: undefined }));
+    expect(sourceSubline(base)).toBe(sourceSubline({ ...base, paired: false, settingUp: undefined }));
     expect(sourceSubline({ ...base, word: "on", companion: "c", settingUp: "x" })).toBe("c");
   });
 });
@@ -330,9 +406,13 @@ describe("journal pill and pause header", () => {
     expect(faulted).not.toBe("off");
   });
 
-  it("leads caught up with the journal line, and offline with the pill's words", () => {
+  it("leads caught up with the journal line, keeps holds honest, and does not duplicate import faults", () => {
     const calm = statusLead(caughtUp);
-    expect(statusLead({ ...caughtUp, importsNeedOwner: true, waiting: 0 })).not.toEqual(calm);
+    expect(statusLead({ ...caughtUp, importsNeedOwner: true, waiting: 0 })).toEqual(calm);
+    expect(statusLead({ ...caughtUp, heldForJournal: true, waiting: 0 })).not.toEqual(calm);
+    expect(journalPillVisual({ ...caughtUp, heldForJournal: true, waiting: 0 })).toBe("neutral");
+    expect(statusLead({ ...caughtUp, heldForAuth: true, waiting: 0 })).not.toEqual(calm);
+    expect(journalPillVisual({ ...caughtUp, heldForAuth: true, waiting: 0 })).toBe("neutral");
     expect(calm.headline).toBe("all caught up");
     expect(calm.lines).toContain("everything is in your journal");
     expect(calm.lines.join(" ")).not.toContain("on this device");
@@ -482,6 +562,79 @@ describe("restart", () => {
       }),
     ).toBe("audio");
     expect(restartPlace(quiet)).toBe("absent");
+  });
+
+  it("allows both audio and screen panes to show restart when both have retriable faults", () => {
+    const both = {
+      phaseError: true,
+      micFaulted: true,
+      systemAudioFaulted: false,
+      screenFaulted: true,
+      activityFaulted: false,
+      storageFault: true,
+    };
+    expect(canRestartInPane(both, "audio")).toBe(true);
+    expect(canRestartInPane(both, "screen")).toBe(true);
+    expect(canRestartInPane(both, "technicalDetails")).toBe(false);
+    expect(
+      canRestartInPane({ ...both, screenFaulted: false, activityFaulted: false }, "screen"),
+    ).toBe(false);
+    expect(
+      canRestartInPane(
+        {
+          phaseError: true,
+          micFaulted: false,
+          systemAudioFaulted: false,
+          screenFaulted: false,
+          activityFaulted: false,
+          storageFault: true,
+        },
+        "technicalDetails",
+      ),
+    ).toBe(true);
+
+    // Breaker-open desktop_activity kept running through owner pause still gets screen recovery.
+    const pausedActivityBreaker = {
+      phaseError: false,
+      pausedActivityFault: true,
+      micFaulted: false,
+      systemAudioFaulted: false,
+      screenFaulted: false,
+      activityFaulted: true,
+      storageFault: false,
+    };
+    expect(canRestartInPane(pausedActivityBreaker, "screen")).toBe(true);
+    expect(canRestartInPane(pausedActivityBreaker, "audio")).toBe(false);
+    expect(canRestartInPane({ ...pausedActivityBreaker, pausedActivityFault: false }, "screen")).toBe(false);
+  });
+
+  it("keeps offline waiting folder counts off the Home folders tile", () => {
+    const lines = foldersTileLines({
+      v: 1,
+      folders: [
+        {
+          id: "f1",
+          name: "Work",
+          path: "C:\\Work",
+          label: "Work",
+          mode: "on",
+          returning: false,
+          kinds: { notes: true, documents: true, transcripts: false, screenshots: false, photos: false, other: false },
+          waiting: 7,
+          items_taken_in: 0,
+          cant_read: 0,
+          fallback_to_details: 0,
+          paused_by_computer: false,
+        },
+      ],
+      facets: [],
+      facets_state: "ready",
+      computer_paused: false,
+      paired: true,
+      offline: true,
+      journal_lists: false,
+    });
+    expect(lines.companion).toBe("Work");
   });
 });
 

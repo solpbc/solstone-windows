@@ -378,6 +378,13 @@ pub async fn cancel_warning() -> Option<serde_json::Value> {
     }
 }
 
+pub async fn try_again() -> Option<serde_json::Value> {
+    match handle() {
+        Some(handle) => to_value(handle.try_again().await),
+        None => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

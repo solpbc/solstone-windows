@@ -264,7 +264,7 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
         match command {
             Command::TurnOn(reply) => {
                 self.with_engine(Engine::turn_on).await;
-                self.after_change().await;
+                self.after_change(false).await;
                 self.reply(reply);
             }
             Command::TurnOff(reply) => {
@@ -274,7 +274,7 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
             Command::ChooseFolder(path, reply) => {
                 self.with_engine(move |engine| engine.choose_folder(path))
                     .await;
-                self.after_change().await;
+                self.after_change(false).await;
                 self.reply(reply);
             }
             Command::Confirm(span, reply) => {
@@ -283,18 +283,18 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
                 self.reply(reply);
             }
             Command::TryAgain(reply) => {
-                self.after_change().await;
+                self.after_change(true).await;
                 self.reply(reply);
             }
         }
     }
 
     /// Look at the folder now, so the count is there when the window asks.
-    async fn after_change(&mut self) {
+    async fn after_change(&mut self, interactive: bool) {
         let pause = self.pause();
         self.with_engine(move |engine| {
             engine.reconcile_pause(pause);
-            engine.scan();
+            engine.scan_with_options(interactive);
         })
         .await;
         self.next_scan.defer(SCAN_IDLE);

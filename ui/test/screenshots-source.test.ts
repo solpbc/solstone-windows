@@ -23,7 +23,7 @@ const invokeMock = vi.mocked(invoke);
 
 type Status = NonNullable<Parameters<typeof app.__test__.setScreenshots>[0]>;
 
-const STATES: ScreenshotsStateName[] = ["not_set_up", "off", "no_folder", "folder_missing", "choosing", "bringing_in", "on", "paused"];
+const STATES: ScreenshotsStateName[] = ["not_set_up", "off", "no_folder", "folder_missing", "folder_unreadable", "choosing", "bringing_in", "on", "paused"];
 
 function status(overrides: Partial<Status> = {}): Status {
   return {
@@ -97,6 +97,7 @@ describe("screenshots decisions", () => {
     expect(screenshotsTile("on")).toMatchObject({ word: "on", switchOn: true });
     expect(screenshotsTile("paused")).toMatchObject({ word: "paused", switchOn: true });
     expect(screenshotsTile("folder_missing")).toMatchObject({ word: "needs attention", switchOn: true });
+    expect(screenshotsTile("folder_unreadable")).toMatchObject({ word: "needs attention", switchOn: true });
   });
 
   it("offers one action per state at most, and the folder is always a fact", () => {
@@ -123,6 +124,20 @@ describe("screenshots decisions", () => {
       confirmed: false,
     });
     expect(failed).toMatchObject({ reason: "countFailed", action: "tryAgain", chooser: true });
+    const unreadable = screenshotsPage({
+      state: "folder_unreadable",
+      countFailed: false,
+      waitingForJournal: false,
+      windowsFolder: true,
+      hasFolder: true,
+      confirmed: true,
+    });
+    expect(unreadable).toMatchObject({
+      reason: "folderUnreadable",
+      action: "tryAgain",
+      chooser: false,
+      finalLine: true,
+    });
   });
 
   it("says other files stay only for a folder the owner chose", () => {

@@ -35,6 +35,8 @@ pub struct ObsidianDocument {
     pub status: Status,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refusal: Option<Refusal>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub failed: bool,
 }
 
 pub fn decode_document(text: &str) -> Option<ObsidianDocument> {
@@ -86,6 +88,7 @@ enum Command {
     TurnOff(oneshot::Sender<ObsidianDocument>),
     Continue(oneshot::Sender<ObsidianDocument>),
     Cancel(oneshot::Sender<ObsidianDocument>),
+    TryAgain(oneshot::Sender<ObsidianDocument>),
 }
 
 /// The running source, as the rest of the app talks to it. Default is a source
@@ -129,6 +132,7 @@ impl ObsidianHandle {
             v: 1,
             status: self.status().unwrap_or_else(off_status),
             refusal: None,
+            failed: false,
         }
     }
 
@@ -164,6 +168,10 @@ impl ObsidianHandle {
 
     pub async fn cancel_warning(&self) -> ObsidianDocument {
         self.call(Command::Cancel).await
+    }
+
+    pub async fn try_again(&self) -> ObsidianDocument {
+        self.call(Command::TryAgain).await
     }
 
     /// The owner paired a journal: the vault's current notes go to it once, as
@@ -299,6 +307,10 @@ impl<J: Journal> Worker<J> {
     }
 
     fn document(&self, refusal: Option<Refusal>) -> ObsidianDocument {
+        self.document_with(refusal, false)
+    }
+
+    fn document_with(&self, refusal: Option<Refusal>, failed: bool) -> ObsidianDocument {
         self.publish();
         ObsidianDocument {
             v: 1,
@@ -309,6 +321,7 @@ impl<J: Journal> Worker<J> {
                 .clone()
                 .unwrap_or_else(off_status),
             refusal,
+            failed,
         }
     }
 
@@ -317,22 +330,30 @@ impl<J: Journal> Worker<J> {
         match command {
             Command::TurnOn { path, reply } => {
                 let result = self
-                    .with_engine(move |engine| engine.turn_on(std::path::Path::new(&path)))
+                    .with_engine(move |engine| {
+                        let folder = std::path::Path::new(&path);
+                        if engine.is_enabled() {
+                            engine.switch_vault(folder)
+                        } else {
+                            engine.turn_on(folder)
+                        }
+                    })
                     .await;
-                let refusal = match result {
-                    Some(Err(TurnOnError::Refused(refusal))) => Some(refusal),
+                let (refusal, failed) = match result {
+                    Some(Err(TurnOnError::Refused(refusal))) => (Some(refusal), false),
                     Some(Err(TurnOnError::Io(error))) => {
                         tracing::warn!(target: "obsidian", %error, "Couldn't turn on the Obsidian source");
-                        None
+                        (None, true)
                     }
-                    _ => None,
+                    None => (None, true),
+                    Some(Ok(())) => (None, false),
                 };
-                if refusal.is_none() {
+                if refusal.is_none() && !failed {
                     self.next_scan.defer(Duration::ZERO);
                     self.next_vault_check.defer(Duration::ZERO);
                     self.capability.clear();
                 }
-                let _ = reply.send(self.document(refusal));
+                let _ = reply.send(self.document_with(refusal, failed));
             }
             Command::TurnOff(reply) => {
                 let _ = self.with_engine(|engine| engine.turn_off()).await;
@@ -345,6 +366,33 @@ impl<J: Journal> Worker<J> {
             }
             Command::Cancel(reply) => {
                 let _ = self.with_engine(|engine| engine.cancel_warning()).await;
+                let _ = reply.send(self.document(None));
+            }
+            Command::TryAgain(reply) => {
+                if self.engine.as_ref().is_some_and(Engine::should_scan) {
+                    let cancel = Arc::clone(&self.cancel);
+                    let outcome = self
+                        .with_engine(move |engine| engine.scan_with_options(&cancel, true))
+                        .await;
+                    match outcome {
+                        Some(Ok(ScanOutcome::Cancelled)) => {
+                            self.cancel.store(false, Ordering::Release)
+                        }
+                        Some(Err(error)) => {
+                            tracing::warn!(target: "obsidian", %error, "Obsidian manual retry scan failed");
+                        }
+                        _ => {}
+                    }
+                    let duration = self
+                        .engine
+                        .as_ref()
+                        .map_or(Duration::ZERO, Engine::last_scan_duration);
+                    self.next_scan
+                        .defer(solstone_vault::next_scan_delay(duration));
+                } else {
+                    self.next_scan.defer(Duration::ZERO);
+                    self.next_vault_check.defer(Duration::ZERO);
+                }
                 let _ = reply.send(self.document(None));
             }
         }

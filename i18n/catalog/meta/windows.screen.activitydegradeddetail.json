@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source degraded activity detail diagnosis",
+  "context": "Windows app screen Detail diagnosis when activity intake stops on this PC and cannot be retried.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "e998fb32969b787b72abda31112556bbfe4d82cf1607d38a5bc4c72503c4ae13",
+  "risk": "routine",
+  "auto_merge": true
+}

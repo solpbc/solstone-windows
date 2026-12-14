@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source unreadable exclusions list detail diagnosis",
+  "context": "Windows app screen Detail diagnosis when the left-out exclusions list cannot be read.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "e1c904c211a29c9e7dedd38d929da8815bd37f966f11e36f11d58d094f0a004f",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source button to reset left-out list",
+  "context": "Windows app screen Detail action button to restore the default left-out exclusions list.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "5167601953d3bb7ef57461cabe2a9ce22a657f153108d3146064c32ac62a5294",
+  "risk": "routine",
+  "auto_merge": true
+}

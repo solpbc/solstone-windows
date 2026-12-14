@@ -1,0 +1,16 @@
+{
+  "description": "Windows app audio source button to re-enable microphones",
+  "context": "Windows app audio Detail action button to turn all microphones back on.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "7781640c9c501f08c8d94c19547eff037a152bbed016c2262a1218468a987ebe",
+  "risk": "routine",
+  "auto_merge": true
+}

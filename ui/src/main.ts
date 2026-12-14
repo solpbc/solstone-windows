@@ -56,6 +56,7 @@ import {
   sourceSubline,
   audioTile,
   browsersTile,
+  canRestartInPane,
   quantity,
   counterFacts,
   deckTiles,
@@ -74,7 +75,6 @@ import {
   partitionHomeDeck,
   pauseTimeLeft,
   relativeTaken,
-  restartPlace,
   screenTile,
   settingsNavigate,
   shelfBadges,
@@ -486,8 +486,10 @@ interface HealthDump {
   sync: SyncSnapshot;
   screen_encoder: EncoderHealth | null;
   exclusions: ExclusionHealth | null;
+  storage?: { detail: string } | null;
   pause: PauseSnapshot | null;
   views?: Record<string, string>;
+  pump_degraded?: boolean;
   setup?: SetupSnapshot;
 }
 
@@ -1081,13 +1083,17 @@ type BrowserStatus = {
   capture: "unavailable" | "not_paired" | "permitted" | "paused" | "intake_off";
   delivery: "unknown" | "kept_locally" | "delivered" | "idle" | "failed";
   failure: string | null;
+  local_io_failed?: boolean;
   connected: { brand: string; connected_at_ms: number }[];
-  custody: { held_bytes: number; waiting: boolean; full: boolean };
+  custody: { held_bytes: number; waiting: boolean; full: boolean; failed?: boolean };
   stores: string[];
 };
 let latestBrowser: BrowserStatus | null = null;
 let browserDiscard: "idle" | "confirm" | "busy" | "done" | "failed" = "idle";
+let browserReopenBusy = false;
 let browserStoreFailure: string | null = null;
+let exclusionsResetFailed = false;
+let importReopenBusy = false;
 type ObsidianStateName =
   | "off"
   | "checking"
@@ -1109,7 +1115,12 @@ type ObsidianStatus = {
   too_large: number;
   attention: ObsidianAttention | null;
 };
-type ObsidianDocument = { v: number; status: ObsidianStatus; refusal?: ObsidianRefusal | null };
+type ObsidianDocument = {
+  v: number;
+  status: ObsidianStatus;
+  refusal?: ObsidianRefusal | null;
+  failed?: boolean;
+};
 type ObsidianVault = { name: string; path: string };
 let latestObsidian: ObsidianStatus | null = null;
 type ScreenshotsSpan = "thirty_days" | "six_months" | "year" | "all" | "nothing";
@@ -1188,6 +1199,8 @@ interface ImportDocument {
   interrupted: boolean;
   waiting: number;
   ready_to_review?: number;
+  held_for_journal?: boolean;
+  held_for_auth?: boolean;
   needs_owner: boolean;
   available: boolean;
 }
@@ -2086,6 +2099,13 @@ function phaseLabel(phase: AppPhase): string {
 
 function isAccessDenied(report: SourceReport | undefined): boolean {
   return report?.status === "faulted" && (report.reason === "access_denied" || report.reason === "AccessDenied");
+}
+
+function isPolicyUnavailable(report: SourceReport | undefined): boolean {
+  return (
+    report?.status === "faulted" &&
+    (report.reason === "policy_unavailable" || report.reason === "PolicyUnavailable")
+  );
 }
 
 const NO_MICROPHONE_LINE =
@@ -4344,6 +4364,7 @@ const SCREENSHOTS_COPY = {
   D3: (folder: string) => t("windows.ui.otherfilesinarg0staywheretheyare", { "arg0": String(folder) }),
   D8: t("windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo"),
   D9: (folder: string) => t("windows.ui.thearg0folderisntonthispcanymore", { "arg0": String(folder) }),
+  unreadable: (folder: string) => t("windows.screenshots.unreadable", { folder }),
   D12: (count: number) => t("windows.screenshots.cantcount", {count, display: number(count, {useGrouping:false})}),
   D13: (count: number) => t("windows.screenshots.unreadablecount", {count, display: number(count, {useGrouping:false})}),
   D13Action: t("windows.desktop.shared.copy.tryagain"),
@@ -4447,6 +4468,7 @@ async function applyObsidianDocument(run: Promise<ObsidianDocument | null>): Pro
     if (document) {
       latestObsidian = document.status;
       obsidianRefusal = document.refusal ?? null;
+      if (document.failed) obsidianFailed = true;
     }
   } catch {
     obsidianFailed = true;
@@ -6492,7 +6514,13 @@ function onDeskKey(event: KeyboardEvent): void {
 
 function sourceFaulted(dump: HealthDump, kind: SourceKind): boolean {
   const report = sourceByKind(dump, kind);
-  return Boolean(report && report.status === "faulted" && !isAccessDenied(report) && isSourceEnabled(dump.setup, kind));
+  return Boolean(
+    report &&
+      report.status === "faulted" &&
+      !isAccessDenied(report) &&
+      !isPolicyUnavailable(report) &&
+      isSourceEnabled(dump.setup, kind),
+  );
 }
 
 function deskPausedLine(dump: HealthDump): string | null {
@@ -6534,6 +6562,8 @@ function deskJournalInput(dump: HealthDump): JournalPillInput {
     sourceNeedsAttention: false,
     importsNeedOwner: latestImport?.needs_owner ?? dump.sync.imports_need_owner ?? false,
     importsReadyToReview,
+    heldForJournal: Boolean(latestImport?.held_for_journal),
+    heldForAuth: Boolean(latestImport?.held_for_auth),
   };
 }
 
@@ -6592,6 +6622,9 @@ function browsersConfigured(): boolean {
 function openDeskSource(id: string): void {
   deskRow = "home";
   deskPane = id === "addMore" ? "addMore" : (id as Pane);
+  if (deskPane !== "browsers" && browserDiscard !== "busy") {
+    browserDiscard = "idle";
+  }
   deskPhonePane = true;
   deskShelfOpen = false;
   if (deskPane === "addMore") {
@@ -6651,32 +6684,46 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
   const sound = sourceByKind(dump, "system_audio");
   const screen = sourceByKind(dump, "screen");
   const activity = sourceByKind(dump, "desktop_activity");
+  const micAllDisabled = Boolean(
+    setup?.mic === true &&
+      mic?.status !== "no_input_device" &&
+      micDevices.length > 0 &&
+      latestMic &&
+      micDevices.every((d) => latestMic!.config.disabled.includes(d.id)),
+  );
   const audio = audioTile({
     micEnabled: setup?.mic === true,
     micAccessDenied: isAccessDenied(mic),
+    micFaulted: Boolean(mic && mic.status === "faulted" && !isAccessDenied(mic)),
     micDevicePresent: mic?.status !== "no_input_device",
     micTakingIn: mic?.status === "active",
     systemAudioEnabled: setup?.system_audio === true,
-    systemAudioFaulted: Boolean(sound && sound.status === "faulted" && !isAccessDenied(sound)),
+    systemAudioFaulted: Boolean(sound && sound.status === "faulted"),
+    systemAudioDevicePresent: sound?.status !== "no_input_device",
     systemAudioTakingIn: sound?.status === "active",
+    micAllDisabled,
     appPaused: paused,
     wanted: setup?.system_audio_wanted ?? null,
   });
   const screenView = screenTile({
     enabled: setup?.screen === true,
-    accessDenied: isAccessDenied(screen),
-    failed: Boolean(screen && screen.status === "faulted" && !isAccessDenied(screen)),
-    activityFailed: Boolean(activity && activity.status === "faulted" && !isAccessDenied(activity) && setup?.desktop_activity === true),
+    accessDenied: setup?.screen === true && isAccessDenied(screen),
+    failed: Boolean(setup?.screen === true && screen && screen.status === "faulted" && !isAccessDenied(screen)),
+    activityFailed: Boolean(setup?.desktop_activity === true && activity && activity.status === "faulted"),
     activityOn: setup?.desktop_activity === true,
     activityRunning: activity?.status === "active",
     appPaused: paused,
     running: screen?.status === "active",
     permissionAsked: true,
   });
+  const browserStorageFailed = Boolean(
+    latestBrowser && (latestBrowser.custody.failed === true || latestBrowser.local_io_failed === true),
+  );
   const browsers = browsersTile({
     capture: latestBrowser?.capture ?? "unavailable",
     deliveryFailed: latestBrowser?.delivery === "failed",
     custodyFull: latestBrowser?.custody.full === true,
+    custodyFailed: browserStorageFailed,
     configured: browsersConfigured(),
     appPaused: paused,
   });
@@ -6801,13 +6848,13 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
     const attention =
       id === "audio"
         ? audioTileAttention(dump)
-        : id === "screen" && (isAccessDenied(screen) || isAccessDenied(activity))
-          ? ACCESS_DENIED_TILE
+        : id === "screen"
+          ? screenTileAttention(dump)
           : id === "browsers"
             ? browsers.word === "needs attention"
-              ? latestBrowser?.capture === "intake_off" || latestBrowser?.custody.full
-                ? BROWSER_COPY.held
-                : BROWSER_COPY.failed
+              ? browserStorageFailed
+                ? t("windows.browser.storagefailed")
+                : BROWSER_COPY.full
               : ""
             : id === "obsidian" && latestObsidian?.attention
               ? obsidianAttentionText(latestObsidian.attention)
@@ -6863,12 +6910,6 @@ function deskStatusRows(): DeskStatusRow[] {
     };
   });
   const importRows = latestImport ? sortImportRows(latestImport.rows) : [];
-  const hasImportAttention = Boolean(
-    latestImport &&
-      (latestImport.needs_owner ||
-        !latestImport.available ||
-        importRows.some((r) => r.state === "refused" || r.state === "review_expired")),
-  );
   const readyFromLocal = latestImport
     ? (latestImport.ready_to_review ??
         importRows.filter((r) => r.state === "ready_to_review").length)
@@ -6884,16 +6925,7 @@ function deskStatusRows(): DeskStatusRow[] {
     latestImport &&
       (latestImport.waiting > 0 || importRows.some((r) => r.state === "waiting")),
   );
-  if (hasImportAttention) {
-    rows.push({
-      id: "import",
-      name: t("windows.ui.import"),
-      nothingYet: false,
-      total: t("windows.import.statusattentionheadline"),
-      relative: "",
-      hasFacts: true,
-    });
-  } else if (readyCount > 0) {
+  if (readyCount > 0) {
     rows.push({
       id: "import",
       name: t("windows.ui.import"),
@@ -7059,22 +7091,34 @@ function deskTitleGlyph(): GlyphName | null {
   return null;
 }
 
-function restartControl(): HTMLButtonElement {
+function restartControl(command: "resume" | "retry_desktop_activity" = "resume"): HTMLButtonElement {
   return actionButton(t("windows.ui.restartintake"), ids["tray.menu.restartObserving"], true, () => {
-    void invoke("resume").then(() => retryHealth());
+    void invoke(command).then(() => retryHealth());
   });
 }
 
 function deskRestart(dump: HealthDump, place: "audio" | "screen" | "technicalDetails"): HTMLElement | null {
-  const where = restartPlace({
-    phaseError: dump.app_state === "error",
-    micFaulted: sourceFaulted(dump, "mic"),
-    systemAudioFaulted: sourceFaulted(dump, "system_audio"),
-    screenFaulted: sourceFaulted(dump, "screen"),
-    activityFaulted: sourceFaulted(dump, "desktop_activity"),
-    storageFault: dump.app_state === "error",
-  });
-  return where === place ? restartControl() : null;
+  const activityFaulted = sourceFaulted(dump, "desktop_activity") && !dump.pump_degraded;
+  const pausedActivityFault =
+    dump.app_state === "paused" &&
+    dump.setup?.desktop_activity_through_pause === true &&
+    activityFaulted;
+  const show = canRestartInPane(
+    {
+      phaseError: dump.app_state === "error",
+      pausedActivityFault,
+      micFaulted: sourceFaulted(dump, "mic"),
+      systemAudioFaulted: sourceFaulted(dump, "system_audio"),
+      screenFaulted: sourceFaulted(dump, "screen"),
+      activityFaulted,
+      storageFault: Boolean(dump.storage),
+    },
+    place,
+  );
+  if (!show) return null;
+  return restartControl(
+    place === "screen" && pausedActivityFault ? "retry_desktop_activity" : "resume",
+  );
 }
 
 function breath(sentence: string): HTMLElement {
@@ -7141,18 +7185,62 @@ function deskChild(labelText: string, value: string): HTMLElement {
 function audioDiagnosis(dump: HealthDump): string {
   const mic = sourceByKind(dump, "mic");
   const sound = sourceByKind(dump, "system_audio");
-  if (isAccessDenied(mic) || isAccessDenied(sound)) return ACCESS_DENIED_LINE;
-  if (mic?.status === "no_input_device") return NO_MICROPHONE_LINE;
-  if (sound?.status === "no_input_device") return NO_OUTPUT_LINE;
+  const micOn = dump.setup?.mic === true;
+  const soundOn = dump.setup?.system_audio === true;
+  if ((micOn && isAccessDenied(mic)) || (soundOn && isAccessDenied(sound))) return ACCESS_DENIED_LINE;
+  if (micOn && mic?.status === "faulted") return t("windows.audio.micfaultdetail");
+  if (soundOn && sound?.status === "faulted") return t("windows.audio.soundfaultdetail");
+  if (micOn && mic?.status === "no_input_device") return NO_MICROPHONE_LINE;
+  if (soundOn && sound?.status === "no_input_device") return NO_OUTPUT_LINE;
   return "";
 }
 
 function audioTileAttention(dump: HealthDump): string {
   const mic = sourceByKind(dump, "mic");
   const sound = sourceByKind(dump, "system_audio");
-  if (isAccessDenied(mic) || isAccessDenied(sound)) return ACCESS_DENIED_TILE;
-  if (mic?.status === "no_input_device") return NO_MICROPHONE_TILE;
-  if (sound?.status === "no_input_device") return NO_OUTPUT_TILE;
+  const micOn = dump.setup?.mic === true;
+  const soundOn = dump.setup?.system_audio === true;
+  if ((micOn && isAccessDenied(mic)) || (soundOn && isAccessDenied(sound))) return ACCESS_DENIED_TILE;
+  if (micOn && mic?.status === "faulted") return t("windows.audio.micfaulttile");
+  if (soundOn && sound?.status === "faulted") return t("windows.audio.soundfaulttile");
+  if (micOn && mic?.status === "no_input_device") return NO_MICROPHONE_TILE;
+  if (soundOn && sound?.status === "no_input_device") return NO_OUTPUT_TILE;
+  return "";
+}
+
+function screenDiagnosis(dump: HealthDump): string {
+  const screen = sourceByKind(dump, "screen");
+  const activity = sourceByKind(dump, "desktop_activity");
+  const screenOn = dump.setup?.screen === true;
+  const activityOn = dump.setup?.desktop_activity === true;
+  if ((screenOn && isPolicyUnavailable(screen)) || (activityOn && isPolicyUnavailable(activity))) {
+    return t("windows.screen.policyfaultdetail");
+  }
+  if ((screenOn && isAccessDenied(screen)) || (activityOn && isAccessDenied(activity))) {
+    return ACCESS_DENIED_LINE;
+  }
+  if (screenOn && screen?.status === "faulted") return t("windows.screen.faultdetail");
+  if (activityOn && activity?.status === "faulted") {
+    return dump.pump_degraded
+      ? t("windows.screen.activitydegradeddetail")
+      : t("windows.screen.activityfaultdetail");
+  }
+  return "";
+}
+
+function screenTileAttention(dump: HealthDump): string {
+  const screen = sourceByKind(dump, "screen");
+  const activity = sourceByKind(dump, "desktop_activity");
+  const screenOn = dump.setup?.screen === true;
+  const activityOn = dump.setup?.desktop_activity === true;
+  if ((screenOn && isPolicyUnavailable(screen)) || (activityOn && isPolicyUnavailable(activity))) {
+    return t("windows.screen.policyfaulttile");
+  }
+  if ((screenOn && isAccessDenied(screen)) || (activityOn && isAccessDenied(activity))) {
+    return ACCESS_DENIED_TILE;
+  }
+  if (screenOn && screen?.status === "faulted") return t("windows.screen.faulttile");
+  if (activityOn && activity?.status === "faulted") return t("windows.screen.activityfaulttile");
   return "";
 }
 
@@ -7772,6 +7860,7 @@ interface ImportPageNodes {
   reviewList: HTMLUListElement;
   deviceSection: HTMLElement;
   deviceHoldEl: HTMLParagraphElement;
+  deviceJournalBtn: HTMLButtonElement;
   deviceList: HTMLUListElement;
   takeoutPhotosSlot: HTMLDivElement;
   takeoutPhotosIdleSlot: HTMLDivElement;
@@ -8113,6 +8202,11 @@ function createImportPageNodes(): { body: HTMLDivElement; nodes: ImportPageNodes
   deviceHeading.classList.add("desk-import-card-heading");
   const deviceHoldEl = document.createElement("p");
   deviceHoldEl.className = "desk-import-hold";
+  const deviceJournalBtn = deskAction(t("windows.ui.connectajournal"), () => {
+    deskRow = "journal";
+    deskShelfOpen = false;
+    rerender();
+  });
   const deviceList = document.createElement("ul");
   deviceList.className = "desk-import-list";
   deviceSection.append(deviceHeading, deviceList);
@@ -8182,6 +8276,7 @@ function createImportPageNodes(): { body: HTMLDivElement; nodes: ImportPageNodes
     reviewList,
     deviceSection,
     deviceHoldEl,
+    deviceJournalBtn,
     deviceList,
     takeoutPhotosSlot,
     takeoutPhotosIdleSlot,
@@ -8316,10 +8411,28 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     announcement = importActionError;
     bannerChildren.push(deskReason(importActionError));
   }
+  if (latestImport && !latestImport.available) {
+    announcement = latestImport.recent;
+    const reopenBtn = deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
+      importReopenBusy = true;
+      requestRerender();
+      void invoke<ImportDocument | null>("import_reopen_store")
+        .then((doc) => {
+          if (doc) latestImport = doc;
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          importReopenBusy = false;
+          requestRerender();
+        });
+    });
+    reopenBtn.disabled = importReopenBusy;
+    bannerChildren.push(deskReason(latestImport.recent), reopenBtn);
+  }
   if (latestImport?.interrupted) {
     bannerChildren.push(
       deskReason(t("windows.ui.somethingyouwereaddingdidntfinishsavingadditagai")),
-      deskAction(t("windows.desktop.shared.settings.severity"), () => {
+      deskAction(t("windows.import.discovery.actiondismiss"), () => {
         void importAction("import_dismiss_interrupted");
       }),
     );
@@ -8370,6 +8483,19 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     if (holdReason) {
       if (nodes.deviceHoldEl.textContent !== holdReason) nodes.deviceHoldEl.textContent = holdReason;
       desiredDeviceChildren.push(nodes.deviceHoldEl);
+      const needsPairAgain = Boolean(
+        latestImport?.held_for_auth || dump.sync.pairing.phase === "failed",
+      );
+      const needsConnectJournal =
+        !needsPairAgain &&
+        (dump.sync.pairing.phase === "not_paired" || dump.sync.pairing.phase === "pairing");
+      if (needsPairAgain || needsConnectJournal) {
+        const labelText = t(needsPairAgain ? "windows.ui.pairagain" : "windows.ui.connectajournal");
+        if (nodes.deviceJournalBtn.textContent !== labelText) {
+          nodes.deviceJournalBtn.textContent = labelText;
+        }
+        desiredDeviceChildren.push(nodes.deviceJournalBtn);
+      }
     }
     desiredDeviceChildren.push(nodes.deviceList);
     syncChildrenOrder(nodes.deviceSection, desiredDeviceChildren);
@@ -8459,10 +8585,7 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     nodes.recentList.replaceChildren(...recentItems);
     desiredRecentChildren.push(nodes.recentList);
   } else {
-    const emptyText =
-      latestImport && !latestImport.available
-        ? latestImport.recent
-        : t("windows.ui.nothingyetxec5a8da6");
+    const emptyText = t("windows.ui.nothingyetxec5a8da6");
     if (nodes.recentEmptyEl.textContent !== emptyText) nodes.recentEmptyEl.textContent = emptyText;
     desiredRecentChildren.push(nodes.recentEmptyEl);
   }
@@ -8572,17 +8695,35 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
   if (deskPane === "audio") {
     const tiles = deskTilesFor(dump);
     const word = tiles.find((tile) => tile.id === "audio")?.word;
+    const mic = sourceByKind(dump, "mic");
+    const sound = sourceByKind(dump, "system_audio");
+    const micOn = dump.setup?.mic === true;
+    const soundOn = dump.setup?.system_audio === true;
+    const micAllDisabled = Boolean(
+      micOn &&
+        mic?.status !== "no_input_device" &&
+        micDevices.length > 0 &&
+        latestMic &&
+        micDevices.every((d) => latestMic!.config.disabled.includes(d.id)),
+    );
     if (word === "needs attention") {
       const diagnosis = audioDiagnosis(dump);
       if (diagnosis) body.append(deskReason(diagnosis));
-      const mic = sourceByKind(dump, "mic");
-      // A refusal opens microphone privacy settings. A missing device opens the sound page.
-      if (isAccessDenied(mic)) {
+      if (micOn && isAccessDenied(mic)) {
         body.append(
           deskAction(t("windows.ui.openwindowssettings"), () => {
             void invoke("open_microphone_privacy_settings").catch(() => undefined);
           }, ids["settings.sources.mic.permission"]),
         );
+      } else if (soundOn && isAccessDenied(sound)) {
+        body.append(
+          deskAction(t("windows.ui.opensoundsettings"), () => {
+            void invoke("open_sound_settings").catch(() => undefined);
+          }),
+        );
+      } else if ((micOn && mic?.status === "faulted") || (soundOn && sound?.status === "faulted")) {
+        const restart = deskRestart(dump, "audio");
+        if (restart) body.append(restart);
       } else if (diagnosis === NO_MICROPHONE_LINE || diagnosis === NO_OUTPUT_LINE) {
         body.append(
           deskAction(t("windows.ui.opensoundsettings"), () => {
@@ -8590,6 +8731,14 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
           }),
         );
       }
+    } else if (micAllDisabled && !soundOn) {
+      body.append(deskReason(t("windows.audio.micsdisabled")));
+      body.append(
+        deskAction(t("windows.audio.enablemics"), () => {
+          if (!latestMic) return;
+          void applyMic({ ...latestMic.config, disabled: [] });
+        }),
+      );
     }
     body.append(breath(DESK_BREATH.audio));
     const facts = deskFactBlock("audio");
@@ -8607,15 +8756,77 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
     );
     const mics = deskMicChildren();
     if (mics) body.append(mics);
-    const restart = deskRestart(dump, "audio");
-    if (restart) body.append(restart);
     return body;
   }
   if (deskPane === "screen") {
     const screenReport = sourceByKind(dump, "screen");
     const activityReport = sourceByKind(dump, "desktop_activity");
-    if (isAccessDenied(screenReport) || isAccessDenied(activityReport)) {
-      body.append(deskReason(ACCESS_DENIED_LINE));
+    const screenOn = dump.setup?.screen === true;
+    const activityOn = dump.setup?.desktop_activity === true;
+    const policyFault =
+      (screenOn && isPolicyUnavailable(screenReport)) ||
+      (activityOn && isPolicyUnavailable(activityReport));
+    if (!policyFault) {
+      exclusionsResetFailed = false;
+    }
+    const accessDenied =
+      (screenOn && isAccessDenied(screenReport)) ||
+      (activityOn && isAccessDenied(activityReport));
+    const screenFault = Boolean(screenOn && screenReport?.status === "faulted" && !isAccessDenied(screenReport) && !isPolicyUnavailable(screenReport));
+    const activityFault = Boolean(activityOn && activityReport?.status === "faulted" && !isAccessDenied(activityReport) && !isPolicyUnavailable(activityReport));
+    const diagnosis = screenDiagnosis(dump);
+    if (diagnosis) {
+      body.append(deskReason(diagnosis));
+      if (policyFault) {
+        body.append(
+          deskAction(t("windows.screen.resetexclusions"), () => {
+            exclusionsResetFailed = false;
+            void invoke<{ persisted?: boolean }>("reset_exclusions")
+              .then(async (outcome) => {
+                if (outcome?.persisted) {
+                  exclusionsResetFailed = false;
+                  latestExclusions = await invoke<ExclusionRules>("get_exclusions").catch(
+                    () => latestExclusions,
+                  );
+                } else {
+                  exclusionsResetFailed = true;
+                }
+                await retryHealth();
+              })
+              .catch(() => {
+                exclusionsResetFailed = true;
+                requestRerender();
+              });
+          }),
+        );
+        if (exclusionsResetFailed) {
+          body.append(deskReason(t("windows.screen.resetexclusionsfailed")));
+        }
+      } else if (accessDenied) {
+        const pausedActivityOnly =
+          dump.app_state === "paused" &&
+          dump.setup?.desktop_activity_through_pause === true &&
+          !(screenOn && isAccessDenied(screenReport)) &&
+          Boolean(activityOn && isAccessDenied(activityReport));
+        body.append(
+          deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
+            void invoke(pausedActivityOnly ? "retry_desktop_activity" : "resume").then(() =>
+              retryHealth(),
+            );
+          }),
+        );
+      } else if (activityFault && !screenFault && dump.pump_degraded) {
+        body.append(
+          deskAction(t("windows.screen.turnoffactivity"), () => {
+            void invoke("set_source_enabled", { kind: "desktop_activity", enabled: false })
+              .catch(() => undefined)
+              .then(() => retryHealth());
+          }),
+        );
+      } else if (screenFault || activityFault) {
+        const restart = deskRestart(dump, "screen");
+        if (restart) body.append(restart);
+      }
     }
     body.append(breath(DESK_BREATH.screen));
     const facts = deskFactBlock("screen");
@@ -8651,23 +8862,32 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
     shared.classList.add("desk-breath");
     body.append(shared);
     if (latestExclusions) body.append(renderExclusionsSection(latestExclusions, dump, true));
-    const restart = deskRestart(dump, "screen");
-    if (restart) body.append(restart);
     return body;
   }
   if (deskPane === "browsers") {
     const capture = latestBrowser?.capture;
-    if (
-      latestBrowser &&
-      (capture === "intake_off" || latestBrowser.custody.full || latestBrowser.delivery === "failed")
-    ) {
-      body.append(
-        deskReason(
-          capture === "intake_off" || latestBrowser.custody.full
-            ? BROWSER_COPY.held
-            : BROWSER_COPY.failed,
-        ),
-      );
+    const browserStorageFailed = Boolean(
+      latestBrowser && (latestBrowser.custody.failed === true || latestBrowser.local_io_failed === true),
+    );
+    if (browserStorageFailed) {
+      body.append(deskReason(t("windows.browser.storagefailed")));
+      const reopenBtn = deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
+        browserReopenBusy = true;
+        requestRerender();
+        void invoke<BrowserStatus | null>("browser_reopen_custody")
+          .then((next) => {
+            if (next) latestBrowser = next;
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            browserReopenBusy = false;
+            requestRerender();
+          });
+      });
+      reopenBtn.disabled = browserReopenBusy;
+      body.append(reopenBtn);
+    } else if (latestBrowser && (capture === "intake_off" || latestBrowser.custody.full)) {
+      body.append(deskReason(BROWSER_COPY.full));
     } else if (
       !latestBrowser ||
       capture === "not_paired" ||
@@ -8688,6 +8908,55 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
         body.append(stores);
       }
     }
+    const browserWaiting = latestBrowser?.custody.waiting === true;
+    const browserFull = latestBrowser?.custody.full === true;
+    if (browserWaiting && browserDiscard === "done") {
+      browserDiscard = "idle";
+    }
+    if (!browserWaiting && !browserFull && browserDiscard === "failed") {
+      browserDiscard = "idle";
+    }
+    if (browserDiscard === "done" && browserFull) {
+      browserDiscard = "idle";
+    }
+    if (browserWaiting || browserDiscard === "done" || browserDiscard === "failed") {
+      const discardBox = document.createElement("div");
+      const discardActions = document.createElement("div");
+      discardActions.className = "desk-actions";
+      if (browserDiscard === "confirm") {
+        discardBox.append(deskReason(BROWSER_COPY.discardConfirm));
+        discardActions.append(
+          deskAction(BROWSER_COPY.discardConfirmButton, () => void discardWaitingBrowserPages()),
+          deskAction(BROWSER_COPY.cancel, () => {
+            browserDiscard = "idle";
+            requestRerender();
+          }),
+        );
+      } else if (browserDiscard === "busy") {
+        const busyBtn = deskAction(BROWSER_COPY.discard, () => {});
+        busyBtn.disabled = true;
+        busyBtn.setAttribute("aria-busy", "true");
+        discardActions.append(busyBtn);
+      } else if (browserWaiting) {
+        discardActions.append(
+          deskAction(BROWSER_COPY.discard, () => {
+            browserDiscard = "confirm";
+            requestRerender();
+          }),
+        );
+      }
+      if (browserDiscard === "done" && !browserWaiting && !browserFull) {
+        const doneNote = deskReason(BROWSER_COPY.discarded);
+        doneNote.dataset.browserDiscard = "done";
+        discardBox.append(doneNote);
+      } else if (browserDiscard === "failed") {
+        const failedNote = deskReason(BROWSER_COPY.discardFailed);
+        failedNote.dataset.browserDiscard = "failed";
+        discardBox.append(failedNote);
+      }
+      if (discardActions.childElementCount > 0) discardBox.append(discardActions);
+      body.append(discardBox);
+    }
     body.append(breath(DESK_BREATH.browsers));
     const facts = deskFactBlock("browsers");
     if (facts) body.append(facts);
@@ -8704,6 +8973,31 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
     const ready = status?.state === "off" && obsidianWantsFolder && !status.vault;
     if (status?.state === "needs_attention" && status.attention) {
       body.append(automation(deskReason(obsidianAttentionText(status.attention)), ids["settings.sources.obsidian.attention"]));
+      const attentionActions = document.createElement("div");
+      attentionActions.className = "desk-actions";
+      if (status.attention === "vault_unreadable" || status.attention === "part_unreadable") {
+        const chooseBtn = deskAction(OBSIDIAN_COPY.chooseFolder, () => {
+          obsidianRefusal = null;
+          void applyObsidianDocument(invoke<ObsidianDocument | null>("obsidian_choose_folder"));
+        }, ids["settings.sources.obsidian.choose"]);
+        chooseBtn.disabled = obsidianBusy;
+        attentionActions.append(chooseBtn);
+      }
+      const tryAgainBtn = deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
+        obsidianRefusal = null;
+        void applyObsidianDocument(invoke<ObsidianDocument | null>("obsidian_try_again"));
+      });
+      tryAgainBtn.disabled = obsidianBusy;
+      attentionActions.append(tryAgainBtn);
+      body.append(attentionActions);
+      if (obsidianRefusal !== null || obsidianFailed) {
+        body.append(
+          automation(
+            deskReason(obsidianRefusal !== null ? obsidianRefusalText(obsidianRefusal) : OBSIDIAN_COPY.couldNotTurnOn),
+            ids["settings.sources.obsidian.refusal"],
+          ),
+        );
+      }
     }
     if (status?.state === "confirm" && status.warning) {
       body.append(automation(deskReason(obsidianWarningText(status.warning)), ids["settings.sources.obsidian.warning"]));
@@ -8735,7 +9029,10 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
       );
       if (obsidianRefusal !== null || obsidianFailed) {
         body.append(
-          deskReason(obsidianRefusal !== null ? obsidianRefusalText(obsidianRefusal) : OBSIDIAN_COPY.couldNotTurnOn),
+          automation(
+            deskReason(obsidianRefusal !== null ? obsidianRefusalText(obsidianRefusal) : OBSIDIAN_COPY.couldNotTurnOn),
+            ids["settings.sources.obsidian.refusal"],
+          ),
         );
       }
     }
@@ -10909,7 +11206,12 @@ function screenshotsTileLine(status: ScreenshotsStatus | null): { companion: str
   return {
     companion,
     setup: status?.state === "choosing" ? SCREENSHOTS_COPY.S11 : "",
-    attention: status?.state === "folder_missing" ? SCREENSHOTS_COPY.D9(status.folder_name ?? "Screenshots") : "",
+    attention:
+      status?.state === "folder_missing"
+        ? SCREENSHOTS_COPY.D9(status.folder_name ?? "Screenshots")
+        : status?.state === "folder_unreadable"
+          ? SCREENSHOTS_COPY.unreadable(status.folder_name ?? "Screenshots")
+          : "",
   };
 }
 
@@ -10942,7 +11244,11 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
     waitingForJournal: status.waiting_for_journal,
     windowsFolder: status.windows_folder,
     hasFolder: status.folder !== null,
-    confirmed: status.state === "on" || status.state === "bringing_in" || status.state === "paused",
+    confirmed:
+      status.state === "on" ||
+      status.state === "bringing_in" ||
+      status.state === "paused" ||
+      status.state === "folder_unreadable",
   });
   // The reason, and the state's one action.
   if (page.reason) {
@@ -10952,13 +11258,15 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
         ? copy.D8
         : page.reason === "folderGone"
           ? copy.D9(folderName)
-          : page.reason === "countFailed"
-            ? copy.S12
-            : page.reason === "paused"
-              ? copy.S16ComputerPause
-              : page.reason === "waitingForJournal"
-                ? copy.S21
-                : copy.S6(status.backlog?.done ?? 0, status.backlog?.total ?? 0);
+          : page.reason === "folderUnreadable"
+            ? copy.unreadable(folderName)
+            : page.reason === "countFailed"
+              ? copy.S12
+              : page.reason === "paused"
+                ? copy.S16ComputerPause
+                : page.reason === "waitingForJournal"
+                  ? copy.S21
+                  : copy.S6(status.backlog?.done ?? 0, status.backlog?.total ?? 0);
     body.append(automation(deskReason(sentence), ids["settings.sources.screenshots.reason"]));
   }
   if (page.action === "tryAgain") {
@@ -12901,7 +13209,10 @@ export const __test__ = {
     obsidianBusy = false;
     obsidianFailed = false;
     browserDiscard = "idle";
+    browserReopenBusy = false;
     browserStoreFailure = null;
+    exclusionsResetFailed = false;
+    importReopenBusy = false;
     activeRoute = "home";
     label = "settings";
     renderBeaconFired = false;

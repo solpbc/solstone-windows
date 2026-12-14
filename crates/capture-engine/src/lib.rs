@@ -143,6 +143,8 @@ pub enum EngineCommand {
     SetDesktopActivityThroughPause {
         enabled: bool,
     },
+    /// Retry desktop activity alone without ending an active owner pause.
+    RetryDesktopActivity,
     ClearPreviews,
 }
 
@@ -274,6 +276,7 @@ struct OpenSegment {
     boundary_offset_us: u64,
     screen_chunks: u64,
     screen_encoder_open: bool,
+    screen_dimension_mismatch_detail: Option<String>,
 }
 
 /// The concrete platform sources injected into the engine. `capture-engine`
@@ -311,6 +314,14 @@ pub struct PendingActivityRow {
     pub committed_len: u64,
 }
 
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+enum ScreenEncoderRecovery {
+    #[default]
+    Healthy,
+    AwaitingEncode(u64),
+    AwaitingFinalize,
+}
+
 /// The orchestrator. Owns sources, segment fs, the reducer, and the chunk queue.
 pub struct CaptureEngine<SFS: SegmentFs> {
     sources: Sources,
@@ -323,6 +334,8 @@ pub struct CaptureEngine<SFS: SegmentFs> {
     sink: Arc<EngineSink>,
     source_reports: BTreeMap<SourceKind, SourceReport>,
     lifecycles: BTreeMap<SourceKind, Lifecycle>,
+    screen_encoder_lifecycle: Lifecycle,
+    screen_encoder_recovery: ScreenEncoderRecovery,
     retry_at_epoch_secs: BTreeMap<SourceKind, u64>,
     pending_seals: BTreeMap<observer_model::SegmentKey, Option<f64>>,
     write_stalled: bool,
@@ -415,6 +428,8 @@ where
             sink,
             source_reports: BTreeMap::new(),
             lifecycles: Self::new_lifecycles(config.lifecycle),
+            screen_encoder_lifecycle: Lifecycle::new(config.lifecycle),
+            screen_encoder_recovery: ScreenEncoderRecovery::Healthy,
             retry_at_epoch_secs: BTreeMap::new(),
             pending_seals: BTreeMap::new(),
             write_stalled: false,
@@ -583,7 +598,11 @@ where
 
         HealthDump {
             app_state,
-            sources: self.source_reports.values().cloned().collect(),
+            sources: self
+                .source_reports
+                .values()
+                .map(|report| self.projected_source_report(report))
+                .collect(),
             frame_rate,
             segment_dir: self.current_segment.as_ref().map(|s| s.dir.clone()),
             segment_seconds_remaining,
@@ -701,31 +720,105 @@ where
         if !wanted || !self.state.run_requested() || self.state.phase() != AppPhase::Paused {
             return;
         }
-        let active = self.sources.desktop_activity.state() == SourceState::Active;
-        if self.activity_through_pause && !active {
-            self.ensure_segment_for_now();
-            self.start_source(kind);
-        } else if !self.activity_through_pause && active {
-            self.stop_source(kind);
+        let state = self.sources.desktop_activity.state();
+        let breaker_open = self.is_breaker_open(kind);
+        if self.activity_through_pause && !self.state.is_system_paused() {
+            if state == SourceState::Inactive
+                && !self.retry_at_epoch_secs.contains_key(&kind)
+                && !breaker_open
+            {
+                self.ensure_segment_for_now();
+                self.start_source(kind);
+            }
+        } else {
+            self.retry_at_epoch_secs.remove(&kind);
+            if state != SourceState::Inactive {
+                self.stop_source(kind);
+            }
         }
     }
 
-    /// Desktop activity is on and keeps running through the main pause.
+    /// Desktop activity is on and keeps running through an owner pause (never a
+    /// system lock or suspend pause).
     fn activity_runs_through_pause(&self) -> bool {
-        self.activity_through_pause && self.state.is_source_enabled(SourceKind::DesktopActivity)
+        !self.state.is_system_paused()
+            && self.activity_through_pause
+            && self.state.is_source_enabled(SourceKind::DesktopActivity)
     }
 
     fn source_may_start(&self, kind: SourceKind) -> bool {
         self.state.run_requested()
             && (self.state.phase() != AppPhase::Paused
-                || (kind == SourceKind::DesktopActivity && self.activity_through_pause))
+                || (kind == SourceKind::DesktopActivity
+                    && self.activity_through_pause
+                    && !self.state.is_system_paused()))
+    }
+
+    fn is_breaker_open(&self, kind: SourceKind) -> bool {
+        let source_open = self.lifecycles.get(&kind).is_some_and(|lifecycle| {
+            matches!(lifecycle.breaker(), observer_lifecycle::BreakerState::Open)
+        });
+        if kind == SourceKind::Screen {
+            source_open
+                || matches!(
+                    self.screen_encoder_lifecycle.breaker(),
+                    observer_lifecycle::BreakerState::Open
+                )
+        } else {
+            source_open
+        }
+    }
+
+    fn active_screen_encoder_error(&self) -> Option<String> {
+        let detail = self.sources.screen_encoder.last_error()?;
+        let is_mismatch_only = self.current_segment.as_ref().is_some_and(|segment| {
+            segment.screen_dimension_mismatch_detail.as_deref() == Some(detail.as_str())
+        });
+        (!is_mismatch_only).then_some(detail)
+    }
+
+    fn clear_screen_encoder_error(&mut self) {
+        if self.active_screen_encoder_error().is_some() {
+            if self
+                .current_segment
+                .as_ref()
+                .is_some_and(|segment| segment.screen_encoder_open)
+            {
+                let _ = self.sources.screen_encoder.finalize();
+                if let Some(segment) = &mut self.current_segment {
+                    segment.screen_encoder_open = false;
+                }
+            }
+            self.sources.screen_encoder.clear_error();
+        }
+    }
+
+    fn reset_screen_encoder_lifecycle(&mut self) {
+        self.screen_encoder_lifecycle.on_success();
+        self.screen_encoder_recovery = ScreenEncoderRecovery::Healthy;
+    }
+
+    fn check_screen_encoder_encode_recovery(&mut self) {
+        if let ScreenEncoderRecovery::AwaitingEncode(samples_at_fault) =
+            self.screen_encoder_recovery
+        {
+            if self.active_screen_encoder_error().is_none()
+                && self.sources.screen_encoder.health().samples_written > samples_at_fault
+            {
+                self.reset_screen_encoder_lifecycle();
+            }
+        }
     }
 
     fn apply_source_enabled(&mut self, kind: SourceKind, enabled: bool) {
         if !enabled {
             self.increment_generation(kind);
             self.stop_source(kind);
-            self.retry_at_epoch_secs.remove(&kind);
+            if kind == SourceKind::Screen {
+                self.clear_screen_encoder_error();
+                self.reset_screen_encoder_lifecycle();
+            }
+            self.mark_source_success(kind);
             self.clear_source_preview(kind);
             self.reduce(AppEvent::SourceEnabled {
                 kind,
@@ -737,6 +830,11 @@ where
                 device: None,
             });
         } else {
+            if kind == SourceKind::Screen {
+                self.clear_screen_encoder_error();
+                self.reset_screen_encoder_lifecycle();
+            }
+            self.mark_source_success(kind);
             self.reduce(AppEvent::SourceEnabled {
                 kind,
                 enabled: true,
@@ -969,6 +1067,7 @@ where
     pub fn apply_command(&mut self, command: EngineCommand) {
         self.rotate_if_needed();
         let was_paused = self.state.phase() == AppPhase::Paused;
+        let was_system_paused = self.state.is_system_paused();
         let owner_before = self.state.owner_pause();
         // A resume also restarts sources that faulted or tripped their breaker,
         // so it restarts capture even when nothing was paused.
@@ -1060,20 +1159,47 @@ where
                 self.set_desktop_activity_through_pause(enabled);
                 return;
             }
+            EngineCommand::RetryDesktopActivity => {
+                if self.desktop_activity_may_run() {
+                    self.ensure_segment_for_now();
+                    self.stop_source(SourceKind::DesktopActivity);
+                    self.mark_source_success(SourceKind::DesktopActivity);
+                    self.source_reports.insert(
+                        SourceKind::DesktopActivity,
+                        SourceReport {
+                            kind: SourceKind::DesktopActivity,
+                            state: SourceState::Inactive,
+                            device: None,
+                        },
+                    );
+                    self.start_source(SourceKind::DesktopActivity);
+                    self.fold_source_states();
+                    self.refresh_health();
+                }
+                return;
+            }
             EngineCommand::ClearPreviews => {
                 self.clear_previews();
                 return;
             }
         }
-        self.settle_pause(was_paused, restart, owner_before);
+        self.settle_pause(was_paused, was_system_paused, restart, owner_before);
         self.refresh_health();
     }
 
     /// Act on a pause change: stop capture when a pause began, restart it when
-    /// the last pause ended (or on `restart` when nothing is paused), and record
-    /// the owner's pause when it changed.
-    fn settle_pause(&mut self, was_paused: bool, restart: bool, owner_before: Option<OwnerPause>) {
+    /// the last pause ended (or on `restart` when nothing is paused), stop/restart
+    /// desktop activity across lock/suspend transitions even while owner-paused,
+    /// and record the owner's pause when it changed.
+    fn settle_pause(
+        &mut self,
+        was_paused: bool,
+        was_system_paused: bool,
+        restart: bool,
+        owner_before: Option<OwnerPause>,
+    ) {
         let paused = self.state.phase() == AppPhase::Paused;
+        let is_system_paused = self.state.is_system_paused();
         if paused && !was_paused {
             // A pause must actually stop capture, not merely relabel the
             // phase: stop every source so nothing is gathered while paused.
@@ -1081,6 +1207,24 @@ where
             self.pause_capture();
         } else if !paused && (was_paused || restart) {
             self.resume_capture();
+        } else if paused && was_paused {
+            if is_system_paused && !was_system_paused {
+                let now_ms = self.clock.now_epoch_us() / 1000;
+                let closed = self
+                    .desktop_activity_scheduler
+                    .close_all(self.sources.desktop_activity.as_mut(), now_ms);
+                for row in closed {
+                    self.append_activity_row(&row);
+                }
+                self.sources.desktop_activity.stop();
+                self.retry_at_epoch_secs
+                    .remove(&SourceKind::DesktopActivity);
+                self.fold_source_states();
+            } else if !is_system_paused && was_system_paused && self.activity_runs_through_pause() {
+                self.ensure_segment_for_now();
+                self.start_source(SourceKind::DesktopActivity);
+                self.fold_source_states();
+            }
         }
         let owner = self.state.owner_pause();
         if owner != owner_before {
@@ -1124,6 +1268,14 @@ where
             self.sources.desktop_activity.stop();
         }
         self.drain_events();
+        if self.activity_runs_through_pause() {
+            self.retry_at_epoch_secs
+                .retain(|kind, _| *kind == SourceKind::DesktopActivity);
+        } else {
+            self.retry_at_epoch_secs.clear();
+        }
+        self.clear_screen_encoder_error();
+        self.reset_screen_encoder_lifecycle();
         self.write_stalled = false;
         self.attempt_clear_storage();
         self.clear_previews();
@@ -1133,6 +1285,13 @@ where
     /// Re-open the current segment and restart every source. The inverse of
     /// [`Self::pause_capture`], used by both an explicit resume and auto-resume.
     fn resume_capture(&mut self) {
+        self.retry_at_epoch_secs.clear();
+        for lifecycle in self.lifecycles.values_mut() {
+            lifecycle.on_success();
+        }
+        self.source_reports.clear();
+        self.clear_screen_encoder_error();
+        self.reset_screen_encoder_lifecycle();
         if !self.state.any_source_enabled() {
             self.fold_source_states();
             return;
@@ -1161,9 +1320,10 @@ where
     /// Capture restarts only if no lock/suspend pause is also in effect.
     fn auto_resume_if_due(&mut self) {
         if self.state.pause_due_to_expire(self.clock.now_epoch_secs()) {
+            let was_system_paused = self.state.is_system_paused();
             let owner_before = self.state.owner_pause();
             self.reduce(AppEvent::OwnerPauseExpired);
-            self.settle_pause(true, false, owner_before);
+            self.settle_pause(true, was_system_paused, false, owner_before);
         }
     }
 
@@ -1219,6 +1379,7 @@ where
                 .saturating_sub(key.boundary_epoch_secs.saturating_mul(1_000_000)),
             screen_chunks: 0,
             screen_encoder_open: false,
+            screen_dimension_mismatch_detail: None,
         });
         self.flush_activity_queue();
     }
@@ -1385,6 +1546,15 @@ where
     }
 
     fn encode_screen_frame(&mut self, frame: ScreenFrame) {
+        if (self.retry_at_epoch_secs.contains_key(&SourceKind::Screen)
+            && !matches!(
+                self.screen_encoder_recovery,
+                ScreenEncoderRecovery::AwaitingFinalize
+            ))
+            || self.is_breaker_open(SourceKind::Screen)
+        {
+            return;
+        }
         let Some((needs_open, dir)) = self.current_segment.as_mut().map(|segment| {
             segment.screen_chunks = segment.screen_chunks.saturating_add(1);
             (!segment.screen_encoder_open, segment.dir.clone())
@@ -1401,6 +1571,9 @@ where
                 .screen_encoder
                 .open(&dir, frame.width, frame.height)
             {
+                self.screen_encoder_recovery = ScreenEncoderRecovery::AwaitingEncode(
+                    self.sources.screen_encoder.health().samples_written,
+                );
                 self.apply_encoder_error(error);
                 return;
             }
@@ -1410,9 +1583,22 @@ where
         }
 
         if let Err(error) = self.sources.screen_encoder.encode_frame(&frame) {
+            if error.kind == observer_model::EncoderErrorKind::InvalidFrameDimensions {
+                // Mid-segment display/resolution change: drop mismatched frames until
+                // the next segment rotation without finalizing or overwriting the intact
+                // partial recording in this segment directory.
+                if let Some(segment) = self.current_segment.as_mut() {
+                    segment.screen_dimension_mismatch_detail = Some(error.detail);
+                }
+                return;
+            }
+            self.screen_encoder_recovery = ScreenEncoderRecovery::AwaitingEncode(
+                self.sources.screen_encoder.health().samples_written,
+            );
             self.apply_encoder_error(error);
             return;
         }
+        self.check_screen_encoder_encode_recovery();
         let index = self
             .current_segment
             .as_ref()
@@ -1476,11 +1662,33 @@ where
         }
     }
 
-    fn finalize_screen_encoder(&mut self) -> Result<(), EncoderError> {
+    fn finalize_screen_encoder(
+        &mut self,
+        mismatch_detail: Option<&str>,
+    ) -> Result<(), EncoderError> {
         match self.sources.screen_encoder.finalize() {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                if mismatch_detail.is_some()
+                    && self.sources.screen_encoder.last_error().as_deref() == mismatch_detail
+                {
+                    self.sources.screen_encoder.clear_error();
+                }
+                if self.screen_encoder_recovery == ScreenEncoderRecovery::AwaitingFinalize
+                    && self.sources.screen_encoder.last_error().is_none()
+                {
+                    self.reset_screen_encoder_lifecycle();
+                }
+                Ok(())
+            }
             Err(error) => {
-                self.apply_encoder_error(error.clone());
+                if self.state.is_source_enabled(SourceKind::Screen) {
+                    self.screen_encoder_recovery = ScreenEncoderRecovery::AwaitingFinalize;
+                    self.apply_encoder_error(error.clone());
+                } else {
+                    self.sources.screen_encoder.clear_error();
+                    self.reset_screen_encoder_lifecycle();
+                    self.retry_at_epoch_secs.remove(&SourceKind::Screen);
+                }
                 Err(error)
             }
         }
@@ -1505,7 +1713,7 @@ where
     }
 
     fn desktop_activity_may_run(&self) -> bool {
-        if self.private_input.is_some() {
+        if self.private_input.is_some() || self.state.is_system_paused() {
             return false;
         }
         if !self.state.is_source_enabled(SourceKind::DesktopActivity) {
@@ -1545,7 +1753,10 @@ where
     }
 
     fn seal_segment(&mut self, segment: OpenSegment) {
-        if self.finalize_screen_encoder().is_ok() {
+        if self
+            .finalize_screen_encoder(segment.screen_dimension_mismatch_detail.as_deref())
+            .is_ok()
+        {
             let video_end = self.video_end_for_finalized_segment(&segment);
             if self
                 .pending_activity_rows
@@ -1635,7 +1846,7 @@ where
             SourceKind::DesktopActivity => {
                 if !self.desktop_activity_scheduler.is_exclusion_available() {
                     SourceState::Faulted {
-                        reason: ErrorReason::Unknown,
+                        reason: ErrorReason::PolicyUnavailable,
                         detail: String::new(),
                     }
                 } else {
@@ -1646,20 +1857,47 @@ where
     }
 
     fn fold_source_states(&mut self) {
-        let screen_state = if let Some(detail) = self.sources.screen_encoder.last_error() {
-            SourceState::Faulted {
-                reason: ErrorReason::WriteFailed,
-                detail,
+        if let Some(detail) = self.active_screen_encoder_error() {
+            if !self.state.is_source_enabled(SourceKind::Screen) {
+                self.clear_screen_encoder_error();
+                self.reset_screen_encoder_lifecycle();
+                self.retry_at_epoch_secs.remove(&SourceKind::Screen);
+                self.apply_source_report(SourceReport {
+                    kind: SourceKind::Screen,
+                    state: SourceState::Inactive,
+                    device: None,
+                });
+            } else {
+                if self.screen_encoder_recovery == ScreenEncoderRecovery::Healthy {
+                    self.screen_encoder_recovery = ScreenEncoderRecovery::AwaitingEncode(
+                        self.sources.screen_encoder.health().samples_written,
+                    );
+                }
+                self.apply_encoder_fault(detail, false);
+            }
+        } else if matches!(
+            self.screen_encoder_lifecycle.breaker(),
+            observer_lifecycle::BreakerState::Open
+        ) && self.state.is_source_enabled(SourceKind::Screen)
+            && self.source_may_start(SourceKind::Screen)
+            && self.private_input.is_none()
+        {
+            if let Some(SourceState::Faulted { detail, .. }) = self
+                .source_reports
+                .get(&SourceKind::Screen)
+                .map(|r| r.state.clone())
+            {
+                self.apply_encoder_fault(detail, false);
             }
         } else {
-            self.source_state(SourceKind::Screen)
-        };
-        let reports = [
-            SourceReport {
+            self.check_screen_encoder_encode_recovery();
+            self.apply_source_report(SourceReport {
                 kind: SourceKind::Screen,
-                state: screen_state,
+                state: self.source_state(SourceKind::Screen),
                 device: None,
-            },
+            });
+        }
+        let reports = [
             SourceReport {
                 kind: SourceKind::SystemAudio,
                 state: self.source_state(SourceKind::SystemAudio),
@@ -1805,8 +2043,14 @@ where
         if !self.desktop_activity_may_run() {
             return;
         }
-        if self.sources.desktop_activity.state() != SourceState::Active {
-            let _ = self.sources.desktop_activity.start();
+        let breaker_open = self.is_breaker_open(SourceKind::DesktopActivity);
+        if self.sources.desktop_activity.state() == SourceState::Inactive
+            && !self
+                .retry_at_epoch_secs
+                .contains_key(&SourceKind::DesktopActivity)
+            && !breaker_open
+        {
+            self.start_source(SourceKind::DesktopActivity);
         }
         let now_ms = self.clock.now_epoch_us() / 1000;
         if self.sources.desktop_activity.state() != SourceState::Active {
@@ -1826,6 +2070,30 @@ where
         }
     }
 
+    fn is_absorbing_transient_fault(&self, kind: SourceKind, state: &SourceState) -> bool {
+        matches!(
+            state,
+            SourceState::Faulted { reason, .. }
+                if !matches!(
+                    reason,
+                    ErrorReason::AccessDenied | ErrorReason::PolicyUnavailable
+                )
+        ) && self.retry_at_epoch_secs.contains_key(&kind)
+            && !self.is_breaker_open(kind)
+    }
+
+    fn projected_source_report(&self, report: &SourceReport) -> SourceReport {
+        if self.is_absorbing_transient_fault(report.kind, &report.state) {
+            SourceReport {
+                kind: report.kind,
+                state: SourceState::Inactive,
+                device: report.device.clone(),
+            }
+        } else {
+            report.clone()
+        }
+    }
+
     fn apply_source_report(&mut self, mut report: SourceReport) {
         if matches!(
             report.state,
@@ -1837,27 +2105,78 @@ where
             .source_reports
             .get(&report.kind)
             .map(|r| r.state.clone());
-        self.handle_fault_transition(report.kind, previous.as_ref(), &mut report.state, false);
-        if matches!(previous, Some(SourceState::Faulted { .. }))
-            && !matches!(report.state, SourceState::Faulted { .. })
+        let breaker_open = self.is_breaker_open(report.kind);
+        if matches!(report.state, SourceState::Inactive)
+            && breaker_open
+            && matches!(previous, Some(SourceState::Faulted { .. }))
+            && self.state.is_source_enabled(report.kind)
+            && self.source_may_start(report.kind)
+            && (self.private_input.is_none() || report.kind == SourceKind::SystemAudio)
         {
+            if let Some(prev) = previous.clone() {
+                report.state = prev;
+            }
+        }
+        self.handle_fault_transition(report.kind, previous.as_ref(), &mut report.state, false);
+        if matches!(
+            report.state,
+            SourceState::Active | SourceState::NoInputDevice
+        ) {
             self.mark_source_success(report.kind);
         }
 
         self.source_reports.insert(report.kind, report.clone());
-        self.reduce(AppEvent::SourceUpdated(report));
+        let projected = self.projected_source_report(&report);
+        self.reduce(AppEvent::SourceUpdated(projected));
     }
 
     fn apply_encoder_error(&mut self, error: EncoderError) {
+        self.apply_encoder_fault(error.detail, true);
+    }
+
+    fn apply_encoder_fault(&mut self, mut detail: String, force_failure: bool) {
+        if !self.state.is_source_enabled(SourceKind::Screen) {
+            self.clear_screen_encoder_error();
+            self.reset_screen_encoder_lifecycle();
+            self.retry_at_epoch_secs.remove(&SourceKind::Screen);
+            return;
+        }
         self.clear_source_preview(SourceKind::Screen);
-        self.apply_source_report(SourceReport {
+        let previous = self
+            .source_reports
+            .get(&SourceKind::Screen)
+            .map(|r| r.state.clone());
+        let entering_fault = !matches!(previous, Some(SourceState::Faulted { .. }));
+        let retry_pending = self.retry_at_epoch_secs.contains_key(&SourceKind::Screen);
+        let breaker_open = self.is_breaker_open(SourceKind::Screen);
+        if breaker_open {
+            self.retry_at_epoch_secs.remove(&SourceKind::Screen);
+            Self::mark_breaker_open(&mut detail);
+        } else if (force_failure || entering_fault) && !retry_pending {
+            match self.screen_encoder_lifecycle.on_failure() {
+                RetryDecision::RetryAfter(delay) => {
+                    let retry_at = self.clock.now_epoch_secs().saturating_add(delay.as_secs());
+                    self.retry_at_epoch_secs
+                        .insert(SourceKind::Screen, retry_at);
+                }
+                RetryDecision::GiveUp => {
+                    self.retry_at_epoch_secs.remove(&SourceKind::Screen);
+                    Self::mark_breaker_open(&mut detail);
+                }
+            }
+        }
+        let report = SourceReport {
             kind: SourceKind::Screen,
             state: SourceState::Faulted {
                 reason: ErrorReason::WriteFailed,
-                detail: error.detail,
+                detail,
             },
             device: None,
-        });
+        };
+        self.source_reports
+            .insert(SourceKind::Screen, report.clone());
+        let projected = self.projected_source_report(&report);
+        self.reduce(AppEvent::SourceUpdated(projected));
     }
 
     fn apply_source_error(&mut self, kind: SourceKind, error: SourceError) {
@@ -1874,7 +2193,8 @@ where
             device: None,
         };
         self.source_reports.insert(kind, report.clone());
-        self.reduce(AppEvent::SourceUpdated(report));
+        let projected = self.projected_source_report(&report);
+        self.reduce(AppEvent::SourceUpdated(projected));
     }
 
     fn handle_fault_transition(
@@ -1887,9 +2207,18 @@ where
         let SourceState::Faulted { reason, detail } = current else {
             return;
         };
-        // A refused permission is lifted by the owner, not by a restart; the
-        // source keeps checking on its own, so it never feeds the breaker.
-        if *reason == ErrorReason::AccessDenied {
+        // A refused permission or unavailable exclusion policy is lifted by the
+        // owner, not by a restart; never feed either into the retry breaker.
+        if matches!(
+            reason,
+            ErrorReason::AccessDenied | ErrorReason::PolicyUnavailable
+        ) {
+            return;
+        }
+
+        if self.is_breaker_open(kind) {
+            self.retry_at_epoch_secs.remove(&kind);
+            Self::mark_breaker_open(detail);
             return;
         }
 
@@ -1912,27 +2241,33 @@ where
                     Self::mark_breaker_open(detail);
                 }
             }
-        } else if self.lifecycles.get(&kind).is_some_and(|lifecycle| {
-            matches!(lifecycle.breaker(), observer_lifecycle::BreakerState::Open)
-        }) {
-            Self::mark_breaker_open(detail);
         }
     }
 
     fn retry_due_sources(&mut self) {
-        if self.state.phase() == AppPhase::Paused {
-            return;
-        }
         let now = self.clock.now_epoch_secs();
         let due: Vec<SourceKind> = self
             .retry_at_epoch_secs
             .iter()
-            .filter_map(|(kind, retry_at)| (*retry_at <= now).then_some(*kind))
+            .filter_map(|(kind, retry_at)| {
+                (*retry_at <= now && self.source_may_start(*kind)).then_some(*kind)
+            })
             .collect();
 
         for kind in due {
             self.retry_at_epoch_secs.remove(&kind);
             if self.state.is_source_enabled(kind) {
+                self.source_reports.insert(
+                    kind,
+                    SourceReport {
+                        kind,
+                        state: SourceState::Inactive,
+                        device: None,
+                    },
+                );
+                if kind == SourceKind::Screen {
+                    self.clear_screen_encoder_error();
+                }
                 self.stop_source(kind);
                 self.start_source(kind);
             }
@@ -2006,9 +2341,12 @@ where
             SourceKind::DesktopActivity => self.sources.desktop_activity.start(),
         };
 
-        match result {
-            Ok(()) => self.mark_source_success(kind),
-            Err(error) => self.apply_source_error(kind, error),
+        // Do not reset the lifecycle breaker on `start() -> Ok(())`: async
+        // worker sources return Ok before opening hardware. `apply_source_report`
+        // calls `mark_source_success` once the source actually reaches Active or
+        // NoInputDevice.
+        if let Err(error) = result {
+            self.apply_source_error(kind, error);
         }
     }
 
@@ -2845,6 +3183,10 @@ mod tests {
             self.inner.lock().unwrap().last_error.clone()
         }
 
+        fn clear_error(&mut self) {
+            self.inner.lock().unwrap().last_error = None;
+        }
+
         fn health(&self) -> EncoderHealth {
             self.inner.lock().unwrap().health()
         }
@@ -2863,6 +3205,7 @@ mod tests {
         state: SourceState,
         /// Start reports Active and stop reports Inactive, like the real probe.
         live: bool,
+        start_error: Option<SourceError>,
         starts: usize,
         stops: usize,
         cancels: usize,
@@ -2878,6 +3221,7 @@ mod tests {
                 inner: Arc::new(Mutex::new(FakeDesktopActivityState {
                     state,
                     live: false,
+                    start_error: None,
                     starts: 0,
                     stops: 0,
                     cancels: 0,
@@ -2905,6 +3249,14 @@ mod tests {
             self.inner.lock().unwrap().live = true;
         }
 
+        fn set_start_error(&self, error: Option<SourceError>) {
+            self.inner.lock().unwrap().start_error = error;
+        }
+
+        fn set_state(&self, state: SourceState) {
+            self.inner.lock().unwrap().state = state;
+        }
+
         fn running(&self) -> bool {
             self.state() == SourceState::Active
         }
@@ -2918,6 +3270,13 @@ mod tests {
         fn start(&mut self) -> Result<(), SourceError> {
             let mut inner = self.handle.inner.lock().unwrap();
             inner.starts += 1;
+            if let Some(error) = inner.start_error.clone() {
+                inner.state = SourceState::Faulted {
+                    reason: error.reason,
+                    detail: error.detail.clone(),
+                };
+                return Err(error);
+            }
             if inner.live {
                 inner.state = SourceState::Active;
             }
@@ -3837,6 +4196,13 @@ mod tests {
 
     #[test]
     fn fault_provenance_is_preserved_in_health() {
+        let config = EngineConfig {
+            lifecycle: BackoffConfig {
+                breaker_threshold: 1,
+                ..BackoffConfig::default()
+            },
+            ..EngineConfig::default()
+        };
         let (sources, _) = fake_sources(
             SourceState::Faulted {
                 reason: ErrorReason::EndpointLost,
@@ -3845,12 +4211,7 @@ mod tests {
             SourceState::Active,
             SourceState::NoInputDevice,
         );
-        let mut engine = engine_with(
-            FakeClock::new(0),
-            FakeSegmentFs::default(),
-            EngineConfig::default(),
-            sources,
-        );
+        let mut engine = engine_with(FakeClock::new(0), FakeSegmentFs::default(), config, sources);
 
         engine.start();
         engine.pump();
@@ -3861,13 +4222,14 @@ mod tests {
             .iter()
             .find(|source| source.kind == SourceKind::Screen)
             .unwrap();
-        assert_eq!(
-            screen.state,
-            SourceState::Faulted {
-                reason: ErrorReason::EndpointLost,
-                detail: "x".into()
+        match &screen.state {
+            SourceState::Faulted { reason, detail } => {
+                assert_eq!(*reason, ErrorReason::EndpointLost);
+                assert!(detail.contains("x"));
+                assert!(detail.contains(BREAKER_OPEN_MARKER));
             }
-        );
+            other => panic!("expected faulted state, got {other:?}"),
+        }
         assert_eq!(dump.app_state, AppPhase::Error);
     }
 
@@ -3904,6 +4266,7 @@ mod tests {
             other => panic!("expected faulted state, got {other:?}"),
         }
 
+        let clock = FakeClock::new(0);
         let config = EngineConfig {
             lifecycle: BackoffConfig {
                 breaker_threshold: 2,
@@ -3919,21 +4282,37 @@ mod tests {
             SourceState::Active,
             SourceState::NoInputDevice,
         );
-        let mut engine = engine_with(FakeClock::new(0), FakeSegmentFs::default(), config, sources);
+        let mut engine = engine_with(clock.clone(), FakeSegmentFs::default(), config, sources);
         engine.start();
 
-        let screen = engine
-            .health_dump()
+        // First transient retriable fault is absorbed calmly while retry is scheduled.
+        let dump = engine.health_dump();
+        let screen = dump
             .sources
-            .into_iter()
+            .iter()
             .find(|source| source.kind == SourceKind::Screen)
             .unwrap();
-        match screen.state {
+        assert_eq!(screen.state, SourceState::Inactive);
+        assert_ne!(dump.app_state, AppPhase::Error);
+        assert!(engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+
+        // Second consecutive failure opens the breaker and surfaces faulted provenance.
+        let retry_at = engine.retry_at_epoch_secs[&SourceKind::Screen];
+        clock.set(retry_at);
+        engine.pump();
+        let dump = engine.health_dump();
+        let screen = dump
+            .sources
+            .iter()
+            .find(|source| source.kind == SourceKind::Screen)
+            .unwrap();
+        match &screen.state {
             SourceState::Faulted { detail, .. } => {
-                assert!(!detail.contains(BREAKER_OPEN_MARKER));
+                assert!(detail.contains(BREAKER_OPEN_MARKER));
             }
-            other => panic!("expected faulted state, got {other:?}"),
+            other => panic!("expected faulted state after breaker opens, got {other:?}"),
         }
+        assert_eq!(dump.app_state, AppPhase::Error);
     }
 
     #[test]
@@ -4200,7 +4579,14 @@ mod tests {
             "finalize failed",
         ));
         let (sources, _) = active_sources_with_encoder(encoder);
-        let mut engine = engine_with(clock.clone(), segment_fs, EngineConfig::default(), sources);
+        let config = EngineConfig {
+            lifecycle: BackoffConfig {
+                breaker_threshold: 1,
+                ..BackoffConfig::default()
+            },
+            ..EngineConfig::default()
+        };
+        let mut engine = engine_with(clock.clone(), segment_fs, config, sources);
         engine.start();
         emit_screen(&engine.sink(), 0..1);
         engine.pump();
@@ -4216,13 +4602,13 @@ mod tests {
             .into_iter()
             .find(|source| source.kind == SourceKind::Screen)
             .unwrap();
-        assert_eq!(
-            screen.state,
-            SourceState::Faulted {
-                reason: ErrorReason::WriteFailed,
-                detail: "finalize failed".into()
+        match screen.state {
+            SourceState::Faulted { reason, detail } => {
+                assert_eq!(reason, ErrorReason::WriteFailed);
+                assert!(detail.contains("finalize failed"));
             }
-        );
+            other => panic!("expected WriteFailed fault, got {other:?}"),
+        }
     }
 
     #[test]
@@ -4255,12 +4641,14 @@ mod tests {
             "write sample failed",
         ));
         let (sources, _) = active_sources_with_encoder(encoder);
-        let mut engine = engine_with(
-            FakeClock::new(0),
-            FakeSegmentFs::default(),
-            EngineConfig::default(),
-            sources,
-        );
+        let config = EngineConfig {
+            lifecycle: BackoffConfig {
+                breaker_threshold: 1,
+                ..BackoffConfig::default()
+            },
+            ..EngineConfig::default()
+        };
+        let mut engine = engine_with(FakeClock::new(0), FakeSegmentFs::default(), config, sources);
         engine.start();
         emit_screen(&engine.sink(), 0..1);
         engine.pump();
@@ -4271,11 +4659,125 @@ mod tests {
             .into_iter()
             .find(|source| source.kind == SourceKind::Screen)
             .unwrap();
+        match screen.state {
+            SourceState::Faulted { reason, detail } => {
+                assert_eq!(reason, ErrorReason::WriteFailed);
+                assert!(detail.contains("write sample failed"));
+            }
+            other => panic!("expected WriteFailed fault, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn breaker_absorbs_transient_faults_clears_encoder_on_retry_and_resets_only_on_real_progress() {
+        let clock = FakeClock::new(0);
+        let encoder = FakeScreenEncoder::default();
+        let encoder_view = encoder.clone();
+        let (sources, handles) = active_sources_with_encoder(encoder);
+        let mut engine = engine_with(
+            clock.clone(),
+            FakeSegmentFs::default(),
+            EngineConfig::default(),
+            sources,
+        );
+        engine.start();
+        assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+
+        // Single synchronous encode error is absorbed calmly (default breaker_threshold = 5).
+        encoder_view.push_encode_error(EncoderError::new(
+            EncoderErrorKind::EncodeFailed,
+            "transient encode blip",
+        ));
+        emit_screen(&engine.sink(), 0..1);
+        engine.pump();
+        let dump = engine.health_dump();
+        assert_ne!(dump.app_state, AppPhase::Error);
+        assert!(engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+        assert!(encoder_view.health_snapshot().last_error.is_some());
+
+        // Advancing to retry clears screen_encoder last_error and restarts cleanly even with a
+        // static screen (zero subsequent frames emitted).
+        let retry_at = engine.retry_at_epoch_secs[&SourceKind::Screen];
+        clock.set(retry_at);
+        engine.pump();
+        assert!(encoder_view.health_snapshot().last_error.is_none());
+        assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+
+        // 4 more isolated transient faults separated by real Active recovery never open breaker.
+        for i in 0..4 {
+            handles.screen.set_state(SourceState::Faulted {
+                reason: ErrorReason::EndpointLost,
+                detail: format!("blip-{i}"),
+            });
+            engine.apply_source_report(SourceReport {
+                kind: SourceKind::Screen,
+                state: SourceState::Faulted {
+                    reason: ErrorReason::EndpointLost,
+                    detail: format!("blip-{i}"),
+                },
+                device: None,
+            });
+            assert_ne!(engine.health_dump().app_state, AppPhase::Error);
+            handles.screen.set_state(SourceState::Active);
+            let retry_at = engine.retry_at_epoch_secs[&SourceKind::Screen];
+            clock.set(retry_at);
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+        }
+
+        // Pause clears pending retry timers cleanly.
+        handles.screen.set_state(SourceState::Faulted {
+            reason: ErrorReason::EndpointLost,
+            detail: "before-pause".into(),
+        });
+        engine.apply_source_report(SourceReport {
+            kind: SourceKind::Screen,
+            state: SourceState::Faulted {
+                reason: ErrorReason::EndpointLost,
+                detail: "before-pause".into(),
+            },
+            device: None,
+        });
+        assert!(engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+        engine.apply_command(EngineCommand::Pause {
+            reason: PauseReason::Operator,
+            duration_secs: None,
+        });
+        assert!(engine.retry_at_epoch_secs.is_empty());
+    }
+
+    #[test]
+    fn policy_unavailable_surfaces_without_app_error_or_retry_timer() {
+        let (sources, _) = fake_sources(
+            SourceState::Faulted {
+                reason: ErrorReason::PolicyUnavailable,
+                detail: String::new(),
+            },
+            SourceState::Active,
+            SourceState::NoInputDevice,
+        );
+        let mut engine = engine_with(
+            FakeClock::new(0),
+            FakeSegmentFs::default(),
+            EngineConfig::default(),
+            sources,
+        );
+        engine.start();
+        engine.pump();
+
+        assert!(!engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+        let dump = engine.health_dump();
+        assert_eq!(dump.app_state, AppPhase::Observing);
+        let screen = dump
+            .sources
+            .iter()
+            .find(|source| source.kind == SourceKind::Screen)
+            .unwrap();
         assert_eq!(
             screen.state,
             SourceState::Faulted {
-                reason: ErrorReason::WriteFailed,
-                detail: "write sample failed".into()
+                reason: ErrorReason::PolicyUnavailable,
+                detail: String::new(),
             }
         );
     }
@@ -5677,6 +6179,776 @@ mod tests {
             assert_eq!(engine.health_dump().app_state, AppPhase::Paused);
             assert_eq!(handles.screen.starts(), 0);
             assert!(handles.desktop_activity.running());
+        }
+
+        #[test]
+        fn owner_pause_plus_session_lock_stops_desktop_activity_and_resumes_on_unlock() {
+            let (mut engine, handles) =
+                screen_engine(FakeClock::new(0), FakeSegmentFs::default(), true);
+            engine.start();
+            engine.apply_command(pause());
+            assert!(handles.desktop_activity.running());
+
+            engine.apply_command(EngineCommand::Pause {
+                reason: PauseReason::SessionLocked,
+                duration_secs: None,
+            });
+            assert!(
+                !handles.desktop_activity.running(),
+                "session lock must stop desktop_activity even while owner_pause is already active"
+            );
+            assert!(!engine
+                .retry_at_epoch_secs
+                .contains_key(&SourceKind::DesktopActivity));
+            let dump = engine.health_dump();
+            let activity = dump
+                .sources
+                .iter()
+                .find(|s| s.kind == SourceKind::DesktopActivity)
+                .unwrap();
+            assert_eq!(activity.state, SourceState::Inactive);
+
+            // Unlock while owner_pause remains active resumes desktop_activity cleanly.
+            engine.apply_command(EngineCommand::SystemResume);
+            assert_eq!(engine.health_dump().app_state, AppPhase::Paused);
+            assert!(handles.desktop_activity.running());
+        }
+
+        #[test]
+        fn owner_pause_retries_due_desktop_activity_fault_instead_of_stranding_it() {
+            let clock = FakeClock::new(100);
+            let (mut engine, handles) =
+                screen_engine(clock.clone(), FakeSegmentFs::default(), true);
+            engine.start();
+            engine.apply_command(pause());
+            assert_eq!(engine.health_dump().app_state, AppPhase::Paused);
+            assert!(handles.desktop_activity.running());
+            let starts_before = handles.desktop_activity.starts();
+
+            // Inject a retriable transient fault on desktop_activity during owner pause.
+            {
+                let mut inner = handles.desktop_activity.inner.lock().unwrap();
+                inner.live = false;
+                inner.state = SourceState::Faulted {
+                    reason: ErrorReason::Unknown,
+                    detail: "transient probe fault".into(),
+                };
+            }
+            engine.pump();
+            assert!(engine
+                .retry_at_epoch_secs
+                .contains_key(&SourceKind::DesktopActivity));
+            let dump = engine.health_dump();
+            let activity = dump
+                .sources
+                .iter()
+                .find(|s| s.kind == SourceKind::DesktopActivity)
+                .unwrap();
+            assert_eq!(
+                activity.state,
+                SourceState::Inactive,
+                "retriable first fault is absorbed calmly until retry runs"
+            );
+
+            // Advancing clock past backoff retries desktop_activity even while owner pause stays active.
+            handles.desktop_activity.make_live();
+            let retry_at = engine.retry_at_epoch_secs[&SourceKind::DesktopActivity];
+            clock.set(retry_at + 1);
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Paused);
+            assert!(handles.desktop_activity.starts() > starts_before);
+            assert!(handles.desktop_activity.running());
+        }
+
+        #[test]
+        fn owner_pause_during_absorbed_desktop_activity_fault_preserves_retry_and_absorption() {
+            let clock = FakeClock::new(100);
+            let (mut engine, handles) =
+                screen_engine(clock.clone(), FakeSegmentFs::default(), true);
+            engine.start();
+            assert!(handles.desktop_activity.running());
+            let starts_before = handles.desktop_activity.starts();
+
+            // Trigger one retriable desktop_activity fault while observing so it is absorbed.
+            {
+                let mut inner = handles.desktop_activity.inner.lock().unwrap();
+                inner.live = false;
+                inner.state = SourceState::Faulted {
+                    reason: ErrorReason::Unknown,
+                    detail: "transient probe fault".into(),
+                };
+            }
+            engine.pump();
+            assert!(engine
+                .retry_at_epoch_secs
+                .contains_key(&SourceKind::DesktopActivity));
+
+            // Owner pause with activity_through_pause must keep DesktopActivity absorbed
+            // and retain its live retry timer instead of surfacing red Faulted.
+            engine.apply_command(pause());
+            assert_eq!(engine.health_dump().app_state, AppPhase::Paused);
+            assert!(engine
+                .retry_at_epoch_secs
+                .contains_key(&SourceKind::DesktopActivity));
+            let dump = engine.health_dump();
+            let activity = dump
+                .sources
+                .iter()
+                .find(|s| s.kind == SourceKind::DesktopActivity)
+                .unwrap();
+            assert_eq!(activity.state, SourceState::Inactive);
+
+            // Advancing past retry_at retries and recovers DesktopActivity cleanly.
+            handles.desktop_activity.make_live();
+            let retry_at = engine.retry_at_epoch_secs[&SourceKind::DesktopActivity];
+            clock.set(retry_at + 1);
+            engine.pump();
+            assert!(handles.desktop_activity.starts() > starts_before);
+            assert!(handles.desktop_activity.running());
+        }
+
+        #[test]
+        fn pause_during_absorbed_screen_encoder_blip_stays_calm_inactive() {
+            let clock = FakeClock::new(100);
+            let (mut engine, handles) = screen_engine(clock, FakeSegmentFs::default(), false);
+            engine.start();
+
+            // Inject a single transient screen encoder error so Screen absorbs it.
+            handles.screen_encoder.inner.lock().unwrap().last_error =
+                Some("transient encode blip".into());
+            engine.pump();
+            assert!(engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+            let absorbed = engine
+                .health_dump()
+                .sources
+                .into_iter()
+                .find(|s| s.kind == SourceKind::Screen)
+                .unwrap();
+            assert_eq!(absorbed.state, SourceState::Inactive);
+
+            // Session lock / pause must clear the transient encoder error rather than
+            // un-absorbing it into visible red Faulted for the duration of the pause.
+            engine.apply_command(EngineCommand::Pause {
+                reason: PauseReason::SessionLocked,
+                duration_secs: None,
+            });
+            assert_eq!(engine.health_dump().app_state, AppPhase::Paused);
+            assert!(handles
+                .screen_encoder
+                .inner
+                .lock()
+                .unwrap()
+                .last_error
+                .is_none());
+            let locked = engine
+                .health_dump()
+                .sources
+                .into_iter()
+                .find(|s| s.kind == SourceKind::Screen)
+                .unwrap();
+            assert!(!matches!(locked.state, SourceState::Faulted { .. }));
+            assert_eq!(handles.screen.stops(), 1);
+        }
+
+        #[test]
+        fn synchronous_start_errors_on_inactive_source_preserve_open_breaker_until_resume() {
+            let clock = FakeClock::new(100);
+            let (sources, handles) = fake_sources(
+                SourceState::Inactive,
+                SourceState::Active,
+                SourceState::NoInputDevice,
+            );
+            let mut engine = engine_with(
+                clock.clone(),
+                FakeSegmentFs::default(),
+                EngineConfig::default(),
+                sources,
+            );
+
+            for attempt in 1..=5 {
+                handles.screen.queue_start_error(SourceError::new(
+                    ErrorReason::EndpointLost,
+                    format!("sync-start-fail-{attempt}"),
+                ));
+                if attempt == 1 {
+                    engine.start();
+                } else {
+                    let retry_at = engine.retry_at_epoch_secs[&SourceKind::Screen];
+                    clock.set(retry_at + 1);
+                    engine.pump();
+                }
+                let dump = engine.health_dump();
+                let screen = dump
+                    .sources
+                    .iter()
+                    .find(|s| s.kind == SourceKind::Screen)
+                    .unwrap();
+                if attempt < 5 {
+                    assert_eq!(screen.state, SourceState::Inactive);
+                    assert_eq!(dump.app_state, AppPhase::Observing);
+                    assert!(engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+                } else {
+                    assert_eq!(dump.app_state, AppPhase::Error);
+                    assert!(
+                        matches!(
+                            &screen.state,
+                            SourceState::Faulted { detail, .. } if detail.contains(BREAKER_OPEN_MARKER)
+                        ),
+                        "expected open-breaker fault to survive fold_source_states, got {:?}",
+                        screen.state
+                    );
+                }
+            }
+
+            // Additional ticks must not erase the open breaker back to Inactive.
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Error);
+            assert!(fault_details_contain(
+                &engine.health_dump(),
+                BREAKER_OPEN_MARKER
+            ));
+
+            // Explicit Resume recovers once the source can start cleanly.
+            handles.screen.set_state(SourceState::Active);
+            engine.apply_command(EngineCommand::Resume);
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+            assert!(!fault_details_contain(
+                &engine.health_dump(),
+                BREAKER_OPEN_MARKER
+            ));
+        }
+
+        #[test]
+        fn disabling_screen_clears_transient_encoder_error_without_scheduling_retry() {
+            let clock = FakeClock::new(100);
+            let (mut engine, handles) = screen_engine(clock, FakeSegmentFs::default(), false);
+            engine.start();
+
+            handles.screen_encoder.inner.lock().unwrap().last_error =
+                Some("transient encode blip".into());
+            engine.set_source_enabled(SourceKind::Screen, false);
+
+            assert!(handles
+                .screen_encoder
+                .inner
+                .lock()
+                .unwrap()
+                .last_error
+                .is_none());
+            assert!(!engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+            let screen = engine
+                .health_dump()
+                .sources
+                .into_iter()
+                .find(|s| s.kind == SourceKind::Screen)
+                .unwrap();
+            assert_eq!(handles.screen.stops(), 1);
+            assert!(!matches!(screen.state, SourceState::Faulted { .. }));
+        }
+
+        #[test]
+        fn follow_desktop_activity_respects_faulted_backoff_and_stops_on_disable() {
+            let clock = FakeClock::new(100);
+            let (mut engine, handles) =
+                screen_engine(clock.clone(), FakeSegmentFs::default(), true);
+            engine.start();
+            engine.apply_command(pause());
+            let starts_before = handles.desktop_activity.starts();
+            let stops_before = handles.desktop_activity.stops();
+
+            {
+                let mut inner = handles.desktop_activity.inner.lock().unwrap();
+                inner.state = SourceState::Faulted {
+                    reason: ErrorReason::Unknown,
+                    detail: "transient probe fault".into(),
+                };
+            }
+            engine.pump();
+            assert!(engine
+                .retry_at_epoch_secs
+                .contains_key(&SourceKind::DesktopActivity));
+
+            // Re-asserting activity_through_pause while Faulted must not bypass retry backoff.
+            engine.set_desktop_activity_through_pause(true);
+            assert_eq!(handles.desktop_activity.starts(), starts_before);
+
+            // Turning activity_through_pause off stops the faulted source and drops its retry timer.
+            engine.set_desktop_activity_through_pause(false);
+            assert_eq!(handles.desktop_activity.stops(), stops_before + 1);
+            assert!(!engine
+                .retry_at_epoch_secs
+                .contains_key(&SourceKind::DesktopActivity));
+            let activity = engine
+                .health_dump()
+                .sources
+                .into_iter()
+                .find(|s| s.kind == SourceKind::DesktopActivity)
+                .unwrap();
+            assert_eq!(activity.state, SourceState::Inactive);
+        }
+
+        #[test]
+        fn off_then_on_after_open_breaker_restores_transient_retry_absorption() {
+            let clock = FakeClock::new(100);
+            let (sources, handles) = fake_sources(
+                SourceState::Inactive,
+                SourceState::Active,
+                SourceState::NoInputDevice,
+            );
+            let mut engine = engine_with(
+                clock.clone(),
+                FakeSegmentFs::default(),
+                EngineConfig::default(),
+                sources,
+            );
+
+            // Trip Screen's breaker after 5 consecutive synchronous start failures.
+            for attempt in 1..=5 {
+                handles.screen.queue_start_error(SourceError::new(
+                    ErrorReason::EndpointLost,
+                    format!("fail-{attempt}"),
+                ));
+                if attempt == 1 {
+                    engine.start();
+                } else {
+                    let retry_at = engine.retry_at_epoch_secs[&SourceKind::Screen];
+                    clock.set(retry_at + 1);
+                    engine.pump();
+                }
+            }
+            assert_eq!(engine.health_dump().app_state, AppPhase::Error);
+            assert!(fault_details_contain(
+                &engine.health_dump(),
+                BREAKER_OPEN_MARKER
+            ));
+
+            // Toggling Screen OFF and back ON resets its lifecycle so a single transient
+            // start error on re-enable is absorbed with retry instead of opening immediately.
+            engine.set_source_enabled(SourceKind::Screen, false);
+            handles.screen.queue_start_error(SourceError::new(
+                ErrorReason::EndpointLost,
+                "single-blip-after-reenable",
+            ));
+            engine.set_source_enabled(SourceKind::Screen, true);
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+            assert!(engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+            assert!(!fault_details_contain(
+                &engine.health_dump(),
+                BREAKER_OPEN_MARKER
+            ));
+        }
+
+        #[test]
+        fn five_consecutive_screen_encode_errors_with_active_source_open_breaker() {
+            let clock = FakeClock::new(100);
+            let encoder = FakeScreenEncoder::default();
+            let encoder_view = encoder.clone();
+            let (sources, _) = active_sources_with_encoder(encoder);
+            let mut engine = engine_with(
+                clock.clone(),
+                FakeSegmentFs::default(),
+                EngineConfig::default(),
+                sources,
+            );
+            engine.start();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+
+            for attempt in 1..=5 {
+                if attempt > 1 {
+                    let retry_at = engine.retry_at_epoch_secs[&SourceKind::Screen];
+                    clock.set(retry_at + 1);
+                    // Retry clears last_error and runs fold_source_states() while ScreenSource is Active.
+                    engine.pump();
+                    assert!(encoder_view.health_snapshot().last_error.is_none());
+                    assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+                }
+                encoder_view.push_encode_error(EncoderError::new(
+                    EncoderErrorKind::EncodeFailed,
+                    format!("persistent-encode-fail-{attempt}"),
+                ));
+                emit_screen(&engine.sink(), attempt..attempt + 1);
+                engine.pump();
+
+                let dump = engine.health_dump();
+                if attempt < 5 {
+                    assert_ne!(dump.app_state, AppPhase::Error);
+                    assert!(engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+                } else {
+                    assert_eq!(dump.app_state, AppPhase::Error);
+                    assert!(fault_details_contain(&dump, BREAKER_OPEN_MARKER));
+                    let screen = dump
+                        .sources
+                        .iter()
+                        .find(|s| s.kind == SourceKind::Screen)
+                        .unwrap();
+                    assert!(matches!(
+                        &screen.state,
+                        SourceState::Faulted {
+                            reason: ErrorReason::WriteFailed,
+                            detail,
+                        } if detail.contains(BREAKER_OPEN_MARKER)
+                    ));
+                }
+            }
+
+            // Subsequent ticks keep the breaker open until explicit Resume.
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Error);
+            assert!(fault_details_contain(
+                &engine.health_dump(),
+                BREAKER_OPEN_MARKER
+            ));
+
+            engine.apply_command(EngineCommand::Resume);
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+            assert!(!fault_details_contain(
+                &engine.health_dump(),
+                BREAKER_OPEN_MARKER
+            ));
+        }
+
+        #[test]
+        fn five_consecutive_screen_finalize_errors_with_active_source_open_breaker() {
+            let clock = FakeClock::new(0);
+            let encoder = FakeScreenEncoder::default();
+            let encoder_view = encoder.clone();
+            let (sources, _) = active_sources_with_encoder(encoder);
+            let mut engine = engine_with(
+                clock.clone(),
+                FakeSegmentFs::default(),
+                EngineConfig::default(),
+                sources,
+            );
+            engine.start();
+
+            let mut now = 0u64;
+            for attempt in 1..=5 {
+                // Encode a clean frame into the open segment before rotation: clean frames
+                // must NOT reset AwaitingFinalize across persistent finalize failures.
+                emit_screen(&engine.sink(), attempt..attempt + 1);
+                engine.pump();
+                encoder_view.push_finalize_error(EncoderError::new(
+                    EncoderErrorKind::FinalizeFailed,
+                    format!("persistent-finalize-fail-{attempt}"),
+                ));
+                now += DEFAULT_SEGMENT_SECS;
+                clock.set(now);
+                engine.pump();
+
+                let dump = engine.health_dump();
+                if attempt < 5 {
+                    assert_ne!(dump.app_state, AppPhase::Error);
+                    assert!(engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+                    let retry_at = engine.retry_at_epoch_secs[&SourceKind::Screen];
+                    if retry_at >= now {
+                        now = retry_at + 1;
+                        clock.set(now);
+                    }
+                    engine.pump();
+                    assert!(encoder_view.health_snapshot().last_error.is_none());
+                } else {
+                    assert_eq!(dump.app_state, AppPhase::Error);
+                    assert!(fault_details_contain(&dump, BREAKER_OPEN_MARKER));
+                }
+            }
+
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Error);
+            engine.apply_command(EngineCommand::Resume);
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+            assert!(!fault_details_contain(
+                &engine.health_dump(),
+                BREAKER_OPEN_MARKER
+            ));
+        }
+
+        #[test]
+        fn repeated_screen_frames_during_encoder_backoff_do_not_recount_or_extend_retry() {
+            let clock = FakeClock::new(100);
+            let encoder = FakeScreenEncoder::default();
+            let encoder_view = encoder.clone();
+            let (sources, _) = active_sources_with_encoder(encoder);
+            let mut engine = engine_with(
+                clock.clone(),
+                FakeSegmentFs::default(),
+                EngineConfig::default(),
+                sources,
+            );
+            engine.start();
+
+            // Queue 10 encode errors and emit 10 frames before retry_at arrives.
+            for i in 0..10 {
+                encoder_view.push_encode_error(EncoderError::new(
+                    EncoderErrorKind::EncodeFailed,
+                    format!("burst-encode-fail-{i}"),
+                ));
+            }
+            emit_screen(&engine.sink(), 0..1);
+            engine.pump();
+            let first_retry_at = engine.retry_at_epoch_secs[&SourceKind::Screen];
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+
+            for seq in 1..10u64 {
+                emit_screen(&engine.sink(), seq..seq + 1);
+                engine.pump();
+                assert_eq!(
+                    engine.retry_at_epoch_secs.get(&SourceKind::Screen).copied(),
+                    Some(first_retry_at),
+                    "frames during scheduled encoder backoff must not extend retry_at"
+                );
+                assert_eq!(
+                    engine.health_dump().app_state,
+                    AppPhase::Observing,
+                    "frames during scheduled encoder backoff must not trip breaker early"
+                );
+            }
+            assert!(matches!(
+                engine.screen_encoder_lifecycle.breaker(),
+                observer_lifecycle::BreakerState::Closed
+            ));
+        }
+
+        #[test]
+        fn retry_desktop_activity_during_owner_pause_recovers_activity_without_clearing_pause() {
+            let clock = FakeClock::new(100);
+            let (sources, handles) = active_sources();
+            handles.desktop_activity.make_live();
+            let mut engine = engine_with(
+                clock.clone(),
+                FakeSegmentFs::default(),
+                EngineConfig::default(),
+                sources,
+            );
+            engine.start();
+            engine.apply_command(EngineCommand::SetDesktopActivityThroughPause { enabled: true });
+            engine.apply_command(EngineCommand::Pause {
+                reason: PauseReason::Operator,
+                duration_secs: Some(900),
+            });
+
+            assert_eq!(engine.health_dump().app_state, AppPhase::Paused);
+            assert!(engine.state.owner_pause().is_some());
+            let screen_starts = handles.screen.starts();
+            let mic_starts = handles.mic.starts();
+            let sys_starts = handles.system_audio.starts();
+
+            // Fail desktop_activity 5 times until its breaker opens while owner pause holds.
+            handles
+                .desktop_activity
+                .set_start_error(Some(SourceError::new(ErrorReason::Unknown, "hook failed")));
+            for attempt in 1..=5 {
+                if attempt == 1 {
+                    handles.desktop_activity.set_state(SourceState::Faulted {
+                        reason: ErrorReason::Unknown,
+                        detail: "hook failed".into(),
+                    });
+                    engine.pump();
+                } else {
+                    let retry_at = engine.retry_at_epoch_secs[&SourceKind::DesktopActivity];
+                    clock.set(retry_at + 1);
+                    engine.pump();
+                }
+            }
+            let faulted = engine.health_dump();
+            assert_eq!(faulted.app_state, AppPhase::Paused);
+            assert!(fault_details_contain(&faulted, BREAKER_OPEN_MARKER));
+
+            // Targeted retry recovers desktop_activity without ending owner pause or starting other sources.
+            handles.desktop_activity.set_start_error(None);
+            engine.apply_command(EngineCommand::RetryDesktopActivity);
+            let after = engine.health_dump();
+            assert_eq!(after.app_state, AppPhase::Paused);
+            assert!(engine.state.owner_pause().is_some());
+            assert_eq!(handles.screen.starts(), screen_starts);
+            assert_eq!(handles.mic.starts(), mic_starts);
+            assert_eq!(handles.system_audio.starts(), sys_starts);
+            assert_eq!(handles.desktop_activity.state(), SourceState::Active);
+            assert!(!fault_details_contain(&after, BREAKER_OPEN_MARKER));
+        }
+
+        #[test]
+        fn mid_segment_dimension_mismatch_does_not_fault_or_reopen_before_rotation() {
+            let clock = FakeClock::new(100);
+            let segment_fs = FakeSegmentFs::default();
+            let segment_view = segment_fs.clone();
+            let encoder = FakeScreenEncoder::with_events(segment_view.event_log());
+            let encoder_view = encoder.clone();
+            let (sources, _) = active_sources_with_encoder(encoder);
+            let mut engine =
+                engine_with(clock.clone(), segment_fs, EngineConfig::default(), sources);
+            engine.start();
+            let sink = engine.sink();
+
+            emit_screen_size(&sink, 0, 2, 2);
+            engine.pump();
+            assert_eq!(encoder_view.open_count(), 1);
+
+            // Mid-segment resolution change must drop without faulting, retrying, or finalizing early.
+            emit_screen_size(&sink, 1, 4, 2);
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+            assert!(!engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+            assert!(encoder_view
+                .health_snapshot()
+                .last_error
+                .unwrap()
+                .contains("do not match"));
+
+            // Advancing time and pausing/resuming before rotation must keep the single open partial intact.
+            clock.set(110);
+            engine.pump();
+            engine.apply_command(EngineCommand::Pause {
+                reason: PauseReason::Operator,
+                duration_secs: None,
+            });
+            clock.set(120);
+            engine.apply_command(EngineCommand::Resume);
+            emit_screen_size(&sink, 2, 4, 2);
+            engine.pump();
+            assert_eq!(
+                encoder_view.open_count(),
+                1,
+                "encoder must not reopen inside the same segment directory"
+            );
+            assert!(!segment_view
+                .events()
+                .iter()
+                .any(|event| matches!(event, FsEvent::EncoderFinalize)));
+
+            // Segment rotation finalizes the intact recording once and opens the next segment at 4x2.
+            clock.set(300);
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+            assert!(encoder_view.health_snapshot().last_error.is_none());
+            emit_screen_size(&sink, 3, 4, 2);
+            engine.pump();
+            assert_eq!(encoder_view.open_count(), 2);
+            assert!(encoder_view.health_snapshot().last_error.is_none());
+        }
+
+        #[test]
+        fn open_screen_source_breaker_is_not_cleared_by_subsequent_encoder_finalize_error() {
+            let clock = FakeClock::new(100);
+            let segment_fs = FakeSegmentFs::default();
+            let encoder = FakeScreenEncoder::with_events(segment_fs.event_log());
+            let encoder_view = encoder.clone();
+            let (sources, handles) = active_sources_with_encoder(encoder);
+            let mut engine =
+                engine_with(clock.clone(), segment_fs, EngineConfig::default(), sources);
+            engine.start();
+
+            // Open the encoder in the current segment with one healthy frame.
+            emit_screen(&engine.sink(), 0..1);
+            engine.pump();
+            assert_eq!(encoder_view.open_count(), 1);
+
+            // Trip the Screen SOURCE breaker to Open while screen_encoder_lifecycle stays Closed.
+            handles.screen.set_state(SourceState::Faulted {
+                reason: ErrorReason::EndpointLost,
+                detail: "display-gone".into(),
+            });
+            for attempt in 1..=5 {
+                if attempt == 1 {
+                    engine.pump();
+                } else {
+                    handles.screen.queue_start_error(SourceError::new(
+                        ErrorReason::EndpointLost,
+                        format!("display-gone-{attempt}"),
+                    ));
+                    let retry_at = engine.retry_at_epoch_secs[&SourceKind::Screen];
+                    clock.set(retry_at + 1);
+                    engine.pump();
+                }
+            }
+            assert_eq!(engine.health_dump().app_state, AppPhase::Error);
+            assert!(!engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+            assert!(matches!(
+                engine.screen_encoder_lifecycle.breaker(),
+                observer_lifecycle::BreakerState::Closed
+            ));
+
+            // Segment rotation hits an encoder finalize error: must NOT clear AppPhase::Error or schedule a retry.
+            encoder_view.push_finalize_error(EncoderError::new(
+                EncoderErrorKind::FinalizeFailed,
+                "finalize-after-source-breaker",
+            ));
+            clock.set(300);
+            engine.pump();
+
+            let dump = engine.health_dump();
+            assert_eq!(
+                dump.app_state,
+                AppPhase::Error,
+                "encoder error while Screen source breaker is open must preserve AppPhase::Error"
+            );
+            assert!(!engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+            assert!(fault_details_contain(&dump, BREAKER_OPEN_MARKER));
+        }
+
+        #[test]
+        fn disabled_screen_ignores_finalize_error_and_reenables_cleanly() {
+            let clock = FakeClock::new(100);
+            let segment_fs = FakeSegmentFs::default();
+            let encoder = FakeScreenEncoder::with_events(segment_fs.event_log());
+            let encoder_view = encoder.clone();
+            let (sources, handles) = active_sources_with_encoder(encoder);
+            let mut engine =
+                engine_with(clock.clone(), segment_fs, EngineConfig::default(), sources);
+            engine.start();
+            let sink = engine.sink();
+
+            // Open the encoder in the current segment with one healthy frame.
+            emit_screen(&sink, 0..1);
+            engine.pump();
+            assert_eq!(encoder_view.open_count(), 1);
+
+            // Owner disables Screen while the encoder is still open in the active segment.
+            handles.screen.set_state(SourceState::Inactive);
+            engine.apply_command(EngineCommand::SetSourceEnabled {
+                kind: SourceKind::Screen,
+                enabled: false,
+            });
+            engine.pump();
+            assert_eq!(
+                engine.source_reports[&SourceKind::Screen].state,
+                SourceState::Inactive
+            );
+
+            // Segment rotation hits an encoder finalize error while Screen is disabled:
+            // Screen must stay calm/inactive without scheduling retries or opening the breaker.
+            encoder_view.push_finalize_error(EncoderError::new(
+                EncoderErrorKind::FinalizeFailed,
+                "finalize-while-screen-disabled",
+            ));
+            clock.set(300);
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+            assert_eq!(
+                engine.source_reports[&SourceKind::Screen].state,
+                SourceState::Inactive
+            );
+            assert!(!engine.retry_at_epoch_secs.contains_key(&SourceKind::Screen));
+            assert!(matches!(
+                engine.screen_encoder_lifecycle.breaker(),
+                observer_lifecycle::BreakerState::Closed
+            ));
+            assert!(encoder_view.health_snapshot().last_error.is_none());
+
+            // Re-enabling Screen starts cleanly without hitting any stale encoder error.
+            handles.screen.set_state(SourceState::Active);
+            engine.apply_command(EngineCommand::SetSourceEnabled {
+                kind: SourceKind::Screen,
+                enabled: true,
+            });
+            emit_screen(&sink, 1..2);
+            engine.pump();
+            assert_eq!(engine.health_dump().app_state, AppPhase::Observing);
+            assert_eq!(
+                engine.source_reports[&SourceKind::Screen].state,
+                SourceState::Active
+            );
+            assert_eq!(encoder_view.open_count(), 2);
+            assert!(encoder_view.health_snapshot().last_error.is_none());
         }
     }
 }

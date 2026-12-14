@@ -207,7 +207,14 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.audio.enablemics": [],
+  "windows.audio.micfaultdetail": [],
+  "windows.audio.micfaulttile": [],
+  "windows.audio.micsdisabled": [],
+  "windows.audio.soundfaultdetail": [],
+  "windows.audio.soundfaulttile": [],
   "windows.browser.discarded": [],
+  "windows.browser.storagefailed": [],
   "windows.dashboardlock.heading": [],
   "windows.dashboardlock.locked": [],
   "windows.dashboardlock.on": [],
@@ -1910,6 +1917,16 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.screen.activitydegradeddetail": [],
+  "windows.screen.activityfaultdetail": [],
+  "windows.screen.activityfaulttile": [],
+  "windows.screen.faultdetail": [],
+  "windows.screen.faulttile": [],
+  "windows.screen.policyfaultdetail": [],
+  "windows.screen.policyfaulttile": [],
+  "windows.screen.resetexclusions": [],
+  "windows.screen.resetexclusionsfailed": [],
+  "windows.screen.turnoffactivity": [],
   "windows.screenshots.bringcount": [
     [
       "count",
@@ -1927,6 +1944,12 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ],
     [
       "display",
+      "string"
+    ]
+  ],
+  "windows.screenshots.unreadable": [
+    [
+      "folder",
       "string"
     ]
   ],
@@ -3200,6 +3223,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.ui.takeoutphotos.interrupted.journalerror.title": [],
   "windows.ui.takeoutphotos.interrupted.missingbody": [],
   "windows.ui.takeoutphotos.interrupted.missingheading": [],
   "windows.ui.takeoutphotos.interrupted.offlineautobody": [],

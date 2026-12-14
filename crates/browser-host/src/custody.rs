@@ -212,6 +212,26 @@ impl Store {
         store
     }
 
+    /// Re-attempt opening a failed store. Strict no-op returning `true` when
+    /// the store is already healthy so active periods and reservations stay intact.
+    pub fn reopen(&mut self, now_ms: u64) -> bool {
+        if !self.failed {
+            return true;
+        }
+        match self.load(now_ms) {
+            Ok(()) => {
+                self.failed = false;
+                true
+            }
+            Err(error) => {
+                tracing::warn!(target: "browser", component = "custody", outcome = "reopen_failed", error = %error, "custody reopen");
+                self.failed = true;
+                self.active = None;
+                false
+            }
+        }
+    }
+
     fn load(&mut self, now_ms: u64) -> io::Result<()> {
         for legacy in [self.root.join("gen"), self.root.join("retired")] {
             if legacy.exists() {
@@ -991,8 +1011,27 @@ impl Store {
         }
     }
 
-    pub(crate) fn clear_pending_pages(&self) {
-        let _ = fs::remove_file(self.root.join(PENDING_PAGES_FILE));
+    pub(crate) fn forget_pending_batches(&self, ids: &[(&str, &str)]) {
+        if ids.is_empty() {
+            return;
+        }
+        let path = self.root.join(PENDING_PAGES_FILE);
+        let Ok(mut batches) = read_pending_batches(&path) else {
+            return;
+        };
+        let before = batches.len();
+        batches.retain(|batch| {
+            !ids.iter()
+                .any(|(b, id)| batch.browser_id == *b && batch.batch_id == *id)
+        });
+        if batches.len() == before {
+            return;
+        }
+        if batches.is_empty() {
+            let _ = fs::remove_file(path);
+            return;
+        }
+        let _ = write_pending_batches(&path, &batches);
     }
 
     pub(crate) fn forget_pending_batch(&self, browser_id: &str, batch_id: &str) {
@@ -2038,5 +2077,55 @@ mod tests {
             BatchResult::Duplicate { .. }
         ));
         assert!(s.status(T0).full);
+    }
+
+    #[test]
+    fn reopen_recovers_failed_store_and_is_noop_when_healthy() {
+        let dir = tempfile::tempdir().unwrap();
+        let open_path = dir.path().join("open");
+        fs::write(&open_path, b"blocker").unwrap();
+        let mut s = open(dir.path(), T0);
+        assert!(s.status(T0).failed);
+
+        fs::remove_file(&open_path).unwrap();
+        assert!(s.reopen(T0 + 10));
+        assert!(!s.status(T0 + 10).failed);
+
+        // Accept a batch and verify reopen on a healthy store is a strict no-op.
+        let BatchResult::Accepted { period_id } =
+            offer(&mut s, &id(21), &[snapshot("c", "kept")], T0 + 20)
+        else {
+            panic!("expected accepted");
+        };
+        assert!(s.reopen(T0 + 30));
+        assert_eq!(
+            offer(&mut s, &id(21), &[snapshot("c", "kept")], T0 + 35),
+            BatchResult::Duplicate { period_id }
+        );
+    }
+
+    #[test]
+    fn forget_pending_batches_preserves_unlisted_batches() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = open(dir.path(), T0);
+        s.remember_pending_batch(&PendingBatch {
+            browser_id: "b1".into(),
+            batch_id: "reconciled".into(),
+            records: Vec::new(),
+        });
+        s.remember_pending_batch(&PendingBatch {
+            browser_id: "b1".into(),
+            batch_id: "concurrent".into(),
+            records: Vec::new(),
+        });
+
+        s.forget_pending_batches(&[("b1", "reconciled")]);
+        let remaining = s.pending_batches().unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].batch_id, "concurrent");
+
+        s.forget_pending_batches(&[("b1", "concurrent")]);
+        assert!(s.pending_batches().unwrap().is_empty());
+        assert!(!dir.path().join(PENDING_PAGES_FILE).exists());
     }
 }

@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source activity fault tile sub-line",
+  "context": "Windows app Home screen tile sub-line when desktop activity intake stops.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "53f0f17808c037f4922f2f96f4a5f497f38b0b955ce84660e1f13d6d9d10339f",
+  "risk": "routine",
+  "auto_merge": true
+}

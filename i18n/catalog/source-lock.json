@@ -2978,6 +2978,48 @@
       ]
     },
     {
+      "id": "windows.audio.enablemics",
+      "source": "7781640c9c501f08c8d94c19547eff037a152bbed016c2262a1218468a987ebe",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.audio.micfaultdetail",
+      "source": "95591c0cbff76a25356835003dc4ee0c156bbae8bac3154e78920d74332ee8a9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.audio.micfaulttile",
+      "source": "9b414c54455a5dfaff0d9fcca1e2a8c5cc49687304b3ecc1a99f97221cc92117",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.audio.micsdisabled",
+      "source": "a921f2b31c9d1aef1507fe6835b26f9e6bf1f872a3076ad17767ad096419a941",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.audio.soundfaultdetail",
+      "source": "eb082de2b2335afd9b5d84531a687548066c1507b8835d4af4cb37b668e33a47",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.audio.soundfaulttile",
+      "source": "1ffbc8b1d729bdf8b3b2b7464eed4badf35d22119882ebfb3a296c5d9b1bc168",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.browser.discarded",
       "source": "092a1f4ded0eef456180e2cf475a416f2d779c95acc5bc50d89b49fcf6a752c8",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -3038,6 +3080,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "windows.browser.storagefailed",
+      "source": "88b8fcd7da4295a1d560acb22c249a167895210aa9617d84310b030b42ddb299",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "windows.dashboardlock.heading",
@@ -36253,6 +36302,76 @@
       ]
     },
     {
+      "id": "windows.screen.activitydegradeddetail",
+      "source": "e998fb32969b787b72abda31112556bbfe4d82cf1607d38a5bc4c72503c4ae13",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.screen.activityfaultdetail",
+      "source": "08dc77d6d93312f645e46c63f1f1f5355a603be470aea5648c925feedb2292bb",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.screen.activityfaulttile",
+      "source": "53f0f17808c037f4922f2f96f4a5f497f38b0b955ce84660e1f13d6d9d10339f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.screen.faultdetail",
+      "source": "2cfdcc8c5e246a6ee2860187cdc7f245f3e3c6e2f65e5cccac8b922392e5948e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.screen.faulttile",
+      "source": "aa3cd49e60d47e249dc76732e27a981f0aa20d69beb4cb228351fd2704041f2b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.screen.policyfaultdetail",
+      "source": "e1c904c211a29c9e7dedd38d929da8815bd37f966f11e36f11d58d094f0a004f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.screen.policyfaulttile",
+      "source": "79160de994f2a9d399e4cf2782817c66fe6ce3d7536497a36b6293a92853e6dc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.screen.resetexclusions",
+      "source": "5167601953d3bb7ef57461cabe2a9ce22a657f153108d3146064c32ac62a5294",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.screen.resetexclusionsfailed",
+      "source": "163936a88b89ba9e39530290fa6c4610c29c1529c3e25fced382af9311c44ecd",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.screen.turnoffactivity",
+      "source": "2b5665e53eb76d3c4e4fd8259824753fe86c5e6861b13b154d20abe752a45df4",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.screenshots.bringcount",
       "source": "27e2f5299b70f6fdf864c4e5ebe638f738b3c3372fd6ce6443b90013c48715c2",
       "contract": "d47ec32665785fdbc476c9b03fc91c4ac16d1a4edfcc8730fd1fc407ad13c575",
@@ -36375,6 +36494,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "windows.screenshots.unreadable",
+      "source": "7a5fbdc3fd75b5abf383c4a47fc1fe5b78ba9faff8bf32d4892550b26274656e",
+      "contract": "8dcaf354586539218042f25d0f0125811cdf32e53202f1ff970fa3d411ca7b42",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "windows.screenshots.unreadablecount",
@@ -46244,7 +46370,7 @@
     },
     {
       "id": "windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo",
-      "source": "f9676a7da9d7b1e58e930de6a9003692f222ccc27eef35e7598679da3f84f023",
+      "source": "5897375224af122ace216d664479556806ecfc23057589eaec65104b45f6fce7",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -68561,6 +68687,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "windows.ui.takeoutphotos.interrupted.journalerror.title",
+      "source": "074db43628ef721b73786a8a125667316fa04fb3113a150fb35241bab674bdb0",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "windows.ui.takeoutphotos.interrupted.missingbody",

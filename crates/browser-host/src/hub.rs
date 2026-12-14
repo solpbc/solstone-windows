@@ -106,6 +106,7 @@ pub struct BrowserStatus {
     pub capture: &'static str,
     pub delivery: &'static str,
     pub failure: Option<&'static str>,
+    pub local_io_failed: bool,
     pub connected: Vec<ConnectedBrowser>,
     pub custody: CustodyStatus,
     pub stores: Vec<&'static str>,
@@ -133,6 +134,7 @@ pub struct Hub {
     sessions: Mutex<HashMap<u64, SessionEntry>>,
     next_session: AtomicU64,
     sessions_changed: Notify,
+    uploader_wake: Arc<Notify>,
     tx: broadcast::Sender<Publication>,
     page_counters: Mutex<Option<source_counters::SharedCounters>>,
 }
@@ -165,6 +167,7 @@ impl Hub {
             sessions: Mutex::new(HashMap::new()),
             next_session: AtomicU64::new(1),
             sessions_changed: Notify::new(),
+            uploader_wake: Arc::new(Notify::new()),
             tx,
             page_counters: Mutex::new(None),
         })
@@ -173,34 +176,73 @@ impl Hub {
     /// Count visits the store already accepted, including a batch whose save
     /// did not reach the counter file before the last process stopped.
     pub fn set_counters(&self, counters: source_counters::SharedCounters) {
-        let batches = self.store().pending_batches();
-        if let Ok(batches) = batches {
-            let mapped: Vec<source_counters::PageBatch> = batches
-                .iter()
-                .map(|batch| source_counters::PageBatch {
-                    browser_id: batch.browser_id.clone(),
-                    batch_id: batch.batch_id.clone(),
-                    records: batch
-                        .records
-                        .iter()
-                        .map(|record| source_counters::PageRecord {
-                            snapshot: record.snapshot,
-                            ctx: record.ctx.clone(),
-                            url: record.url.clone(),
-                            url_is_digest: true,
-                            at_secs: record.at_secs,
-                        })
-                        .collect(),
-                })
-                .collect();
-            if counters.reconcile_pages(&mapped) {
-                self.store().clear_pending_pages();
-            }
-        }
+        self.reconcile_counters_with(&counters);
         *self
             .page_counters
             .lock()
             .unwrap_or_else(|poison| poison.into_inner()) = Some(counters);
+    }
+
+    fn reconcile_counters_with(&self, counters: &source_counters::SharedCounters) {
+        let Ok(batches) = self.store().pending_batches() else {
+            return;
+        };
+        if batches.is_empty() {
+            return;
+        }
+        let mapped: Vec<source_counters::PageBatch> = batches
+            .iter()
+            .map(|batch| source_counters::PageBatch {
+                browser_id: batch.browser_id.clone(),
+                batch_id: batch.batch_id.clone(),
+                records: batch
+                    .records
+                    .iter()
+                    .map(|record| source_counters::PageRecord {
+                        snapshot: record.snapshot,
+                        ctx: record.ctx.clone(),
+                        url: record.url.clone(),
+                        url_is_digest: true,
+                        at_secs: record.at_secs,
+                    })
+                    .collect(),
+            })
+            .collect();
+        if counters.reconcile_pages(&mapped) {
+            let ids: Vec<(&str, &str)> = batches
+                .iter()
+                .map(|batch| (batch.browser_id.as_str(), batch.batch_id.as_str()))
+                .collect();
+            self.store().forget_pending_batches(&ids);
+        }
+    }
+
+    pub fn uploader_wake(&self) -> Arc<Notify> {
+        Arc::clone(&self.uploader_wake)
+    }
+
+    /// Re-open a failed custody store and wake the delivery loop immediately.
+    pub fn reopen_custody(&self) -> BrowserStatus {
+        let now = self.now();
+        let ok = self.store().reopen(now);
+        if ok {
+            let counters = self
+                .page_counters
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .clone();
+            if let Some(counters) = counters {
+                self.reconcile_counters_with(&counters);
+            }
+            let mut failure = self.failure.lock().unwrap_or_else(|p| p.into_inner());
+            if *failure == Some("local_io") {
+                *failure = None;
+            }
+            drop(failure);
+            self.publish_state();
+            self.uploader_wake.notify_one();
+        }
+        self.status()
     }
 
     fn now(&self) -> u64 {
@@ -406,7 +448,7 @@ impl Hub {
     }
 
     pub fn status(&self) -> BrowserStatus {
-        let (capture, delivery, failure, _, _, custody, _) = self.compute();
+        let (capture, delivery, failure, local_io_failed, _, _, custody, _) = self.compute();
         let mut connected: Vec<ConnectedBrowser> = self
             .sessions
             .lock()
@@ -426,6 +468,7 @@ impl Hub {
             capture,
             delivery,
             failure,
+            local_io_failed,
             connected,
             custody,
             stores: crate::stores::stores()
@@ -442,6 +485,7 @@ impl Hub {
         &'static str,
         &'static str,
         Option<&'static str>,
+        bool,
         Option<String>,
         Option<String>,
         CustodyStatus,
@@ -498,15 +542,23 @@ impl Hub {
                 custody.period_id.clone(),
             )
         };
+        let local_io_failed = delivery_failure == Some("local_io");
         let away = gates.away;
         (
-            capture, delivery, failure, generation, period, custody, away,
+            capture,
+            delivery,
+            failure,
+            local_io_failed,
+            generation,
+            period,
+            custody,
+            away,
         )
     }
 
     /// The `hello_ack`/`state` message for the current gate.
     fn state_message(&self, kind: &str, about: &NativeAboutSnapshot) -> Value {
-        let (capture, delivery, failure, generation, period, custody, away) = self.compute();
+        let (capture, delivery, failure, _, generation, period, custody, away) = self.compute();
         let mut m = Map::new();
         m.insert("type".into(), json!(kind));
         m.insert("capture".into(), json!(capture));

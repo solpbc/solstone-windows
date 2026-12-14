@@ -335,7 +335,16 @@ mod imp {
             sink.begin_stream();
             self.last_sink = Some(Arc::clone(&sink));
             self.set_state(SourceState::Inactive);
-            let settings = self.settings(sink)?;
+            let settings = match self.settings(sink) {
+                Ok(settings) => settings,
+                Err(error) => {
+                    self.set_state(SourceState::Faulted {
+                        reason: error.reason,
+                        detail: error.detail.clone(),
+                    });
+                    return Err(error);
+                }
+            };
             match WgcHandler::start_free_threaded(settings) {
                 Ok(control) => {
                     self.control = Some(control);
@@ -370,7 +379,7 @@ mod imp {
         fn state(&self) -> SourceState {
             if self.last_sink.is_some() && !self.policy_available.load(Ordering::SeqCst) {
                 return SourceState::Faulted {
-                    reason: ErrorReason::Unknown,
+                    reason: ErrorReason::PolicyUnavailable,
                     detail: String::new(),
                 };
             }
@@ -470,7 +479,7 @@ mod imp {
             assert_eq!(
                 src.state(),
                 SourceState::Faulted {
-                    reason: ErrorReason::Unknown,
+                    reason: ErrorReason::PolicyUnavailable,
                     detail: String::new(),
                 }
             );

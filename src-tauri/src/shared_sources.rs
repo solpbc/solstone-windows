@@ -26,8 +26,8 @@ struct Entry {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct BrowserSource<'a> {
     capture: &'a str,
-    delivery: &'a str,
     custody_full: bool,
+    custody_failed: bool,
     configured: bool,
 }
 
@@ -60,8 +60,8 @@ fn declaration(
     #[cfg(feature = "browser-host")]
     let browser = crate::browser::status().map(|b| BrowserSource {
         capture: b.capture,
-        delivery: b.delivery,
         custody_full: b.custody.full,
+        custody_failed: b.custody.failed || b.local_io_failed,
         configured: browser_configured(b.connected.len(), b.custody.held_bytes, counters),
     });
     #[cfg(not(feature = "browser-host"))]
@@ -108,7 +108,9 @@ fn configured_sources(
     let shots = match screenshots {
         Some(ScreenshotsState::On | ScreenshotsState::BringingIn) => Some("on"),
         Some(ScreenshotsState::Paused) => Some("paused"),
-        Some(ScreenshotsState::FolderMissing) => Some("needs_attention"),
+        Some(ScreenshotsState::FolderMissing | ScreenshotsState::FolderUnreadable) => {
+            Some("needs_attention")
+        }
         _ => None,
     };
     if let Some(state) = shots {
@@ -116,7 +118,13 @@ fn configured_sources(
     }
     if dump.engine_ready {
         for (source, kinds) in [
-            ("screen", vec![(SourceKind::Screen, dump.setup.screen)]),
+            (
+                "screen",
+                vec![
+                    (SourceKind::Screen, dump.setup.screen),
+                    (SourceKind::DesktopActivity, dump.setup.desktop_activity),
+                ],
+            ),
             (
                 "audio",
                 vec![
@@ -151,7 +159,7 @@ fn configured_sources(
     }
     let app_paused = dump.app_state == observer_model::AppPhase::Paused || dump.pause.is_some();
     let browser_state = browser.and_then(|b| {
-        if b.capture == "intake_off" || b.delivery == "failed" || b.custody_full {
+        if b.capture == "intake_off" || b.custody_full || b.custody_failed {
             Some("needs_attention")
         } else if matches!(b.capture, "not_paired" | "unavailable") || !b.configured {
             None
@@ -642,8 +650,8 @@ mod tests {
             Some(ScreenshotsState::FolderMissing),
             Some(BrowserSource {
                 capture: "permitted",
-                delivery: "ready",
                 custody_full: false,
+                custody_failed: false,
                 configured: true,
             }),
             &[folders_source::FolderDeclaration {
@@ -689,8 +697,8 @@ mod tests {
             Some(ScreenshotsState::On),
             Some(BrowserSource {
                 capture: "permitted",
-                delivery: "idle",
                 custody_full: false,
+                custody_failed: false,
                 configured: true,
             }),
             &[],
@@ -734,8 +742,8 @@ mod tests {
             None,
             Some(BrowserSource {
                 capture: "permitted",
-                delivery: "idle",
                 custody_full: false,
+                custody_failed: false,
                 configured: browser_configured(0, 0, Some(&counters)),
             }),
             &[],
@@ -763,8 +771,8 @@ mod tests {
             None,
             Some(BrowserSource {
                 capture: "permitted",
-                delivery: "idle",
                 custody_full: false,
+                custody_failed: false,
                 configured: browser_configured(0, 0, Some(&counters)),
             }),
             &[],
@@ -787,8 +795,8 @@ mod tests {
             None,
             Some(BrowserSource {
                 capture: "paused",
-                delivery: "idle",
                 custody_full: false,
+                custody_failed: false,
                 configured: browser_configured(0, 0, Some(&counters)),
             }),
             &[],
@@ -798,8 +806,8 @@ mod tests {
             serde_json::json!([{"source":"browsers","state":"paused","detail":null}])
         );
 
-        // Full spool or failed delivery stays needs_attention even while paused with connected: [].
-        for (delivery, custody_full) in [("kept_locally", true), ("failed", false)] {
+        // Full spool or local custody/I/O failure stays needs_attention even while paused with connected: [].
+        for (custody_full, custody_failed) in [(true, false), (false, true)] {
             let faulted = configured_sources(
                 &dump,
                 State::Off,
@@ -807,8 +815,8 @@ mod tests {
                 None,
                 Some(BrowserSource {
                     capture: "paused",
-                    delivery,
                     custody_full,
+                    custody_failed,
                     configured: false,
                 }),
                 &[],
@@ -887,5 +895,61 @@ mod tests {
         assert_eq!(entries[4].state, "on");
         assert_eq!(entries[4].detail.as_deref(), Some("z-on-00"));
         assert_eq!(entries[63].detail.as_deref(), Some("z-on-59"));
+    }
+
+    #[test]
+    fn configured_sources_surface_unreadable_screenshots_and_enabled_desktop_activity_fault() {
+        use observer_model::{ErrorReason, SourceReport};
+        use obsidian_source::State;
+        let mut dump: HealthDump = serde_json::from_value(serde_json::json!({
+            "app_state": "error", "engine_ready": true, "version": "1", "sources": []
+        }))
+        .unwrap();
+        dump.setup.screen = true;
+        dump.setup.desktop_activity = true;
+        dump.setup.mic = false;
+        dump.setup.system_audio = false;
+        dump.sources = vec![
+            SourceReport {
+                kind: SourceKind::Screen,
+                state: SourceState::Active,
+                device: None,
+            },
+            SourceReport {
+                kind: SourceKind::DesktopActivity,
+                state: SourceState::Faulted {
+                    reason: ErrorReason::PolicyUnavailable,
+                    detail: String::new(),
+                },
+                device: None,
+            },
+        ];
+
+        let entries = configured_sources(
+            &dump,
+            State::Off,
+            None,
+            Some(ScreenshotsState::FolderUnreadable),
+            None,
+            &[],
+        );
+        assert_eq!(
+            serde_json::to_value(entries).unwrap(),
+            serde_json::json!([
+                {"source": "screenshots", "state": "needs_attention", "detail": null},
+                {"source": "screen", "state": "needs_attention", "detail": null}
+            ])
+        );
+
+        // Disabled desktop_activity fault must not mark "screen" as needs_attention.
+        let mut disabled_activity = dump;
+        disabled_activity.setup.desktop_activity = false;
+        let healthy = configured_sources(&disabled_activity, State::Off, None, None, None, &[]);
+        assert_eq!(
+            serde_json::to_value(healthy).unwrap(),
+            serde_json::json!([
+                {"source": "screen", "state": "on", "detail": null}
+            ])
+        );
     }
 }

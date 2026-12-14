@@ -1469,3 +1469,103 @@ async fn held_cloud_replacement_preserves_the_delivered_copy_after_restart() {
     assert_eq!(f.journal.count(), 0);
     assert_eq!(outcomes(&f), [Outcome::Delivered, Outcome::Deleted]);
 }
+
+#[tokio::test]
+async fn two_consecutive_unreadable_listings_surface_folder_unreadable_and_recover() {
+    let mut f = fixture();
+    shot(&f, "a.png", DAY);
+    turn_on(&mut f).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    look(&mut f).await;
+    assert_eq!(status(&f).state, ScreenshotsState::On);
+
+    // First background unreadable scan stays quiet (transient tolerance).
+    *f.fs.list_error.lock().unwrap() = Some(ListError::Unreadable);
+    look(&mut f).await;
+    assert_eq!(status(&f).state, ScreenshotsState::On);
+
+    // Second consecutive unreadable scan surfaces FolderUnreadable.
+    look(&mut f).await;
+    assert_eq!(status(&f).state, ScreenshotsState::FolderUnreadable);
+
+    // Recovery on a readable scan clears FolderUnreadable and resets the streak.
+    *f.fs.list_error.lock().unwrap() = None;
+    look(&mut f).await;
+    assert_eq!(status(&f).state, ScreenshotsState::On);
+
+    // Explicit TryAgain fails fast on the first unreadable scan.
+    *f.fs.list_error.lock().unwrap() = Some(ListError::Unreadable);
+    let s = call(&mut f, Command::TryAgain).await;
+    assert_eq!(s.state, ScreenshotsState::FolderUnreadable);
+
+    // A missing folder takes precedence over FolderUnreadable.
+    *f.fs.list_error.lock().unwrap() = Some(ListError::Missing);
+    look(&mut f).await;
+    assert_eq!(status(&f).state, ScreenshotsState::FolderMissing);
+
+    // Missing -> Unreadable transition clears self.missing so TryAgain surfaces FolderUnreadable.
+    *f.fs.list_error.lock().unwrap() = Some(ListError::Missing);
+    look(&mut f).await;
+    assert_eq!(status(&f).state, ScreenshotsState::FolderMissing);
+    *f.fs.list_error.lock().unwrap() = Some(ListError::Unreadable);
+    call(&mut f, Command::TryAgain).await;
+    assert_eq!(status(&f).state, ScreenshotsState::FolderUnreadable);
+
+    // Re-pairing clears FolderUnreadable and returns to Choosing.
+    f.handle.restart_setup();
+    f.worker.restart_if_asked().await;
+    *f.fs.list_error.lock().unwrap() = None;
+    look(&mut f).await;
+    assert_eq!(status(&f).state, ScreenshotsState::Choosing);
+}
+
+#[tokio::test]
+async fn privacy_unavailable_fails_closed_without_raising_folder_unreadable() {
+    use crate::privacy::{History, Moment};
+
+    let t = |ago| Moment {
+        ms: NOW - ago,
+        offset_s: 0,
+    };
+
+    // Before confirmation: corrupt private-intervals.json fails count cleanly, stays Choosing.
+    let mut pre = fixture();
+    shot(&pre, "waiting.png", DAY);
+    std::fs::write(pre._temp.path().join("private-intervals.json"), b"{corrupt").unwrap();
+    pre.fs
+        .privacy
+        .get_or_init(|| History::open(pre._temp.path(), t(0)));
+    let s = turn_on(&mut pre).await;
+    assert_eq!(s.state, ScreenshotsState::Choosing);
+    assert!(s.count_failed);
+
+    // Once confirmed, corrupt private-intervals.json holds delivery fail-closed via
+    // engine.rs PrivacyUnavailable without raising FolderUnreadable across repeated scans or TryAgain.
+    let mut f = fixture();
+    shot(&f, "waiting.png", DAY);
+    turn_on(&mut f).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    let Fixture { dir, _temp, .. } = f;
+    std::fs::write(_temp.path().join("private-intervals.json"), b"{corrupt").unwrap();
+    let mut f = fixture_in(_temp, dir, None);
+    shot(&f, "waiting.png", DAY);
+    f.fs.privacy
+        .get_or_init(|| History::open(f._temp.path(), t(0)));
+    look(&mut f).await;
+    look(&mut f).await;
+    let s = call(&mut f, Command::TryAgain).await;
+    assert_eq!(f.journal.count(), 0);
+    assert_eq!(s.state, ScreenshotsState::BringingIn);
+    assert_eq!(s.waiting, 1);
+
+    // When privacy state is repaired, delivery resumes cleanly.
+    let Fixture { dir, _temp, .. } = f;
+    std::fs::remove_file(_temp.path().join("private-intervals.json")).unwrap();
+    let mut f = fixture_in(_temp, dir, None);
+    shot(&f, "waiting.png", DAY);
+    f.fs.privacy
+        .get_or_init(|| History::open(f._temp.path(), t(0)));
+    look(&mut f).await;
+    assert_eq!(f.journal.count(), 1);
+    assert_eq!(status(&f).state, ScreenshotsState::On);
+}

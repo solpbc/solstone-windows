@@ -50,6 +50,15 @@ pub fn resume(state: tauri::State<'_, crate::app::AppState>) -> Result<(), Strin
     Ok(())
 }
 
+/// Retry desktop activity alone without clearing an active owner pause.
+#[tauri::command]
+pub fn retry_desktop_activity(state: tauri::State<'_, crate::app::AppState>) -> Result<(), String> {
+    state
+        .commands
+        .send(EngineCommand::RetryDesktopActivity)
+        .map_err(|error| error.to_string())
+}
+
 /// Request the same draining process exit as the tray's Quit action.
 #[tauri::command]
 pub fn quit(app: tauri::AppHandle) {
@@ -699,6 +708,19 @@ pub fn set_exclusions(
     state.exclusions.set(rules)
 }
 
+/// Restore the default capture-exclusion rules (preserving default password-manager
+/// app exclusions and private-browsing exclusion) and persist them to `exclusions.json`.
+#[tauri::command]
+pub fn reset_exclusions(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, crate::app::AppState>,
+) -> Result<crate::exclusions::SetExclusionsOutcome, String> {
+    crate::logs::require_settings(&window)?;
+    Ok(state
+        .exclusions
+        .set(observer_exclusion::ExclusionRules::default()))
+}
+
 /// The distinct running apps the owner can pick to exclude (exe + a friendly
 /// label). Picking from this list keys exclusion on a real running process's
 /// exe — robust identity, not free-text.
@@ -851,6 +873,19 @@ pub fn browser_discard_waiting() -> Option<serde_json::Value> {
     }
 }
 
+/// Re-open a failed local browser custody store and immediately retry delivery.
+#[tauri::command]
+pub fn browser_reopen_custody() -> Option<serde_json::Value> {
+    #[cfg(feature = "browser-host")]
+    {
+        crate::browser::reopen_custody().and_then(|status| serde_json::to_value(status).ok())
+    }
+    #[cfg(not(feature = "browser-host"))]
+    {
+        None
+    }
+}
+
 /// The screenshots source's current state for the Settings window.
 #[tauri::command]
 pub fn screenshots_status() -> Option<serde_json::Value> {
@@ -951,6 +986,11 @@ pub async fn obsidian_continue_warning() -> Option<serde_json::Value> {
 #[tauri::command]
 pub async fn obsidian_cancel_warning() -> Option<serde_json::Value> {
     crate::obsidian::cancel_warning().await
+}
+
+#[tauri::command]
+pub async fn obsidian_try_again() -> Option<serde_json::Value> {
+    crate::obsidian::try_again().await
 }
 
 #[tauri::command]
@@ -1971,6 +2011,18 @@ pub fn import_dismiss_interrupted(
 ) -> Result<(), String> {
     crate::logs::require_settings(&window)?;
     crate::import::dismiss_interrupted(&app).map_err(|_| "import_dismiss_failed".into())
+}
+
+#[tauri::command]
+pub async fn import_reopen_store(
+    window: tauri::WebviewWindow,
+    app: tauri::AppHandle,
+) -> Result<Option<crate::import::Document>, String> {
+    crate::logs::require_settings(&window)?;
+    let reopen_app = app.clone();
+    let _ = tauri::async_runtime::spawn_blocking(move || crate::import::reopen_store(&reopen_app))
+        .await;
+    Ok(crate::import::status(&app))
 }
 
 #[tauri::command]

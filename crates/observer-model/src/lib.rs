@@ -166,6 +166,8 @@ pub enum ErrorReason {
     EndpointLost,
     /// Access to the device was denied.
     AccessDenied,
+    /// The exclusion policy file could not be read or validated.
+    PolicyUnavailable,
     /// The writer could not persist a segment.
     WriteFailed,
     /// An unclassified platform error.
@@ -502,6 +504,8 @@ pub enum ScreenshotsState {
     NoFolder,
     /// The folder was there and is gone.
     FolderMissing,
+    /// The folder is present but could not be read across repeated checks.
+    FolderUnreadable,
     /// On, and waiting for the owner to choose how far back.
     Choosing,
     /// On, and what the owner chose from before is still going in.
@@ -1029,6 +1033,7 @@ pub trait ScreenEncoder: Send {
     /// only when audio is absent.
     fn video_end_secs(&self) -> Option<f64>;
     fn last_error(&self) -> Option<String>;
+    fn clear_error(&mut self) {}
     fn health(&self) -> EncoderHealth;
 }
 

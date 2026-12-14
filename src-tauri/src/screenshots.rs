@@ -232,11 +232,16 @@ pub fn status() -> Option<serde_json::Value> {
     to_value(handle().and_then(ScreenshotsHandle::document))
 }
 
-/// The folder is gone: the one tray row names it.
+/// The folder is gone or unreadable across repeated checks: the one tray row names it.
 pub fn needs_attention() -> bool {
     handle()
         .and_then(ScreenshotsHandle::status)
-        .is_some_and(|status| status.state == ScreenshotsState::FolderMissing)
+        .is_some_and(|status| {
+            matches!(
+                status.state,
+                ScreenshotsState::FolderMissing | ScreenshotsState::FolderUnreadable
+            )
+        })
 }
 
 pub async fn turn_on() -> Option<serde_json::Value> {

@@ -1,0 +1,16 @@
+{
+  "description": "Windows app audio source calm note when all microphones are disabled",
+  "context": "Windows app audio Detail calm note when all microphones are turned off and computer sound is off.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 100,
+  "source_revision": "a921f2b31c9d1aef1507fe6835b26f9e6bf1f872a3076ad17767ad096419a941",
+  "risk": "routine",
+  "auto_merge": true
+}

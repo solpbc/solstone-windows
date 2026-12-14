@@ -769,11 +769,23 @@ fn nonempty(value: &serde_json::Value, key: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+fn is_transient_conflict_or_busy(status: u16, reason: Option<&str>, kind: Option<&str>) -> bool {
+    if reason == Some("import_queue_unreachable") {
+        return true;
+    }
+    if status == 409 && (reason == Some("journal_busy") || kind == Some("already_running")) {
+        return true;
+    }
+    status == 400
+        && reason == Some("invalid_operation_for_state")
+        && kind == Some("already_running")
+}
+
 pub fn classify(response: &HttpResponse, save: bool, expected_import: Option<&str>) -> ImportReply {
     if matches!(response.status, 401 | 403) {
         return ImportReply::AuthStop;
     }
-    if response.status >= 500 || response.status == 429 {
+    if response.status >= 500 || matches!(response.status, 408 | 429) {
         return ImportReply::Retry;
     }
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(&response.body) else {
@@ -846,7 +858,10 @@ pub fn classify(response: &HttpResponse, save: bool, expected_import: Option<&st
                 kind: kind_str.to_owned(),
             };
         }
-        let retryable = matches!(kind.as_deref(), Some("source_changed" | "already_running"));
+        if kind.as_deref() == Some("already_running") {
+            return ImportReply::Retry;
+        }
+        let retryable = kind.as_deref() == Some("source_changed");
         let clear_saved = kind.as_deref() == Some("source_changed");
         return ImportReply::Refused {
             sentence: sentence
@@ -856,6 +871,10 @@ pub fn classify(response: &HttpResponse, save: bool, expected_import: Option<&st
             reason_code: reason,
             kind,
         };
+    }
+
+    if is_transient_conflict_or_busy(response.status, reason.as_deref(), kind.as_deref()) {
+        return ImportReply::Retry;
     }
 
     let Some((sentence, reason)) = sentence.zip(reason) else {
@@ -869,7 +888,7 @@ pub fn classify(response: &HttpResponse, save: bool, expected_import: Option<&st
     };
     let retryable = matches!(
         reason.as_str(),
-        "import_queue_unreachable" | "import_metadata_failed" | "import_not_found"
+        "import_metadata_failed" | "import_not_found"
     ) && kind.as_deref() != Some("client_item_conflict");
     ImportReply::Refused {
         sentence,
@@ -990,10 +1009,19 @@ pub fn classify_sources_resumable(response: &HttpResponse) -> ResumableProbe {
     if matches!(response.status, 404 | 405) {
         return ResumableProbe::Unsupported;
     }
-    if response.status >= 500 || response.status == 429 {
+    if response.status >= 500 || matches!(response.status, 408 | 429) {
         return ResumableProbe::Retry;
     }
     if response.status != 200 {
+        if let Ok(value) = serde_json::from_slice::<serde_json::Value>(&response.body) {
+            if is_transient_conflict_or_busy(
+                response.status,
+                nonempty(&value, "reason_code").as_deref(),
+                nonempty(&value, "kind").as_deref(),
+            ) {
+                return ResumableProbe::Retry;
+            }
+        }
         return ResumableProbe::Unsupported;
     }
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(&response.body) else {
@@ -1071,7 +1099,7 @@ pub fn classify_upload_create(
             available_bytes,
         };
     }
-    if response.status >= 500 || response.status == 429 {
+    if response.status >= 500 || matches!(response.status, 408 | 429) {
         return UploadCreateReply::Retry;
     }
     if matches!(response.status, 404 | 405) {
@@ -1141,10 +1169,10 @@ pub fn classify_upload_create(
         return UploadCreateReply::Retry;
     }
     let reason = parsed.as_ref().and_then(|v| nonempty(v, "reason_code"));
-    if response.status == 409 && reason.as_deref() == Some("journal_busy") {
+    let kind = parsed.as_ref().and_then(|v| nonempty(v, "kind"));
+    if is_transient_conflict_or_busy(response.status, reason.as_deref(), kind.as_deref()) {
         return UploadCreateReply::Retry;
     }
-    let kind = parsed.as_ref().and_then(|v| nonempty(v, "kind"));
     let sentence = parsed
         .as_ref()
         .and_then(|v| nonempty(v, "error"))
@@ -1203,7 +1231,7 @@ fn classify_upload_chunk_for(
             available_bytes,
         };
     }
-    if response.status >= 500 || matches!(response.status, 405 | 429) {
+    if response.status >= 500 || matches!(response.status, 405 | 408 | 429) {
         return UploadChunkReply::Retry;
     }
     if response.status == 404 {
@@ -1247,22 +1275,21 @@ fn classify_upload_chunk_for(
         return UploadChunkReply::Retry;
     }
     let reason = parsed.as_ref().and_then(|v| nonempty(v, "reason_code"));
-    if response.status == 409 {
-        if reason.as_deref() == Some("journal_busy") {
-            return UploadChunkReply::Retry;
-        }
-        if reason.as_deref() == Some("offset_mismatch") || parsed.is_none() {
-            let next_offset = parsed
-                .as_ref()
-                .and_then(|v| v.get("next_offset"))
-                .and_then(serde_json::Value::as_u64);
-            return UploadChunkReply::OffsetMismatch { next_offset };
-        }
+    let kind = parsed.as_ref().and_then(|v| nonempty(v, "kind"));
+    if is_transient_conflict_or_busy(response.status, reason.as_deref(), kind.as_deref()) {
+        return UploadChunkReply::Retry;
+    }
+    if response.status == 409 && (reason.as_deref() == Some("offset_mismatch") || parsed.is_none())
+    {
+        let next_offset = parsed
+            .as_ref()
+            .and_then(|v| v.get("next_offset"))
+            .and_then(serde_json::Value::as_u64);
+        return UploadChunkReply::OffsetMismatch { next_offset };
     }
     if response.status == 422 && reason.as_deref() == Some("chunk_checksum_mismatch") {
         return UploadChunkReply::ChunkChecksumMismatch;
     }
-    let kind = parsed.as_ref().and_then(|v| nonempty(v, "kind"));
     let sentence = parsed
         .as_ref()
         .and_then(|v| nonempty(v, "error"))
@@ -1354,7 +1381,7 @@ pub fn classify_upload_commit(response: &HttpResponse) -> UploadCommitReply {
             available_bytes,
         };
     }
-    if response.status >= 500 || matches!(response.status, 405 | 429) {
+    if response.status >= 500 || matches!(response.status, 405 | 408 | 429) {
         return UploadCommitReply::Retry;
     }
     if response.status == 404 {
@@ -1377,17 +1404,18 @@ pub fn classify_upload_commit(response: &HttpResponse) -> UploadCommitReply {
         return UploadCommitReply::Retry;
     }
     let reason = parsed.as_ref().and_then(|v| nonempty(v, "reason_code"));
-    if response.status == 409 {
-        if reason.as_deref() == Some("journal_busy") {
-            return UploadCommitReply::Retry;
-        }
-        if reason.as_deref() == Some("incomplete_upload") || parsed.is_none() {
-            let next_offset = parsed
-                .as_ref()
-                .and_then(|v| v.get("next_offset"))
-                .and_then(serde_json::Value::as_u64);
-            return UploadCommitReply::Incomplete { next_offset };
-        }
+    let kind = parsed.as_ref().and_then(|v| nonempty(v, "kind"));
+    if is_transient_conflict_or_busy(response.status, reason.as_deref(), kind.as_deref()) {
+        return UploadCommitReply::Retry;
+    }
+    if response.status == 409
+        && (reason.as_deref() == Some("incomplete_upload") || parsed.is_none())
+    {
+        let next_offset = parsed
+            .as_ref()
+            .and_then(|v| v.get("next_offset"))
+            .and_then(serde_json::Value::as_u64);
+        return UploadCommitReply::Incomplete { next_offset };
     }
     if response.status == 422 && reason.as_deref() == Some("whole_file_checksum_mismatch") {
         let sentence = parsed
@@ -1396,7 +1424,6 @@ pub fn classify_upload_commit(response: &HttpResponse) -> UploadCommitReply {
             .unwrap_or_else(|| message("windows.ui.yourjournalcouldntacceptthis", &[]));
         return UploadCommitReply::WholeFileChecksumMismatch { sentence };
     }
-    let kind = parsed.as_ref().and_then(|v| nonempty(v, "kind"));
     let sentence = parsed
         .as_ref()
         .and_then(|v| nonempty(v, "error"))
@@ -1527,7 +1554,7 @@ mod tests {
                 ),
                 ImportReply::Delivered
             );
-            assert!(matches!(
+            assert_eq!(
                 classify(
                     &answer(
                         400,
@@ -1536,18 +1563,14 @@ mod tests {
                     save,
                     None
                 ),
-                ImportReply::Refused { .. }
-            ));
+                ImportReply::Retry
+            );
         }
     }
 
     #[test]
     fn retry_is_limited_to_known_transient_refusals() {
-        for reason in [
-            "import_queue_unreachable",
-            "import_metadata_failed",
-            "import_not_found",
-        ] {
+        for reason in ["import_metadata_failed", "import_not_found"] {
             let body = serde_json::json!({"error":"held", "reason_code":reason}).to_string();
             assert_eq!(
                 classify(&answer(400, &body), true, None),
@@ -1560,6 +1583,13 @@ mod tests {
                 }
             );
         }
+        let queue_body =
+            serde_json::json!({"error":"held", "reason_code":"import_queue_unreachable"})
+                .to_string();
+        assert_eq!(
+            classify(&answer(400, &queue_body), true, None),
+            ImportReply::Retry
+        );
         for body in [
             "not json",
             r#"{"error":"held"}"#,
@@ -1686,14 +1716,43 @@ mod tests {
                 false,
                 Some("20261122_143059")
             ),
-            ImportReply::Refused {
-                sentence: "already running".into(),
-                retryable: true,
-                clear_saved: false,
-                reason_code: Some("import_preview_required".into()),
-                kind: Some("already_running".into()),
-            }
+            ImportReply::Retry
         );
+
+        // Transient timeout / busy / queue-unreachable responses retry silently across all 5 classifiers.
+        let transient_cases = [
+            answer(408, r#"{"error":"timeout"}"#),
+            answer(429, r#"{"error":"slow down"}"#),
+            answer(
+                409,
+                r#"{"error":"already running","reason_code":"import_preview_required","kind":"already_running"}"#,
+            ),
+            answer(
+                400,
+                r#"{"error":"already running","reason_code":"invalid_operation_for_state","kind":"already_running"}"#,
+            ),
+            answer(
+                400,
+                r#"{"error":"queue unreachable","reason_code":"import_queue_unreachable"}"#,
+            ),
+        ];
+        for resp in &transient_cases {
+            assert_eq!(classify(resp, true, None), ImportReply::Retry);
+            assert_eq!(
+                classify(resp, false, Some("20261122_143059")),
+                ImportReply::Retry
+            );
+            assert_eq!(classify_sources_resumable(resp), ResumableProbe::Retry);
+            assert_eq!(
+                classify_upload_create("item", 16, resp),
+                UploadCreateReply::Retry
+            );
+            assert_eq!(
+                classify_upload_chunk_for(resp, Some("upload")),
+                UploadChunkReply::Retry
+            );
+            assert_eq!(classify_upload_commit(resp), UploadCommitReply::Retry);
+        }
 
         // Absent kind or invalid/Unicode import_id route to non-retryable needs attention.
         for (body, expected) in [

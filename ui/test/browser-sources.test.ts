@@ -7,6 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { automationContract } from "../src/lib/contract";
+import { t } from "../src/i18n";
 import * as app from "../src/main";
 import { observingDump, pausedDump } from "./fixtures";
 import type { CounterDocument } from "../src/shell/derive";
@@ -349,34 +350,205 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     expect(document.querySelector(".desk-pane")?.textContent).toContain("Chrome");
   });
 
-  it("keeps needs attention on tile and pane for full custody or failed delivery even while paused with no connected browsers", () => {
+  it("surfaces full custody and storage failure with working actions while keeping retryable delivery failures calm", async () => {
     const paused = deskPairedDump(true);
     app.__test__.setRoute("home");
     app.__test__.setHealth(paused);
     app.__test__.setCounters(counterDoc(0, null));
 
-    for (const faulted of [
-      browserStatus({
-        capture: "paused",
-        delivery: "kept_locally",
-        connected: [],
-        custody: { held_bytes: 4096, waiting: true, full: true },
-      }),
+    // Retryable delivery failure alone stays calm (Status owns sync).
+    app.__test__.setBrowser(
       browserStatus({
         capture: "paused",
         delivery: "failed",
         connected: [],
         custody: { held_bytes: 512, waiting: true, full: false },
       }),
-    ]) {
-      app.__test__.setBrowser(faulted);
-      app.__test__.renderSettings(paused);
-      expect(document.querySelector('[data-tile="browsers"] .desk-tile-word')?.textContent).toBe(
-        "needs attention",
+    );
+    app.__test__.renderSettings(paused);
+    expect(document.querySelector('[data-tile="browsers"] .desk-tile-word')?.textContent).toBe(
+      "paused",
+    );
+
+    // Full custody with waiting pages alarms and exposes working two-step discard.
+    invokeMock.mockReset();
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "browser_discard_waiting") return { left: 0 };
+      if (cmd === "browser_status") {
+        return browserStatus({
+          capture: "paused",
+          delivery: "idle",
+          connected: [],
+          custody: { held_bytes: 0, waiting: false, full: false },
+        });
+      }
+      return null;
+    });
+    app.__test__.setBrowser(
+      browserStatus({
+        capture: "paused",
+        delivery: "kept_locally",
+        connected: [],
+        custody: { held_bytes: 4096, waiting: true, full: true },
+      }),
+    );
+    app.__test__.renderSettings(paused);
+    expect(document.querySelector('[data-tile="browsers"] .desk-tile-word')?.textContent).toBe(
+      "needs attention",
+    );
+    app.__test__.openDeskSource("browsers");
+    expect(document.querySelector(".desk-pane .desk-reason")).not.toBeNull();
+    const discardLabel = t("windows.desktop.shared.copy.sourcesbrowserdiscard");
+    const discardCommitLabel = t("windows.desktop.shared.copy.sourcesbrowserdiscardcommit");
+    const tryAgainLabel = t("windows.desktop.shared.copy.tryagain");
+    const discardBtn = Array.from(document.querySelectorAll(".desk-pane button")).find(
+      (b) => b.textContent === discardLabel,
+    ) as HTMLButtonElement | undefined;
+    expect(discardBtn).toBeDefined();
+    discardBtn!.click();
+    const confirmBtn = Array.from(document.querySelectorAll(".desk-pane button")).find(
+      (b) => b.textContent === discardCommitLabel,
+    ) as HTMLButtonElement | undefined;
+    expect(confirmBtn).toBeDefined();
+    confirmBtn!.click();
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("browser_discard_waiting");
+      expect(document.querySelector('[data-browser-discard="done"]')).not.toBeNull();
+    });
+
+    // Negative twin: reserved-only full custody (waiting=false) does not offer discard.
+    app.__test__.setBrowser(
+      browserStatus({
+        capture: "paused",
+        delivery: "kept_locally",
+        connected: [],
+        custody: { held_bytes: 0, waiting: false, full: true },
+      }),
+    );
+    app.__test__.renderSettings(paused);
+    app.__test__.openDeskSource("browsers");
+    expect(
+      Array.from(document.querySelectorAll(".desk-pane button")).some(
+        (b) => b.textContent === discardLabel || b.textContent === discardCommitLabel,
+      ),
+    ).toBe(false);
+    expect(document.querySelector('[data-browser-discard="done"]')).toBeNull();
+
+    // Custody storage failure surfaces storage copy + working try again button.
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue(
+      browserStatus({
+        capture: "permitted",
+        delivery: "idle",
+        connected: [{ brand: "chrome", connected_at_ms: 1_000 }],
+        custody: { held_bytes: 0, waiting: false, full: false },
+      }),
+    );
+    app.__test__.setBrowser({
+      ...browserStatus({
+        capture: "permitted",
+        delivery: "failed",
+        connected: [{ brand: "chrome", connected_at_ms: 1_000 }],
+        custody: { held_bytes: 128, waiting: true, full: false },
+      }),
+      local_io_failed: true,
+    } as never);
+    app.__test__.renderSettings(deskPairedDump(false));
+    expect(document.querySelector('[data-tile="browsers"] .desk-tile-word')?.textContent).toBe(
+      t("windows.ui.needsattentionword"),
+    );
+    app.__test__.openDeskSource("browsers");
+    const tryAgain = Array.from(document.querySelectorAll(".desk-pane button")).find(
+      (b) => b.textContent === tryAgainLabel,
+    ) as HTMLButtonElement | undefined;
+    expect(tryAgain).toBeDefined();
+    tryAgain!.click();
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("browser_reopen_custody");
+    });
+
+    // Discard failure twin: failed discard while waiting pages remain keeps error visible alongside retry.
+    for (const mode of ["left", "reject"] as const) {
+      invokeMock.mockReset();
+      invokeMock.mockImplementation(async (cmd: string) => {
+        if (cmd === "browser_discard_waiting") {
+          if (mode === "reject") throw new Error("io error");
+          return { left: 1 };
+        }
+        if (cmd === "browser_status") {
+          return browserStatus({
+            capture: "paused",
+            delivery: "kept_locally",
+            connected: [],
+            custody: { held_bytes: 4096, waiting: true, full: true },
+          });
+        }
+        return null;
+      });
+      app.__test__.setBrowser(
+        browserStatus({
+          capture: "paused",
+          delivery: "kept_locally",
+          connected: [],
+          custody: { held_bytes: 4096, waiting: true, full: true },
+        }),
       );
+      app.__test__.renderSettings(paused);
       app.__test__.openDeskSource("browsers");
-      expect(document.querySelector(".desk-pane .desk-reason")).not.toBeNull();
-      expect(document.querySelector(".desk-pane .desk-actions")).toBeNull();
+      const firstDiscard = Array.from(document.querySelectorAll(".desk-pane button")).find(
+        (b) => b.textContent === discardLabel,
+      ) as HTMLButtonElement | undefined;
+      expect(firstDiscard).toBeDefined();
+      firstDiscard!.click();
+      const confirmDiscard = Array.from(document.querySelectorAll(".desk-pane button")).find(
+        (b) => b.textContent === discardCommitLabel,
+      ) as HTMLButtonElement | undefined;
+      expect(confirmDiscard).toBeDefined();
+      confirmDiscard!.click();
+      await vi.waitFor(() => {
+        expect(invokeMock).toHaveBeenCalledWith("browser_discard_waiting");
+        expect(document.querySelector('[data-browser-discard="failed"]')).not.toBeNull();
+      });
+      expect(
+        Array.from(document.querySelectorAll(".desk-pane button")).some(
+          (b) => b.textContent === discardLabel,
+        ),
+      ).toBe(true);
     }
+
+    // Paused desktop_activity fault restarts desktop_activity only, never global resume.
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue(null);
+    const pausedBase = deskPairedDump(true);
+    const pausedActivityFaultDump = {
+      ...pausedBase,
+      setup: {
+        ...pausedBase.setup,
+        desktop_activity: true,
+        desktop_activity_through_pause: true,
+      },
+      sources: [
+        { kind: "mic", status: "inactive" },
+        { kind: "system_audio", status: "inactive" },
+        { kind: "screen", status: "inactive" },
+        {
+          kind: "desktop_activity",
+          status: "faulted",
+          reason: "unknown",
+          detail: "hook failed (breaker open)",
+        },
+      ],
+    };
+    app.__test__.renderSettings(pausedActivityFaultDump as never);
+    app.__test__.openDeskSource("screen");
+    const restartBtn = document.querySelector(
+      '[data-automation-id="tray.menu.restartObserving"]',
+    ) as HTMLButtonElement | null;
+    expect(restartBtn).not.toBeNull();
+    restartBtn!.click();
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("retry_desktop_activity");
+    });
+    expect(invokeMock).not.toHaveBeenCalledWith("resume");
   });
 });

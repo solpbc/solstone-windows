@@ -46,6 +46,8 @@ pub enum ListError {
     Missing,
     /// It is there and couldn't be listed this time.
     Unreadable,
+    /// The local private-intervals history couldn't be read (fail-closed, not a folder fault).
+    PrivacyUnavailable,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -236,6 +238,8 @@ pub fn prepare(platform: &dyn Platform, job: &SendJob) -> Prepared {
     })
 }
 
+const UNREADABLE_THRESHOLD: u8 = 2;
+
 pub struct Engine {
     dir: PathBuf,
     platform: Arc<dyn Platform>,
@@ -243,6 +247,8 @@ pub struct Engine {
     cache: HashMap<CacheKey, Read>,
     count: Count,
     missing: bool,
+    unreadable_streak: u8,
+    folder_unreadable: bool,
     listing_incomplete: bool,
     generation: Arc<AtomicU64>,
     counters: Option<source_counters::SharedCounters>,
@@ -276,6 +282,8 @@ impl Engine {
             cache: HashMap::new(),
             count: Count::Unknown,
             missing: false,
+            unreadable_streak: 0,
+            folder_unreadable: false,
             listing_incomplete: false,
             generation: Arc::new(AtomicU64::new(0)),
             counters,
@@ -369,6 +377,8 @@ impl Engine {
         self.ledger.seen.clear();
         self.count = Count::Unknown;
         self.missing = false;
+        self.unreadable_streak = 0;
+        self.folder_unreadable = false;
         self.save();
     }
 
@@ -391,6 +401,8 @@ impl Engine {
         self.cache.clear();
         self.count = Count::Unknown;
         self.missing = false;
+        self.unreadable_streak = 0;
+        self.folder_unreadable = false;
         self.save();
     }
 
@@ -408,6 +420,9 @@ impl Engine {
         }
         self.ledger.seen.clear();
         self.count = Count::Unknown;
+        self.missing = false;
+        self.unreadable_streak = 0;
+        self.folder_unreadable = false;
         self.save();
     }
 
@@ -535,6 +550,13 @@ impl Engine {
 
     /// List the folder: the count before the confirm, or what comes in after.
     pub fn scan(&mut self) {
+        self.scan_with_options(false);
+    }
+
+    /// List the folder. When `interactive` is true (explicit owner retry), an
+    /// unreadable confirmed folder surfaces immediately; background scans require
+    /// `UNREADABLE_THRESHOLD` consecutive unreadable scans.
+    pub fn scan_with_options(&mut self, interactive: bool) {
         if !self.ledger.enabled {
             return;
         }
@@ -558,15 +580,20 @@ impl Engine {
                     },
                 );
                 if error {
-                    return Err(ListError::Unreadable);
+                    return Err(ListError::PrivacyUnavailable);
                 }
             }
             Ok(entries)
         });
-        self.listing_incomplete = matches!(&listing, Err(ListError::Unreadable));
+        self.listing_incomplete = matches!(
+            &listing,
+            Err(ListError::Unreadable | ListError::PrivacyUnavailable)
+        );
         let listing = match listing {
             Ok(listing) => {
                 self.missing = false;
+                self.unreadable_streak = 0;
+                self.folder_unreadable = false;
                 if !self.ledger.folder_seen {
                     self.ledger.folder_seen = true;
                 }
@@ -574,13 +601,34 @@ impl Engine {
             }
             Err(ListError::Missing) if self.ledger.folder_seen => {
                 self.missing = true;
+                self.unreadable_streak = 0;
+                self.folder_unreadable = false;
                 self.ledger.last_checked_ms = Some(now);
                 self.save_if_changed(before);
                 return;
             }
             // Windows' folder not made yet: empty until the first screenshot.
-            Err(ListError::Missing) => Vec::new(),
+            Err(ListError::Missing) => {
+                self.unreadable_streak = 0;
+                self.folder_unreadable = false;
+                Vec::new()
+            }
             Err(ListError::Unreadable) => {
+                self.missing = false;
+                if !self.ledger.confirmed {
+                    self.count = Count::Failed;
+                } else {
+                    self.unreadable_streak = if interactive {
+                        UNREADABLE_THRESHOLD
+                    } else {
+                        self.unreadable_streak.saturating_add(1)
+                    };
+                    self.folder_unreadable = self.unreadable_streak >= UNREADABLE_THRESHOLD;
+                }
+                return;
+            }
+            Err(ListError::PrivacyUnavailable) => {
+                self.missing = false;
                 if !self.ledger.confirmed {
                     self.count = Count::Failed;
                 }
@@ -880,6 +928,8 @@ impl Engine {
             ScreenshotsState::FolderMissing
         } else if !ledger.confirmed {
             ScreenshotsState::Choosing
+        } else if self.folder_unreadable {
+            ScreenshotsState::FolderUnreadable
         } else if paused {
             ScreenshotsState::Paused
         } else if backlog.is_some() {

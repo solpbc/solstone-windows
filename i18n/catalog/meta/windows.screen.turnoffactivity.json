@@ -1,0 +1,16 @@
+{
+  "description": "Windows app screen source button to turn off activity",
+  "context": "Windows app screen Detail action button when activity intake is degraded.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 60,
+  "source_revision": "2b5665e53eb76d3c4e4fd8259824753fe86c5e6861b13b154d20abe752a45df4",
+  "risk": "routine",
+  "auto_merge": true
+}

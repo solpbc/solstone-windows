@@ -1,5 +1,5 @@
 {
-  "description": "couldn't read imports on this device. nothing has been removed. restart the solstone app to try again.",
+  "description": "couldn't read imports on this PC. nothing has been removed.",
   "context": "The Windows app: native dialogs and imported files. Preserve the state distinction and the exact source wording.",
   "surfaces": [
     "windows-app"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 204,
-  "source_revision": "f9676a7da9d7b1e58e930de6a9003692f222ccc27eef35e7598679da3f84f023",
+  "source_revision": "5897375224af122ace216d664479556806ecfc23057589eaec65104b45f6fce7",
   "risk": "routine",
   "auto_merge": true
 }

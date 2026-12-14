@@ -23,6 +23,9 @@ use crate::import_client::{
 
 pub const RECENT_WINDOW_MS: u64 = 24 * 60 * 60 * 1000;
 pub const RECENT_MAX_ITEMS: usize = 5;
+/// Automatic resets allowed when a journal drops an open resumable upload
+/// (`upload_not_found`) before escalating to owner-visible attention.
+pub const MAX_EXPIRED_UPLOAD_RESETS: u8 = 2;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SavedProgress {
@@ -219,6 +222,9 @@ pub struct Item {
     /// Resumable chunked upload cursor scoped to one paired journal instance.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upload: Option<ResumableUploadState>,
+    /// Number of consecutive automatic resets after `upload_not_found` expiry.
+    #[serde(default)]
+    pub expired_upload_resets: u8,
 }
 
 const UPDATE_FOR_SHARE: &str = "share_journal_update";
@@ -753,6 +759,7 @@ impl Store {
         for id in foreign_ids {
             if let Some(mut item) = self.items.get(&id).cloned() {
                 item.upload = None;
+                item.expired_upload_resets = 0;
                 self.paused_uploads.remove(&id);
                 self.put(item)?;
                 changed = true;
@@ -785,6 +792,7 @@ impl Store {
                 item.review = None;
                 item.saved = None;
                 item.refusal = None;
+                item.expired_upload_resets = 0;
                 item.may_have_reached = false;
                 self.put(item)?;
                 changed = true;
@@ -875,6 +883,7 @@ impl Store {
         item.saved = None;
         item.upload = None;
         item.refusal = None;
+        item.expired_upload_resets = 0;
         item.may_have_reached = false;
         self.paused_uploads.remove(id);
         self.put(item)?;
@@ -898,6 +907,7 @@ impl Store {
         if let Some(mut item) = self.items.get(id).cloned() {
             if item.refusal.as_ref().is_some_and(|r| r.retryable) {
                 item.refusal = None;
+                item.expired_upload_resets = 0;
                 self.put(item)?;
             }
         }
@@ -945,6 +955,10 @@ pub struct Document {
     pub interrupted: bool,
     pub waiting: u64,
     pub ready_to_review: u64,
+    #[serde(default)]
+    pub held_for_journal: bool,
+    #[serde(default)]
+    pub held_for_auth: bool,
     pub needs_owner: bool,
     pub available: bool,
 }
@@ -981,6 +995,8 @@ pub fn build_document(
             interrupted: false,
             waiting: 0,
             ready_to_review: 0,
+            held_for_journal: false,
+            held_for_auth: false,
             needs_owner: true,
             available: false,
         };
@@ -1261,11 +1277,9 @@ pub fn build_document(
             pending
         },
         ready_to_review,
-        needs_owner: attention > 0
-            || review_expired_count > 0
-            || (pending > 0 && gate == VersionGate::Old)
-            || store.interrupted
-            || (pending > 0 && auth_blocked),
+        held_for_journal: pending > 0 && gate == VersionGate::Old,
+        held_for_auth: pending > 0 && auth_blocked,
+        needs_owner: attention > 0 || review_expired_count > 0,
     }
 }
 
@@ -1549,6 +1563,7 @@ where
         caption,
         sha256: None,
         upload: None,
+        expired_upload_resets: 0,
     };
     let framing = ImportFile {
         id: &item.id,
@@ -1861,6 +1876,7 @@ mod tests {
             caption: None,
             sha256: None,
             upload: None,
+            expired_upload_resets: 0,
         };
         assert!(item.progress_for("new").is_none());
         assert!(!item.refused_here("new", "2.0.52"));
@@ -1892,6 +1908,7 @@ mod tests {
             caption: None,
             sha256: None,
             upload: None,
+            expired_upload_resets: 0,
         }
     }
 
@@ -2801,5 +2818,21 @@ mod tests {
         let after_clear = Store::open(import_dir).unwrap();
         let cleared = after_clear.recent_for("journal-a", now);
         assert_eq!(cleared[0].outcome, arrived);
+    }
+
+    #[test]
+    fn legacy_item_json_without_expired_upload_resets_deserializes_to_zero() {
+        let legacy = r#"{
+            "id": "legacy-item-1",
+            "name": "archive.zip",
+            "mime": "application/zip",
+            "size": 4096,
+            "added": 1760000000000,
+            "saved": null,
+            "refusal": null
+        }"#;
+        let item: Item = serde_json::from_str(legacy).expect("legacy item.json must deserialize");
+        assert_eq!(item.id, "legacy-item-1");
+        assert_eq!(item.expired_upload_resets, 0);
     }
 }

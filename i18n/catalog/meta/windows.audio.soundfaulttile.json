@@ -1,0 +1,16 @@
+{
+  "description": "Windows app audio source computer sound fault tile sub-line",
+  "context": "Windows app Home audio tile sub-line when persistent computer sound intake stops after retries.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "1ffbc8b1d729bdf8b3b2b7464eed4badf35d22119882ebfb3a296c5d9b1bc168",
+  "risk": "routine",
+  "auto_merge": true
+}

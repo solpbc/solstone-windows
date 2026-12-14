@@ -333,6 +333,54 @@ describe("Obsidian source rows", () => {
     expect(reasons()).toBe(quiet + 1);
   });
 
+  it("keeps the switch on and exposes recovery actions on needs_attention desk panes", async () => {
+    // vault_unreadable & part_unreadable expose both folder chooser and try again.
+    for (const attention of ["vault_unreadable", "part_unreadable"] as const) {
+      invokeMock.mockReset();
+      renderDesk(status({ state: "needs_attention", attention }));
+      const toggle = pane().querySelector<HTMLInputElement>('input[type="checkbox"]');
+      expect(toggle?.checked).toBe(true);
+      expect(byId(ids["settings.sources.obsidian.attention"])).not.toBeNull();
+      const choose = byId(ids["settings.sources.obsidian.choose"]) as HTMLButtonElement | null;
+      expect(choose).not.toBeNull();
+      const buttons = Array.from(pane().querySelectorAll<HTMLButtonElement>(".desk-actions button"));
+      expect(buttons.length).toBe(2);
+      invokeMock.mockResolvedValue({
+        v: 1,
+        status: status({ state: "needs_attention", attention }),
+        refusal: "not_a_vault",
+      });
+      choose?.click();
+      await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("obsidian_choose_folder"));
+      await vi.waitFor(() => expect(byId(ids["settings.sources.obsidian.refusal"])).not.toBeNull());
+
+      invokeMock.mockReset();
+      invokeMock.mockResolvedValue({
+        v: 1,
+        status: status({ state: "needs_attention", attention }),
+        failed: true,
+      });
+      const retry = Array.from(pane().querySelectorAll<HTMLButtonElement>(".desk-actions button")).find(
+        (b) => b.getAttribute("data-automation-id") !== ids["settings.sources.obsidian.choose"],
+      );
+      expect(retry).not.toBeUndefined();
+      retry?.click();
+      await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("obsidian_try_again"));
+      await vi.waitFor(() => expect(byId(ids["settings.sources.obsidian.refusal"])).not.toBeNull());
+    }
+
+    // storage attention keeps the switch on and exposes try again only (no folder chooser).
+    invokeMock.mockReset();
+    renderDesk(status({ state: "needs_attention", attention: "storage" }));
+    expect(pane().querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(true);
+    expect(byId(ids["settings.sources.obsidian.choose"])).toBeNull();
+    const storageActions = Array.from(pane().querySelectorAll<HTMLButtonElement>(".desk-actions button"));
+    expect(storageActions.length).toBe(1);
+    invokeMock.mockResolvedValue({ v: 1, status: status({ state: "on" }) });
+    storageActions[0].click();
+    await vi.waitFor(() => expect(invokeMock).toHaveBeenCalledWith("obsidian_try_again"));
+  });
+
   it("uses no forbidden owner words", () => {
     render(status({ state: "on", waiting: 1, first_sync: { found: 2, sent: 1 }, not_on_device: 1, too_large: 1 }));
     const text = bodyText().toLowerCase();

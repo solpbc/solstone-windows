@@ -10,6 +10,7 @@ import { automationContract } from "../src/lib/contract";
 import fs from "node:fs";
 import path from "node:path";
 import * as app from "../src/main";
+import { t } from "../src/i18n";
 import setupFrameCss from "../src/setup-frame.css?inline";
 import { observingDump, sampleMarkSpec } from "./fixtures";
 
@@ -3464,8 +3465,15 @@ describe("audio page recovery", () => {
     open!.click();
   }
 
-  it("states a missing microphone with a short tile line and a sound settings button", () => {
+  it("states a missing microphone with a short tile line and a sound settings button when computer sound is off, and stays calm while computer sound can start", () => {
+    // Computer sound enabled and starting -> calm setting up, not red missing mic.
     app.__test__.renderSettings(deskDump({ kind: "mic", status: "no_input_device", device: null }) as never);
+    expect(document.querySelector('[data-tile="audio"] .desk-tile-word')?.textContent).toBe("setting up");
+
+    // Mic-only with missing mic -> needs attention + open sound settings.
+    const micOnly = deskDump({ kind: "mic", status: "no_input_device", device: null });
+    micOnly.setup.system_audio = false;
+    app.__test__.renderSettings(micOnly as never);
     openAudio();
     expect(document.body.textContent).toContain("no microphone found.");
     expect(document.querySelector(".desk-reason")).not.toBeNull();
@@ -3474,6 +3482,96 @@ describe("audio page recovery", () => {
     expect(button).toBeInstanceOf(HTMLButtonElement);
     (button as HTMLButtonElement).click();
     expect(invokeMock).toHaveBeenCalledWith("open_sound_settings");
+  });
+
+  it("prioritizes sound fault over missing mic and offers one restart intake button", () => {
+    const dump = deskDump({ kind: "mic", status: "no_input_device", device: null });
+    dump.app_state = "error";
+    dump.sources = [
+      { kind: "screen" as const, status: "active" as const, device: "Display 1" },
+      { kind: "system_audio" as const, status: "faulted" as const, reason: "endpoint_lost", detail: "lost", device: null } as never,
+      { kind: "mic" as const, status: "no_input_device" as const, device: null },
+    ];
+    app.__test__.renderSettings(dump as never);
+    openAudio();
+    const restartButtons = document.querySelectorAll(
+      `[data-automation-id="${ids["tray.menu.restartObserving"]}"]`,
+    );
+    expect(restartButtons).toHaveLength(1);
+    expect(document.body.textContent).not.toContain(t("windows.ui.nomicrophonefound"));
+  });
+
+  it("offers reset left-out list on screen policy_unavailable and surfaces save failure on persisted=false", async () => {
+    invokeMock.mockResolvedValueOnce({ persisted: false } as never);
+    const dump = deskDump({ kind: "mic", status: "inactive", device: null });
+    dump.sources = [
+      { kind: "screen" as const, status: "faulted" as const, reason: "policy_unavailable", detail: "", device: null } as never,
+      { kind: "system_audio" as const, status: "inactive" as const, device: "Speakers" },
+      { kind: "mic" as const, status: "inactive" as const, device: null },
+    ];
+    app.__test__.renderSettings(dump as never);
+    const openScreen = document.querySelector<HTMLButtonElement>('[data-tile="screen"] .desk-tile-open');
+    expect(openScreen).not.toBeNull();
+    openScreen!.click();
+    const resetBtn = [...document.querySelectorAll("button")].find(
+      (el) => el.textContent === t("windows.screen.resetexclusions"),
+    ) as HTMLButtonElement | undefined;
+    expect(resetBtn).toBeDefined();
+    expect(byId(ids["tray.menu.restartObserving"])).toBeNull();
+    const reasonsBefore = document.querySelectorAll(".desk-pane .desk-reason").length;
+    resetBtn!.click();
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("reset_exclusions");
+      expect(document.querySelectorAll(".desk-pane .desk-reason").length).toBeGreaterThan(reasonsBefore);
+    });
+    expect(invokeMock).not.toHaveBeenCalledWith("get_exclusions");
+
+    // Positive twin: persisted=true refetches exclusions and clears the error notice.
+    invokeMock.mockReset();
+    invokeMock.mockImplementation(async (cmd: string) => {
+      if (cmd === "reset_exclusions") return { persisted: true };
+      if (cmd === "get_exclusions") return { excluded_exes: [], title_patterns: [], exclude_private_browsing: true };
+      return null;
+    });
+    const resetAgain = [...document.querySelectorAll("button")].find(
+      (el) => el.textContent === t("windows.screen.resetexclusions"),
+    ) as HTMLButtonElement | undefined;
+    resetAgain!.click();
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("get_exclusions");
+    });
+    expect(document.querySelectorAll(".desk-pane .desk-reason").length).toBe(reasonsBefore);
+  });
+
+  it("shows turn off activity without restart intake on screen when pump_degraded faults desktop_activity, and keeps restart intake off technical details unless storage is faulted", () => {
+    const base = deskDump({ kind: "mic", status: "inactive", device: null });
+    const dump = {
+      ...base,
+      setup: { ...base.setup, desktop_activity: true, desktop_activity_allowed: true },
+      app_state: "error",
+      pump_degraded: true,
+      storage: null,
+      sources: [
+        { kind: "screen" as const, status: "inactive" as const, device: null },
+        { kind: "desktop_activity" as const, status: "faulted" as const, reason: "unknown", detail: "", device: null },
+        { kind: "system_audio" as const, status: "inactive" as const, device: "Speakers" },
+        { kind: "mic" as const, status: "inactive" as const, device: null },
+      ],
+    };
+    app.__test__.renderSettings(dump as never);
+    app.__test__.openDeskSource("screen");
+    app.__test__.renderSettings(dump as never);
+    expect([...document.querySelectorAll("button")].some((el) => el.textContent === t("windows.screen.turnoffactivity"))).toBe(true);
+    expect(byId(ids["tray.menu.restartObserving"])).toBeNull();
+
+    app.__test__.openDeskSource("technical");
+    app.__test__.renderSettings(dump as never);
+    expect(byId(ids["tray.menu.restartObserving"])).toBeNull();
+
+    // Positive twin: real storage fault DOES surface restart intake on technical details.
+    const storageDump = { ...dump, storage: { detail: "disk full" } };
+    app.__test__.renderSettings(storageDump as never);
+    expect(byId(ids["tray.menu.restartObserving"])).not.toBeNull();
   });
 
   it("names private windows on one line, with the browser note under it", () => {

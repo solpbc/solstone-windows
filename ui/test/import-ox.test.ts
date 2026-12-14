@@ -8,6 +8,7 @@ import { listen } from "@tauri-apps/api/event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { automationContract } from "../src/lib/contract";
+import { t } from "../src/i18n";
 import * as app from "../src/main";
 import {
   counterFacts,
@@ -123,7 +124,7 @@ function byId(id: string): HTMLElement | null {
 }
 
 describe("import OX pure derivations", () => {
-  it("status pill visual and label honor waiting > attention > ready_to_review > connected", () => {
+  it("status pill visual and label honor waiting > holds > ready_to_review > connected without import fault duplication", () => {
     expect(journalPill(caughtUp)).toBe("connected");
     expect(journalPillVisual(caughtUp)).toBe("connected");
 
@@ -135,15 +136,22 @@ describe("import OX pure derivations", () => {
     expect(journalPill(threeReview)).toBe("3 ready to review");
     expect(journalPillVisual(threeReview)).toBe("review");
 
-    // Fault with waiting == 0: never green connected, no fault text rollup on pill.
+    // Import faults belong on the import tile, not on Status.
     const faultOnly = { ...caughtUp, importsNeedOwner: true, waiting: 0 };
     expect(journalPill(faultOnly)).toBe("connected");
-    expect(journalPillVisual(faultOnly)).toBe("neutral");
+    expect(journalPillVisual(faultOnly)).toBe("connected");
 
-    // Fault beats ready_to_review.
     const faultAndReview = { ...caughtUp, importsNeedOwner: true, importsReadyToReview: 2 };
-    expect(journalPill(faultAndReview)).toBe("connected");
-    expect(journalPillVisual(faultAndReview)).toBe("neutral");
+    expect(journalPill(faultAndReview)).toBe("2 ready to review");
+    expect(journalPillVisual(faultAndReview)).toBe("review");
+
+    // Journal/auth holds stay neutral and never show caught up.
+    const heldJournal = { ...caughtUp, heldForJournal: true, waiting: 0 };
+    expect(journalPillVisual(heldJournal)).toBe("neutral");
+
+    const heldAuth = { ...caughtUp, heldForAuth: true, waiting: 0 };
+    expect(journalPill(heldAuth)).toBe("pair again");
+    expect(journalPillVisual(heldAuth)).toBe("neutral");
 
     // Waiting to sync beats ready_to_review.
     const syncingAndReview = { ...caughtUp, waitingToSync: true, waiting: 1, importsReadyToReview: 2 };
@@ -151,7 +159,7 @@ describe("import OX pure derivations", () => {
     expect(journalPillVisual(syncingAndReview)).toBe("neutral");
   });
 
-  it("status pane lead distinguishes caught up, ready to review, and imports need you", () => {
+  it("status pane lead distinguishes caught up, ready to review, and journal/auth holds without duplicating import faults", () => {
     expect(statusLead(caughtUp)).toEqual({
       headline: "all caught up",
       lines: ["everything is in your journal"],
@@ -165,9 +173,15 @@ describe("import OX pure derivations", () => {
       lines: ["open import to review and start."],
     });
     expect(statusLead({ ...caughtUp, importsNeedOwner: true, importsReadyToReview: 2 })).toEqual({
-      headline: "imports need you",
-      lines: ["open import to see why."],
+      headline: "2 imports ready to review",
+      lines: ["open import to review and start."],
     });
+    expect(statusLead({ ...caughtUp, heldForJournal: true, waiting: 0 }).headline).not.toBe(
+      "all caught up",
+    );
+    expect(statusLead({ ...caughtUp, heldForAuth: true, waiting: 0 }).headline).not.toBe(
+      "all caught up",
+    );
   });
 
   it("home import tile stays quiet when idle and applies worst-signal-wins when active", () => {
@@ -609,7 +623,7 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("2 imports ready to review");
     expect(document.querySelector(".desk-lead-line")?.textContent).toBe("open import to review and start.");
 
-    // Attention with waiting == 0 -> never connected=true.
+    // Import fault belongs on the import tile, not duplicated onto Status.
     const attnDump = deskDump({ imports_need_owner: true, imports_waiting: 0 });
     app.__test__.setHealth(attnDump);
     app.__test__.setImport(
@@ -621,10 +635,52 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     app.__test__.renderSettings(attnDump);
 
     const attnPill = document.querySelector<HTMLButtonElement>(".desk-pill")!;
-    expect(attnPill.dataset.connected).toBeUndefined();
-    expect(attnPill.dataset.pillKind).toBeUndefined();
-    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("imports need you");
-    expect(document.querySelector(".desk-lead-line")?.textContent).toBe("open import to see why.");
+    expect(attnPill.dataset.connected).toBe("true");
+    expect(document.querySelector(".desk-lead-headline")?.textContent).toBe("all caught up");
+
+    // Held imports (journal update or auth block) keep pill neutral and never claim caught up.
+    app.__test__.setImport(
+      importDoc({
+        needs_owner: false,
+        held_for_journal: true,
+        waiting: 0,
+        rows: [row({ id: "w1", name: "held.zip", state: "waiting" })],
+      }),
+    );
+    app.__test__.renderSettings(deskDump({ imports_need_owner: false, imports_waiting: 0 }));
+    const heldPill = document.querySelector<HTMLButtonElement>(".desk-pill")!;
+    expect(heldPill.dataset.connected).toBeUndefined();
+    expect(document.querySelector(".desk-lead-headline")?.textContent).not.toBe("all caught up");
+  });
+
+  it("unavailable import store renders one reopen banner with try again and no duplicate in recent", async () => {
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue(importDoc({ available: true, needs_owner: false }));
+    const dump = deskDump({ imports_need_owner: true, imports_waiting: 0 });
+    app.__test__.setHealth(dump);
+    app.__test__.setImport(
+      importDoc({
+        available: false,
+        needs_owner: true,
+        recent: "couldn't read imports on this PC. nothing has been removed.",
+      }),
+    );
+    app.__test__.openDeskSource("import");
+    app.__test__.renderSettings(dump);
+
+    const banners = document.querySelector(".desk-import-banners");
+    expect(banners?.textContent).toContain("couldn't read imports on this PC");
+    expect(document.querySelector(".desk-import-empty")?.textContent).not.toContain(
+      "couldn't read imports on this PC",
+    );
+    const tryAgain = Array.from(banners?.querySelectorAll("button") ?? []).find(
+      (b) => b.textContent === t("windows.desktop.shared.copy.tryagain"),
+    ) as HTMLButtonElement | undefined;
+    expect(tryAgain).toBeDefined();
+    tryAgain!.click();
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("import_reopen_store");
+    });
   });
 
   it("hides more imports and all import history when unpaired or awaiting confirmation while keeping choose files enabled", () => {

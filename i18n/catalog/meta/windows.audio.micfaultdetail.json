@@ -1,0 +1,16 @@
+{
+  "description": "Windows app audio source microphone fault detail diagnosis",
+  "context": "Windows app audio Detail diagnosis when persistent microphone intake stops after retries.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 160,
+  "source_revision": "95591c0cbff76a25356835003dc4ee0c156bbae8bac3154e78920d74332ee8a9",
+  "risk": "routine",
+  "auto_merge": true
+}

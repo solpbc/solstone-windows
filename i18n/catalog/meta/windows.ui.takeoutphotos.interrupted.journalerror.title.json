@@ -1,0 +1,16 @@
+{
+  "description": "Windows app Takeout Photos interrupted journal error heading",
+  "context": "Windows app Takeout Photos Detail card heading when interrupted by a journal error.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "074db43628ef721b73786a8a125667316fa04fb3113a150fb35241bab674bdb0",
+  "risk": "routine",
+  "auto_merge": true
+}

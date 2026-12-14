@@ -97,7 +97,9 @@ impl Peer for Session {
         }
         transport::response(status, &bytes)
     }
-    fn changed(&self) {}
+    fn changed(&self) {
+        notify_changes();
+    }
 }
 
 struct Photos {
@@ -107,6 +109,47 @@ struct Photos {
 }
 static PHOTOS: Mutex<Option<Photos>> = Mutex::new(None);
 static ENGINE: OnceLock<Discovery> = OnceLock::new();
+static CHANGES: OnceLock<tokio::sync::watch::Sender<u64>> = OnceLock::new();
+
+fn changes_tx() -> &'static tokio::sync::watch::Sender<u64> {
+    CHANGES.get_or_init(|| tokio::sync::watch::channel(0u64).0)
+}
+
+fn notify_changes() {
+    changes_tx().send_modify(|n| *n = n.wrapping_add(1));
+}
+
+pub fn on_changes() -> tokio::sync::watch::Receiver<u64> {
+    changes_tx().subscribe()
+}
+
+fn takeout_photos_phase_needs_attention(phase: &Value) -> bool {
+    let kind = phase.get("kind").and_then(Value::as_str);
+    let reason = phase.get("reason").and_then(Value::as_str);
+    match kind {
+        Some("failed") => !matches!(reason, Some("no_photos" | "journal_unsupported")),
+        Some("interrupted") => {
+            matches!(
+                reason,
+                Some("source_missing" | "source_changed" | "journal_error")
+            )
+        }
+        _ => false,
+    }
+}
+
+/// True when Takeout Photos has an active valid session whose current phase
+/// requires owner attention (mirroring `takeoutPhotosTileSignal`).
+pub fn takeout_photos_needs_attention() -> bool {
+    let guard = PHOTOS.lock().unwrap();
+    let Some(p) = guard.as_ref().filter(|p| active() && p.session.valid()) else {
+        return false;
+    };
+    let Some(controller) = p.controller.as_ref() else {
+        return false;
+    };
+    takeout_photos_phase_needs_attention(&controller.state())
+}
 fn private() -> PathBuf {
     platform_win::local_data_root().join("local-import")
 }
@@ -130,6 +173,7 @@ fn retire(binding: &str) {
         return;
     }
     let old = slot.take();
+    drop(slot);
     if let Some(old) = old {
         tauri::async_runtime::spawn_blocking(move || {
             if let Some(c) = &old.controller {
@@ -137,6 +181,7 @@ fn retire(binding: &str) {
             }
         });
     }
+    notify_changes();
 }
 pub fn start(app: AppHandle) {
     if std::fs::create_dir_all(private()).is_err() {
@@ -293,6 +338,8 @@ async fn refresh(app: &AppHandle, mandatory: bool) -> Option<Arc<Session>> {
         false,
         slot.availability == "ready" && slot.controller.is_some(),
     );
+    drop(photos);
+    notify_changes();
     record_authority(&s);
     if mandatory && catalog.is_none() {
         let _ = engine().action(&s.binding, "offline", "");
@@ -602,6 +649,7 @@ pub async fn takeout_photos_action(
     } else {
         let _ = tauri::async_runtime::spawn_blocking(move || c.action(&action, &id)).await;
     }
+    notify_changes();
     Ok(photo_view())
 }
 
@@ -971,5 +1019,34 @@ mod tests {
             .clone();
         assert_eq!(remaining["kind"], "takeout_photos");
         assert!(remaining["whole_zip_notes_kind"].is_null());
+    }
+
+    #[test]
+    fn takeout_photos_phase_attention_matches_non_transient_outcomes_only() {
+        for calm in [
+            json!({"kind": "idle"}),
+            json!({"kind": "scanning"}),
+            json!({"kind": "failed", "reason": "no_photos"}),
+            json!({"kind": "failed", "reason": "journal_unsupported"}),
+            json!({"kind": "interrupted", "reason": "journal_offline"}),
+            json!({"kind": "interrupted", "reason": "app_restarted"}),
+        ] {
+            assert!(
+                !takeout_photos_phase_needs_attention(&calm),
+                "expected calm for {calm}"
+            );
+        }
+        for attention in [
+            json!({"kind": "failed", "reason": "limit"}),
+            json!({"kind": "failed", "reason": "corrupt_archive"}),
+            json!({"kind": "interrupted", "reason": "source_missing"}),
+            json!({"kind": "interrupted", "reason": "source_changed"}),
+            json!({"kind": "interrupted", "reason": "journal_error"}),
+        ] {
+            assert!(
+                takeout_photos_phase_needs_attention(&attention),
+                "expected attention for {attention}"
+            );
+        }
     }
 }

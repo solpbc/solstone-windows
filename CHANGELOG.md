@@ -14,6 +14,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - recent imports now show when a file reached your journal and only mark it complete or failed once your journal confirms the outcome, instead of marking every file as already in your journal.
+- browsers no longer show an error while browser pages are still waiting to reach your journal, or while your journal is unreachable. if the app can't open its local browser storage on this PC, it tells you and lets you try reopening it from the browsers pane.
+- Obsidian now keeps its switch on and lets you choose another folder or try again when your vault can't be read. it waits until part of a vault can't be read across repeated checks before flagging it, no longer shows an error for individual notes that couldn't come in, and can be turned off even while local storage needs attention.
+- audio and screen no longer show an error during brief blips, when your PC is locked, or during pauses. they tell you plainly when audio or screen stops repeatedly with a restart button in the pane, and let you open sound settings when computer sound access is blocked or reset your left-out list if it can't be read. when computer sound is off, turning audio on with no microphone enabled in windows now tells you right away, and turning all microphones off in the app shows a note and a button to turn them back on in the audio pane.
+- screenshots now tells you when your screenshots folder can't be read across repeated checks and lets you try again or choose another folder.
+- temporary network hiccups, a busy journal, and expired uploads now retry instead of failing an import right away. if the app can't open its local import storage, it shows one notice with a button to try reopening it.
+- Google Takeout photos no longer show "needs attention" when an export has no photos or your journal needs an update. the tray dot now shows when a source or Google Takeout photos need attention, and clears once everything is resolved.
 
 ## [2.0.75] - 2026-12-13
 
