@@ -14,14 +14,14 @@ use std::time::{Duration, Instant};
 
 use journal_notices::{
     classify_probe, confirmed_absent, deliver, detail_http, detail_in_scope, feed_gap,
-    finish_retire, history_click, history_door, holds_without_probe, host_document, host_update,
-    interrupts_unless_visible, named_door, note_open_failed, notice_foreground, parse_changes,
-    parse_detail, parse_snapshot, pending_pair, pending_remove, protocol_version, registered_host,
-    removal, resume_target, row_from_detail, selection_step, selection_text, visible_notice_sample,
-    Arrival, Book, ChangeBody, DetailHttp, DoorState, Effect, FeedGap, HistoryClick, HostUpdate,
-    ItemText, Lens, NoticeOp, NoticeRow, NoticeState, OpenRecord, PendingRemove, Preferences,
-    Probe, ProbeHttp, RegisteredHost, Removal, Resume, RetireFinish, SelectionClock, SelectionStep,
-    TapFile,
+    finish_retire, group_digest, history_click, history_door, holds_without_probe, host_document,
+    host_update, interrupts_unless_visible, named_door, note_open_failed, notice_foreground,
+    parse_changes, parse_detail, parse_snapshot, pending_pair, pending_remove, protocol_version,
+    registered_host, removal, resume_target, row_from_detail, selection_step, selection_text,
+    visible_notice_sample, Arrival, Book, ChangeBody, DetailHttp, DoorState, Effect, FeedGap,
+    HistoryClick, HostUpdate, ItemText, Lens, NoticeOp, NoticeRow, NoticeState, OpenRecord,
+    PendingRemove, Preferences, Probe, ProbeHttp, RegisteredHost, Removal, Resume, RetireFinish,
+    SelectionClock, SelectionStep, TapFile,
 };
 use observer_model::{HealthDump, JournalLink, PairingPhase};
 use pl_transport_win::ObserverClient;
@@ -156,6 +156,43 @@ fn take_hold(dir: &Path) -> bool {
         let _ = std::fs::remove_file(path);
     }
     held
+}
+
+fn pending_matches_binding(
+    memory: Option<&OpenRecord>,
+    stored: Option<(&str, &str)>,
+    binding: &str,
+    scope_generation: Option<&str>,
+) -> bool {
+    let digest = match resume_target(
+        memory,
+        stored.map(|(id, _)| id),
+        stored.map(|(_, digest)| digest),
+        false,
+        false,
+    ) {
+        Resume::Open { digest, .. } => digest,
+        Resume::Leave => return false,
+    };
+    scope_generation.is_some_and(|scope_gen| group_digest(binding, scope_gen) == digest)
+}
+
+/// True when an unopened notification tap in memory or on disk matches
+/// `binding` under the saved scope generation, reusing `resume_target`'s
+/// exact precedence so `open.opened == true` never falls through to an
+/// undeleted disk file and foreign/stale pending files cannot suppress
+/// a genuine pairing's held-link resume.
+pub fn has_pending_for_binding(binding: &str) -> bool {
+    let dir = root();
+    let guard = TAP.lock().unwrap_or_else(|poison| poison.into_inner());
+    let stored = stored_pending(&dir);
+    let scope_generation = generation(&dir);
+    pending_matches_binding(
+        guard.as_ref(),
+        stored.as_ref().map(|(id, d)| (id.as_str(), d.as_str())),
+        binding,
+        scope_generation.as_deref(),
+    )
 }
 
 /// Store a validated notice and open it when the scope digest matches.
@@ -1467,5 +1504,57 @@ fn read_selection(app: &tauri::AppHandle, watch: SelectionWatch) {
     #[cfg(not(windows))]
     {
         let _ = (window, app, watch);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pending_matches_binding_respects_opened_memory_and_scope_digest() {
+        let binding = "binding-current";
+        let scope_gen = "gen-1";
+        let matching = group_digest(binding, scope_gen);
+        let foreign = group_digest("binding-other", scope_gen);
+        let id = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+        assert!(
+            pending_matches_binding(None, Some((id, &matching)), binding, Some(scope_gen)),
+            "stored pending tap for current binding suppresses held-link resume"
+        );
+        assert!(
+            !pending_matches_binding(None, Some((id, &foreign)), binding, Some(scope_gen)),
+            "stale/foreign pending file on disk must not block genuine pairing resume"
+        );
+        assert!(
+            !pending_matches_binding(None, Some((id, &matching)), binding, None),
+            "missing scope generation cannot match a binding"
+        );
+        let opened = OpenRecord {
+            id: id.to_owned(),
+            digest: matching.clone(),
+            intent: "intent-1".to_owned(),
+            opened: true,
+        };
+        assert!(
+            !pending_matches_binding(
+                Some(&opened),
+                Some((id, &matching)),
+                binding,
+                Some(scope_gen)
+            ),
+            "already-opened in-memory tap must not fall through to leftover disk file"
+        );
+        let unopened = OpenRecord {
+            id: id.to_owned(),
+            digest: matching.clone(),
+            intent: "intent-2".to_owned(),
+            opened: false,
+        };
+        assert!(
+            pending_matches_binding(Some(&unopened), None, binding, Some(scope_gen)),
+            "unopened in-memory tap matching current binding suppresses held-link resume"
+        );
     }
 }

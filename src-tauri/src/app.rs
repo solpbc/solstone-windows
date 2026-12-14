@@ -1075,6 +1075,12 @@ pub fn run(
             let credential_access = tauri::async_runtime::block_on(
                 pl_transport_win::service::launch_resume(&sync_config, &sync, &mut slot),
             );
+            let resumed_confirmed_binding = credential_access.as_ref().and_then(|access| {
+                let client = access.client_slot().load();
+                client
+                    .gate_open()
+                    .then(|| client.journal_identity().client_cert_sha256.clone())
+            });
             let pairing_admission = std::sync::atomic::AtomicBool::new(false);
             update_handoff_overlay(&data_root, &sync, &engine.setup_authority(), &pairing_admission);
 
@@ -1251,6 +1257,10 @@ pub fn run(
                 let mut rx = watch_rx;
                 let mut previous_pairing = shared_sync.lock().ok().map(|s| s.pairing.phase);
                 let mut previous_link = shared_sync.lock().ok().and_then(|s| s.journal_link);
+                let mut suppress_initial_held_link_binding = arm_cold_notice_boot_suppression(
+                    notice_on_launch.as_deref(),
+                    resumed_confirmed_binding.as_deref(),
+                );
                 async move {
                     let mut previous: Option<HealthDump> = None;
                     let notify_id = tauri::async_runtime::spawn_blocking(crate::notify::identity)
@@ -1310,10 +1320,17 @@ pub fn run(
                         );
                         log_health_transitions(previous.as_ref(), &dump);
                         // Resume a link held through pairing, including same-PC
-                        // pairing, once the ordinary confirmation gate opens.
-                        if dump.sync.pairing.phase == observer_model::PairingPhase::Paired
-                            && previous_pairing.is_some_and(|phase| phase != observer_model::PairingPhase::Paired)
-                        {
+                        // pairing, once the ordinary confirmation gate opens —
+                        // except when this launch or active state is serving a
+                        // notification click, so held `journal-target.json`
+                        // survives cold notice activation untouched.
+                        if should_resume_held_link_on_pair(
+                            previous_pairing,
+                            dump.sync.pairing.phase,
+                            &dump.sync.pairing.binding,
+                            &mut suppress_initial_held_link_binding,
+                            || crate::notices::has_pending_for_binding(&dump.sync.pairing.binding),
+                        ) {
                             let app = app.clone();
                             tauri::async_runtime::spawn(async move {
                                 let state = app.state::<AppState>();
@@ -1669,6 +1686,39 @@ pub(crate) async fn open_journal_from_launch<S: crate::windows::JournalSurface>(
     }
 }
 
+fn arm_cold_notice_boot_suppression(
+    notice_on_launch: Option<&str>,
+    resumed_confirmed_binding: Option<&str>,
+) -> Option<String> {
+    notice_on_launch.and_then(journal_notices::parse_launch)?;
+    resumed_confirmed_binding
+        .filter(|binding| !binding.is_empty())
+        .map(str::to_owned)
+}
+
+fn should_resume_held_link_on_pair(
+    previous_pairing: Option<observer_model::PairingPhase>,
+    current_pairing: observer_model::PairingPhase,
+    current_binding: &str,
+    suppress_initial_binding: &mut Option<String>,
+    notice_pending_for_binding: impl FnOnce() -> bool,
+) -> bool {
+    if current_pairing == observer_model::PairingPhase::NotPaired {
+        return false;
+    }
+    let suppressed_binding = suppress_initial_binding.take();
+    if current_pairing != observer_model::PairingPhase::Paired {
+        return false;
+    }
+    if !previous_pairing.is_some_and(|phase| phase != observer_model::PairingPhase::Paired) {
+        return false;
+    }
+    if suppressed_binding.as_deref() == Some(current_binding) {
+        return false;
+    }
+    !notice_pending_for_binding()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1815,5 +1865,171 @@ mod tests {
             assert_eq!(liveness.cadence_secs(), 0);
             now_ms += 1_000;
         }
+    }
+
+    #[test]
+    fn cold_notice_boot_suppression_arming_and_clearing() {
+        let valid = "solstone://notice/v1/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?s=0123456789abcdef";
+        let binding_a = "binding-a";
+        let binding_b = "binding-b";
+        let never_called = || -> bool {
+            panic!("steady-state or boot-suppressed tick must not probe pending notice")
+        };
+
+        assert_eq!(
+            arm_cold_notice_boot_suppression(Some(valid), Some(binding_a)).as_deref(),
+            Some(binding_a)
+        );
+        assert_eq!(
+            arm_cold_notice_boot_suppression(Some(valid), None),
+            None,
+            "unconfirmed/awaiting-confirmation or unpaired boot must not arm suppression"
+        );
+        assert_eq!(
+            arm_cold_notice_boot_suppression(Some(valid), Some("")),
+            None
+        );
+        assert_eq!(
+            arm_cold_notice_boot_suppression(Some("solstone://notice/v1/bad"), Some(binding_a)),
+            None,
+            "unparseable launch argument must not arm suppression"
+        );
+        assert_eq!(
+            arm_cold_notice_boot_suppression(None, Some(binding_a)),
+            None
+        );
+
+        // Ordering A: boot starts NotPaired, transitions to Paired for the same binding
+        // (suppressed once without calling disk probe), then later unpair -> re-pair resumes.
+        let mut suppress = arm_cold_notice_boot_suppression(Some(valid), Some(binding_a));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::NotPaired),
+            PairingPhase::Paired,
+            binding_a,
+            &mut suppress,
+            never_called,
+        ));
+        assert!(
+            suppress.is_none(),
+            "boot transition consumes one-shot binding"
+        );
+        assert!(should_resume_held_link_on_pair(
+            Some(PairingPhase::NotPaired),
+            PairingPhase::Paired,
+            binding_a,
+            &mut suppress,
+            || false,
+        ));
+
+        // Ordering B: steady-state Paired -> Paired clears suppression and never calls disk probe.
+        let mut suppress = arm_cold_notice_boot_suppression(Some(valid), Some(binding_a));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::Paired),
+            PairingPhase::Paired,
+            binding_a,
+            &mut suppress,
+            never_called,
+        ));
+        assert!(
+            suppress.is_none(),
+            "already-Paired boot tick must still clear one-shot binding"
+        );
+        assert!(should_resume_held_link_on_pair(
+            Some(PairingPhase::NotPaired),
+            PairingPhase::Paired,
+            binding_a,
+            &mut suppress,
+            || false,
+        ));
+
+        // Ordering C: previous_pairing was Paired, first dump is stale NotPaired
+        // (keeps suppression armed), second dump transitions NotPaired -> Paired.
+        let mut suppress = arm_cold_notice_boot_suppression(Some(valid), Some(binding_a));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::Paired),
+            PairingPhase::NotPaired,
+            "",
+            &mut suppress,
+            never_called,
+        ));
+        assert_eq!(suppress.as_deref(), Some(binding_a));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::NotPaired),
+            PairingPhase::Paired,
+            binding_a,
+            &mut suppress,
+            never_called,
+        ));
+        assert!(suppress.is_none());
+
+        // Ordering D: revoked while closed -> Failed -> Pairing -> AwaitingConfirmation -> Paired
+        // clears suppression on Failed so genuine new pairing still resumes held links.
+        let mut suppress = arm_cold_notice_boot_suppression(Some(valid), Some(binding_a));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::NotPaired),
+            PairingPhase::Failed,
+            "",
+            &mut suppress,
+            never_called,
+        ));
+        assert!(suppress.is_none(), "Failed ends the boot-hydration window");
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::Failed),
+            PairingPhase::Pairing,
+            "",
+            &mut suppress,
+            never_called,
+        ));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::Pairing),
+            PairingPhase::AwaitingConfirmation,
+            binding_b,
+            &mut suppress,
+            never_called,
+        ));
+        assert!(should_resume_held_link_on_pair(
+            Some(PairingPhase::AwaitingConfirmation),
+            PairingPhase::Paired,
+            binding_b,
+            &mut suppress,
+            || false,
+        ));
+
+        // Ordering E: NotPaired -> Pairing -> AwaitingConfirmation -> Paired also clears on Pairing.
+        let mut suppress = arm_cold_notice_boot_suppression(Some(valid), Some(binding_a));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::NotPaired),
+            PairingPhase::Pairing,
+            "",
+            &mut suppress,
+            never_called,
+        ));
+        assert!(suppress.is_none(), "Pairing ends the boot-hydration window");
+        assert!(should_resume_held_link_on_pair(
+            Some(PairingPhase::AwaitingConfirmation),
+            PairingPhase::Paired,
+            binding_b,
+            &mut suppress,
+            || false,
+        ));
+
+        // Different binding on first Paired tick does not inherit boot suppression.
+        let mut suppress = arm_cold_notice_boot_suppression(Some(valid), Some(binding_a));
+        assert!(should_resume_held_link_on_pair(
+            Some(PairingPhase::NotPaired),
+            PairingPhase::Paired,
+            binding_b,
+            &mut suppress,
+            || false,
+        ));
+
+        // Active matching notice suppresses resume even after boot binding is cleared.
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::AwaitingConfirmation),
+            PairingPhase::Paired,
+            binding_b,
+            &mut suppress,
+            || true,
+        ));
     }
 }
