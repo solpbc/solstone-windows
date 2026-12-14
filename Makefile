@@ -161,6 +161,7 @@ ci: preflight-toolchain preflight-cargo-deny
 	sha256sum -c vendor/solstone-core-structured-exports.sha256
 	sha256sum -c crates/folders-source/vendor/solstone-folder-eligibility.sha256
 	sha256sum -c vendor/solstone-import-transfer.sha256
+	sha256sum -c vendor/solstone-notice-presentation.sha256
 	node scripts/i18n.mjs --check
 	$(CARGO) fmt --check
 	$(CARGO) clippy --locked --workspace $(REMOTE_CRATES) --all-targets -- -D warnings
@@ -189,6 +190,7 @@ ci-full:
 	sha256sum -c vendor/solstone-core-structured-exports.sha256
 	sha256sum -c crates/folders-source/vendor/solstone-folder-eligibility.sha256
 	sha256sum -c vendor/solstone-import-transfer.sha256
+	sha256sum -c vendor/solstone-notice-presentation.sha256
 	$(MAKE) ci
 	$(MAKE) check-release-advisory-config
 	$(MAKE) win-host-ci

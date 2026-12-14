@@ -85,6 +85,14 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         name: "notice",
         owner: None,
     },
+    // One fixed script read of the journal webview. The controller is borrowed
+    // only for CoreWebView2 and that script's completion callback.
+    ApprovedNode {
+        path: "crates/platform-win/src/lib.rs",
+        kind: ApprovedKind::ModDecl,
+        name: "page_eval",
+        owner: None,
+    },
     ApprovedNode {
         path: "crates/pl-transport-win/src/credential.rs",
         kind: ApprovedKind::Fn,

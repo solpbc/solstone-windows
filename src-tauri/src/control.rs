@@ -47,6 +47,10 @@ pub fn signal_web_tile(tile_id: &str) -> bool {
     observer_model::open_web_tile_verb(tile_id).is_some_and(|verb| signal(&verb))
 }
 
+pub fn signal_notice(id: &str, digest: &str) -> bool {
+    observer_model::open_notice_verb(id, digest).is_some_and(|verb| signal(&verb))
+}
+
 /// Surface About on an already-running instance. Without this, `--open-view
 /// about` against a live app fell through to the surface verb and opened
 /// Settings, so the flag silently did the wrong thing rather than failing.
@@ -110,6 +114,15 @@ impl ControlActions for TauriControlActions {
 
     fn open_web_tile(&self, tile_id: &str) {
         crate::web_tile::open_link(&self.app, tile_id.to_owned());
+    }
+
+    fn open_notice(&self, id: &str, digest: &str) {
+        let app = self.app.clone();
+        let id = id.to_owned();
+        let digest = digest.to_owned();
+        tokio::spawn(async move {
+            crate::notices::accept(&app, &id, &digest).await;
+        });
     }
 
     fn setup_sequence_enabled(&self) -> bool {

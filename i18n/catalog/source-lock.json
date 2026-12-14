@@ -34776,6 +34776,111 @@
       ]
     },
     {
+      "id": "windows.notices.apionly",
+      "source": "4f0a8a894b4567a3f46eb38550d48927cbbba66f476392b86bb8af84890339b9",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.body",
+      "source": "58f20032b867eead42fcb38738cd05c2331f86d624b279a124a4caf981456a27",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.denied",
+      "source": "89991e0daa7748c74788c6eb79faff880a4adac1b42e99c7f8accc3e0f33ad9f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.deniedcta",
+      "source": "18606a2d3cae322e24ae2fb563c2300dbf672b2b50ec536c752c1116520a8542",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.history",
+      "source": "38d34967e9fc1e05b888c9f5949f441032b71632e02f0e33ee35e25b40299a42",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.locked",
+      "source": "b2912ca7983f6d1ffeffbdbe735bb388611a21783ec1ca6411ce670cc69fc6b2",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.off",
+      "source": "dbcd609936f49e857ddd8d6d78e4290431598a41c1c339efcbb61c7afe6fd70e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.offline",
+      "source": "8f79bac8df89aa28784c5ebe324dc7d17c0b164ca8e708bd63791e14c3ab284b",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.older",
+      "source": "ecbd6926a627c88c79c55c8a5bdd2c0f8aaec318fa9a899ee290f761d4ec01a8",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.on",
+      "source": "12849b70eac180fea9370158875aab7a9dae82f759048463fc1fbde30bc1c095",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.open",
+      "source": "c387a1efbc424346064c341e6721159c812a52b1b5b432519b404812c54f8209",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.recovery",
+      "source": "66ef1500e1250e8d3f4ae94416b0a30259af0fe904c3693ff813434d3adf0016",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.section",
+      "source": "1f494307abce4c1b5422e9d978b4479c368c55040275271a87fdca51f609fe4c",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.toggle",
+      "source": "763f1b43a87c4be51488f06bb2be25fb7a3a9e8958cc0458ff4eab9fb8193896",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.notices.unpaired",
+      "source": "5e08b2b3149e0c5581fff9a45eae99987fa480e528e0718853791a76b059ba62",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.obsidian.chooseobsidianvault",
       "source": "724a5b39afeb2d6ddb260d48388880eb84959120a890270dd5fb4c487a7b4b36",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

@@ -1,0 +1,16 @@
+{
+  "description": "Caption when the list is current and the ready page is not.",
+  "context": "Caption when the list is current and the ready page is not.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "4f0a8a894b4567a3f46eb38550d48927cbbba66f476392b86bb8af84890339b9",
+  "risk": "routine",
+  "auto_merge": true
+}

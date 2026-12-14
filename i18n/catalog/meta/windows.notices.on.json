@@ -1,0 +1,16 @@
+{
+  "description": "Caption while notifications on this PC are on and Windows allows them.",
+  "context": "Caption while notifications on this PC are on and Windows allows them.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "12849b70eac180fea9370158875aab7a9dae82f759048463fc1fbde30bc1c095",
+  "risk": "routine",
+  "auto_merge": true
+}

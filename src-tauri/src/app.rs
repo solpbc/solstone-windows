@@ -711,6 +711,7 @@ pub fn run(
     journal_link_on_launch: bool,
     social_join_on_launch: bool,
     web_tile_on_launch: Option<String>,
+    notice_on_launch: Option<String>,
 ) {
     tracing::info!(
         target: "lifecycle",
@@ -839,6 +840,10 @@ pub fn run(
             crate::ipc::connect_found_journal,
             crate::ipc::use_deferred_link,
             crate::ipc::dismiss_deferred_link,
+            crate::notices::notices_door,
+            crate::notices::notices_alerts_set,
+            crate::notices::notices_history_open,
+            crate::notices::notices_open_os_settings,
         ])
         .setup(move |app| {
             match crate::lifecycle::acquire_single_instance() {
@@ -850,6 +855,9 @@ pub fn run(
                     );
                     let acknowledged = if std::env::args().any(|arg| arg == "--windows-share-ready") {
                         crate::control::signal_share_ready()
+                    } else if let Some(notice) = notice_on_launch.as_deref() {
+                        journal_notices::parse_launch(notice)
+                            .is_some_and(|parsed| crate::control::signal_notice(&parsed.id, &parsed.digest))
                     } else if social_join_on_launch {
                         crate::control::signal_social_join()
                     } else if journal_link_on_launch {
@@ -1144,6 +1152,7 @@ pub fn run(
             crate::shared_sources::start(app.handle().clone(), source_counters);
             // Pinned tiles on home: dark unless the journal advertises tiles.
             crate::tiles::start(app.handle().clone());
+            crate::notices::start(app.handle().clone());
 
             // In-app updater: construct the Velopack-backed controller (honest
             // state earned from the feed, persisted next to pairing.json),
@@ -1286,6 +1295,7 @@ pub fn run(
                         }
                         crate::shared_sources::observe(&app, &dump, link_watch.had_network);
                         crate::tiles::observe(&app, &dump, link_watch.had_network);
+                        crate::notices::observe(&app, &dump, link_watch.had_network);
                         crate::glow::observe(&dump, link_watch.had_network);
                         // After the transport copy, so a frame never becomes a real pair.
                         let now_ms = std::time::SystemTime::now()
@@ -1436,6 +1446,7 @@ pub fn run(
                         platform_win::network_available(),
                     );
                     crate::tiles::observe(&app, &terminal, platform_win::network_available());
+                    crate::notices::observe(&app, &terminal, platform_win::network_available());
                     log_health_transitions(previous.as_ref(), &terminal);
                     crate::tray::apply_state(&mut tray_menu, &terminal, *update_notice.borrow());
                     let _ = app.emit("health://changed", &terminal);
@@ -1501,6 +1512,7 @@ pub fn run(
                                     crate::import::on_system_resumed();
                                     crate::folders::on_system_resumed();
                                     if platform_win::is_session_eligible() {
+                                        crate::notices::release_held(&dashboard_app);
                                         Some(EngineCommand::SystemResume)
                                     } else {
                                         Some(EngineCommand::Pause {
@@ -1538,7 +1550,14 @@ pub fn run(
             let handle = app.handle();
             let pending_link = pl_transport_win::journal_target::read(&platform_win::local_data_root())
                 .is_ok_and(|pending| pending.target.is_some() || pending.invalid_notice);
-            if social_join_on_launch {
+            if let Some(notice) = notice_on_launch.clone() {
+                let handle = handle.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Some(parsed) = journal_notices::parse_launch(&notice) {
+                        crate::notices::accept(&handle, &parsed.id, &parsed.digest).await;
+                    }
+                });
+            } else if social_join_on_launch {
                 let handle = handle.clone();
                 tauri::async_runtime::spawn(crate::journal_links::open_social_join(handle));
             } else if journal_link_on_launch || pending_link {

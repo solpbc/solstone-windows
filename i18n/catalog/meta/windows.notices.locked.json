@@ -1,0 +1,16 @@
+{
+  "description": "Caption while the journal window is locked. The click waits.",
+  "context": "Caption while the journal window is locked. The click waits.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "b2912ca7983f6d1ffeffbdbe735bb388611a21783ec1ca6411ce670cc69fc6b2",
+  "risk": "routine",
+  "auto_merge": true
+}

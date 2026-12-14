@@ -1,0 +1,16 @@
+{
+  "description": "Label of the switch for notifications on this PC.",
+  "context": "Label of the switch for notifications on this PC.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "763f1b43a87c4be51488f06bb2be25fb7a3a9e8958cc0458ff4eab9fb8193896",
+  "risk": "routine",
+  "auto_merge": true
+}

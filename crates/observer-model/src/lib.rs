@@ -1122,6 +1122,8 @@ pub const SURFACE_SETTINGS_VERB: &[u8] = b"surface-settings\n";
 pub const RELOAD_SETUP_VERB: &[u8] = b"reload-setup\n";
 /// `open-web-tile <tile id>\n`: open a tile the owner already added.
 pub const OPEN_WEB_TILE_VERB_PREFIX: &[u8] = b"open-web-tile ";
+/// `open-notice <id> <digest>\n`: the id and scope digest, never the pairing binding.
+pub const OPEN_NOTICE_VERB_PREFIX: &[u8] = b"open-notice ";
 
 /// The control message asking the running app to open one tile.
 pub fn open_web_tile_verb(tile_id: &str) -> Option<Vec<u8>> {
@@ -1131,6 +1133,27 @@ pub fn open_web_tile_verb(tile_id: &str) -> Option<Vec<u8>> {
         verb.push(b'\n');
         verb
     })
+}
+
+pub fn open_notice_verb(id: &str, digest: &str) -> Option<Vec<u8>> {
+    journal_notices::parse_launch(&journal_notices::launch_uri(id, digest)).map(|_| {
+        let mut verb = OPEN_NOTICE_VERB_PREFIX.to_vec();
+        verb.extend_from_slice(id.as_bytes());
+        verb.push(b' ');
+        verb.extend_from_slice(digest.as_bytes());
+        verb.push(b'\n');
+        verb
+    })
+}
+
+pub fn notice_from_verb(buf: &[u8]) -> Option<(&str, &str)> {
+    let rest = buf
+        .strip_prefix(OPEN_NOTICE_VERB_PREFIX)?
+        .strip_suffix(b"\n")?;
+    let rest = std::str::from_utf8(rest).ok()?;
+    let (id, digest) = rest.split_once(' ')?;
+    journal_notices::parse_launch(&journal_notices::launch_uri(id, digest))?;
+    Some((id, digest))
 }
 
 fn web_tile_from_verb(buf: &[u8]) -> Option<&str> {
@@ -1153,6 +1176,7 @@ pub trait ControlActions {
     }
     fn reload_setup(&self);
     fn open_web_tile(&self, _tile_id: &str) {}
+    fn open_notice(&self, _id: &str, _digest: &str) {}
     fn setup_sequence_enabled(&self) -> bool {
         false
     }
@@ -1165,6 +1189,14 @@ pub fn dispatch_control<A: ControlActions>(buf: &[u8], actions: &A) -> bool {
     } else if buf.starts_with(OPEN_SOCIAL_JOIN_VERB) {
         actions.open_social_join();
         true
+    } else if buf.starts_with(OPEN_NOTICE_VERB_PREFIX) {
+        match notice_from_verb(buf) {
+            Some((id, digest)) => {
+                actions.open_notice(id, digest);
+                true
+            }
+            None => false,
+        }
     } else if buf.starts_with(OPEN_WEB_TILE_VERB_PREFIX) {
         match web_tile_from_verb(buf) {
             Some(tile_id) => {
@@ -1946,6 +1978,48 @@ mod tests {
                 view.label()
             );
         }
+    }
+
+    #[test]
+    fn notice_verb_carries_id_and_digest_without_opening_a_journal_link() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Mutex;
+
+        struct Rec {
+            id: Mutex<Option<String>>,
+            digest: Mutex<Option<String>>,
+            journal: AtomicBool,
+        }
+        impl ControlActions for Rec {
+            fn open_settings(&self) {}
+            fn open_about(&self) {}
+            fn open_journal(&self) {
+                self.journal.store(true, Ordering::SeqCst);
+            }
+            fn reload_setup(&self) {}
+            fn open_notice(&self, id: &str, digest: &str) {
+                *self.id.lock().expect("id") = Some(id.to_owned());
+                *self.digest.lock().expect("digest") = Some(digest.to_owned());
+            }
+        }
+        let id = "0123456789abcdef0123456789abcdef";
+        let digest = "0123456789abcdef";
+        let verb = open_notice_verb(id, digest).expect("verb");
+        let text = String::from_utf8(verb.clone()).expect("utf8");
+        assert!(text.contains(id));
+        assert!(text.contains(digest));
+        assert!(!text.contains("client_cert_sha256"));
+        let rec = Rec {
+            id: Mutex::new(None),
+            digest: Mutex::new(None),
+            journal: AtomicBool::new(false),
+        };
+        assert!(dispatch_control(&verb, &rec));
+        assert_eq!(rec.id.lock().expect("id").as_deref(), Some(id));
+        assert_eq!(rec.digest.lock().expect("digest").as_deref(), Some(digest));
+        assert!(!rec.journal.load(Ordering::SeqCst));
+        assert!(dispatch_control(OPEN_JOURNAL_LINK_VERB, &rec));
+        assert!(rec.journal.load(Ordering::SeqCst));
     }
 
     struct MockActions {

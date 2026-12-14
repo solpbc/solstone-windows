@@ -67,6 +67,10 @@ pub(crate) enum OrdinaryRequest {
     GlowBundle,
     GlowPart,
     GlowFinish,
+    NoticesReadyGet,
+    NoticesListGet,
+    NoticesItemGet,
+    NoticesChangesGet,
 }
 
 /// One route's transport authority.
@@ -81,7 +85,7 @@ pub(crate) struct OrdinaryRequestSpec {
 }
 
 impl OrdinaryRequest {
-    pub(crate) const ALL: [Self; 49] = [
+    pub(crate) const ALL: [Self; 53] = [
         Self::ClientsListGet,
         Self::ClientsSelfGet,
         Self::ClientsSelfPut,
@@ -131,6 +135,10 @@ impl OrdinaryRequest {
         Self::GlowBundle,
         Self::GlowPart,
         Self::GlowFinish,
+        Self::NoticesReadyGet,
+        Self::NoticesListGet,
+        Self::NoticesItemGet,
+        Self::NoticesChangesGet,
     ];
 
     pub(crate) const fn spec(self) -> OrdinaryRequestSpec {
@@ -471,6 +479,34 @@ impl OrdinaryRequest {
                 response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
                 gated: true,
             },
+            Self::NoticesReadyGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/app/notifications/ready.json",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
+            Self::NoticesListGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/api/notifications?<query>",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
+            Self::NoticesItemGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/api/notifications/<id>",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
+            Self::NoticesChangesGet => OrdinaryRequestSpec {
+                method: "GET",
+                path_pattern: "/api/notifications/changes?<query>",
+                replay: ReplayPolicy::ReplaySafe,
+                response_cap: MAX_POST_CONNECT_RESPONSE_BYTES,
+                gated: true,
+            },
             Self::TileSessionClose => OrdinaryRequestSpec {
                 method: "POST",
                 path_pattern: "/app/tiles/api/sessions/<session-id>/close",
@@ -545,6 +581,18 @@ impl OrdinaryRequest {
                     client_id.expect("close route requires a session id")
                 )
             }
+            Self::NoticesListGet => format!(
+                "/api/notifications?{}",
+                client_id.expect("notices list requires a query")
+            ),
+            Self::NoticesItemGet => format!(
+                "/api/notifications/{}",
+                client_id.expect("notices item requires an id")
+            ),
+            Self::NoticesChangesGet => format!(
+                "/api/notifications/changes?{}",
+                client_id.expect("notices changes requires a query")
+            ),
             Self::FolderPhotosWantedGet => {
                 format!(
                     "{}?{}",
@@ -981,6 +1029,38 @@ mod tests {
                 "POST",
                 "/app/devices/ingest/glow/finish",
                 ReplayPolicy::ForbidAfterWrite,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::NoticesReadyGet,
+                "GET",
+                "/app/notifications/ready.json",
+                ReplayPolicy::ReplaySafe,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::NoticesListGet,
+                "GET",
+                "/api/notifications?<query>",
+                ReplayPolicy::ReplaySafe,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::NoticesItemGet,
+                "GET",
+                "/api/notifications/<id>",
+                ReplayPolicy::ReplaySafe,
+                MAX_POST_CONNECT_RESPONSE_BYTES,
+                true,
+            ),
+            (
+                OrdinaryRequest::NoticesChangesGet,
+                "GET",
+                "/api/notifications/changes?<query>",
+                ReplayPolicy::ReplaySafe,
                 MAX_POST_CONNECT_RESPONSE_BYTES,
                 true,
             ),

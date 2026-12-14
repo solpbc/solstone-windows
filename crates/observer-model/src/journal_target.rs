@@ -25,6 +25,10 @@ pub enum Ingress<'a> {
     Join(String),
     /// `solstone://tile/<tile id>`: open a tile the owner already added.
     Tile(&'a str),
+    /// `solstone://notice/v1/<id>?s=<digest>`.
+    Notice(&'a str),
+    /// A `solstone://notice/…` URL that is not the v1 shape. Not a setup link.
+    RejectedNotice,
 }
 
 pub fn valid_target(target: &str) -> bool {
@@ -59,6 +63,13 @@ pub fn classify(url: &str) -> Ingress<'_> {
         .split(':')
         .next()
         .unwrap_or("");
+    if host.eq_ignore_ascii_case("notice") {
+        return if journal_notices::parse_launch(url).is_some() {
+            Ingress::Notice(url)
+        } else {
+            Ingress::RejectedNotice
+        };
+    }
     if host.eq_ignore_ascii_case("tile") {
         return classify_tile(authority, &rest[authority.len()..]);
     }
@@ -126,6 +137,8 @@ pub enum ArgIngressStep {
     InvalidJournalLink,
     SetupLinkCandidate(String),
     SetupHandoff,
+    /// Valid notice URL. The bytes of the control verb carry the id and digest.
+    Notice(String),
 }
 
 /// Pure launch-ingress plan derived from CLI arguments (excluding argv[0]).
@@ -136,6 +149,8 @@ pub struct LaunchIngressPlan {
     pub journal_link: bool,
     pub social_join: bool,
     pub web_tile: Option<String>,
+    /// Validated notice URL. Does not set `journal_link`.
+    pub notice: Option<String>,
     pub reload_setup_handoff: bool,
     pub steps: Vec<ArgIngressStep>,
 }
@@ -163,6 +178,14 @@ pub fn plan_launch_ingress<S: AsRef<str>>(args: &[S]) -> LaunchIngressPlan {
         }
         match classify(arg) {
             Ingress::Other => {}
+            Ingress::Notice(url) => {
+                plan.notice = Some(url.to_owned());
+                plan.steps.push(ArgIngressStep::Notice(url.to_owned()));
+                continue;
+            }
+            Ingress::RejectedNotice => {
+                continue;
+            }
             Ingress::Tile(tile_id) => {
                 plan.web_tile = Some(tile_id.to_owned());
                 plan.steps.push(ArgIngressStep::Tile(tile_id.to_owned()));
@@ -1035,6 +1058,23 @@ mod tests {
         assert!(bad.journal_link);
         assert!(bad.show_failure_on_unacknowledged());
         assert_eq!(bad.steps, vec![ArgIngressStep::InvalidJournalLink]);
+
+        let id = "0123456789abcdef0123456789abcdef";
+        let digest = "0123456789abcdef";
+        let notice_url = format!("solstone://notice/v1/{id}?s={digest}");
+        let notice = plan_launch_ingress(&[notice_url.as_str()]);
+        assert!(!notice.journal_link);
+        assert!(!notice.social_join);
+        assert!(!notice.open_journal_deep_link);
+        assert_eq!(notice.notice.as_deref(), Some(notice_url.as_str()));
+        assert_eq!(
+            notice.steps,
+            vec![ArgIngressStep::Notice(notice_url.clone())]
+        );
+        let rejected = plan_launch_ingress(&["solstone://notice/nope"]);
+        assert!(rejected.steps.is_empty());
+        assert!(rejected.notice.is_none());
+        assert!(!rejected.journal_link);
 
         // Pairing link still emits SetupLinkCandidate.
         let pair = plan_launch_ingress(&["solstone://pair#payload"]);

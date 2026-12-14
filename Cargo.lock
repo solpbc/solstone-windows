@@ -2660,6 +2660,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "journal-notices"
+version = "2.0.75"
+dependencies = [
+ "serde_json",
+ "sha2 0.10.9",
+ "solstone-notice-presentation",
+]
+
+[[package]]
 name = "journal-window"
 version = "2.0.75"
 dependencies = [
@@ -3474,6 +3483,7 @@ version = "2.0.75"
 dependencies = [
  "fluent-bundle",
  "fluent-langneg",
+ "journal-notices",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -4987,6 +4997,10 @@ name = "solstone-import-transfer"
 version = "0.1.0"
 
 [[package]]
+name = "solstone-notice-presentation"
+version = "0.1.0"
+
+[[package]]
 name = "solstone-vault"
 version = "0.1.0"
 dependencies = [
@@ -5009,6 +5023,7 @@ dependencies = [
  "capture-wgc",
  "folders-source",
  "glow-input",
+ "journal-notices",
  "journal-window",
  "observer-contract",
  "observer-exclusion",

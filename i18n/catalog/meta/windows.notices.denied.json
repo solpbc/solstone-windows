@@ -1,0 +1,16 @@
+{
+  "description": "Caption when Windows has turned notifications off for solstone.",
+  "context": "Caption when Windows has turned notifications off for solstone.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "89991e0daa7748c74788c6eb79faff880a4adac1b42e99c7f8accc3e0f33ad9f",
+  "risk": "routine",
+  "auto_merge": true
+}

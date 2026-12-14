@@ -1,0 +1,16 @@
+{
+  "description": "Toast body when a notification could not be opened.",
+  "context": "Toast body when a notification could not be opened.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "66ef1500e1250e8d3f4ae94416b0a30259af0fe904c3693ff813434d3adf0016",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -75,6 +75,23 @@ fn masked_window_title() -> String {
 pub fn initially_covered() -> bool {
     device().enabled
 }
+
+pub fn journal_covered(label: &str) -> bool {
+    let mut d = device();
+    let availability = d.availability;
+    let enabled = d.enabled;
+    let Some(v) = current(&mut d, label) else {
+        return false;
+    };
+    derive_view_state(
+        availability,
+        enabled,
+        v.pin,
+        v.pin_handoff_pending,
+        &v.admission,
+    )
+    .covered
+}
 fn window_is_dark(window: &WebviewWindow) -> bool {
     matches!(window.theme(), Ok(tauri::Theme::Dark))
 }
@@ -422,6 +439,7 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         }
     }
     drop(controller);
+    crate::notices::note_cover(window.app_handle(), covered);
     if is_dirty() {
         return;
     }

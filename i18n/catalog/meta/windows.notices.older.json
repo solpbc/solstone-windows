@@ -1,0 +1,16 @@
+{
+  "description": "Caption when the journal's notification list is not this protocol.",
+  "context": "Caption when the journal's notification list is not this protocol.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "ecbd6926a627c88c79c55c8a5bdd2c0f8aaec318fa9a899ee290f761d4ec01a8",
+  "risk": "routine",
+  "auto_merge": true
+}

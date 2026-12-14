@@ -1942,6 +1942,36 @@ windows.share.unsupported = share text, an image or a file.
 
 windows.share.uncertain = check import in the solstone app to see what was saved before sharing again.
 
+windows.notices.section = notifications
+
+windows.notices.history = notification history
+
+windows.notices.body = open notifications in your journal.
+
+windows.notices.open = open notification history
+
+windows.notices.locked = your journal is locked. open it to unlock and read notifications.
+
+windows.notices.offline = your journal isn't reachable right now.
+
+windows.notices.older = update your journal to read notification history.
+
+windows.notices.apionly = notification history isn't ready in your journal yet. update your journal to open it here.
+
+windows.notices.unpaired = pair a journal first to read notification history.
+
+windows.notices.toggle = notifications on this PC
+
+windows.notices.on = on. new notifications appear on windows and clear on your next sync after you read them elsewhere.
+
+windows.notices.off = off. you can still open notification history anytime.
+
+windows.notices.denied = windows notifications are turned off for solstone. open Settings > System > Notifications to turn them on.
+
+windows.notices.deniedcta = open windows settings
+
+windows.notices.recovery = couldn't open that notification. open notification history to see it.
+
 windows.dashboardlock.heading = dashboard lock
 
 windows.dashboardlock.toggle = unlock with Windows Hello

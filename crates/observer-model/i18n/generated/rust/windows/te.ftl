@@ -1290,6 +1290,36 @@ m77696e646f77732e6e6f746963652e796f75726a6f75726e616c69736261636b696e7265616368 
 
 m77696e646f77732e6e6f746963652e796f75726a6f75726e616c69736f75746f667265616368 = మీ జర్నల్‌తో కనెక్ట్ కాలేదు
 
+m77696e646f77732e6e6f74696365732e6170696f6e6c79 = notification history isn't ready in your journal yet. update your journal to open it here.
+
+m77696e646f77732e6e6f74696365732e626f6479 = open notifications in your journal.
+
+m77696e646f77732e6e6f74696365732e64656e696564 = windows notifications are turned off for solstone. open Settings > System > Notifications to turn them on.
+
+m77696e646f77732e6e6f74696365732e64656e696564637461 = open windows settings
+
+m77696e646f77732e6e6f74696365732e686973746f7279 = notification history
+
+m77696e646f77732e6e6f74696365732e6c6f636b6564 = your journal is locked. open it to unlock and read notifications.
+
+m77696e646f77732e6e6f74696365732e6f6666 = off. you can still open notification history anytime.
+
+m77696e646f77732e6e6f74696365732e6f66666c696e65 = your journal isn't reachable right now.
+
+m77696e646f77732e6e6f74696365732e6f6c646572 = update your journal to read notification history.
+
+m77696e646f77732e6e6f74696365732e6f6e = on. new notifications appear on windows and clear on your next sync after you read them elsewhere.
+
+m77696e646f77732e6e6f74696365732e6f70656e = open notification history
+
+m77696e646f77732e6e6f74696365732e7265636f76657279 = couldn't open that notification. open notification history to see it.
+
+m77696e646f77732e6e6f74696365732e73656374696f6e = notifications
+
+m77696e646f77732e6e6f74696365732e746f67676c65 = notifications on this PC
+
+m77696e646f77732e6e6f74696365732e756e706169726564 = pair a journal first to read notification history.
+
 m77696e646f77732e6f6273696469616e2e63686f6f73656f6273696469616e7661756c74 = మీ Obsidian వాల్ట్‌ను ఎంచుకోండి
 
 m77696e646f77732e6f6273696469616e2e7661756c74 = వాల్ట్

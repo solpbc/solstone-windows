@@ -852,7 +852,7 @@ pub async fn open_social_join<S: JournalSurface>(
     if matches!(result, Err(OpenJournalError::OpenFailed)) && app.is_some() {
         std::thread::spawn(crate::journal_links::show_failure);
     }
-    result
+    result.map(|_| ())
 }
 
 /// Open (or focus) the paired journal window on one of its pages. A pending
@@ -895,6 +895,102 @@ pub(crate) fn navigate_journal_window(window: &WebviewWindow, path: &str) -> tau
     navigate_journal(window, path)
 }
 
+#[cfg(windows)]
+#[derive(Clone, Copy)]
+enum JournalPageRead {
+    Selection,
+    VisibleNotice,
+}
+
+#[cfg(windows)]
+fn read_journal_page(
+    window: &WebviewWindow,
+    kind: JournalPageRead,
+    done: impl FnOnce(Option<String>) + Send + 'static,
+) {
+    use std::sync::{Arc, Mutex};
+
+    let slot = Arc::new(Mutex::new(Some(done)));
+    let slot_for_thread = Arc::clone(&slot);
+    let window = window.clone();
+    let hopped = window.clone().run_on_main_thread(move || {
+        thread_local! {
+            static SLOT: std::cell::RefCell<Option<platform_win::dashboard_hello::WebViewController>> =
+                const { std::cell::RefCell::new(None) };
+        }
+        let _ = SLOT.with(|slot| slot.borrow_mut().take());
+        if window
+            .with_webview(|webview| {
+                let controller = webview.controller();
+                SLOT.with(|slot| *slot.borrow_mut() = Some(controller));
+            })
+            .is_err()
+        {
+            if let Some(done) = slot_for_thread
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .take()
+            {
+                done(None);
+            }
+            return;
+        }
+        let Some(controller) = SLOT.with(|slot| slot.borrow_mut().take()) else {
+            if let Some(done) = slot_for_thread
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .take()
+            {
+                done(None);
+            }
+            return;
+        };
+        let slot_for_read = Arc::clone(&slot_for_thread);
+        let finish = move |text| {
+            if let Some(done) = slot_for_read
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner())
+                .take()
+            {
+                done(text);
+            }
+        };
+        match kind {
+            JournalPageRead::Selection => {
+                platform_win::page_eval::begin_selection_read(&controller, finish);
+            }
+            JournalPageRead::VisibleNotice => {
+                platform_win::page_eval::begin_visible_notice_read(&controller, finish);
+            }
+        }
+    });
+    if hopped.is_err() {
+        if let Some(done) = slot
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .take()
+        {
+            done(None);
+        }
+    }
+}
+
+#[cfg(windows)]
+pub(crate) fn read_notice_selection(
+    window: &WebviewWindow,
+    done: impl FnOnce(Option<String>) + Send + 'static,
+) {
+    read_journal_page(window, JournalPageRead::Selection, done);
+}
+
+#[cfg(windows)]
+pub(crate) fn read_visible_notice(
+    window: &WebviewWindow,
+    done: impl FnOnce(Option<String>) + Send + 'static,
+) {
+    read_journal_page(window, JournalPageRead::VisibleNotice, done);
+}
+
 fn navigate_journal(window: &WebviewWindow, path: &str) -> tauri::Result<()> {
     navigate_journal_guarded(window, path, &NavigationGuard::default())
 }
@@ -915,6 +1011,8 @@ pub(crate) enum OpenIntent<'a> {
     Normal(Option<&'a str>),
     PhotosReview(&'a str),
     SocialJoin,
+    /// A notice or history path. Does not read or clear a held journal target.
+    Notice(&'a str),
 }
 
 enum PendingClear {
@@ -985,6 +1083,19 @@ async fn open_journal_inner<S: JournalSurface>(
         probe_paired_social_status(state)
     })
     .await
+    .map(|_| ())
+}
+
+pub(crate) async fn open_notice_page<S: JournalSurface>(
+    state: &crate::app::AppState,
+    surface: &S,
+    app: Option<&tauri::AppHandle>,
+    path: &str,
+) -> Result<OpenOutcome, OpenJournalError> {
+    open_journal_inner_with_probe(state, surface, app, OpenIntent::Notice(path), || {
+        probe_paired_social_status(state)
+    })
+    .await
 }
 
 pub(crate) async fn open_journal_inner_with_probe<S, P, Fut>(
@@ -993,7 +1104,7 @@ pub(crate) async fn open_journal_inner_with_probe<S, P, Fut>(
     app: Option<&tauri::AppHandle>,
     intent: OpenIntent<'_>,
     probe: P,
-) -> Result<(), OpenJournalError>
+) -> Result<OpenOutcome, OpenJournalError>
 where
     S: JournalSurface,
     P: FnOnce() -> Fut,
@@ -1015,7 +1126,6 @@ where
         },
     )
     .await
-    .map(|_| ())
 }
 
 fn setup_binding_still_valid(
@@ -1116,6 +1226,7 @@ where
 
             let (target_path, clear_after) = if phase == observer_model::PairingPhase::Paired {
                 match intent {
+                    OpenIntent::Notice(path) => (Some(path.to_owned()), None),
                     OpenIntent::PhotosReview(path) => (Some(path.to_owned()), None),
                     OpenIntent::SocialJoin => {
                         if let Some(space_ref) = held_social.space_ref {
@@ -1543,6 +1654,8 @@ pub(crate) async fn launch_guarded_journal_window(
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .opened(label);
+    // The first Finished ran before this registration. Publish on this window now.
+    crate::notices::publish_registered_window(app, &window);
     Ok(LaunchOutcome::Opened)
 }
 
@@ -1687,6 +1800,10 @@ fn build_journal_window(
     .inner_size(1100.0, 800.0)
     .min_inner_size(640.0, 480.0)
     .visible(false);
+    // Null until the window is registered. A failed attempt never replaces this.
+    let builder = builder.initialization_script(
+        "window.__solstoneNoticeHost={v:1,visible:null,intent:null,id:null};window.dispatchEvent(new Event('solstone:notice-host'));",
+    );
     let builder = match journal_window::bundled_initialization_script() {
         Ok(script) => builder.initialization_script(script),
         Err(error) => {
@@ -1805,10 +1922,34 @@ fn build_journal_window(
                     journal_window::PageLoadKind::Started
                 }
                 PageLoadEvent::Finished => {
-                    if journal_window::JournalOrigin::from_url(payload.url()).as_ref()
-                        == Some(&page_load_origin)
-                    {
+                    let origin_ok = journal_window::JournalOrigin::from_url(payload.url()).as_ref()
+                        == Some(&page_load_origin);
+                    if origin_ok {
                         crate::dashboard_lock::loaded(&window);
+                    }
+                    let current = window
+                        .app_handle()
+                        .try_state::<crate::app::AppState>()
+                        .and_then(|state| {
+                            state
+                                .journal_window
+                                .lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                .current()
+                                .map(str::to_owned)
+                        });
+                    // A warm Finished publishes only for the registered window on the journal origin.
+                    if journal_window::notice_finished(
+                        current.as_deref(),
+                        window.label(),
+                        origin_ok,
+                    ) == journal_window::NoticeFinished::Publish
+                    {
+                        crate::notices::on_document_finished(
+                            window.app_handle(),
+                            window.label(),
+                            payload.url().as_str(),
+                        );
                     }
                     journal_window::PageLoadKind::Finished
                 }

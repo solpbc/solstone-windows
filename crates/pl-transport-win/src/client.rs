@@ -2272,19 +2272,70 @@ impl ObserverClient {
         }
     }
 
-    pub(crate) async fn ordinary_request(
+    pub(crate) fn notices_changes_query(generation: &str, since: u64, wait_secs: u64) -> String {
+        let wait_secs = wait_secs.min(25);
+        format!(
+            "generation={}&since={}&wait={wait_secs}",
+            percent_encode_query_component(generation),
+            percent_encode_query_component(&since.to_string()),
+        )
+    }
+
+    pub async fn notices_ready(&self) -> Result<HttpResponse, RouteError> {
+        let headers = self.v3_headers();
+        let (response, _) = self
+            .ordinary_request(OrdinaryRequest::NoticesReadyGet, None, &headers, b"")
+            .await?;
+        Ok(response)
+    }
+
+    pub async fn notices_list(
         &self,
-        route: OrdinaryRequest,
-        target: Option<&str>,
-        headers: &[(String, String)],
-        body: &[u8],
-    ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        debug_assert_eq!(OrdinaryRequest::ALL.len(), 49);
-        let spec = route.spec();
-        if spec.gated && !self.gate_open() {
-            return Err(RouteError::AwaitingConfirmation);
+        limit: u64,
+        cursor: Option<&str>,
+    ) -> Result<HttpResponse, RouteError> {
+        let limit = limit.clamp(1, 50);
+        let mut query = format!("limit={limit}");
+        if let Some(cursor) = cursor {
+            query.push_str("&cursor=");
+            query.push_str(&percent_encode_query_component(cursor));
         }
-        let path = match route {
+        let headers = self.v3_headers();
+        let (response, _) = self
+            .ordinary_request(OrdinaryRequest::NoticesListGet, Some(&query), &headers, b"")
+            .await?;
+        Ok(response)
+    }
+
+    pub async fn notices_item(&self, id: &str) -> Result<HttpResponse, RouteError> {
+        let headers = self.v3_headers();
+        let (response, _) = self
+            .ordinary_request(OrdinaryRequest::NoticesItemGet, Some(id), &headers, b"")
+            .await?;
+        Ok(response)
+    }
+
+    pub async fn notices_changes(
+        &self,
+        generation: &str,
+        since: u64,
+        wait_secs: u64,
+    ) -> Result<HttpResponse, RouteError> {
+        let query = Self::notices_changes_query(generation, since, wait_secs);
+        let headers = self.v3_headers();
+        let (response, _) = self
+            .ordinary_request(
+                OrdinaryRequest::NoticesChangesGet,
+                Some(&query),
+                &headers,
+                b"",
+            )
+            .await?;
+        Ok(response)
+    }
+
+    pub(crate) fn ordinary_request_path(route: OrdinaryRequest, target: Option<&str>) -> String {
+        match route {
             OrdinaryRequest::IngestManifestDayGet | OrdinaryRequest::IngestSegmentsDayGet => {
                 route.path(target, None)
             }
@@ -2298,9 +2349,27 @@ impl ObserverClient {
             | OrdinaryRequest::TileManifestGet
             | OrdinaryRequest::TileAssetGet
             | OrdinaryRequest::TileSessionData
-            | OrdinaryRequest::TileSessionClose => route.path(None, target),
+            | OrdinaryRequest::TileSessionClose
+            | OrdinaryRequest::NoticesItemGet
+            | OrdinaryRequest::NoticesListGet
+            | OrdinaryRequest::NoticesChangesGet => route.path(None, target),
             _ => route.path(None, None),
-        };
+        }
+    }
+
+    pub(crate) async fn ordinary_request(
+        &self,
+        route: OrdinaryRequest,
+        target: Option<&str>,
+        headers: &[(String, String)],
+        body: &[u8],
+    ) -> Result<(HttpResponse, SendMetadata), RouteError> {
+        debug_assert_eq!(OrdinaryRequest::ALL.len(), 53);
+        let spec = route.spec();
+        if spec.gated && !self.gate_open() {
+            return Err(RouteError::AwaitingConfirmation);
+        }
+        let path = Self::ordinary_request_path(route, target);
         let observer = self.observer.clone();
         // A stopped pairing does not dial: the journal refused this device, or
         // other refusals went on too long. Re-pairing builds a new client.
@@ -2536,6 +2605,30 @@ struct SystemStatusResponse {
 #[derive(serde::Deserialize)]
 struct SystemStatusVersion {
     current: String,
+}
+
+#[cfg(test)]
+mod notice_path_tests {
+    use super::ObserverClient;
+    use crate::ordinary_request::OrdinaryRequest;
+
+    #[test]
+    fn item_and_changes_paths_are_what_the_transport_receives() {
+        let id = "0123456789abcdef0123456789abcdef";
+        let item = ObserverClient::ordinary_request_path(OrdinaryRequest::NoticesItemGet, Some(id));
+        assert_eq!(item, format!("/api/notifications/{id}"));
+        assert!(!item.contains("<id>"));
+        let query = ObserverClient::notices_changes_query("a&b", 10, 25);
+        assert_eq!(query, "generation=a%26b&since=10&wait=25");
+        assert_eq!(
+            ObserverClient::ordinary_request_path(OrdinaryRequest::NoticesChangesGet, Some(&query)),
+            "/api/notifications/changes?generation=a%26b&since=10&wait=25"
+        );
+        assert_eq!(
+            ObserverClient::ordinary_request_path(OrdinaryRequest::NoticesReadyGet, None),
+            "/app/notifications/ready.json"
+        );
+    }
 }
 
 #[cfg(test)]

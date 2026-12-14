@@ -3940,6 +3940,96 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.notices.apionly": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6170696f6e6c79",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.body": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.denied": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e64656e696564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.deniedcta": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e64656e696564637461",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.history": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e686973746f7279",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.locked": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6c6f636b6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.off": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6f6666",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.offline": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6f66666c696e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.older": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6f6c646572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.on": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.open": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e6f70656e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.recovery": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e7265636f76657279",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.section": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e73656374696f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.toggle": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e746f67676c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.notices.unpaired": {
+    resourceKey: "m77696e646f77732e6e6f74696365732e756e706169726564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.obsidian.chooseobsidianvault": {
     resourceKey: "m77696e646f77732e6f6273696469616e2e63686f6f73656f6273696469616e7661756c74",
     formatIntent: "text",

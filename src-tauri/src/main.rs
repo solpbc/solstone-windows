@@ -33,6 +33,7 @@ mod journal_links;
 mod lifecycle;
 mod logs;
 mod mic;
+mod notices;
 mod notify;
 mod obsidian;
 mod screenshots;
@@ -316,6 +317,7 @@ fn main() -> ExitCode {
     for step in &ingress_plan.steps {
         match step {
             observer_model::journal_target::ArgIngressStep::Tile(_) => {}
+            observer_model::journal_target::ArgIngressStep::Notice(_) => {}
             observer_model::journal_target::ArgIngressStep::JournalRoot => {
                 if pl_transport_win::journal_target::clear(&data_root).is_err() {
                     journal_links::show_failure();
@@ -376,6 +378,7 @@ fn main() -> ExitCode {
         ingress_plan.journal_link,
         ingress_plan.social_join,
         ingress_plan.web_tile,
+        ingress_plan.notice,
     );
     ExitCode::SUCCESS
 }

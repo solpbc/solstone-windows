@@ -58,6 +58,9 @@ pub mod local_offset;
 pub mod log_save;
 #[allow(unsafe_code)]
 pub mod notice;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+pub mod page_eval;
 /// RAII handle-based Windows power request guard for active import delivery.
 pub mod power_hold;
 pub mod scheme;

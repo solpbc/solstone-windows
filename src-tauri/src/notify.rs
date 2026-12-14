@@ -69,6 +69,30 @@ pub(crate) fn remove_identity(exe: &std::path::Path) {
     let _ = std::fs::remove_file(icon_path());
 }
 
+/// Installed, and Windows has not turned toasts off for this app.
+/// A failed setting query stays allowed. No identity is not a denial.
+pub(crate) fn presentation_allowed() -> bool {
+    let Some(aumid) = identity() else {
+        return false;
+    };
+    !matches!(
+        platform_win::toast::os_alerts(&aumid),
+        platform_win::toast::OsAlerts::Denied
+    )
+}
+
+/// `allowed`, `denied`, or `unknown`. No identity and a failed query are unknown.
+pub(crate) fn os_alerts_token() -> &'static str {
+    let Some(aumid) = identity() else {
+        return "unknown";
+    };
+    match platform_win::toast::os_alerts(&aumid) {
+        platform_win::toast::OsAlerts::Allowed => "allowed",
+        platform_win::toast::OsAlerts::Denied => "denied",
+        platform_win::toast::OsAlerts::Unknown => "unknown",
+    }
+}
+
 /// Post `notice` without blocking the caller.
 pub(crate) fn post(aumid: &str, notice: Notice) {
     let aumid = aumid.to_string();

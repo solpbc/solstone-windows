@@ -28,6 +28,7 @@ members = [
     "crates/screenshots-source",
     "crates/folders-source",
     "crates/source-counters",
+    "crates/journal-notices",
     "crates/journal-window",
     "crates/tile-host",
     "crates/glow",
@@ -116,9 +117,11 @@ source-counters = { path = "crates/source-counters" }
 # the same solstone-linux commit.
 solstone-vault = { path = "vendor/solstone-vault" }
 solstone-import-transfer = { version = "0.1.0", path = "vendor/solstone-import-transfer" }
+solstone-notice-presentation = { version = "0.1.0", path = "vendor/solstone-notice-presentation" }
 solstone-core-structured-exports = { path = "vendor/solstone-core-structured-exports" }
 solstone-folder-sync = { path = "vendor/solstone-folder-sync" }
 solstone-import-archive = { path = "vendor/solstone-import-archive" }
+journal-notices = { path = "crates/journal-notices" }
 journal-window = { path = "crates/journal-window" }
 glow-input = { path = "crates/glow" }
 tile-host = { path = "crates/tile-host" }

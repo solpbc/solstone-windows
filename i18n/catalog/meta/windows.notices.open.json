@@ -1,0 +1,16 @@
+{
+  "description": "Button that opens notification history.",
+  "context": "Button that opens notification history.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "c387a1efbc424346064c341e6721159c812a52b1b5b432519b404812c54f8209",
+  "risk": "routine",
+  "auto_merge": true
+}

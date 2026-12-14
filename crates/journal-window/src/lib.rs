@@ -346,6 +346,30 @@ impl JournalWindowLabels {
     }
 }
 
+/// Whether a finished document may publish the notice host.
+///
+/// The first `Finished` runs before `opened`, while `current` is still empty.
+/// A failed attempt never becomes `current`, so it never publishes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoticeFinished {
+    /// Not the registered window, or not the journal origin.
+    Ignore,
+    /// The registered window finished a journal-origin document.
+    Publish,
+}
+
+pub fn notice_finished(
+    current: Option<&str>,
+    window_label: &str,
+    journal_origin: bool,
+) -> NoticeFinished {
+    if journal_origin && current == Some(window_label) {
+        NoticeFinished::Publish
+    } else {
+        NoticeFinished::Ignore
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HandlerLifetime {
     RetainedForView,
@@ -1416,6 +1440,46 @@ mod document_policy_tests {
         let after_close = labels.next_attempt();
         assert_ne!(after_close, retry);
         assert!(after_close.starts_with("journal-"));
+    }
+
+    #[test]
+    fn the_first_window_publishes_only_after_registration() {
+        let mut labels = JournalWindowLabels::default();
+        assert_eq!(labels.current(), None, "no previous window");
+
+        let failed = labels.next_attempt();
+        assert_eq!(labels.current(), None);
+        assert_eq!(
+            notice_finished(labels.current(), &failed, true),
+            NoticeFinished::Ignore,
+            "Finished runs before the window is registered"
+        );
+        // Usability failed: `opened` is not called, so the attempt stays unregistered.
+        assert_eq!(labels.current(), None);
+        assert_eq!(
+            notice_finished(labels.current(), &failed, true),
+            NoticeFinished::Ignore
+        );
+
+        let history = labels.next_attempt();
+        assert_ne!(history, failed);
+        labels.opened(history.clone());
+        assert_eq!(
+            notice_finished(labels.current(), &history, true),
+            NoticeFinished::Publish,
+            "a plain history open publishes only after this window is current"
+        );
+        assert_eq!(
+            notice_finished(labels.current(), &history, false),
+            NoticeFinished::Ignore,
+            "a warm Finished on another origin does not publish"
+        );
+        assert_eq!(
+            notice_finished(labels.current(), &failed, true),
+            NoticeFinished::Ignore,
+            "the failed attempt is still not the current window"
+        );
+        assert_eq!(labels.current(), Some(history.as_str()));
     }
 
     #[test]

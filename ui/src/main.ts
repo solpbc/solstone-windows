@@ -5966,6 +5966,99 @@ function dashboardLockSettings(): HTMLElement | null {
   return card;
 }
 
+type NoticeDoor = {
+  state: "unpaired" | "offline" | "older" | "api_only" | "ready" | "locked";
+  alerts_on: boolean;
+  os?: "allowed" | "denied" | "unknown";
+};
+let noticeDoor: NoticeDoor | null = null;
+let noticePending = false;
+
+async function refreshNotices(render = true): Promise<void> {
+  noticeDoor = await invoke<NoticeDoor>("notices_door").catch(() => null);
+  if (render) rerender();
+}
+
+function historyDoorSettings(): HTMLElement | null {
+  const door = noticeDoor;
+  if (!door) return null;
+  const card = section(t("windows.notices.section"));
+  card.id = "history-door";
+  card.append(subheadLabel(t("windows.notices.history")));
+  const captionId = door.state === "ready"
+    ? "windows.notices.body"
+    : door.state === "offline"
+      ? "windows.notices.offline"
+      : door.state === "older"
+        ? "windows.notices.older"
+        : door.state === "api_only"
+          ? "windows.notices.apionly"
+          : door.state === "locked"
+            ? "windows.notices.locked"
+            : "windows.notices.unpaired";
+  card.append(helpCaption(t(captionId)));
+  if (door.state === "ready") {
+    card.dataset.openPath = "/app/notifications/";
+  }
+  if (door.state === "ready" || door.state === "locked") {
+    card.append(actionButton(t("windows.notices.open"), undefined, true, () => {
+      void invoke("notices_history_open");
+    }));
+  } else if (door.state === "offline" || door.state === "older" || door.state === "api_only") {
+    card.append(actionButton(t("windows.desktop.shared.copy.tryagain"), undefined, true, () => {
+      void invoke("notices_history_open");
+    }));
+  } else if (door.state === "unpaired") {
+    card.append(actionButton(t("windows.ui.connectajournal"), undefined, true, () => {
+      deskRow = "journal";
+      deskShelfOpen = false;
+      rerender();
+    }));
+  }
+  if (door.state !== "unpaired") {
+    const os = door.os ?? "unknown";
+    const helpId = os === "denied"
+      ? "windows.notices.denied"
+      : door.alerts_on
+        ? "windows.notices.on"
+        : "windows.notices.off";
+    const switchRow = deskSwitchRow(
+      t("windows.notices.toggle"),
+      door.alerts_on,
+      t(helpId),
+      (on) => {
+        if (noticePending) return;
+        noticePending = true;
+        rerender();
+        void invoke("notices_alerts_set", { on })
+          .catch(() => {})
+          .finally(() => {
+            noticePending = false;
+            void refreshNotices();
+          });
+      },
+    );
+    switchRow.style.marginTop = "14px";
+    switchRow.style.borderTop = "1px solid var(--desk-hairline)";
+    switchRow.style.borderBottom = "0";
+    const input = switchRow.querySelector("input");
+    if (input) {
+      input.setAttribute("role", "switch");
+      input.setAttribute("aria-checked", String(door.alerts_on));
+      input.disabled = noticePending;
+    }
+    card.append(switchRow);
+    if (os === "denied") {
+      const btn = actionButton(t("windows.notices.deniedcta"), undefined, true, () => {
+        void invoke("notices_open_os_settings");
+      });
+      btn.style.marginTop = "8px";
+      card.append(btn);
+    }
+  }
+  return card;
+}
+
 function renderRouteContent(route: Route, dump: HealthDump): HTMLElement {
   const content = document.createElement("div");
   content.classList.add("settings-route-content");
@@ -9255,6 +9348,8 @@ function deskShelfBody(dump: HealthDump): HTMLElement | null {
   if (deskRow === "journal") return renderRouteContent("journal", dump);
   if (deskRow === "thisPc") {
     const body = document.createElement("div");
+    const history = historyDoorSettings();
+    if (history) body.append(history);
     body.append(latestHotkey ? renderHotkeySection(latestHotkey) : loadingCaption());
     const location = document.createElement("div");
     location.append(storageRow(latestStorage));
@@ -12063,7 +12158,12 @@ async function boot(): Promise<void> {
     rerender();
     return;
   }
-  window.addEventListener("focus", () => { if (latestHealth) void refreshHello(); });
+  window.addEventListener("focus", () => {
+    if (latestHealth) {
+      void refreshHello();
+      void refreshNotices();
+    }
+  });
   const [health, storage, update, exclusions, apps, hotkey, micCfg, mics, migration, counters] =
     await Promise.all([
       invoke<HealthDump>("get_health").catch(() => null),
@@ -12079,6 +12179,7 @@ async function boot(): Promise<void> {
       ),
       invoke<CounterDocument | null>("get_source_counters").catch(() => null),
       refreshHello(false),
+      refreshNotices(false),
     ]);
   setLatestHealth(health);
   latestCounters = counters ?? null;
@@ -12297,6 +12398,7 @@ export function start(): void {
   void listen("shared-sources://changed", () => { void refreshRemotes("cached"); });
   if (glowEnabled) void listen("glow://changed", () => { void refreshGlow(); });
   void listen("tiles://changed", () => { void refreshTiles(); });
+  void listen("notices://changed", () => { void refreshNotices(); });
   window.addEventListener("blur", () => setProofWindowActive(false));
   window.addEventListener("focus", () => {
     if (label === "settings") {

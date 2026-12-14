@@ -1,0 +1,16 @@
+{
+  "description": "Caption while notifications on this PC are off.",
+  "context": "Caption while notifications on this PC are off.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "dbcd609936f49e857ddd8d6d78e4290431598a41c1c339efcbb61c7afe6fd70e",
+  "risk": "routine",
+  "auto_merge": true
+}

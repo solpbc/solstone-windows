@@ -47,6 +47,7 @@ async function openWindow(
   health: () => object,
   hello: { availability: string; enabled: boolean } = { availability: "available", enabled: false },
   onSetHello?: (enabled: boolean) => Promise<boolean>,
+  door: { state: string; alerts_on: boolean; os?: string } | null = null,
 ) {
   window.history.replaceState({}, "", route ? `/?route=${route}` : "/");
   const core = await import("@tauri-apps/api/core");
@@ -73,6 +74,8 @@ async function openWindow(
         currentHello = { ...currentHello, enabled: next };
         return Promise.resolve(true);
       }
+      case "notices_door":
+        return Promise.resolve(door);
       case "get_health":
         return Promise.resolve(health());
       case "list_running_apps":
@@ -199,6 +202,123 @@ describe("where the settings window opens", () => {
       const { app } = await openWindow(source, finished);
       expect(document.querySelector(".desk-shell")).not.toBeNull();
       expect(app.__test__.getDesk()).toEqual({ row: "home", pane: source });
+    },
+  );
+
+  function openThisPc(): void {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: ",", ctrlKey: true, bubbles: true }));
+    flushAnimationFrames();
+  }
+
+  it("puts notification history first on this PC and names the list only when it can open", async () => {
+    const { invoke } = await openWindow(null, finished, { availability: "available", enabled: false }, undefined, {
+      state: "ready",
+      alerts_on: false,
+      os: "unknown",
+    });
+    openThisPc();
+    const door = document.querySelector("#history-door");
+    expect(door?.parentElement?.firstElementChild).toBe(door);
+    expect(door?.getAttribute("data-open-path")).toBe("/app/notifications/");
+    const sw = door?.querySelector("input[type=checkbox][role=switch]") as HTMLInputElement | null;
+    expect(sw).not.toBeNull();
+    expect(sw?.checked).toBe(false);
+    expect(sw?.getAttribute("aria-checked")).toBe("false");
+    expect(sw?.closest(".desk-switch")).not.toBeNull();
+    expect(document.body.textContent).toContain("open notifications in your journal.");
+    expect(document.body.textContent).toContain("off. you can still open notification history anytime.");
+    expect(document.body.textContent).not.toContain("history stays here");
+    sw!.checked = true;
+    sw!.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(invoke).toHaveBeenCalledWith("notices_alerts_set", { on: true });
+  });
+
+  it("offers connect a journal without a switch when unpaired", async () => {
+    await openWindow(null, finished, { availability: "available", enabled: false }, undefined, {
+      state: "unpaired",
+      alerts_on: false,
+      os: "allowed",
+    });
+    openThisPc();
+    const door = document.querySelector("#history-door");
+    expect(door).not.toBeNull();
+    expect(door?.getAttribute("data-open-path")).toBeNull();
+    expect(door?.querySelector("[role=switch]")).toBeNull();
+    const connect = [...(door?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "connect a journal");
+    expect(connect).not.toBeUndefined();
+    (connect as HTMLButtonElement).click();
+    flushAnimationFrames();
+    expect(document.querySelector("#history-door")).toBeNull();
+    expect(document.querySelector("#dashboard-lock")).not.toBeNull();
+  });
+
+  it.each(["offline", "older", "api_only", "unpaired", "locked"])(
+    "keeps history on this PC without naming the list while %s",
+    async (state) => {
+      await openWindow(null, finished, { availability: "available", enabled: false }, undefined, {
+        state,
+        alerts_on: false,
+        os: "allowed",
+      });
+      openThisPc();
+      expect(document.querySelector("#history-door")).not.toBeNull();
+      expect(document.querySelector("#history-door")?.getAttribute("data-open-path")).toBeNull();
+    },
+  );
+
+  it.each(["offline", "older", "api_only"])(
+    "offers one try again without opening history while %s and alerts are off",
+    async (state) => {
+      const { invoke } = await openWindow(null, finished, { availability: "available", enabled: false }, undefined, {
+        state,
+        alerts_on: false,
+        os: "allowed",
+      });
+      openThisPc();
+      const door = document.querySelector("#history-door");
+      expect(door?.getAttribute("data-open-path")).toBeNull();
+      const labels = [...(door?.querySelectorAll("button") ?? [])].map((button) => button.textContent);
+      expect(labels).toContain("try again");
+      expect(labels).not.toContain("open notification history");
+      expect(door?.querySelector("[role=switch]")?.getAttribute("aria-checked")).toBe("false");
+      const retry = [...(door?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "try again");
+      (retry as HTMLButtonElement | undefined)?.click();
+      expect(invoke).toHaveBeenCalledWith("notices_history_open");
+    },
+  );
+
+  it("shows a Windows denial apart from the saved switch", async () => {
+    await openWindow(null, finished, { availability: "available", enabled: false }, undefined, {
+      state: "ready",
+      alerts_on: true,
+      os: "denied",
+    });
+    openThisPc();
+    expect(document.body.textContent).toContain(
+      "windows notifications are turned off for solstone. open Settings > System > Notifications to turn them on.",
+    );
+    expect(document.body.textContent).toContain("open windows settings");
+    expect(document.querySelector("#history-door [role=switch]")?.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("leaves history off the journal page", async () => {
+    await openWindow("dashboard-lock", finished, { availability: "available", enabled: false }, undefined, {
+      state: "ready",
+      alerts_on: true,
+      os: "unknown",
+    });
+    expect(document.querySelector("#dashboard-lock")).not.toBeNull();
+    expect(document.querySelector("#history-door")).toBeNull();
+  });
+
+  it.each(["sources", "audio", "screenshots"])(
+    "leaves history off the %s shelf",
+    async (route) => {
+      await openWindow(route, finished, { availability: "available", enabled: false }, undefined, {
+        state: "ready",
+        alerts_on: true,
+      });
+      expect(document.querySelector("#history-door")).toBeNull();
     },
   );
 });

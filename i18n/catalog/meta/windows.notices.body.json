@@ -1,0 +1,16 @@
+{
+  "description": "Caption when notification history can open.",
+  "context": "Caption when notification history can open.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 220,
+  "source_revision": "58f20032b867eead42fcb38738cd05c2331f86d624b279a124a4caf981456a27",
+  "risk": "routine",
+  "auto_merge": true
+}
