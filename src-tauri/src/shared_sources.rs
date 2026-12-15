@@ -116,6 +116,9 @@ fn configured_sources(
     if let Some(state) = shots {
         add("screenshots", state, None);
     }
+    for (source, state) in solstone_agent_sessions::declarations(dump.pause.is_some()) {
+        add(source, state, None);
+    }
     if dump.engine_ready {
         for (source, kinds) in [
             (

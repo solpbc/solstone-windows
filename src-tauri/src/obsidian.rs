@@ -214,6 +214,92 @@ impl obsidian_source::Clock for DeviceClock {
     }
 }
 
+pub(crate) async fn sessions(
+    action: &str,
+    agent: String,
+    token: String,
+) -> Result<serde_json::Value, String> {
+    let action = action.to_owned();
+    tauri::async_runtime::spawn_blocking(move || {
+        solstone_agent_sessions::dispatch(&platform_win::local_data_root(), &action, &agent, &token)
+    })
+    .await
+    .ok()
+    .and_then(Result::ok)
+    .ok_or_else(|| "agent_sessions_unavailable".to_owned())
+}
+
+async fn sessions_worker(
+    load: LoadClient,
+    paused: Arc<dyn Fn() -> bool + Send + Sync>,
+    heard: Heard,
+) {
+    loop {
+        if !paused() {
+            let _ = send_sessions(&load, &*paused, &heard).await;
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(15)).await;
+    }
+}
+
+async fn send_sessions(
+    load: &LoadClient,
+    paused: &(dyn Fn() -> bool + Send + Sync),
+    heard: &Heard,
+) -> Option<()> {
+    let client = load().await?;
+    let state = sessions("scan", String::new(), String::new()).await.ok()?;
+    if !["codex", "claude_code"]
+        .iter()
+        .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0)
+    {
+        return Some(());
+    }
+    if !client
+        .system_capabilities()
+        .await
+        .ok()?
+        .iter()
+        .any(|c| c == solstone_agent_sessions::CAPABILITY)
+    {
+        return None;
+    }
+    loop {
+        let d: solstone_agent_sessions::Delivery =
+            serde_json::from_value(sessions("next", String::new(), String::new()).await.ok()?)
+                .ok()?;
+        let path = d.path.clone();
+        let bytes = tokio::task::spawn_blocking(move || std::fs::read(path))
+            .await
+            .ok()?
+            .ok()?;
+        let zone = local_zone()?;
+        if paused() || !Arc::ptr_eq(&client, &load().await?) {
+            return None;
+        }
+        let reply = upload_source_file_for_reply(
+            &client,
+            SourceFile {
+                source: &d.source,
+                day: &d.day,
+                segment: &d.segment,
+                zone: &zone,
+                filename: d.path.file_name()?.to_str()?,
+                content_type: "application/json",
+                bytes,
+            },
+        )
+        .await;
+        if !matches!(reply,SourceFileReply::Answered{status:Some(ref s),..} if matches!(s.as_str(),"ok"|"duplicate"|"collision"))
+            || !Arc::ptr_eq(&client, &load().await?)
+        {
+            return None;
+        }
+        heard();
+        sessions("ack", d.source, d.token).await.ok()?;
+    }
+}
+
 /// Open the source and start its work, off the setup path.
 pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCounters>) {
     let client_app = app.clone();
@@ -244,6 +330,11 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
             sync.upload.record_answer(now_millis());
         };
     });
+    tauri::async_runtime::spawn(sessions_worker(
+        Arc::clone(&load_client),
+        paused.clone(),
+        Arc::clone(&heard),
+    ));
     let journal = ClientJournal::new(load_client, Arc::new(local_zone), heard);
     let root = platform_win::local_data_root().join("obsidian");
     let (handle, work) = obsidian_source::start(
@@ -261,6 +352,9 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
 /// The owner confirmed a newly paired journal: the source sends the vault's
 /// current notes to it once. Returns at once.
 pub fn restart_send() {
+    tauri::async_runtime::spawn(async {
+        let _ = sessions("repair", String::new(), String::new()).await;
+    });
     if let Some(handle) = handle() {
         handle.restart_send();
     }

@@ -1,0 +1,6 @@
+db0bef4bf2f6fadbaf2a9c54021364f0ca2291b86947863ee55869178d09e13d  vendor/solstone-agent-sessions/Cargo.toml
+0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  vendor/solstone-agent-sessions/LICENSE
+87b6976f3ee278be9818672d07e3a453549b896ead22e1f3eadb147d9a9cff44  vendor/solstone-agent-sessions/src/agent-session.json
+315db83bf2f71eafd76341d323f241c21ac7b43ac9b0eddc07672d51891f0641  vendor/solstone-agent-sessions/src/lib.rs
+7d0958222158ca55fcdeb7269909ee76983c844b012c60c6e750c8c999376e36  vendor/solstone-agent-sessions/src/reader.rs
+7a95c06c28f251af0799d63b78c75ead3b4256d1c0e4f6589f42ff65938a2f0c  vendor/solstone-agent-sessions/src/tests.rs

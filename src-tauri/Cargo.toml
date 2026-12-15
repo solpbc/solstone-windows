@@ -21,6 +21,7 @@ tauri-build = { version = "2", features = [] }
 observer-contract.workspace = true
 
 [dependencies]
+solstone-agent-sessions = { path = "../vendor/solstone-agent-sessions" }
 semver = "=1.0.28"
 # Engine + platform sources injected at the seam.
 capture-engine.workspace = true

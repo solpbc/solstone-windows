@@ -571,7 +571,7 @@ pub(crate) fn apply_sync_overlay(
         dump.sync.imports_ready_to_review = sync.imports_ready_to_review;
         dump.sync.imports_need_owner = sync.imports_need_owner;
     }
-    let other_waiting = sources
+    let mut other_waiting = sources
         .browsers
         .saturating_add(sources.obsidian)
         .saturating_add(sources.screenshots)
@@ -599,6 +599,12 @@ pub(crate) fn apply_sync_overlay(
     }
     if sources.browsers > 0 {
         waiting_sources.push("browsers".to_string());
+    }
+    for (name, count) in solstone_agent_sessions::waiting() {
+        if count > 0 {
+            waiting_sources.push(name.to_owned());
+            other_waiting = other_waiting.saturating_add(count);
+        }
     }
     if sources.obsidian > 0 {
         waiting_sources.push("obsidian".to_string());
@@ -879,6 +885,8 @@ pub fn run(
             crate::ipc::browser_discard_waiting,
             crate::ipc::browser_reopen_custody,
             crate::ipc::obsidian_status,
+            crate::ipc::agent_sessions_status,
+            crate::ipc::agent_sessions_set,
             crate::shared_sources::known_sources,
             crate::tiles::tiles_view,
             crate::tiles::tiles_watch,

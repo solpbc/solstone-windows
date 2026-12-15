@@ -2198,3 +2198,19 @@ pub fn remove_quarantined_segment(
         &name,
     )
 }
+
+#[tauri::command]
+pub async fn agent_sessions_status() -> Result<serde_json::Value, String> {
+    crate::obsidian::sessions("status", String::new(), String::new()).await
+}
+
+#[tauri::command]
+pub async fn agent_sessions_set(
+    agent: String,
+    action: String,
+) -> Result<serde_json::Value, String> {
+    if !matches!(action.as_str(), "on" | "once" | "off") {
+        return Err("invalid_action".to_owned());
+    }
+    crate::obsidian::sessions(&action, agent, String::new()).await
+}
