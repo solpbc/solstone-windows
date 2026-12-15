@@ -7,6 +7,8 @@ export type GlyphName =
   | "obsidian"
   | "screenshots"
   | "folders"
+  | "claude_code"
+  | "codex"
   | "import"
   | "plus"
   | "home"
@@ -31,6 +33,8 @@ const PATHS: Record<GlyphName, string> = {
     '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/><circle cx="12" cy="12" r="3"/>',
   folders:
     '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+  claude_code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+  codex: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
   import: '<path d="M5 3h9l5 5v13H5z"/><path d="M14 3v6h5M12 11v6M9 14l3 3 3-3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   home: '<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5V14h4v6.5"/>',
@@ -53,6 +57,8 @@ export function glyphForTile(id: string): GlyphName {
     id === "obsidian" ||
     id === "screenshots" ||
     id === "folders" ||
+    id === "claude_code" ||
+    id === "codex" ||
     id === "import" ||
     id === "glow"
   )
@@ -81,6 +87,7 @@ const CATALOG_PATHS: Record<string, string> = {
     '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
   "chevron-down": '<path d="M6 9l6 6 6-6"/>',
   "chevron-right": '<path d="M9 18l6-6-6-6"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
   compass:
     '<circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
   file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',

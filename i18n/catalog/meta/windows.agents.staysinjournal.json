@@ -1,0 +1,16 @@
+{
+  "description": "Standing footer reassurance on a coding-agent source settings page.",
+  "context": "Windows app desktop shell coding-agent source setup and status.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "ae8ac1edcf24be56f70bcfddafbef1c92e19e5849c6e0112d730248f7f689408",
+  "risk": "routine",
+  "auto_merge": true
+}

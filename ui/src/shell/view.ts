@@ -31,6 +31,7 @@ export interface DeskTile {
   sub: string;
   ariaLabel?: string;
   switchOn: boolean | null;
+  switchDisabled?: boolean;
   switchId: string | null;
   switchLabel: string;
   selected: boolean;
@@ -62,6 +63,7 @@ export interface DeskPageVerdict {
   id: string;
   word: string;
   switchOn: boolean | null;
+  switchDisabled?: boolean;
   switchId: string | null;
   switchLabel: string;
 }
@@ -494,13 +496,27 @@ function renderTile(tile: DeskTile, actions: DeskActions): HTMLElement {
   open.onclick = () => actions.onTile(tile.id);
   card.append(open);
   if (tile.switchOn !== null) {
-    card.append(switchControl(tile.id, tile.switchOn, tile.switchId, tile.switchLabel, "desk-switch desk-tile-switch", actions));
+    card.append(
+      switchControl(
+        tile.id,
+        tile.switchOn,
+        tile.switchId,
+        tile.switchLabel,
+        "desk-switch desk-tile-switch",
+        actions,
+        Boolean(tile.switchDisabled),
+      ),
+    );
   }
   return card;
 }
 
 /** Patch an existing tile card in place so active focus on `.desk-tile-open` or its switch is preserved. */
-export function patchDeskTile(shell: HTMLElement, tile: DeskTile): void {
+export function patchDeskTile(
+  shell: HTMLElement,
+  tile: DeskTile,
+  actions?: Pick<DeskActions, "onSwitch">,
+): void {
   const card = shell.querySelector<HTMLElement>(`.desk-tile[data-tile="${tile.id}"]`);
   if (!card) return;
   if (tile.pin) {
@@ -561,9 +577,27 @@ export function patchDeskTile(shell: HTMLElement, tile: DeskTile): void {
       }
     }
   }
-  const input = card.querySelector<HTMLInputElement>(".desk-tile-switch input");
-  if (input && tile.switchOn !== null) {
-    input.checked = tile.switchOn;
+  const existingSwitch = card.querySelector<HTMLElement>(".desk-tile-switch");
+  if (tile.switchOn === null) {
+    if (existingSwitch) existingSwitch.remove();
+  } else if (existingSwitch) {
+    const input = existingSwitch.querySelector<HTMLInputElement>("input");
+    if (input) {
+      input.checked = tile.switchOn;
+      input.disabled = Boolean(tile.switchDisabled);
+    }
+  } else if (actions) {
+    card.append(
+      switchControl(
+        tile.id,
+        tile.switchOn,
+        tile.switchId,
+        tile.switchLabel,
+        "desk-switch desk-tile-switch",
+        actions,
+        Boolean(tile.switchDisabled),
+      ),
+    );
   }
 }
 
@@ -612,15 +646,20 @@ function switchControl(
   switchId: string | null,
   switchLabel: string,
   className: string,
-  actions: DeskActions,
+  actions: Pick<DeskActions, "onSwitch">,
+  disabled = false,
 ): HTMLLabelElement {
   const label = el("label", className);
   const input = document.createElement("input");
   input.type = "checkbox";
   input.checked = switchOn;
+  input.disabled = disabled;
   if (switchId) input.setAttribute("data-automation-id", switchId);
   input.setAttribute("aria-label", switchLabel);
-  input.onchange = () => actions.onSwitch(id, input.checked);
+  input.onchange = () => {
+    if (input.disabled) return;
+    actions.onSwitch(id, input.checked);
+  };
   label.append(input);
   return label;
 }
@@ -659,6 +698,7 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
           view.pageVerdict.switchLabel,
           "desk-switch",
           actions,
+          Boolean(view.pageVerdict.switchDisabled),
         ),
       );
     }

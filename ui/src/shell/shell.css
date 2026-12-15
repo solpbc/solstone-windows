@@ -331,6 +331,11 @@ html:has(.desk-shell) #app {
   width: fit-content;
 }
 
+.desk-connect:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .desk-paused {
   margin: 0;
   color: var(--desk-subtle);
@@ -490,6 +495,14 @@ html:has(.desk-shell) #app {
 
 .desk-switch:has(input:checked) input {
   margin-left: 18px;
+}
+
+.desk-switch:has(input:disabled) {
+  opacity: 0.45;
+}
+
+.desk-switch input:disabled {
+  cursor: default;
 }
 
 .desk-journal {
@@ -1789,6 +1802,35 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   margin-top: 18px;
   padding-top: 12px;
   border-top: 1px solid var(--desk-hairline);
+}
+.desk-agent-warning {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--desk-hairline);
+  border-radius: 10px;
+  color: var(--desk-subtle);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.desk-agent-helper {
+  margin: 0 0 12px;
+  color: var(--desk-subtle);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.desk-agent-progress {
+  margin: 0 0 10px;
+  color: var(--desk-subtle);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.desk-agent-footer {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--desk-hairline);
+  color: var(--desk-subtle);
+  font-size: 13px;
+  line-height: 1.45;
 }
 
 /* Dotted + add more tile on the Home deck. */

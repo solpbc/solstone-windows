@@ -160,7 +160,20 @@ const LOCAL_SYNONYMS: Record<SourceId, readonly string[]> = {
   obsidian: ["vault", "markdown", "notes", "md", "wiki", "obsidian"],
   screenshots: ["screen grabs", "images", "pictures", "screenshots"],
   folders: ["files", "directory", "local folders", "documents", "onedrive", "folders"],
+  claude_code: ["claude", "claude code", "coding", "agent", "sessions", "anthropic", "prompts"],
+  codex: ["codex", "openai", "coding", "agent", "sessions", "prompts"],
 };
+
+const LOCAL_PLATFORM_SLUGS = new Set<string>([
+  "audio",
+  "screen",
+  "browsers",
+  "obsidian",
+  "screenshots",
+  "folders",
+  "claude_code",
+  "codex",
+]);
 
 const CHOOSE_FILES_KEYWORDS: readonly string[] = [
   "file",
@@ -196,6 +209,10 @@ function localDescriptionKey(id: SourceId): string {
       return "windows.addmore.localscreenshotsdesc";
     case "folders":
       return "windows.addmore.localfoldersdesc";
+    case "claude_code":
+      return "windows.addmore.localclaudecodedesc";
+    case "codex":
+      return "windows.addmore.localcodexdesc";
   }
 }
 
@@ -352,7 +369,7 @@ export function deriveAddMoreModel(input: DeriveAddMoreInput): AddMoreModel {
 
   const otherDevices: AddMoreOtherDeviceRow[] = [];
   for (const ds of catalog?.device_sources ?? []) {
-    if (ds.platforms.includes("windows")) continue;
+    if (ds.platforms.includes("windows") || LOCAL_PLATFORM_SLUGS.has(ds.slug)) continue;
     const otherNames: string[] = [];
     if (input.selfCid) {
       const seenNames = new Set<string>();

@@ -1,0 +1,30 @@
+{
+  "description": "Waiting-to-sync count for a coding-agent source.",
+  "context": "Windows app desktop shell coding-agent source setup and status.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 600,
+  "source_revision": "4cd352383f31d6e642f4dae817251a6d821dc2819e09eb8f0e54eefda796fe65",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

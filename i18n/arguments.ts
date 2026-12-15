@@ -181,6 +181,8 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.addmore.loadingnote": [],
   "windows.addmore.localaudiodesc": [],
   "windows.addmore.localbrowsersdesc": [],
+  "windows.addmore.localclaudecodedesc": [],
+  "windows.addmore.localcodexdesc": [],
   "windows.addmore.localfoldersdesc": [],
   "windows.addmore.localobsidiandesc": [],
   "windows.addmore.localscreendesc": [],
@@ -204,6 +206,51 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.addmore.usedon": [
     [
       "devices",
+      "string"
+    ]
+  ],
+  "windows.agents.automationwarning": [
+    [
+      "agent",
+      "string"
+    ]
+  ],
+  "windows.agents.checking": [],
+  "windows.agents.checkingdetail": [
+    [
+      "agent",
+      "string"
+    ]
+  ],
+  "windows.agents.choicehelper": [],
+  "windows.agents.claudecodebreath": [],
+  "windows.agents.codexbreath": [],
+  "windows.agents.importing": [],
+  "windows.agents.importingdetail": [
+    [
+      "agent",
+      "string"
+    ]
+  ],
+  "windows.agents.importonce": [],
+  "windows.agents.keepon": [],
+  "windows.agents.paused": [],
+  "windows.agents.staysinjournal": [],
+  "windows.agents.trouble": [
+    [
+      "agent",
+      "string"
+    ]
+  ],
+  "windows.agents.troublesub": [],
+  "windows.agents.turnoff": [],
+  "windows.agents.waiting": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
       "string"
     ]
   ],

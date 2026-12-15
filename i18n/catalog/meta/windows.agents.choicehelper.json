@@ -1,0 +1,16 @@
+{
+  "description": "Helper text explaining the keep on and import once setup actions.",
+  "context": "Windows app desktop shell coding-agent source setup and status.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "853097caf5a1510b63e0a27c20311dc0c391d83412b7b1c3c3ba0ba01445120f",
+  "risk": "routine",
+  "auto_merge": true
+}

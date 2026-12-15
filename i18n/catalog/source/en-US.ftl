@@ -2935,3 +2935,42 @@ windows.technical.removeconfirm = remove from this PC?
 windows.technical.removefailed = couldn't remove this item right now.
 
 windows.technical.listfailed = couldn't read held items right now.
+
+windows.addmore.localclaudecodedesc = what you typed in Claude Code and the reply before it
+
+windows.addmore.localcodexdesc = what you typed in Codex and the reply before it
+
+windows.agents.claudecodebreath = the solstone app takes in what you typed in Claude Code along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+
+windows.agents.codexbreath = the solstone app takes in what you typed in Codex along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+
+windows.agents.automationwarning = use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
+
+windows.agents.choicehelper = with "keep on", your existing history goes into your journal and the source stays on for new sessions. with "import once", you bring in your existing history once and it stays off.
+
+windows.agents.keepon = keep on
+
+windows.agents.importonce = import once
+
+windows.agents.turnoff = turn off
+
+windows.agents.importing = importing history…
+
+windows.agents.checking = checking sessions…
+
+windows.agents.importingdetail = importing your { $agent } history…
+
+windows.agents.checkingdetail = checking your { $agent } sessions…
+
+windows.agents.waiting = { $count ->
+    [one] 1 waiting to sync
+   *[other] { $display } waiting to sync
+}
+
+windows.agents.paused = paused while the solstone app is paused.
+
+windows.agents.troublesub = couldn't finish
+
+windows.agents.trouble = trouble with your { $agent } sessions. check that your { $agent } session logs are readable and your journal is reachable and up to date, then try again.
+
+windows.agents.staysinjournal = what's already in your journal stays if you turn this off.

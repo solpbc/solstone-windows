@@ -10,7 +10,16 @@ export type StateWord =
   | "checking…"
   | "needs attention";
 
-export type SourceId = "audio" | "screen" | "browsers" | "obsidian" | "screenshots" | "folders";
+export type AgentSessionId = "claude_code" | "codex";
+
+export type SourceId =
+  | "audio"
+  | "screen"
+  | "browsers"
+  | "obsidian"
+  | "screenshots"
+  | "folders"
+  | AgentSessionId;
 
 export type WidthClass = "full" | "narrower" | "phone";
 
@@ -24,10 +33,11 @@ export type Pane =
   | "obsidian"
   | "screenshots"
   | "folders"
+  | AgentSessionId
   | "import"
   | "screenLeftOut";
 
-const SOURCE_ORDER: readonly SourceId[] = [
+const ALWAYS_VISIBLE_SOURCES: readonly SourceId[] = [
   "audio",
   "screen",
   "browsers",
@@ -35,6 +45,94 @@ const SOURCE_ORDER: readonly SourceId[] = [
   "screenshots",
   "folders",
 ];
+
+const SOURCE_ORDER: readonly SourceId[] = [
+  ...ALWAYS_VISIBLE_SOURCES,
+  "claude_code",
+  "codex",
+];
+
+export interface AgentSessionSourceStatus {
+  detected: boolean;
+  enabled: boolean;
+  pending: number;
+  busy: boolean;
+  error: boolean;
+}
+
+export interface AgentSessionsStatus {
+  terminal_available?: boolean;
+  claude_code: AgentSessionSourceStatus;
+  codex: AgentSessionSourceStatus;
+}
+
+export const EMPTY_AGENT_SESSION_SOURCE: AgentSessionSourceStatus = {
+  detected: false,
+  enabled: false,
+  pending: 0,
+  busy: false,
+  error: false,
+};
+
+export const EMPTY_AGENT_SESSIONS_STATUS: AgentSessionsStatus = {
+  terminal_available: false,
+  claude_code: EMPTY_AGENT_SESSION_SOURCE,
+  codex: EMPTY_AGENT_SESSION_SOURCE,
+};
+
+export function isAgentSessionVisible(
+  status: AgentSessionSourceStatus | null | undefined,
+  localError = false,
+): boolean {
+  if (!status) return localError;
+  return Boolean(
+    status.detected ||
+      status.enabled ||
+      status.busy ||
+      status.pending > 0 ||
+      status.error ||
+      localError,
+  );
+}
+
+export function agentSessionTile(input: {
+  status: AgentSessionSourceStatus;
+  appPaused: boolean;
+  localBusy?: boolean;
+  localError?: boolean;
+}): TileView & { switchDisabled: boolean } {
+  const busy = Boolean(input.status.busy || input.localBusy);
+  const errored = Boolean(input.status.error || input.localError);
+  let word: StateWord;
+  if (errored) word = "needs attention";
+  else if (input.status.enabled && input.appPaused) word = "paused";
+  else if (input.status.enabled) word = "on";
+  else if (busy || input.status.pending > 0) word = "setting up";
+  else if (input.status.detected) word = "ready to set up";
+  else word = "off";
+  return {
+    word,
+    switchOn: input.status.enabled ? true : null,
+    switchDisabled: busy,
+    activityKept: false,
+    activityAlongside: false,
+    namesMicrophone: false,
+  };
+}
+
+export function visibleSourceOrder(
+  agentSessions?: AgentSessionsStatus | null,
+  localErrors?: Partial<Record<AgentSessionId, boolean>>,
+): readonly SourceId[] {
+  const sources: SourceId[] = [...ALWAYS_VISIBLE_SOURCES];
+  if (isAgentSessionVisible(agentSessions?.claude_code, Boolean(localErrors?.claude_code))) {
+    sources.push("claude_code");
+  }
+  if (isAgentSessionVisible(agentSessions?.codex, Boolean(localErrors?.codex))) {
+    sources.push("codex");
+  }
+  return sources;
+}
 
 export function widthClass(innerWidth: number): WidthClass {
   if (innerWidth >= 1100) return "full";
@@ -814,13 +912,19 @@ export function foldersTileLines(doc: FoldersDocumentValue | null): {
 export type DeckTileId = SourceId | "import" | "addMore";
 
 /** Sources, the file-import destination, then add more. */
-export function deckTiles(): readonly DeckTileId[] {
-  return [...SOURCE_ORDER, "import", "addMore"];
+export function deckTiles(
+  agentSessions?: AgentSessionsStatus | null,
+  localErrors?: Partial<Record<AgentSessionId, boolean>>,
+): readonly DeckTileId[] {
+  return [...visibleSourceOrder(agentSessions, localErrors), "import", "addMore"];
 }
 
-/** The add-more page lists the sources already on the deck, in that order, as one section. */
-export function addMoreSources(): readonly SourceId[] {
-  return SOURCE_ORDER;
+/** The add-more page lists the visible local sources in canonical order. */
+export function addMoreSources(
+  agentSessions?: AgentSessionsStatus | null,
+  localErrors?: Partial<Record<AgentSessionId, boolean>>,
+): readonly SourceId[] {
+  return visibleSourceOrder(agentSessions, localErrors);
 }
 
 export type ShelfNotice = "journal" | "thisPc" | "updates";
@@ -1200,6 +1304,8 @@ export function settingsNavigate(payload: string): { row: ShelfRow; pane: Pane }
     case "obsidian":
     case "screenshots":
     case "folders":
+    case "claude_code":
+    case "codex":
     case "import":
       return { row: "home", pane: payload };
     case "sources":
@@ -1643,6 +1749,8 @@ export const BACKGROUND_SOURCES: readonly SourceId[] = [
   "obsidian",
   "screenshots",
   "folders",
+  "claude_code",
+  "codex",
 ];
 
 export interface HomeDeckTileLike {

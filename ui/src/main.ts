@@ -52,6 +52,8 @@ import {
 } from "./shell/add-more";
 import {
   aboutJournalValue,
+  agentSessionTile,
+  addMoreSources,
   audioSubline,
   sourceSubline,
   audioTile,
@@ -62,9 +64,11 @@ import {
   deckTiles,
   derivedComputerSoundWanted,
   durationTotal,
+  EMPTY_AGENT_SESSIONS_STATUS,
   greeting,
   formatTransferSize,
   importTileView,
+  isAgentSessionVisible,
   isValidImportId,
   journalFacts,
   journalPill,
@@ -84,6 +88,9 @@ import {
   statusLead,
   startedLabel,
   widthClass,
+  type AgentSessionId,
+  type AgentSessionSourceStatus,
+  type AgentSessionsStatus,
   type CounterDocument,
   type CounterSourceName,
   type ImportRowState,
@@ -1153,6 +1160,18 @@ let latestScreenshots: ScreenshotsStatus | null = null;
 let screenshotsBusy = false;
 /** The span the owner picked in the chooser; the first choice is preselected. */
 let screenshotsSpan: ScreenshotsSpan = "thirty_days";
+
+let latestAgentSessions: AgentSessionsStatus = EMPTY_AGENT_SESSIONS_STATUS;
+let hasHealthyAgentSessions = false;
+let agentSessionsFetching = false;
+const agentSessionsInFlight: Record<AgentSessionId, boolean> = {
+  claude_code: false,
+  codex: false,
+};
+const agentSessionsRpcError: Record<AgentSessionId, boolean> = {
+  claude_code: false,
+  codex: false,
+};
 
 let latestFolders: FoldersDocumentValue | null = null;
 let foldersBusy = false;
@@ -6496,6 +6515,7 @@ function onDeskKey(event: KeyboardEvent): void {
     return;
   }
   if (input instanceof HTMLInputElement) {
+    if (input.disabled) return;
     input.checked = !input.checked;
     input.dispatchEvent(new Event("change"));
   }
@@ -6582,6 +6602,8 @@ function deskFacts(dump: HealthDump): { label: string; value: string }[] {
 
 function deskSourceName(id: string): string {
   if (id === "obsidian") return "Obsidian";
+  if (id === "claude_code") return "Claude Code";
+  if (id === "codex") return "Codex";
   if (id === "addMore") return t("windows.ui.addmore");
   if (id === "audio") return t("windows.ui.audio");
   if (id === "screen") return t("windows.ui.screen");
@@ -6681,6 +6703,16 @@ function onDeskSwitch(id: string, on: boolean): void {
       obsidianWantsFolder = false;
       void applyObsidianDocument(invoke<ObsidianDocument | null>("obsidian_turn_off"));
     }
+    return;
+  }
+  if (id === "claude_code" || id === "codex") {
+    const status = latestAgentSessions[id];
+    if (status.busy || agentSessionsInFlight[id]) return;
+    if (!on) {
+      void runAgentSessionAction(id, "off");
+    } else {
+      openDeskSource(id);
+    }
   }
 }
 
@@ -6745,10 +6777,23 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
   const screenshotsLines = screenshotsTileLine(latestScreenshots);
   const folders = foldersTile(latestFolders);
   const foldersLines = foldersTileLines(latestFolders);
+  const claudeCode = agentSessionTile({
+    status: latestAgentSessions.claude_code,
+    appPaused: paused,
+    localBusy: agentSessionsInFlight.claude_code,
+    localError: agentSessionsRpcError.claude_code,
+  });
+  const codex = agentSessionTile({
+    status: latestAgentSessions.codex,
+    appPaused: paused,
+    localBusy: agentSessionsInFlight.codex,
+    localError: agentSessionsRpcError.codex,
+  });
   const browserNames = latestBrowser
     ? [...new Set(latestBrowser.connected.map((item) => BROWSER_NAMES[item.brand] ?? item.brand))]
     : [];
-  return deckTiles().map((id) => {
+  const paired = dump.sync.pairing.phase === "paired" || dump.sync.pairing.phase === "awaiting_confirmation";
+  return deckTiles(latestAgentSessions, agentSessionsRpcError).map((id) => {
     if (id === "import") {
       const phase = dump.sync.pairing.phase;
       const waitingForJournal =
@@ -6805,6 +6850,43 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
         selected: deskPane === "addMore",
       };
     }
+    if (id === "claude_code" || id === "codex") {
+      const status = latestAgentSessions[id];
+      const view = id === "claude_code" ? claudeCode : codex;
+      const busy = status.busy || agentSessionsInFlight[id];
+      const waitingText =
+        status.pending > 0
+          ? t("windows.agents.waiting", {
+              count: status.pending,
+              display: number(status.pending, { useGrouping: false }),
+            })
+          : "";
+      const companion = busy
+        ? t("windows.agents.checking")
+        : waitingText;
+      const settingUp = busy
+        ? t("windows.agents.importing")
+        : waitingText;
+      const sub = sourceSubline({
+        word: view.word,
+        paired,
+        companion,
+        setup: "",
+        attention: t("windows.agents.troublesub"),
+        settingUp: settingUp || undefined,
+      });
+      return {
+        id,
+        name: deskSourceName(id),
+        word: view.word,
+        sub,
+        switchOn: view.switchOn,
+        switchDisabled: view.switchDisabled,
+        switchId: null,
+        switchLabel: deskSourceName(id),
+        selected: deskPane === id,
+      };
+    }
     const view =
       id === "audio"
         ? audio
@@ -6817,7 +6899,6 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
               : id === "folders"
                 ? folders
                 : obsidian;
-    const paired = dump.sync.pairing.phase === "paired" || dump.sync.pairing.phase === "awaiting_confirmation";
     const companion =
       id === "audio"
         ? audioSubline({
@@ -7090,6 +7171,8 @@ function deskTitleGlyph(): GlyphName | null {
     deskPane === "obsidian" ||
     deskPane === "screenshots" ||
     deskPane === "folders" ||
+    deskPane === "claude_code" ||
+    deskPane === "codex" ||
     deskPane === "import" ||
     deskPane === "addMore"
   ) {
@@ -9135,6 +9218,9 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
   }
   if (deskPane === "screenshots") return renderScreenshotsPage(body);
   if (deskPane === "folders") return renderFoldersPage(body);
+  if (deskPane === "claude_code" || deskPane === "codex") {
+    return renderAgentSessionPage(deskPane, dump, body);
+  }
   if (deskPane === "obsidian") {
     const status = latestObsidian;
     const ready = status?.state === "off" && obsidianWantsFolder && !status.vault;
@@ -9317,18 +9403,19 @@ function buildAddMoreModel(dump: HealthDump) {
   const allTiles = deskTilesFor(dump);
   const partition = partitionHomeDeck(allTiles);
   const visibleSet = new Set(partition.visibleTiles.map((tile) => tile.id));
-  const localIds: readonly SourceId[] = ["audio", "screen", "browsers", "obsidian", "screenshots", "folders"];
+  const localIds = addMoreSources(latestAgentSessions, agentSessionsRpcError);
   const localSources: LocalSourceCandidate[] = [];
   for (const id of localIds) {
     const tile = allTiles.find((t) => t.id === id);
     if (!tile) continue;
+    const isAgent = id === "claude_code" || id === "codex";
     localSources.push({
       id,
       name: tile.name,
       word: tile.word,
       sub: tile.sub,
-      switchOn: tile.switchOn,
-      switchId: tile.switchId,
+      switchOn: isAgent ? null : tile.switchOn,
+      switchId: isAgent ? null : tile.switchId,
       onHome: visibleSet.has(id),
       remote: tile.remote,
     });
@@ -10001,6 +10088,14 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
   const pill = journalPill(journal);
   const pillKind = journalPillVisual(journal);
   const allTiles = deskTilesFor(dump);
+  if (
+    deskRow === "home" &&
+    (deskPane === "claude_code" || deskPane === "codex") &&
+    !allTiles.some((tile) => tile.id === deskPane)
+  ) {
+    deskPane = "status";
+    deskPhonePane = false;
+  }
   const partition = partitionHomeDeck(allTiles);
   const tiles = homeVisibleTiles(dump, partition.visibleTiles);
   const quietTiles = deskQuietItemsFor(partition.quietTiles);
@@ -10011,7 +10106,9 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       deskPane === "browsers" ||
       deskPane === "obsidian" ||
       deskPane === "screenshots" ||
-      deskPane === "folders")
+      deskPane === "folders" ||
+      deskPane === "claude_code" ||
+      deskPane === "codex")
       ? allTiles.find((tile) => tile.id === deskPane) ?? null
       : null;
   const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump);
@@ -10064,6 +10161,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
           id: pageTile.id,
           word: pageTile.word,
           switchOn: pageTile.switchOn,
+          switchDisabled: pageTile.switchDisabled,
           switchId: pageTile.switchId,
           switchLabel: pageTile.switchLabel,
         }
@@ -10314,8 +10412,9 @@ function patchHomeDeskChrome(shell: HTMLElement, dump: HealthDump): void {
   const pausedLine = deskPausedLine(dump);
   if (pausedEl && pausedLine && pausedEl.textContent !== pausedLine) pausedEl.textContent = pausedLine;
   const partition = partitionHomeDeck(deskTilesFor(dump));
+  const tileSwitchActions = { onSwitch: (id: string, on: boolean) => onDeskSwitch(id, on) };
   for (const tile of homeVisibleTiles(dump, partition.visibleTiles)) {
-    patchDeskTile(shell, tile);
+    patchDeskTile(shell, tile, tileSwitchActions);
   }
   patchDeskJournalFoot(shell, {
     journalName: deskJournalName(dump),
@@ -11312,6 +11411,235 @@ async function refreshObsidianStatus(): Promise<void> {
   } finally {
     obsidianFetching = false;
   }
+}
+
+function parseAgentSessionSource(raw: unknown): AgentSessionSourceStatus | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.detected !== "boolean" ||
+    typeof obj.enabled !== "boolean" ||
+    typeof obj.busy !== "boolean" ||
+    typeof obj.error !== "boolean" ||
+    typeof obj.pending !== "number" ||
+    !Number.isFinite(obj.pending)
+  ) {
+    return null;
+  }
+  return {
+    detected: obj.detected,
+    enabled: obj.enabled,
+    pending: Math.max(0, Math.floor(obj.pending)),
+    busy: obj.busy,
+    error: obj.error,
+  };
+}
+
+function parseAgentSessionsStatus(raw: unknown): AgentSessionsStatus | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const claudeCode = parseAgentSessionSource(obj.claude_code);
+  const codex = parseAgentSessionSource(obj.codex);
+  if (!claudeCode || !codex) return null;
+  return {
+    terminal_available: Boolean(obj.terminal_available),
+    claude_code: claudeCode,
+    codex,
+  };
+}
+
+async function refreshAgentSessionsStatus(): Promise<void> {
+  if (agentSessionsFetching) return;
+  agentSessionsFetching = true;
+  try {
+    const raw = await invoke<unknown>("agent_sessions_status");
+    const parsed = parseAgentSessionsStatus(raw);
+    if (!parsed) {
+      if (!hasHealthyAgentSessions) {
+        latestAgentSessions = EMPTY_AGENT_SESSIONS_STATUS;
+      }
+      return;
+    }
+    const changed =
+      !hasHealthyAgentSessions ||
+      JSON.stringify(parsed) !== JSON.stringify(latestAgentSessions) ||
+      agentSessionsRpcError.claude_code ||
+      agentSessionsRpcError.codex;
+    hasHealthyAgentSessions = true;
+    latestAgentSessions = parsed;
+    agentSessionsRpcError.claude_code = false;
+    agentSessionsRpcError.codex = false;
+    if (changed) {
+      requestRerender();
+    }
+  } catch {
+    if (!hasHealthyAgentSessions) {
+      latestAgentSessions = EMPTY_AGENT_SESSIONS_STATUS;
+    }
+  } finally {
+    agentSessionsFetching = false;
+  }
+}
+
+function pollAgentSessionsStatus(): Promise<void> {
+  if (label !== "settings" || document.visibilityState === "hidden") {
+    return Promise.resolve();
+  }
+  if (agentSessionsInFlight.claude_code || agentSessionsInFlight.codex) {
+    return Promise.resolve();
+  }
+  const active =
+    deskPane === "claude_code" ||
+    deskPane === "codex" ||
+    deskPane === "addMore" ||
+    isAgentSessionVisible(latestAgentSessions.claude_code, agentSessionsRpcError.claude_code) ||
+    isAgentSessionVisible(latestAgentSessions.codex, agentSessionsRpcError.codex);
+  if (!active) return Promise.resolve();
+  return refreshAgentSessionsStatus();
+}
+
+async function runAgentSessionAction(
+  agent: AgentSessionId,
+  action: "once" | "on" | "off",
+): Promise<void> {
+  if (agentSessionsInFlight[agent]) return;
+  agentSessionsInFlight[agent] = true;
+  agentSessionsRpcError[agent] = false;
+  requestRerender();
+  try {
+    const raw = await invoke<unknown>("agent_sessions_set", { agent, action });
+    const parsed = parseAgentSessionsStatus(raw);
+    if (parsed) {
+      hasHealthyAgentSessions = true;
+      latestAgentSessions = parsed;
+      agentSessionsRpcError[agent] = false;
+    } else {
+      agentSessionsRpcError[agent] = true;
+    }
+  } catch {
+    agentSessionsRpcError[agent] = true;
+  } finally {
+    agentSessionsInFlight[agent] = false;
+    requestRerender();
+  }
+}
+
+function renderAgentSessionPage(
+  agent: AgentSessionId,
+  dump: HealthDump,
+  body: HTMLDivElement,
+): HTMLDivElement {
+  const status = latestAgentSessions[agent];
+  const agentName = deskSourceName(agent);
+  const busy = status.busy || agentSessionsInFlight[agent];
+  const errored = status.error || agentSessionsRpcError[agent];
+  const appPaused = globalPauseActive(dump);
+  body.dataset.agentPage = agent;
+
+  if (errored) {
+    const trouble = deskReason(t("windows.agents.trouble", { agent: agentName }));
+    trouble.dataset.agentTrouble = agent;
+    body.append(trouble);
+    if (status.pending > 0) {
+      const waiting = text(
+        "p",
+        t("windows.agents.waiting", {
+          count: status.pending,
+          display: number(status.pending, { useGrouping: false }),
+        }),
+      );
+      waiting.className = "desk-agent-progress";
+      waiting.dataset.agentWaiting = agent;
+      body.append(waiting);
+    }
+    if (status.enabled) {
+      const recovery = document.createElement("div");
+      recovery.className = "desk-actions";
+      const retryBtn = deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
+        void runAgentSessionAction(agent, "on");
+      });
+      retryBtn.classList.add("desk-import-primary");
+      retryBtn.dataset.agentAction = "retry";
+      retryBtn.disabled = busy;
+      const offBtn = deskAction(t("windows.agents.turnoff"), () => {
+        void runAgentSessionAction(agent, "off");
+      });
+      offBtn.classList.add("desk-import-secondary");
+      offBtn.dataset.agentAction = "off";
+      offBtn.disabled = busy;
+      recovery.append(retryBtn, offBtn);
+      body.append(recovery);
+    }
+  } else {
+    if (busy) {
+      const progress = text(
+        "p",
+        t(status.enabled ? "windows.agents.checkingdetail" : "windows.agents.importingdetail", {
+          agent: agentName,
+        }),
+      );
+      progress.className = "desk-agent-progress";
+      progress.dataset.agentProgress = status.enabled ? "checking" : "importing";
+      body.append(progress);
+    }
+    if (status.enabled && appPaused) {
+      const pausedNote = text("p", t("windows.agents.paused"));
+      pausedNote.className = "desk-agent-progress";
+      pausedNote.dataset.agentPaused = "true";
+      body.append(pausedNote);
+    }
+    if (status.pending > 0) {
+      const waiting = text(
+        "p",
+        t("windows.agents.waiting", {
+          count: status.pending,
+          display: number(status.pending, { useGrouping: false }),
+        }),
+      );
+      waiting.className = "desk-agent-progress";
+      waiting.dataset.agentWaiting = agent;
+      body.append(waiting);
+    }
+  }
+
+  const breathKey =
+    agent === "claude_code" ? "windows.agents.claudecodebreath" : "windows.agents.codexbreath";
+  const explain = breath(t(breathKey));
+  explain.dataset.agentCopyKey = breathKey;
+  body.append(explain);
+
+  const warning = text("p", t("windows.agents.automationwarning", { agent: agentName }));
+  warning.className = "desk-agent-warning";
+  warning.dataset.agentWarning = agent;
+  body.append(warning);
+
+  if (!status.enabled) {
+    const helper = text("p", t("windows.agents.choicehelper"));
+    helper.className = "desk-agent-helper";
+    body.append(helper);
+
+    const actions = document.createElement("div");
+    actions.className = "desk-actions";
+    const keepOnBtn = deskAction(t("windows.agents.keepon"), () => {
+      void runAgentSessionAction(agent, "on");
+    });
+    keepOnBtn.classList.add("desk-import-primary");
+    keepOnBtn.dataset.agentAction = "on";
+    keepOnBtn.disabled = busy;
+    const importOnceBtn = deskAction(t("windows.agents.importonce"), () => {
+      void runAgentSessionAction(agent, "once");
+    });
+    importOnceBtn.classList.add("desk-import-secondary");
+    importOnceBtn.dataset.agentAction = "once";
+    importOnceBtn.disabled = busy;
+    actions.append(keepOnBtn, importOnceBtn);
+    body.append(actions);
+  }
+
+  const footer = text("p", t("windows.agents.staysinjournal"));
+  footer.className = "desk-agent-footer";
+  body.append(footer);
+  return body;
 }
 
 let screenshotsFetching = false;
@@ -12816,6 +13144,7 @@ async function boot(): Promise<void> {
   if (glowEnabled) await refreshGlow();
   await refreshScreenshotsStatus();
   await refreshFoldersStatus();
+  await refreshAgentSessionsStatus();
   await refreshImportStatus();
   await refreshImportDiscoveryStatus();
   rerender();
@@ -12850,7 +13179,7 @@ export function start(): void {
   const queriedRoute = new URLSearchParams(window.location.search).get("route");
   if (
     queriedRoute &&
-    ["sources", "audio", "screen", "browsers", "obsidian", "screenshots", "folders", "import", "dashboard-lock"].includes(queriedRoute)
+    ["sources", "audio", "screen", "browsers", "obsidian", "screenshots", "folders", "claude_code", "codex", "import", "dashboard-lock"].includes(queriedRoute)
   ) {
     startupDestination = queriedRoute;
     if (queriedRoute === "dashboard-lock") activeRoute = "journal";
@@ -12998,6 +13327,7 @@ export function start(): void {
     void refreshObsidianStatus();
     void refreshScreenshotsStatus();
     void refreshFoldersStatus();
+    void refreshAgentSessionsStatus();
     void refreshImportStatus();
     void refreshImportDiscoveryStatus();
     void refreshMigrationState();
@@ -13074,6 +13404,7 @@ export function start(): void {
     void pollObsidianStatus();
     void pollScreenshotsStatus();
     void pollFoldersStatus();
+    void pollAgentSessionsStatus();
     void pollImportDiscoveryStatus();
   }, 2500);
 }
@@ -13198,6 +13529,16 @@ export const __test__ = {
   pollScreenshotsStatus,
   pollFoldersStatus,
   refreshFoldersStatus,
+  pollAgentSessionsStatus,
+  refreshAgentSessionsStatus,
+  setAgentSessions(status: AgentSessionsStatus | null) {
+    latestAgentSessions = status ?? EMPTY_AGENT_SESSIONS_STATUS;
+    hasHealthyAgentSessions = status !== null;
+    agentSessionsInFlight.claude_code = false;
+    agentSessionsInFlight.codex = false;
+    agentSessionsRpcError.claude_code = false;
+    agentSessionsRpcError.codex = false;
+  },
   setFolders(doc: FoldersDocumentValue | null) {
     latestFolders = doc;
     foldersBusy = false;
@@ -13354,6 +13695,13 @@ export const __test__ = {
     latestScreenshots = null;
     screenshotsBusy = false;
     screenshotsSpan = "thirty_days";
+    latestAgentSessions = EMPTY_AGENT_SESSIONS_STATUS;
+    hasHealthyAgentSessions = false;
+    agentSessionsFetching = false;
+    agentSessionsInFlight.claude_code = false;
+    agentSessionsInFlight.codex = false;
+    agentSessionsRpcError.claude_code = false;
+    agentSessionsRpcError.codex = false;
     latestFolders = null;
     foldersBusy = false;
     foldersFetching = false;

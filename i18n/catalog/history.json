@@ -600,6 +600,30 @@
       "selector": null
     },
     {
+      "id": "windows.addmore.localclaudecodedesc",
+      "resource": "m77696e646f77732e6164646d6f72652e6c6f63616c636c61756465636f646564657363",
+      "namespace": "windows.addmore",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.addmore.localcodexdesc",
+      "resource": "m77696e646f77732e6164646d6f72652e6c6f63616c636f64657864657363",
+      "namespace": "windows.addmore",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.addmore.localfoldersdesc",
       "resource": "m77696e646f77732e6164646d6f72652e6c6f63616c666f6c6465727364657363",
       "namespace": "windows.addmore",
@@ -858,6 +882,250 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.agents.automationwarning",
+      "resource": "m77696e646f77732e6167656e74732e6175746f6d6174696f6e7761726e696e67",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.checking",
+      "resource": "m77696e646f77732e6167656e74732e636865636b696e67",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.checkingdetail",
+      "resource": "m77696e646f77732e6167656e74732e636865636b696e6764657461696c",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.choicehelper",
+      "resource": "m77696e646f77732e6167656e74732e63686f69636568656c706572",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.claudecodebreath",
+      "resource": "m77696e646f77732e6167656e74732e636c61756465636f6465627265617468",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.codexbreath",
+      "resource": "m77696e646f77732e6167656e74732e636f646578627265617468",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.importing",
+      "resource": "m77696e646f77732e6167656e74732e696d706f7274696e67",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.importingdetail",
+      "resource": "m77696e646f77732e6167656e74732e696d706f7274696e6764657461696c",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.importonce",
+      "resource": "m77696e646f77732e6167656e74732e696d706f72746f6e6365",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.keepon",
+      "resource": "m77696e646f77732e6167656e74732e6b6565706f6e",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.paused",
+      "resource": "m77696e646f77732e6167656e74732e706175736564",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.staysinjournal",
+      "resource": "m77696e646f77732e6167656e74732e7374617973696e6a6f75726e616c",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.trouble",
+      "resource": "m77696e646f77732e6167656e74732e74726f75626c65",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "agent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.troublesub",
+      "resource": "m77696e646f77732e6167656e74732e74726f75626c65737562",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.turnoff",
+      "resource": "m77696e646f77732e6167656e74732e7475726e6f6666",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.agents.waiting",
+      "resource": "m77696e646f77732e6167656e74732e77616974696e67",
+      "namespace": "windows.agents",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.app.donoteditrunmakecontract",

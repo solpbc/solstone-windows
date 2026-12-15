@@ -61,6 +61,10 @@ m77696e646f77732e6164646d6f72652e6c6f63616c617564696f64657363 = మైక్ర�
 
 m77696e646f77732e6164646d6f72652e6c6f63616c62726f777365727364657363 = మీ బ్రౌజర్‌లలో మీరు అనుమతించిన సైట్‌ల పేజీలు
 
+m77696e646f77732e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = what you typed in Claude Code and the reply before it
+
+m77696e646f77732e6164646d6f72652e6c6f63616c636f64657864657363 = what you typed in Codex and the reply before it
+
 m77696e646f77732e6164646d6f72652e6c6f63616c666f6c6465727364657363 = ఎంచుకున్న ఫోల్డర్‌ల నుండి నోట్‌లు, డాక్యుమెంట్‌లు, చిత్రాలు
 
 m77696e646f77732e6164646d6f72652e6c6f63616c6f6273696469616e64657363 = ఈ కంప్యూటర్‌లో ఉన్న వాల్ట్ నుండి మార్క్‌డౌన్ నోట్‌లు
@@ -102,6 +106,41 @@ m77696e646f77732e6164646d6f72652e756e7061697265646e6f7465 = దానికి �
 m77696e646f77732e6164646d6f72652e756e737570706f727465646e6f7465 = జర్నల్ మూలాలు, దిగుమతి సాధనాలను ఇక్కడే చూడటానికి మీ జర్నల్‌ను అప్‌డేట్ చేయండి.
 
 m77696e646f77732e6164646d6f72652e757365646f6e = { $devices } లో వాడుకలో ఉంది
+
+m77696e646f77732e6167656e74732e6175746f6d6174696f6e7761726e696e67 = use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
+
+m77696e646f77732e6167656e74732e636865636b696e67 = checking sessions…
+
+m77696e646f77732e6167656e74732e636865636b696e6764657461696c = checking your { $agent } sessions…
+
+m77696e646f77732e6167656e74732e63686f69636568656c706572 = with "keep on", your existing history goes into your journal and the source stays on for new sessions. with "import once", you bring in your existing history once and it stays off.
+
+m77696e646f77732e6167656e74732e636c61756465636f6465627265617468 = the solstone app takes in what you typed in Claude Code along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+
+m77696e646f77732e6167656e74732e636f646578627265617468 = the solstone app takes in what you typed in Codex along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+
+m77696e646f77732e6167656e74732e696d706f7274696e67 = importing history…
+
+m77696e646f77732e6167656e74732e696d706f7274696e6764657461696c = importing your { $agent } history…
+
+m77696e646f77732e6167656e74732e696d706f72746f6e6365 = import once
+
+m77696e646f77732e6167656e74732e6b6565706f6e = keep on
+
+m77696e646f77732e6167656e74732e706175736564 = paused while the solstone app is paused.
+
+m77696e646f77732e6167656e74732e7374617973696e6a6f75726e616c = what's already in your journal stays if you turn this off.
+
+m77696e646f77732e6167656e74732e74726f75626c65 = trouble with your { $agent } sessions. check that your { $agent } session logs are readable and your journal is reachable and up to date, then try again.
+
+m77696e646f77732e6167656e74732e74726f75626c65737562 = couldn't finish
+
+m77696e646f77732e6167656e74732e7475726e6f6666 = turn off
+
+m77696e646f77732e6167656e74732e77616974696e67 = { $i18nCategory ->
+    [one] 1 waiting to sync
+   *[other] { $display } waiting to sync
+}
 
 m77696e646f77732e617564696f2e656e61626c656d696373 = turn microphones back on
 

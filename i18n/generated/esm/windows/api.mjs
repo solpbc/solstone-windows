@@ -229,6 +229,18 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.addmore.localclaudecodedesc": {
+    resourceKey: "m77696e646f77732e6164646d6f72652e6c6f63616c636c61756465636f646564657363",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.addmore.localcodexdesc": {
+    resourceKey: "m77696e646f77732e6164646d6f72652e6c6f63616c636f64657864657363",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.addmore.localfoldersdesc": {
     resourceKey: "m77696e646f77732e6164646d6f72652e6c6f63616c666f6c6465727364657363",
     formatIntent: "text",
@@ -354,6 +366,109 @@ const MESSAGES = {
     formatIntent: "text",
     arguments: [
       { name: "devices", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.agents.automationwarning": {
+    resourceKey: "m77696e646f77732e6167656e74732e6175746f6d6174696f6e7761726e696e67",
+    formatIntent: "text",
+    arguments: [
+      { name: "agent", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.agents.checking": {
+    resourceKey: "m77696e646f77732e6167656e74732e636865636b696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.checkingdetail": {
+    resourceKey: "m77696e646f77732e6167656e74732e636865636b696e6764657461696c",
+    formatIntent: "text",
+    arguments: [
+      { name: "agent", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.agents.choicehelper": {
+    resourceKey: "m77696e646f77732e6167656e74732e63686f69636568656c706572",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.claudecodebreath": {
+    resourceKey: "m77696e646f77732e6167656e74732e636c61756465636f6465627265617468",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.codexbreath": {
+    resourceKey: "m77696e646f77732e6167656e74732e636f646578627265617468",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.importing": {
+    resourceKey: "m77696e646f77732e6167656e74732e696d706f7274696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.importingdetail": {
+    resourceKey: "m77696e646f77732e6167656e74732e696d706f7274696e6764657461696c",
+    formatIntent: "text",
+    arguments: [
+      { name: "agent", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.agents.importonce": {
+    resourceKey: "m77696e646f77732e6167656e74732e696d706f72746f6e6365",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.keepon": {
+    resourceKey: "m77696e646f77732e6167656e74732e6b6565706f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.paused": {
+    resourceKey: "m77696e646f77732e6167656e74732e706175736564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.staysinjournal": {
+    resourceKey: "m77696e646f77732e6167656e74732e7374617973696e6a6f75726e616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.trouble": {
+    resourceKey: "m77696e646f77732e6167656e74732e74726f75626c65",
+    formatIntent: "text",
+    arguments: [
+      { name: "agent", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.agents.troublesub": {
+    resourceKey: "m77696e646f77732e6167656e74732e74726f75626c65737562",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.turnoff": {
+    resourceKey: "m77696e646f77732e6167656e74732e7475726e6f6666",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.agents.waiting": {
+    resourceKey: "m77696e646f77732e6167656e74732e77616974696e67",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.audio.enablemics": {

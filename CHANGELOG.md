@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- when Claude Code or Codex session logs are in their usual windows folders (outside WSL), the solstone app for windows now offers each as its own source under add more. you can import your existing history once, or keep the source on for both existing and new sessions. only what you typed and the reply before it go into your journal (Claude Code prompts older than its kept transcripts arrive without replies), while tool output and non-interactive or SDK sessions stay out.
+
 ### Fixed
 
 - when everything is off or idle, the solstone app does less background work.
