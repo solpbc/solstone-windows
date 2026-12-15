@@ -148,6 +148,13 @@ impl Snapshot {
     }
 }
 
+pub(crate) struct Proof {
+    pub device: Zeroizing<Digest>,
+    pub addresses: Vec<Ipv4Addr>,
+    pub port: u16,
+    pub hosted: Option<Hosted>,
+}
+
 pub(crate) struct Slot {
     path: PathBuf,
     attempt: Arc<()>,
@@ -243,7 +250,7 @@ impl Slot {
         Self::at(&root)
     }
 
-    fn at(root: &Path) -> Result<Self> {
+    pub(crate) fn at(root: &Path) -> Result<Self> {
         fs::create_dir_all(root).map_err(|_| Unavailable)?;
         let meta = fs::symlink_metadata(root).map_err(|_| Unavailable)?;
         if !meta.is_dir() {
@@ -427,19 +434,27 @@ impl Slot {
         self.replace(&before, next)
     }
 
-    fn current(&self, before: &Snapshot) -> bool {
+    pub(crate) fn current(&self, before: &Snapshot) -> bool {
         Arc::ptr_eq(&before.attempt, &self.attempt)
             && self
                 .load()
                 .is_ok_and(|saved| saved.revision == before.revision)
     }
 
-    pub(crate) fn proof<'a>(&self, before: &'a Snapshot) -> Result<&'a Digest> {
+    pub(crate) fn proof(&self, before: &Snapshot) -> Result<Proof> {
         match &before.record {
             Record::Paired {
                 direct,
                 state: State::Approved | State::Confirmed,
-            } if self.current(before) => Ok(&direct.device),
+            } if self.current(before) => Ok(Proof {
+                device: Zeroizing::new(direct.device),
+                addresses: direct.addresses.clone(),
+                port: direct.port,
+                hosted: direct.hosted.as_ref().map(|route| Hosted {
+                    origin: route.origin.clone(),
+                    bundle: route.bundle.clone(),
+                }),
+            }),
             _ => Err(Unavailable),
         }
     }
@@ -472,4 +487,4 @@ fn read_synced(file: &File) -> Result<Vec<u8>> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

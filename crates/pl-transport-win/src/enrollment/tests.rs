@@ -1,0 +1,330 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+use super::*;
+use crate::credential::keyed::slot::tests::{direct, profile};
+use std::path::Path;
+use std::time::Duration;
+
+fn stage(root: &Path, data: Direct, outcome: Result<(), Failure>) -> Pending {
+    let mut slot = Slot::at(root).unwrap();
+    let vacant = slot.load().unwrap();
+    let saved = slot.stage(vacant, data).unwrap();
+    finish(slot, saved, outcome).unwrap()
+}
+
+fn reopen(root: &Path) -> Session {
+    Session::reopen(Slot::at(root).unwrap()).unwrap().unwrap()
+}
+
+fn request() -> Request<'static> {
+    Request {
+        method: "GET",
+        path: "/check",
+        headers: &[],
+        body: &[],
+    }
+}
+
+fn deadline() -> Instant {
+    Instant::now() + Duration::from_secs(2)
+}
+
+#[tokio::test]
+async fn interrupted_enrollment_reopens_for_the_same_comparison_without_a_dial() {
+    use spl_core::pairlink::v2::encode;
+    let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+        .await
+        .unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let route = Route::Direct {
+        addresses: vec![Ipv4Addr::LOCALHOST],
+        port,
+    };
+    for outcome in [Ok(()), Err(Failure::Unavailable), Err(Failure::Uncertain)] {
+        let root = profile();
+        let mut data = direct(7);
+        data.port = port;
+        let cid = data.identity.cid;
+        let mark = mark_from_jid(&data.identity.jid).unwrap();
+        let ack = outcome.is_ok();
+        let pending = stage(root.path(), data, outcome);
+        assert_eq!(pending.acknowledged, ack);
+        assert!(matches!(
+            pending.session.request(request(), deadline()).await,
+            Err(Error::ApprovalRequired)
+        ));
+        let invite = encode(&route, [1; 16], &[2; 32]).unwrap();
+        let link = parse(invite.expose()).unwrap();
+        assert!(matches!(
+            begin(Slot::at(root.path()).unwrap(), link, "device", deadline()).await,
+            Err(Error::Occupied)
+        ));
+        let comparison = reopen(root.path()).compare().unwrap();
+        assert_eq!(comparison.mark(), &mark);
+        drop(comparison);
+        let s = reopen(root.path());
+        assert_eq!(s.cid(), cid);
+        assert!(s.state() == State::Unconfirmed);
+        s.compare().unwrap().mismatch().unwrap();
+        assert!(Session::reopen(Slot::at(root.path()).unwrap())
+            .unwrap()
+            .is_none());
+    }
+    assert!(
+        tokio::time::timeout(Duration::from_millis(20), listener.accept())
+            .await
+            .is_err()
+    );
+}
+
+#[test]
+fn stale_answer_or_commit_cannot_follow_a_replacement_with_the_same_mark() {
+    let root = profile();
+    let mut next = direct(3);
+    let mark = mark_from_jid(&next.identity.jid).unwrap();
+    let mut old = direct(2);
+    old.ca = next.ca.clone();
+    old.identity.jid = next.identity.jid.clone();
+    let stale = stage(root.path(), old, Ok(())).session.compare().unwrap();
+    assert_eq!(stale.mark(), &mark);
+    let slot = Slot::at(root.path()).unwrap();
+    let previous = slot.load().unwrap();
+    reopen(root.path()).abandon().unwrap();
+    next.local = false;
+    let s = stage(root.path(), next, Ok(())).session;
+    assert!(matches!(stale.approve(), Err(Error::Storage)));
+    assert!(matches!(
+        finish(slot, previous, Ok(())),
+        Err(Error::Storage)
+    ));
+    assert!(reopen(root.path()).state() == State::Unconfirmed);
+    let approved = s.compare().unwrap().approve().unwrap();
+    assert!(approved.state() == State::Approved);
+    reopen(root.path()).abandon().unwrap();
+    assert!(Session::reopen(Slot::at(root.path()).unwrap())
+        .unwrap()
+        .is_none());
+}
+
+#[tokio::test]
+async fn abandon_during_a_failed_leg_stops_before_the_next_address() {
+    use tokio::net::TcpListener;
+    let first = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let port = first.local_addr().unwrap().port();
+    let second_ip = Ipv4Addr::new(127, 0, 0, 2);
+    let second = TcpListener::bind((second_ip, port)).await.unwrap();
+    let root = profile();
+    let mut data = direct(2);
+    data.addresses.push(second_ip);
+    data.port = port;
+    let approved = stage(root.path(), data, Ok(()))
+        .session
+        .compare()
+        .unwrap()
+        .approve()
+        .unwrap();
+    let retire = async {
+        let (leg, _) = first.accept().await.unwrap();
+        reopen(root.path()).abandon().unwrap();
+        drop(leg);
+    };
+    let (result, ()) = tokio::time::timeout(Duration::from_secs(5), async {
+        tokio::join!(approved.request(request(), deadline()), retire)
+    })
+    .await
+    .unwrap();
+    assert!(matches!(result, Err(Error::Storage)));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(30), second.accept())
+            .await
+            .is_err()
+    );
+    assert!(Session::reopen(Slot::at(root.path()).unwrap())
+        .unwrap()
+        .is_none());
+}
+
+mod first_request {
+    use super::*;
+    use spl_core::{
+        frame::{Frame, FrameDecoder, FLAG_CLOSE, FLAG_DATA, FLAG_OPEN},
+        proof::{Auth, Lookup, Refusal, Verified},
+    };
+    use std::sync::Arc;
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::TcpListener,
+    };
+    use tokio_rustls::{server::TlsStream, TlsAcceptor};
+
+    async fn receive(listener: &TcpListener) -> (TlsStream<TcpStream>, Auth) {
+        let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P384_SHA384).unwrap();
+        let cert = rcgen::CertificateParams::default()
+            .self_signed(&key)
+            .unwrap();
+        let mut config = rustls::ServerConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![cert.der().clone()],
+            PrivatePkcs8KeyDer::from(key.serialize_der()).into(),
+        )
+        .unwrap();
+        config.send_tls13_tickets = 0;
+        config.alpn_protocols = vec![b"solstone-spl/2".to_vec()];
+        let mut tls = TlsAcceptor::from(Arc::new(config))
+            .accept(listener.accept().await.unwrap().0)
+            .await
+            .unwrap();
+        let binding = tls
+            .get_ref()
+            .1
+            .export_keying_material([0; 32], b"EXPORTER-Channel-Binding", Some(&[]))
+            .unwrap();
+        let mut wire = [0; 51];
+        tls.read_exact(&mut wire).await.unwrap();
+        (tls, Auth::decode(&wire, binding).unwrap())
+    }
+
+    #[derive(Clone, Copy)]
+    enum Response {
+        WriterBusy,
+        Forbidden,
+        Disconnected,
+    }
+
+    async fn serve(listener: &TcpListener, root: &Path, outcome: Response) {
+        let (mut tls, auth) = receive(listener).await;
+        let Ok(Verified::Live(live)) = auth.verify(Lookup::Live {
+            id: [2; 16],
+            dev: &[2; 32],
+            mig: &[0; 32],
+        }) else {
+            panic!()
+        };
+        let _writer = matches!(outcome, Response::WriterBusy).then(|| {
+            let path = root
+                .join(crate::credential::PAIRED_STATE_FILE_NAME)
+                .with_extension("writer.lock");
+            let file = std::fs::File::options()
+                .read(true)
+                .write(true)
+                .open(path)
+                .unwrap();
+            file.try_lock().unwrap();
+            file
+        });
+        tls.write_all(&live.authorized()).await.unwrap();
+        tls.flush().await.unwrap();
+        let mut buf = [0; 1024];
+        if matches!(outcome, Response::WriterBusy) {
+            match tls.read(&mut buf).await {
+                Ok(0) => (),
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        std::io::ErrorKind::UnexpectedEof | std::io::ErrorKind::ConnectionReset
+                    ) => {}
+                other => panic!("expected close before application data, got {other:?}"),
+            }
+            return;
+        }
+        let mut decoder = FrameDecoder::new();
+        let mut opened = None;
+        let id = 'request: loop {
+            let n = tls.read(&mut buf).await.unwrap();
+            assert!(n > 0);
+            decoder.feed(&buf[..n]);
+            for frame in decoder.drain().unwrap() {
+                if frame.flags & FLAG_OPEN != 0 {
+                    assert!(opened.replace(frame.stream_id).is_none());
+                    assert!(frame.payload.starts_with(b"GET /check HTTP/1.1"));
+                    assert!(reopen(root).state() == State::Confirmed);
+                }
+                if frame.flags & FLAG_CLOSE != 0 {
+                    break 'request opened.unwrap();
+                }
+            }
+        };
+        if matches!(outcome, Response::Forbidden) {
+            for (flags, payload) in [
+                (
+                    FLAG_DATA,
+                    b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n".as_slice(),
+                ),
+                (FLAG_CLOSE, &[]),
+            ] {
+                tls.write_all(&Frame::new(id, flags, payload.to_vec()).encode().unwrap())
+                    .await
+                    .unwrap();
+            }
+            tls.flush().await.unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn retries_unknown_but_never_replays_after_entering_admission() {
+        for outcome in [
+            Response::WriterBusy,
+            Response::Forbidden,
+            Response::Disconnected,
+        ] {
+            let root = profile();
+            let first = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+            let mut data = direct(2);
+            data.port = first.local_addr().unwrap().port();
+            let second_ip = Ipv4Addr::new(127, 0, 0, 2);
+            let last_ip = Ipv4Addr::new(127, 0, 0, 3);
+            let second = TcpListener::bind((second_ip, data.port)).await.unwrap();
+            let last = TcpListener::bind((last_ip, data.port)).await.unwrap();
+            data.addresses.extend([second_ip, last_ip]);
+            let approved = stage(root.path(), data, Ok(()))
+                .session
+                .compare()
+                .unwrap()
+                .approve()
+                .unwrap();
+            let respond = async {
+                let (mut tls, _) = receive(&first).await;
+                tls.write_all(&Refusal::Unknown.encode([1; 32]))
+                    .await
+                    .unwrap();
+                tls.flush().await.unwrap();
+                drop(tls);
+                serve(&second, root.path(), outcome).await;
+            };
+            let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
+                tokio::join!(
+                    approved.request(request(), Instant::now() + Duration::from_secs(8)),
+                    respond
+                )
+            })
+            .await
+            .unwrap();
+            let state = reopen(root.path()).state();
+            match outcome {
+                Response::WriterBusy => {
+                    assert!(matches!(result, Err(Error::Storage)));
+                    assert!(state == State::Approved);
+                }
+                Response::Forbidden => {
+                    assert!(result.is_ok_and(|reply| reply.status == 403));
+                    assert!(state == State::Confirmed);
+                }
+                Response::Disconnected => {
+                    assert!(matches!(result, Err(Error::Uncertain)));
+                    assert!(state == State::Confirmed);
+                }
+            }
+            assert!(
+                tokio::time::timeout(Duration::from_millis(30), last.accept())
+                    .await
+                    .is_err()
+            );
+        }
+    }
+}

@@ -3,7 +3,7 @@
 
 use super::*;
 use rcgen::{CertificateParams, KeyPair};
-fn direct(n: u8) -> Direct {
+pub(crate) fn direct(n: u8) -> Direct {
     let ca_key = KeyPair::generate().unwrap();
     let ca = CertificateParams::default().self_signed(&ca_key).unwrap();
     let key = KeyPair::generate().unwrap();
@@ -29,7 +29,7 @@ fn direct(n: u8) -> Direct {
     }
 }
 
-fn profile() -> tempfile::TempDir {
+pub(crate) fn profile() -> tempfile::TempDir {
     #[cfg(windows)]
     return tempfile::tempdir_in(platform_win::private_file::local_root().unwrap()).unwrap();
     #[cfg(not(windows))]

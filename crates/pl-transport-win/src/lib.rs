@@ -33,6 +33,8 @@ pub mod credential;
 pub mod device_metadata;
 pub mod device_notices;
 pub mod draft;
+#[cfg(all(feature = "spl2", any(windows, test)))]
+pub mod enrollment;
 pub mod export_download;
 pub mod handoff;
 pub mod import_client;
