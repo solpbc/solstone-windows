@@ -119,6 +119,43 @@ impl LocalJournalDoor {
         }
     }
 
+    #[cfg(all(windows, feature = "spl2"))]
+    pub(crate) fn request_local_invitation(
+        expected: &str,
+        deadline: tokio::time::Instant,
+    ) -> Result<zeroize::Zeroizing<Vec<u8>>, crate::enrollment::Error> {
+        use crate::enrollment::Error;
+        let name = Self::default_pipe_name()
+            .ok()
+            .flatten()
+            .ok_or(Error::Unavailable)?;
+        if !name.strip_prefix(r"\\.\pipe\").is_some_and(|leaf| {
+            !leaf.is_empty() && !leaf.contains(['/', '\\', '\0']) && !matches!(leaf, "." | "..")
+        }) {
+            return Err(Error::Unavailable);
+        }
+        let door = Self::at_pipe(name);
+        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if remaining.is_zero() {
+            return Err(Error::Unavailable);
+        }
+        let mut response = door
+            .agent
+            .post("http://localhost/app/network/spl-local")
+            .config()
+            .timeout_global(Some(remaining.min(MINT_BOUND)))
+            .build()
+            .header("Connection", "close")
+            .header("Accept-Encoding", "identity")
+            .send(expected.as_bytes())
+            .map_err(|_| Error::Unavailable)?;
+        match response.status().as_u16() {
+            200 => read_invitation(response.body_mut()),
+            409 => Err(Error::DifferentJournal),
+            _ => Err(Error::Unavailable),
+        }
+    }
+
     pub fn at_port(port: u16) -> Self {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .proxy(None)
@@ -208,6 +245,29 @@ impl LocalJournalDoor {
             ca_fingerprint: field("ca_fingerprint")?,
         })
     }
+}
+
+#[cfg(all(feature = "spl2", any(windows, test)))]
+fn read_invitation(
+    body: &mut ureq::Body,
+) -> Result<zeroize::Zeroizing<Vec<u8>>, crate::enrollment::Error> {
+    use crate::enrollment::Error;
+    use std::io::Read;
+    const LIMIT: usize = 1024;
+    // ureq limits the wire bytes before decoding. Bound both, allowing
+    // one extra byte to distinguish an exact fit from a truncated reply.
+    let mut bytes = zeroize::Zeroizing::new(Vec::with_capacity(LIMIT + 1));
+    let bound = (LIMIT + 1) as u64;
+    body.with_config()
+        .limit(bound)
+        .reader()
+        .take(bound)
+        .read_to_end(&mut bytes)
+        .map_err(|_| Error::BadInvitation)?;
+    if bytes.len() > LIMIT {
+        return Err(Error::BadInvitation);
+    }
+    Ok(bytes)
 }
 
 fn success_body(
@@ -362,6 +422,38 @@ fn journal_from_config(config: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "spl2")]
+    #[test]
+    fn local_reply_limit_includes_the_last_byte_and_bounds_decoded_data() {
+        use std::io::{BufRead, BufReader, Write};
+        let mut exact = ureq::Body::builder().data(vec![b'x'; 1024]);
+        assert_eq!(read_invitation(&mut exact).unwrap().len(), 1024);
+        let mut over = ureq::Body::builder().data(vec![b'x'; 1025]);
+        assert!(read_invitation(&mut over).is_err());
+
+        // A gzip member containing 1,025 copies of x.
+        let gzip = [
+            31, 139, 8, 0, 0, 0, 0, 0, 2, 3, 171, 168, 24, 5, 163, 96, 20, 140, 88, 0, 0, 145, 241,
+            47, 88, 1, 4, 0, 0,
+        ];
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let door = LocalJournalDoor::at_port(listener.local_addr().unwrap().port());
+        let responder = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let reader = BufReader::new(&stream);
+            for line in reader.lines() {
+                if line.unwrap().is_empty() {
+                    break;
+                }
+            }
+            write!(stream, "HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",gzip.len()).unwrap();
+            stream.write_all(&gzip).unwrap();
+        });
+        let mut response = door.agent.get(&door.base).call().unwrap();
+        assert!(read_invitation(response.body_mut()).is_err());
+        responder.join().unwrap();
+    }
 
     #[test]
     fn a_published_port_is_read_through_the_setup_config() {

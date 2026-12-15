@@ -1315,6 +1315,7 @@ mod tests {
         let locked_file = dir1.join("LOCK");
         let handle = fs::OpenOptions::new()
             .create(true)
+            .truncate(false)
             .write(true)
             .share_mode(0)
             .open(&locked_file)

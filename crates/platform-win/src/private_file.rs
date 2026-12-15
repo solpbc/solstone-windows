@@ -150,7 +150,7 @@ pub fn open(path: &Path, create: bool) -> io::Result<(File, Identity)> {
         let _ = LocalFree(HLOCAL(sd.0));
         File::from_raw_handle(
             opened
-                .map_err(|e| io::Error::from_raw_os_error((e.code().0 & 0xffff) as i32))?
+                .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xffff))?
                 .0,
         )
     };

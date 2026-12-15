@@ -140,6 +140,9 @@ impl Snapshot {
             Record::Vacant => None,
         }
     }
+    pub(crate) fn is_local(&self) -> bool {
+        matches!(&self.record, Record::Paired { direct, .. } if direct.local)
+    }
     pub(crate) fn state(&self) -> Option<State> {
         match self.record {
             Record::Paired { state, .. } => Some(state),

@@ -34,6 +34,7 @@ pub enum Error {
     Storage,
     Occupied,
     BadInvitation,
+    DifferentJournal,
     Unavailable,
     Uncertain,
     Revoked,
@@ -84,7 +85,7 @@ async fn begin(
         let leg = keyed::pair_relay_home(&link, deadline)
             .await
             .map_err(|_| Error::Unavailable)?;
-        return issue(slot, empty, route, leg, label, deadline).await;
+        return issue(slot, empty, route, leg, label, deadline, false).await;
     };
     for &ip in addresses {
         let Some(stream) = connect(ip, *port, deadline).await else {
@@ -93,7 +94,7 @@ async fn begin(
         let Ok(leg) = keyed::pair_home(stream, &link, deadline).await else {
             continue;
         };
-        return issue(slot, empty, route, leg, label, deadline).await;
+        return issue(slot, empty, route, leg, label, deadline, false).await;
     }
     Err(Error::Unavailable)
 }
@@ -135,6 +136,7 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
     leg: keyed::PairingLeg<S>,
     label: &str,
     deadline: Instant,
+    local: bool,
 ) -> Result<Pending, Error> {
     let key = generate_p256_csr(label).map_err(|_| Error::Unavailable)?;
     let csr = CertificateSigningRequestDer::from_pem_slice(key.csr_pem.as_bytes())
@@ -173,7 +175,7 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
                     addresses,
                     port,
                     hosted,
-                    local: false,
+                    local,
                 };
                 parents = Some(record.parents);
                 persisted = Some(slot.stage(empty, direct));
@@ -212,6 +214,10 @@ pub struct Comparison {
 }
 
 impl Comparison {
+    pub fn is_local(&self) -> bool {
+        self.session.snapshot.is_local()
+    }
+
     pub fn mark(&self) -> &Mark {
         &self.mark
     }
@@ -386,6 +392,10 @@ impl Session {
         Err(Error::Unavailable)
     }
 }
+
+mod local;
+#[cfg(windows)]
+pub use local::enroll_local;
 
 #[cfg(test)]
 mod tests;
