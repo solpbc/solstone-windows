@@ -352,6 +352,25 @@ fn service_config(state_path: PathBuf) -> SyncConfig {
 }
 
 #[tokio::test]
+async fn relay_pairing_tcp_refusal_keeps_the_new_link_instruction() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let origin = format!("https://{}", listener.local_addr().unwrap());
+    let link = relay_form_link(&origin, &PAIR_SECRET, &[1; 16]);
+    let (_dir, state_path) = temp_pairing_path("relay-refused");
+    let cfg = service_config(state_path.clone());
+    let sync = Arc::new(std::sync::Mutex::new(SyncSnapshot::default()));
+    drop(listener);
+    let result = service::pair(&link, &cfg, sync.clone()).await;
+    assert!(
+        matches!(result, Err(TransportError::Io(e)) if e.kind() == std::io::ErrorKind::ConnectionRefused)
+    );
+    let snapshot = sync.lock().unwrap();
+    assert_eq!(snapshot.pairing.phase, observer_model::PairingPhase::Failed);
+    assert_eq!(snapshot.pairing.detail.as_deref(), Some("tls"));
+    assert!(!state_path.exists());
+}
+
+#[tokio::test]
 async fn relay_pairing_crossed_no_usable_route_returns_no_endpoint_and_persists_nothing() {
     let mut setup = MockState::normal().with_same_tls_ca();
     setup.home_mode = HomeMode::MissingHomeAttestation;

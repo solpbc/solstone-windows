@@ -1788,6 +1788,9 @@ async fn run_interrupted_observer_ingest(
         .unwrap_err();
     let outcome = match &error {
         RouteError::Transport(err) => {
+            assert!(
+                matches!(err, TransportError::Io(e) if e.kind() == io::ErrorKind::ConnectionRefused)
+            );
             InterruptedClientOutcome::Transport(transport_error_code(err))
         }
         RouteError::AwaitingConfirmation => panic!("unexpected AwaitingConfirmation"),
@@ -2377,10 +2380,9 @@ async fn relay_observer_is_inert_and_reports_every_byte_of_a_complete_production
     );
 }
 
-/// Close 4402 is selected because it is the only close code that terminates
-/// after one relay attempt: Unauthorized burns a reactive refresh, while
-/// Overflow and Abnormal enter the five-attempt transient ladder. This fixture
-/// selects that terminal property; it does not model a billing failure.
+/// The one-shot relay sends 4402 mid-ingest and accepts one WebSocket.
+/// A later dial hits the closed TCP listener before a WebSocket upgrade.
+/// Compare the resulting refusal and partial progress with and without observation.
 #[tokio::test]
 async fn relay_observer_is_inert_and_reports_progress_for_the_only_one_attempt_close_4402() {
     let token = mint_jwt(epoch_secs(), epoch_secs() + 10_000);
@@ -2396,7 +2398,7 @@ async fn relay_observer_is_inert_and_reports_progress_for_the_only_one_attempt_c
     assert_eq!(observed_outcome, unobserved_outcome);
     assert_eq!(
         observed_outcome,
-        InterruptedClientOutcome::Transport("tls".to_string())
+        InterruptedClientOutcome::Transport("io".to_string())
     );
 
     assert!(observed_artifacts.head_boundary_found);

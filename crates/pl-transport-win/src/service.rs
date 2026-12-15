@@ -286,12 +286,26 @@ pub(crate) async fn pair_with_identity_pending(
                 &cfg.confirmation,
                 &cfg.tombstone,
                 PairingWrite::Failed {
-                    detail: transport_error_code(&e),
+                    detail: pairing_failure_detail(link, &e),
                 },
             );
             Err(e)
         }
     }
+}
+
+fn pairing_failure_detail(link: &str, error: &TransportError) -> String {
+    // The relay now connects TCP before starting the WebSocket upgrade.
+    // Keep the existing new-link instruction for a refused relay dial.
+    if matches!(error, TransportError::Io(e) if e.kind() == std::io::ErrorKind::ConnectionRefused)
+        && matches!(
+            spl_core::pairlink::parse(link),
+            Ok(spl_core::pairlink::ParsedPairLink::Relay(_))
+        )
+    {
+        return "tls".to_owned();
+    }
+    transport_error_code(error)
 }
 
 /// A rejected pairing whose retirement has not finished still owns the slot;
