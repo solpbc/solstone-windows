@@ -77,6 +77,8 @@ pub mod window_focus;
 pub mod browser_pipe;
 /// Native-messaging host registration (HKCU, safe `winreg`).
 pub mod browser_registration;
+#[cfg(windows)]
+pub mod private_file;
 
 #[cfg(windows)]
 #[allow(unsafe_code)]

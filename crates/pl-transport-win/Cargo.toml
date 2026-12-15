@@ -37,8 +37,10 @@ minisign = "=0.9.1"
 toml_edit = { version = "=0.25.12", default-features = false, features = ["parse"] }
 ureq = "=3.3.0"
 tracing.workspace = true
+zeroize = { version = "1.9", optional = true }
 
 [features]
+spl2 = ["dep:zeroize"]
 update-test-fixtures = []
 update-test-origin = []
 awaiting-hold = []

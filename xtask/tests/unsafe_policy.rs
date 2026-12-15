@@ -143,6 +143,26 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         name: "log_save",
         owner: None,
     },
+    // Known-folder allocation, handle-bound ACL conversion and exclusive
+    // file creation. Record decoding and publication remain safe Rust.
+    ApprovedNode {
+        path: "crates/platform-win/src/private_file.rs",
+        kind: ApprovedKind::Fn,
+        name: "local_root",
+        owner: None,
+    },
+    ApprovedNode {
+        path: "crates/platform-win/src/private_file.rs",
+        kind: ApprovedKind::Fn,
+        name: "check_acl",
+        owner: None,
+    },
+    ApprovedNode {
+        path: "crates/platform-win/src/private_file.rs",
+        kind: ApprovedKind::Fn,
+        name: "open",
+        owner: None,
+    },
     // One enumeration of a directory into a local aligned buffer, for file ids
     // the Obsidian source pairs renames by. Opens no entry in it.
     ApprovedNode {
@@ -307,7 +327,7 @@ const APPROVED_NODES: &[ApprovedNode] = &[
     ApprovedNode {
         path: "crates/pl-transport-win/src/credential.rs",
         kind: ApprovedKind::ImplMethod,
-        name: "protect",
+        name: "protect_with_flags",
         owner: Some("DpapiProtector"),
     },
     ApprovedNode {

@@ -3845,6 +3845,7 @@ dependencies = [
  "webpki-roots",
  "windows 0.58.0",
  "xtask",
+ "zeroize",
  "zip",
 ]
 

@@ -25,6 +25,9 @@ pub enum PipeScope {
 }
 
 #[cfg(windows)]
+pub(crate) use imp::current_user_sid;
+
+#[cfg(windows)]
 pub use imp::{
     account_pipe_name, client_is_current_session, connect, connect_scoped, connect_sync,
     create_server, pipe_exists, pipe_name, session_pipe_name, PipeListener, SyncPipeStream,
@@ -153,7 +156,7 @@ mod imp {
         sid
     }
 
-    pub(super) fn current_user_sid() -> io::Result<String> {
+    pub(crate) fn current_user_sid() -> io::Result<String> {
         process_user_sid(unsafe { GetCurrentProcess() })
     }
 

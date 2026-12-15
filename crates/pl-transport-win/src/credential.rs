@@ -253,9 +253,9 @@ fn platform_protector() -> Box<dyn Protector> {
 struct DpapiProtector;
 
 #[cfg(windows)]
-impl Protector for DpapiProtector {
+impl DpapiProtector {
     #[allow(unsafe_code)]
-    fn protect(&self, plain: &[u8]) -> Result<Vec<u8>, ProtectionError> {
+    fn protect_with_flags(plain: &[u8], flags: u32) -> Result<Vec<u8>, ProtectionError> {
         use std::ffi::c_void;
         use windows::core::PCWSTR;
         use windows::Win32::Foundation::{LocalFree, HLOCAL};
@@ -285,7 +285,7 @@ impl Protector for DpapiProtector {
                 None,
                 None,
                 None,
-                CRYPTPROTECT_UI_FORBIDDEN,
+                CRYPTPROTECT_UI_FORBIDDEN | flags,
                 &mut out_blob,
             )
             .map_err(|e| {
@@ -293,9 +293,21 @@ impl Protector for DpapiProtector {
             })?;
             let out =
                 std::slice::from_raw_parts(out_blob.pbData, out_blob.cbData as usize).to_vec();
+            #[cfg(feature = "spl2")]
+            zeroize::Zeroize::zeroize(std::slice::from_raw_parts_mut(
+                out_blob.pbData,
+                out_blob.cbData as usize,
+            ));
             let _ = LocalFree(HLOCAL(out_blob.pbData.cast::<c_void>()));
             Ok(out)
         }
+    }
+}
+
+#[cfg(windows)]
+impl Protector for DpapiProtector {
+    fn protect(&self, plain: &[u8]) -> Result<Vec<u8>, ProtectionError> {
+        Self::protect_with_flags(plain, 0)
     }
 
     #[allow(unsafe_code)]
@@ -342,6 +354,11 @@ impl Protector for DpapiProtector {
             })?;
             let out =
                 std::slice::from_raw_parts(out_blob.pbData, out_blob.cbData as usize).to_vec();
+            #[cfg(feature = "spl2")]
+            zeroize::Zeroize::zeroize(std::slice::from_raw_parts_mut(
+                out_blob.pbData,
+                out_blob.cbData as usize,
+            ));
             let _ = LocalFree(HLOCAL(out_blob.pbData.cast::<c_void>()));
             Ok(out)
         }
@@ -473,6 +490,9 @@ pub struct RetirementIntent {
     /// The credential being retired; its secrets are protected like pairing.
     pub credential: Credential,
 }
+
+#[cfg(feature = "spl2")]
+pub(crate) mod keyed;
 
 static PAIRING_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -608,6 +628,23 @@ pub fn read_active_pairing_state(state_path: &Path) -> Result<ActivePairingState
     Ok(ActivePairingState::Paired(binding))
 }
 
+/// Always acquire the in-process lock first. Drop the file before releasing
+/// it so a waiting thread cannot observe a spurious cross-process conflict.
+struct PairingWriter {
+    #[cfg(feature = "spl2")]
+    _file: std::fs::File,
+    _owner: std::sync::MutexGuard<'static, ()>,
+}
+
+fn pairing_writer(_path: &Path) -> Result<PairingWriter, StorageError> {
+    let owner = owner_state_write_guard();
+    Ok(PairingWriter {
+        #[cfg(feature = "spl2")]
+        _file: keyed::writer(_path).map_err(StorageError::WriteFailed)?,
+        _owner: owner,
+    })
+}
+
 impl PairedState {
     pub(crate) fn read_setup_metadata(path: &Path) -> Result<Option<Self>, TransportError> {
         let bytes = match std::fs::read(path) {
@@ -686,10 +723,10 @@ impl PairedState {
 
     /// Retire an expired/superseded draft before acknowledging its replacement.
     pub fn retire_setup_handoff(path: &Path, handoff_id: &str) -> Result<(), TransportError> {
-        let _guard = owner_state_write_guard();
+        let guard = pairing_writer(path)?;
         let mut state = Self::load(path)?;
         state.retired_setup_handoffs.insert(handoff_id.to_string());
-        match Self::save_inner(&platform_protector(), path, &state) {
+        match Self::save_inner(&guard, &platform_protector(), path, &state) {
             Ok(()) => Ok(()),
             Err(error) => Err(TransportError::Io(std::io::Error::other(error.to_string()))),
         }
@@ -721,7 +758,7 @@ impl PairedState {
         protector: &dyn Protector,
         path: &Path,
     ) -> Result<bool, TransportError> {
-        let _guard = owner_state_write_guard();
+        let _guard = pairing_writer(path)?;
         let bytes = match std::fs::read(path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
@@ -819,7 +856,7 @@ impl PairedState {
         path: &Path,
         expected_binding: &str,
     ) -> Result<BrowserOpenSave, StorageError> {
-        let _guard = owner_state_write_guard();
+        let guard = pairing_writer(path)?;
         let mut state = Self::load(path).map_err(StorageError::Transport)?;
         let binding_matches = state
             .setup_activation
@@ -839,7 +876,7 @@ impl PairedState {
             return Ok(BrowserOpenSave::AlreadyOpen);
         }
         state.setup_browser_opened = true;
-        Self::save_inner(&platform_protector(), path, &state)?;
+        Self::save_inner(&guard, &platform_protector(), path, &state)?;
         Ok(BrowserOpenSave::Recorded)
     }
 
@@ -848,8 +885,8 @@ impl PairedState {
         protector: &dyn Protector,
         path: &Path,
     ) -> Result<(), TransportError> {
-        let _guard = owner_state_write_guard();
-        match Self::save_inner(protector, path, self) {
+        let guard = pairing_writer(path)?;
+        match Self::save_inner(&guard, protector, path, self) {
             Ok(_) => Ok(()),
             Err(StorageError::Transport(e)) => Err(e),
             Err(StorageError::WriteFailed(e)) => Err(TransportError::Io(e)),
@@ -862,6 +899,7 @@ impl PairedState {
     }
 
     fn save_inner(
+        _guard: &PairingWriter,
         protector: &dyn Protector,
         path: &Path,
         state: &PairedState,
@@ -874,7 +912,13 @@ impl PairedState {
         ] {
             let metadata = match Self::read_setup_metadata(&source) {
                 Ok(metadata) => metadata,
-                Err(_) if state.setup_history_unavailable => None,
+                // An unreadable active slot may be a sealed pairing. Only
+                // legacy-only builds may repair it without classification.
+                Err(_)
+                    if state.setup_history_unavailable && (archived || !cfg!(feature = "spl2")) =>
+                {
+                    None
+                }
                 Err(error) => return Err(StorageError::Transport(error)),
             };
             if let Some(metadata) = metadata {
@@ -1033,7 +1077,7 @@ impl PairedState {
         expected_access_generation: u64,
         intent: RetirementIntent,
     ) -> Result<(), StorageError> {
-        let _guard = owner_state_write_guard();
+        let guard = pairing_writer(path)?;
         let protector = platform_protector();
         let mut state = Self::load_with(&protector, path)?;
         let incumbent = state.credential.as_ref().ok_or(StorageError::CasMismatch)?;
@@ -1048,7 +1092,7 @@ impl PairedState {
             return Err(StorageError::CasMismatch);
         }
         state.retirement_intent = Some(intent);
-        Self::save_inner(&protector, path, &state)
+        Self::save_inner(&guard, &protector, path, &state)
     }
 
     /// Finish a rejected pairing only while the attempted (succeeded or
@@ -1065,7 +1109,7 @@ impl PairedState {
     where
         F: FnOnce() -> Result<(), StorageError>,
     {
-        let _guard = owner_state_write_guard();
+        let guard = pairing_writer(path)?;
         let protector = platform_protector();
         let mut state = Self::load_with(&protector, path)?;
         let Some(intent) = state.retirement_intent.as_ref() else {
@@ -1098,7 +1142,7 @@ impl PairedState {
         state.credential = None;
         state.retirement_intent = None;
         state.access_mutation_generation = state.access_mutation_generation.wrapping_add(1);
-        Self::save_inner(&protector, path, &state)?;
+        Self::save_inner(&guard, &protector, path, &state)?;
         Ok(true)
     }
 
@@ -1111,7 +1155,7 @@ impl PairedState {
         expected_phase: RetirementPhase,
         phase: RetirementPhase,
     ) -> Result<(), StorageError> {
-        let _guard = owner_state_write_guard();
+        let guard = pairing_writer(path)?;
         let protector = platform_protector();
         let mut state = Self::load_with(&protector, path)?;
         let Some(intent) = state.retirement_intent.as_ref() else {
@@ -1131,7 +1175,7 @@ impl PairedState {
             return Err(StorageError::CasMismatch);
         }
         state.retirement_intent.as_mut().unwrap().phase = phase;
-        Self::save_inner(&protector, path, &state)
+        Self::save_inner(&guard, &protector, path, &state)
     }
 
     /// Mutate credential fields within an ordered process-wide CAS boundary.
@@ -1139,7 +1183,7 @@ impl PairedState {
     where
         F: FnOnce(&mut Credential) -> Result<(), StorageError>,
     {
-        let _guard = owner_state_write_guard();
+        let guard = pairing_writer(path)?;
         let protector = platform_protector();
         let mut state = Self::load_with(&protector, path)?;
         if state.retirement_intent.is_some() {
@@ -1154,7 +1198,7 @@ impl PairedState {
         }
         f(cred)?;
         state.access_mutation_generation = state.access_mutation_generation.wrapping_add(1);
-        Self::save_inner(&protector, path, &state)?;
+        Self::save_inner(&guard, &protector, path, &state)?;
         Ok(state.access_mutation_generation)
     }
 
@@ -2592,6 +2636,61 @@ mod tests {
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
+    #[cfg(feature = "spl2")]
+    #[test]
+    fn contention_precedes_cas_and_answer_cleanup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("pairing.json");
+        let state = paired_state_with("synthetic", None);
+        state.save(&path).unwrap();
+        let key = CasKey {
+            pairing_generation: pairing_generation("C"),
+            access_mutation_generation: 0,
+        };
+        let hold = keyed::writer(&path).unwrap();
+        assert!(
+            PairedState::mutate(&path, key, |_| panic!("mutation ran under contention")).is_err()
+        );
+        drop(hold);
+        assert_eq!(PairedState::mutate(&path, key, |_| Ok(())).unwrap(), 1);
+        assert!(matches!(
+            PairedState::mutate(&path, key, |_| panic!("stale mutation ran")),
+            Err(StorageError::CasMismatch)
+        ));
+        let intent = RetirementIntent {
+            schema: 1,
+            operation_id: "test".into(),
+            phase: RetirementPhase::Succeeded,
+            owner_generation: key.pairing_generation,
+            access_mutation_generation: 1,
+            client_id: "device".into(),
+            credential: state.credential.unwrap(),
+        };
+        PairedState::install_pair_rejection_intent(&path, key.pairing_generation, 1, intent)
+            .unwrap();
+        let hold = keyed::writer(&path).unwrap();
+        let before = std::fs::read(&path).unwrap();
+        assert!(PairedState::finish_pair_rejection(
+            &path,
+            "test",
+            key.pairing_generation,
+            1,
+            || panic!("answer removed under contention")
+        )
+        .is_err());
+        assert!(std::fs::read(&path).unwrap() == before);
+        drop(hold);
+        assert!(PairedState::finish_pair_rejection(
+            &path,
+            "test",
+            key.pairing_generation,
+            1,
+            || Ok(())
+        )
+        .unwrap());
+    }
+
+    #[cfg(not(feature = "spl2"))]
     #[test]
     fn ordinary_repair_preserves_unknown_native_history_refusal() {
         let path = temp_pairing_path("unknown-native-history");
