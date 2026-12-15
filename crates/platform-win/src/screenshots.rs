@@ -12,7 +12,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use solstone_folder_sync::files as folder_sync;
 
-use observer_model::LocalOffset;
 use screenshots_source::{ConvertError, ListError, Listed, Platform};
 
 const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
@@ -49,8 +48,10 @@ impl Platform for WindowsScreenshots {
 
     fn offset_at(&self, secs: i64) -> Option<i32> {
         let secs = u64::try_from(secs).ok()?;
-        let zone = crate::WindowsLocalOffset.local_zone(secs).ok()?;
-        i32::try_from(zone.utc_offset_seconds).ok()
+        let offset = crate::WindowsLocalOffset
+            .local_utc_offset_seconds(secs)
+            .ok()?;
+        i32::try_from(offset).ok()
     }
 
     fn own_folder(&self) -> Option<PathBuf> {

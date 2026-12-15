@@ -210,6 +210,13 @@ pub trait FolderPlatform: Send + Sync + 'static {
         ) && sym_meta.is_file()
     }
 
+    /// Windows' own Screenshots folder resolved once for a walk, if available.
+    /// Callers pass this to [`Self::is_screenshot_by_name_with_own`] to avoid
+    /// repeating known-folder lookups on every directory entry.
+    fn screenshots_own_folder(&self) -> Option<PathBuf> {
+        None
+    }
+
     /// Whether a file path looks like a Windows screenshot from its location or
     /// filename alone, without reading file contents (safe on online-only files).
     fn is_screenshot_by_name(&self, path: &Path) -> bool {
@@ -218,11 +225,24 @@ pub trait FolderPlatform: Send + Sync + 'static {
             .is_some_and(screenshots_source::rules::has_name_stamp)
     }
 
-    /// Whether an already-confirmed-local image file is a Windows screenshot
-    /// (inside Windows' Screenshots folder, Snipping Tool / legacy filename,
-    /// or Game Bar PNG marker).
-    fn is_screenshot(&self, _root: &Path, _path: &Path, _extension: Option<&str>) -> bool {
-        false
+    /// Like [`Self::is_screenshot_by_name`], reusing a pre-resolved Screenshots
+    /// folder path from [`Self::screenshots_own_folder`].
+    fn is_screenshot_by_name_with_own(&self, path: &Path, _own_folder: Option<&Path>) -> bool {
+        self.is_screenshot_by_name(path)
+    }
+
+    /// Whether an already-confirmed-local image file has a content-based
+    /// screenshot marker (e.g., Game Bar PNG marker), separate from path and
+    /// filename checks. Returns `None` when the file could not be opened or
+    /// read reliably (for example a sharing lock or concurrent dehydration) so
+    /// callers fail closed instead of caching an unknown result as `false`.
+    fn is_screenshot_by_content(
+        &self,
+        _root: &Path,
+        _path: &Path,
+        _extension: Option<&str>,
+    ) -> Option<bool> {
+        Some(false)
     }
 
     /// Platform-level reason automatic cloud downloads must wait right now

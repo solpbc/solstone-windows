@@ -22,6 +22,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - status on home and when opened now shows pulsing "syncing" only while data is moving to your journal, and steady "waiting" when items are queued between transfers; the tray shows the same "syncing" and "waiting" status. the waiting count in status and the tray includes only items ready to go to your journal, and an item from more than one source lists only its main source under "what is waiting".
 - delivery errors from your sources that you can't fix on your own no longer stay counted as waiting in status or show "needs attention" on home or source pages. items that can recover retry on their own, and technical details lists audio and screen items that couldn't finish saving or go into your journal so you can remove them.
 - Google Takeout photos no longer show "needs attention" when an export has no photos or your journal needs an update. the tray dot now shows when a source or Google Takeout photos need attention, and clears once everything is resolved.
+- in folders you share, the solstone app no longer re-reads unchanged files on every check, cutting background disk and CPU activity.
 
 ## [2.0.75] - 2026-12-13
 

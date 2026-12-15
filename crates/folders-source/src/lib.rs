@@ -112,6 +112,10 @@ mod tests {
         fetched_paths: Mutex<Vec<PathBuf>>,
         released_paths: Mutex<Vec<PathBuf>>,
         on_prepare_preview: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
+        zone_reads: std::sync::atomic::AtomicUsize,
+        content_screenshot_probes: std::sync::atomic::AtomicUsize,
+        content_screenshots: Mutex<BTreeSet<PathBuf>>,
+        content_screenshot_probe_errors: Mutex<BTreeSet<PathBuf>>,
     }
 
     impl FakePlatform {
@@ -135,7 +139,44 @@ mod tests {
                 fetched_paths: Mutex::new(Vec::new()),
                 released_paths: Mutex::new(Vec::new()),
                 on_prepare_preview: Mutex::new(None),
+                zone_reads: std::sync::atomic::AtomicUsize::new(0),
+                content_screenshot_probes: std::sync::atomic::AtomicUsize::new(0),
+                content_screenshots: Mutex::new(BTreeSet::new()),
+                content_screenshot_probe_errors: Mutex::new(BTreeSet::new()),
             })
+        }
+
+        fn reset_walk_probe_counts(&self) {
+            self.zone_reads.store(0, Ordering::SeqCst);
+            self.content_screenshot_probes.store(0, Ordering::SeqCst);
+        }
+
+        fn zone_read_count(&self) -> usize {
+            self.zone_reads.load(Ordering::SeqCst)
+        }
+
+        fn content_screenshot_probe_count(&self) -> usize {
+            self.content_screenshot_probes.load(Ordering::SeqCst)
+        }
+
+        fn set_content_screenshot(&self, path: &Path, is_shot: bool) {
+            let key = classify::normalize_path(path);
+            let mut guard = self.content_screenshots.lock().unwrap();
+            if is_shot {
+                guard.insert(key);
+            } else {
+                guard.remove(&key);
+            }
+        }
+
+        fn set_content_screenshot_probe_error(&self, path: &Path, fail: bool) {
+            let key = classify::normalize_path(path);
+            let mut guard = self.content_screenshot_probe_errors.lock().unwrap();
+            if fail {
+                guard.insert(key);
+            } else {
+                guard.remove(&key);
+            }
         }
 
         fn set_on_prepare_preview(&self, hook: Option<Arc<dyn Fn() + Send + Sync>>) {
@@ -249,6 +290,7 @@ mod tests {
         }
 
         fn read_zone_identifier(&self, _root: &Path, path: &Path) -> Option<ZoneIdentifier> {
+            self.zone_reads.fetch_add(1, Ordering::SeqCst);
             let key = classify::normalize_path(path);
             self.zones.lock().unwrap().get(&key).cloned()
         }
@@ -343,10 +385,24 @@ mod tests {
         fn private_intervals(&self) -> Option<&screenshots_source::privacy::History> {
             self.privacy.get()
         }
-        fn is_screenshot(&self, _root: &Path, path: &Path, _ext: Option<&str>) -> bool {
-            path.file_stem()
-                .and_then(|s| s.to_str())
-                .is_some_and(screenshots_source::rules::has_name_stamp)
+        fn is_screenshot_by_content(
+            &self,
+            _root: &Path,
+            path: &Path,
+            _ext: Option<&str>,
+        ) -> Option<bool> {
+            self.content_screenshot_probes
+                .fetch_add(1, Ordering::SeqCst);
+            let key = classify::normalize_path(path);
+            if self
+                .content_screenshot_probe_errors
+                .lock()
+                .unwrap()
+                .contains(&key)
+            {
+                return None;
+            }
+            Some(self.content_screenshots.lock().unwrap().contains(&key))
         }
 
         fn convert_image(
@@ -6708,5 +6764,355 @@ mod tests {
         assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 1);
         assert!(engine.turn_off_folder(&id));
         assert_eq!(engine.sealed_waiting_count(after_window, Some(true)), 0);
+    }
+
+    #[test]
+    fn steady_state_rescan_skips_ads_and_content_screenshot_probes_until_file_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("Mixed");
+        fs::create_dir_all(&root).unwrap();
+        let png = root.join("clip.png");
+        let note = root.join("memo.md");
+        let doc = root.join("notes.txt");
+        write_settled(&png, b"\x89PNG\r\n\x1a\n1234");
+        write_settled(&note, b"# memo");
+        write_settled(&doc, b"plain text");
+
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(now_ms, 0, dir.path().to_path_buf());
+        platform.set_zone(
+            &png,
+            ZoneIdentifier {
+                zone_id: Some(3),
+                origin_url: Some("https://example.test/clip.png".into()),
+                referrer_url: None,
+            },
+        );
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+
+        // Preview and opt-in walk never read ADS.
+        platform.reset_walk_probe_counts();
+        let _ = engine.preview_folder(&id, Span::All).unwrap();
+        assert_eq!(platform.zone_read_count(), 0);
+
+        platform.reset_walk_probe_counts();
+        let opt_in = engine::walk_existing_files_for_opt_in(&root, platform.as_ref());
+        assert_eq!(opt_in.len(), 3);
+        assert_eq!(platform.zone_read_count(), 0);
+
+        // Confirm seeds tracked files and local screenshot probe cache.
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        // Immediate steady-state rescan makes zero ADS and zero content-screenshot probes.
+        platform.reset_walk_probe_counts();
+        engine.scan_all();
+        assert_eq!(platform.zone_read_count(), 0);
+        assert_eq!(platform.content_screenshot_probe_count(), 0);
+
+        // Second rescan stays zero.
+        engine.scan_all();
+        assert_eq!(platform.zone_read_count(), 0);
+        assert_eq!(platform.content_screenshot_probe_count(), 0);
+
+        // Modifying clip.png (size + marker) invalidates both caches and reclassifies as Screenshot.
+        platform.set_content_screenshot(&png, true);
+        write_settled(&png, b"\x89PNG\r\n\x1a\n1234-updated-gamebar");
+        platform.reset_walk_probe_counts();
+        engine.scan_all();
+        assert_eq!(platform.zone_read_count(), 1);
+        assert_eq!(platform.content_screenshot_probe_count(), 1);
+        assert_eq!(
+            engine.folders()[0].files.get("clip.png").unwrap().kind,
+            FileKind::Screenshot
+        );
+    }
+
+    #[test]
+    fn placeholder_to_local_hydration_probes_content_screenshot_at_same_size_and_mtime() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("CloudPhotos");
+        fs::create_dir_all(&root).unwrap();
+        let png = root.join("capture.png");
+        write_settled(&png, b"\x89PNG\r\n\x1a\n12345678");
+        let mtime_ms = fs::metadata(&png)
+            .unwrap()
+            .modified()
+            .unwrap()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64;
+
+        let platform = FakePlatform::new(mtime_ms + 600_000, 0, dir.path().to_path_buf());
+        platform.set_cloud_folder(&root, true);
+
+        let mut engine = Engine::open(state, platform.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        // Start local (cached as non-screenshot false), then dehydrate while walk is incomplete
+        // (via a second unreadable sibling), then re-hydrate at identical size & mtime as a Game Bar
+        // screenshot in a private interval: dehydration must evict the prior cached `false`.
+        engine.confirm_folder(&id, Span::All).unwrap();
+        assert_eq!(
+            engine.folders()[0].files.get("capture.png").unwrap().kind,
+            FileKind::Photo
+        );
+
+        let sibling = root.join("busy.txt");
+        write_settled(&sibling, b"sibling");
+        platform.set_reparse_error(&sibling, true);
+        platform.set_placeholder(&png, true);
+        engine.scan_all();
+        assert!(!engine.folders()[0].last_walk_complete);
+        platform.set_reparse_error(&sibling, false);
+
+        // Once re-hydrated locally at identical size & mtime, this PNG has a Game Bar marker
+        // and falls in a private interval.
+        platform.set_content_screenshot(&png, true);
+        let m = screenshots_source::privacy::Moment {
+            ms: mtime_ms,
+            offset_s: 0,
+        };
+        let h = platform
+            .privacy
+            .get_or_init(|| screenshots_source::privacy::History::open(dir.path(), m));
+        h.begin(m).unwrap();
+        h.end(m).unwrap();
+
+        platform.set_placeholder(&png, false);
+        platform.reset_walk_probe_counts();
+        engine.scan_all();
+        assert_eq!(platform.content_screenshot_probe_count(), 1);
+        // Detected as a private screenshot -> omitted from walk and excluded from photo state.
+        assert!(!engine.folders()[0].files.contains_key("capture.png"));
+        assert!(engine.photo_state(&id).is_none_or(|ps| ps.items.is_empty()));
+    }
+
+    #[test]
+    fn transient_content_screenshot_probe_error_is_not_cached_and_fails_closed() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("LockedPng");
+        fs::create_dir_all(&root).unwrap();
+        let shot = root.join("gamebar.png");
+        write_settled(&shot, b"\x89PNG\r\n\x1a\n1234");
+        let mtime_ms = fs::metadata(&shot)
+            .unwrap()
+            .modified()
+            .unwrap()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64;
+
+        let platform = FakePlatform::new(mtime_ms + 600_000, 0, dir.path().to_path_buf());
+        platform.set_content_screenshot(&shot, true);
+        platform.set_content_screenshot_probe_error(&shot, true);
+        let m = screenshots_source::privacy::Moment {
+            ms: mtime_ms,
+            offset_s: 0,
+        };
+        let h = platform
+            .privacy
+            .get_or_init(|| screenshots_source::privacy::History::open(dir.path(), m));
+        h.begin(m).unwrap();
+        h.end(m).unwrap();
+
+        let mut engine = Engine::open(state, platform.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        // Transient sharing/read error fails closed: walk incomplete, file not tracked or leaked.
+        assert!(!engine.folders()[0].last_walk_complete);
+        assert_eq!(engine.folders()[0].cant_read, 1);
+        assert!(!engine.folders()[0].files.contains_key("gamebar.png"));
+        assert!(engine.photo_state(&id).is_none_or(|ps| ps.items.is_empty()));
+
+        // Clear transient lock: next scan MUST re-probe (was NOT negative-cached), recognize
+        // the Game Bar screenshot, and exclude it via private_intervals cleanly.
+        platform.set_content_screenshot_probe_error(&shot, false);
+        platform.reset_walk_probe_counts();
+        engine.scan_all();
+        assert_eq!(platform.content_screenshot_probe_count(), 1);
+        assert!(engine.folders()[0].last_walk_complete);
+        assert_eq!(engine.folders()[0].cant_read, 0);
+        assert!(!engine.folders()[0].files.contains_key("gamebar.png"));
+        assert!(engine.photo_state(&id).is_none_or(|ps| ps.items.is_empty()));
+    }
+
+    #[test]
+    fn rename_and_non_supported_image_ext_enforce_privacy_and_photo_walk_without_reprobing() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("Shots");
+        fs::create_dir_all(&root).unwrap();
+        let photo = root.join("photo.png");
+        let avif = root.join("Screenshot 2026-11-13 014542.avif");
+        write_settled(&photo, b"same-bytes");
+        write_settled(&avif, b"avif-bytes");
+        let mtime_ms = fs::metadata(&photo)
+            .unwrap()
+            .modified()
+            .unwrap()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64;
+
+        let platform = FakePlatform::new(mtime_ms + 600_000, 0, dir.path().to_path_buf());
+        let m = screenshots_source::privacy::Moment {
+            ms: mtime_ms,
+            offset_s: 0,
+        };
+        let _ = platform
+            .privacy
+            .get_or_init(|| screenshots_source::privacy::History::open(dir.path(), m));
+
+        let mut engine = Engine::open(state, platform.clone());
+        engine.set_journal_lists_folder_photos(Some(true));
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        // .avif is outside default SupportedList image extensions -> tracked as FileKind::Other.
+        assert_eq!(
+            engine.folders()[0]
+                .files
+                .get("Screenshot 2026-11-13 014542.avif")
+                .unwrap()
+                .kind,
+            FileKind::Other
+        );
+
+        // Rename photo.png -> Screenshot 2026-11-13 020000.png with unchanged size/mtime.
+        let renamed = root.join("Screenshot 2026-11-13 020000.png");
+        fs::rename(&photo, &renamed).unwrap();
+        platform.reset_walk_probe_counts();
+        engine.scan_all();
+        // Name-stamped screenshot is recognized in-memory with 0 content probes and excluded from photo state.
+        assert_eq!(platform.content_screenshot_probe_count(), 0);
+        assert!(engine.photo_state(&id).is_none_or(|ps| ps.items.is_empty()));
+
+        // Now record a private interval covering both files' mtime: steady-state rescan excludes
+        // BOTH the renamed PNG and the .avif screenshot with 0 content probes.
+        let h = platform.privacy.get().unwrap();
+        h.begin(m).unwrap();
+        h.end(m).unwrap();
+        platform.reset_walk_probe_counts();
+        engine.scan_all();
+        assert_eq!(platform.content_screenshot_probe_count(), 0);
+        assert!(engine.folders()[0].files.is_empty());
+    }
+
+    #[test]
+    fn unchanged_content_screenshot_still_enforces_privacy_with_zero_reprobes() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("GameBar");
+        fs::create_dir_all(&root).unwrap();
+        let shot = root.join("capture.png");
+        write_settled(&shot, b"\x89PNG\r\n\x1a\n1234");
+        let mtime_ms = fs::metadata(&shot)
+            .unwrap()
+            .modified()
+            .unwrap()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64;
+
+        let platform = FakePlatform::new(mtime_ms + 600_000, 0, dir.path().to_path_buf());
+        platform.set_content_screenshot(&shot, true);
+        let m = screenshots_source::privacy::Moment {
+            ms: mtime_ms,
+            offset_s: 0,
+        };
+        let h = platform
+            .privacy
+            .get_or_init(|| screenshots_source::privacy::History::open(dir.path(), m));
+
+        let mut engine = Engine::open(state, platform.clone());
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        assert_eq!(
+            engine.folders()[0].files.get("capture.png").unwrap().kind,
+            FileKind::Screenshot
+        );
+
+        // Recording a matching interval excludes the unchanged cached screenshot with 0 content probes.
+        h.begin(m).unwrap();
+        h.end(m).unwrap();
+        platform.reset_walk_probe_counts();
+        engine.scan_all();
+        assert_eq!(platform.content_screenshot_probe_count(), 0);
+        assert!(!engine.folders()[0].files.contains_key("capture.png"));
+    }
+
+    #[test]
+    fn intake_hook_batches_accepted_ids_and_skips_all_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().join("state");
+        let root = dir.path().join("Notes");
+        fs::create_dir_all(&root).unwrap();
+        let a = root.join("a.md");
+        let b = root.join("b.md");
+        let c = root.join("c.md");
+        write_settled(&a, b"# a");
+        write_settled(&b, b"# b");
+        write_settled(&c, b"# c");
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + 600_000;
+        let platform = FakePlatform::new(now_ms, 0, dir.path().to_path_buf());
+
+        let calls: Arc<Mutex<Vec<Vec<String>>>> = Arc::new(Mutex::new(Vec::new()));
+        let calls_ref = Arc::clone(&calls);
+        let mut engine = Engine::open(state, platform.clone());
+        engine.set_intake_hook(Arc::new(move |ids, _| {
+            calls_ref.lock().unwrap().push(ids.to_vec());
+        }));
+        let id = engine.begin_setup(&root, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+
+        // 1. All-refused segment must invoke intake_hook zero times.
+        let delivery = engine.next_delivery(false).unwrap();
+        assert_eq!(delivery.events.len(), 3);
+        let all_paths: Vec<String> = delivery.events.iter().map(|e| e.rel_path.clone()).collect();
+        engine.record_outcome(
+            &delivery,
+            DeliveryOutcome::DeliveredWithRefusedContent(all_paths),
+        );
+        assert!(calls.lock().unwrap().is_empty());
+
+        // 2. Now the fallback metadata-only events deliver together -> single batched hook call.
+        let delivery2 = engine.next_delivery(false).unwrap();
+        assert_eq!(delivery2.events.len(), 3);
+        let expected_ids: Vec<String> = delivery2.events.iter().map(|e| e.id.clone()).collect();
+        engine.record_outcome(&delivery2, DeliveryOutcome::Delivered);
+        {
+            let recorded = calls.lock().unwrap();
+            assert_eq!(recorded.len(), 1);
+            assert_eq!(recorded[0], expected_ids);
+        }
+
+        // 3. Partial refusal: create 2 new notes, refuse one, accept one -> 1 hook call with 1 ID.
+        calls.lock().unwrap().clear();
+        write_settled(&root.join("d.md"), b"# d");
+        write_settled(&root.join("e.md"), b"# e");
+        engine.scan_all();
+        let delivery3 = engine.next_delivery(false).unwrap();
+        assert_eq!(delivery3.events.len(), 2);
+        let refused_path = delivery3.events[0].rel_path.clone();
+        let accepted_id = delivery3.events[1].id.clone();
+        engine.record_outcome(
+            &delivery3,
+            DeliveryOutcome::DeliveredWithRefusedContent(vec![refused_path]),
+        );
+        let recorded = calls.lock().unwrap();
+        assert_eq!(recorded.len(), 1);
+        assert_eq!(recorded[0], vec![accepted_id]);
     }
 }

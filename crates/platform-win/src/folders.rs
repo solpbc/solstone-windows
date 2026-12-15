@@ -20,7 +20,6 @@ use folders_source::{
     classify::path_starts_with_ci, CloudDownloadPauseReason, CloudFetchOutcome,
     CloudReleaseOutcome, ConvertedImage, FileKind, FolderPlatform, ZoneIdentifier,
 };
-use observer_model::LocalOffset;
 #[cfg(windows)]
 use solstone_folder_sync::files as folder_sync;
 use solstone_folder_sync::photo_sync::PhotoPrepareFailure;
@@ -84,9 +83,9 @@ impl FolderPlatform for WindowsFolders {
             return 0;
         };
         crate::WindowsLocalOffset
-            .local_zone(secs)
+            .local_utc_offset_seconds(secs)
             .ok()
-            .and_then(|z| i32::try_from(z.utc_offset_seconds).ok())
+            .and_then(|offset| i32::try_from(offset).ok())
             .unwrap_or(0)
     }
 
@@ -246,9 +245,18 @@ impl FolderPlatform for WindowsFolders {
         Some(crate::screenshots::private_intervals())
     }
 
+    fn screenshots_own_folder(&self) -> Option<PathBuf> {
+        crate::screenshots::own_folder()
+    }
+
     fn is_screenshot_by_name(&self, path: &Path) -> bool {
-        if let Some(own) = crate::screenshots::own_folder() {
-            if path_starts_with_ci(path, &own) {
+        let own = crate::screenshots::own_folder();
+        self.is_screenshot_by_name_with_own(path, own.as_deref())
+    }
+
+    fn is_screenshot_by_name_with_own(&self, path: &Path, own_folder: Option<&Path>) -> bool {
+        if let Some(own) = own_folder {
+            if path_starts_with_ci(path, own) {
                 return true;
             }
         }
@@ -257,16 +265,17 @@ impl FolderPlatform for WindowsFolders {
             .is_some_and(screenshots_source::rules::has_name_stamp)
     }
 
-    fn is_screenshot(&self, root: &Path, path: &Path, extension: Option<&str>) -> bool {
-        if self.is_screenshot_by_name(path) {
-            return true;
+    fn is_screenshot_by_content(
+        &self,
+        root: &Path,
+        path: &Path,
+        extension: Option<&str>,
+    ) -> Option<bool> {
+        if !extension.is_some_and(|ext| ext.eq_ignore_ascii_case("png")) {
+            return Some(false);
         }
-        if extension.is_some_and(|ext| ext.eq_ignore_ascii_case("png")) {
-            if let Ok(mut file) = self.open_file(root, path) {
-                return png_has_game_bar_marker_bounded(&mut file);
-            }
-        }
-        false
+        let mut file = self.open_file(root, path).ok()?;
+        try_png_has_game_bar_marker_bounded(&mut file).ok()
     }
 
     fn cloud_download_pause_reason(&self) -> CloudDownloadPauseReason {
@@ -386,60 +395,75 @@ impl FolderPlatform for WindowsFolders {
 /// and check only the 18-byte keyword prefix of `iTXt` chunks for Windows Game Bar's
 /// `Microsoft.GameDVR.` marker. Bounded at `MAX_PNG_CHUNKS` chunks with checked
 /// arithmetic so multi-MB non-Game-Bar PNG photos incur `< 4 KiB` of reads.
-pub(crate) fn png_has_game_bar_marker_bounded<R: Read + Seek>(reader: &mut R) -> bool {
-    let Ok(file_len) = reader.seek(SeekFrom::End(0)) else {
-        return false;
-    };
-    if file_len < 8 || reader.seek(SeekFrom::Start(0)).is_err() {
-        return false;
+/// Returns `Ok(false)` for valid non-Game-Bar PNGs and truncated/non-PNG files,
+/// and `Err` on underlying OS I/O errors so callers never cache an unknown probe.
+pub(crate) fn try_png_has_game_bar_marker_bounded<R: Read + Seek>(
+    reader: &mut R,
+) -> std::io::Result<bool> {
+    let file_len = reader.seek(SeekFrom::End(0))?;
+    if file_len < 8 {
+        return Ok(false);
     }
+    reader.seek(SeekFrom::Start(0))?;
     let mut sig = [0u8; 8];
-    if reader.read_exact(&mut sig).is_err() || &sig != PNG_SIGNATURE {
-        return false;
+    match reader.read_exact(&mut sig) {
+        Ok(()) => {}
+        Err(err) if err.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(false),
+        Err(err) => return Err(err),
+    }
+    if &sig != PNG_SIGNATURE {
+        return Ok(false);
     }
     let mut pos: u64 = 8;
     for _ in 0..MAX_PNG_CHUNKS {
         if pos.checked_add(8).is_none_or(|end| end > file_len) {
-            return false;
+            return Ok(false);
         }
         let mut header = [0u8; 8];
-        if reader.read_exact(&mut header).is_err() {
-            return false;
+        match reader.read_exact(&mut header) {
+            Ok(()) => {}
+            Err(err) if err.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(false),
+            Err(err) => return Err(err),
         }
         let chunk_len = u64::from(u32::from_be_bytes([
             header[0], header[1], header[2], header[3],
         ]));
         let kind = [header[4], header[5], header[6], header[7]];
         let Some(data_start) = pos.checked_add(8) else {
-            return false;
+            return Ok(false);
         };
         let Some(next_pos) = data_start
             .checked_add(chunk_len)
             .and_then(|end| end.checked_add(4))
         else {
-            return false;
+            return Ok(false);
         };
         if next_pos > file_len {
-            return false;
+            return Ok(false);
         }
         if &kind == b"iTXt" && chunk_len >= GAME_BAR_KEYWORD.len() as u64 {
             let mut prefix = [0u8; 18];
-            if reader.read_exact(&mut prefix).is_err() {
-                return false;
+            match reader.read_exact(&mut prefix) {
+                Ok(()) => {}
+                Err(err) if err.kind() == std::io::ErrorKind::UnexpectedEof => return Ok(false),
+                Err(err) => return Err(err),
             }
             if &prefix == GAME_BAR_KEYWORD {
-                return true;
+                return Ok(true);
             }
         }
         if &kind == b"IEND" {
-            return false;
+            return Ok(false);
         }
-        if reader.seek(SeekFrom::Start(next_pos)).is_err() {
-            return false;
-        }
+        reader.seek(SeekFrom::Start(next_pos))?;
         pos = next_pos;
     }
-    false
+    Ok(false)
+}
+
+#[cfg(test)]
+pub(crate) fn png_has_game_bar_marker_bounded<R: Read + Seek>(reader: &mut R) -> bool {
+    try_png_has_game_bar_marker_bounded(reader).unwrap_or(false)
 }
 
 #[cfg(windows)]

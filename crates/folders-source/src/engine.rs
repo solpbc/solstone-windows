@@ -84,8 +84,8 @@ pub const MAX_UPLOAD_CONTENT_PARTS: usize = 63;
 /// Maximum preview items sent to `POST /app/devices/ingest/folder/estimate`.
 pub const MAX_ESTIMATE_ITEMS: usize = 50_000;
 
-/// Callback notified with `(event_id, event_unix_secs)` when a folder item is taken in.
-pub type IntakeHook = Arc<dyn Fn(&str, i64) + Send + Sync>;
+/// Callback notified with `(event_ids, event_unix_secs)` when folder items are taken in.
+pub type IntakeHook = Arc<dyn Fn(&[String], i64) + Send + Sync>;
 
 /// One event inside a ready five-minute folder segment.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -407,6 +407,11 @@ pub struct Engine {
     journal_lists_folder_photos: Option<bool>,
     photo_states: HashMap<String, PhotoFolderState>,
     photo_counters: Arc<PhotoIoCounters>,
+    /// In-memory per-folder cache of local content-based screenshot probes
+    /// (`rel_path -> (size_bytes, mtime_ns, has_content_marker)`). Populated
+    /// only for confirmed-local (`!is_placeholder`) files and invalidated on
+    /// size/mtime change, dehydration, disappearance, repoint, remove, or restart.
+    local_screenshot_probes: HashMap<String, HashMap<String, (u64, i128, bool)>>,
 }
 
 impl Engine {
@@ -453,6 +458,7 @@ impl Engine {
             journal_lists_folder_photos: None,
             photo_states,
             photo_counters,
+            local_screenshot_probes: HashMap::new(),
         };
         if swept_cloud_releases {
             let _ = engine.save();
@@ -858,6 +864,7 @@ impl Engine {
         folder.pending_cloud_releases.clear();
         folder.is_cloud_folder = is_cloud_folder;
         folder.pending_photo_walk = None;
+        self.local_screenshot_probes.remove(folder_id);
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.items.clear();
             ps.rejected_headers.clear();
@@ -1228,7 +1235,20 @@ impl Engine {
 
         let stamp = self.platform.now_stamp();
         let from_ms = span_start_ms(span, stamp, |seconds| self.platform.offset_s_at(seconds));
-        let walk = match walk_folder(&root, &*self.platform, true) {
+        let probes = self
+            .local_screenshot_probes
+            .entry(folder_id.to_owned())
+            .or_default();
+        let walk = match walk_folder_with_options(
+            &root,
+            &*self.platform,
+            WalkOptions {
+                allow_cloud_dir_list: true,
+                read_ads: false,
+                unchanged_tracked: None,
+                screenshot_probes: Some(probes),
+            },
+        ) {
             Ok(w) => w,
             Err(_) => {
                 let summary = PreviewSummary {
@@ -1426,8 +1446,21 @@ impl Engine {
         let was_returning = self.ledger.folders[idx].returning;
         let restored_paused = self.ledger.folders[idx].held_paused;
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
-        let walk =
-            walk_folder(&root, &*self.platform, true).map_err(|_| "unreadable".to_owned())?;
+        let probes = self
+            .local_screenshot_probes
+            .entry(folder_id.to_owned())
+            .or_default();
+        let walk = walk_folder_with_options(
+            &root,
+            &*self.platform,
+            WalkOptions {
+                allow_cloud_dir_list: true,
+                read_ads: true,
+                unchanged_tracked: None,
+                screenshot_probes: Some(probes),
+            },
+        )
+        .map_err(|_| "unreadable".to_owned())?;
         let is_cloud_folder = self.platform.is_cloud_folder(&root) || walk.saw_cloud_entries;
         let photo_walk_snapshot = if shared_photo_path && kinds.photos {
             let (all_walked, photo_walked) = walked_to_photo_files(&walk.files);
@@ -1716,6 +1749,7 @@ impl Engine {
         folder.cloud_waiting = 0;
         folder.cloud_waiting_bytes = 0;
         folder.cloud_pause_reason = CloudDownloadPauseReason::None;
+        self.local_screenshot_probes.remove(folder_id);
         if opted_in {
             self.ledger
                 .pending_photo_turn_offs
@@ -1779,6 +1813,7 @@ impl Engine {
         self.ledger.folders.retain(|f| f.id != folder_id);
         let removed = self.ledger.folders.len() != before;
         if removed {
+            self.local_screenshot_probes.remove(folder_id);
             if self.photo_states.remove(folder_id).is_some() || had_photo_path {
                 self.delete_photo_state_file(folder_id);
             }
@@ -1797,6 +1832,7 @@ impl Engine {
     /// facet choice and previously confirmed work for the next marked journal.
     pub fn restart_setup(&mut self) {
         self.ledger.pending_photo_turn_offs.clear();
+        self.local_screenshot_probes.clear();
         for folder in &mut self.ledger.folders {
             if matches!(folder.mode, FolderMode::On | FolderMode::Paused) {
                 folder.held_paused = folder.mode == FolderMode::Paused;
@@ -1917,7 +1953,21 @@ impl Engine {
                     | CloudDownloadPauseReason::Offline
                     | CloudDownloadPauseReason::SystemSuspending
             );
-        let walk = match walk_folder(&root, &*self.platform, allow_cloud_dir_list) {
+        let folder_id_for_walk = self.ledger.folders[idx].id.clone();
+        let probes = self
+            .local_screenshot_probes
+            .entry(folder_id_for_walk)
+            .or_default();
+        let walk = match walk_folder_with_options(
+            &root,
+            &*self.platform,
+            WalkOptions {
+                allow_cloud_dir_list,
+                read_ads: true,
+                unchanged_tracked: Some(&self.ledger.folders[idx].files),
+                screenshot_probes: Some(probes),
+            },
+        ) {
             Ok(w) => {
                 self.ledger.folders[idx].attention = None;
                 self.ledger.folders[idx].folder_seen = true;
@@ -3200,6 +3250,7 @@ impl Engine {
                 };
                 let mut completed_backfill = 0u64;
                 let mut fallback_events: Vec<PendingEvent> = Vec::new();
+                let mut accepted_ids: Vec<String> = Vec::new();
                 for ev in &delivery.events {
                     if refused_set.contains(ev.rel_path.as_str())
                         && ev.delivery == DeliveryMode::Content
@@ -3218,9 +3269,7 @@ impl Engine {
                     }
                     folder.items_taken_in = folder.items_taken_in.saturating_add(1);
                     folder.last_taken_in_ms = Some(now_ms);
-                    if let Some(ref hook) = self.intake_hook {
-                        hook(&ev.id, now_ms.div_euclid(1_000));
-                    }
+                    accepted_ids.push(ev.id.clone());
                     if let Some(tracked) = folder.files.get_mut(&ev.rel_path) {
                         tracked.delivered_to_journal = true;
                         if ev.content_hash.is_some() {
@@ -3233,6 +3282,11 @@ impl Engine {
                             tracked.last_note_text = Some(text.clone());
                         }
                     }
+                }
+                if !accepted_ids.is_empty()
+                    && let Some(ref hook) = self.intake_hook
+                {
+                    hook(&accepted_ids, now_ms.div_euclid(1_000));
                 }
                 folder.pending.retain(|ev| !ids.contains(ev.id.as_str()));
                 folder.pending.extend(fallback_events);
@@ -4265,10 +4319,8 @@ impl Engine {
                 folder.items_taken_in = folder.items_taken_in.saturating_add(1);
                 folder.last_taken_in_ms = Some(now_ms);
                 if let Some(ref hook) = self.intake_hook {
-                    hook(
-                        &format!("photo:{folder_id}:{}", ack.candidate_id),
-                        now_ms.div_euclid(1_000),
-                    );
+                    let photo_id = format!("photo:{folder_id}:{}", ack.candidate_id);
+                    hook(&[photo_id], now_ms.div_euclid(1_000));
                 }
                 let _ = self.save();
             }
@@ -4761,14 +4813,23 @@ pub fn walk_existing_files_for_opt_in(
     root: &Path,
     platform: &dyn FolderPlatform,
 ) -> Vec<(String, Option<(u64, u64)>)> {
-    walk_folder(root, platform, true)
-        .map(|w| {
-            w.files
-                .into_iter()
-                .map(|f| (f.rel_path, f.file_id.as_deref().map(file_id_to_inode)))
-                .collect()
-        })
-        .unwrap_or_default()
+    walk_folder_with_options(
+        root,
+        platform,
+        WalkOptions {
+            allow_cloud_dir_list: true,
+            read_ads: false,
+            unchanged_tracked: None,
+            screenshot_probes: None,
+        },
+    )
+    .map(|w| {
+        w.files
+            .into_iter()
+            .map(|f| (f.rel_path, f.file_id.as_deref().map(file_id_to_inode)))
+            .collect()
+    })
+    .unwrap_or_default()
 }
 
 fn take_cloud_requested(
@@ -4910,14 +4971,21 @@ fn event_id_for(folder_id: &str, rel_path: &str, verb: ActivityVerb, event_ms: i
     sha256_hex(raw.as_bytes())
 }
 
+struct WalkOptions<'a> {
+    allow_cloud_dir_list: bool,
+    read_ads: bool,
+    unchanged_tracked: Option<&'a BTreeMap<String, TrackedFile>>,
+    screenshot_probes: Option<&'a mut HashMap<String, (u64, i128, bool)>>,
+}
+
 /// Recursively walk `root`, including online-only cloud placeholders without
 /// hydrating file contents or reading ADS metadata on them, descending into
 /// placeholder folders, skipping partial downloads / junk / hidden-system
 /// entries, and confining symlinks/junctions inside `canonical_root`.
-fn walk_folder(
+fn walk_folder_with_options(
     root: &Path,
     platform: &dyn FolderPlatform,
-    allow_cloud_dir_list: bool,
+    mut opts: WalkOptions<'_>,
 ) -> Result<WalkOutcome, ListingError> {
     if !root.exists() {
         return Err(ListingError::Missing);
@@ -4936,6 +5004,8 @@ fn walk_folder(
         )));
     }
 
+    let own_folder = platform.screenshots_own_folder();
+    let mut seen_local_probes: BTreeSet<String> = BTreeSet::new();
     let mut out = WalkOutcome {
         files: Vec::new(),
         unreadable: 0,
@@ -4960,7 +5030,7 @@ fn walk_folder(
                 return Ok(());
             }
             let abs_path = entry.path();
-            let Ok(sym_meta) = fs::symlink_metadata(&abs_path) else {
+            let Ok(sym_meta) = entry.metadata() else {
                 out.unreadable += 1;
                 out.complete = false;
                 return Ok(());
@@ -5013,7 +5083,7 @@ fn walk_folder(
                 if is_photo_library_package_dir(name) {
                     return Ok(());
                 }
-                if is_placeholder && !allow_cloud_dir_list {
+                if is_placeholder && !opts.allow_cloud_dir_list {
                     out.complete = false;
                     return Ok(());
                 }
@@ -5036,15 +5106,71 @@ fn walk_folder(
             if !meta.is_file() {
                 return Ok(());
             }
+            let size_bytes = meta.len();
+            let mtime_ns = meta
+                .modified()
+                .ok()
+                .map(|t| match t.duration_since(std::time::UNIX_EPOCH) {
+                    Ok(d) => d.as_nanos() as i128,
+                    Err(e) => -(e.duration().as_nanos() as i128),
+                })
+                .unwrap_or(0);
+            let by_name = platform.is_screenshot_by_name_with_own(&abs_path, own_folder.as_deref());
             let (platform_meta, is_screenshot) = if is_placeholder {
+                if let Some(probes) = opts.screenshot_probes.as_deref_mut() {
+                    probes.remove(&rel_path);
+                }
                 // Never read Zone.Identifier ADS or file bytes on an online-only file.
-                (
-                    collect_metadata_no_ads(&abs_path, &meta),
-                    platform.is_screenshot_by_name(&abs_path),
-                )
+                (collect_metadata_no_ads(&abs_path, &meta), by_name)
             } else {
-                let pm = collect_metadata(root, &abs_path, &meta, platform);
-                let shot = platform.is_screenshot(root, &abs_path, pm.extension.as_deref());
+                let unchanged_tracked = opts
+                    .unchanged_tracked
+                    .and_then(|files| files.get(&rel_path))
+                    .is_some_and(|t| t.size_bytes == size_bytes && t.mtime_ns == mtime_ns);
+                let pm = if !opts.read_ads || unchanged_tracked {
+                    collect_metadata_no_ads(&abs_path, &meta)
+                } else {
+                    collect_metadata(root, &abs_path, &meta, platform)
+                };
+                let is_png = pm
+                    .extension
+                    .as_deref()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("png"));
+                let shot = if by_name {
+                    if let Some(probes) = opts.screenshot_probes.as_deref_mut() {
+                        probes.remove(&rel_path);
+                    }
+                    true
+                } else if !is_png {
+                    false
+                } else if let Some(probes) = opts.screenshot_probes.as_deref_mut() {
+                    if let Some(&(cached_size, cached_mtime, cached_shot)) = probes.get(&rel_path)
+                        && cached_size == size_bytes
+                        && cached_mtime == mtime_ns
+                    {
+                        seen_local_probes.insert(rel_path.clone());
+                        cached_shot
+                    } else if let Some(probed) =
+                        platform.is_screenshot_by_content(root, &abs_path, pm.extension.as_deref())
+                    {
+                        probes.insert(rel_path.clone(), (size_bytes, mtime_ns, probed));
+                        seen_local_probes.insert(rel_path.clone());
+                        probed
+                    } else {
+                        probes.remove(&rel_path);
+                        out.unreadable += 1;
+                        out.complete = false;
+                        return Ok(());
+                    }
+                } else if let Some(probed) =
+                    platform.is_screenshot_by_content(root, &abs_path, pm.extension.as_deref())
+                {
+                    probed
+                } else {
+                    out.unreadable += 1;
+                    out.complete = false;
+                    return Ok(());
+                };
                 (pm, shot)
             };
             if is_screenshot
@@ -5058,20 +5184,12 @@ fn walk_folder(
                 }
                 return Ok(());
             }
-            let mtime_ns = meta
-                .modified()
-                .ok()
-                .map(|t| match t.duration_since(std::time::UNIX_EPOCH) {
-                    Ok(d) => d.as_nanos() as i128,
-                    Err(e) => -(e.duration().as_nanos() as i128),
-                })
-                .unwrap_or(0);
             let file_id = dir_ids.get(&name_os).cloned();
             out.files.push(WalkedFile {
                 rel_path,
                 abs_path,
                 file_id,
-                size_bytes: meta.len(),
+                size_bytes,
                 mtime_ns,
                 metadata: platform_meta,
                 is_screenshot,
@@ -5093,6 +5211,11 @@ fn walk_folder(
                 out.complete = false;
             }
         }
+    }
+    if out.complete
+        && let Some(probes) = opts.screenshot_probes.as_deref_mut()
+    {
+        probes.retain(|k, _| seen_local_probes.contains(k));
     }
     Ok(out)
 }

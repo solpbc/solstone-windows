@@ -269,8 +269,8 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
         let opened = tokio::task::spawn_blocking(move || {
             let mut engine = Engine::open_with_counters(state_dir, platform, counters_for_engine);
             if let Some(c) = counters {
-                engine.set_intake_hook(Arc::new(move |id, at_secs| {
-                    let _ = c.add_folder_items(&[id.to_owned()], at_secs);
+                engine.set_intake_hook(Arc::new(move |ids, at_secs| {
+                    let _ = c.add_folder_items(ids, at_secs);
                 }));
             }
             engine
