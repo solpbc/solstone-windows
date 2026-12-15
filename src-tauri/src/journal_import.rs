@@ -31,7 +31,9 @@ pub struct Host {
     /// The tile bridge (`tile.open`); offered to the page only while tiles
     /// are on for this pairing.
     tiles: Option<TileContract>,
+    origin: JournalOrigin,
     nonce: String,
+    tiles_nonce: String,
     busy: AtomicBool,
     export_picking: AtomicBool,
     /// The journal's pages carry this contract, so a drop can go to them. A
@@ -101,31 +103,77 @@ impl Host {
                 None
             }
         };
+        let host = Self::from_parts(contract, auth, export, tiles, origin)?;
+        let script = host.page_script();
+        Some((Arc::new(host), script))
+    }
+
+    fn from_parts(
+        contract: ImportContract,
+        auth: Option<Arc<AuthBroker>>,
+        export: Option<ExportContract>,
+        tiles: Option<TileContract>,
+        origin: &JournalOrigin,
+    ) -> Option<Self> {
         let nonce = pl_transport_win::import_store::new_id().ok()?;
-        let script = import_host::page_script_with_tiles(
+        let tiles_nonce = pl_transport_win::import_store::new_id().ok()?;
+        Some(Self {
+            contract,
+            auth,
+            export,
+            tiles,
+            origin: origin.clone(),
+            nonce,
+            tiles_nonce,
+            busy: AtomicBool::new(false),
+            export_picking: AtomicBool::new(false),
+            ready: AtomicBool::new(false),
+            dropped: Mutex::new(None),
+        })
+    }
+
+    fn page_script(&self) -> String {
+        import_host::page_script_with_tiles(
             import_host::bundled_import_contract(),
-            auth.as_ref().map(|_| auth_host::bundled_auth_contract()),
-            export
+            self.auth
+                .as_ref()
+                .map(|_| auth_host::bundled_auth_contract()),
+            self.export
                 .as_ref()
                 .map(|_| export_host::bundled_export_contract()),
-            tiles.as_ref().map(|_| tile_host::bundled_tile_contract()),
-            origin,
-            &nonce,
-        );
-        Some((
-            Arc::new(Self {
-                contract,
-                auth,
-                export,
-                tiles,
-                nonce,
-                busy: AtomicBool::new(false),
-                export_picking: AtomicBool::new(false),
-                ready: AtomicBool::new(false),
-                dropped: Mutex::new(None),
-            }),
-            script,
+            self.tiles
+                .as_ref()
+                .map(|_| tile_host::bundled_tile_contract()),
+            &self.origin,
+            &self.nonce,
+            self.tiles.as_ref().map(|_| self.tiles_nonce.as_str()),
+        )
+    }
+
+    /// Build the live tile-availability push script for this host's dedicated tiles channel.
+    pub fn tiles_availability_script(&self, on: bool, version: u64) -> Option<String> {
+        self.tiles.as_ref()?;
+        Some(import_host::tiles_availability_script(
+            &self.tiles_nonce,
+            &self.origin,
+            on,
+            version,
         ))
+    }
+
+    /// Push live tile availability to this journal window's page adapter.
+    pub fn set_tiles_available(&self, window: &WebviewWindow, on: bool, version: u64) {
+        let Some(script) = self.tiles_availability_script(on, version) else {
+            return;
+        };
+        if let Err(error) = window.eval(script) {
+            tracing::warn!(
+                target: "window",
+                label = "journal",
+                %error,
+                "journal tile availability update could not reach the page"
+            );
+        }
     }
 
     /// Cancels any active OAuth loopback session and settles any pending
@@ -241,7 +289,10 @@ async fn answer(
         Request::Export(export_message) => handle_export(app, window, host, export_message).await,
         Request::SocialJoinRetry => handle_social_join_retry(app, window).await,
         Request::SocialJoinDiscard => handle_social_join_discard(app, window),
-        Request::Tiles => serde_json::json!({"on": crate::web_tile::offered(app).await}),
+        Request::Tiles => {
+            let (on, version) = crate::web_tile::offered_snapshot(app).await;
+            serde_json::json!({"on": on, "version": version})
+        }
         Request::TileOpen(open) => match &host.tiles {
             Some(tiles) => {
                 let (status, reason) =
@@ -586,4 +637,62 @@ fn answer_request(window: &WebviewWindow, id: u64, reply: Option<Value>) {
     }
     #[cfg(not(windows))]
     let _ = (window, id, header);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn host_uses_distinct_tiles_nonce_and_never_exposes_master_nonce_in_push_script() {
+        let origin = JournalOrigin::from_url(
+            &tauri::Url::parse("http://127.0.0.1:49152/").expect("loopback url"),
+        )
+        .expect("loopback origin");
+        let contract =
+            import_host::import_contract(import_host::bundled_import_contract()).unwrap();
+        let tiles = tile_host::tile_contract(tile_host::bundled_tile_contract()).unwrap();
+        let host =
+            Host::from_parts(contract, None, None, Some(tiles), &origin).expect("minted host");
+
+        assert_ne!(host.nonce, host.tiles_nonce);
+        let script = host
+            .tiles_availability_script(true, 7)
+            .expect("tiles script");
+        assert!(script.contains(&host.tiles_nonce));
+        assert!(!script.contains(&host.nonce));
+
+        // The tiles channel nonce must never authenticate a bridge request.
+        let forged = serde_json::json!({
+            "nonce": host.tiles_nonce,
+            "message": {"type": "host.tiles"},
+        })
+        .to_string();
+        assert!(import_host::parse_with_tiles(
+            &host.contract,
+            None,
+            None,
+            host.tiles.as_ref(),
+            &forged,
+            &host.nonce,
+        )
+        .is_none());
+
+        let genuine = serde_json::json!({
+            "nonce": host.nonce,
+            "message": {"type": "host.tiles"},
+        })
+        .to_string();
+        assert!(matches!(
+            import_host::parse_with_tiles(
+                &host.contract,
+                None,
+                None,
+                host.tiles.as_ref(),
+                &genuine,
+                &host.nonce,
+            ),
+            Some(Request::Tiles)
+        ));
+    }
 }

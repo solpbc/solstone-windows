@@ -1371,9 +1371,10 @@ pub async fn open_from_dashboard(
     }
 }
 
-/// Whether the journal window may offer `tile.open` (`host.tiles`).
-pub async fn offered(app: &tauri::AppHandle) -> bool {
-    crate::tiles::offered(app, LINK_WAIT).await
+/// Whether the journal window may offer `tile.open` (`host.tiles`), paired
+/// with the monotonic publication version that produced the answer.
+pub async fn offered_snapshot(app: &tauri::AppHandle) -> (bool, u64) {
+    crate::tiles::offered_snapshot(app, LINK_WAIT).await
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

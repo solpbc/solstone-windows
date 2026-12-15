@@ -1614,7 +1614,7 @@ pub(crate) async fn launch_guarded_journal_window(
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .next_attempt();
-    let window = match build_journal_window_on_main_thread(
+    let (window, import_host) = match build_journal_window_on_main_thread(
         app,
         label.clone(),
         profile_name,
@@ -1625,7 +1625,7 @@ pub(crate) async fn launch_guarded_journal_window(
     )
     .await
     {
-        Ok(window) => window,
+        Ok(built) => built,
         Err(error) => {
             tracing::warn!(
                 target: "window",
@@ -1694,6 +1694,8 @@ pub(crate) async fn launch_guarded_journal_window(
         if matches!(event, tauri::WindowEvent::Destroyed) {
             crate::notices::on_journal_window_destroyed(&teardown_app, &event_label);
             if let Some(state) = teardown_app.try_state::<crate::app::AppState>() {
+                clear_journal_import_host(&state, &event_label);
+                crate::tiles::set_journal_open(&teardown_app, &event_label, false);
                 if let Ok(mut guard) = state.journal_bridge.lock() {
                     let matches_window = expected_bridge_generation.is_some_and(|generation| {
                         current_bridge_generation(&state.sync_config.state_path) == Some(generation)
@@ -1709,17 +1711,41 @@ pub(crate) async fn launch_guarded_journal_window(
                         }
                     }
                 }
+            } else {
+                crate::tiles::set_journal_open(&teardown_app, &event_label, false);
             }
         }
     });
+    *state
+        .journal_import_host
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+        import_host.map(|host| (label.clone(), host));
     state
         .journal_window
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .opened(label);
-    // The first Finished ran before this registration. Publish on this window now.
-    crate::notices::publish_registered_window(app, &window);
+        .opened(label.clone());
+    crate::tiles::set_journal_open(app, &label, true);
+    if app.get_webview_window(&label).is_none() {
+        clear_journal_import_host(state, &label);
+        crate::tiles::set_journal_open(app, &label, false);
+    } else {
+        // The first Finished ran before this registration. Publish on this window now.
+        crate::notices::publish_registered_window(app, &window);
+        crate::tiles::sync_journal_window(app, &label);
+    }
     Ok(LaunchOutcome::Opened)
+}
+
+fn clear_journal_import_host(state: &crate::app::AppState, label: &str) {
+    let mut slot = state
+        .journal_import_host
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if slot.as_ref().is_some_and(|(active, _)| active == label) {
+        *slot = None;
+    }
 }
 
 async fn shutdown_journal_bridge_and_wait(state: &crate::app::AppState) {
@@ -1805,7 +1831,7 @@ async fn build_journal_window_on_main_thread(
     target: (String, NavigationGuard),
     page_loaded: Arc<Notify>,
     page_load_started: Arc<AtomicBool>,
-) -> tauri::Result<WebviewWindow> {
+) -> tauri::Result<(WebviewWindow, Option<Arc<crate::journal_import::Host>>)> {
     let (tx, rx) = oneshot::channel();
     let app_for_main = app.clone();
     app.run_on_main_thread(move || {
@@ -1834,7 +1860,7 @@ fn build_journal_window(
     (url, navigation): (&str, &NavigationGuard),
     page_loaded: Arc<Notify>,
     page_load_started: Arc<AtomicBool>,
-) -> tauri::Result<WebviewWindow> {
+) -> tauri::Result<(WebviewWindow, Option<Arc<crate::journal_import::Host>>)> {
     if !pl_transport_win::journal_origin::is_valid_profile_name(profile_name) {
         return Err(tauri::Error::InvalidWebviewUrl("journal profile"));
     }
@@ -2013,6 +2039,7 @@ fn build_journal_window(
                             window.label(),
                             payload.url().as_str(),
                         );
+                        crate::tiles::sync_journal_window(window.app_handle(), window.label());
                     } else if current.as_deref() == Some(window.label()) {
                         crate::notices::on_journal_page_finished_off_origin(
                             window.app_handle(),
@@ -2189,6 +2216,7 @@ fn build_journal_window(
                 Some(install),
             ));
         }
+        let returned_import_host = import_host.as_ref().map(|(host, _)| host.clone());
         if let Some((host, _)) = import_host {
             let drop_app = app.clone();
             let drop_label = label.to_string();
@@ -2237,7 +2265,7 @@ fn build_journal_window(
             visible_after_show = ?window.is_visible().ok(),
             "journal window shown"
         );
-        Ok(window)
+        Ok((window, returned_import_host))
     }
 }
 

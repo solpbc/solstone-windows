@@ -363,6 +363,7 @@ mod tests {
             credential_access: tokio::sync::Mutex::new(None),
             journal_open_lock: Arc::new(tokio::sync::Mutex::new(())),
             journal_window: std::sync::Mutex::new(Default::default()),
+            journal_import_host: std::sync::Mutex::new(None),
             journal_bridge: Arc::new(std::sync::Mutex::new(None)),
             export_manager: Arc::new(
                 pl_transport_win::export_download::ExportTransferManager::new(

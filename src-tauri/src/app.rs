@@ -46,6 +46,9 @@ pub struct AppState {
     pub journal_open_lock: Arc<tokio::sync::Mutex<()>>,
     /// The journal window's label per attempt, and the one that opened.
     pub journal_window: Mutex<journal_window::JournalWindowLabels>,
+    /// Active journal window's label and host bridge, cleared only when that
+    /// same label is destroyed.
+    pub journal_import_host: Mutex<Option<(String, Arc<crate::journal_import::Host>)>>,
     /// Per-window loopback bridge backing the external journal window.
     pub journal_bridge: Arc<Mutex<Option<pl_transport_win::journal_bridge::JournalBridgeHandle>>>,
     /// Native journal export download manager backing `window.solstoneJournalHost` v2.
@@ -1251,6 +1254,7 @@ pub fn run(
                 credential_access: tokio::sync::Mutex::new(credential_access),
                 journal_open_lock: Arc::new(tokio::sync::Mutex::new(())),
                 journal_window: Mutex::new(Default::default()),
+                journal_import_host: Mutex::new(None),
                 journal_bridge: Arc::new(Mutex::new(None)),
                 export_manager: Arc::clone(&export_manager),
                 pairing_admission,

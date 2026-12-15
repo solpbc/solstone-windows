@@ -79,7 +79,7 @@ pub fn import_contract(bytes: &[u8]) -> Result<ImportContract, HostContractError
 /// The adapter installed in every journal document. It acts only in the top
 /// document on the paired origin: WebView2 runs initialization scripts in
 /// frames too, whatever the main-frame-only option says.
-const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, origin, nonce, path, ask, answer) => {
+const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, origin, nonce, path, ask, answer, tilesNonce) => {
   if (window !== window.top || location.origin !== origin) return;
   if (window[contract.capability] !== undefined) return;
   const fetch = window.fetch.bind(window);
@@ -98,14 +98,33 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
   const exportTypes = exportContract && exportContract.version === contract.version && exportContract.capability === contract.capability
     ? [exportContract.start, exportContract.status, exportContract.pause, exportContract.resume, exportContract.cancel, exportContract.reveal, exportContract.deviceSpace]
     : [];
-  // Tile opening is advertised only once the app says the paired journal has
-  // tiles on. Each document asks once, without holding up its load.
+  // Tile opening is advertised only while the paired journal has tiles on.
+  // Each document queries initial state without holding up its load and accepts
+  // live monotonic updates pushed from the host on its dedicated event channel.
   const tileTypes = tileContract && tileContract.version === contract.version && tileContract.capability === contract.capability
     ? [tileContract.open]
     : [];
   let tilesOn = false;
-  if (tileTypes.length)
-    post({type:'host.tiles'}).then(reply => { tilesOn = reply?.on === true; }).catch(() => {});
+  let tilesVersion = 0;
+  if (tileTypes.length) {
+    if (typeof tilesNonce === 'string' && tilesNonce.length) {
+      window.addEventListener('solstone-tiles-' + tilesNonce, event => {
+        const detail = event?.detail;
+        if (!detail || detail.nonce !== tilesNonce || typeof detail.version !== 'number') return;
+        if (detail.version > tilesVersion) {
+          tilesVersion = detail.version;
+          tilesOn = detail.on === true;
+        }
+      });
+    }
+    post({type:'host.tiles'}).then(reply => {
+      const version = typeof reply?.version === 'number' ? reply.version : 0;
+      if (version >= tilesVersion) {
+        tilesVersion = version;
+        tilesOn = reply?.on === true;
+      }
+    }).catch(() => {});
+  }
   const lockTypes = ['dashboardLock.policy', 'dashboardLock.openSettings', 'dashboardLock.lock'];
   const documentId = crypto.randomUUID();
   // A document obtains its navigation generation once. A queued request from
@@ -350,12 +369,14 @@ pub fn page_script_with_contracts(
         None,
         origin,
         nonce,
+        None,
     )
 }
 
 /// The page adapter with every optional contract. `tile_contract` is `Some`
-/// only when the paired journal has tiles on: the page then sees `tile.open`
-/// in `types`, and without it the page shows its own placeholder.
+/// whenever the window supports tiles: the page starts dark, asks `host.tiles`
+/// for initial state, and receives live monotonic pushes keyed by `tiles_nonce`
+/// (kept separate from the master bridge `nonce`).
 pub fn page_script_with_tiles(
     contract: &[u8],
     auth_contract: Option<&[u8]>,
@@ -363,6 +384,7 @@ pub fn page_script_with_tiles(
     tile_contract: Option<&[u8]>,
     origin: &JournalOrigin,
     nonce: &str,
+    tiles_nonce: Option<&str>,
 ) -> String {
     let contract: Value = serde_json::from_slice(contract).unwrap_or(Value::Null);
     let auth: Value = auth_contract
@@ -374,13 +396,32 @@ pub fn page_script_with_tiles(
     let tiles: Value = tile_contract
         .and_then(|bytes| serde_json::from_slice(bytes).ok())
         .unwrap_or(Value::Null);
+    let tiles_nonce_value: Value = tiles_nonce.map(Value::from).unwrap_or(Value::Null);
     format!(
-        "{PAGE_ADAPTER}({contract}, {auth}, {export}, {tiles}, {}, {}, {}, {}, {});",
+        "{PAGE_ADAPTER}({contract}, {auth}, {export}, {tiles}, {}, {}, {}, {}, {}, {tiles_nonce_value});",
         Value::from(origin.ascii()),
         Value::from(nonce),
         Value::from(HOST_PATH),
         Value::from(HOST_HEADER),
         Value::from(REPLY_HEADER)
+    )
+}
+
+/// Push one monotonic tile-availability update into the journal window's top
+/// document on `origin`. Uses the window's dedicated `tiles_nonce`, never the
+/// master bridge `nonce`.
+pub fn tiles_availability_script(
+    tiles_nonce: &str,
+    origin: &JournalOrigin,
+    on: bool,
+    version: u64,
+) -> String {
+    format!(
+        "(() => {{ if (window !== window.top || location.origin !== {}) return; window.dispatchEvent(new CustomEvent({}, {{detail:{{nonce:{}, on:{}, version:{version}}}}})); }})();",
+        Value::from(origin.ascii()),
+        Value::from(format!("solstone-tiles-{tiles_nonce}")),
+        Value::from(tiles_nonce),
+        if on { "true" } else { "false" },
     )
 }
 
@@ -1069,7 +1110,7 @@ mod tests {
         let script = page_script(bundled_import_contract(), &origin, "n\"once");
         assert!(script.contains("window !== window.top || location.origin !== origin"));
         assert!(script.ends_with(
-            r#", "http://127.0.0.1:61234", "n\"once", "/_solstone/import-host", "x-solstone-host", "x-solstone-reply");"#
+            r#", "http://127.0.0.1:61234", "n\"once", "/_solstone/import-host", "x-solstone-host", "x-solstone-reply", null);"#
         ));
         assert_eq!(
             endpoint(&origin),
@@ -1156,16 +1197,29 @@ mod tests {
             None,
             Some(tile_host::bundled_tile_contract()),
             &origin,
-            "n",
+            "master-secret",
+            Some("tiles-secret"),
         );
         assert!(with.contains(r#""open":"tile.open""#));
         assert!(with.contains("get types() { return tilesOn ? withTiles : allTypes; }"));
-        assert!(with.contains(
-            "post({type:'host.tiles'}).then(reply => { tilesOn = reply?.on === true; })"
-        ));
+        assert!(with.contains("post({type:'host.tiles'}).then(reply => {"));
+        assert!(with.contains("window.addEventListener('solstone-tiles-' + tilesNonce"));
         assert!(with.contains(
             "return tilesOn ? await post(message) : {type:contract.unsupported, id:message.id};"
         ));
+        let push = tiles_availability_script("tiles-secret", &origin, true, 7);
+        assert!(push
+            .contains("window !== window.top || location.origin !== \"http://127.0.0.1:61234\""));
+        assert!(push.contains("\"solstone-tiles-tiles-secret\""));
+        assert!(push.contains("nonce:\"tiles-secret\""));
+        assert!(push.contains("on:true"));
+        assert!(push.contains("version:7"));
+        // The dedicated live-availability push never carries the master bridge nonce.
+        assert!(!push.contains("master-secret"));
+        let push_off = tiles_availability_script("tiles-secret", &origin, false, 8);
+        assert!(push_off.contains("on:false"));
+        assert!(push_off.contains("version:8"));
+        assert!(!push_off.contains("master-secret"));
     }
 
     #[test]
