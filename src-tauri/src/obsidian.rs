@@ -238,7 +238,7 @@ async fn sessions_worker(
         if !paused() {
             let _ = send_sessions(&load, &*paused, &heard).await;
         }
-        tokio::time::sleep(std::time::Duration::from_secs(15)).await;
+        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
     }
 }
 
@@ -248,7 +248,13 @@ async fn send_sessions(
     heard: &Heard,
 ) -> Option<()> {
     let client = load().await?;
-    let state = sessions("scan", String::new(), String::new()).await.ok()?;
+    let state = sessions(
+        "scan",
+        String::new(),
+        client.journal_identity().client_cert_sha256,
+    )
+    .await
+    .ok()?;
     if !["codex", "claude_code"]
         .iter()
         .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0)
@@ -262,6 +268,13 @@ async fn send_sessions(
         .iter()
         .any(|c| c == solstone_agent_sessions::CAPABILITY)
     {
+        for source in ["claude_code", "codex"] {
+            if state[source]["pending"].as_u64().unwrap_or_default() > 0 {
+                sessions("trouble", source.to_owned(), String::new())
+                    .await
+                    .ok()?;
+            }
+        }
         return None;
     }
     loop {
@@ -274,6 +287,13 @@ async fn send_sessions(
             .ok()?
             .ok()?;
         let zone = local_zone()?;
+        if sessions("ready", d.source.clone(), String::new())
+            .await
+            .ok()?
+            != true
+        {
+            continue;
+        }
         if paused() || !Arc::ptr_eq(&client, &load().await?) {
             return None;
         }
@@ -290,10 +310,13 @@ async fn send_sessions(
             },
         )
         .await;
-        if !matches!(reply,SourceFileReply::Answered{status:Some(ref s),..} if matches!(s.as_str(),"ok"|"duplicate"|"collision"))
-            || !Arc::ptr_eq(&client, &load().await?)
-        {
+        if !Arc::ptr_eq(&client, &load().await?) {
             return None;
+        }
+        if !matches!(reply,SourceFileReply::Answered{status:Some(ref s),..} if matches!(s.as_str(),"ok"|"duplicate"|"collision"))
+        {
+            sessions("trouble", d.source, String::new()).await.ok()?;
+            continue;
         }
         heard();
         sessions("ack", d.source, d.token).await.ok()?;
@@ -352,9 +375,6 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
 /// The owner confirmed a newly paired journal: the source sends the vault's
 /// current notes to it once. Returns at once.
 pub fn restart_send() {
-    tauri::async_runtime::spawn(async {
-        let _ = sessions("repair", String::new(), String::new()).await;
-    });
     if let Some(handle) = handle() {
         handle.restart_send();
     }
