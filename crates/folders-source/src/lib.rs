@@ -6997,9 +6997,16 @@ mod tests {
 
         // Now record a private interval covering both files' mtime: steady-state rescan excludes
         // BOTH the renamed PNG and the .avif screenshot with 0 content probes.
+        // The interval spans a minute past the first file's mtime: the .avif was written after
+        // photo.png, and a file clock ticks no finer than milliseconds (about 15.6 ms on NTFS),
+        // so an instant-wide interval would hold the .avif only when both writes shared a tick.
         let h = platform.privacy.get().unwrap();
         h.begin(m).unwrap();
-        h.end(m).unwrap();
+        h.end(screenshots_source::privacy::Moment {
+            ms: mtime_ms + 60_000,
+            offset_s: 0,
+        })
+        .unwrap();
         platform.reset_walk_probe_counts();
         engine.scan_all();
         assert_eq!(platform.content_screenshot_probe_count(), 0);
