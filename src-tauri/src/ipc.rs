@@ -309,7 +309,9 @@ pub async fn pair_session<S: crate::windows::JournalSurface>(
         move || {
             export_manager.cancel_for_unpair();
             surface_ref.close_journal();
-            async move {}
+            async move {
+                surface_ref.clear_notices_for_unpair().await;
+            }
         }
     };
 
@@ -403,6 +405,7 @@ pub async fn answer_pairing_surface<S: crate::windows::JournalSurface>(
             bridge.shutdown_and_wait().await;
         }
         state.export_manager.cancel_for_unpair();
+        surface.clear_notices_for_unpair().await;
         surface.close_journal();
     }
 
@@ -1446,7 +1449,9 @@ pub async fn connect_native_handoff_surface<S: crate::windows::JournalSurface>(
         move || {
             export_manager.cancel_for_unpair();
             surface_ref.close_journal();
-            async move {}
+            async move {
+                surface_ref.clear_notices_for_unpair().await;
+            }
         }
     };
     pl_transport_win::session::connect_native_handoff(
@@ -1540,7 +1545,9 @@ pub async fn connect_found_journal_surface<S: crate::windows::JournalSurface>(
         move || {
             export_manager.cancel_for_unpair();
             surface_ref.close_journal();
-            async move {}
+            async move {
+                surface_ref.clear_notices_for_unpair().await;
+            }
         }
     };
     let mint = {

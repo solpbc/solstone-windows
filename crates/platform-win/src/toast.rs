@@ -25,8 +25,10 @@ const DISPLAY_NAME_VAL: &str = "DisplayName";
 const ICON_URI_VAL: &str = "IconUri";
 /// Every state toast carries the same tag, so a newer one replaces the older
 /// in the notification center rather than piling up.
-#[cfg_attr(not(windows), allow(dead_code))]
-const STATE_TAG: &str = "state";
+pub const STATE_TAG: &str = "state";
+/// Distinct tag for notice-open recovery toasts (<= 16 chars for WinRT SetTag)
+/// so they never overwrite an active `STATE_TAG` problem/recovery toast.
+pub const NOTICE_RECOVERY_TAG: &str = "notice-recovery";
 
 fn escape_xml(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -140,9 +142,20 @@ pub fn journal_removal(tag: &str, group: &str) -> JournalRemoval {
     }
 }
 
-/// Show a state toast under `aumid`. Blocking; call off the UI thread.
+/// Validate a selective journal removal request. Rejects `STATE_TAG`,
+/// `NOTICE_RECOVERY_TAG`, and empty tag/group on every platform.
+pub fn validate_journal_removal(tag: &str, group: &str) -> Result<JournalRemoval, String> {
+    if tag.is_empty() || group.is_empty() {
+        return Err("journal removal requires non-empty tag and group".to_owned());
+    }
+    if tag == STATE_TAG || tag == NOTICE_RECOVERY_TAG {
+        return Err("state and recovery toasts are not journal notices".to_owned());
+    }
+    Ok(journal_removal(tag, group))
+}
+
 #[cfg(windows)]
-pub fn show(aumid: &str, title: &str, body: &str) -> Result<(), String> {
+fn show_tagged(aumid: &str, tag: &str, title: &str, body: &str) -> Result<(), String> {
     use windows::core::HSTRING;
     use windows::Data::Xml::Dom::XmlDocument;
     use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
@@ -151,10 +164,23 @@ pub fn show(aumid: &str, title: &str, body: &str) -> Result<(), String> {
         let doc = XmlDocument::new()?;
         doc.LoadXml(&HSTRING::from(toast_xml(title, body)))?;
         let toast = ToastNotification::CreateToastNotification(&doc)?;
-        toast.SetTag(&HSTRING::from(STATE_TAG))?;
+        toast.SetTag(&HSTRING::from(tag))?;
         ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(aumid))?.Show(&toast)
     };
     show().map_err(|error| error.to_string())
+}
+
+/// Show a state toast under `aumid`. Blocking; call off the UI thread.
+#[cfg(windows)]
+pub fn show(aumid: &str, title: &str, body: &str) -> Result<(), String> {
+    show_tagged(aumid, STATE_TAG, title, body)
+}
+
+/// Show a notice-open recovery toast under `aumid` with its own tag so it never
+/// replaces an active `STATE_TAG` toast. Blocking; call off the UI thread.
+#[cfg(windows)]
+pub fn show_notice_recovery(aumid: &str, title: &str, body: &str) -> Result<(), String> {
+    show_tagged(aumid, NOTICE_RECOVERY_TAG, title, body)
 }
 
 /// Show one journal notice. The launch attribute is in the XML `LoadXml` receives.
@@ -183,16 +209,14 @@ pub fn show_journal(
     show().map_err(|error| error.to_string())
 }
 
-/// Remove one journal notice by its tag and group. Does not remove tag `state` and does not remove a group.
+/// Remove one journal notice by its tag and group. Does not remove `STATE_TAG`
+/// or `NOTICE_RECOVERY_TAG` and does not remove a whole group.
 #[cfg(windows)]
 pub fn remove_journal(aumid: &str, tag: &str, group: &str) -> Result<(), String> {
     use windows::core::HSTRING;
     use windows::UI::Notifications::ToastNotificationManager;
 
-    let removal = journal_removal(tag, group);
-    if removal.tag == STATE_TAG {
-        return Err("recovery toast is not a journal notice".to_owned());
-    }
+    let removal = validate_journal_removal(tag, group)?;
     let remove = || -> windows::core::Result<()> {
         ToastNotificationManager::History()?.RemoveGroupedTagWithId(
             &HSTRING::from(&removal.tag),
@@ -216,7 +240,13 @@ pub fn show_journal(
 }
 
 #[cfg(not(windows))]
-pub fn remove_journal(_aumid: &str, _tag: &str, _group: &str) -> Result<(), String> {
+pub fn remove_journal(_aumid: &str, tag: &str, group: &str) -> Result<(), String> {
+    let _ = validate_journal_removal(tag, group)?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn show_notice_recovery(_aumid: &str, _title: &str, _body: &str) -> Result<(), String> {
     Ok(())
 }
 
@@ -303,10 +333,22 @@ mod tests {
         assert_eq!(toast.tag, "aabbccddeeff0011");
         assert_eq!(toast.group, "1122334455667788");
         assert_ne!(toast.tag, STATE_TAG);
-        let removal = journal_removal(&toast.tag, &toast.group);
+        let removal = validate_journal_removal(&toast.tag, &toast.group).unwrap();
         assert_eq!(removal.tag, toast.tag);
         assert_eq!(removal.group, toast.group);
-        assert_ne!(removal.tag, STATE_TAG);
+        assert_ne!(STATE_TAG, NOTICE_RECOVERY_TAG);
+        assert!(STATE_TAG.len() <= 16);
+        assert!(NOTICE_RECOVERY_TAG.len() <= 16);
+        assert!(validate_journal_removal(STATE_TAG, "group").is_err());
+        assert!(validate_journal_removal(NOTICE_RECOVERY_TAG, "group").is_err());
+        assert!(validate_journal_removal("", "group").is_err());
+        assert!(validate_journal_removal("tag", "").is_err());
+        #[cfg(not(windows))]
+        {
+            assert!(remove_journal("solstone", STATE_TAG, "group").is_err());
+            assert!(remove_journal("solstone", NOTICE_RECOVERY_TAG, "group").is_err());
+            assert!(remove_journal("solstone", &toast.tag, &toast.group).is_ok());
+        }
     }
 
     #[cfg(not(windows))]

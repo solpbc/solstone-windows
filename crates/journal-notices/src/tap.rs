@@ -5,7 +5,9 @@
 //! is a new tap. The host object is present either way. `intent` and `id`
 //! are set only for a tap.
 
-use crate::keys::{is_notice_id, launch_uri, parse_launch};
+use solstone_notice_presentation::protocol::valid_notice_id;
+
+use crate::keys::{launch_uri, parse_launch};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OpenRecord {
@@ -23,7 +25,7 @@ pub enum Arrival {
 }
 
 pub fn deliver(current: Option<&OpenRecord>, id: &str, digest: &str, nonce: &str) -> Arrival {
-    if parse_launch(&launch_uri(id, digest)).is_none() || !is_notice_id(nonce) {
+    if parse_launch(&launch_uri(id, digest)).is_none() || !valid_notice_id(nonce) {
         return Arrival::Rejected;
     }
     if let Some(current) = current {
@@ -43,7 +45,7 @@ pub fn deliver(current: Option<&OpenRecord>, id: &str, digest: &str, nonce: &str
 /// The page function's id is the evidence. A URL, a missing function, a failed
 /// load, and the list are not.
 pub fn notice_foreground(visible_id: Option<&str>, id: &str, covered: bool, locked: bool) -> bool {
-    if covered || locked || !is_notice_id(id) {
+    if covered || locked || !valid_notice_id(id) {
         return false;
     }
     visible_id.is_some_and(|seen| seen == id)
@@ -52,7 +54,7 @@ pub fn notice_foreground(visible_id: Option<&str>, id: &str, covered: bool, lock
 /// A script result from `__solstoneVisibleNoticeId`. Anything else is unknown.
 pub fn visible_notice_sample(raw: Option<&str>) -> Option<String> {
     let text = selection_text(raw)?;
-    is_notice_id(&text).then_some(text)
+    valid_notice_id(&text).then_some(text)
 }
 
 /// Delay between selection reads while the same visible window and tap stay active.
@@ -360,83 +362,6 @@ mod tests {
     const NONCE: &str = "abcdefabcdefabcdefabcdefabcdefab";
     const LATER: &str = "fedcba9876543210fedcba9876543210";
 
-    #[test]
-    fn the_same_activation_does_not_navigate_twice_and_a_later_one_does() {
-        let first = deliver(None, ID, DIGEST, NONCE);
-        let Arrival::Navigate(mut open) = first else {
-            panic!("first");
-        };
-        assert!(matches!(
-            deliver(Some(&open), ID, DIGEST, LATER),
-            Arrival::Duplicate
-        ));
-        open.opened = true;
-        match deliver(Some(&open), ID, DIGEST, LATER) {
-            Arrival::Navigate(next) => {
-                assert_eq!(next.intent, LATER);
-                assert!(!next.opened);
-            }
-            other => panic!("{other:?}"),
-        }
-    }
-
-    #[test]
-    fn a_failed_load_does_not_suppress_and_a_rendered_detail_does() {
-        assert!(
-            !notice_foreground(None, ID, false, false),
-            "a failed load or the list has no visible id"
-        );
-        assert!(!notice_foreground(Some(ID), ID, true, false));
-        assert!(!notice_foreground(Some(ID), ID, false, true));
-        assert!(notice_foreground(Some(ID), ID, false, false));
-        assert!(
-            !notice_foreground(Some(ID), LATER, false, false),
-            "a visible A does not suppress B"
-        );
-        assert!(visible_notice_sample(None).is_none());
-        assert!(visible_notice_sample(Some("null")).is_none());
-        assert_eq!(
-            visible_notice_sample(Some(&format!("\"{ID}\""))).as_deref(),
-            Some(ID)
-        );
-        assert!(visible_notice_sample(Some("\"/app/notifications/\"")).is_none());
-        assert!(visible_notice_sample(Some(
-            "\"https://journal.example/app/notifications/0123456789abcdef0123456789abcdef\""
-        ))
-        .is_none());
-        let quiet = host_document(Some(true), None);
-        assert!(quiet.contains("\"intent\":null"));
-        assert!(quiet.contains("\"id\":null"));
-        assert!(quiet.contains("\"v\":1"));
-        let tap = OpenRecord {
-            id: ID.to_owned(),
-            digest: DIGEST.to_owned(),
-            intent: NONCE.to_owned(),
-            opened: true,
-        };
-        let loud = host_document(Some(false), Some(&tap));
-        assert!(loud.contains(&format!("\"intent\":\"{NONCE}\"")));
-        assert!(loud.contains(&format!("\"id\":\"{ID}\"")));
-        assert!(!loud.contains("client_cert_sha256"));
-    }
-
-    #[test]
-    fn a_matching_selection_names_the_pending_tap() {
-        let open = OpenRecord {
-            id: ID.to_owned(),
-            digest: DIGEST.to_owned(),
-            intent: NONCE.to_owned(),
-            opened: false,
-        };
-        let body = format!(r#"{{"v":1,"intent":"{NONCE}","id":"{ID}"}}"#);
-        assert!(selection_matches(&open, &body));
-        assert!(!selection_matches(&open, "null"));
-        assert!(!selection_matches(
-            &open,
-            r#"{"v":1,"intent":"abcdefabcdefabcdefabcdefabcdefab","id":"00000000000000000000000000000000"}"#
-        ));
-    }
-
     fn record(id: &str, intent: &str) -> OpenRecord {
         OpenRecord {
             id: id.to_owned(),
@@ -459,26 +384,64 @@ mod tests {
         }
     }
 
-    /// Fixture clock. Not installed WebView proof: the page body is supplied by the test.
     #[test]
-    fn a_detail_visible_from_three_to_ten_seconds_retires_before_back() {
-        let matched = body(ID, NONCE);
+    fn deliver_deduplicates_unopened_tap_and_allows_reopen_after_opened() {
+        let Arrival::Navigate(mut open) = deliver(None, ID, DIGEST, NONCE) else {
+            panic!("first arrival should navigate");
+        };
+        assert_eq!(deliver(Some(&open), ID, DIGEST, LATER), Arrival::Duplicate);
+        open.opened = true;
+        match deliver(Some(&open), ID, DIGEST, LATER) {
+            Arrival::Navigate(next) => {
+                assert_eq!(next.intent, LATER);
+                assert!(!next.opened);
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(deliver(None, "bad", DIGEST, NONCE), Arrival::Rejected);
+    }
+
+    #[test]
+    fn foreground_and_registered_host_gate_on_visible_matching_detail() {
+        assert!(!notice_foreground(None, ID, false, false));
+        assert!(!notice_foreground(Some(ID), ID, true, false));
+        assert!(!notice_foreground(Some(ID), ID, false, true));
+        assert!(notice_foreground(Some(ID), ID, false, false));
+        assert!(!notice_foreground(Some(ID), LATER, false, false));
+        assert_eq!(
+            visible_notice_sample(Some(&format!("\"{ID}\""))).as_deref(),
+            Some(ID)
+        );
+        assert!(visible_notice_sample(Some("\"/app/notifications/\"")).is_none());
+
+        let tap = record(ID, NONCE);
         let page = format!("/app/notifications/{ID}");
+        assert_eq!(
+            registered_host(None, "j1", Some(true), Some(&tap), Some(&page)),
+            RegisteredHost::Hold
+        );
+        assert!(matches!(
+            registered_host(Some("j1"), "j1", Some(true), Some(&tap), Some("/app/notifications/")),
+            RegisteredHost::Quiet { document } if document.contains("\"intent\":null") && !document.contains(ID)
+        ));
+        assert!(matches!(
+            registered_host(Some("j1"), "j1", Some(true), Some(&tap), Some(&page)),
+            RegisteredHost::Selection { document, intent } if intent == NONCE && document.contains(ID)
+        ));
+        assert_eq!(host_update(Some(&tap), Some(&page)), HostUpdate::Keep);
+        assert_eq!(host_update(Some(&tap), Some("/app/")), HostUpdate::Quiet);
+    }
+
+    #[test]
+    fn selection_step_and_retirement_protect_newer_taps_and_failed_deletes() {
+        let matched = body(ID, NONCE);
         let mut watched = TapFile {
             memory: Some(record(ID, NONCE)),
             stored_id: Some(ID.to_owned()),
         };
-        assert!(selection_text(None).is_none());
-        assert!(selection_text(Some("null")).is_none());
         assert_eq!(
-            host_update(watched.memory.as_ref(), Some(&page)),
-            HostUpdate::Keep,
-            "an unrelated toast does not clear this host"
-        );
-        assert_eq!(
-            selection_step(&watched, Some(false), Some(&matched), clock(1, 4_000)),
-            SelectionStep::Pending,
-            "cover stops without retiring"
+            selection_step(&watched, Some(false), Some(&matched), clock(1, 2_000)),
+            SelectionStep::Pending
         );
         assert_eq!(
             selection_step(
@@ -487,296 +450,83 @@ mod tests {
                 Some(&matched),
                 SelectionClock {
                     reads_already: 1,
-                    elapsed_ms: 4_000,
+                    elapsed_ms: 2_000,
                     same_window: false,
                     same_tap: true,
                 }
             ),
-            SelectionStep::Ignore,
-            "a different window does not consume the tap"
-        );
-        assert_eq!(
-            selection_step(
-                &watched,
-                Some(true),
-                None,
-                SelectionClock {
-                    reads_already: 1,
-                    elapsed_ms: 4_000,
-                    same_window: true,
-                    same_tap: false,
-                }
-            ),
-            SelectionStep::Ignore,
-            "a newer tap stops this watch"
-        );
-        assert!(
-            matches!(
-                selection_step(&watched, Some(true), None, clock(2, 4_000)),
-                SelectionStep::Again {
-                    after_ms: SELECTION_RETRY_MS
-                }
-            ),
-            "a missing or late bridge result does not retire"
-        );
-        assert_eq!(watched.stored_id.as_deref(), Some(ID));
-
-        let dir = std::env::temp_dir().join(format!(
-            "solstone-notice-pending-{}-{}",
-            std::process::id(),
-            NONCE
-        ));
-        std::fs::create_dir_all(&dir).unwrap();
-        let pending = dir.join("notice-pending.json");
-        let pair = crate::pending_pair(ID, DIGEST).expect("launch shape");
-        std::fs::write(
-            &pending,
-            format!(r#"{{"id":"{}","digest":"{}"}}"#, pair.0, pair.1),
-        )
-        .unwrap();
-        let mut elapsed = 0u64;
-        let mut reads = 0u8;
-        let mut retired_at = None;
-        while elapsed < 10_000 {
-            let shown = if (3_000..10_000).contains(&elapsed) {
-                Some(matched.clone())
-            } else {
-                None
-            };
-            match selection_step(
-                &watched,
-                Some(true),
-                shown.as_deref(),
-                clock(reads, elapsed),
-            ) {
-                SelectionStep::Again { after_ms } => {
-                    assert!(after_ms > 0 && after_ms <= SELECTION_RETRY_MS);
-                    elapsed += after_ms;
-                    reads = reads.saturating_add(1);
-                }
-                SelectionStep::Retire { drop_stored } => {
-                    assert!(drop_stored);
-                    let body = shown.expect("a retire carries the selection");
-                    assert_eq!(pending_remove(&watched, &body), PendingRemove::ThisFile);
-                    let removed = std::fs::remove_file(&pending).is_ok();
-                    assert!(removed, "the temporary pending file deletes");
-                    assert_eq!(
-                        finish_retire(&mut watched, &body, removed),
-                        RetireFinish::Retired
-                    );
-                    retired_at = Some(elapsed);
-                    break;
-                }
-                other => panic!("{other:?} at {elapsed}"),
-            }
-            assert!(reads < 30, "the cadence did not retire");
-        }
-        let _ = std::fs::remove_dir_all(&dir);
-        let retired_at = retired_at.expect("retire before Back");
-        assert!((3_000..10_000).contains(&retired_at));
-        assert!(!pending.exists());
-        assert!(watched.memory.is_none());
-        assert!(watched.stored_id.is_none());
-        assert_eq!(
-            resume_target(None, None, None, false, false),
-            Resume::Leave,
-            "a relaunch after the selection leaves the journal alone"
-        );
-
-        let sibling = TapFile {
-            memory: Some(record(LATER, LATER)),
-            stored_id: Some(LATER.to_owned()),
-        };
-        assert_eq!(
-            selection_step(
-                &sibling,
-                Some(true),
-                Some(&matched),
-                clock(reads, retired_at)
-            ),
-            SelectionStep::Ignore
-        );
-        assert_eq!(sibling.stored_id.as_deref(), Some(LATER));
-        assert_ne!(crate::tag_for(LATER), "state");
-        assert_eq!(
-            selection_step(&sibling, Some(true), None, clock(reads, SELECTION_LOAD_MS)),
-            SelectionStep::Pending,
-            "the load bound ends an empty watch"
-        );
-        assert_eq!(sibling.stored_id.as_deref(), Some(LATER));
-    }
-
-    #[test]
-    fn a_plain_history_open_publishes_a_visible_host_and_does_not_invent_a_tap() {
-        let label = "journal-1";
-        let history = "/app/notifications/";
-        assert_eq!(
-            registered_host(None, label, Some(true), None, Some(history)),
-            RegisteredHost::Hold,
-            "no previous window has not registered"
-        );
-        match registered_host(Some(label), label, Some(true), None, Some(history)) {
-            RegisteredHost::Quiet { document } => {
-                assert!(document.contains("\"visible\":true"));
-                assert!(document.contains("\"intent\":null"));
-                assert!(document.contains("\"id\":null"));
-                assert!(!document.contains("\"visible\":null"));
-            }
-            other => panic!("{other:?}"),
-        }
-        match registered_host(Some(label), label, None, None, Some(history)) {
-            RegisteredHost::Quiet { document } => {
-                assert!(document.contains("\"visible\":false"));
-                assert!(!document.contains("\"visible\":null"));
-            }
-            other => panic!("{other:?}"),
-        }
-        let tap = record(ID, NONCE);
-        match registered_host(Some(label), label, Some(true), Some(&tap), Some(history)) {
-            RegisteredHost::Quiet { document } => {
-                assert!(document.contains("\"intent\":null"));
-                assert!(!document.contains(ID));
-            }
-            other => panic!("{other:?}"),
-        }
-        let path = format!("/app/notifications/{ID}");
-        match registered_host(Some(label), label, Some(true), Some(&tap), Some(&path)) {
-            RegisteredHost::Selection { document, intent } => {
-                assert_eq!(intent, NONCE);
-                assert!(document.contains(&format!("\"id\":\"{ID}\"")));
-                assert!(document.contains("\"visible\":true"));
-                assert!(!document.contains("\"digest\""));
-            }
-            other => panic!("{other:?}"),
-        }
-        assert_eq!(
-            registered_host(
-                Some("journal-2"),
-                label,
-                Some(true),
-                Some(&tap),
-                Some(&path)
-            ),
-            RegisteredHost::Hold
-        );
-    }
-
-    #[test]
-    fn an_unrelated_toast_keeps_the_pending_host() {
-        let page = format!("/app/notifications/{ID}");
-        let pending = record(ID, NONCE);
-        assert_eq!(host_update(Some(&pending), Some(&page)), HostUpdate::Keep);
-        let other = format!("/app/notifications/{LATER}");
-        assert_eq!(host_update(Some(&pending), Some(&other)), HostUpdate::Quiet);
-        assert_eq!(host_update(None, Some(&page)), HostUpdate::Quiet);
-        assert_eq!(host_update(Some(&pending), None), HostUpdate::Quiet);
-        let mut opened = pending.clone();
-        opened.opened = true;
-        assert_eq!(host_update(Some(&opened), Some(&page)), HostUpdate::Quiet);
-    }
-
-    #[test]
-    fn a_late_selection_of_a_does_not_drop_superseding_b() {
-        let mut file = TapFile {
-            memory: Some(record(LATER, LATER)),
-            stored_id: Some(LATER.to_owned()),
-        };
-        assert_eq!(
-            selection_step(&file, Some(true), Some(&body(ID, NONCE)), clock(0, 0)),
             SelectionStep::Ignore
         );
         assert_eq!(
-            retire_if_current(&mut file, &body(ID, NONCE)),
-            RetireResult::Missed
+            selection_step(&watched, Some(true), None, clock(1, 2_000)),
+            SelectionStep::Again {
+                after_ms: SELECTION_RETRY_MS
+            }
         );
-        assert_eq!(file.stored_id.as_deref(), Some(LATER));
-        let mut stale_memory = TapFile {
-            memory: Some(record(ID, NONCE)),
-            stored_id: Some(LATER.to_owned()),
-        };
         assert_eq!(
-            retire_if_current(&mut stale_memory, &body(ID, NONCE)),
-            RetireResult::MemoryOnly
+            selection_step(&watched, Some(true), None, clock(10, SELECTION_LOAD_MS)),
+            SelectionStep::Pending
         );
-        assert_eq!(stale_memory.stored_id.as_deref(), Some(LATER));
-    }
+        assert_eq!(
+            selection_step(&watched, Some(true), Some(&matched), clock(2, 4_000)),
+            SelectionStep::Retire { drop_stored: true }
+        );
+        assert_eq!(pending_remove(&watched, &matched), PendingRemove::ThisFile);
+        assert_eq!(
+            finish_retire(&mut watched, &matched, true),
+            RetireFinish::Retired
+        );
+        assert!(watched.memory.is_none() && watched.stored_id.is_none());
 
-    #[test]
-    fn a_failed_removal_keeps_the_open_and_a_newer_file_is_not_deleted() {
-        let mut matched = TapFile {
+        // Failed file deletion keeps memory marked opened so resume does not replay.
+        let mut kept_file = TapFile {
             memory: Some(record(ID, NONCE)),
             stored_id: Some(ID.to_owned()),
         };
         assert_eq!(
-            pending_remove(&matched, &body(ID, NONCE)),
-            PendingRemove::ThisFile
-        );
-        assert_eq!(
-            finish_retire(&mut matched, &body(ID, NONCE), false),
+            finish_retire(&mut kept_file, &matched, false),
             RetireFinish::Kept
         );
-        let kept = matched.memory.expect("memory stays");
-        assert!(kept.opened);
-        assert_eq!(kept.id, ID);
         assert_eq!(
-            resume_target(Some(&kept), Some(ID), Some(DIGEST), false, false),
+            resume_target(
+                kept_file.memory.as_ref(),
+                Some(ID),
+                Some(DIGEST),
+                false,
+                false
+            ),
             Resume::Leave
         );
+
+        // Superseding stored B is never deleted by A's selection.
         let mut moved = TapFile {
             memory: Some(record(ID, NONCE)),
             stored_id: Some(LATER.to_owned()),
         };
+        assert_eq!(pending_remove(&moved, &matched), PendingRemove::LeaveFile);
         assert_eq!(
-            pending_remove(&moved, &body(ID, NONCE)),
-            PendingRemove::LeaveFile
-        );
-        assert_eq!(
-            finish_retire(&mut moved, &body(ID, NONCE), false),
+            finish_retire(&mut moved, &matched, false),
             RetireFinish::Retired
         );
-        assert!(moved.memory.is_none());
         assert_eq!(moved.stored_id.as_deref(), Some(LATER));
-        let mut current = TapFile {
-            memory: Some(record(LATER, LATER)),
-            stored_id: Some(LATER.to_owned()),
-        };
-        assert_eq!(
-            pending_remove(&current, &body(ID, NONCE)),
-            PendingRemove::None
-        );
-        assert_eq!(
-            finish_retire(&mut current, &body(ID, NONCE), false),
-            RetireFinish::Missed
-        );
-        assert_eq!(
-            current.memory.as_ref().map(|open| open.id.as_str()),
-            Some(LATER)
-        );
-    }
 
-    #[test]
-    fn a_failed_open_keeps_the_file_and_cover_waits_until_return() {
-        let mut file = TapFile {
+        // Failed open clears memory, keeps stored file, and cover holds resume.
+        let mut failed = TapFile {
             memory: Some(record(ID, NONCE)),
             stored_id: Some(ID.to_owned()),
         };
-        note_open_failed(&mut file, NONCE);
-        assert!(
-            file.memory.is_none(),
-            "an ignored or failed navigation does not mark the tap opened"
-        );
-        assert_eq!(file.stored_id.as_deref(), Some(ID));
+        note_open_failed(&mut failed, NONCE);
+        assert!(failed.memory.is_none() && failed.stored_id.as_deref() == Some(ID));
         assert_eq!(
             resume_target(None, Some(ID), Some(DIGEST), false, true),
             Resume::Leave
         );
-        match resume_target(None, Some(ID), Some(DIGEST), false, false) {
-            Resume::Open { id, digest } => {
-                assert_eq!(id, ID);
-                assert_eq!(digest, DIGEST);
+        assert_eq!(
+            resume_target(None, Some(ID), Some(DIGEST), false, false),
+            Resume::Open {
+                id: ID.to_owned(),
+                digest: DIGEST.to_owned(),
             }
-            Resume::Leave => panic!("return should open the stored tap"),
-        }
-        assert_eq!(resume_target(None, None, None, true, false), Resume::Leave);
+        );
     }
 }

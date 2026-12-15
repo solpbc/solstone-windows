@@ -638,10 +638,18 @@ pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<
     let w = window.clone();
     window.on_window_event(move |event| match event {
         tauri::WindowEvent::Destroyed => {
-            let mut d = device();
-            if current(&mut d, w.label()).is_some() {
-                d.view = None;
-                d.opened_settings_from_journal = false;
+            let cleared = {
+                let mut d = device();
+                if current(&mut d, w.label()).is_some() {
+                    d.view = None;
+                    d.opened_settings_from_journal = false;
+                    true
+                } else {
+                    false
+                }
+            };
+            if cleared {
+                crate::notices::on_journal_window_destroyed(w.app_handle(), w.label());
             }
         }
         tauri::WindowEvent::ThemeChanged(_) => {

@@ -578,6 +578,36 @@ pub struct PairedState {
 
 const MAX_SETUP_HANDOFF_IDS: usize = 256;
 
+/// Read-only view of whether `pairing.json` currently holds an active pairing.
+///
+/// Never performs DPAPI unwrapping or refusal-archiving side effects.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ActivePairingState {
+    /// No pairing file, no active credential, or a retirement intent is pending.
+    Unpaired,
+    /// Active credential present with its `client_cert_sha256` binding.
+    Paired(String),
+}
+
+/// Inspect `pairing.json` under `owner_state_write_guard()` without mutating disk.
+pub fn read_active_pairing_state(state_path: &Path) -> Result<ActivePairingState, TransportError> {
+    let _guard = owner_state_write_guard();
+    let Some(state) = PairedState::read_setup_metadata(state_path)? else {
+        return Ok(ActivePairingState::Unpaired);
+    };
+    if state.retirement_intent.is_some() {
+        return Ok(ActivePairingState::Unpaired);
+    }
+    let Some(cred) = state.credential else {
+        return Ok(ActivePairingState::Unpaired);
+    };
+    let binding = crate::ack::JournalIdentity::from_credential(&cred).client_cert_sha256;
+    if binding.is_empty() {
+        return Ok(ActivePairingState::Unpaired);
+    }
+    Ok(ActivePairingState::Paired(binding))
+}
+
 impl PairedState {
     pub(crate) fn read_setup_metadata(path: &Path) -> Result<Option<Self>, TransportError> {
         let bytes = match std::fs::read(path) {

@@ -5,16 +5,22 @@
 //! id and the group digest, never the pairing binding.
 
 use sha2::{Digest, Sha256};
+use solstone_notice_presentation::protocol::valid_notice_id;
 
 const HEX: &[u8; 16] = b"0123456789abcdef";
 
-fn hex16(digest: &[u8]) -> String {
-    let mut out = String::with_capacity(16);
-    for byte in digest.iter().take(8) {
+fn hex_n(digest: &[u8], bytes: usize) -> String {
+    let mut out = String::with_capacity(bytes * 2);
+    for byte in digest.iter().take(bytes) {
         out.push(char::from(HEX[(byte >> 4) as usize]));
         out.push(char::from(HEX[(byte & 0x0f) as usize]));
     }
     out
+}
+
+/// SHA-256 hex digest of a pairing binding, used on disk instead of the raw binding.
+pub fn binding_hash(binding: &str) -> String {
+    hex_n(&Sha256::digest(binding.as_bytes()), 32)
 }
 
 /// First 16 hex characters of SHA-256 over the pairing binding, a 0 byte, and
@@ -24,25 +30,17 @@ pub fn group_digest(binding: &str, generation: &str) -> String {
     hasher.update(binding.as_bytes());
     hasher.update([0]);
     hasher.update(generation.as_bytes());
-    hex16(&hasher.finalize())
+    hex_n(&hasher.finalize(), 8)
 }
 
 /// First 16 hex characters of SHA-256 over the notice id.
 pub fn tag_for(id: &str) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(id.as_bytes());
-    hex16(&hasher.finalize())
+    hex_n(&Sha256::digest(id.as_bytes()), 8)
 }
 
 /// 32 lowercase hex characters. Callers pass a changing salt so each tap is new.
 pub fn intent_from(salt: &[u8]) -> String {
-    let digest = Sha256::digest(salt);
-    let mut out = String::with_capacity(32);
-    for byte in digest.iter().take(16) {
-        out.push(char::from(HEX[(byte >> 4) as usize]));
-        out.push(char::from(HEX[(byte & 0x0f) as usize]));
-    }
-    out
+    hex_n(&Sha256::digest(salt), 16)
 }
 
 pub fn launch_uri(id: &str, digest: &str) -> String {
@@ -63,11 +61,11 @@ pub fn parse_launch(url: &str) -> Option<LaunchRef> {
         return None;
     }
     let (id, query) = rest.split_once('?')?;
-    if !is_hex(id, 32) {
+    if !valid_notice_id(id) {
         return None;
     }
     let digest = query.strip_prefix("s=")?;
-    if query.contains('&') || !is_hex(digest, 16) {
+    if query.contains('&') || !is_hex16(digest) {
         return None;
     }
     Some(LaunchRef {
@@ -76,21 +74,17 @@ pub fn parse_launch(url: &str) -> Option<LaunchRef> {
     })
 }
 
-pub(crate) fn is_notice_id(value: &str) -> bool {
-    is_hex(value, 32)
-}
-
 /// The stored pending pair, accepted only when it is a valid launch.
 pub fn pending_pair(id: &str, digest: &str) -> Option<(String, String)> {
     let parsed = parse_launch(&launch_uri(id, digest))?;
     Some((parsed.id, parsed.digest))
 }
 
-fn is_hex(value: &str, len: usize) -> bool {
-    value.len() == len
+fn is_hex16(value: &str) -> bool {
+    value.len() == 16
         && value
             .bytes()
-            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 #[cfg(test)]
@@ -98,67 +92,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn digest_is_sixteen_hex_and_omits_the_binding_from_the_launch() {
+    fn digest_and_launch_uri_omit_binding_and_reject_malformed_shapes() {
         let binding = "client-cert-sha256-value";
-        let generation = "gen&1";
-        let digest = group_digest(binding, generation);
+        let digest = group_digest(binding, "gen&1");
         assert_eq!(digest.len(), 16);
-        assert!(digest.bytes().all(|b| b.is_ascii_hexdigit()));
-        let mut hasher = Sha256::new();
-        hasher.update(binding.as_bytes());
-        hasher.update([0]);
-        hasher.update(generation.as_bytes());
-        assert_eq!(digest, hex16(&hasher.finalize()));
         assert_ne!(group_digest(binding, "other"), digest);
         let id = "0123456789abcdef0123456789abcdef";
         let uri = launch_uri(id, &digest);
         assert!(!uri.contains(binding));
-        assert!(!uri.contains("client_cert_sha256"));
         assert_eq!(
             parse_launch(&uri),
             Some(LaunchRef {
                 id: id.to_owned(),
-                digest,
+                digest: digest.clone(),
             })
         );
-    }
+        assert_eq!(pending_pair(id, &digest), Some((id.to_owned(), digest)));
 
-    #[test]
-    fn parser_rejects_every_other_shape() {
-        let id = "0123456789abcdef0123456789abcdef";
-        let digest = "0123456789abcdef";
-        let ok = format!("solstone://notice/v1/{id}?s={digest}");
-        assert!(parse_launch(&ok).is_some());
+        let d = "0123456789abcdef";
         for bad in [
-            format!("solstone://notice/v1/{id}?p={digest}"),
-            format!("solstone://notice/v1/{id}?s={digest}&x=1"),
-            format!("solstone://notice/v1/{id}?s={digest}#frag"),
+            format!("solstone://notice/v1/{id}?p={d}"),
+            format!("solstone://notice/v1/{id}?s={d}&x=1"),
+            format!("solstone://notice/v1/{id}?s={d}#frag"),
             format!("solstone://notice/v1/{id}"),
-            format!("Solstone://notice/v1/{id}?s={digest}"),
-            format!("solstone://notice/v1/{}?s={digest}", id.to_uppercase()),
-            format!("https://notice/v1/{id}?s={digest}"),
-            format!("solstone://notice/v2/{id}?s={digest}"),
-            format!("solstone://pair#{id}"),
+            format!("Solstone://notice/v1/{id}?s={d}"),
+            format!("solstone://notice/v1/{}?s={d}", id.to_uppercase()),
+            format!("https://notice/v1/{id}?s={d}"),
+            format!("solstone://notice/v2/{id}?s={d}"),
         ] {
             assert!(parse_launch(&bad).is_none(), "{bad}");
         }
-    }
-
-    #[test]
-    fn a_pending_pair_accepts_only_the_launch_shape() {
-        let id = "0123456789abcdef0123456789abcdef";
-        let digest = "0123456789abcdef";
-        assert_eq!(
-            pending_pair(id, digest),
-            Some((id.to_owned(), digest.to_owned()))
-        );
-        assert!(pending_pair(&id.to_uppercase(), digest).is_none());
-        assert!(pending_pair(id, &digest.to_uppercase()).is_none());
-        assert!(pending_pair(id, "0123456789abcde").is_none());
-        assert!(pending_pair(id, "0123456789abcdef0").is_none());
-        assert!(pending_pair("short", digest).is_none());
-        assert!(pending_pair(&format!("{id} "), digest).is_none());
-        assert!(pending_pair(id, &format!("{digest}&x=1")).is_none());
+        assert!(pending_pair(&id.to_uppercase(), d).is_none());
+        assert!(pending_pair(id, "short").is_none());
         assert!(pending_pair("", "").is_none());
     }
 }

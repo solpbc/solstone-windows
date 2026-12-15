@@ -845,12 +845,12 @@ pub fn run(
             crate::ipc::connect_found_journal,
             crate::ipc::use_deferred_link,
             crate::ipc::dismiss_deferred_link,
-            crate::notices::notices_door,
-            crate::notices::notices_alerts_set,
-            crate::notices::notices_history_open,
-            crate::notices::notices_open_os_settings,
-            crate::notices::notices_device_mark_read,
-            crate::notices::notices_device_retry,
+            crate::notices::ipc::notices_door,
+            crate::notices::ipc::notices_alerts_set,
+            crate::notices::ipc::notices_history_open,
+            crate::notices::ipc::notices_open_os_settings,
+            crate::notices::ipc::notices_device_mark_read,
+            crate::notices::ipc::notices_device_retry,
         ])
         .setup(move |app| {
             match crate::lifecycle::acquire_single_instance() {
@@ -1270,10 +1270,7 @@ pub fn run(
                 );
                 async move {
                     let mut previous: Option<HealthDump> = None;
-                    let notify_id = tauri::async_runtime::spawn_blocking(crate::notify::identity)
-                        .await
-                        .ok()
-                        .flatten();
+                    let notify_id = crate::notify::identity_async().await;
                     let mut notifier = observer_model::TransitionNotifier::default();
                     let mut presenter = observer_model::LinkPresenter::default();
                     let mut link_watch = LinkWatch::default();
@@ -1319,9 +1316,12 @@ pub fn run(
                         // `Offline -> Connected` recovery attaches `recovered_at` before
                         // the flusher wakes and screenshot frames never drive notices.
                         let (live_visual, live_blocked) = crate::tray::classify_for_notice(&dump);
-                        if let Some(notice) =
-                            notifier.observe(live_visual, live_blocked, started.elapsed().as_secs())
-                        {
+                        if let Some(notice) = notifier.observe_with_pause(
+                            live_visual,
+                            live_blocked,
+                            dump.pause.as_ref().map(|p| p.reason),
+                            started.elapsed().as_secs(),
+                        ) {
                             handle_local_notice(&app, &dump, notify_id.as_deref(), notice);
                         }
                         crate::notices::observe(&app, &dump, link_watch.had_network);
@@ -1735,13 +1735,19 @@ fn should_resume_held_link_on_pair(
     suppress_initial_binding: &mut Option<String>,
     notice_pending_for_binding: impl FnOnce() -> bool,
 ) -> bool {
-    if current_pairing == observer_model::PairingPhase::NotPaired {
-        return false;
+    match current_pairing {
+        observer_model::PairingPhase::Failed => {
+            suppress_initial_binding.take();
+            return false;
+        }
+        observer_model::PairingPhase::Paired => {}
+        observer_model::PairingPhase::NotPaired
+        | observer_model::PairingPhase::Pairing
+        | observer_model::PairingPhase::AwaitingConfirmation => {
+            return false;
+        }
     }
     let suppressed_binding = suppress_initial_binding.take();
-    if current_pairing != observer_model::PairingPhase::Paired {
-        return false;
-    }
     if !previous_pairing.is_some_and(|phase| phase != observer_model::PairingPhase::Paired) {
         return false;
     }
@@ -2063,7 +2069,8 @@ mod tests {
             || false,
         ));
 
-        // Ordering E: NotPaired -> Pairing -> AwaitingConfirmation -> Paired also clears on Pairing.
+        // Ordering E: intermediate Pairing / AwaitingConfirmation ticks keep
+        // suppression armed for binding_a, while a different binding_b still resumes.
         let mut suppress = arm_cold_notice_boot_suppression(Some(valid), Some(binding_a));
         assert!(!should_resume_held_link_on_pair(
             Some(PairingPhase::NotPaired),
@@ -2072,7 +2079,32 @@ mod tests {
             &mut suppress,
             never_called,
         ));
-        assert!(suppress.is_none(), "Pairing ends the boot-hydration window");
+        assert_eq!(suppress.as_deref(), Some(binding_a));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::Pairing),
+            PairingPhase::AwaitingConfirmation,
+            binding_a,
+            &mut suppress,
+            never_called,
+        ));
+        assert_eq!(suppress.as_deref(), Some(binding_a));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::AwaitingConfirmation),
+            PairingPhase::Paired,
+            binding_a,
+            &mut suppress,
+            never_called,
+        ));
+        assert!(suppress.is_none());
+
+        let mut suppress = arm_cold_notice_boot_suppression(Some(valid), Some(binding_a));
+        assert!(!should_resume_held_link_on_pair(
+            Some(PairingPhase::NotPaired),
+            PairingPhase::Pairing,
+            "",
+            &mut suppress,
+            never_called,
+        ));
         assert!(should_resume_held_link_on_pair(
             Some(PairingPhase::AwaitingConfirmation),
             PairingPhase::Paired,

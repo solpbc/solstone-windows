@@ -279,12 +279,23 @@ describe("where the settings window opens", () => {
   );
 
   it.each(["offline", "older", "api_only"])(
-    "offers one try again without opening history while %s and alerts are off",
+    "offers one try again without opening history while %s, hiding the toggle on older/api_only",
     async (state) => {
       const { invoke } = await openWindow(null, finished, { availability: "available", enabled: false }, undefined, {
         state,
         alerts_on: false,
         os: "allowed",
+        pending_device: state === "older"
+          ? [
+              {
+                event_id: "0123456789abcdef0123456789abcdef",
+                kind: "windows_offline",
+                at: "2026-12-13T18:00:00Z",
+                read: false,
+              },
+            ]
+          : [],
+        device_older_journal: state === "older",
       });
       openThisPc();
       const door = document.querySelector("#history-door");
@@ -292,7 +303,14 @@ describe("where the settings window opens", () => {
       const labels = [...(door?.querySelectorAll("button") ?? [])].map((button) => button.textContent);
       expect(labels).toContain("try again");
       expect(labels).not.toContain("open notification history");
-      expect(door?.querySelector("[role=switch]")?.getAttribute("aria-checked")).toBe("false");
+      if (state === "offline") {
+        expect(door?.querySelector("[role=switch]")?.getAttribute("aria-checked")).toBe("false");
+      } else {
+        expect(door?.querySelector("[role=switch]")).toBeNull();
+      }
+      if (state === "older") {
+        expect(door?.querySelector('[data-section="pending-device-notices"]')).not.toBeNull();
+      }
       const retry = [...(door?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "try again");
       (retry as HTMLButtonElement | undefined)?.click();
       expect(invoke).toHaveBeenCalledWith("notices_history_open");

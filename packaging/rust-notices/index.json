@@ -1,5 +1,5 @@
 {
-  "cargo_lock_sha256": "400eb0ec599d33bdd3af50dfa8d52463582f5809568d07c2e657c810ed787eb7",
+  "cargo_lock_sha256": "714d0b83ea84be4200066a6a970c6df0c5881150e935df1ab9802acc06690158",
   "notice_texts": [
     {
       "byte_end_exclusive": 2129,
@@ -11496,7 +11496,7 @@
     "filter_platform": "x86_64-pc-windows-msvc",
     "notice_text_count": 305,
     "query": "cargo metadata --locked --offline --format-version 1 --filter-platform x86_64-pc-windows-msvc; follow non-dev edges from solstone-windows-app",
-    "query_utc": "2026-12-14T06:44:42.083846+00:00",
+    "query_utc": "2026-12-15T00:24:14.451281+00:00",
     "root_package": "solstone-windows-app",
     "source": "non-dev dependency closure; conservative inclusion, not exact PE link graph",
     "workspace_package_count": 33

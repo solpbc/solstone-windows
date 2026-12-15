@@ -6167,7 +6167,7 @@ function historyDoorSettings(): HTMLElement | null {
       rerender();
     }));
   }
-  if (door.state !== "unpaired") {
+  if (door.state !== "unpaired" && door.state !== "older" && door.state !== "api_only") {
     const os = door.os ?? "unknown";
     const helpId = os === "denied"
       ? "windows.notices.denied"
@@ -6207,9 +6207,9 @@ function historyDoorSettings(): HTMLElement | null {
       btn.style.marginTop = "8px";
       card.append(btn);
     }
-    const pendingDevice = renderPendingDeviceNotices(door);
-    if (pendingDevice) card.append(pendingDevice);
   }
+  const pendingDevice = renderPendingDeviceNotices(door);
+  if (pendingDevice) card.append(pendingDevice);
   return card;
 }
 

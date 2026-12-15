@@ -12,7 +12,7 @@
 use crate::i18n::{message, Value};
 use std::time::Duration;
 
-use crate::{source_owner_name, SourceKind, TrayVisual};
+use crate::{source_owner_name, PauseReason, SourceKind, TrayVisual};
 
 /// Offline only means the journal is out of reach: everything is still saved
 /// on this PC, so it is worth a notification only once it has lasted.
@@ -133,6 +133,23 @@ impl TransitionNotifier {
         blocked: Option<SourceKind>,
         now_secs: u64,
     ) -> Option<Notice> {
+        self.observe_with_pause(visual, blocked, None, now_secs)
+    }
+
+    /// Observe the tray state together with the active pause reason, if any.
+    ///
+    /// System pauses (`SessionLocked` / `SystemSuspending`) suspend dwell timing
+    /// without clearing an already-announced problem, so unlock still emits
+    /// `Recovered` if the problem cleared and suppresses duplicate problem
+    /// notices if it persists. An owner pause (`Operator` / `None`) or `Off`
+    /// ends any active problem quietly.
+    pub fn observe_with_pause(
+        &mut self,
+        visual: TrayVisual,
+        blocked: Option<SourceKind>,
+        pause: Option<PauseReason>,
+        now_secs: u64,
+    ) -> Option<Notice> {
         if let Some(problem) = Problem::from_tray(visual, blocked) {
             if self.announced == Some(problem) {
                 self.pending = None;
@@ -158,8 +175,17 @@ impl TransitionNotifier {
                 self.pending = None;
                 self.announced.take().map(Notice::Recovered)
             }
-            // The owner or the system chose this; whatever was wrong is no
-            // longer the thing to report.
+            TrayVisual::Paused
+                if matches!(
+                    pause,
+                    Some(PauseReason::SessionLocked | PauseReason::SystemSuspending)
+                ) =>
+            {
+                self.pending = None;
+                None
+            }
+            // The owner chose this; whatever was wrong is no longer the thing
+            // to report.
             TrayVisual::Paused | TrayVisual::Off => {
                 self.pending = None;
                 self.announced = None;
@@ -296,5 +322,86 @@ mod tests {
             (TrayVisual::Offline, dwell),
         ];
         assert!(run(&mut notifier, &steps).is_empty());
+    }
+
+    #[test]
+    fn session_lock_and_suspend_preserve_announced_problem_across_unlock() {
+        let dwell = OFFLINE_DWELL.as_secs();
+        for reason in [PauseReason::SessionLocked, PauseReason::SystemSuspending] {
+            // Case 1: recovers while locked/sleeping -> emits Recovered on unlock.
+            let mut notifier = TransitionNotifier::default();
+            assert_eq!(
+                notifier.observe_with_pause(TrayVisual::Offline, None, None, 0),
+                None
+            );
+            assert_eq!(
+                notifier.observe_with_pause(TrayVisual::Offline, None, None, dwell),
+                Some(Notice::Problem(Problem::Offline))
+            );
+            assert_eq!(
+                notifier.observe_with_pause(TrayVisual::Paused, None, Some(reason), dwell + 5),
+                None
+            );
+            assert_eq!(
+                notifier.observe_with_pause(TrayVisual::Healthy, None, None, dwell + 60),
+                Some(Notice::Recovered(Problem::Offline))
+            );
+
+            // Case 2: still failing after unlock -> never re-announces a duplicate Problem.
+            let mut still_failing = TransitionNotifier::default();
+            assert_eq!(
+                still_failing.observe_with_pause(TrayVisual::Offline, None, None, 0),
+                None
+            );
+            assert_eq!(
+                still_failing.observe_with_pause(TrayVisual::Offline, None, None, dwell),
+                Some(Notice::Problem(Problem::Offline))
+            );
+            assert_eq!(
+                still_failing.observe_with_pause(
+                    TrayVisual::Paused,
+                    None,
+                    Some(reason),
+                    dwell + 10
+                ),
+                None
+            );
+            assert_eq!(
+                still_failing.observe_with_pause(TrayVisual::Offline, None, None, dwell + 20),
+                None
+            );
+            assert_eq!(
+                still_failing.observe_with_pause(TrayVisual::Offline, None, None, dwell * 3),
+                None
+            );
+            assert_eq!(
+                still_failing.observe_with_pause(TrayVisual::Healthy, None, None, dwell * 3 + 1),
+                Some(Notice::Recovered(Problem::Offline))
+            );
+        }
+
+        // Negative twin: Operator pause still ends an active problem quietly.
+        let mut op = TransitionNotifier::default();
+        assert_eq!(
+            op.observe_with_pause(TrayVisual::Offline, None, None, 0),
+            None
+        );
+        assert_eq!(
+            op.observe_with_pause(TrayVisual::Offline, None, None, dwell),
+            Some(Notice::Problem(Problem::Offline))
+        );
+        assert_eq!(
+            op.observe_with_pause(
+                TrayVisual::Paused,
+                None,
+                Some(PauseReason::Operator),
+                dwell + 5
+            ),
+            None
+        );
+        assert_eq!(
+            op.observe_with_pause(TrayVisual::Healthy, None, None, dwell + 10),
+            None
+        );
     }
 }

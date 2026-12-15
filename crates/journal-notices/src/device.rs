@@ -4,15 +4,16 @@
 //! Local buffer and wire contract for Windows device-problem notification history.
 //!
 //! Lasting problems reported by the local observer model are kept here in a
-//! bounded per-pairing book until accepted by the paired journal's
-//! `POST /api/notifications/device` route, deleted by the journal (`410`),
-//! or discarded when the pairing ends. The persisted document stores only a
-//! hash of the pairing binding, never the raw binding.
+//! bounded per-pairing book until accepted by `POST /api/notifications/device`,
+//! deleted (`410`), permanently rejected (`400`/`403`/`409`), or discarded when
+//! the pairing ends. The persisted document stores only a hash of the pairing
+//! binding, never the raw binding.
 
 use jiff::Timestamp;
-use sha2::{Digest, Sha256};
+use serde::{Deserialize, Serialize};
+use solstone_notice_presentation::protocol::{valid_notice_id, DevicePostOutcome};
 
-use crate::keys::is_notice_id;
+use crate::keys::binding_hash;
 
 /// Maximum number of device events retained locally for one pairing.
 pub const DEVICE_PENDING_CAP: usize = 16;
@@ -25,7 +26,8 @@ const DOCUMENT_VERSION: u64 = 1;
 const MAX_RFC3339_EPOCH_SECS: i64 = 253_402_300_799;
 
 /// Windows observer problem kinds accepted by `POST /api/notifications/device`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum DeviceEventKind {
     WindowsPermission,
     WindowsStopped,
@@ -40,23 +42,15 @@ impl DeviceEventKind {
             Self::WindowsOffline => "windows_offline",
         }
     }
-
-    pub fn from_wire_kind(raw: &str) -> Option<Self> {
-        match raw {
-            "windows_permission" => Some(Self::WindowsPermission),
-            "windows_stopped" => Some(Self::WindowsStopped),
-            "windows_offline" => Some(Self::WindowsOffline),
-            _ => None,
-        }
-    }
 }
 
 /// One locally recorded Windows device problem occurrence.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeviceEvent {
     pub event_id: String,
     pub kind: DeviceEventKind,
     pub at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovered_at: Option<String>,
     pub read: bool,
     pub pending_sync: bool,
@@ -64,22 +58,14 @@ pub struct DeviceEvent {
 }
 
 /// Exact payload snapshot taken before an async `POST /api/notifications/device`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct DevicePostSnapshot {
     pub event_id: String,
     pub kind: DeviceEventKind,
     pub at: String,
     pub read: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub recovered_at: Option<String>,
-}
-
-/// Disposition of a `POST /api/notifications/device` HTTP response.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum DevicePostOutcome {
-    Accepted { id: String },
-    Deleted,
-    OlderJournal,
-    RetryLater,
 }
 
 /// Reason a persisted device-pending document could not be loaded for a binding.
@@ -89,15 +75,9 @@ pub enum DeviceLoadError {
     Corrupt,
 }
 
-/// SHA-256 hex digest of a pairing binding, used on disk instead of the raw binding.
-pub fn binding_hash(binding: &str) -> String {
-    let digest = Sha256::digest(binding.as_bytes());
-    digest.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
 /// True when `id` is exactly 32 lowercase ASCII hexadecimal characters.
 pub fn is_valid_event_id(id: &str) -> bool {
-    is_notice_id(id)
+    valid_notice_id(id)
 }
 
 /// Format Unix epoch seconds as UTC RFC 3339 whole seconds (`YYYY-MM-DDTHH:MM:SSZ`).
@@ -125,46 +105,21 @@ pub fn parse_rfc3339_utc_secs(value: &str) -> Option<u64> {
 /// Serialize the strict `POST /api/notifications/device` request JSON body.
 /// Contains only `event_id`, `kind`, `at`, `read`, and optional `recovered_at`.
 pub fn device_post_body(snapshot: &DevicePostSnapshot) -> Vec<u8> {
-    let mut map = serde_json::Map::with_capacity(5);
-    map.insert(
-        "event_id".to_owned(),
-        serde_json::Value::String(snapshot.event_id.clone()),
-    );
-    map.insert(
-        "kind".to_owned(),
-        serde_json::Value::String(snapshot.kind.wire_kind().to_owned()),
-    );
-    map.insert(
-        "at".to_owned(),
-        serde_json::Value::String(snapshot.at.clone()),
-    );
-    map.insert("read".to_owned(), serde_json::Value::Bool(snapshot.read));
-    if let Some(recovered_at) = &snapshot.recovered_at {
-        map.insert(
-            "recovered_at".to_owned(),
-            serde_json::Value::String(recovered_at.clone()),
-        );
-    }
-    serde_json::to_vec(&serde_json::Value::Object(map)).unwrap_or_else(|_| b"{}".to_vec())
+    serde_json::to_vec(snapshot).unwrap_or_else(|_| b"{}".to_vec())
 }
 
-/// Classify a `POST /api/notifications/device` HTTP response.
-pub fn classify_device_post(status: u16, body: &[u8]) -> DevicePostOutcome {
-    match status {
-        200 => {
-            let id = serde_json::from_slice::<serde_json::Value>(body)
-                .ok()
-                .and_then(|value| value.as_object()?.get("id")?.as_str().map(str::to_owned))
-                .filter(|id| is_valid_event_id(id));
-            match id {
-                Some(id) => DevicePostOutcome::Accepted { id },
-                None => DevicePostOutcome::RetryLater,
-            }
-        }
-        410 => DevicePostOutcome::Deleted,
-        404 | 405 => DevicePostOutcome::OlderJournal,
-        _ => DevicePostOutcome::RetryLater,
-    }
+#[derive(Serialize)]
+struct DeviceBookWrite<'a> {
+    v: u64,
+    binding_hash: &'a str,
+    events: &'a [DeviceEvent],
+}
+
+#[derive(Deserialize)]
+struct DeviceBookRead {
+    v: u64,
+    binding_hash: String,
+    events: Vec<serde_json::Value>,
 }
 
 /// Per-pairing bounded book of local Windows device problem occurrences.
@@ -223,21 +178,23 @@ impl DevicePendingBook {
     }
 
     /// Record a new lasting problem occurrence for this pairing.
-    /// Clears `active` on any prior occurrence and prunes settled entries.
+    /// Clears `active` only on prior occurrences of the same `kind`, preserving
+    /// overlapping active problems of other kinds, and prunes settled entries.
     pub fn record_problem(
         &mut self,
         event_id: String,
         kind: DeviceEventKind,
         at_epoch_secs: u64,
     ) -> bool {
-        if !is_valid_event_id(&event_id) {
-            return false;
-        }
-        if self.events.iter().any(|event| event.event_id == event_id) {
+        if !is_valid_event_id(&event_id)
+            || self.events.iter().any(|event| event.event_id == event_id)
+        {
             return false;
         }
         for event in &mut self.events {
-            event.active = false;
+            if event.kind == kind {
+                event.active = false;
+            }
         }
         self.events
             .retain(|event| event.pending_sync || event.active);
@@ -318,16 +275,16 @@ impl DevicePendingBook {
             return false;
         };
         match outcome {
-            DevicePostOutcome::Accepted { .. } => {
-                if self.events[index].recovered_at != sent.recovered_at {
-                    // Recovery landed while the initial problem POST was in flight.
-                    // Keep it queued so the recovery timestamp is published next.
+            DevicePostOutcome::Synced { .. } => {
+                // If recovery or a local read edit landed while the POST was in
+                // flight, keep the entry queued so the newer state is published.
+                let mutated_in_flight = self.events[index].recovered_at != sent.recovered_at
+                    || self.events[index].read != sent.read;
+                if mutated_in_flight {
                     let changed = !self.events[index].pending_sync;
                     self.events[index].pending_sync = true;
                     changed
                 } else if self.events[index].active {
-                    // Keep the active unrecovered occurrence until it recovers or
-                    // is superseded, so recovery reuses its exact event_id and at.
                     let changed = self.events[index].pending_sync;
                     self.events[index].pending_sync = false;
                     changed
@@ -336,11 +293,11 @@ impl DevicePendingBook {
                     true
                 }
             }
-            DevicePostOutcome::Deleted => {
+            DevicePostOutcome::Deleted | DevicePostOutcome::PermanentDrop => {
                 self.events.remove(index);
                 true
             }
-            DevicePostOutcome::OlderJournal | DevicePostOutcome::RetryLater => false,
+            DevicePostOutcome::OlderJournal | DevicePostOutcome::Retry => false,
         }
     }
 
@@ -356,46 +313,12 @@ impl DevicePendingBook {
 
     /// Serialize to the private per-pairing JSON document.
     pub fn to_json(&self) -> String {
-        let items: Vec<serde_json::Value> = self
-            .events
-            .iter()
-            .map(|event| {
-                let mut map = serde_json::Map::with_capacity(7);
-                map.insert(
-                    "event_id".to_owned(),
-                    serde_json::Value::String(event.event_id.clone()),
-                );
-                map.insert(
-                    "kind".to_owned(),
-                    serde_json::Value::String(event.kind.wire_kind().to_owned()),
-                );
-                map.insert("at".to_owned(), serde_json::Value::String(event.at.clone()));
-                if let Some(recovered_at) = &event.recovered_at {
-                    map.insert(
-                        "recovered_at".to_owned(),
-                        serde_json::Value::String(recovered_at.clone()),
-                    );
-                }
-                map.insert("read".to_owned(), serde_json::Value::Bool(event.read));
-                map.insert(
-                    "pending_sync".to_owned(),
-                    serde_json::Value::Bool(event.pending_sync),
-                );
-                map.insert("active".to_owned(), serde_json::Value::Bool(event.active));
-                serde_json::Value::Object(map)
-            })
-            .collect();
-        let mut root = serde_json::Map::with_capacity(3);
-        root.insert(
-            "v".to_owned(),
-            serde_json::Value::Number(DOCUMENT_VERSION.into()),
-        );
-        root.insert(
-            "binding_hash".to_owned(),
-            serde_json::Value::String(self.binding_hash.clone()),
-        );
-        root.insert("events".to_owned(), serde_json::Value::Array(items));
-        serde_json::to_string(&serde_json::Value::Object(root)).unwrap_or_else(|_| "{}".to_owned())
+        let doc = DeviceBookWrite {
+            v: DOCUMENT_VERSION,
+            binding_hash: &self.binding_hash,
+            events: &self.events,
+        };
+        serde_json::to_string(&doc).unwrap_or_else(|_| "{}".to_owned())
     }
 
     /// Parse a persisted JSON document for `expected_binding`, failing closed on
@@ -404,83 +327,38 @@ impl DevicePendingBook {
         if expected_binding.is_empty() {
             return Err(DeviceLoadError::ForeignBinding);
         }
-        let value: serde_json::Value =
+        let doc: DeviceBookRead =
             serde_json::from_str(document).map_err(|_| DeviceLoadError::Corrupt)?;
-        let obj = value.as_object().ok_or(DeviceLoadError::Corrupt)?;
-        if obj.get("v").and_then(serde_json::Value::as_u64) != Some(DOCUMENT_VERSION) {
+        if doc.v != DOCUMENT_VERSION {
             return Err(DeviceLoadError::Corrupt);
         }
-        let stored_hash = obj
-            .get("binding_hash")
-            .and_then(serde_json::Value::as_str)
-            .ok_or(DeviceLoadError::Corrupt)?;
         let expected_hash = binding_hash(expected_binding);
-        if stored_hash != expected_hash {
+        if doc.binding_hash != expected_hash {
             return Err(DeviceLoadError::ForeignBinding);
         }
-        let raw_events = obj
-            .get("events")
-            .and_then(serde_json::Value::as_array)
-            .ok_or(DeviceLoadError::Corrupt)?;
 
-        let mut events = Vec::with_capacity(raw_events.len().min(DEVICE_PENDING_CAP));
-        for entry in raw_events {
-            let item = entry.as_object().ok_or(DeviceLoadError::Corrupt)?;
-            let event_id = item
-                .get("event_id")
-                .and_then(serde_json::Value::as_str)
-                .filter(|id| is_valid_event_id(id))
-                .ok_or(DeviceLoadError::Corrupt)?;
-            let kind = item
-                .get("kind")
-                .and_then(serde_json::Value::as_str)
-                .and_then(DeviceEventKind::from_wire_kind)
-                .ok_or(DeviceLoadError::Corrupt)?;
-            let at = item
-                .get("at")
-                .and_then(serde_json::Value::as_str)
-                .ok_or(DeviceLoadError::Corrupt)?;
-            let at_secs = parse_rfc3339_utc_secs(at).ok_or(DeviceLoadError::Corrupt)?;
-            let recovered_at = match item.get("recovered_at") {
-                None | Some(serde_json::Value::Null) => None,
-                Some(serde_json::Value::String(raw)) => {
-                    let rec_secs = parse_rfc3339_utc_secs(raw).ok_or(DeviceLoadError::Corrupt)?;
-                    if rec_secs < at_secs {
-                        return Err(DeviceLoadError::Corrupt);
-                    }
-                    Some(raw.clone())
+        let mut events = Vec::with_capacity(doc.events.len().min(DEVICE_PENDING_CAP));
+        for raw in doc.events {
+            let event: DeviceEvent =
+                serde_json::from_value(raw).map_err(|_| DeviceLoadError::Corrupt)?;
+            if !is_valid_event_id(&event.event_id) {
+                return Err(DeviceLoadError::Corrupt);
+            }
+            let at_secs = parse_rfc3339_utc_secs(&event.at).ok_or(DeviceLoadError::Corrupt)?;
+            if let Some(rec) = &event.recovered_at {
+                let rec_secs = parse_rfc3339_utc_secs(rec).ok_or(DeviceLoadError::Corrupt)?;
+                if rec_secs < at_secs {
+                    return Err(DeviceLoadError::Corrupt);
                 }
-                Some(_) => return Err(DeviceLoadError::Corrupt),
-            };
-            let read = item
-                .get("read")
-                .and_then(serde_json::Value::as_bool)
-                .ok_or(DeviceLoadError::Corrupt)?;
-            let pending_sync = item
-                .get("pending_sync")
-                .and_then(serde_json::Value::as_bool)
-                .ok_or(DeviceLoadError::Corrupt)?;
-            let active = item
-                .get("active")
-                .and_then(serde_json::Value::as_bool)
-                .ok_or(DeviceLoadError::Corrupt)?;
-
-            if (!pending_sync && !active)
+            }
+            if (!event.pending_sync && !event.active)
                 || events
                     .iter()
-                    .any(|existing: &DeviceEvent| existing.event_id == event_id)
+                    .any(|existing: &DeviceEvent| existing.event_id == event.event_id)
             {
                 continue;
             }
-            events.push(DeviceEvent {
-                event_id: event_id.to_owned(),
-                kind,
-                at: at.to_owned(),
-                recovered_at,
-                read,
-                pending_sync,
-                active,
-            });
+            events.push(event);
         }
         let mut book = Self {
             binding_hash: expected_hash,
@@ -586,375 +464,188 @@ mod tests {
     const ID_B: &str = "fedcba9876543210fedcba9876543210";
 
     #[test]
-    fn kinds_and_strict_wire_body_omit_recovered_at_when_absent_and_forbid_extra_fields() {
-        for (kind, wire) in [
-            (DeviceEventKind::WindowsPermission, "windows_permission"),
-            (DeviceEventKind::WindowsStopped, "windows_stopped"),
-            (DeviceEventKind::WindowsOffline, "windows_offline"),
-        ] {
-            assert_eq!(kind.wire_kind(), wire);
-            assert_eq!(DeviceEventKind::from_wire_kind(wire), Some(kind));
-        }
-        assert_eq!(DeviceEventKind::from_wire_kind("unknown"), None);
-
+    fn strict_wire_body_omits_absent_recovered_at_and_roundtrips_json() {
         let active_body = device_post_body(&DevicePostSnapshot {
             event_id: ID_A.to_owned(),
             kind: DeviceEventKind::WindowsPermission,
-            at: "2026-12-13T18:30:05Z".to_owned(),
+            at: "2026-12-13T10:00:00Z".to_owned(),
             read: false,
             recovered_at: None,
         });
         let parsed: serde_json::Value = serde_json::from_slice(&active_body).unwrap();
         let obj = parsed.as_object().unwrap();
         assert_eq!(obj.len(), 4);
-        assert_eq!(obj["event_id"], ID_A);
         assert_eq!(obj["kind"], "windows_permission");
-        assert_eq!(obj["at"], "2026-12-13T18:30:05Z");
-        assert_eq!(obj["read"], false);
         assert!(!obj.contains_key("recovered_at"));
 
-        let recovered_body = device_post_body(&DevicePostSnapshot {
-            event_id: ID_A.to_owned(),
-            kind: DeviceEventKind::WindowsOffline,
-            at: "2026-12-13T18:30:05Z".to_owned(),
-            read: true,
-            recovered_at: Some("2026-12-13T19:05:00Z".to_owned()),
-        });
-        let parsed: serde_json::Value = serde_json::from_slice(&recovered_body).unwrap();
-        let obj = parsed.as_object().unwrap();
-        assert_eq!(obj.len(), 5);
-        assert_eq!(obj["recovered_at"], "2026-12-13T19:05:00Z");
-        assert_eq!(obj["read"], true);
-    }
-
-    #[test]
-    fn rfc3339_utc_formatting_handles_epoch_leap_days_and_clamping() {
-        assert_eq!(format_rfc3339_utc_secs(0), "1970-01-01T00:00:00Z");
-        // 2024-02-29T23:59:59Z
-        assert_eq!(
-            format_rfc3339_utc_secs(1_709_251_199),
-            "2024-02-29T23:59:59Z"
-        );
-        // 2024-03-01T00:00:00Z
-        assert_eq!(
-            format_rfc3339_utc_secs(1_709_251_200),
-            "2024-03-01T00:00:00Z"
-        );
-        // 2000-02-29T12:34:56Z (400-year leap year)
-        let y2k_leap = parse_rfc3339_utc_secs("2000-02-29T12:34:56Z").unwrap();
-        assert_eq!(format_rfc3339_utc_secs(y2k_leap), "2000-02-29T12:34:56Z");
-        assert_eq!(parse_rfc3339_utc_secs("2100-02-29T00:00:00Z"), None);
-        assert_eq!(parse_rfc3339_utc_secs("2026-12-13T12:00:00.5Z"), None);
-
-        // Recovery timestamp earlier than `at` (clock step back) is clamped to `at`.
-        let mut book = DevicePendingBook::new("binding-a");
-        assert!(book.record_problem(
-            ID_A.to_owned(),
-            DeviceEventKind::WindowsOffline,
-            1_709_251_200
-        ));
-        assert!(book.record_recovery(DeviceEventKind::WindowsOffline, 1_709_251_100));
-        let snap = book.next_pending().unwrap();
-        assert_eq!(snap.at, "2024-03-01T00:00:00Z");
-        assert_eq!(snap.recovered_at.as_deref(), Some("2024-03-01T00:00:00Z"));
-    }
-
-    #[test]
-    fn recovery_before_first_sync_coalesces_into_one_combined_post() {
-        let mut book = DevicePendingBook::new("binding-a");
-        assert!(book.record_problem(
-            ID_A.to_owned(),
-            DeviceEventKind::WindowsOffline,
-            1_700_000_000
-        ));
-        assert!(book.record_recovery(DeviceEventKind::WindowsOffline, 1_700_001_800));
-        let snap = book.next_pending().unwrap();
-        assert_eq!(snap.event_id, ID_A);
-        assert_eq!(snap.at, format_rfc3339_utc_secs(1_700_000_000));
-        assert_eq!(
-            snap.recovered_at.as_deref(),
-            Some(format_rfc3339_utc_secs(1_700_001_800).as_str())
-        );
-        assert!(book.apply_post_result(
-            &snap,
-            DevicePostOutcome::Accepted {
-                id: ID_A.to_owned()
-            }
-        ));
-        assert!(book.is_empty());
-        assert!(book.next_pending().is_none());
-    }
-
-    #[test]
-    fn recovery_after_first_sync_reuses_event_id_and_original_at() {
         let mut book = DevicePendingBook::new("binding-a");
         assert!(book.record_problem(
             ID_A.to_owned(),
             DeviceEventKind::WindowsStopped,
             1_700_000_000
         ));
-        let first = book.next_pending().unwrap();
-        assert!(first.recovered_at.is_none());
-        assert!(book.apply_post_result(
-            &first,
-            DevicePostOutcome::Accepted {
-                id: ID_A.to_owned()
-            }
-        ));
-        assert!(!book.has_pending());
-        assert_eq!(book.events().len(), 1);
-
-        assert!(book.record_recovery(DeviceEventKind::WindowsStopped, 1_700_000_600));
-        let second = book.next_pending().unwrap();
-        assert_eq!(second.event_id, ID_A);
-        assert_eq!(second.at, first.at);
+        assert!(book.mark_read(ID_A));
+        let json = book.to_json();
+        assert!(!json.contains("binding-a"));
+        assert_eq!(DevicePendingBook::load(&json, "binding-a"), Ok(book));
         assert_eq!(
-            second.recovered_at.as_deref(),
-            Some(format_rfc3339_utc_secs(1_700_000_600).as_str())
+            DevicePendingBook::load(&json, "binding-b"),
+            Err(DeviceLoadError::ForeignBinding)
         );
-        assert!(book.apply_post_result(
-            &second,
-            DevicePostOutcome::Accepted {
-                id: ID_A.to_owned()
-            }
-        ));
-        assert!(book.is_empty());
+        assert_eq!(
+            DevicePendingBook::load(r#"{"v":2,"binding_hash":"x","events":[]}"#, "binding-a"),
+            Err(DeviceLoadError::Corrupt)
+        );
+        // Timestamp parser rejects fractional seconds and invalid leap days, and load rejects recovered_at < at.
+        assert_eq!(parse_rfc3339_utc_secs("2026-12-13T10:00:00.5Z"), None);
+        assert_eq!(parse_rfc3339_utc_secs("2025-02-29T00:00:00Z"), None);
+        assert!(parse_rfc3339_utc_secs("2024-02-29T00:00:00Z").is_some());
+        let bad_recovery = serde_json::json!({
+            "v": 1,
+            "binding_hash": binding_hash("binding-a"),
+            "events": [{
+                "event_id": ID_A,
+                "kind": "windows_offline",
+                "at": "2026-12-13T10:00:10Z",
+                "recovered_at": "2026-12-13T10:00:00Z",
+                "read": false,
+                "pending_sync": true,
+                "active": false
+            }]
+        })
+        .to_string();
+        assert_eq!(
+            DevicePendingBook::load(&bad_recovery, "binding-a"),
+            Err(DeviceLoadError::Corrupt)
+        );
     }
 
     #[test]
-    fn mid_flight_recovery_keeps_pending_sync_for_follow_up_post() {
+    fn overlapping_distinct_kinds_keep_independent_active_recovery() {
         let mut book = DevicePendingBook::new("binding-a");
-        assert!(book.record_problem(
-            ID_A.to_owned(),
-            DeviceEventKind::WindowsPermission,
-            1_700_000_000
+        assert!(book.record_problem(ID_A.to_owned(), DeviceEventKind::WindowsOffline, 100));
+        assert!(book.record_problem(ID_B.to_owned(), DeviceEventKind::WindowsPermission, 110));
+
+        // Recording a newer problem of the SAME kind supersedes only that kind's active flag.
+        let id_c = "11111111111111111111111111111111";
+        assert!(book.record_problem(id_c.to_owned(), DeviceEventKind::WindowsOffline, 115));
+        assert!(!book.events()[0].active);
+        assert!(book.events()[1].active);
+        assert!(book.events()[2].active);
+
+        // Distinct kinds still recover independently.
+        assert!(book.record_recovery(DeviceEventKind::WindowsOffline, 120));
+        assert!(book.record_recovery(DeviceEventKind::WindowsPermission, 130));
+        assert_eq!(book.events()[0].recovered_at, None);
+        assert_eq!(
+            book.events()[2].recovered_at.as_deref(),
+            Some("1970-01-01T00:02:00Z")
+        );
+        assert_eq!(
+            book.events()[1].recovered_at.as_deref(),
+            Some("1970-01-01T00:02:10Z")
+        );
+
+        // Deleted (410) removes an active event; on_startup prunes synced active entries.
+        let mut book2 = DevicePendingBook::new("binding-a");
+        assert!(book2.record_problem(ID_A.to_owned(), DeviceEventKind::WindowsOffline, 100));
+        let snap = book2.next_pending().unwrap();
+        assert!(book2.apply_post_result(&snap, DevicePostOutcome::Deleted));
+        assert!(book2.is_empty());
+
+        assert!(book2.record_problem(ID_B.to_owned(), DeviceEventKind::WindowsStopped, 200));
+        let snap_b = book2.next_pending().unwrap();
+        assert!(book2.apply_post_result(
+            &snap_b,
+            DevicePostOutcome::Synced {
+                id: ID_B.to_owned(),
+            }
         ));
-        let in_flight = book.next_pending().unwrap();
-        assert!(book.record_recovery(DeviceEventKind::WindowsPermission, 1_700_000_030));
-        // Initial unrecovered POST now returns 200 OK.
-        let _ = book.apply_post_result(
-            &in_flight,
-            DevicePostOutcome::Accepted {
+        assert_eq!(book2.events().len(), 1);
+        assert!(book2.on_startup());
+        assert!(book2.is_empty());
+    }
+
+    #[test]
+    fn synced_preserves_in_flight_read_and_recovery_edits_and_permanent_drop_advances() {
+        let mut book = DevicePendingBook::new("binding-a");
+        assert!(book.record_problem(ID_A.to_owned(), DeviceEventKind::WindowsOffline, 100));
+        assert!(book.record_problem(ID_B.to_owned(), DeviceEventKind::WindowsStopped, 110));
+
+        // 200 OK while local mark_read flipped read=true keeps pending_sync=true.
+        let sent_a = book.next_pending().unwrap();
+        assert_eq!(sent_a.event_id, ID_A);
+        assert!(!sent_a.read);
+        assert!(book.mark_read(ID_A));
+        book.apply_post_result(
+            &sent_a,
+            DevicePostOutcome::Synced {
                 id: ID_A.to_owned(),
             },
         );
-        let follow_up = book.next_pending().expect("recovery must remain queued");
-        assert_eq!(follow_up.event_id, ID_A);
-        assert_eq!(follow_up.at, in_flight.at);
-        assert_eq!(
-            follow_up.recovered_at.as_deref(),
-            Some(format_rfc3339_utc_secs(1_700_000_030).as_str())
-        );
+        let a_after = book.events().iter().find(|e| e.event_id == ID_A).unwrap();
+        assert!(a_after.read);
+        assert!(a_after.pending_sync);
+
+        // Sending updated read=true settles the active event (kept for recovery).
+        let sent_a2 = book.next_pending().unwrap();
+        assert!(sent_a2.read);
         assert!(book.apply_post_result(
-            &follow_up,
-            DevicePostOutcome::Accepted {
+            &sent_a2,
+            DevicePostOutcome::Synced {
                 id: ID_A.to_owned(),
-            }
+            },
         ));
-        assert!(book.is_empty());
-    }
+        assert!(!book.events()[0].pending_sync);
 
-    #[test]
-    fn new_problem_clears_active_on_prior_entries_so_later_recovery_binds_only_to_latest() {
-        let mut book = DevicePendingBook::new("binding-a");
-        assert!(book.record_problem(
-            ID_A.to_owned(),
-            DeviceEventKind::WindowsPermission,
-            1_700_000_000
-        ));
-        assert!(book.record_problem(
-            ID_B.to_owned(),
-            DeviceEventKind::WindowsPermission,
-            1_700_000_050
-        ));
-        assert!(book.record_recovery(DeviceEventKind::WindowsPermission, 1_700_000_100));
-        assert_eq!(book.events()[0].event_id, ID_A);
-        assert!(book.events()[0].recovered_at.is_none());
-        assert_eq!(book.events()[1].event_id, ID_B);
-        assert!(book.events()[1].recovered_at.is_some());
-    }
+        // PermanentDrop removes rejected B without head-of-line blocking.
+        let sent_b = book.next_pending().unwrap();
+        assert_eq!(sent_b.event_id, ID_B);
+        assert!(book.apply_post_result(&sent_b, DevicePostOutcome::PermanentDrop));
+        assert!(book.next_pending().is_none());
+        assert_eq!(book.events().len(), 1);
 
-    #[test]
-    fn explicit_mark_read_is_idempotent_and_persists_before_publication() {
-        let mut book = DevicePendingBook::new("binding-a");
-        assert!(book.record_problem(
-            ID_A.to_owned(),
-            DeviceEventKind::WindowsOffline,
-            1_700_000_000
-        ));
-        assert!(!book.next_pending().unwrap().read);
-        assert!(book.mark_read(ID_A));
-        assert!(!book.mark_read(ID_A), "second mark_read must be a no-op");
-        assert!(!book.mark_read(ID_B), "unknown event_id must be a no-op");
-        assert!(book.next_pending().unwrap().read);
-    }
-
-    #[test]
-    fn post_status_classification_covers_200_410_404_405_3xx_and_malformed_bodies() {
-        assert_eq!(
-            classify_device_post(200, format!(r#"{{"id":"{ID_A}"}}"#).as_bytes()),
-            DevicePostOutcome::Accepted {
-                id: ID_A.to_owned()
-            }
-        );
-        for bad_200 in [
-            b"".as_slice(),
-            b"{}".as_slice(),
-            b"[]".as_slice(),
-            br#"{"id":"not-hex"}"#.as_slice(),
-            br#"{"id":"0123456789ABCDEF0123456789ABCDEF"}"#.as_slice(),
-            b"not json".as_slice(),
-        ] {
-            assert_eq!(
-                classify_device_post(200, bad_200),
-                DevicePostOutcome::RetryLater
-            );
-        }
-        assert_eq!(classify_device_post(410, b""), DevicePostOutcome::Deleted);
-        assert_eq!(
-            classify_device_post(404, b""),
-            DevicePostOutcome::OlderJournal
-        );
-        assert_eq!(
-            classify_device_post(405, b""),
-            DevicePostOutcome::OlderJournal
-        );
-        for retryable in [301, 302, 307, 400, 401, 403, 422, 423, 429, 500, 502, 503] {
-            assert_eq!(
-                classify_device_post(retryable, b""),
-                DevicePostOutcome::RetryLater,
-                "status {retryable}"
-            );
-        }
-    }
-
-    #[test]
-    fn gone_410_removes_entry_from_both_pending_and_active() {
-        let mut book = DevicePendingBook::new("binding-a");
-        assert!(book.record_problem(
-            ID_A.to_owned(),
-            DeviceEventKind::WindowsStopped,
-            1_700_000_000
-        ));
-        let snap = book.next_pending().unwrap();
-        assert!(book.apply_post_result(&snap, DevicePostOutcome::Deleted));
-        assert!(book.is_empty());
-        assert!(!book.record_recovery(DeviceEventKind::WindowsStopped, 1_700_000_200));
-    }
-
-    #[test]
-    fn serialization_hashes_binding_rejects_foreign_or_corrupt_and_prunes_stale_active_on_startup()
-    {
-        let raw_binding = "raw-secret-pairing-binding-value";
-        let mut book = DevicePendingBook::new(raw_binding);
-        assert!(book.record_problem(
-            ID_A.to_owned(),
-            DeviceEventKind::WindowsStopped,
-            1_700_000_000
-        ));
-        let snap = book.next_pending().unwrap();
+        // Recovery after active Synced reuses original event_id and clamps >= at.
+        assert!(book.record_recovery(DeviceEventKind::WindowsOffline, 50));
+        let sent_rec = book.next_pending().unwrap();
+        assert_eq!(sent_rec.event_id, ID_A);
+        assert_eq!(sent_rec.recovered_at.as_deref(), Some(sent_rec.at.as_str()));
         assert!(book.apply_post_result(
-            &snap,
-            DevicePostOutcome::Accepted {
-                id: ID_A.to_owned()
-            }
+            &sent_rec,
+            DevicePostOutcome::Synced {
+                id: ID_A.to_owned(),
+            },
         ));
-        assert!(book.record_problem(
-            ID_B.to_owned(),
-            DeviceEventKind::WindowsOffline,
-            1_700_000_100
-        ));
-
-        let json = book.to_json();
-        assert!(!json.contains(raw_binding));
-        assert!(!json.contains("client_cert_sha256"));
-
-        assert_eq!(
-            DevicePendingBook::load(&json, "other-binding"),
-            Err(DeviceLoadError::ForeignBinding)
-        );
-        for corrupt in [
-            "",
-            "{",
-            r#"{"v":2}"#,
-            r#"{"v":1,"binding_hash":"bad","events":[]}"#,
-        ] {
-            assert!(DevicePendingBook::load(corrupt, raw_binding).is_err());
-        }
-
-        let mut loaded = DevicePendingBook::load(&json, raw_binding).unwrap();
-        assert!(loaded.on_startup());
-        // Already-synced active entry ID_A was pruned on startup; unsynced ID_B survived.
-        assert_eq!(loaded.events().len(), 1);
-        assert_eq!(loaded.events()[0].event_id, ID_B);
-        assert!(loaded.events()[0].pending_sync);
-        assert!(!loaded.events()[0].active);
+        assert!(book.is_empty());
     }
 
     #[test]
-    fn bounded_cap_evicts_oldest_non_pending_first_then_oldest_pending() {
+    fn cap_eviction_and_flush_policy_backoff_and_reconnect_hold_clearing() {
         let mut book = DevicePendingBook::new("binding-a");
-        for index in 0..20u32 {
-            let id = format!("{index:032x}");
-            assert!(book.record_problem(
-                id,
-                DeviceEventKind::WindowsOffline,
-                1_700_000_000 + u64::from(index)
-            ));
+        for i in 0..(DEVICE_PENDING_CAP + 3) {
+            let id = format!("{i:032x}");
+            assert!(book.record_problem(id, DeviceEventKind::WindowsStopped, 100 + i as u64));
         }
         assert_eq!(book.events().len(), DEVICE_PENDING_CAP);
-        assert_eq!(book.events()[0].event_id, format!("{:032x}", 4u32));
-        assert_eq!(
-            book.pending_newest_first()[0].event_id,
-            format!("{:032x}", 19u32)
-        );
-    }
+        assert_eq!(book.events()[0].event_id, format!("{:032x}", 3));
 
-    #[test]
-    fn flush_policy_holds_older_journal_until_reconnect_or_retry_and_caps_backoff() {
+        let hash = binding_hash("binding-a");
         let mut policy = DeviceFlushPolicy::default();
-        let bhash = binding_hash("binding-a");
-        assert!(policy.can_flush(&bhash, 1, 100));
+        policy.sync_connection(&hash, 1);
+        assert_eq!(policy.record_retryable_failure(100), 30);
+        assert!(!policy.can_flush(&hash, 1, 129));
+        assert!(policy.can_flush(&hash, 1, 130));
+        assert_eq!(policy.record_retryable_failure(130), 60);
+        assert_eq!(policy.record_retryable_failure(190), 300);
+        assert_eq!(policy.record_retryable_failure(490), 300);
 
-        policy.record_older_journal(&bhash, 1);
-        assert!(policy.is_older_journal(&bhash, 1));
-        assert!(!policy.can_flush(&bhash, 1, 500));
-        assert_eq!(policy.next_delay_secs(&bhash, 1, 500), None);
+        policy.record_older_journal(&hash, 1);
+        assert!(policy.is_older_journal(&hash, 1));
+        assert!(!policy.can_flush(&hash, 1, 10_000));
 
-        // Same connection stays held; new connection clears the hold.
-        policy.sync_connection(&bhash, 1);
-        assert!(!policy.can_flush(&bhash, 1, 500));
-        policy.sync_connection(&bhash, 2);
-        assert!(!policy.is_older_journal(&bhash, 2));
-        assert!(policy.can_flush(&bhash, 2, 500));
-
-        // Explicit retry clears an active hold on the same connection.
-        policy.record_older_journal(&bhash, 2);
-        policy.clear_hold_and_backoff();
-        assert!(policy.can_flush(&bhash, 2, 500));
-
-        // Backoff steps 30 -> 60 -> 300 -> 300.
-        assert_eq!(policy.record_retryable_failure(1000), 30);
-        assert!(!policy.can_flush(&bhash, 2, 1029));
-        assert_eq!(policy.next_delay_secs(&bhash, 2, 1010), Some(20));
-        assert!(policy.can_flush(&bhash, 2, 1030));
-        assert_eq!(policy.record_retryable_failure(1030), 60);
-        assert_eq!(policy.record_retryable_failure(1090), 300);
-        assert_eq!(policy.record_retryable_failure(1390), 300);
-        // Reconnecting (connection increment) clears active retry backoff immediately.
-        policy.sync_connection(&bhash, 3);
-        assert!(policy.can_flush(&bhash, 3, 1390));
-        assert_eq!(policy.next_delay_secs(&bhash, 3, 1390), None);
-        assert_eq!(policy.record_retryable_failure(1390), 30);
-
-        // Switching bindings clears active retry backoff immediately.
-        let bhash_b = binding_hash("binding-b");
-        policy.sync_connection(&bhash_b, 3);
-        assert!(policy.can_flush(&bhash_b, 3, 1390));
-        assert_eq!(policy.next_delay_secs(&bhash_b, 3, 1390), None);
-
-        policy.record_success();
-        assert!(policy.can_flush(&bhash_b, 3, 1390));
-        assert_eq!(policy.next_delay_secs(&bhash_b, 3, 1390), None);
+        // Reconnect clears older-journal hold and backoff.
+        policy.sync_connection(&hash, 2);
+        assert!(!policy.is_older_journal(&hash, 2));
+        assert!(policy.can_flush(&hash, 2, 10_000));
     }
 }

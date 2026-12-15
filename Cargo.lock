@@ -2664,6 +2664,7 @@ name = "journal-notices"
 version = "2.0.75"
 dependencies = [
  "jiff",
+ "serde",
  "serde_json",
  "sha2 0.10.9",
  "solstone-notice-presentation",
@@ -5000,6 +5001,10 @@ version = "0.1.0"
 [[package]]
 name = "solstone-notice-presentation"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "solstone-vault"

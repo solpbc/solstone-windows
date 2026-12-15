@@ -2476,4 +2476,69 @@ mod tests {
         assert_ne!(next_prepared.profile_name, prepared.profile_name);
         stop_native_browser(&state).await;
     }
+
+    #[tokio::test]
+    async fn open_notice_page_pins_binding_before_focus_and_ignores_corrupt_journal_target() {
+        let (state, binding) = native_browser_fixture().await;
+        let root = state.sync_config.state_path.parent().unwrap().to_path_buf();
+        let target_path = root.join("journal-target.json");
+        let notice_path = "/app/notifications/0123456789abcdef0123456789abcdef";
+
+        // Corrupt journal-target.json must not fail OpenIntent::Notice.
+        std::fs::write(&target_path, b"{not-valid-json").unwrap();
+        let matching = FakeJournalSurface::new();
+        matching.focus_returns.store(true, Ordering::SeqCst);
+        let outcome =
+            crate::windows::open_notice_page(&state, &matching, None, &binding, notice_path).await;
+        assert!(matches!(
+            outcome,
+            Ok(crate::windows::OpenOutcome::FocusedExisting)
+        ));
+        assert_eq!(matching.journal_focused.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            matching.paths.lock().unwrap().as_slice(),
+            &[notice_path.to_owned()]
+        );
+        // Corrupt file left untouched (never read or rewritten).
+        assert_eq!(std::fs::read(&target_path).unwrap(), b"{not-valid-json");
+
+        // Legacy social join in journal-target.json is neither migrated nor cleared.
+        let legacy = br#"{"target":"/app/social/join?space=sp_123"}"#;
+        std::fs::write(&target_path, legacy).unwrap();
+        let outcome = crate::windows::open_notice_page(
+            &state,
+            &matching,
+            None,
+            &binding,
+            "/app/notifications/",
+        )
+        .await;
+        assert!(matches!(
+            outcome,
+            Ok(crate::windows::OpenOutcome::FocusedExisting)
+        ));
+        assert_eq!(std::fs::read(&target_path).unwrap(), legacy);
+
+        // Stale expected_binding rejects BEFORE focus_journal_if_present — leaving a
+        // live window for the active pairing neither navigated nor closed.
+        let stale = FakeJournalSurface::new();
+        stale.focus_returns.store(true, Ordering::SeqCst);
+        let err = crate::windows::open_notice_page(
+            &state,
+            &stale,
+            None,
+            "stale-other-binding",
+            notice_path,
+        )
+        .await;
+        assert!(matches!(
+            err,
+            Err(crate::windows::OpenJournalError::ConnectionChanged)
+        ));
+        assert_eq!(stale.journal_focused.load(Ordering::SeqCst), 0);
+        assert_eq!(stale.journal_closed.load(Ordering::SeqCst), 0);
+        assert!(stale.paths.lock().unwrap().is_empty());
+
+        stop_native_browser(&state).await;
+    }
 }

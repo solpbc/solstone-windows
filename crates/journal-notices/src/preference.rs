@@ -6,25 +6,39 @@
 
 use std::collections::BTreeMap;
 
-use sha2::{Digest, Sha256};
+use crate::keys::binding_hash;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Preferences {
     on: BTreeMap<String, bool>,
 }
 
-fn key(binding: &str) -> String {
-    let digest = Sha256::digest(binding.as_bytes());
-    digest.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
 impl Preferences {
     pub fn allows(&self, binding: &str) -> bool {
-        self.on.get(&key(binding)).copied().unwrap_or(false)
+        !binding.is_empty()
+            && self
+                .on
+                .get(&binding_hash(binding))
+                .copied()
+                .unwrap_or(false)
     }
 
     pub fn set(&mut self, binding: &str, on: bool) {
-        self.on.insert(key(binding), on);
+        if !binding.is_empty() {
+            self.on.insert(binding_hash(binding), on);
+        }
+    }
+
+    /// Retain only `binding`'s entry, returning `true` when foreign keys were dropped.
+    pub fn retain_binding(&mut self, binding: &str) -> bool {
+        let keep = binding_hash(binding);
+        let before = self.on.len();
+        self.on.retain(|key, _| key == &keep);
+        self.on.len() != before
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.on.is_empty()
     }
 
     pub fn document(&self) -> String {
@@ -42,15 +56,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_new_pairing_stays_off_and_does_not_copy_another() {
+    fn preferences_isolate_pairings_and_retain_strips_foreign_entries() {
         let mut prefs = Preferences::default();
         assert!(!prefs.allows("pairing-a"));
-        assert!(!prefs.allows("pairing-b"));
         prefs.set("pairing-a", true);
+        prefs.set("pairing-b", true);
+        assert!(prefs.allows("pairing-a"));
+        assert!(!prefs.document().contains("pairing-a"));
+
+        assert!(prefs.retain_binding("pairing-a"));
         assert!(prefs.allows("pairing-a"));
         assert!(!prefs.allows("pairing-b"));
-        let document = prefs.document();
-        assert!(!document.contains("pairing-a"));
-        assert!(!document.contains("client_cert_sha256"));
+        assert!(!prefs.retain_binding("pairing-a"));
     }
 }
