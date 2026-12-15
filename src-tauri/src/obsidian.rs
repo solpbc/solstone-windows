@@ -248,6 +248,9 @@ async fn send_sessions(
     heard: &Heard,
 ) -> Option<()> {
     let client = load().await?;
+    if !client.gate_open() {
+        return None;
+    }
     let state = sessions(
         "scan",
         String::new(),
@@ -264,7 +267,7 @@ async fn send_sessions(
     if !client
         .system_capabilities()
         .await
-        .ok()?
+        .unwrap_or_default()
         .iter()
         .any(|c| c == solstone_agent_sessions::CAPABILITY)
     {
@@ -287,6 +290,11 @@ async fn send_sessions(
             .ok()?
             .ok()?;
         let zone = local_zone()?;
+        if !Arc::ptr_eq(&client, &load().await?) {
+            return None;
+        }
+        // Final admission and Off use the same reader lock. Do not await
+        // another client lookup between admission and starting the upload.
         if sessions("ready", d.source.clone(), String::new())
             .await
             .ok()?
@@ -294,7 +302,7 @@ async fn send_sessions(
         {
             continue;
         }
-        if paused() || !Arc::ptr_eq(&client, &load().await?) {
+        if paused() || !client.gate_open() {
             return None;
         }
         let reply = upload_source_file_for_reply(

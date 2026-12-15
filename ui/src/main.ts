@@ -11571,7 +11571,7 @@ function renderAgentSessionPage(
       body.append(recovery);
     }
   } else {
-    if (busy) {
+    if (busy && !appPaused) {
       const progress = text(
         "p",
         t(status.enabled ? "windows.agents.checkingdetail" : "windows.agents.importingdetail", {
@@ -11582,7 +11582,7 @@ function renderAgentSessionPage(
       progress.dataset.agentProgress = status.enabled ? "checking" : "importing";
       body.append(progress);
     }
-    if (status.enabled && appPaused) {
+    if ((status.enabled || status.busy || status.pending > 0) && appPaused) {
       const pausedNote = text("p", t("windows.agents.paused"));
       pausedNote.className = "desk-agent-progress";
       pausedNote.dataset.agentPaused = "true";
@@ -11633,6 +11633,14 @@ function renderAgentSessionPage(
     importOnceBtn.dataset.agentAction = "once";
     importOnceBtn.disabled = busy;
     actions.append(keepOnBtn, importOnceBtn);
+    if (status.busy || status.pending > 0) {
+      const stop = deskAction(t("windows.agents.turnoff"), () => {
+        void runAgentSessionAction(agent, "off");
+      });
+      stop.dataset.agentAction = "off";
+      stop.disabled = agentSessionsInFlight[agent];
+      actions.append(stop);
+    }
     body.append(actions);
   }
 
