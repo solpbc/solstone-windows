@@ -278,16 +278,16 @@ pub fn ready() -> bool {
     SERVICE.get().is_some_and(|s| s.lock().ready)
 }
 
-pub fn observe(dump: &HealthDump, network: bool) {
+pub fn observe(dump: &HealthDump, network: bool) -> bool {
     let Some(s) = SERVICE.get() else {
-        return;
+        return false;
     };
     // A watch snapshot can still say unpaired while the uploader starts.
     // Retain the verified cache for the saved credential, but grant access
     // only after that same binding is live and confirmed.
     let app = s.app.state::<AppState>();
     let Ok(access) = app.credential_access.try_lock() else {
-        return;
+        return true;
     };
     let slot = access.as_ref().map(|a| a.client_slot());
     drop(access);
@@ -301,7 +301,7 @@ pub fn observe(dump: &HealthDump, network: bool) {
         .unwrap_or_default();
     let Ok(sync) = app.sync.lock() else {
         interrupt();
-        return;
+        return false;
     };
     let p = &sync.pairing;
     let confirmed = p.phase == PairingPhase::Paired
@@ -336,6 +336,7 @@ pub fn observe(dump: &HealthDump, network: bool) {
         s.publish();
         s.wake.notify_one();
     }
+    false
 }
 
 struct Peer {

@@ -45,6 +45,7 @@ struct Fs {
     conversions: AtomicUsize,
     list_error: Mutex<Option<ListError>>,
     own: Mutex<Option<String>>,
+    own_folder_calls: AtomicUsize,
 }
 
 impl Fs {
@@ -91,6 +92,7 @@ impl Platform for Arc<Fs> {
         Some(-7 * 3600)
     }
     fn own_folder(&self) -> Option<PathBuf> {
+        self.own_folder_calls.fetch_add(1, Ordering::SeqCst);
         self.own.lock().unwrap().clone().map(PathBuf::from)
     }
     fn home(&self) -> Option<PathBuf> {
@@ -1568,4 +1570,43 @@ async fn privacy_unavailable_fails_closed_without_raising_folder_unreadable() {
     look(&mut f).await;
     assert_eq!(f.journal.count(), 1);
     assert_eq!(status(&f).state, ScreenshotsState::On);
+}
+
+#[tokio::test(start_paused = true)]
+async fn disabled_worker_parks_without_polling_and_wakes_immediately_on_turn_on() {
+    let Fixture {
+        worker,
+        handle,
+        fs,
+        _temp,
+        ..
+    } = fixture();
+    let task = tokio::spawn(worker.run());
+
+    // Initial startup publishes once and then parks.
+    tokio::task::yield_now().await;
+    tokio::time::advance(Duration::from_millis(50)).await;
+    tokio::task::yield_now().await;
+    let calls_after_boot = fs.own_folder_calls.load(Ordering::SeqCst);
+    assert!(
+        calls_after_boot > 0,
+        "initial boot publish must query own_folder at least once"
+    );
+
+    // Advancing 60s of virtual time while disabled must trigger ZERO own_folder() polls.
+    tokio::time::advance(Duration::from_secs(60)).await;
+    tokio::task::yield_now().await;
+    assert_eq!(
+        fs.own_folder_calls.load(Ordering::SeqCst),
+        calls_after_boot,
+        "disabled screenshots worker must not poll every 1s"
+    );
+
+    // Turning on wakes the parked worker immediately.
+    let doc = handle.turn_on().await.expect("turn_on reply");
+    assert_eq!(doc.status.state, ScreenshotsState::Choosing);
+    assert!(fs.own_folder_calls.load(Ordering::SeqCst) > calls_after_boot);
+
+    drop(handle);
+    let _ = task.await;
 }

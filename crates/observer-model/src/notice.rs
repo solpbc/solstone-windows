@@ -201,11 +201,51 @@ impl TransitionNotifier {
             }
         }
     }
+
+    /// The earliest `now_secs` at which a pending dwell could fire on its own
+    /// without a state change. Returns `None` when no problem is pending or the
+    /// deadline has already passed (e.g. while `Connecting` holds a `Stopped`
+    /// dwell across retries, avoiding a hot spin).
+    pub fn next_change_secs(&self, now_secs: u64) -> Option<u64> {
+        self.pending
+            .map(|(problem, since)| since.saturating_add(problem.dwell().as_secs()))
+            .filter(|&deadline| deadline > now_secs)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn next_change_secs_tracks_pending_dwell_and_avoids_spin_during_connecting() {
+        let mut notifier = TransitionNotifier::default();
+        let dwell = Problem::Stopped.dwell().as_secs();
+
+        // Healthy / idle has no scheduled timer.
+        assert_eq!(notifier.observe(TrayVisual::Healthy, None, 10), None);
+        assert_eq!(notifier.next_change_secs(10), None);
+
+        // Entering Error schedules exact dwell deadline.
+        assert_eq!(notifier.observe(TrayVisual::Error, None, 10), None);
+        assert_eq!(notifier.next_change_secs(10), Some(10 + dwell));
+        assert_eq!(notifier.next_change_secs(10 + dwell - 1), Some(10 + dwell));
+
+        // Passing the deadline while in Connecting retains pending Stopped
+        // without returning a past timestamp that would busy-spin sleep_until.
+        assert_eq!(
+            notifier.observe(TrayVisual::Connecting, None, 10 + dwell),
+            None
+        );
+        assert_eq!(notifier.next_change_secs(10 + dwell), None);
+
+        // Returning to Error immediately fires the retained dwell notice.
+        assert_eq!(
+            notifier.observe(TrayVisual::Error, None, 10 + dwell + 1),
+            Some(Notice::Problem(Problem::Stopped))
+        );
+        assert_eq!(notifier.next_change_secs(10 + dwell + 1), None);
+    }
 
     fn run(notifier: &mut TransitionNotifier, steps: &[(TrayVisual, u64)]) -> Vec<Notice> {
         steps

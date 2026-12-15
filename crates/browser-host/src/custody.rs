@@ -467,8 +467,12 @@ impl Store {
         let sealed_waiting = if self.failed {
             0
         } else {
-            self.outbox().len() as u64
+            entries
+                .iter()
+                .filter(|e| !e.dir.join("terminal.json").exists())
+                .count() as u64
         };
+        let waiting = open_bytes > 0 || entries.iter().any(|e| !active.reserved.contains(&e.dir));
         CustodyStatus {
             period_id: Some(active.open.id.clone()),
             held_bytes,
@@ -476,7 +480,7 @@ impl Store {
             full: self.full,
             stale: oldest.is_some_and(|at| now_ms.saturating_sub(at) >= self.policy.spool_age_ms),
             failed: self.failed,
-            waiting: self.waiting(),
+            waiting,
             sealed_waiting,
         }
     }
@@ -619,23 +623,37 @@ impl Store {
     /// Advance the 300-second period grid. Receipts are durable dedup tombstones
     /// and are never aged out.
     pub fn tick(&mut self, now_ms: u64) -> bool {
+        self.tick_detail(now_ms).0
+    }
+
+    /// Like [`Self::tick`], returning `(rotated, finalized_payload)` so callers
+    /// can wake upload delivery only when a non-empty period reached `outbox/`.
+    /// Even if post-rename cleanup of the old open dir fails, a payload already
+    /// moved into `outbox/` still reports `finalized_payload = true`.
+    pub fn tick_detail(&mut self, now_ms: u64) -> (bool, bool) {
         if self.active.as_ref().is_none_or(|a| now_ms < a.open.end_ms) {
-            return false;
+            return (false, false);
         }
-        if let Err(error) = self.rotate(now_ms, false) {
-            tracing::warn!(target: "browser", component = "custody", outcome = "finalize_failed", error = %error, "custody tick");
+        match self.rotate(now_ms, false) {
+            Ok(finalized_payload) => (true, finalized_payload),
+            Err(error) => {
+                tracing::warn!(target: "browser", component = "custody", outcome = "finalize_failed", error = %error, "custody tick");
+                (true, !self.outbox().is_empty())
+            }
         }
-        true
     }
 
     pub fn finalize_now(&mut self, now_ms: u64) -> bool {
         if self.active.as_ref().is_some_and(|a| a.open.has_dir) {
-            return self.rotate(now_ms, true).is_ok();
+            return match self.rotate(now_ms, true) {
+                Ok(finalized_payload) => finalized_payload,
+                Err(_) => !self.outbox().is_empty(),
+            };
         }
         false
     }
 
-    fn rotate(&mut self, now_ms: u64, early: bool) -> io::Result<()> {
+    fn rotate(&mut self, now_ms: u64, early: bool) -> io::Result<bool> {
         let old_id = self
             .active
             .as_ref()
@@ -652,6 +670,7 @@ impl Store {
         let next = self.new_open(now_ms, early);
         let active = self.active.as_mut().expect("open store");
         let old = std::mem::replace(&mut active.open, next);
+        let mut finalized_payload = false;
         if old.has_dir {
             let dir = self.open_dir(&old.id);
             let end = old.end_ms.min(now_ms);
@@ -660,10 +679,11 @@ impl Store {
             active.open.bytes = 0;
             active.open.contexts.clear();
             if size > 0 {
+                finalized_payload = true;
                 self.refresh_full();
             }
         }
-        Ok(())
+        Ok(finalized_payload)
     }
 
     fn finalize_dir(&mut self, period: &OpenPeriod, dir: &Path, end_ms: u64) -> io::Result<u64> {
@@ -860,18 +880,6 @@ impl Store {
         }
         self.write_json_atomic(&path, &OutboxTerminalFile { state: target })?;
         Ok(target)
-    }
-
-    fn waiting(&self) -> bool {
-        let Some(active) = &self.active else {
-            return false;
-        };
-        if active.open.has_dir && dir_payload_bytes(&self.open_dir(&active.open.id)) > 0 {
-            return true;
-        }
-        self.all_outbox()
-            .iter()
-            .any(|e| !active.reserved.contains(&e.dir))
     }
 
     /// Discard all currently waiting finalized periods and the populated open
@@ -2183,5 +2191,29 @@ mod tests {
 
         let status = s.status(T0 + 900_002);
         assert_eq!(status.sealed_waiting, 2);
+        assert!(status.waiting);
+        assert_eq!(status.held_periods, 4);
+        assert!(status.held_bytes > 0);
+        assert!(!status.stale);
+        // Advancing past spool_age_ms flips stale without extra mutations.
+        assert!(s.status(T0 + 900_002 + s.policy.spool_age_ms).stale);
+    }
+
+    #[test]
+    fn tick_detail_distinguishes_empty_and_populated_rollover() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = open(dir.path(), T0);
+
+        // Empty period rollover rotates but does NOT finalize payload.
+        assert_eq!(s.tick_detail(T0 + 300_000), (true, false));
+        assert!(s.outbox().is_empty());
+
+        // Populated period rollover rotates AND finalizes payload.
+        assert!(matches!(
+            offer(&mut s, &id(1), &[snapshot("c1", "p1")], T0 + 300_001),
+            BatchResult::Accepted { .. }
+        ));
+        assert_eq!(s.tick_detail(T0 + 600_000), (true, true));
+        assert_eq!(s.outbox().len(), 1);
     }
 }

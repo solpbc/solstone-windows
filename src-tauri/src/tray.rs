@@ -214,6 +214,7 @@ pub struct TrayMenu {
     status_shown: Option<String>,
     attention_text_shown: Option<String>,
     update_text_shown: Option<String>,
+    journal_enabled_shown: Option<bool>,
 }
 
 /// Install the tray icon and its native menu.
@@ -446,6 +447,7 @@ pub fn init(
         status_shown: None,
         attention_text_shown: None,
         update_text_shown: None,
+        journal_enabled_shown: None,
     })
 }
 
@@ -611,11 +613,28 @@ pub fn apply_state(
         DynamicSlot::CheckUpdates => apply_slot(native_menu, check_updates, insert, at),
     });
 
-    if paired {
-        let reachable = matches!(dump.sync.journal_link, Some(JournalLink::Connected));
-        let _ = menu.journal.set_enabled(reachable);
-    }
+    let reachable = matches!(dump.sync.journal_link, Some(JournalLink::Connected));
+    let journal = &menu.journal;
+    sync_journal_enabled(
+        &mut menu.journal_enabled_shown,
+        paired && menu.slots.journal,
+        reachable,
+        |enabled| journal.set_enabled(enabled).is_ok(),
+    );
     (visual, blocked)
+}
+
+fn sync_journal_enabled(
+    shown: &mut Option<bool>,
+    visible: bool,
+    reachable: bool,
+    mut apply: impl FnMut(bool) -> bool,
+) {
+    if visible {
+        show(shown, reachable, |enabled| apply(*enabled));
+    } else {
+        *shown = None;
+    }
 }
 
 fn icon_for(visual: TrayVisual, dot: bool) -> Image<'static> {
@@ -785,6 +804,45 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn journal_enabled_guard_deduplicates_and_resets_when_unpaired() {
+        let mut shown: Option<bool> = None;
+        let mut applied: Vec<bool> = Vec::new();
+
+        // Visible + unreachable applies once; repeated identical state is a no-op.
+        sync_journal_enabled(&mut shown, true, false, |e| {
+            applied.push(e);
+            true
+        });
+        sync_journal_enabled(&mut shown, true, false, |e| {
+            applied.push(e);
+            true
+        });
+        assert_eq!(applied, vec![false]);
+
+        // Hidden / unpaired clears cached state so re-insertion with `false` re-applies.
+        sync_journal_enabled(&mut shown, false, false, |e| {
+            applied.push(e);
+            true
+        });
+        sync_journal_enabled(&mut shown, true, false, |e| {
+            applied.push(e);
+            true
+        });
+        assert_eq!(applied, vec![false, false]);
+
+        // Transitioning to reachable applies once.
+        sync_journal_enabled(&mut shown, true, true, |e| {
+            applied.push(e);
+            true
+        });
+        sync_journal_enabled(&mut shown, true, true, |e| {
+            applied.push(e);
+            true
+        });
+        assert_eq!(applied, vec![false, false, true]);
     }
 }
 

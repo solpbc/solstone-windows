@@ -73,6 +73,7 @@ struct Service {
     receipts: Mutex<VecDeque<(String, Option<String>)>>,
     counters: Option<source_counters::SharedCounters>,
     reconcile_requested: AtomicBool,
+    last_published: Mutex<Option<Document>>,
 }
 
 const RECEIPTS_KEPT: usize = 256;
@@ -134,7 +135,26 @@ fn record_handoff_receipt(service: &Service, id: String, row: Option<String>) {
     receipts.push_back((id, row));
 }
 
+fn should_publish_document(
+    last_published: &mut Option<Document>,
+    document: &Document,
+    sync_matches: bool,
+) -> bool {
+    if last_published.as_ref() == Some(document) && sync_matches {
+        return false;
+    }
+    *last_published = Some(document.clone());
+    true
+}
+
 fn publish(app: &tauri::AppHandle, service: &Service) {
+    // Serialize snapshot build, sync-overlay update, and event emission under
+    // `last_published` so concurrent callers cannot emit an older document
+    // after a newer one while deduplicating subsequent passes.
+    let mut last = service
+        .last_published
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
     let sync = current_sync(app);
     let (journal, blocked) = current_identity(service, &sync);
     let document = document_for(
@@ -147,12 +167,23 @@ fn publish(app: &tauri::AppHandle, service: &Service) {
         &journal,
         blocked,
     );
-    {
+    let changed = {
         let state = app.state::<crate::app::AppState>();
         let mut sync = state.sync.lock().unwrap_or_else(|p| p.into_inner());
-        sync.imports_waiting = document.waiting;
-        sync.imports_ready_to_review = document.ready_to_review;
-        sync.imports_need_owner = document.needs_owner;
+        let sync_matches = sync.imports_waiting == document.waiting
+            && sync.imports_ready_to_review == document.ready_to_review
+            && sync.imports_need_owner == document.needs_owner;
+        if !should_publish_document(&mut last, &document, sync_matches) {
+            false
+        } else {
+            sync.imports_waiting = document.waiting;
+            sync.imports_ready_to_review = document.ready_to_review;
+            sync.imports_need_owner = document.needs_owner;
+            true
+        }
+    };
+    if !changed {
+        return;
     }
     service.changes.send_replace(());
     if let Err(error) = app.emit("import://changed", &document) {
@@ -394,6 +425,7 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
         receipts: Mutex::new(VecDeque::new()),
         counters,
         reconcile_requested: AtomicBool::new(true),
+        last_published: Mutex::new(None),
     });
     let _ = SERVICE.set(service.clone());
     let wake_on_network = Arc::downgrade(&service);
@@ -2594,6 +2626,7 @@ mod tests {
             receipts: Mutex::new(VecDeque::new()),
             counters: None,
             reconcile_requested: AtomicBool::new(false),
+            last_published: Mutex::new(None),
         };
         assert!(!has_pending_delivery_items(&service, "one"));
 
@@ -2977,6 +3010,7 @@ mod tests {
             receipts: Mutex::new(VecDeque::new()),
             counters: None,
             reconcile_requested: AtomicBool::new(false),
+            last_published: Mutex::new(None),
         }
     }
 
@@ -3382,5 +3416,34 @@ mod tests {
         for receipt in guard.as_ref().unwrap().recent_for("journal-a", now_ms()) {
             assert_eq!(receipt.outcome, RecentReceiptOutcome::Arrived);
         }
+    }
+
+    #[test]
+    fn should_publish_document_suppresses_duplicates_and_repairs_sync_drift() {
+        let mut last = None;
+        let doc = Document {
+            recent: String::new(),
+            recent_receipts: Vec::new(),
+            hold_reason: None,
+            rows: Vec::new(),
+            intake: None,
+            interrupted: false,
+            waiting: 0,
+            ready_to_review: 0,
+            held_for_journal: false,
+            held_for_auth: false,
+            needs_owner: false,
+            available: true,
+        };
+        assert!(should_publish_document(&mut last, &doc, true));
+        // Exact same document + matching sync is suppressed.
+        assert!(!should_publish_document(&mut last, &doc, true));
+        // Sync drift forces publish even with identical document.
+        assert!(should_publish_document(&mut last, &doc, false));
+        // Changed document publishes immediately.
+        let mut changed = doc.clone();
+        changed.waiting = 1;
+        assert!(should_publish_document(&mut last, &changed, true));
+        assert!(!should_publish_document(&mut last, &changed, true));
     }
 }

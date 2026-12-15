@@ -321,14 +321,7 @@ pub fn status() -> Option<serde_json::Value> {
 
 /// The vault source's own needs-attention state, for the one tray row.
 pub fn needs_attention() -> bool {
-    status()
-        .and_then(|value| {
-            value
-                .pointer("/status/state")
-                .and_then(|state| state.as_str())
-                .map(|state| state == "needs_attention")
-        })
-        .unwrap_or(false)
+    source_status().is_some_and(|status| status.state == obsidian_source::State::NeedsAttention)
 }
 
 pub fn found() -> Vec<FoundVault> {

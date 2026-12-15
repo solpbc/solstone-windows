@@ -139,6 +139,7 @@ pub struct Hub {
     next_session: AtomicU64,
     sessions_changed: Notify,
     uploader_wake: Arc<Notify>,
+    status_epoch: AtomicU64,
     tx: broadcast::Sender<Publication>,
     page_counters: Mutex<Option<source_counters::SharedCounters>>,
 }
@@ -172,9 +173,22 @@ impl Hub {
             next_session: AtomicU64::new(1),
             sessions_changed: Notify::new(),
             uploader_wake: Arc::new(Notify::new()),
+            status_epoch: AtomicU64::new(1),
             tx,
             page_counters: Mutex::new(None),
         })
+    }
+
+    /// Monotonic counter bumped (Release) after every mutation that can change
+    /// [`Self::status`]. Callers that skip redundant status snapshots must load
+    /// this with `Acquire` BEFORE calling [`Self::status`] so a concurrent
+    /// mutation cannot be missed.
+    pub fn status_epoch(&self) -> u64 {
+        self.status_epoch.load(Ordering::Acquire)
+    }
+
+    fn bump_status_epoch(&self) {
+        self.status_epoch.fetch_add(1, Ordering::Release);
     }
 
     /// Count visits the store already accepted, including a batch whose save
@@ -243,6 +257,7 @@ impl Hub {
                 *failure = None;
             }
             drop(failure);
+            self.bump_status_epoch();
             self.publish_state();
             self.uploader_wake.notify_one();
         }
@@ -304,6 +319,7 @@ impl Hub {
                 .unwrap_or_else(|p| p.into_inner()) = Some(self.mint_generation(&salt));
             *self.failure.lock().unwrap_or_else(|p| p.into_inner()) = None;
         }
+        self.bump_status_epoch();
         self.publish(Publication::State(state_about));
     }
 
@@ -328,6 +344,7 @@ impl Hub {
             }
         };
         if changed {
+            self.bump_status_epoch();
             self.publish_state();
         }
     }
@@ -335,9 +352,14 @@ impl Hub {
     /// Advance the period clock (call about once a second).
     pub fn tick(&self) {
         let now = self.now();
-        if self.store().tick(now) {
+        let (rotated, finalized_payload) = self.store().tick_detail(now);
+        if rotated {
+            self.bump_status_epoch();
             self.publish(Publication::Boundary);
             self.publish_state();
+        }
+        if finalized_payload {
+            self.uploader_wake.notify_one();
         }
     }
 
@@ -348,6 +370,7 @@ impl Hub {
         if *current != failure {
             *current = failure;
             drop(current);
+            self.bump_status_epoch();
             self.publish_state();
         }
     }
@@ -357,21 +380,28 @@ impl Hub {
     }
 
     pub fn reserve(&self, entry: &OutboxEntry) -> bool {
-        self.store().reserve(entry)
+        let reserved = self.store().reserve(entry);
+        if reserved {
+            self.bump_status_epoch();
+        }
+        reserved
     }
 
     pub fn release(&self, entry: &OutboxEntry) {
         self.store().release(entry);
+        self.bump_status_epoch();
     }
 
     pub fn delivered(&self, entry: &OutboxEntry) -> std::io::Result<()> {
         let result = self.store().delivered(entry);
+        self.bump_status_epoch();
         self.publish_state();
         result
     }
 
     pub fn discard_waiting(&self) -> usize {
         let left = self.store().discard_waiting(self.now());
+        self.bump_status_epoch();
         self.publish_state();
         left
     }
@@ -422,7 +452,11 @@ impl Hub {
             target: None,
         });
         let now = self.now();
-        self.store().finalize_now(now);
+        let finalized_payload = self.store().finalize_now(now);
+        self.bump_status_epoch();
+        if finalized_payload {
+            self.uploader_wake.notify_one();
+        }
         let deadline = tokio::time::Instant::now() + wait;
         loop {
             let notified = self.sessions_changed.notified();
@@ -438,6 +472,7 @@ impl Hub {
     /// The update did not happen: admit sessions again.
     pub fn resume(&self) {
         self.quiescing.store(false, Ordering::SeqCst);
+        self.bump_status_epoch();
     }
 
     pub fn is_quiescing(&self) -> bool {
@@ -679,8 +714,13 @@ impl Hub {
             let result = store.offer(&input, now);
             let after = store.period_id().map(str::to_string);
             drop(store);
-            if before != after {
+            let rotated = before != after;
+            if rotated || !matches!(&result, BatchResult::Duplicate { .. }) {
+                self.bump_status_epoch();
+            }
+            if rotated {
                 self.publish(Publication::Boundary);
+                self.uploader_wake.notify_one();
             }
             if matches!(
                 &result,
@@ -752,6 +792,7 @@ impl Hub {
             },
         );
         drop(sessions);
+        self.bump_status_epoch();
         self.sessions_changed.notify_waiters();
         Some(id)
     }
@@ -761,6 +802,7 @@ impl Hub {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .remove(&id);
+        self.bump_status_epoch();
         self.sessions_changed.notify_waiters();
     }
 
@@ -927,4 +969,192 @@ async fn send<W: AsyncWrite + Unpin>(w: &mut W, message: &Value) -> bool {
     write_frame(w, Direction::HostToExtension, &bytes)
         .await
         .is_ok()
+}
+
+#[cfg(test)]
+mod status_epoch_tests {
+    use super::*;
+    use crate::custody::Policy;
+    use std::sync::atomic::AtomicU64;
+
+    fn make_hub(now_ms: Arc<AtomicU64>) -> (tempfile::TempDir, Arc<Hub>) {
+        let dir = tempfile::tempdir().unwrap();
+        let t0 = now_ms.load(Ordering::SeqCst);
+        let store = Store::open(
+            dir.path(),
+            Policy::default(),
+            Box::new(|start, len| ("20261215".to_string(), format!("{start}_{len}"))),
+            t0,
+        );
+        let cfg = HubConfig {
+            development: false,
+            app_version: "2.0.75".into(),
+            about: NativeAboutSnapshot::unknown("windows", "11", "x86_64"),
+        };
+        let hub = Hub::new(cfg, store, Box::new(move || now_ms.load(Ordering::SeqCst)));
+        (dir, hub)
+    }
+
+    #[tokio::test]
+    async fn status_epoch_and_uploader_wake_cover_mutations_and_about_restore() {
+        let t0 = 1_700_000_100_000u64;
+        let now = Arc::new(AtomicU64::new(t0));
+        let (_dir, hub) = make_hub(Arc::clone(&now));
+        let wake = hub.uploader_wake();
+
+        // Pair destination A and push a known about snapshot.
+        let e0 = hub.status_epoch();
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest-a".into()),
+            },
+            paused: false,
+            away: false,
+        });
+        let e1 = hub.status_epoch();
+        assert!(e1 > e0);
+
+        let known_about = NativeAboutSnapshot::new(
+            "windows",
+            "11",
+            "x86_64",
+            "journal 2.0.109 · ubuntu 24.04 · x86_64",
+            true,
+            Some(t0 / 1000),
+        )
+        .unwrap();
+        hub.update_about_snapshot(known_about.clone());
+        assert!(hub.status_epoch() > e1);
+
+        // Switching to destination B resets about to unknown; re-pushing the same
+        // known_about restores it instead of being suppressed.
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest-b".into()),
+            },
+            paused: false,
+            away: false,
+        });
+        assert_eq!(
+            hub.about.lock().unwrap().journal_line,
+            "journal unknown",
+            "destination change resets about to unknown"
+        );
+        let e_before_restore = hub.status_epoch();
+        hub.update_about_snapshot(known_about);
+        assert!(hub.status_epoch() > e_before_restore);
+        assert_eq!(
+            hub.about.lock().unwrap().journal_line,
+            "journal 2.0.109 · ubuntu 24.04 · x86_64"
+        );
+
+        // Empty tick rollover bumps status_epoch but does NOT wake uploader_wake.
+        let e_empty = hub.status_epoch();
+        now.store(t0 + 300_000, Ordering::SeqCst);
+        hub.tick();
+        assert!(hub.status_epoch() > e_empty);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(20), wake.notified())
+                .await
+                .is_err(),
+            "empty period rollover must not wake uploader"
+        );
+
+        // Offer a batch, then roll over -> bumps epoch AND wakes uploader_wake.
+        let gen = hub.state_message("state", &hub.about.lock().unwrap())["destination_generation"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let batch = json!({
+            "type": "batch",
+            "inst": "inst-1",
+            "batch_id": "b-1",
+            "destination_generation": gen,
+            "queued_at_ms": t0 + 300_001,
+            "records": [{"context": "c1", "url": "https://example.test/1", "title": "t", "ts_ms": t0 + 300_001}]
+        });
+        let e_offer = hub.status_epoch();
+        let _ = hub.offer(&batch, "inst-1");
+        assert!(hub.status_epoch() > e_offer);
+
+        now.store(t0 + 600_000, Ordering::SeqCst);
+        hub.tick();
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), wake.notified())
+                .await
+                .is_ok(),
+            "populated period rollover must wake uploader"
+        );
+
+        // reserve() and release() both bump status_epoch.
+        let entry = hub.outbox().into_iter().next().unwrap();
+        let e_res = hub.status_epoch();
+        assert!(hub.reserve(&entry));
+        assert!(hub.status_epoch() > e_res);
+        let e_rel = hub.status_epoch();
+        hub.release(&entry);
+        assert!(hub.status_epoch() > e_rel);
+
+        // quiesce() with open payload wakes uploader_wake and bumps status_epoch.
+        let batch2 = json!({
+            "type": "batch",
+            "inst": "inst-1",
+            "batch_id": "b-2",
+            "destination_generation": gen,
+            "queued_at_ms": t0 + 600_001,
+            "records": [{"context": "c2", "url": "https://example.test/2", "title": "t2", "ts_ms": t0 + 600_001}]
+        });
+        let _ = hub.offer(&batch2, "inst-1");
+        let e_q = hub.status_epoch();
+        assert!(hub.quiesce(Duration::from_millis(10)).await);
+        assert!(hub.status_epoch() > e_q);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), wake.notified())
+                .await
+                .is_ok(),
+            "quiesce finalizing open payload must wake uploader"
+        );
+    }
+
+    #[tokio::test]
+    async fn tick_still_wakes_uploader_when_open_dir_cleanup_fails_after_outbox_rename() {
+        let t0 = 1_700_000_100_000u64;
+        let now = Arc::new(AtomicU64::new(t0));
+        let (_dir, hub) = make_hub(Arc::clone(&now));
+        let wake = hub.uploader_wake();
+
+        hub.update_gates(Gates {
+            pairing: Pairing::Paired {
+                identity: Some("dest-a".into()),
+            },
+            paused: false,
+            away: false,
+        });
+        let gen = hub.state_message("state", &hub.about.lock().unwrap())["destination_generation"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let batch = json!({
+            "type": "batch",
+            "inst": "inst-1",
+            "batch_id": "b-cleanup-fail",
+            "destination_generation": gen,
+            "queued_at_ms": t0 + 1,
+            "records": [{"context": "c1", "url": "https://example.test/1", "title": "t", "ts_ms": t0 + 1}]
+        });
+        let _ = hub.offer(&batch, "inst-1");
+
+        // Inject remove_payload_dir failure right after outbox rename succeeds.
+        hub.store().fail_next_payload_removes(1);
+        now.store(t0 + 300_000, Ordering::SeqCst);
+        hub.tick();
+
+        assert!(!hub.outbox().is_empty());
+        assert!(
+            tokio::time::timeout(Duration::from_millis(50), wake.notified())
+                .await
+                .is_ok(),
+            "uploader must still wake when payload reached outbox before open-dir remove failed"
+        );
+    }
 }

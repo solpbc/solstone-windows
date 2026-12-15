@@ -263,7 +263,7 @@ impl Engine {
         platform: Arc<dyn Platform>,
         counters: Option<source_counters::SharedCounters>,
     ) -> io::Result<Self> {
-        let ledger = match Ledger::load(&dir) {
+        let mut ledger = match Ledger::load(&dir) {
             Ok(ledger) => ledger,
             Err(error) if error.kind() == io::ErrorKind::InvalidData => {
                 tracing::warn!(target: "screenshots", %error, "screenshots ledger unreadable; starting fresh");
@@ -275,6 +275,9 @@ impl Engine {
             }
             Err(error) => return Err(error),
         };
+        if !ledger.enabled && !ledger.pause_windows.is_empty() {
+            ledger.pause_windows.clear();
+        }
         Ok(Self {
             dir,
             platform,

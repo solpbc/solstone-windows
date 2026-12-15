@@ -24,8 +24,10 @@ pub const CAPABILITY: &str = "screenshots";
 pub const SENDS_PER_LOOK: usize = 8;
 /// A journal that doesn't take screenshots is asked again after this.
 pub const CAPABILITY_RETRY: Duration = Duration::from_secs(60);
-/// How often the pause is read. A pause skips from the moment it starts.
+/// How often the pause is read while enabled. A pause skips from the moment it starts.
 const TICK: Duration = Duration::from_secs(1);
+/// Park interval while disabled (commands and restart wakes interrupt immediately).
+const IDLE_WAIT: Duration = Duration::from_secs(3_600);
 const SCAN_IDLE: Duration = Duration::from_secs(15);
 
 /// The computer's pause, read on every tick.
@@ -267,14 +269,27 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
     }
 
     pub(crate) async fn run(mut self) {
+        let mut published_initial = false;
         while self.engine.is_some() {
             self.restart_if_asked().await;
+            let mut handled_command = false;
             while let Ok(command) = self.commands.try_recv() {
                 self.handle(command).await;
+                handled_command = true;
             }
-            let busy = self.step().await;
-            self.publish();
-            let wait = if busy { Duration::ZERO } else { TICK };
+            let enabled = self.engine.as_ref().is_some_and(Engine::is_enabled);
+            let busy = if enabled { self.step().await } else { false };
+            if enabled || handled_command || !published_initial {
+                self.publish();
+                published_initial = true;
+            }
+            let wait = if !enabled {
+                IDLE_WAIT
+            } else if busy {
+                Duration::ZERO
+            } else {
+                TICK
+            };
             let event = folder_worker::wait(&mut self.commands, &self.wake, wait).await;
             match event {
                 Event::Command(command) => self.handle(command).await,
@@ -336,12 +351,12 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
 
     /// One turn of the source. Returns whether there's more to send right away.
     pub(crate) async fn step(&mut self) -> bool {
-        let pause = self.pause();
-        self.with_engine(move |engine| engine.reconcile_pause(pause))
-            .await;
         if !self.engine.as_ref().is_some_and(Engine::is_enabled) {
             return false;
         }
+        let pause = self.pause();
+        self.with_engine(move |engine| engine.reconcile_pause(pause))
+            .await;
         if self.next_scan.due() {
             self.with_engine(Engine::scan).await;
             self.next_scan.defer(SCAN_IDLE);

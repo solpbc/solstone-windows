@@ -862,23 +862,32 @@ where
     /// Clear ephemeral preview state for a single source.
     pub fn clear_source_preview(&mut self, kind: SourceKind) {
         let consumer_generation = self.proof.lock().map(|p| p.generation()).unwrap_or(0);
+        let mut changed = self.preview.consumer_generation != consumer_generation;
         self.preview.consumer_generation = consumer_generation;
         match kind {
             SourceKind::Mic => {
-                self.preview.mic_level = None;
+                if self.preview.mic_level.take().is_some() {
+                    changed = true;
+                }
                 self.last_mic_preview_us = None;
             }
             SourceKind::SystemAudio => {
-                self.preview.system_audio_level = None;
+                if self.preview.system_audio_level.take().is_some() {
+                    changed = true;
+                }
                 self.last_sys_preview_us = None;
             }
             SourceKind::Screen => {
-                self.preview.screen_frame = None;
+                if self.preview.screen_frame.take().is_some() {
+                    changed = true;
+                }
                 self.last_screen_preview_100ns = None;
             }
             SourceKind::DesktopActivity => {}
         }
-        let _ = self.preview_tx.send(self.preview.clone());
+        if changed {
+            let _ = self.preview_tx.send(self.preview.clone());
+        }
     }
 
     fn increment_generation(&self, kind: SourceKind) {
@@ -991,7 +1000,7 @@ where
         self.retry_due_sources();
         self.pump_desktop_activity();
         self.fold_source_states();
-        self.refresh_health();
+        self.refresh_health_if_changed();
         self.pulse_screen_counter();
     }
 
@@ -1029,7 +1038,7 @@ where
                     self.retry_due_sources();
                     self.pump_desktop_activity();
                     self.fold_source_states();
-                    self.refresh_health();
+                    self.refresh_health_if_changed();
                     self.pulse_screen_counter();
                 }
             }
@@ -2274,7 +2283,7 @@ where
         }
     }
 
-    fn refresh_health(&mut self) {
+    fn build_shared_health_dump(&mut self) -> HealthDump {
         if let Ok(auth) = self.setup_authority.lock() {
             self.setup = auth.projection();
         }
@@ -2298,7 +2307,24 @@ where
             dump.sync.syncing_lingers = shared.sync.syncing_lingers;
             *shared = dump.clone();
         }
+        dump
+    }
+
+    fn refresh_health(&mut self) {
+        let dump = self.build_shared_health_dump();
         self.health_tx.send_replace(dump);
+    }
+
+    fn refresh_health_if_changed(&mut self) {
+        let dump = self.build_shared_health_dump();
+        self.health_tx.send_if_modified(|current| {
+            if *current == dump {
+                false
+            } else {
+                *current = dump;
+                true
+            }
+        });
     }
 
     fn end_private(&mut self, id: u64) {
@@ -6980,6 +7006,69 @@ mod tests {
             );
             assert_eq!(encoder_view.open_count(), 2);
             assert!(encoder_view.health_snapshot().last_error.is_none());
+        }
+
+        #[test]
+        fn idle_pump_does_not_mark_health_or_preview_watch_changed() {
+            let clock = FakeClock::new(100);
+            let segment_fs = FakeSegmentFs::default();
+            let (sources, _handles) = active_sources();
+            let mut engine =
+                engine_with(clock.clone(), segment_fs, EngineConfig::default(), sources);
+            // Disable all sources so the engine starts in idle with zero active capture.
+            for kind in [
+                SourceKind::Screen,
+                SourceKind::SystemAudio,
+                SourceKind::Mic,
+                SourceKind::DesktopActivity,
+            ] {
+                engine.apply_command(EngineCommand::SetSourceEnabled {
+                    kind,
+                    enabled: false,
+                });
+            }
+            engine.start();
+
+            let mut health_rx = engine.health_watch();
+            let mut preview_rx = engine.preview_watch();
+            let _ = health_rx.borrow_and_update();
+            let _ = preview_rx.borrow_and_update();
+
+            // Repeated idle pumps when all sources are off/inactive must not mark watches changed.
+            clock.set(101);
+            engine.pump();
+            clock.set(102);
+            engine.pump();
+            assert!(
+                !health_rx.has_changed().unwrap(),
+                "idle pump must not spuriously notify health_watch"
+            );
+            assert!(
+                !preview_rx.has_changed().unwrap(),
+                "clear_source_preview on already-empty previews must not spuriously notify preview_watch"
+            );
+
+            // Clearing a populated preview DOES notify preview_watch, and a second clear does not.
+            engine.preview.mic_level = Some(0.5);
+            engine.clear_source_preview(SourceKind::Mic);
+            assert!(preview_rx.has_changed().unwrap());
+            let _ = preview_rx.borrow_and_update();
+            engine.clear_source_preview(SourceKind::Mic);
+            assert!(!preview_rx.has_changed().unwrap());
+
+            // Timed pause ticks `remaining_secs` every second -> MUST notify health_watch.
+            engine.apply_command(EngineCommand::Pause {
+                reason: PauseReason::Operator,
+                duration_secs: Some(60),
+            });
+            assert!(health_rx.has_changed().unwrap());
+            let _ = health_rx.borrow_and_update();
+            clock.set(103);
+            engine.pump();
+            assert!(
+                health_rx.has_changed().unwrap(),
+                "timed pause countdown tick must still update health_watch"
+            );
         }
     }
 }

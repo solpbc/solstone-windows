@@ -23,6 +23,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - delivery errors from your sources that you can't fix on your own no longer stay counted as waiting in status or show "needs attention" on home or source pages. items that can recover retry on their own, and technical details lists audio and screen items that couldn't finish saving or go into your journal so you can remove them.
 - Google Takeout photos no longer show "needs attention" when an export has no photos or your journal needs an update. the tray dot now shows when a source or Google Takeout photos need attention, and clears once everything is resolved.
 - in folders you share, the solstone app no longer re-reads unchanged files on every check, cutting background disk and CPU activity.
+- when everything is off or idle, the solstone app does less background work.
 
 ## [2.0.75] - 2026-12-13
 

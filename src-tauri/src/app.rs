@@ -1168,6 +1168,10 @@ pub fn run(
                     .transfer_activity
                     .set_on_change(Arc::new(move || wake_cb.notify_one()));
             }
+            {
+                let wake_cb = Arc::clone(&sync_wake);
+                platform_win::on_network_changed(Arc::new(move || wake_cb.notify_one()));
+            }
             // Seed quarantined_segments once at startup even when unpaired so
             // technical details diagnostics match list_quarantined_segments.
             {
@@ -1450,23 +1454,25 @@ pub fn run(
                             h.sync.actively_transferring = actively_transferring;
                             h.sync.syncing_lingers = syncing_lingers;
                         }
-                        crate::shared_sources::observe(&app, &dump, link_watch.had_network);
-                        crate::tiles::observe(&app, &dump, link_watch.had_network);
+                        let mut contended =
+                            crate::shared_sources::observe(&app, &dump, link_watch.had_network);
+                        contended |= crate::tiles::observe(&app, &dump, link_watch.had_network);
                         // Classify and record lasting local problems/recoveries on the
                         // pre-frame dump before waking `notices::observe`, so an
                         // `Offline -> Connected` recovery attaches `recovered_at` before
                         // the flusher wakes and screenshot frames never drive notices.
                         let (live_visual, live_blocked) = crate::tray::classify_for_notice(&dump);
+                        let notice_now_secs = started.elapsed().as_secs();
                         if let Some(notice) = notifier.observe_with_pause(
                             live_visual,
                             live_blocked,
                             dump.pause.as_ref().map(|p| p.reason),
-                            started.elapsed().as_secs(),
+                            notice_now_secs,
                         ) {
                             handle_local_notice(&app, &dump, notify_id.as_deref(), notice);
                         }
                         crate::notices::observe(&app, &dump, link_watch.had_network);
-                        crate::glow::observe(&dump, link_watch.had_network);
+                        contended |= crate::glow::observe(&dump, link_watch.had_network);
                         // After the transport copy, so a frame never becomes a real pair.
                         let now_ms = std::time::SystemTime::now()
                             .duration_since(std::time::UNIX_EPOCH)
@@ -1541,20 +1547,33 @@ pub fn run(
                         }
                         // The next reading, or the moment the link, linger, or
                         // transfer-activity window would change on its own.
-                        let now_elapsed_ms = started.elapsed().as_millis() as u64;
+                        // Reuse the exact `elapsed_ms` / `notice_now_secs` sampled
+                        // when observing above so a clock tick mid-iteration never
+                        // filters out a deadline that just became due.
                         let link_next = presenter
-                            .next_change_ms(now_elapsed_ms)
+                            .next_change_ms(elapsed_ms)
                             .map(|at| started + Duration::from_millis(at));
                         let linger_next = linger_presenter
-                            .next_change_ms(now_elapsed_ms)
+                            .next_change_ms(elapsed_ms)
                             .map(|at| started + Duration::from_millis(at));
                         let transfer_next = transfer_activity
                             .next_decay_deadline()
                             .map(tokio::time::Instant::from_std);
-                        let next_change = [link_next, linger_next, transfer_next]
-                            .into_iter()
-                            .flatten()
-                            .min();
+                        let notifier_next = notifier
+                            .next_change_secs(notice_now_secs)
+                            .map(|at| started + Duration::from_secs(at));
+                        let contention_next = contended
+                            .then(|| tokio::time::Instant::now() + Duration::from_millis(100));
+                        let next_change = [
+                            link_next,
+                            linger_next,
+                            transfer_next,
+                            notifier_next,
+                            contention_next,
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .min();
                         tokio::select! {
                             changed = rx.changed() => {
                                 if changed.is_err() {
@@ -1668,6 +1687,7 @@ pub fn run(
                 let hotkey_outcome = hotkey.outcome_handle();
                 let hotkey = hotkey.clone();
                 let export_manager = Arc::clone(&export_manager);
+                let pump_sync_wake = Arc::clone(&sync_wake);
                 move || {
                     let mut pump =
                         platform_win::NotificationPump::with_hotkey(hotkey_desired, hotkey_outcome);
@@ -1730,6 +1750,10 @@ pub fn run(
                                 }
                                 platform_win::SystemNotification::DisplayChanged => {
                                     Some(EngineCommand::DisplayChanged)
+                                }
+                                platform_win::SystemNotification::PowerStatusChanged => {
+                                    pump_sync_wake.notify_one();
+                                    None
                                 }
                                 // The owner pressed the global hotkey -> toggle.
                                 platform_win::SystemNotification::GlowPressed => {

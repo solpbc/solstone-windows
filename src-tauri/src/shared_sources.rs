@@ -249,10 +249,10 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
 
 /// Called from the existing health subscription. Only a changed declaration,
 /// pairing, connection, or advertisement wakes the network worker.
-pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) {
+pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) -> bool {
     let state = app.state::<AppState>();
     let Ok(access) = state.credential_access.try_lock() else {
-        return;
+        return true;
     };
     let client = access.as_ref().map(|a| a.client_slot().load());
     let pairing = &dump.sync.pairing;
@@ -306,6 +306,7 @@ pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) {
     if clear {
         let _ = app.emit_to("settings", "shared-sources://changed", ());
     }
+    false
 }
 
 fn watch_advert(

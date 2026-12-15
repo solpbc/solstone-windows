@@ -931,6 +931,38 @@ enum ScheduledDownloadAction {
     Defer(CostDeferral),
 }
 
+fn scheduled_download_action_with_cost(
+    now: u64,
+    state: &observer_update::UpdateState,
+    in_flight: bool,
+    have_unadmitted_target: bool,
+    last_automatic_failure_at: Option<u64>,
+    cost_fn: impl FnOnce() -> observer_update::NetworkCost,
+) -> Option<ScheduledDownloadAction> {
+    if !state.prefs.auto_download || !have_unadmitted_target || in_flight {
+        return None;
+    }
+    let cost = cost_fn();
+    let should_start = observer_update::automatic_download_should_start(
+        now,
+        state.prefs.auto_download,
+        cost,
+        in_flight,
+        have_unadmitted_target,
+        last_automatic_failure_at,
+    );
+    if should_start {
+        Some(ScheduledDownloadAction::Start)
+    } else if !observer_update::automatic_download_eligible(state.prefs.auto_download, cost) {
+        // Asked again every tick: only a new reason is news.
+        observer_update::cost_deferral(cost)
+            .filter(|reason| observer_update::deferral_is_news(state, *reason))
+            .map(ScheduledDownloadAction::Defer)
+    } else {
+        None
+    }
+}
+
 impl UpdateController {
     /// Build the controller: construct the `UpdateManager` (`None` if the app is
     /// not Velopack-installed), load persisted prefs+status, and rehydrate any
@@ -1729,33 +1761,14 @@ impl UpdateController {
             let action = if due || !allow_download {
                 None
             } else {
-                let cost = current_network_cost();
-                let have_unadmitted_target = rt.available_info.is_some();
-                let should_start = observer_update::automatic_download_should_start(
+                scheduled_download_action_with_cost(
                     now,
-                    rt.state.prefs.auto_download,
-                    cost,
+                    &rt.state,
                     in_flight,
-                    have_unadmitted_target,
+                    rt.available_info.is_some(),
                     rt.last_automatic_failure_at,
-                );
-                if should_start {
-                    Some(ScheduledDownloadAction::Start)
-                } else if rt.state.prefs.auto_download
-                    && have_unadmitted_target
-                    && !in_flight
-                    && !observer_update::automatic_download_eligible(
-                        rt.state.prefs.auto_download,
-                        cost,
-                    )
-                {
-                    // Asked again every tick: only a new reason is news.
-                    observer_update::cost_deferral(cost)
-                        .filter(|reason| observer_update::deferral_is_news(&rt.state, *reason))
-                        .map(ScheduledDownloadAction::Defer)
-                } else {
-                    None
-                }
+                    current_network_cost,
+                )
             };
             (due, action)
         };
@@ -1813,6 +1826,102 @@ mod boundary_tests {
     use velopack::sources::UpdateSource;
 
     const TEST_NOW: u64 = 1_796_515_200;
+
+    #[test]
+    fn scheduled_download_skips_network_cost_probe_when_not_eligible() {
+        let mut state = observer_update::UpdateState::default();
+        state.prefs.auto_download = false;
+        let probes = std::cell::Cell::new(0usize);
+        let probe = |cost: observer_update::NetworkCost| {
+            let probes = &probes;
+            move || {
+                probes.set(probes.get() + 1);
+                cost
+            }
+        };
+
+        let unrestricted = observer_update::NetworkCost {
+            kind: observer_update::NetworkCostKind::Unrestricted,
+            roaming: false,
+            background_restricted: false,
+        };
+
+        // auto_download=false -> 0 probes.
+        assert_eq!(
+            scheduled_download_action_with_cost(
+                TEST_NOW,
+                &state,
+                false,
+                true,
+                None,
+                probe(unrestricted)
+            ),
+            None
+        );
+        assert_eq!(probes.get(), 0);
+
+        // auto_download=true, no available target -> 0 probes.
+        state.prefs.auto_download = true;
+        assert_eq!(
+            scheduled_download_action_with_cost(
+                TEST_NOW,
+                &state,
+                false,
+                false,
+                None,
+                probe(unrestricted)
+            ),
+            None
+        );
+        assert_eq!(probes.get(), 0);
+
+        // auto_download=true, target available, in_flight=true -> 0 probes.
+        assert_eq!(
+            scheduled_download_action_with_cost(
+                TEST_NOW,
+                &state,
+                true,
+                true,
+                None,
+                probe(unrestricted)
+            ),
+            None
+        );
+        assert_eq!(probes.get(), 0);
+
+        // All preconditions met, unrestricted network -> 1 probe, Start.
+        assert_eq!(
+            scheduled_download_action_with_cost(
+                TEST_NOW,
+                &state,
+                false,
+                true,
+                None,
+                probe(unrestricted)
+            ),
+            Some(ScheduledDownloadAction::Start)
+        );
+        assert_eq!(probes.get(), 1);
+
+        // All preconditions met, metered network -> 1 more probe, Defer(Metered).
+        let metered = observer_update::NetworkCost {
+            kind: observer_update::NetworkCostKind::Fixed,
+            roaming: false,
+            background_restricted: false,
+        };
+        assert_eq!(
+            scheduled_download_action_with_cost(
+                TEST_NOW,
+                &state,
+                false,
+                true,
+                None,
+                probe(metered)
+            ),
+            Some(ScheduledDownloadAction::Defer(CostDeferral::Metered))
+        );
+        assert_eq!(probes.get(), 2);
+    }
     const NAME: &str = "Solstone-2.0.34-full.nupkg";
 
     fn crc32(data: &[u8]) -> u32 {

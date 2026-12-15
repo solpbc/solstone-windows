@@ -159,10 +159,10 @@ pub fn start(app: tauri::AppHandle) {
 }
 
 /// Called from the health subscription beside the shared-sources observer.
-pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) {
+pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) -> bool {
     let state = app.state::<AppState>();
     let Ok(access) = state.credential_access.try_lock() else {
-        return;
+        return true;
     };
     let client = access.as_ref().map(|a| a.client_slot().load());
     let pairing = &dump.sync.pairing;
@@ -194,6 +194,7 @@ pub fn observe(app: &tauri::AppHandle, dump: &HealthDump, network: bool) {
             true
         }
     });
+    false
 }
 
 fn publish(app: &tauri::AppHandle, mut next: State) {

@@ -283,37 +283,48 @@ mod imp {
         tauri::async_runtime::spawn(async move {
             let mut tick = tokio::time::interval(Duration::from_secs(1));
             let mut published = Vec::new();
+            let mut identity_cache: Option<(std::sync::Weak<ObserverClient>, Option<String>)> =
+                None;
+            let mut last_epoch: Option<u64> = None;
+            let mut last_held = false;
             loop {
                 tick.tick().await;
-                let gates = read_gates(&gate_app).await;
+                let gates = read_gates(&gate_app, &mut identity_cache).await;
                 gate_hub.update_gates(gates);
                 gate_hub.update_about_snapshot(native_about_snapshot(&gate_app));
                 gate_hub.tick();
-                write_status(&gate_hub.status(), &mut published);
+                // Load status_epoch (Acquire) BEFORE reading status so any
+                // concurrent mutation that Release-bumps after this load is
+                // guaranteed to be seen on the next tick. While periods are
+                // held, keep polling on the 1s tick so `custody.stale` ages
+                // cleanly without a separate epoch bump.
+                let epoch = gate_hub.status_epoch();
+                if last_epoch != Some(epoch) || last_held {
+                    let status = gate_hub.status();
+                    last_held = status.custody.held_periods > 0;
+                    last_epoch = Some(epoch);
+                    write_status(&status, &mut published);
+                }
             }
         });
 
-        // Delivery, every few seconds while anything is held. A pass that
-        // stalls waits longer each time, up to five minutes; a change in the
-        // pairing or the journal connection tries again at once.
+        // Delivery, every few seconds while anything is held. When the outbox
+        // is empty we park on `upload_wake` instead of polling disk every 5s.
+        // A pass that stalls waits longer each time, up to five minutes; a
+        // change in the pairing or the journal connection tries again at once.
         let upload_app = app;
         let upload_hub = hub;
         let upload_wake = upload_hub.uploader_wake();
         tauri::async_runtime::spawn(async move {
-            let mut tick = tokio::time::interval(RetryDelay::FIRST);
             let mut delay = RetryDelay::new();
             let mut next_pass = tokio::time::Instant::now();
             let mut connection = None;
             loop {
-                tokio::select! {
-                    _ = tick.tick() => {}
-                    _ = upload_wake.notified() => {
-                        delay.reset();
-                        next_pass = tokio::time::Instant::now();
-                    }
-                }
                 if upload_hub.outbox().is_empty() {
                     delay.reset();
+                    upload_wake.notified().await;
+                    delay.reset();
+                    next_pass = tokio::time::Instant::now();
                     continue;
                 }
                 let now_connection = journal_connection(&upload_app);
@@ -322,16 +333,25 @@ mod imp {
                     delay.reset();
                     next_pass = tokio::time::Instant::now();
                 }
-                if tokio::time::Instant::now() < next_pass {
-                    continue;
+                if tokio::time::Instant::now() >= next_pass {
+                    let pass = deliver_pending(&upload_hub, || async {
+                        current_client(&upload_app).await.map(ClientJournal::new)
+                    })
+                    .await;
+                    next_pass = tokio::time::Instant::now() + delay.after(&pass);
+                    if pass.delivered > 0 {
+                        tracing::info!(target: "browser", component = "delivery", delivered = pass.delivered, remaining = pass.remaining, "browser delivery");
+                    }
+                    if pass.remaining == 0 {
+                        continue;
+                    }
                 }
-                let pass = deliver_pending(&upload_hub, || async {
-                    current_client(&upload_app).await.map(ClientJournal::new)
-                })
-                .await;
-                next_pass = tokio::time::Instant::now() + delay.after(&pass);
-                if pass.delivered > 0 {
-                    tracing::info!(target: "browser", component = "delivery", delivered = pass.delivered, remaining = pass.remaining, "browser delivery");
+                tokio::select! {
+                    _ = tokio::time::sleep(RetryDelay::FIRST) => {}
+                    _ = upload_wake.notified() => {
+                        delay.reset();
+                        next_pass = tokio::time::Instant::now();
+                    }
                 }
             }
         });
@@ -354,7 +374,10 @@ mod imp {
         pl_transport_win::access::load_current_client(&state.credential_access).await
     }
 
-    async fn read_gates(app: &tauri::AppHandle) -> Gates {
+    async fn read_gates(
+        app: &tauri::AppHandle,
+        identity_cache: &mut Option<(std::sync::Weak<ObserverClient>, Option<String>)>,
+    ) -> Gates {
         let state = app.state::<crate::app::AppState>();
         // Only the owner's own pause leaves someone at the computer; a lock or
         // suspend pause, or one whose reason isn't known, is away.
@@ -377,16 +400,34 @@ mod imp {
             .unwrap_or(PairingPhase::NotPaired);
         let pairing = match phase {
             PairingPhase::Paired | PairingPhase::AwaitingConfirmation => {
-                let identity = current_client(app).await.and_then(|c| {
-                    let credential = c.credential();
-                    browser_host::identity::journal_identity_from_pem(
-                        &credential.instance_id,
-                        &credential.ca_chain_pem,
-                    )
-                });
+                let identity = match current_client(app).await {
+                    Some(c) => {
+                        let weak = Arc::downgrade(&c);
+                        let cached = identity_cache
+                            .as_ref()
+                            .filter(|(cached_weak, _)| cached_weak.ptr_eq(&weak))
+                            .map(|(_, cached_id)| cached_id.clone());
+                        if let Some(cached_id) = cached {
+                            cached_id
+                        } else {
+                            let credential = c.credential();
+                            let computed = browser_host::identity::journal_identity_from_pem(
+                                &credential.instance_id,
+                                &credential.ca_chain_pem,
+                            );
+                            *identity_cache = Some((weak, computed.clone()));
+                            computed
+                        }
+                    }
+                    None => {
+                        *identity_cache = None;
+                        None
+                    }
+                };
                 Pairing::Paired { identity }
             }
             PairingPhase::NotPaired | PairingPhase::Pairing | PairingPhase::Failed => {
+                *identity_cache = None;
                 Pairing::NotPaired
             }
         };

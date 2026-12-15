@@ -573,6 +573,11 @@ fn connectivity_became_available(prev: i32, next: i32, unknown: i32, none: i32) 
     prev != unknown && next != none && next != unknown && next != prev
 }
 
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn connectivity_changed(prev: i32, next: i32, unknown: i32) -> bool {
+    next != prev && next != unknown
+}
+
 /// False only while Windows reports that this PC has no network at all. Any
 /// other reading, including none yet or one Windows cannot give, is true.
 #[cfg(not(windows))]
@@ -584,6 +589,11 @@ pub fn network_available() -> bool {
 /// reports network connectivity becoming available or changing while available.
 #[cfg(not(windows))]
 pub fn on_network_available(_callback: std::sync::Arc<dyn Fn() + Send + Sync>) {}
+
+/// Register a lightweight, non-blocking wake callback invoked whenever Windows
+/// reports any network connectivity level transition (gain, change, or loss).
+#[cfg(not(windows))]
+pub fn on_network_changed(_callback: std::sync::Arc<dyn Fn() + Send + Sync>) {}
 
 /// False only while Windows reports that this PC has no network at all. Any
 /// other reading, including none yet or one Windows cannot give, is true.
@@ -599,6 +609,13 @@ pub fn network_available() -> bool {
 #[cfg(windows)]
 pub fn on_network_available(callback: std::sync::Arc<dyn Fn() + Send + Sync>) {
     network_hint::on_available(callback);
+}
+
+/// Register a lightweight, non-blocking wake callback invoked whenever Windows
+/// reports any network connectivity level transition (gain, change, or loss).
+#[cfg(windows)]
+pub fn on_network_changed(callback: std::sync::Arc<dyn Fn() + Send + Sync>) {
+    network_hint::on_changed(callback);
 }
 
 #[cfg(windows)]
@@ -619,9 +636,14 @@ mod network_hint {
     static LEVEL: AtomicI32 = AtomicI32::new(NetworkConnectivityLevelHintUnknown.0);
     static SUBSCRIBE: Once = Once::new();
     static CALLBACKS: OnceLock<Mutex<Vec<WakeCallback>>> = OnceLock::new();
+    static CHANGED_CALLBACKS: OnceLock<Mutex<Vec<WakeCallback>>> = OnceLock::new();
 
     fn callbacks() -> &'static Mutex<Vec<WakeCallback>> {
         CALLBACKS.get_or_init(|| Mutex::new(Vec::new()))
+    }
+
+    fn changed_callbacks() -> &'static Mutex<Vec<WakeCallback>> {
+        CHANGED_CALLBACKS.get_or_init(|| Mutex::new(Vec::new()))
     }
 
     unsafe extern "system" fn changed(
@@ -630,6 +652,15 @@ mod network_hint {
     ) {
         let next = hint.ConnectivityLevel.0;
         let prev = LEVEL.swap(next, Ordering::AcqRel);
+        if super::connectivity_changed(prev, next, NetworkConnectivityLevelHintUnknown.0) {
+            let listeners = changed_callbacks()
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .clone();
+            for listener in listeners {
+                listener();
+            }
+        }
         if super::connectivity_became_available(
             prev,
             next,
@@ -673,6 +704,14 @@ mod network_hint {
 
     pub(super) fn on_available(callback: WakeCallback) {
         callbacks()
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .push(callback);
+        ensure_subscribed();
+    }
+
+    pub(super) fn on_changed(callback: WakeCallback) {
+        changed_callbacks()
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .push(callback);
@@ -906,6 +945,8 @@ pub enum SystemNotification {
     /// Automatic wake (`PBT_APMRESUMEAUTOMATIC`), sent on every wake from S3 or
     /// Modern Standby before (or without) user presence.
     ResumedAutomatic,
+    /// Power source or battery status changed (`PBT_APMPOWERSTATUSCHANGE`).
+    PowerStatusChanged,
     /// The owner pressed the configured global pause/resume hotkey. The shell maps
     /// this to a pause/resume toggle.
     HotkeyPressed,
@@ -973,11 +1014,11 @@ mod notification_pump {
     use windows::Win32::UI::WindowsAndMessaging::{
         CreateWindowExW, DefWindowProcW, DispatchMessageW, MsgWaitForMultipleObjectsEx,
         PeekMessageW, PostThreadMessageW, RegisterClassW, TranslateMessage,
-        DEVICE_NOTIFY_WINDOW_HANDLE, MSG, MWMO_INPUTAVAILABLE, PBT_APMRESUMEAUTOMATIC,
-        PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PM_REMOVE, QS_ALLINPUT, WINDOW_STYLE, WM_APP,
-        WM_DISPLAYCHANGE, WM_HOTKEY, WM_POWERBROADCAST, WM_WTSSESSION_CHANGE, WNDCLASSW,
-        WS_EX_TOOLWINDOW, WTS_CONSOLE_CONNECT, WTS_CONSOLE_DISCONNECT, WTS_REMOTE_CONNECT,
-        WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+        DEVICE_NOTIFY_WINDOW_HANDLE, MSG, MWMO_INPUTAVAILABLE, PBT_APMPOWERSTATUSCHANGE,
+        PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PM_REMOVE, QS_ALLINPUT,
+        WINDOW_STYLE, WM_APP, WM_DISPLAYCHANGE, WM_HOTKEY, WM_POWERBROADCAST, WM_WTSSESSION_CHANGE,
+        WNDCLASSW, WS_EX_TOOLWINDOW, WTS_CONSOLE_CONNECT, WTS_CONSOLE_DISCONNECT,
+        WTS_REMOTE_CONNECT, WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
     };
 
     use super::{SystemNotification, HOTKEY_ID};
@@ -1094,6 +1135,9 @@ mod notification_pump {
             }
             WM_POWERBROADCAST if wparam.0 == PBT_APMRESUMESUSPEND as usize => {
                 Some(SystemNotification::Resumed)
+            }
+            WM_POWERBROADCAST if wparam.0 == PBT_APMPOWERSTATUSCHANGE as usize => {
+                Some(SystemNotification::PowerStatusChanged)
             }
             // Our global hotkey fired. We register it against this window, so the
             // message lands here when the pump drains its thread's queue.
@@ -3463,5 +3507,17 @@ mod tests {
         assert!(connectivity_became_available(
             INTERNET, LOCAL, UNKNOWN, NONE
         ));
+
+        // Bidirectional connectivity_changed fires on gain, change, loss, and
+        // startup Unknown -> None/Internet (so booting offline wakes link state),
+        // while staying silent on unchanged levels or Unknown targets.
+        assert!(connectivity_changed(UNKNOWN, INTERNET, UNKNOWN));
+        assert!(connectivity_changed(UNKNOWN, NONE, UNKNOWN));
+        assert!(!connectivity_changed(INTERNET, UNKNOWN, UNKNOWN));
+        assert!(!connectivity_changed(INTERNET, INTERNET, UNKNOWN));
+        assert!(!connectivity_changed(NONE, NONE, UNKNOWN));
+        assert!(connectivity_changed(INTERNET, NONE, UNKNOWN));
+        assert!(connectivity_changed(NONE, INTERNET, UNKNOWN));
+        assert!(connectivity_changed(LOCAL, INTERNET, UNKNOWN));
     }
 }
