@@ -81,6 +81,21 @@ impl UploaderSlot {
         self.active = Some(Active { cancel, task });
     }
 
+    /// Never leave an uploader behind to publish completion on a new pairing.
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    pub async fn end_admission(&mut self) {
+        if let Some(mut prev) = self.active.take() {
+            let _ = prev.cancel.send(SlotExit::Shutdown);
+            if tokio::time::timeout(TEARDOWN_BUDGET, &mut prev.task)
+                .await
+                .is_err()
+            {
+                prev.task.abort();
+                let _ = prev.task.await;
+            }
+        }
+    }
+
     /// Quiesce and stop the active uploader task without calling post_connect retirement.
     pub async fn stop(&mut self) {
         if let Some(prev) = self.active.take() {

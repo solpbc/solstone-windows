@@ -67,19 +67,43 @@ impl CredentialAccess {
             })
             .with_observer(observer)
             .with_transfer_activity(cfg.transfer_activity.clone());
+        Ok(Self::install(client, cfg, sync))
+    }
+
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    pub fn admitted(
+        mut owner: crate::enrollment::traffic::Owner,
+        cfg: &SyncConfig,
+        sync: Arc<Mutex<SyncSnapshot>>,
+        wake: Arc<tokio::sync::Notify>,
+    ) -> Result<Self, TransportError> {
+        owner.notify_changes(wake);
+        let client = ObserverClient::from_admission(owner)?
+            .with_transfer_activity(cfg.transfer_activity.clone());
+        if !client.gate_open() {
+            return Err(TransportError::NoEndpoint);
+        }
+        Ok(Self::install(client, cfg, sync))
+    }
+
+    fn install(client: ObserverClient, cfg: &SyncConfig, sync: Arc<Mutex<SyncSnapshot>>) -> Self {
+        let state_path = client.transport_client().map(|_| cfg.state_path.clone());
         let client_slot = ClientSlot::new(Arc::new(client));
         let post_connect = Arc::new(PostConnectController::new(
             client_slot.clone(),
-            Some(cfg.state_path.clone()),
+            state_path,
             Some(cfg.journal_version.clone()),
             sync.clone(),
             cfg.facts_fn.clone(),
         ));
-        let journal_version_token = cfg.journal_version.begin_session(&credential, &sync);
-        let post_connect_token = post_connect.begin_session(&credential);
+        let active = client_slot.load();
+        let journal_version_token = cfg
+            .journal_version
+            .begin_session(active.credential(), &sync);
+        let post_connect_token = post_connect.begin_session(active.credential());
         post_connect.set_journal_version_token(journal_version_token);
 
-        Ok(Self {
+        Self {
             client_slot,
             post_connect,
             state_path: cfg.state_path.clone(),
@@ -89,7 +113,7 @@ impl CredentialAccess {
             sync,
             confirmation: cfg.confirmation.clone(),
             tombstone: cfg.tombstone.clone(),
-        })
+        }
     }
 
     pub fn client_slot(&self) -> ClientSlot {

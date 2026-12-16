@@ -55,6 +55,33 @@ pub(crate) struct Direct {
 }
 
 impl Direct {
+    pub(crate) fn public_credential(&self) -> credential::Credential {
+        fn certificate(der: &[u8]) -> String {
+            use base64::Engine as _;
+            let b64 = base64::engine::general_purpose::STANDARD.encode(der);
+            let mut pem = String::from("-----BEGIN CERTIFICATE-----\n");
+            for line in b64.as_bytes().chunks(64) {
+                pem.push_str(std::str::from_utf8(line).expect("ASCII base64"));
+                pem.push('\n');
+            }
+            pem.push_str("-----END CERTIFICATE-----\n");
+            pem
+        }
+        let record = self;
+        crate::credential::Credential {
+            client_key_pem: String::new(),
+            client_cert_pem: certificate(&record.leaf),
+            ca_chain_pem: vec![certificate(&record.ca)],
+            ca_fp_prefix: spl_core::ca::sha256(&record.ca)[..16].to_vec(),
+            instance_id: record.identity.jid.clone(),
+            home_label: String::new(),
+            endpoints: Vec::new(),
+            relay_origin: None,
+            device_token: None,
+            device_token_expires_at: None,
+        }
+    }
+
     fn valid(&self) -> bool {
         (!self.local || (self.hosted.is_none() && self.addresses == [Ipv4Addr::LOCALHOST]))
             && !self.private_key.is_empty()
@@ -102,7 +129,12 @@ pub enum State {
 #[serde(deny_unknown_fields)]
 enum Record {
     Vacant,
-    Paired { direct: Box<Direct>, state: State },
+    Paired {
+        direct: Box<Direct>,
+        state: State,
+        #[serde(default)]
+        reset_sources: bool,
+    },
 }
 
 impl Drop for Hosted {
@@ -251,6 +283,27 @@ pub(crate) fn has_prefix(path: &Path) -> bool {
         .and_then(|(mut file, _)| file.read_exact(&mut prefix))
         .is_ok()
         && prefix == PREFIX
+}
+
+// Called under the existing owner-state guard by the origin and notice
+// readers. Take only the file lock here. Re-entering the mutex would deadlock.
+pub(crate) fn identity_locked(path: &Path) -> Result<Option<crate::ack::JournalIdentity>> {
+    let root = path.parent().ok_or(Unavailable)?;
+    let slot = Slot::at(root)?;
+    if slot.path != path {
+        return Err(Unavailable);
+    }
+    let _file = super::writer(path).map_err(|_| Unavailable)?;
+    match &slot.read_locked()?.record {
+        Record::Paired {
+            direct,
+            state: State::Confirmed,
+            ..
+        } => Ok(Some(crate::ack::JournalIdentity::from_credential(
+            &direct.public_credential(),
+        ))),
+        _ => Ok(None),
+    }
 }
 
 impl Slot {
@@ -419,6 +472,7 @@ impl Slot {
             Record::Paired {
                 direct: Box::new(direct),
                 state: State::Unconfirmed,
+                reset_sources: false,
             },
         )
     }
@@ -431,7 +485,7 @@ impl Slot {
         if before.identity() != Some(expected) {
             return Err(Unavailable);
         }
-        let Record::Paired { direct, state } =
+        let Record::Paired { direct, state, .. } =
             std::mem::replace(&mut before.record, Record::Vacant)
         else {
             return Err(Unavailable);
@@ -440,10 +494,12 @@ impl Slot {
             (State::Unconfirmed, Action::Approve) => Record::Paired {
                 direct,
                 state: State::Approved,
+                reset_sources: false,
             },
             (State::Approved, Action::TrafficOk) => Record::Paired {
                 direct,
                 state: State::Confirmed,
+                reset_sources: true,
             },
             (State::Unconfirmed, Action::Mismatch)
             | (State::Approved | State::Confirmed, Action::Revoked)
@@ -451,6 +507,35 @@ impl Slot {
             _ => return Err(Unavailable),
         };
         self.replace(&before, next)
+    }
+
+    // A process can stop after TrafficOk and before the first HTTP response.
+    // Consume the pending source reset before constructing the live owner.
+    // The callback only signals local workers. It must not wait or open a slot.
+    pub(crate) fn finish_sources(
+        &self,
+        expected: Digest,
+        reset: impl FnOnce(),
+    ) -> Result<Snapshot> {
+        let _guard = pairing_writer(&self.path).map_err(|_| Unavailable)?;
+        let mut saved = self.read_locked()?;
+        if saved.revision != Some(expected) {
+            return Err(Unavailable);
+        }
+        let Record::Paired {
+            state: State::Confirmed,
+            reset_sources,
+            ..
+        } = &mut saved.record
+        else {
+            return Err(Unavailable);
+        };
+        if !*reset_sources {
+            return Ok(saved);
+        }
+        reset();
+        *reset_sources = false;
+        self.publish(&saved.record)
     }
 
     pub(crate) fn current(&self, before: &Snapshot) -> bool {
@@ -465,6 +550,7 @@ impl Slot {
             Record::Paired {
                 direct,
                 state: State::Approved | State::Confirmed,
+                ..
             } if self.current(before) => Ok(Proof {
                 device: Zeroizing::new(direct.device),
                 addresses: direct.addresses.clone(),
@@ -483,6 +569,7 @@ impl Slot {
             Record::Paired {
                 direct,
                 state: State::Confirmed,
+                ..
             } if self.current(before) => Ok(direct),
             _ => Err(Unavailable),
         }

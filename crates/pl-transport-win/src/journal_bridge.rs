@@ -342,6 +342,9 @@ impl CarrierOpener for WindowsCarrierOpener {
         &self,
         upstream_headers: &[(String, String)],
     ) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
+        if self.client_slot.load().keyed_relay().is_some() && !self.client_slot.load().gate_open() {
+            return Err(spl_transport::TransportError::NoEndpoint);
+        }
         Ok(self.client_slot.proxy_headers(upstream_headers))
     }
 
@@ -357,7 +360,6 @@ impl CarrierOpener for WindowsCarrierOpener {
         Box::pin(async move {
             let client = self.client_slot.load();
             client
-                .transport_client()
                 .open_carrier(client.operation_observer())
                 .await
                 .map_err(map_carrier_open_error)

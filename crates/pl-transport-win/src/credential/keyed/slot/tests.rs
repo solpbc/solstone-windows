@@ -335,7 +335,7 @@ fn native_copy_control() {
     assert_eq!(mode, "restart");
     let clear = Zeroizing::new(clear.unwrap());
     let record: Record = serde_json::from_slice(&clear).unwrap();
-    assert!(matches!(record,Record::Paired{state:State::Approved, direct} if direct.valid()));
+    assert!(matches!(record,Record::Paired{state:State::Approved, direct, ..} if direct.valid()));
 }
 
 fn hosted() -> Direct {

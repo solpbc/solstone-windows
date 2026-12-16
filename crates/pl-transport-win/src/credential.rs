@@ -612,6 +612,22 @@ pub enum ActivePairingState {
 /// Inspect `pairing.json` under `owner_state_write_guard()` without mutating disk.
 pub fn read_active_pairing_state(state_path: &Path) -> Result<ActivePairingState, TransportError> {
     let _guard = owner_state_write_guard();
+    active_pairing_locked(state_path)
+}
+
+pub(crate) fn active_pairing_locked(
+    state_path: &Path,
+) -> Result<ActivePairingState, TransportError> {
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    if keyed::slot::has_prefix(state_path) {
+        return keyed::slot::identity_locked(state_path)
+            .map_err(|_| TransportError::CredentialMalformed)
+            .map(|id| {
+                id.map_or(ActivePairingState::Unpaired, |id| {
+                    ActivePairingState::Paired(id.client_cert_sha256)
+                })
+            });
+    }
     let Some(state) = PairedState::read_setup_metadata(state_path)? else {
         return Ok(ActivePairingState::Unpaired);
     };

@@ -351,6 +351,13 @@ where
     let mut slot = slot_mutex.lock().await;
     let mut access_guard = access_mutex.lock().await;
 
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    if access_guard
+        .as_ref()
+        .is_some_and(|access| access.client_slot().load().keyed_status().is_some())
+    {
+        return Err(TransportError::CredentialMalformed);
+    }
     // A legacy submit may have waited behind a same-account invitation.
     // Recheck under admission before touching the answer cache or dialing.
     #[cfg(all(feature = "spl2", any(windows, test, feature = "transport-tests")))]

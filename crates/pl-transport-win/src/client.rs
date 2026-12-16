@@ -694,6 +694,10 @@ impl ClientSlot {
 
     pub fn replace(&self, new_client: Arc<ObserverClient>) {
         let mut guard = self.inner.write().unwrap();
+        #[cfg(all(feature = "spl2", any(windows, test)))]
+        if matches!(guard.transport, Channel::Keyed(_)) {
+            return;
+        }
         *guard = new_client;
     }
 
@@ -760,6 +764,10 @@ impl ClientSlot {
 
     pub fn retire(&self) {
         let _guard = self.inner.write().unwrap();
+        #[cfg(all(feature = "spl2", any(windows, test)))]
+        if let Channel::Keyed(conn) = &_guard.transport {
+            conn.owner.retire();
+        }
         self.relay_fence.retired.store(true, Ordering::Release);
         self.relay_fence.disable();
     }
@@ -904,6 +912,15 @@ pub fn classify_social_status_response(
     }
 }
 
+#[cfg(all(feature = "spl2", any(windows, test)))]
+mod keyed;
+
+enum Channel {
+    Legacy(Box<spl_transport::TransportClient>),
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    Keyed(Box<keyed::Connection>),
+}
+
 /// An observer talking to its paired journal over framed-mTLS.
 pub struct ObserverClient {
     source_advert: watch::Sender<Option<SourceAdvert>>,
@@ -918,7 +935,7 @@ pub struct ObserverClient {
     observer: ObserverHandle,
     relay_fence: Arc<RelayFence>,
     pub(crate) token_transaction: Arc<WindowsTokenTransaction>,
-    transport: spl_transport::TransportClient,
+    transport: Channel,
     /// Relay-only operations share the publication transaction and lifecycle fence.
     relay_transport: Option<spl_transport::TransportClient>,
     /// Access/address GETs reserve time for relay after a bounded LAN leg.
@@ -977,6 +994,10 @@ impl ObserverClient {
     }
 
     pub fn gate_open(&self) -> bool {
+        #[cfg(all(feature = "spl2", any(windows, test)))]
+        if let Channel::Keyed(conn) = &self.transport {
+            return conn.owner.is_current();
+        }
         self.gate.load(Ordering::Acquire)
     }
 
@@ -1071,7 +1092,7 @@ impl ObserverClient {
             observer,
             relay_fence,
             token_transaction: transaction,
-            transport,
+            transport: Channel::Legacy(Box::new(transport)),
             relay_transport,
             post_connect_lan_transports,
             refusals,
@@ -1086,6 +1107,9 @@ impl ObserverClient {
         cas_key: CasKey,
         incarnation: u64,
     ) -> Result<Self, TransportError> {
+        if incumbent.transport_client().is_none() {
+            return Err(TransportError::NoEndpoint);
+        }
         // Access updates must not replace pairing material. This is also what
         // makes a held pre-replacement client unambiguously retired.
         let mut credential = incumbent.credential.clone();
@@ -1153,8 +1177,37 @@ impl ObserverClient {
         &self.credential
     }
 
-    pub(crate) fn transport_client(&self) -> &spl_transport::TransportClient {
-        &self.transport
+    pub(crate) fn transport_client(&self) -> Option<&spl_transport::TransportClient> {
+        match &self.transport {
+            Channel::Legacy(client) => Some(client),
+            #[cfg(all(feature = "spl2", any(windows, test)))]
+            Channel::Keyed(_) => None,
+        }
+    }
+
+    pub(crate) fn keyed_relay(&self) -> Option<bool> {
+        match &self.transport {
+            Channel::Legacy(_) => None,
+            #[cfg(all(feature = "spl2", any(windows, test)))]
+            Channel::Keyed(conn) => Some(conn.relay),
+        }
+    }
+
+    pub(crate) async fn open_carrier(
+        &self,
+        observer: Option<&spl_transport::OperationObserver>,
+    ) -> Result<spl_transport::DialedCarrier, spl_transport::CarrierOpenError> {
+        match &self.transport {
+            Channel::Legacy(client) => client.open_carrier(observer).await,
+            #[cfg(all(feature = "spl2", any(windows, test)))]
+            Channel::Keyed(conn) => {
+                use spl_transport::journal_bridge::CarrierOpener;
+                conn.owner
+                    .dial_carrier()
+                    .await
+                    .map_err(spl_transport::CarrierOpenError::Transport)
+            }
+        }
     }
 
     pub(crate) fn operation_observer(&self) -> Option<&spl_transport::observe::OperationObserver> {
@@ -2237,7 +2290,8 @@ impl ObserverClient {
             .filter(|_| !self.post_connect_lan_transports.is_empty())
         else {
             return self
-                .transport
+                .transport_client()
+                .ok_or(spl_transport::TransportError::NoEndpoint)?
                 .request(spec.method, &path, headers, &[], options)
                 .await;
         };
@@ -2425,10 +2479,23 @@ impl ObserverClient {
         if let Some(stop) = self.refusal_stop() {
             return Err(RouteError::Transport(map_shared_error(stop.error())));
         }
+        #[cfg(all(feature = "spl2", any(windows, test)))]
+        if let Channel::Keyed(conn) = &self.transport {
+            if matches!(
+                route,
+                OrdinaryRequest::RelayAccessGet | OrdinaryRequest::LocalEndpointsGet
+            ) {
+                return Err(TransportError::NoEndpoint.into());
+            }
+            return conn
+                .request(spec.method, &path, headers, body, spec.response_cap)
+                .await;
+        }
+        let legacy = self.transport_client().ok_or(TransportError::NoEndpoint)?;
         let transport = if matches!(route, OrdinaryRequest::ClientsRetireDelete) {
-            self.relay_transport.as_ref().unwrap_or(&self.transport)
+            self.relay_transport.as_ref().unwrap_or(legacy)
         } else {
-            &self.transport
+            legacy
         };
         let options = RequestOptions {
             response_cap: spec.response_cap,

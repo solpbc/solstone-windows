@@ -441,6 +441,8 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
     let mut power_rx = service.power.subscribe();
     let mut cancel_rx = service.cancel.subscribe();
     tauri::async_runtime::spawn(async move {
+        #[cfg(all(windows, feature = "spl2"))]
+        let mut retry = None;
         loop {
             {
                 let mut guard = service.store.lock().unwrap_or_else(|p| p.into_inner());
@@ -459,6 +461,17 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
                     }
                 }
             }
+            #[cfg(all(windows, feature = "spl2"))]
+            if let Some(current) = client(&app).await {
+                if current.keyed_status().is_some() {
+                    retry_keyed_auth(
+                        &service,
+                        &mut retry,
+                        &current.journal_identity().client_cert_sha256,
+                        tokio::time::Instant::now(),
+                    );
+                }
+            }
             if let Err(error) =
                 Box::pin(deliver_pass(&app, &service, &mut power_rx, &mut cancel_rx)).await
             {
@@ -469,6 +482,35 @@ pub fn start(app: tauri::AppHandle, counters: Option<source_counters::SharedCoun
             wait_for_next_pass(&mut power_rx, &service.wake, wait).await;
         }
     });
+}
+
+// A peer HTTP refusal ends the pass. It is not a keyed removal verdict.
+// Wait through one normal poll interval even if another wake arrives.
+#[cfg(all(windows, feature = "spl2"))]
+fn retry_keyed_auth(
+    service: &Service,
+    retry: &mut Option<(String, tokio::time::Instant)>,
+    binding: &str,
+    now: tokio::time::Instant,
+) {
+    let mut blocked = service
+        .auth_blocked
+        .lock()
+        .unwrap_or_else(|p| p.into_inner());
+    if blocked.as_deref() != Some(binding) {
+        *retry = None;
+        return;
+    }
+    match retry {
+        Some((previous, deadline)) if previous == binding => {
+            if now >= *deadline {
+                *blocked = None;
+                *retry = None;
+                service.reconcile_requested.store(true, Ordering::Release);
+            }
+        }
+        _ => *retry = Some((binding.to_owned(), now + DEFAULT_POLL_INTERVAL)),
+    }
 }
 
 pub(crate) async fn client(app: &tauri::AppHandle) -> Option<Arc<ObserverClient>> {
@@ -3214,9 +3256,44 @@ mod tests {
             Some("binding-a")
         );
         assert_eq!(publishes.load(Ordering::Acquire), 0);
-        let guard = service.store.lock().unwrap();
-        for receipt in guard.as_ref().unwrap().recent_for("journal-a", now_ms()) {
-            assert_eq!(receipt.outcome, RecentReceiptOutcome::Arrived);
+        {
+            let guard = service.store.lock().unwrap();
+            for receipt in guard.as_ref().unwrap().recent_for("journal-a", now_ms()) {
+                assert_eq!(receipt.outcome, RecentReceiptOutcome::Arrived);
+            }
+        }
+        #[cfg(all(windows, feature = "spl2"))]
+        {
+            let mut retry = None;
+            let now = tokio::time::Instant::now();
+            retry_keyed_auth(&service, &mut retry, "binding-a", now);
+            retry_keyed_auth(&service, &mut retry, "binding-a", now);
+            assert!(service.auth_blocked.lock().unwrap().is_some());
+            retry_keyed_auth(
+                &service,
+                &mut retry,
+                "binding-a",
+                now + DEFAULT_POLL_INTERVAL,
+            );
+            assert!(service.auth_blocked.lock().unwrap().is_none());
+            assert!(service.reconcile_requested.load(Ordering::Acquire));
+            reconcile_reviews_with(
+                &service,
+                "binding-a",
+                "journal-a",
+                || async { true },
+                |_| async { Ok::<_, &'static str>(ReconcileReply::Unchanged) },
+                |_| async { Ok::<_, &'static str>(RecentReceiptReply::Completed) },
+                || {},
+            )
+            .await
+            .unwrap();
+            let guard = service.store.lock().unwrap();
+            let recent = guard.as_ref().unwrap().recent_for("journal-a", now_ms());
+            assert_eq!(recent.len(), 2);
+            assert!(recent
+                .iter()
+                .all(|r| r.outcome == RecentReceiptOutcome::Completed));
         }
     }
 

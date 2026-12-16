@@ -349,6 +349,8 @@ pub async fn run_uploader(
     cancel: watch::Receiver<crate::slot::SlotExit>,
     wake: Arc<tokio::sync::Notify>,
 ) {
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    let keyed = access.client_slot().load().keyed_status().is_some();
     let coordinator = match setup_uploader(access, cfg, sync.clone()).await {
         Ok(coordinator) => coordinator,
         Err(error) => {
@@ -363,9 +365,34 @@ pub async fn run_uploader(
         }
     };
 
+    // A keyed slot must be able to join the actual coordinator on retirement.
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    if keyed {
+        supervise_admitted(&sync, cancel.clone(), coordinator.run(cancel, wake)).await;
+        return;
+    }
     let coord_cancel = cancel.clone();
     let coordinator_task = tokio::spawn(async move { coordinator.run(coord_cancel, wake).await });
     await_coordinator(&sync, cancel, coordinator_task).await;
+}
+
+#[cfg(all(feature = "spl2", any(windows, test)))]
+async fn supervise_admitted(
+    sync: &Arc<Mutex<SyncSnapshot>>,
+    cancel: watch::Receiver<crate::slot::SlotExit>,
+    run: impl std::future::Future<Output = ()>,
+) {
+    use futures_util::FutureExt as _;
+    let result = std::panic::AssertUnwindSafe(run).catch_unwind().await;
+    if *cancel.borrow() == crate::slot::SlotExit::Run {
+        let code = if result.is_err() {
+            "uploader_panicked"
+        } else {
+            "uploader_stopped"
+        };
+        mark_uploader_dead(sync, code);
+        warn_dead("coordinator", code);
+    }
 }
 
 async fn setup_uploader(
@@ -376,41 +403,44 @@ async fn setup_uploader(
     let client_slot = access.client_slot();
     let post_connect = access.post_connect();
     let client = client_slot.load();
-    let journal_label = client.home_label().to_string();
-    let mark = journal_mark(&crate::answer::mark_jid(client.credential()));
-    let binding = client.journal_identity().client_cert_sha256;
+    if client.transport_client().is_some() {
+        let journal_label = client.home_label().to_string();
+        let mark = journal_mark(&crate::answer::mark_jid(client.credential()));
+        let binding = client.journal_identity().client_cert_sha256;
 
-    let (finish_connecting, setup_browser_ready) = match PairedState::load(&cfg.state_path) {
-        Ok(p) => {
-            let act_match = p
-                .setup_activation
-                .as_ref()
-                .is_some_and(|act| act.binding == binding);
-            let confirmed = cfg.confirmation.lock().unwrap();
-            let confirmed_match = !confirmed.is_empty() && *confirmed == binding;
-            drop(confirmed);
-            let finish_connecting = act_match && !confirmed_match;
-            let setup_browser_ready = act_match && confirmed_match && !p.setup_browser_opened;
-            (finish_connecting, setup_browser_ready)
-        }
-        Err(_) => (false, false),
-    };
+        let (finish_connecting, setup_browser_ready) = match PairedState::load(&cfg.state_path) {
+            Ok(p) => {
+                let act_match = p
+                    .setup_activation
+                    .as_ref()
+                    .is_some_and(|act| act.binding == binding);
+                let confirmed = cfg.confirmation.lock().unwrap();
+                let confirmed_match = !confirmed.is_empty() && *confirmed == binding;
+                drop(confirmed);
+                let finish_connecting = act_match && !confirmed_match;
+                let setup_browser_ready = act_match && confirmed_match && !p.setup_browser_opened;
+                (finish_connecting, setup_browser_ready)
+            }
+            Err(_) => (false, false),
+        };
 
-    publish_pairing(
-        &sync,
-        &cfg.confirmation,
-        &cfg.tombstone,
-        PairingWrite::Bound {
-            binding,
-            label: journal_label,
-            mark,
-            kind: BoundKind::Paired {
-                finish_connecting,
-                setup_browser_ready,
+        publish_pairing(
+            &sync,
+            &cfg.confirmation,
+            &cfg.tombstone,
+            PairingWrite::Bound {
+                binding,
+                label: journal_label,
+                mark,
+                kind: BoundKind::Paired {
+                    finish_connecting,
+                    setup_browser_ready,
+                },
             },
-        },
-    );
-
+        );
+    } else if !client.gate_open() {
+        return Err(TransportError::NoEndpoint);
+    }
     post_connect.trigger();
 
     let store: Box<dyn SealedStore> =
@@ -671,6 +701,23 @@ mod tests {
         let real_jid = "f30ed159-ef46-8e9c-913f-e49f0fe7d201";
         assert!(journal_mark(real_jid).is_some());
         assert!(journal_mark("test").is_none());
+    }
+
+    #[cfg(feature = "spl2")]
+    #[tokio::test]
+    async fn admitted_coordinator_reports_failure_before_shutdown() {
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let (_tx, rx) = watch::channel(crate::slot::SlotExit::Run);
+        supervise_admitted(&sync, rx.clone(), async { panic!("failed") }).await;
+        assert_eq!(
+            sync.lock().unwrap().upload.last_error.as_deref(),
+            Some("uploader_panicked")
+        );
+        supervise_admitted(&sync, rx, async {}).await;
+        assert_eq!(
+            sync.lock().unwrap().upload.last_error.as_deref(),
+            Some("uploader_stopped")
+        );
     }
 
     #[tokio::test]

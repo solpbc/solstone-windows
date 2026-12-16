@@ -33,6 +33,9 @@ impl CarrierOpener for Opener {
         &self,
         headers: &[(String, String)],
     ) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
+        if self.0.keyed_relay().is_some() && !self.0.gate_open() {
+            return Err(spl_transport::TransportError::NoEndpoint);
+        }
         Ok(self.0.proxy_headers(headers))
     }
 
@@ -50,7 +53,6 @@ impl CarrierOpener for Opener {
                 return Err(spl_transport::TransportError::NoEndpoint);
             }
             self.0
-                .transport_client()
                 .open_carrier(self.0.operation_observer())
                 .await
                 .map_err(|error| match error {
@@ -152,17 +154,27 @@ async fn response<R: AsyncRead + Unpin>(
 }
 
 async fn exchange_request<R: AsyncRead + Unpin>(
-    mut stream: tokio::net::TcpStream,
+    stream: tokio::net::TcpStream,
     head: &[u8],
     body: R,
     length: u64,
 ) -> Result<HttpResponse, TransportError> {
+    exchange(stream, head, body, length, RESPONSE_CAP).await
+}
+
+pub(crate) async fn exchange<S: AsyncRead + AsyncWrite + Unpin, R: AsyncRead + Unpin>(
+    mut stream: S,
+    head: &[u8],
+    body: R,
+    length: u64,
+    cap: usize,
+) -> Result<HttpResponse, TransportError> {
     progress(stream.write_all(head)).await?;
-    let (read, mut write) = stream.into_split();
+    let (read, mut write) = tokio::io::split(stream);
     let (activity, progress_rx) = tokio::sync::watch::channel(());
     // Keep the TCP writer alive while a credit-bound bridge drains queued bytes.
     let send = upload(&mut write, body, length, activity);
-    let receive = response(read, progress_rx, RESPONSE_CAP);
+    let receive = response(read, progress_rx, cap);
     tokio::pin!(send, receive);
     tokio::select! {
         biased;

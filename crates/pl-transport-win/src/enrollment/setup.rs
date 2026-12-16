@@ -11,7 +11,7 @@ use std::{path::Path, time::Duration};
 #[derive(Default)]
 pub struct Setup {
     shown: Option<Presentation>,
-    admitted: Option<(String, traffic::Owner)>,
+    admitted: Option<(String, Slot, [u8; 32])>,
 }
 
 struct Presentation {
@@ -120,7 +120,11 @@ impl Setup {
             return Err(Error::Storage);
         }
         self.shown = if admitted {
-            self.admitted = Some((pairing.binding.clone(), traffic::Owner::new(slot, &saved)?));
+            self.admitted = Some((
+                pairing.binding.clone(),
+                slot.reopen_path()?,
+                saved.revision().ok_or(Error::Storage)?,
+            ));
             None
         } else {
             Some(Presentation {
@@ -135,19 +139,21 @@ impl Setup {
 
     /// Consume the exact admission from this presentation once. Merely
     /// reopening a confirmed file never makes a connection available.
-    pub fn take_owner(&mut self, binding: &str) -> Result<Option<traffic::Owner>, Error> {
+    pub fn take_owner(
+        &mut self,
+        binding: &str,
+        reset: impl FnOnce(),
+    ) -> Result<Option<traffic::Owner>, Error> {
         if !self
             .admitted
             .as_ref()
-            .is_some_and(|(shown, _)| shown == binding)
+            .is_some_and(|(shown, ..)| shown == binding)
         {
             return Ok(None);
         }
-        let (_, owner) = self.admitted.take().ok_or(Error::Storage)?;
-        if !owner.is_current() {
-            return Err(Error::Storage);
-        }
-        Ok(Some(owner))
+        let (_, slot, expected) = self.admitted.take().ok_or(Error::Storage)?;
+        let saved = slot.finish_sources(expected, reset)?;
+        Ok(Some(traffic::Owner::new(&slot, &saved)?))
     }
 
     pub fn staged(&mut self, pending: Pending) -> Result<PairingState, Error> {

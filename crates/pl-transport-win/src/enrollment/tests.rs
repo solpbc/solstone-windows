@@ -414,7 +414,7 @@ mod first_request {
         );
         let b = answer.unwrap().unwrap();
         assert_eq!(b.detail.as_deref(), Some("keyed_unfinished"));
-        assert!(ui.take_owner(&b.binding).unwrap().is_none());
+        assert!(ui.take_owner(&b.binding, || {}).unwrap().is_none());
         let (answer, ()) = tokio::join!(
             ui.respond(slot(), &b.binding, "retry", || {}),
             serve(
@@ -426,15 +426,15 @@ mod first_request {
         );
         let paired = answer.unwrap().unwrap();
         assert_eq!(paired.detail.as_deref(), Some("keyed_connected"));
-        assert!(ui.take_owner(&b.binding).unwrap().is_none());
-        let owner = ui.take_owner(&paired.binding).unwrap().unwrap();
+        assert!(ui.take_owner(&b.binding, || {}).unwrap().is_none());
+        let owner = ui.take_owner(&paired.binding, || {}).unwrap().unwrap();
         assert!(owner.is_current());
-        assert!(ui.take_owner(&paired.binding).unwrap().is_none());
+        assert!(ui.take_owner(&paired.binding, || {}).unwrap().is_none());
         owner.retire();
         let read = slot();
         let c = ui.present(&read, read.load().unwrap(), false).unwrap();
         assert_eq!(c.detail.as_deref(), Some("keyed_retained"));
-        assert!(ui.take_owner(&c.binding).unwrap().is_none());
+        assert!(ui.take_owner(&c.binding, || {}).unwrap().is_none());
         assert!(ui
             .respond(slot(), &c.binding, "abandon", || panic!())
             .await

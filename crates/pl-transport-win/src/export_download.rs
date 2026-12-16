@@ -1349,6 +1349,9 @@ impl CarrierOpener for ObservedOpener {
         &self,
         headers: &[(String, String)],
     ) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
+        if self.client.keyed_relay().is_some() && !self.client.gate_open() {
+            return Err(spl_transport::TransportError::NoEndpoint);
+        }
         Ok(self.client.proxy_headers(headers))
     }
 
@@ -1366,13 +1369,17 @@ impl CarrierOpener for ObservedOpener {
                 return Err(spl_transport::TransportError::NoEndpoint);
             }
             let obs = OperationObserver::new_unshared();
-            let result = self
-                .client
-                .transport_client()
-                .open_carrier(Some(&obs))
-                .await;
+            let result = self.client.open_carrier(Some(&obs)).await;
             if result.is_ok() {
-                let code = if obs.relay_successes() > 0 { 2 } else { 1 };
+                let code = if self
+                    .client
+                    .keyed_relay()
+                    .unwrap_or_else(|| obs.relay_successes() > 0)
+                {
+                    2
+                } else {
+                    1
+                };
                 self.selected_transport.store(code, Ordering::Release);
             }
             result.map_err(|error| match error {

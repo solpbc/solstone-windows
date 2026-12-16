@@ -47,10 +47,10 @@ pub fn mark_spec_for_jid(jid: &str) -> Option<observer_model::MarkRenderSpec> {
 /// `upload`.
 pub(crate) fn publish_unknown_journals(
     snapshot: &mut SyncSnapshot,
-    transport: &spl_transport::TransportClient,
+    transport: Option<&spl_transport::TransportClient>,
     expected_jid: &str,
 ) {
-    let sightings = transport.unknown_journals();
+    let sightings = transport.map(|t| t.unknown_journals()).unwrap_or_default();
     if sightings.is_empty() {
         snapshot.unknown_journals = Vec::new();
         return;

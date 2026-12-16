@@ -208,6 +208,16 @@ fn pairing_matches_on_disk(
     binding: &str,
     instance_id: &str,
 ) -> Result<bool, TransportError> {
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    if crate::credential::keyed::slot::has_prefix(state_path) {
+        return crate::credential::keyed::slot::identity_locked(state_path)
+            .map_err(|_| TransportError::CredentialMalformed)
+            .map(|id| {
+                id.is_some_and(|id| {
+                    id.client_cert_sha256 == binding && id.instance_id == instance_id
+                })
+            });
+    }
     let Some(state) = PairedState::read_setup_metadata(state_path)? else {
         return Ok(false);
     };
@@ -270,6 +280,22 @@ pub fn reconcile_with_paired_state(
     active_pair: Option<(&str, &str)>,
 ) -> io::Result<()> {
     let _guard = owner_state_write_guard();
+    reconcile_locked(state_path, active_pair)
+}
+
+#[cfg(all(feature = "spl2", any(windows, test)))]
+pub fn reconcile_keyed(state_path: &Path) -> io::Result<()> {
+    let _guard = owner_state_write_guard();
+    let id = crate::credential::keyed::slot::identity_locked(state_path)
+        .map_err(|_| io::Error::other("cannot inspect pairing"))?;
+    reconcile_locked(
+        state_path,
+        id.as_ref()
+            .map(|id| (id.client_cert_sha256.as_str(), id.instance_id.as_str())),
+    )
+}
+
+fn reconcile_locked(state_path: &Path, active_pair: Option<(&str, &str)>) -> io::Result<()> {
     match read_stored(state_path)? {
         ReadOutcome::Missing => Ok(()),
         ReadOutcome::Corrupt => forget_locked(state_path),

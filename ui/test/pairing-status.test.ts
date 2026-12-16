@@ -402,14 +402,14 @@ describe("awaiting mark confirmation", () => {
     expect(invokeMock).toHaveBeenCalledWith("answer_pairing", { action: "abandon", binding: "keyed-fresh" });
   });
 
-  it("does not offer the journal bridge or claim continuing liveness after first admission", () => {
+  it("offers the journal after admission without claiming continuing liveness", () => {
     const base = keyed("keyed_unfinished");
     expect(byId(ids["settings.journal.unavailable"])).toBeNull();
     const dump = { ...base, sync: { ...base.sync, journal_link: "offline" as const,
       pairing: { ...base.sync.pairing, phase: "paired" as const, detail: "keyed_connected" } } };
     app.__test__.setHealth(dump);
     app.__test__.renderSettings(dump);
-    expect(byId(ids["settings.journal.open"])).toBeNull();
+    expect(byId(ids["settings.journal.open"])).not.toBeNull();
     expect(present(ids["settings.pairing.state"]).textContent).toContain("paired with");
     expect(document.body.textContent).not.toContain("connected to your journal");
   });

@@ -2729,6 +2729,36 @@ function renderKeyedPairing(pane: HTMLElement, pairing: PairingState): boolean {
   return true;
 }
 
+function appendSetupOpen(pane: HTMLElement, dump: HealthDump): void {
+  const pairing = dump.sync.pairing;
+  if (dump.setup?.sequence_enabled === true && pairing.setup_browser_ready) {
+    const browserRow = document.createElement("div");
+    browserRow.style.marginTop = "8px";
+    const openBtn = actionButton(
+      t("windows.desktop.shared.copy.setupopenyourjournal"),
+      ids["settings.setup.browserJournal"],
+      !browserInFlight,
+      async () => {
+        if (browserInFlight) return;
+        browserInFlight = true;
+        try {
+          await invoke("open_setup_journal", { binding: pairing.binding });
+          setupActionError.browser = "";
+        } catch (error) {
+          setupActionError.browser = errorText(error);
+        } finally {
+          browserInFlight = false;
+          retryHealth();
+        }
+      },
+      browserInFlight,
+    );
+    browserRow.append(openBtn);
+    appendSetupError(browserRow, "browser");
+    pane.append(browserRow);
+  }
+}
+
 function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean } = {}): HTMLElement {
   const pairing = dump.sync.pairing;
   const presented = presentedPairing(pairing);
@@ -2746,7 +2776,10 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
     );
   }
 
-  if (renderKeyedPairing(pane, pairing)) return pane;
+  if (renderKeyedPairing(pane, pairing)) {
+    if (pairing.detail === "keyed_connected") appendSetupOpen(pane, dump);
+    return pane;
+  }
 
   if (presented.phase === "awaiting_confirmation") {
     if (dump.setup?.sequence_enabled === true && pairing.finish_connecting) {
@@ -2977,32 +3010,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
       .catch(() => {});
   }
 
-  if (dump.setup?.sequence_enabled === true && pairing.setup_browser_ready) {
-    const browserRow = document.createElement("div");
-    browserRow.style.marginTop = "8px";
-    const openBtn = actionButton(
-      t("windows.desktop.shared.copy.setupopenyourjournal"),
-      ids["settings.setup.browserJournal"],
-      !browserInFlight,
-      async () => {
-        if (browserInFlight) return;
-        browserInFlight = true;
-        try {
-          await invoke("open_setup_journal", { binding: pairing.binding });
-          setupActionError.browser = "";
-        } catch (error) {
-          setupActionError.browser = errorText(error);
-        } finally {
-          browserInFlight = false;
-          retryHealth();
-        }
-      },
-      browserInFlight,
-    );
-    browserRow.append(openBtn);
-    appendSetupError(browserRow, "browser");
-    pane.append(browserRow);
-  }
+  appendSetupOpen(pane, dump);
 
   const handoffId = dump.setup?.handoff_id;
   const handoffRevision = dump.setup?.handoff_revision;
@@ -6358,7 +6366,7 @@ function renderRouteContent(route: Route, dump: HealthDump): HTMLElement {
       const sync = section(t("windows.ui.sync"));
       sync.append(syncRow(dump.sync));
       const sections = [
-        ...(dump.sync.pairing.detail?.startsWith("keyed_") ? [] : [renderJournalOpenSection(dump)]),
+        ...(dump.sync.pairing.detail?.startsWith("keyed_") && dump.sync.pairing.detail !== "keyed_connected" ? [] : [renderJournalOpenSection(dump)]),
         renderPairingSection(dump),
         sync,
       ];

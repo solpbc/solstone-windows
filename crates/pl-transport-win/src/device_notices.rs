@@ -16,7 +16,9 @@ use std::path::{Path, PathBuf};
 
 #[cfg(not(windows))]
 use crate::credential::sync_published_path;
-use crate::credential::{owner_state_write_guard, publish_staged_file, PairedState};
+use crate::credential::{
+    active_pairing_locked, owner_state_write_guard, publish_staged_file, ActivePairingState,
+};
 use crate::TransportError;
 
 /// Upper bound on `notice-device-pending.json` reads (64 KiB).
@@ -105,16 +107,9 @@ fn pairing_matches_on_disk(state_path: &Path, binding: &str) -> Result<bool, Tra
     if binding.is_empty() {
         return Ok(false);
     }
-    let Some(state) = PairedState::read_setup_metadata(state_path)? else {
-        return Ok(false);
-    };
-    if state.retirement_intent.is_some() {
-        return Ok(false);
-    }
-    let Some(cred) = state.credential else {
-        return Ok(false);
-    };
-    Ok(crate::ack::JournalIdentity::from_credential(&cred).client_cert_sha256 == binding)
+    Ok(
+        matches!(active_pairing_locked(state_path)?, ActivePairingState::Paired(current) if current == binding),
+    )
 }
 
 /// Read the raw persisted JSON document bounded to [`MAX_STORE_BYTES`].

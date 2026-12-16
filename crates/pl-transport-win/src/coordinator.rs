@@ -2103,7 +2103,7 @@ impl UploadCoordinator {
             snapshot.upload.last_upload_duration_ms = Some(duration_ms);
             snapshot.upload.last_upload_bytes = Some(bytes);
             snapshot.upload.last_upload_path = Some(path);
-            snapshot.upload.last_upload_dial_attempts = Some(attempts);
+            snapshot.upload.last_upload_dial_attempts = (attempts != 0).then_some(attempts);
         }
     }
 

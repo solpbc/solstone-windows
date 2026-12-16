@@ -33,6 +33,7 @@ pub struct Owner {
     identity: Identity,
     carriers: Carriers,
     status: Mutex<Status>,
+    changed: Option<std::sync::Arc<tokio::sync::Notify>>,
 }
 
 impl Owner {
@@ -44,7 +45,18 @@ impl Owner {
             carriers: Carriers::new(identity.handle),
             identity,
             status: Mutex::new(Status::Active),
+            changed: None,
         })
+    }
+
+    pub(crate) fn notify_changes(&mut self, changed: std::sync::Arc<tokio::sync::Notify>) {
+        self.changed = Some(changed);
+    }
+
+    fn notify(&self) {
+        if let Some(wake) = &self.changed {
+            wake.notify_one();
+        }
     }
 
     pub fn status(&self) -> Status {
@@ -62,6 +74,7 @@ impl Owner {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if *status == Status::Active {
             *status = reason;
+            self.notify();
         }
     }
 
@@ -92,6 +105,7 @@ impl Owner {
         } else {
             Status::Storage
         };
+        self.notify();
     }
 
     fn snapshot(&self) -> Option<Snapshot> {
@@ -111,6 +125,14 @@ impl Owner {
                 None
             }
         }
+    }
+
+    // JournalIdentity and the mark use the public certificates. No signing
+    // material, access bundle, or legacy dial target leaves the slot.
+    pub(crate) fn public_identity(&self) -> Option<(crate::credential::Credential, bool)> {
+        let saved = self.snapshot()?;
+        let record = self.slot.confirmed(&saved).ok()?;
+        Some((record.public_credential(), record.hosted.is_some()))
     }
 
     pub fn is_current(&self) -> bool {

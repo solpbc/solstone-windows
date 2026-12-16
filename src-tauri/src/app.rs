@@ -1284,8 +1284,12 @@ pub fn run(
                 #[cfg(test)]
                 probe: None,
             });
-            if observer_model::setup::SETUP_SEQUENCE_ENABLED {
+            if legacy_resume && observer_model::setup::SETUP_SEQUENCE_ENABLED {
                 crate::ipc::recover_setup_browser_completion(&app.state::<AppState>());
+            }
+            #[cfg(all(windows, feature = "spl2"))]
+            if !legacy_resume {
+                crate::link_setup::reconcile_origin(&app.state::<AppState>());
             }
             crate::windows::sweep_pending_journal_origins(app.handle());
 
@@ -1305,6 +1309,14 @@ pub fn run(
             crate::screenshots::start(app.handle().clone(), source_counters.clone());
             // The folder source: owner-chosen folders, deterministic sorting, 5-min windows.
             crate::folders::start(app.handle().clone(), source_counters.clone());
+            #[cfg(all(windows, feature = "spl2"))]
+            if !legacy_resume {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    crate::link_setup::resume_confirmed(&handle.state::<AppState>()).await;
+                    crate::windows::sweep_pending_journal_origins(&handle);
+                });
+            }
             crate::import::start(app.handle().clone(), source_counters.clone());
             crate::import_discovery::start(app.handle().clone());
             crate::shared_sources::start(app.handle().clone(), source_counters);
@@ -1436,6 +1448,8 @@ pub fn run(
                     // And an update the menu names, or stops naming.
                     let mut update_notice = app.state::<crate::update::UpdateController>().notice();
                     loop {
+                        #[cfg(all(windows, feature = "spl2"))]
+                        crate::link_setup::settle(&app, &app.state::<AppState>()).await;
                         let mut dump = rx.borrow_and_update().clone();
                         let source_waiting = SourceWaitingCounts {
                             browsers: crate::browser::sealed_waiting(),

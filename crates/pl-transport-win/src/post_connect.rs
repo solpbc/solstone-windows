@@ -625,6 +625,9 @@ impl PostConnectController {
         let h2 = tokio::spawn(async move {
             let deadline = access.deadline;
             let job = async {
+                if access.client_slot.load().transport_client().is_none() {
+                    return true;
+                }
                 match access.fetch_access_outcome(&start.paired_id).await {
                     Ok(Some((validated, cas))) => {
                         access
@@ -1502,7 +1505,7 @@ impl PostConnectController {
         access_token: (u64, u64, [u8; 32]),
     ) {
         let client = self.client_slot.load();
-        if is_same_computer(&client.credential().endpoints) {
+        if client.transport_client().is_none() || is_same_computer(&client.credential().endpoints) {
             return;
         }
 
@@ -3119,6 +3122,7 @@ mod tests {
         let live_mutex = slot
             .load()
             .transport_client()
+            .unwrap()
             .live_token_mutex_for_test()
             .unwrap();
         assert_eq!(*live_mutex.lock().await, "T2");

@@ -1759,7 +1759,7 @@ async fn shutdown_journal_bridge_and_wait(state: &crate::app::AppState) {
     }
 }
 
-async fn drain_journal_bridges(state: &crate::app::AppState) {
+pub(crate) async fn drain_journal_bridges(state: &crate::app::AppState) {
     shutdown_journal_bridge_and_wait(state).await;
     let tasks = draining_journal_bridges()
         .lock()

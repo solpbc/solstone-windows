@@ -393,6 +393,12 @@ pub async fn answer_pairing_surface<S: crate::windows::JournalSurface>(
     let sync = state.sync.clone();
 
     let _journal_open_guard = state.journal_open_lock.lock().await;
+    #[cfg(all(windows, feature = "spl2"))]
+    if crate::link_setup::has_owner(state).await
+        || pl_transport_win::enrollment::setup::owns_profile(&cfg.state_path)
+    {
+        return Ok(());
+    }
     let effect = pl_transport_win::session::answer(
         act,
         &binding,
@@ -1803,21 +1809,34 @@ where
     ) {
         return Err("source setup is unfinished".into());
     }
-    let paired =
-        PairedState::load(&state.sync_config.state_path).map_err(|error| error.to_string())?;
-    if paired.retirement_intent.is_some()
-        || paired
-            .setup_activation
-            .as_ref()
-            .is_none_or(|activation| activation.binding != live_binding)
-        || paired.credential.as_ref().is_none_or(|credential| {
-            pl_transport_win::ack::JournalIdentity::from_credential(credential).client_cert_sha256
-                != live_binding
-        })
-    {
-        return Err("setup connection changed".into());
-    }
-    if !paired.setup_browser_opened {
+    #[cfg(all(windows, feature = "spl2"))]
+    let keyed = client.keyed_status().is_some();
+    #[cfg(not(all(windows, feature = "spl2")))]
+    let keyed = false;
+    let already_opened = if keyed {
+        if !pairing.setup_browser_ready {
+            return Err("setup connection changed".into());
+        }
+        false
+    } else {
+        let paired =
+            PairedState::load(&state.sync_config.state_path).map_err(|error| error.to_string())?;
+        if paired.retirement_intent.is_some()
+            || paired
+                .setup_activation
+                .as_ref()
+                .is_none_or(|activation| activation.binding != live_binding)
+            || paired.credential.as_ref().is_none_or(|credential| {
+                pl_transport_win::ack::JournalIdentity::from_credential(credential)
+                    .client_cert_sha256
+                    != live_binding
+            })
+        {
+            return Err("setup connection changed".into());
+        }
+        paired.setup_browser_opened
+    };
+    if !already_opened {
         let outcome = crate::windows::open_journal_locked(
             &journal_open,
             state,
@@ -1851,14 +1870,19 @@ where
             }
         }
     }
-    PairedState::mark_setup_browser_opened(&state.sync_config.state_path, &live_binding).map_err(
-        |error| match error {
-            pl_transport_win::StorageError::Transport(
-                pl_transport_win::TransportError::Pairing(_),
-            ) => "setup connection changed".to_string(),
-            _ => "setup progress could not be saved".to_string(),
-        },
-    )?;
+    if keyed {
+        if !client.gate_open() {
+            return Err("setup connection changed".into());
+        }
+    } else {
+        PairedState::mark_setup_browser_opened(&state.sync_config.state_path, &live_binding)
+            .map_err(|error| match error {
+                pl_transport_win::StorageError::Transport(
+                    pl_transport_win::TransportError::Pairing(_),
+                ) => "setup connection changed".to_string(),
+                _ => "setup progress could not be saved".to_string(),
+            })?;
+    }
     finish_setup_after_browser(state)?;
     state
         .sync

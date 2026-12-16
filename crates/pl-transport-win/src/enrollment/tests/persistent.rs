@@ -376,12 +376,153 @@ async fn superseded_or_repainted_admission_cannot_yield_an_owner() {
     let mut setup = setup::Setup::default();
     let previous = setup.present(&slot, saved, true).unwrap();
     setup.present(&slot, slot.load().unwrap(), false).unwrap();
-    assert!(setup.take_owner(&previous.binding).unwrap().is_none());
+    assert!(setup
+        .take_owner(&previous.binding, || {})
+        .unwrap()
+        .is_none());
     let stale = setup.present(&slot, slot.load().unwrap(), true).unwrap();
     replace(root.path());
     assert!(matches!(
-        setup.take_owner(&stale.binding),
+        setup.take_owner(&stale.binding, || {}),
         Err(Error::Storage)
     ));
-    assert!(setup.take_owner(&stale.binding).unwrap().is_none());
+    assert!(setup.take_owner(&stale.binding, || {}).unwrap().is_none());
+}
+
+async fn app_reply(peer: &mut Peer, response: &[u8]) {
+    let mut buf = [0; 4096];
+    let mut decoder = FrameDecoder::new();
+    loop {
+        let n = peer.read(&mut buf).await.unwrap();
+        assert_ne!(n, 0);
+        decoder.feed(&buf[..n]);
+        for frame in decoder.drain().unwrap() {
+            if frame.flags & FLAG_OPEN == 0 {
+                continue;
+            }
+            let headers = std::str::from_utf8(&frame.payload)
+                .unwrap()
+                .to_ascii_lowercase();
+            assert!(headers.starts_with("get /app/network/api/clients/self http/1.1"));
+            assert_eq!(headers.matches("x-solstone-protocol-version: 3").count(), 1);
+            if response.is_empty() {
+                return;
+            }
+            for (flags, payload) in [(FLAG_DATA, response.to_vec()), (FLAG_CLOSE, vec![])] {
+                peer.write_all(
+                    &Frame::new(frame.stream_id, flags, payload)
+                        .encode()
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            }
+            peer.flush().await.unwrap();
+            return;
+        }
+    }
+}
+
+#[tokio::test]
+async fn ordinary_traffic_reuses_after_403_and_lost_response_is_not_contact() {
+    timeout(LIMIT, async {
+        let (root, listener, owner) = fixture().await;
+        let client =
+            crate::ObserverClient::from_admission(Arc::into_inner(owner).unwrap()).unwrap();
+        assert!(client.credential().client_key_pem.is_empty());
+        assert!(client.credential().endpoints.is_empty());
+        assert!(client.transport_client().is_none());
+        assert!(client.get_relay_access().await.is_err());
+        assert!(client.get_local_endpoints().await.is_err());
+        tokio::join!(
+            async {
+                let mut peer = live(&listener).await;
+                app_reply(
+                    &mut peer,
+                    b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n",
+                )
+                .await;
+                app_reply(&mut peer, b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok").await;
+                app_reply(&mut peer, b"").await;
+            },
+            async {
+                assert_eq!(client.get_clients_self().await.unwrap().status, 403);
+                assert_eq!(client.get_clients_self().await.unwrap().body, b"ok");
+                assert!(client.get_clients_self().await.is_err());
+            }
+        );
+        assert!(client.gate_open());
+        let (result, ()) = tokio::join!(client.get_clients_self(), revoked(&listener, || {}));
+        assert!(result.is_err());
+        assert!(!client.gate_open());
+        assert!(Slot::at(root.path())
+            .unwrap()
+            .load()
+            .unwrap()
+            .identity()
+            .is_none());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn interrupted_first_confirmation_resets_once_then_reopens_the_same_profile() {
+    use crate::{
+        credential::{self, ActivePairingState},
+        device_notices, journal_origin,
+    };
+    let root = profile();
+    let path = root.path().join(credential::PAIRED_STATE_FILE_NAME);
+    let (slot, saved) = confirmed(root.path(), direct(2));
+    let initial = saved.revision().unwrap();
+    // Crash between TrafficOk and the app handoff, then fresh admission.
+    drop((slot, saved));
+    let reopen = || Slot::at(root.path()).unwrap();
+    let mut resets = 0;
+    let mut ui = setup::Setup::default();
+    let slot = reopen();
+    let p = ui.present(&slot, slot.load().unwrap(), true).unwrap();
+    let owner = ui.take_owner(&p.binding, || resets += 1).unwrap().unwrap();
+    assert!(owner.is_current());
+    let next = reopen().load().unwrap().revision().unwrap();
+    assert_ne!(initial, next);
+    assert!(reopen().finish_sources(initial, || panic!()).is_err());
+    let (view, _) = owner.public_identity().unwrap();
+    let id = crate::ack::JournalIdentity::from_credential(&view);
+    let binding = &id.client_cert_sha256;
+    assert!(
+        matches!(credential::read_active_pairing_state(&path),Ok(ActivePairingState::Paired(found)) if &found == binding)
+    );
+    let pending = serde_json::json!({"v":1,"binding_hash":spl_core::ca::sha256_hex(binding.as_bytes()),"events":[{"id":"pending"}]}).to_string();
+    assert!(device_notices::store(&path, binding, Some(&pending)).unwrap());
+    let origin = journal_origin::prepare_for_open(&path, binding, &id.instance_id)
+        .unwrap()
+        .unwrap();
+    assert!(journal_origin::record_port(&path, binding, &id.instance_id, 21000).unwrap());
+    owner.retire();
+    let slot = reopen();
+    let p = ui.present(&slot, slot.load().unwrap(), true).unwrap();
+    let owner = ui.take_owner(&p.binding, || resets += 1).unwrap().unwrap();
+    assert!(owner.is_current());
+    assert_eq!(resets, 1);
+    assert_eq!(reopen().load().unwrap().revision(), Some(next));
+    journal_origin::reconcile_keyed(&path).unwrap();
+    device_notices::reconcile_with_paired_state(&path, Some(binding)).unwrap();
+    assert_eq!(device_notices::read(&path).as_ref(), Some(&pending));
+    let reused = journal_origin::prepare_for_open(&path, binding, &id.instance_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(reused.profile_name, origin.profile_name);
+    assert_eq!(reused.preferred_port, Some(21000));
+
+    replace(root.path());
+    assert!(!owner.is_current());
+    assert!(!device_notices::store(&path, binding, None).unwrap());
+    assert!(!journal_origin::record_port(&path, binding, &id.instance_id, 21001).unwrap());
+    journal_origin::reconcile_keyed(&path).unwrap();
+    assert!(journal_origin::is_pending_removal(
+        &path,
+        &origin.profile_name
+    ));
 }
