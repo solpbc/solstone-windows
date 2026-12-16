@@ -12,7 +12,7 @@ use spl_core::crockford;
 use spl_core::pairlink::{self, PairLinkError, ParsedPairLink};
 use spl_core::relay_window;
 
-const PIN_MANIFEST_JSON: &str = "ca96764eca08a186e504668f42b234ece1ba9429b2ae3734124829e44f530e64";
+const PIN_MANIFEST_JSON: &str = "4c6096fb94a70e56784ae66604b698ffb325bed49c4dbaa0165afa456e32287a";
 const PIN_DEFINITION_JSON: &str =
     "918b0ade51280205b0853d7609a2b9928d4219b7a2d72a4e6a4f5c688c190e4a";
 const PIN_DEFINITION_SCHEMA_JSON: &str =

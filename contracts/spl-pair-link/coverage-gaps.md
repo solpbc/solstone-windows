@@ -3,7 +3,7 @@
 
 # SPL Pair-Link Coverage Gaps
 
-Engineering-internal coverage report for vendored bundle `10.1.0` conformance against `spl-core`.
+Engineering-internal coverage report for vendored bundle `10.1.1` conformance against `spl-core`.
 
 ## 1. Uncovered Predicates
 
