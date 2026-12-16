@@ -13,6 +13,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - when everything is off or idle, the solstone app does less background work.
+- if an update kept failing to install because the solstone app closed while getting it ready, it now installs.
 
 ## [2.0.76] - 2026-12-15
 
