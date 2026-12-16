@@ -654,8 +654,13 @@ fn verified_helper_for(
     package_path: &Path,
     squirrel_sha256: &[u8; 32],
 ) -> Result<std::fs::File, String> {
-    if let Ok(held) = verify_extracted_helper(update_exe_path, squirrel_sha256) {
-        return Ok(held);
+    match verify_extracted_helper(update_exe_path, squirrel_sha256) {
+        Ok(held) => return Ok(held),
+        Err(reason) => tracing::warn!(
+            target: "update",
+            %reason,
+            "update helper does not match the staged package; extracting it again"
+        ),
     }
     velopack::bundle::load_bundle_from_file(package_path)
         .and_then(|bundle| {
@@ -2863,6 +2868,19 @@ mod boundary_tests {
     }
 
     #[test]
+    fn helper_repair_is_verified_against_the_admitted_digest() {
+        let root = tempfile::tempdir().unwrap();
+        let package = root.path().join(NAME);
+        std::fs::write(&package, make_nupkg("2.0.34", b"package helper")).unwrap();
+        let update_exe = root.path().join("Update.exe");
+        std::fs::write(&update_exe, b"previous helper").unwrap();
+
+        // Extracted bytes that differ from the admitted digest are never handed back.
+        assert!(verified_helper_for(&update_exe, &package, &sha256(b"admitted helper")).is_err());
+        assert!(verified_helper_for(&update_exe, &package, &sha256(b"package helper")).is_ok());
+    }
+
+    #[test]
     fn apply_refuses_tampered_package_bytes_without_touching_the_helper() {
         let auth = TestAuthority::new("helper-tamper");
         let rec_bytes = std::fs::read(recorder()).unwrap();
@@ -2903,6 +2921,7 @@ mod boundary_tests {
             b"previous helper"
         );
         assert!(!root.path().join("Update.argv").exists());
+        assert!(!root.path().join("packages").join(NAME).exists());
     }
 
     #[test]
