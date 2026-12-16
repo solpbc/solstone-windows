@@ -812,7 +812,7 @@ function foundJournalLookApplies(dump: HealthDump): boolean {
   if (nativeContinuationPending(dump)) return false;
   return settingsShowsSetupFrame(dump)
     ? dump.setup?.wizard === "connection"
-    : activeRoute === "journal";
+    : activeRoute === "journal" || (showsDesktopShell(dump) && deskRow === "journal");
 }
 
 // Runs on the window's one-second clock. It costs one local lookup every few
@@ -850,9 +850,9 @@ async function connectFoundJournal(found: FoundJournal): Promise<void> {
   foundJournalPresses += 1;
   rerender();
   try {
-    await invoke("connect_found_journal", { instanceId: found.instance_id });
-    foundJournalConnected = true;
-    foundJournalConnectedAt = Date.now();
+    const result = await invoke<string | null>("connect_found_journal", { instanceId: found.instance_id });
+    foundJournalConnected = result !== "held";
+    foundJournalConnectedAt = foundJournalConnected ? Date.now() : null;
     foundJournal = null;
   } catch {
     // Nothing connected; the pairing status carries the failure to the next render.
@@ -914,7 +914,7 @@ function lapseFoundJournalPress(): void {
   }
 }
 
-function renderFoundJournal(found: FoundJournal): HTMLElement {
+function renderFoundJournal(found: FoundJournal, retry = false): HTMLElement {
   const panel = automation(document.createElement("div"), ids["settings.pairing.foundJournal"]);
   panel.style.display = "flex";
   panel.style.flexDirection = "column";
@@ -925,7 +925,7 @@ function renderFoundJournal(found: FoundJournal): HTMLElement {
   heading.style.fontWeight = "600";
   heading.style.fontSize = "14px";
   const connect = actionButton(
-    foundJournalConnecting ? t("windows.ui.connecting") : t("windows.ui.connecttoyourjournal"),
+    foundJournalConnecting ? t("windows.ui.connecting") : retry ? t("windows.desktop.shared.copy.tryagain") : t("windows.ui.connecttoyourjournal"),
     ids["settings.pairing.foundConnect"],
     !foundJournalConnecting,
     () => void connectFoundJournal(found),
@@ -2211,6 +2211,17 @@ function markTextForm(mark: MarkRenderSpec | null | undefined): string {
 
 // journal_label stays on the dump for compatibility and is never rendered.
 function pairingPhaseLabel(pairing: PairingState): string {
+  switch (pairing.detail) {
+    case "keyed_checking": return t("windows.pair.checking");
+    case "keyed_unfinished": return t("windows.pair.unfinished");
+    case "keyed_retained": return t("windows.pair.unknown");
+    case "keyed_mismatch": return t("windows.pair.mismatch");
+    case "keyed_invalid": return t("windows.pair.invalid");
+    case "keyed_interrupted": return t("windows.pair.interrupted");
+    case "keyed_local_failed": return t("windows.pair.localfail");
+    case "keyed_local_mismatch": return t("windows.pair.localmismatch");
+    case "keyed_ended": return t("windows.pair.ended");
+  }
   switch (pairing.phase) {
     case "not_paired":
       return t("windows.desktop.shared.app.notpaired");
@@ -2615,6 +2626,109 @@ function renderMigrationPanel(): HTMLElement | null {
   return renderMigrationFlow();
 }
 
+let abandoning: string | null = null;
+
+function renderKeyedPairing(pane: HTMLElement, pairing: PairingState): boolean {
+  const { binding, detail, mark } = pairing;
+  if (abandoning !== binding) abandoning = null;
+  if (!detail?.startsWith("keyed_")) return false;
+  const retry = t("windows.desktop.shared.copy.tryagain");
+  const startOver = t("windows.pair.restart");
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex; flex-wrap:wrap; gap:10px; margin-top:12px";
+  const button = (label: string, click: () => void, id?: string) => {
+    const b = actionButton(label, id, !pairingBusy, click, pairingBusy, "standard");
+    b.style.minHeight = "44px";
+    b.style.whiteSpace = "normal";
+    b.onkeydown = (event) => {
+      if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+    };
+    row.append(b);
+    return b;
+  };
+  const answer = (action: string) => async () => {
+    if (!binding || pairingBusy || latestHealth?.sync.pairing.binding !== binding) return;
+    pairingBusy = true;
+    abandoning = null;
+    try {
+      await invoke("answer_pairing", { binding, action });
+    } catch {
+      // The next health snapshot still owns the presentation.
+    } finally {
+      pairingBusy = false;
+      void retryHealth();
+    }
+  };
+  switch (detail) {
+    case "keyed_compare":
+    case "keyed_local": {
+      if (!displayableMark(mark) || ![mark.icon1, mark.icon2].every(
+        (icon) => typeof icon.name === "string" && icon.name.trim(),
+      )) {
+        pane.append(text("p", t("windows.pair.unreadable")));
+        button(retry, answer("recompute"));
+        break;
+      }
+      const local = detail === "keyed_local";
+      const card = renderConfirmCard(mark);
+      card.style.maxWidth = "100%";
+      const full = selectable(text("div", t("windows.pair.full", {
+        color1: mark.icon1.color.name, picture1: mark.icon1.name, angle1: String(mark.icon1.rot),
+        color2: mark.icon2.color.name, picture2: mark.icon2.name, angle2: String(mark.icon2.rot),
+        word1: mark.words[0], word2: mark.words[1],
+      })));
+      full.style.overflowWrap = "anywhere";
+      pane.append(card, text("strong", t("windows.pair.details")), full,
+        text("h3", local ? t("windows.pair.local") : t("windows.desktop.shared.copy.journalmarkconfirmquestion")),
+        text("p", local ? t("windows.pair.localcheck") : t("windows.pair.compare")));
+      button(t("windows.desktop.shared.copy.journalmarkmismatchbutton"), answer("reject"), ids["settings.pairing.confirmReject"]);
+      button(t("windows.desktop.shared.copy.journalmarkconfirmbutton"), answer("confirm"), ids["settings.pairing.confirmYes"]);
+      break;
+    }
+    case "keyed_unfinished":
+      if (binding && abandoning === binding) {
+        pane.append(text("h3", t("windows.pair.abandon")), text("p", t("windows.pair.abandonbody")));
+        const keep = button(t("windows.pair.keep"), () => {
+          abandoning = null;
+          rerender();
+        });
+        keep.id = "keep-attempt";
+        button(startOver, answer("abandon"));
+      } else {
+        pane.append(text("p", t("windows.pair.pending")));
+        button(retry, answer("retry"));
+        button(startOver, () => {
+          if (!binding || latestHealth?.sync.pairing.binding !== binding) return;
+          abandoning = binding;
+          rerender();
+          document.getElementById("keep-attempt")?.focus();
+        });
+      }
+      break;
+    case "keyed_retained":
+      pane.append(text("p", t("windows.pair.retained")));
+      button(retry, answer("retry"));
+      break;
+    case "keyed_checking":
+      return true;
+    case "keyed_connected":
+      pane.append(renderMarkCard(mark, "unavailable"));
+      return true;
+    default:
+      if (detail === "keyed_ended") pane.append(text("p", t("windows.pair.endedbody")));
+      if (detail === "keyed_local_failed") return false;
+      button(detail === "keyed_ended" ? t("windows.pill.refused") : t("windows.pair.link"), () => {
+        const input = pane.querySelector<HTMLInputElement>("input");
+        input?.focus();
+        input?.select();
+      });
+      pane.append(row);
+      return false;
+  }
+  pane.append(row);
+  return true;
+}
+
 function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean } = {}): HTMLElement {
   const pairing = dump.sync.pairing;
   const presented = presentedPairing(pairing);
@@ -2631,6 +2745,8 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
       ),
     );
   }
+
+  if (renderKeyedPairing(pane, pairing)) return pane;
 
   if (presented.phase === "awaiting_confirmation") {
     if (dump.setup?.sequence_enabled === true && pairing.finish_connecting) {
@@ -2802,7 +2918,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   const paired = pairing.phase === "paired";
   const found = !paired && foundJournal && !nativeContinuationPending(dump) ? foundJournal : null;
   if (found) {
-    pane.append(renderFoundJournal(found));
+    pane.append(renderFoundJournal(found, pairing.detail === "keyed_local_failed"));
   } else {
     pane.append(
       valueRow(
@@ -3080,7 +3196,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
 
   {
     const button = document.createElement("button");
-    const busy = pairingBusy || pairing.phase === "pairing";
+    const busy = pairingBusy || foundJournalConnecting || pairing.phase === "pairing";
     button.textContent = busy ? t("windows.ui.textcontent2") : t("windows.desktop.shared.setup.pair");
     button.disabled = busy;
     button.dataset.automationId = ids["settings.pairing.submit"];
@@ -3095,7 +3211,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
     button.style.cursor = busy ? "default" : "pointer";
     button.onclick = async () => {
       const link = pairingDraft.trim();
-      if (!link || pairingBusy) {
+      if (!link || pairingBusy || foundJournalConnecting) {
         return;
       }
       pairingBusy = true;
@@ -6242,7 +6358,7 @@ function renderRouteContent(route: Route, dump: HealthDump): HTMLElement {
       const sync = section(t("windows.ui.sync"));
       sync.append(syncRow(dump.sync));
       const sections = [
-        renderJournalOpenSection(dump),
+        ...(dump.sync.pairing.detail?.startsWith("keyed_") ? [] : [renderJournalOpenSection(dump)]),
         renderPairingSection(dump),
         sync,
       ];
@@ -13787,6 +13903,7 @@ export const __test__ = {
     foundJournalLookInFlight = false;
     foundJournalLookedAt = 0;
     foundJournalConnecting = false;
+    abandoning = null;
     foundJournalPresses = 0;
     foundJournalConnected = false;
     foundJournalConnectedAt = null;

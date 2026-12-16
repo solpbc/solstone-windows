@@ -4291,6 +4291,152 @@ const MESSAGES = {
       { name: "date", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.pair.abandon": {
+    resourceKey: "m77696e646f77732e706169722e6162616e646f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.abandonbody": {
+    resourceKey: "m77696e646f77732e706169722e6162616e646f6e626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.checking": {
+    resourceKey: "m77696e646f77732e706169722e636865636b696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.compare": {
+    resourceKey: "m77696e646f77732e706169722e636f6d70617265",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.details": {
+    resourceKey: "m77696e646f77732e706169722e64657461696c73",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.ended": {
+    resourceKey: "m77696e646f77732e706169722e656e646564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.endedbody": {
+    resourceKey: "m77696e646f77732e706169722e656e646564626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.full": {
+    resourceKey: "m77696e646f77732e706169722e66756c6c",
+    formatIntent: "text",
+    arguments: [
+      { name: "color1", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "picture1", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "angle1", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "color2", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "picture2", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "angle2", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "word1", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "word2", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.pair.interrupted": {
+    resourceKey: "m77696e646f77732e706169722e696e746572727570746564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.invalid": {
+    resourceKey: "m77696e646f77732e706169722e696e76616c6964",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.keep": {
+    resourceKey: "m77696e646f77732e706169722e6b656570",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.link": {
+    resourceKey: "m77696e646f77732e706169722e6c696e6b",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.local": {
+    resourceKey: "m77696e646f77732e706169722e6c6f63616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.localcheck": {
+    resourceKey: "m77696e646f77732e706169722e6c6f63616c636865636b",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.localfail": {
+    resourceKey: "m77696e646f77732e706169722e6c6f63616c6661696c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.localmismatch": {
+    resourceKey: "m77696e646f77732e706169722e6c6f63616c6d69736d61746368",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.mismatch": {
+    resourceKey: "m77696e646f77732e706169722e6d69736d61746368",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.pending": {
+    resourceKey: "m77696e646f77732e706169722e70656e64696e67",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.restart": {
+    resourceKey: "m77696e646f77732e706169722e72657374617274",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.retained": {
+    resourceKey: "m77696e646f77732e706169722e72657461696e6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.unfinished": {
+    resourceKey: "m77696e646f77732e706169722e756e66696e6973686564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.unknown": {
+    resourceKey: "m77696e646f77732e706169722e756e6b6e6f776e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.unreadable": {
+    resourceKey: "m77696e646f77732e706169722e756e7265616461626c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.pill.held": {
     resourceKey: "m77696e646f77732e70696c6c2e68656c64",
     formatIntent: "text",

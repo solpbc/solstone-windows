@@ -84,6 +84,7 @@ rustls.workspace = true
 tokio = { workspace = true, features = ["net", "io-util", "test-util"] }
 
 [features]
+spl2 = ["pl-transport-win/spl2"]
 default = ["browser-host"]
 # Default keeps the custom protocol off; release builds enable as needed.
 custom-protocol = ["tauri/custom-protocol"]

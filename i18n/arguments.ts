@@ -1870,6 +1870,62 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
+  "windows.pair.abandon": [],
+  "windows.pair.abandonbody": [],
+  "windows.pair.checking": [],
+  "windows.pair.compare": [],
+  "windows.pair.details": [],
+  "windows.pair.ended": [],
+  "windows.pair.endedbody": [],
+  "windows.pair.full": [
+    [
+      "color1",
+      "string"
+    ],
+    [
+      "picture1",
+      "string"
+    ],
+    [
+      "angle1",
+      "string"
+    ],
+    [
+      "color2",
+      "string"
+    ],
+    [
+      "picture2",
+      "string"
+    ],
+    [
+      "angle2",
+      "string"
+    ],
+    [
+      "word1",
+      "string"
+    ],
+    [
+      "word2",
+      "string"
+    ]
+  ],
+  "windows.pair.interrupted": [],
+  "windows.pair.invalid": [],
+  "windows.pair.keep": [],
+  "windows.pair.link": [],
+  "windows.pair.local": [],
+  "windows.pair.localcheck": [],
+  "windows.pair.localfail": [],
+  "windows.pair.localmismatch": [],
+  "windows.pair.mismatch": [],
+  "windows.pair.pending": [],
+  "windows.pair.restart": [],
+  "windows.pair.retained": [],
+  "windows.pair.unfinished": [],
+  "windows.pair.unknown": [],
+  "windows.pair.unreadable": [],
   "windows.pill.held": [],
   "windows.pill.heldwaiting": [
     [

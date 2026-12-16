@@ -197,7 +197,7 @@ mod first_request {
         Disconnected,
     }
 
-    async fn serve(listener: &TcpListener, root: &Path, outcome: Response) {
+    async fn serve(listener: &TcpListener, root: &Path, outcome: Response, start: &[u8]) {
         let (mut tls, auth) = receive(listener).await;
         let Ok(Verified::Live(live)) = auth.verify(Lookup::Live {
             id: [2; 16],
@@ -242,7 +242,7 @@ mod first_request {
             for frame in decoder.drain().unwrap() {
                 if frame.flags & FLAG_OPEN != 0 {
                     assert!(opened.replace(frame.stream_id).is_none());
-                    assert!(frame.payload.starts_with(b"GET /check HTTP/1.1"));
+                    assert!(frame.payload.starts_with(start));
                     assert!(reopen(root).state() == State::Confirmed);
                 }
                 if frame.flags & FLAG_CLOSE != 0 {
@@ -295,7 +295,7 @@ mod first_request {
                     .unwrap();
                 tls.flush().await.unwrap();
                 drop(tls);
-                serve(&second, root.path(), outcome).await;
+                serve(&second, root.path(), outcome, b"GET /check HTTP/1.1").await;
             };
             let (result, ()) = tokio::time::timeout(Duration::from_secs(10), async {
                 tokio::join!(
@@ -326,5 +326,118 @@ mod first_request {
                     .is_err()
             );
         }
+    }
+    #[tokio::test]
+    async fn setup_requires_a_current_presentation_and_a_current_slot() {
+        use setup::*;
+        let mut ui = Setup::default();
+        let root = profile();
+        let slot = || Slot::at(root.path()).unwrap();
+        let path = root.path().join(crate::credential::PAIRED_STATE_FILE_NAME);
+        assert!(can_start(&path));
+        let mut local = direct(2);
+        local.local = true;
+        let a = ui.staged(stage(root.path(), local, Ok(()))).unwrap();
+        assert!(owns_profile(&path) && !can_start(&path));
+        assert_eq!(a.detail.as_deref(), Some("keyed_local"));
+        assert!(a.mark.is_some());
+        let b = ui
+            .respond(slot(), &a.binding, "recompute", || panic!())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_ne!(a.binding, b.binding);
+        for (binding, action) in [
+            (&a.binding, "confirm"),
+            (&b.binding, "abandon"),
+            (&b.binding, "cancel"),
+        ] {
+            assert!(ui
+                .respond(slot(), binding, action, || panic!())
+                .await
+                .unwrap()
+                .is_none());
+        }
+        let mut reopened = Setup::default();
+        let read = slot();
+        let c = reopened
+            .present(&read, read.load().unwrap(), false)
+            .unwrap();
+        assert!(reopened
+            .respond(slot(), &b.binding, "confirm", || panic!())
+            .await
+            .unwrap()
+            .is_none());
+        let rejected = reopened
+            .respond(slot(), &c.binding, "reject", || panic!())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(rejected.detail.as_deref(), Some("keyed_mismatch"));
+        assert!(owns_profile(&path) && can_start(&path));
+        assert!(crate::handoff::read_active_progress(root.path())
+            .unwrap()
+            .is_none());
+        let _other = stage(root.path(), direct(3), Ok(()));
+        assert!(ui
+            .respond(slot(), &b.binding, "confirm", || panic!())
+            .await
+            .unwrap()
+            .is_none());
+        assert!(reopen(root.path()).state() == State::Unconfirmed);
+    }
+
+    #[tokio::test]
+    async fn setup_shows_connected_only_for_fresh_admission() {
+        tokio::time::timeout(Duration::from_secs(15), check_admission())
+            .await
+            .unwrap();
+    }
+
+    async fn check_admission() {
+        use setup::*;
+        let root = profile();
+        let slot = || Slot::at(root.path()).unwrap();
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let mut data = direct(2);
+        data.port = listener.local_addr().unwrap().port();
+        let mut ui = Setup::default();
+        let a = ui.staged(stage(root.path(), data, Ok(()))).unwrap();
+        let disconnect = || async { drop(listener.accept().await.unwrap()) };
+        let (answer, ()) = tokio::join!(
+            ui.respond(slot(), &a.binding, "confirm", || {
+                assert!(reopen(root.path()).state() == State::Approved);
+            }),
+            disconnect()
+        );
+        let b = answer.unwrap().unwrap();
+        assert_eq!(b.detail.as_deref(), Some("keyed_unfinished"));
+        let (answer, ()) = tokio::join!(
+            ui.respond(slot(), &b.binding, "retry", || {}),
+            serve(
+                &listener,
+                root.path(),
+                Response::Forbidden,
+                b"GET /app/link/local-endpoints HTTP/1.1"
+            )
+        );
+        assert_eq!(
+            answer.unwrap().unwrap().detail.as_deref(),
+            Some("keyed_connected")
+        );
+        let read = slot();
+        let c = ui.present(&read, read.load().unwrap(), false).unwrap();
+        assert_eq!(c.detail.as_deref(), Some("keyed_retained"));
+        assert!(ui
+            .respond(slot(), &c.binding, "abandon", || panic!())
+            .await
+            .unwrap()
+            .is_none());
+        let (answer, ()) =
+            tokio::join!(ui.respond(slot(), &c.binding, "retry", || {}), disconnect());
+        assert_eq!(
+            answer.unwrap().unwrap().detail.as_deref(),
+            Some("keyed_retained")
+        );
     }
 }

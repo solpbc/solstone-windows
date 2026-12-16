@@ -271,6 +271,12 @@ pub fn read_progress(data_root: &Path) -> io::Result<Option<SetupHandoffProgress
 
 pub fn read_active_progress(data_root: &Path) -> io::Result<Option<SetupHandoffProgress>> {
     let progress = read_progress(data_root)?;
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    if progress.is_none()
+        && crate::enrollment::setup::owns_profile(&data_root.join(PAIRED_STATE_FILE_NAME))
+    {
+        return Ok(None);
+    }
     let retired = PairedState::setup_handoff_history(&data_root.join(PAIRED_STATE_FILE_NAME))
         .map_err(|error| io::Error::other(error.to_string()))?;
     Ok(progress.filter(|progress| !retired.contains(&progress.handoff_id)))
@@ -965,6 +971,23 @@ mod tests {
         assert!(!dir.path().join(RECEIPT_FILE_NAME).exists());
         assert!(dir.path().join(MAILBOX_FILE_NAME).exists());
         probe.try_lock().unwrap();
+    }
+
+    #[cfg(feature = "spl2")]
+    #[test]
+    fn admitted_handoff_blocks_a_new_keyed_attempt() {
+        let dir = crate::credential::keyed::slot::tests::profile();
+        let path = dir.path().join(PAIRED_STATE_FILE_NAME);
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        write_mailbox(dir.path(), &sample_mailbox(ID_A));
+        assert_eq!(
+            process_mailbox(dir.path(), now, false).unwrap(),
+            MailboxOutcome::Accepted
+        );
+        assert!(!crate::enrollment::setup::can_start(&path));
     }
 
     #[test]

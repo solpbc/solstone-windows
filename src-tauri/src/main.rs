@@ -31,6 +31,8 @@ mod ipc;
 mod journal_import;
 mod journal_links;
 mod lifecycle;
+#[cfg(all(windows, feature = "spl2"))]
+mod link_setup;
 mod logs;
 mod mic;
 mod notices;

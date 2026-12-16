@@ -53,6 +53,8 @@ pub struct AppState {
     pub journal_bridge: Arc<Mutex<Option<pl_transport_win::journal_bridge::JournalBridgeHandle>>>,
     /// Native journal export download manager backing `window.solstoneJournalHost` v2.
     pub export_manager: Arc<pl_transport_win::export_download::ExportTransferManager>,
+    #[cfg(all(windows, feature = "spl2"))]
+    pub link_setup: tokio::sync::Mutex<pl_transport_win::enrollment::setup::Setup>,
     pub pairing_admission: std::sync::atomic::AtomicBool,
     /// Capture-exclusion rules controller (shared with the WGC screen source).
     pub exclusions: crate::exclusions::ExclusionController,
@@ -1200,9 +1202,27 @@ pub fn run(
             let liveness = sync_config.liveness.clone();
             let transfer_activity = sync_config.transfer_activity.clone();
             let mut slot = UploaderSlot::new();
-            let credential_access = tauri::async_runtime::block_on(
-                pl_transport_win::service::launch_resume(&sync_config, &sync, &mut slot),
-            );
+            #[cfg(all(windows, feature = "spl2"))]
+            let mut link_setup = pl_transport_win::enrollment::setup::Setup::default();
+            #[cfg(all(windows, feature = "spl2"))]
+            let legacy_resume = if let Some(pairing) = link_setup
+                .resume(&sync_config.state_path)
+                .unwrap_or_else(|error| Some(pl_transport_win::enrollment::setup::failure(error, false)))
+            {
+                sync.lock().unwrap().pairing = pairing;
+                false
+            } else {
+                true
+            };
+            #[cfg(not(all(windows, feature = "spl2")))]
+            let legacy_resume = true;
+            let credential_access = if legacy_resume {
+                tauri::async_runtime::block_on(
+                    pl_transport_win::service::launch_resume(&sync_config, &sync, &mut slot),
+                )
+            } else {
+                None
+            };
             let resumed_confirmed_binding = credential_access.as_ref().and_then(|access| {
                 let client = access.client_slot().load();
                 client
@@ -1257,6 +1277,8 @@ pub fn run(
                 journal_import_host: Mutex::new(None),
                 journal_bridge: Arc::new(Mutex::new(None)),
                 export_manager: Arc::clone(&export_manager),
+                #[cfg(all(windows, feature = "spl2"))]
+                link_setup: tokio::sync::Mutex::new(link_setup),
                 pairing_admission,
                 exclusions,
                 #[cfg(test)]

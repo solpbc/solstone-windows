@@ -160,6 +160,46 @@ describe("a journal found on this computer", () => {
     expect(looks()).toBe(0);
   });
 
+  it("offers Connect on the desktop journal shelf after mismatch and excludes handoffs", async () => {
+    setRoute("home");
+    answering(found);
+    const base = setupDump("connection");
+    const dump = { ...base, setup: { ...base.setup, wizard: "done" as const },
+      sync: { ...base.sync, pairing: { ...base.sync.pairing, detail: "keyed_mismatch" } } };
+    app.__test__.setHealth(dump);
+    app.__test__.renderSettings(dump);
+    const journal = [...document.querySelectorAll<HTMLElement>(".desk-shelf-name")]
+      .find(item => item.textContent === t("windows.desktop.shared.copy.setupjournalcardheading"));
+    journal!.click();
+    await look();
+    expect(byId(ids["settings.pairing.foundConnect"])).not.toBeNull();
+    const waiting = { ...dump, setup: { ...dump.setup, handoff_id: "h", handoff_expired: false } };
+    app.__test__.setHealth(waiting);
+    app.__test__.renderSettings(waiting);
+    await look();
+    expect(byId(ids["settings.pairing.foundConnect"])).toBeNull();
+    expect(looks()).toBe(1);
+  });
+
+  it("does not infer a connected result from a held same-account invitation", async () => {
+    setRoute("journal");
+    const dump = notPairedDump();
+    app.__test__.setHealth(dump);
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === "find_local_journal") return found;
+      if (command === "connect_found_journal") return "held";
+      if (command === "get_health") return dump;
+      return undefined;
+    });
+    app.__test__.renderSettings(dump);
+    await look();
+    byId(ids["settings.pairing.foundConnect"])!.click();
+    await vi.waitFor(() => expect(byId(ids["settings.pairing.foundJournal"])).toBeNull());
+    const paired = pairedWithMarkDump(found.mark);
+    app.__test__.renderSettings({ ...paired, sync: { ...paired.sync, journal_link: "connecting" } });
+    expect(byId(ids["settings.pairing.state"])?.textContent).not.toContain("connected to");
+  });
+
   it("connects only on the press, naming the journal it offered", async () => {
     setRoute("journal");
     const connect = vi.fn(async () => {

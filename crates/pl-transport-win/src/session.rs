@@ -351,6 +351,10 @@ where
     let mut slot = slot_mutex.lock().await;
     let mut access_guard = access_mutex.lock().await;
 
+    // A legacy submit may have waited behind a same-account invitation.
+    // Recheck under admission before touching the answer cache or dialing.
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    PairedState::read_setup_metadata(&cfg.state_path)?;
     prepare_answer_state(cfg)?;
 
     let paired = match crate::service::pair_with_identity_pending(
@@ -444,6 +448,10 @@ fn publish_found_journal_miss(sync: &Arc<Mutex<SyncSnapshot>>, cfg: &SyncConfig)
 /// pairing of any kind, no retirement in progress, and no setup handoff still
 /// waiting to be used.
 fn holds_no_pairing(cfg: &SyncConfig) -> bool {
+    #[cfg(all(feature = "spl2", any(windows, test)))]
+    if crate::enrollment::setup::owns_profile(&cfg.state_path) {
+        return crate::enrollment::setup::can_start(&cfg.state_path);
+    }
     let Ok(paired) = PairedState::load(&cfg.state_path) else {
         return false;
     };

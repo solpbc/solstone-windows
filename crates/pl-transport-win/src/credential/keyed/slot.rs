@@ -134,6 +134,9 @@ pub(crate) struct Snapshot {
 }
 
 impl Snapshot {
+    pub(crate) fn revision(&self) -> Option<[u8; 32]> {
+        self.revision
+    }
     pub(crate) fn identity(&self) -> Option<&Identity> {
         match &self.record {
             Record::Paired { direct, .. } => Some(&direct.identity),
@@ -241,6 +244,15 @@ mod native {
     }
 }
 
+// Routing only. Every read of the record still goes through load.
+pub(crate) fn has_prefix(path: &Path) -> bool {
+    let mut prefix = [0; PREFIX.len()];
+    native::open(path, false)
+        .and_then(|(mut file, _)| file.read_exact(&mut prefix))
+        .is_ok()
+        && prefix == PREFIX
+}
+
 impl Slot {
     #[cfg(windows)]
     pub(crate) fn local() -> Result<Self> {
@@ -311,6 +323,10 @@ impl Slot {
             revision: Some(spl_core::ca::sha256(bytes)),
             record,
         })
+    }
+
+    pub(crate) fn reopen_path(&self) -> Result<Self> {
+        Self::at(self.path.parent().ok_or(Unavailable)?)
     }
 
     pub(crate) fn load(&self) -> Result<Snapshot> {

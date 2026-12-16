@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+//! One live setup presentation. Only a reference travels through the view.
+//! The answer reopens the original disk revision under the pairing guard.
+use super::*;
+use crate::unknown_journals::mark_spec_for_jid;
+use observer_model::{PairingPhase, PairingState};
+use std::{path::Path, time::Duration};
+
+#[derive(Default)]
+pub struct Setup {
+    shown: Option<Presentation>,
+}
+
+struct Presentation {
+    reference: String,
+    revision: [u8; 32],
+    state: State,
+    readable: bool,
+}
+
+fn view(phase: PairingPhase, detail: &str) -> PairingState {
+    PairingState {
+        phase,
+        detail: Some(detail.to_owned()),
+        ..Default::default()
+    }
+}
+
+pub fn failure(error: Error, local: bool) -> PairingState {
+    view(
+        PairingPhase::Failed,
+        match error {
+            Error::Storage | Error::Occupied => "storage_unavailable",
+            Error::DifferentJournal => "keyed_local_mismatch",
+            _ if local => "keyed_local_failed",
+            Error::BadInvitation => "keyed_invalid",
+            _ => "keyed_interrupted",
+        },
+    )
+}
+
+pub fn checking() -> PairingState {
+    view(PairingPhase::Pairing, "keyed_checking")
+}
+
+pub fn legacy_link(text: &str) -> bool {
+    spl_core::pairlink::parse(text).is_ok()
+}
+
+fn reference() -> Result<String, Error> {
+    let mut bytes = [0; 32];
+    rustls::crypto::aws_lc_rs::default_provider()
+        .secure_random
+        .fill(&mut bytes)
+        .map_err(|_| Error::Storage)?;
+    Ok(format!("keyed-{}", ca::sha256_hex(&bytes)))
+}
+
+// Legacy setup metadata owns legacy files, including retirement history.
+// A sealed vacancy can only be created from a previously empty profile.
+pub fn owns_profile(path: &Path) -> bool {
+    crate::credential::keyed::slot::has_prefix(path)
+}
+
+pub fn can_start(path: &Path) -> bool {
+    let Some(root) = path.parent() else {
+        return false;
+    };
+    let vacant = Slot::at(root)
+        .and_then(|slot| slot.load())
+        .is_ok_and(|s| s.identity().is_none());
+    if !vacant {
+        return false;
+    }
+    match crate::handoff::read_progress(root) {
+        Ok(None) => true,
+        Ok(Some(progress)) => SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .is_ok_and(|now| progress.is_expired(now.as_millis() as u64)),
+        Err(_) => false,
+    }
+}
+
+impl Setup {
+    pub(super) fn present(
+        &mut self,
+        slot: &Slot,
+        saved: Snapshot,
+        admitted: bool,
+    ) -> Result<PairingState, Error> {
+        let Some(state) = saved.state() else {
+            if !slot.current(&saved) {
+                return Err(Error::Storage);
+            }
+            self.shown = None;
+            return Ok(PairingState::default());
+        };
+        let identity = saved.identity().ok_or(Error::Storage)?;
+        let mark = mark_spec_for_jid(&identity.jid);
+        let mut pairing = match state {
+            State::Unconfirmed => view(
+                PairingPhase::AwaitingConfirmation,
+                if saved.is_local() {
+                    "keyed_local"
+                } else {
+                    "keyed_compare"
+                },
+            ),
+            State::Approved => view(PairingPhase::AwaitingConfirmation, "keyed_unfinished"),
+            State::Confirmed if admitted => view(PairingPhase::Paired, "keyed_connected"),
+            State::Confirmed => view(PairingPhase::Failed, "keyed_retained"),
+        };
+        pairing.mark = mark;
+        pairing.binding = reference()?;
+        if !slot.current(&saved) {
+            return Err(Error::Storage);
+        }
+        self.shown = if admitted {
+            None
+        } else {
+            Some(Presentation {
+                reference: pairing.binding.clone(),
+                revision: saved.revision().ok_or(Error::Storage)?,
+                state,
+                readable: pairing.mark.is_some(),
+            })
+        };
+        Ok(pairing)
+    }
+
+    pub fn staged(&mut self, pending: Pending) -> Result<PairingState, Error> {
+        let s = pending.session;
+        self.present(&s.slot, s.snapshot, false)
+    }
+
+    #[cfg(windows)]
+    pub fn resume(&mut self, path: &Path) -> Result<Option<PairingState>, Error> {
+        if crate::credential::PairedState::read_setup_metadata(path).is_ok() {
+            return Ok(None);
+        }
+        let slot = Slot::local()?;
+        let saved = slot.load()?;
+        if saved.revision().is_none() {
+            return Ok(None);
+        }
+        self.present(&slot, saved, false).map(Some)
+    }
+
+    #[cfg(windows)]
+    pub async fn answer(
+        &mut self,
+        binding: &str,
+        action: &str,
+        checking: impl FnOnce(),
+    ) -> Result<Option<PairingState>, Error> {
+        self.respond(Slot::local()?, binding, action, checking)
+            .await
+    }
+
+    pub(super) async fn respond(
+        &mut self,
+        mut slot: Slot,
+        binding: &str,
+        action: &str,
+        checking: impl FnOnce(),
+    ) -> Result<Option<PairingState>, Error> {
+        let Some(shown) = &self.shown else {
+            return Ok(None);
+        };
+        let allowed = match (shown.state, action) {
+            (State::Unconfirmed, "confirm" | "reject") => shown.readable,
+            (State::Unconfirmed, "recompute")
+            | (State::Approved | State::Confirmed, "retry")
+            | (State::Approved, "abandon") => true,
+            _ => false,
+        };
+        if shown.reference != binding || !allowed {
+            return Ok(None);
+        }
+        let saved = slot.load()?;
+        if saved.revision() != Some(shown.revision) || saved.state() != Some(shown.state) {
+            return Ok(None);
+        }
+        self.shown = None;
+        if action == "recompute" {
+            return self.present(&slot, saved, false).map(Some);
+        }
+        let identity = saved.identity().ok_or(Error::Storage)?.clone();
+        if matches!(action, "reject" | "abandon") {
+            let reason = if action == "reject" {
+                Action::Mismatch
+            } else {
+                Action::Abandon
+            };
+            let vacant = slot.apply(saved, &identity, reason)?;
+            if !slot.current(&vacant) {
+                return Ok(None);
+            }
+            return Ok(Some(if action == "reject" {
+                view(PairingPhase::NotPaired, "keyed_mismatch")
+            } else {
+                PairingState::default()
+            }));
+        }
+        let saved = if action == "confirm" {
+            slot.apply(saved, &identity, Action::Approve)?
+        } else {
+            saved
+        };
+        let mut expected = saved.revision().ok_or(Error::Storage)?;
+        let mut admitted = false;
+        let next_slot = slot.reopen_path()?;
+        let session = Session::from_snapshot(slot, saved)?;
+        checking();
+        let result = session
+            .request_observed(
+                Request {
+                    method: "GET",
+                    path: "/app/link/local-endpoints",
+                    headers: &[],
+                    body: &[],
+                },
+                Instant::now() + Duration::from_secs(10),
+                |observed| {
+                    admitted = observed.state() == Some(State::Confirmed);
+                    if let Some(next) = observed.revision() {
+                        expected = next;
+                    }
+                },
+            )
+            .await;
+        if matches!(result, Err(Error::Storage)) {
+            return Err(Error::Storage);
+        }
+        let current = next_slot.load()?;
+        if current.revision() != Some(expected) {
+            // Discard the reply. Only the current slot may replace Checking.
+            return self.present(&next_slot, current, false).map(Some);
+        }
+        if matches!(result, Err(Error::Revoked)) {
+            return Ok(Some(view(PairingPhase::NotPaired, "keyed_ended")));
+        }
+        self.present(&next_slot, current, admitted).map(Some)
+    }
+}

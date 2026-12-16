@@ -265,6 +265,16 @@ pub async fn pair_session<S: crate::windows::JournalSurface>(
     state: &crate::app::AppState,
     link: String,
 ) -> Result<(), String> {
+    #[cfg(all(windows, feature = "spl2"))]
+    if !pl_transport_win::enrollment::setup::legacy_link(&link)
+        || pl_transport_win::enrollment::setup::owns_profile(&state.sync_config.state_path)
+    {
+        return Box::pin(crate::link_setup::start(
+            state,
+            crate::link_setup::Offer::Paste(&link),
+        ))
+        .await;
+    }
     // Snapshot everything needed by the uploader; the slot lock below serializes
     // the pairing handshake and replacement so concurrent pair attempts cannot
     // spawn competing uploaders.
@@ -368,6 +378,10 @@ pub async fn answer_pairing_surface<S: crate::windows::JournalSurface>(
     binding: String,
     action: String,
 ) -> Result<(), String> {
+    #[cfg(all(windows, feature = "spl2"))]
+    if binding.starts_with("keyed-") {
+        return Box::pin(crate::link_setup::answer(state, &binding, &action)).await;
+    }
     let act = match action.as_str() {
         "confirm" => pl_transport_win::session::PairingAction::Confirm,
         "reject" => pl_transport_win::session::PairingAction::Reject,
@@ -1514,10 +1528,24 @@ pub async fn connect_found_journal(
     app: tauri::AppHandle,
     state: tauri::State<'_, crate::app::AppState>,
     instance_id: String,
-) -> Result<(), String> {
-    Box::pin(connect_found_journal_surface(&app, &state, instance_id)).await
+) -> Result<Option<&'static str>, String> {
+    #[cfg(all(windows, feature = "spl2"))]
+    {
+        let _ = app;
+        Box::pin(crate::link_setup::start(
+            &state,
+            crate::link_setup::Offer::Local(&instance_id),
+        ))
+        .await?;
+        Ok(Some("held"))
+    }
+    #[cfg(not(all(windows, feature = "spl2")))]
+    Box::pin(connect_found_journal_surface(&app, &state, instance_id))
+        .await
+        .map(|()| None)
 }
 
+#[cfg(not(all(windows, feature = "spl2")))]
 pub async fn connect_found_journal_surface<S: crate::windows::JournalSurface>(
     surface: &S,
     state: &crate::app::AppState,

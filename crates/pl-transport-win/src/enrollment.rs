@@ -294,9 +294,20 @@ impl Session {
         Ok(())
     }
     pub async fn request(
+        self,
+        request: Request<'_>,
+        deadline: Instant,
+    ) -> Result<HttpResponse, Error> {
+        self.request_observed(request, deadline, |_| {}).await
+    }
+
+    // A saved confirmation from an earlier process is not evidence about
+    // this request. Report only the exact admission or retirement observed.
+    async fn request_observed(
         mut self,
         request: Request<'_>,
         deadline: Instant,
+        mut observed: impl FnMut(&Snapshot),
     ) -> Result<HttpResponse, Error> {
         if self.state == State::Unconfirmed {
             return Err(Error::ApprovalRequired);
@@ -346,12 +357,19 @@ impl Session {
                 let ok = id == self.identity.handle
                     && snapshot.take().is_some_and(|before| {
                         if self.state == State::Confirmed {
-                            self.slot.current(&before)
+                            if !self.slot.current(&before) {
+                                return false;
+                            }
+                            observed(&before);
                         } else {
-                            self.slot
-                                .apply(before, &self.identity, Action::TrafficOk)
-                                .is_ok()
+                            let Ok(confirmed) =
+                                self.slot.apply(before, &self.identity, Action::TrafficOk)
+                            else {
+                                return false;
+                            };
+                            observed(&confirmed);
                         }
+                        true
                     });
                 admitted = Some(ok);
                 ready(ok)
@@ -378,11 +396,12 @@ impl Session {
                 (Some(true), Err(_)) => return Err(Error::Uncertain),
                 (_, Err(Failure::Uncertain)) => return Err(Error::Uncertain),
                 (None, Err(Failure::Revoked(id))) if id == self.identity.handle => {
-                    self.slot.apply(
+                    let vacant = self.slot.apply(
                         snapshot.take().ok_or(Error::Storage)?,
                         &self.identity,
                         Action::Revoked,
                     )?;
+                    observed(&vacant);
                     return Err(Error::Revoked);
                 }
                 (None, Err(Failure::Unavailable)) => continue,
@@ -394,6 +413,7 @@ impl Session {
 }
 
 mod local;
+pub mod setup;
 #[cfg(windows)]
 pub use local::enroll_local;
 

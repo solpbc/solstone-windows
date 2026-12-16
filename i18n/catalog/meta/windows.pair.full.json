@@ -1,0 +1,50 @@
+{
+  "description": "Journal pairing in the Windows app.",
+  "context": "Journal mark comparison. Keep both colors, pictures, angles and words in order.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "color1",
+      "type": "string"
+    },
+    {
+      "name": "picture1",
+      "type": "string"
+    },
+    {
+      "name": "angle1",
+      "type": "string"
+    },
+    {
+      "name": "color2",
+      "type": "string"
+    },
+    {
+      "name": "picture2",
+      "type": "string"
+    },
+    {
+      "name": "angle2",
+      "type": "string"
+    },
+    {
+      "name": "word1",
+      "type": "string"
+    },
+    {
+      "name": "word2",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "0e85134af88224fd6d85f492316cec00fc72642a09e61a31502439f4f93464bb",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

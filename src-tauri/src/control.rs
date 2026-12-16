@@ -307,6 +307,45 @@ mod tests {
 
     static TEST_ID: AtomicU64 = AtomicU64::new(0);
 
+    #[cfg(all(windows, feature = "spl2"))]
+    #[tokio::test]
+    async fn queued_legacy_paste_does_not_displace_a_staged_comparison() {
+        let probe = Arc::new(crate::windows::OpenPairProbe::new());
+        let state = Arc::new(test_app_state(Some(probe.clone())));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let link = direct_pair_link(listener.local_addr().unwrap().port(), &[9; 16]);
+        let guard = state.journal_open_lock.lock().await;
+        let submitted = state.clone();
+        let task = tokio::spawn(async move {
+            crate::ipc::pair_session(&FakeJournalSurface::new(), &submitted, link).await
+        });
+        tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            probe.pair_at_lock.notified(),
+        )
+        .await
+        .unwrap();
+        let path = &state.sync_config.state_path;
+        let answer = pl_transport_win::answer::answer_path(path);
+        std::fs::write(&answer, b"untouched").unwrap();
+        std::fs::write(path, b"SPL2-WIN-1\0opaque").unwrap();
+        {
+            let mut sync = state.sync.lock().unwrap();
+            sync.pairing.phase = observer_model::PairingPhase::AwaitingConfirmation;
+            sync.pairing.binding = "keyed-held".to_owned();
+        }
+        probe.release_pair.notify_one();
+        drop(guard);
+        tokio::select! {
+            result = task => assert!(result.unwrap().is_err()),
+            _ = listener.accept() => panic!("unexpected legacy dial"),
+            _ = tokio::time::sleep(std::time::Duration::from_secs(5)) => panic!("queued submit hung"),
+        }
+        assert_eq!(std::fs::read(&answer).unwrap(), b"untouched");
+        assert_eq!(state.sync.lock().unwrap().pairing.binding, "keyed-held");
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
     fn test_app_state(probe: Option<Arc<crate::windows::OpenPairProbe>>) -> crate::app::AppState {
         let (cmd_tx, _cmd_rx) = tokio::sync::mpsc::unbounded_channel();
         let dir = std::env::temp_dir().join(format!(
@@ -377,6 +416,8 @@ mod tests {
                     Arc::new(|| None),
                 ),
             ),
+            #[cfg(all(windows, feature = "spl2"))]
+            link_setup: Default::default(),
             pairing_admission: std::sync::atomic::AtomicBool::new(false),
             exclusions: crate::exclusions::ExclusionController::new(exclusions_path),
             probe,

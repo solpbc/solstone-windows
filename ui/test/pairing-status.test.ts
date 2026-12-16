@@ -341,6 +341,89 @@ describe("awaiting mark confirmation", () => {
     };
   }
 
+  function keyed(detail: string, mark = sampleMarkSpec("liquefy", "smock")) {
+    const base = awaitingConfirmationDump(mark);
+    const dump = { ...base, sync: { ...base.sync, pairing: {
+      ...base.sync.pairing, binding: "keyed-fresh", detail,
+      phase: detail === "keyed_retained" ? "failed" as const : "awaiting_confirmation" as const,
+    } } };
+    app.__test__.setRoute("journal");
+    app.__test__.setHealth(dump);
+    app.__test__.renderSettings(dump);
+    return dump;
+  }
+
+  function button(label: string) {
+    return [...document.querySelectorAll("button")].find(b => b.textContent === label);
+  }
+
+  it.each(["keyed_local", "keyed_compare"])("binds the full mark and an explicit answer on %s", detail => {
+    invokeMock.mockClear();
+    keyed(detail);
+    const card = present(ids["settings.pairing.markCard"]);
+    expect(card.getAttribute("aria-label")).toBe("blue, purple · liquefy smock");
+    expect(card.querySelectorAll(".mark-chip")).toHaveLength(2);
+    expect(document.body.textContent).toContain("blue piano 45° · purple key 0° · liquefy · smock");
+    expect(document.body.textContent).toContain(detail === "keyed_local"
+      ? "pair with the journal on this computer?" : "does this match your journal?");
+    expect(byId(ids["settings.pairing.input"])).toBeNull();
+    expect(byId(ids["settings.pairing.confirmContinue"])).toBeNull();
+    const yes = present(ids["settings.pairing.confirmYes"]);
+    expect(document.activeElement).toBe(card);
+    expect(yes.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", repeat: true, cancelable: true }))).toBe(false);
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === "answer_pairing")).toBe(false);
+    yes.click();
+    yes.click();
+    expect(invokeMock.mock.calls.filter(([cmd]) => cmd === "answer_pairing"))
+      .toEqual([["answer_pairing", { action: "confirm", binding: "keyed-fresh" }]]);
+  });
+
+  it("offers recompute only when an otherwise drawable mark has no picture name", () => {
+    const mark = sampleMarkSpec();
+    mark.icon2.name = "";
+    keyed("keyed_compare", mark);
+    expect(byId(ids["settings.pairing.confirmYes"])).toBeNull();
+    expect(byId(ids["settings.pairing.confirmContinue"])).toBeNull();
+    expect(byId(ids["settings.pairing.confirmReject"])).toBeNull();
+    button("try again")!.click();
+    expect(invokeMock).toHaveBeenCalledWith("answer_pairing", { action: "recompute", binding: "keyed-fresh" });
+  });
+
+  it("requires deliberate abandonment and puts focus on keeping the attempt", () => {
+    invokeMock.mockClear();
+    keyed("keyed_unfinished");
+    button("start pairing over")!.click();
+    expect(document.activeElement).toBe(button("keep this attempt"));
+    button("keep this attempt")!.click();
+    expect(button("try again")).toBeDefined();
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === "answer_pairing")).toBe(false);
+    button("start pairing over")!.click();
+    button("start pairing over")!.click();
+    expect(invokeMock).toHaveBeenCalledWith("answer_pairing", { action: "abandon", binding: "keyed-fresh" });
+  });
+
+  it("does not offer the journal bridge or claim continuing liveness after first admission", () => {
+    const base = keyed("keyed_unfinished");
+    expect(byId(ids["settings.journal.unavailable"])).toBeNull();
+    const dump = { ...base, sync: { ...base.sync, journal_link: "offline" as const,
+      pairing: { ...base.sync.pairing, phase: "paired" as const, detail: "keyed_connected" } } };
+    app.__test__.setHealth(dump);
+    app.__test__.renderSettings(dump);
+    expect(byId(ids["settings.journal.open"])).toBeNull();
+    expect(present(ids["settings.pairing.state"]).textContent).toContain("paired with");
+    expect(document.body.textContent).not.toContain("connected to your journal");
+  });
+
+  it("preserves an offline confirmed pairing without a discard or new link", () => {
+    keyed("keyed_retained");
+    expect(byId(ids["settings.journal.unavailable"])).toBeNull();
+    expect(document.body.textContent).toContain("your pairing is still on this device");
+    expect(button("start pairing over")).toBeUndefined();
+    expect(byId(ids["settings.pairing.input"])).toBeNull();
+    button("try again")!.click();
+    expect(invokeMock).toHaveBeenCalledWith("answer_pairing", { action: "retry", binding: "keyed-fresh" });
+  });
+
   it("paints waiting for you to confirm your journal's mark on all four pairing-status sites", () => {
     const dump = awaitingConfirmationDump(null);
 
