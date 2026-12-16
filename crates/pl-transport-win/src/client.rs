@@ -2184,10 +2184,7 @@ impl ObserverClient {
     }
 
     pub(crate) fn v3_headers(&self) -> Vec<(String, String)> {
-        vec![(
-            PROTOCOL_VERSION_HEADER.to_string(),
-            OBSERVER_PROTOCOL_VERSION.to_string(),
-        )]
+        v3_headers()
     }
 
     async fn post_connect_exchange(
@@ -2529,15 +2526,7 @@ impl ObserverClient {
         &self,
         browser_headers: &[(String, String)],
     ) -> Vec<(String, String)> {
-        let mut headers = self.v3_headers();
-        headers.extend(
-            browser_headers
-                .iter()
-                .filter(|(name, _)| !is_observer_auth_header(name))
-                .cloned(),
-        );
-        append_locale_header(&mut headers, observer_model::i18n::locale());
-        headers
+        bridge_headers(self.v3_headers(), browser_headers)
     }
 
     fn next_boundary(&self) -> String {
@@ -2554,6 +2543,27 @@ fn map_selected_path(selected_path: SelectedPath) -> TransportPath {
 }
 
 const LOCALE_HEADER: &str = "X-Solstone-Locale";
+
+pub(crate) fn v3_headers() -> Vec<(String, String)> {
+    vec![(
+        PROTOCOL_VERSION_HEADER.to_string(),
+        OBSERVER_PROTOCOL_VERSION.to_string(),
+    )]
+}
+
+pub(crate) fn bridge_headers(
+    mut headers: Vec<(String, String)>,
+    browser_headers: &[(String, String)],
+) -> Vec<(String, String)> {
+    headers.extend(
+        browser_headers
+            .iter()
+            .filter(|(name, _)| !is_observer_auth_header(name))
+            .cloned(),
+    );
+    append_locale_header(&mut headers, observer_model::i18n::locale());
+    headers
+}
 
 fn is_observer_auth_header(name: &str) -> bool {
     name.eq_ignore_ascii_case("authorization")

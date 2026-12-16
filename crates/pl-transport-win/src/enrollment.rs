@@ -414,6 +414,7 @@ impl Session {
 
 mod local;
 pub mod setup;
+pub mod traffic;
 #[cfg(windows)]
 pub use local::enroll_local;
 

@@ -156,11 +156,18 @@ fn v3_callers_use_v3_headers_and_retired_identity_is_absent() {
 
     let client = fs::read_to_string(root.join("src/client.rs")).unwrap();
     let proxy_scope = caller_scope(&client, "pub(crate) fn proxy_headers(");
-    assert!(proxy_scope.contains("self.v3_headers()"));
-    assert!(proxy_scope.contains("!is_observer_auth_header(name)"));
-    assert!(!proxy_scope.contains("Authorization"));
-    assert!(!proxy_scope.contains("X-Solstone-Observer"));
-    assert!(!proxy_scope.contains("Bearer"));
+    assert!(proxy_scope.contains("bridge_headers(self.v3_headers(), browser_headers)"));
+    let keyed = fs::read_to_string(root.join("src/enrollment/traffic.rs")).unwrap();
+    let keyed_scope = caller_scope(&keyed, "fn proxy_headers(");
+    assert!(keyed_scope.contains("crate::client::bridge_headers("));
+    assert!(keyed_scope.contains("crate::client::v3_headers()"));
+    let shared = caller_scope(&client, "pub(crate) fn bridge_headers(");
+    assert!(shared.contains("!is_observer_auth_header(name)"));
+    for scope in [proxy_scope, keyed_scope, shared] {
+        assert!(!scope.contains("Authorization"));
+        assert!(!scope.contains("X-Solstone-Observer"));
+        assert!(!scope.contains("Bearer"));
+    }
 }
 
 #[test]

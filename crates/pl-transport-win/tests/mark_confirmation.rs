@@ -2310,6 +2310,14 @@ async fn session_pair_invalid_pairing_json_creates_empty_answer_file_and_leaves_
     .await;
     assert!(res.is_err());
 
+    if cfg!(feature = "spl2") {
+        // Unclassified bytes may belong to a sealed profile. Neither the
+        // answer cache nor an explicit legacy repair may change this profile.
+        assert!(!ans_path.exists());
+        assert_eq!(std::fs::read(&state_path).unwrap(), b"invalid json content");
+        return;
+    }
+
     let ans = read_answer(&ans_path)
         .unwrap()
         .expect("answer file must exist");
@@ -2442,6 +2450,22 @@ async fn session_pair_success_creates_empty_answer_before_saving_credential_and_
         || async {},
     )
     .await;
+    if cfg!(feature = "spl2") {
+        assert!(matches!(
+            res,
+            Err(pl_transport_win::TransportError::CredentialMalformed)
+        ));
+        assert_eq!(
+            mock_state
+                .enroll_hits
+                .load(std::sync::atomic::Ordering::SeqCst),
+            0
+        );
+        assert!(!ans_path.exists());
+        assert_eq!(std::fs::read(&state_path).unwrap(), b"invalid json content");
+        assert!(access.lock().await.is_none());
+        return;
+    }
     assert!(res.is_ok());
 
     let ans = read_answer(&ans_path)

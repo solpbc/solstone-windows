@@ -145,6 +145,8 @@ async fn abandon_during_a_failed_leg_stops_before_the_next_address() {
         .is_none());
 }
 
+pub(super) mod persistent;
+
 mod first_request {
     use super::*;
     use spl_core::{
@@ -158,7 +160,7 @@ mod first_request {
     };
     use tokio_rustls::{server::TlsStream, TlsAcceptor};
 
-    async fn receive(listener: &TcpListener) -> (TlsStream<TcpStream>, Auth) {
+    pub(super) async fn receive(listener: &TcpListener) -> (TlsStream<TcpStream>, Auth) {
         let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P384_SHA384).unwrap();
         let cert = rcgen::CertificateParams::default()
             .self_signed(&key)
@@ -412,6 +414,7 @@ mod first_request {
         );
         let b = answer.unwrap().unwrap();
         assert_eq!(b.detail.as_deref(), Some("keyed_unfinished"));
+        assert!(ui.take_owner(&b.binding).unwrap().is_none());
         let (answer, ()) = tokio::join!(
             ui.respond(slot(), &b.binding, "retry", || {}),
             serve(
@@ -421,13 +424,17 @@ mod first_request {
                 b"GET /app/link/local-endpoints HTTP/1.1"
             )
         );
-        assert_eq!(
-            answer.unwrap().unwrap().detail.as_deref(),
-            Some("keyed_connected")
-        );
+        let paired = answer.unwrap().unwrap();
+        assert_eq!(paired.detail.as_deref(), Some("keyed_connected"));
+        assert!(ui.take_owner(&b.binding).unwrap().is_none());
+        let owner = ui.take_owner(&paired.binding).unwrap().unwrap();
+        assert!(owner.is_current());
+        assert!(ui.take_owner(&paired.binding).unwrap().is_none());
+        owner.retire();
         let read = slot();
         let c = ui.present(&read, read.load().unwrap(), false).unwrap();
         assert_eq!(c.detail.as_deref(), Some("keyed_retained"));
+        assert!(ui.take_owner(&c.binding).unwrap().is_none());
         assert!(ui
             .respond(slot(), &c.binding, "abandon", || panic!())
             .await

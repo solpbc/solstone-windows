@@ -11,6 +11,7 @@ use std::{path::Path, time::Duration};
 #[derive(Default)]
 pub struct Setup {
     shown: Option<Presentation>,
+    admitted: Option<(String, traffic::Owner)>,
 }
 
 struct Presentation {
@@ -90,6 +91,7 @@ impl Setup {
         saved: Snapshot,
         admitted: bool,
     ) -> Result<PairingState, Error> {
+        self.admitted = None;
         let Some(state) = saved.state() else {
             if !slot.current(&saved) {
                 return Err(Error::Storage);
@@ -118,6 +120,7 @@ impl Setup {
             return Err(Error::Storage);
         }
         self.shown = if admitted {
+            self.admitted = Some((pairing.binding.clone(), traffic::Owner::new(slot, &saved)?));
             None
         } else {
             Some(Presentation {
@@ -130,6 +133,23 @@ impl Setup {
         Ok(pairing)
     }
 
+    /// Consume the exact admission from this presentation once. Merely
+    /// reopening a confirmed file never makes a connection available.
+    pub fn take_owner(&mut self, binding: &str) -> Result<Option<traffic::Owner>, Error> {
+        if !self
+            .admitted
+            .as_ref()
+            .is_some_and(|(shown, _)| shown == binding)
+        {
+            return Ok(None);
+        }
+        let (_, owner) = self.admitted.take().ok_or(Error::Storage)?;
+        if !owner.is_current() {
+            return Err(Error::Storage);
+        }
+        Ok(Some(owner))
+    }
+
     pub fn staged(&mut self, pending: Pending) -> Result<PairingState, Error> {
         let s = pending.session;
         self.present(&s.slot, s.snapshot, false)
@@ -137,6 +157,7 @@ impl Setup {
 
     #[cfg(windows)]
     pub fn resume(&mut self, path: &Path) -> Result<Option<PairingState>, Error> {
+        *self = Self::default();
         if crate::credential::PairedState::read_setup_metadata(path).is_ok() {
             return Ok(None);
         }

@@ -1,0 +1,387 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 sol pbc
+
+use super::{first_request::receive, *};
+use crate::enrollment::traffic::{Owner, Status};
+use observer_pl::{
+    CAP_COOKIE_NAME, OBSERVER_HANDLE_HEADER, OBSERVER_PROTOCOL_VERSION, PROTOCOL_VERSION_HEADER,
+    UPSTREAM_COOKIE_PREFIX,
+};
+use spl_core::{
+    bridge::BridgeNames,
+    frame::{Frame, FrameDecoder, FLAG_CLOSE, FLAG_DATA, FLAG_OPEN},
+    proof::{Auth, Lookup, Tombstone, Verified},
+};
+use spl_transport::journal_bridge::{
+    start_authenticated, AuthenticatedBridgeConfig, AuthenticatedConnections, CarrierOpener,
+};
+use std::sync::Arc;
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::TcpListener,
+    time::timeout,
+};
+use tokio_rustls::server::TlsStream;
+
+const LIMIT: Duration = Duration::from_secs(15);
+type Peer = TlsStream<TcpStream>;
+
+fn confirmed(root: &Path, data: Direct) -> (Slot, Snapshot) {
+    let Session {
+        mut slot,
+        snapshot,
+        identity,
+        ..
+    } = stage(root, data, Ok(()))
+        .session
+        .compare()
+        .unwrap()
+        .approve()
+        .unwrap();
+    let saved = slot.apply(snapshot, &identity, Action::TrafficOk).unwrap();
+    (slot, saved)
+}
+pub(in crate::enrollment) async fn fixture() -> (tempfile::TempDir, TcpListener, Arc<Owner>) {
+    let root = profile();
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let mut data = direct(2);
+    data.port = listener.local_addr().unwrap().port();
+    let (slot, saved) = confirmed(root.path(), data);
+    let owner = Arc::new(Owner::new(&slot, &saved).unwrap());
+    (root, listener, owner)
+}
+fn replace(root: &Path) {
+    let mut slot = Slot::at(root).unwrap();
+    let before = slot.load().unwrap();
+    let record = slot.confirmed(&before).unwrap();
+    let mut data = direct(3);
+    data.ca.clone_from(&record.ca);
+    data.identity.jid.clone_from(&record.identity.jid);
+    let old = record.identity.clone();
+    let empty = slot.apply(before, &old, Action::Revoked).unwrap();
+    slot.stage(empty, data).unwrap();
+}
+fn accept(auth: Auth) -> Vec<u8> {
+    let Ok(Verified::Live(live)) = auth.verify(Lookup::Live {
+        id: [2; 16],
+        dev: &[2; 32],
+        mig: &[0; 32],
+    }) else {
+        panic!()
+    };
+    live.authorized().to_vec()
+}
+async fn live(listener: &TcpListener) -> Peer {
+    let (mut peer, auth) = receive(listener).await;
+    peer.write_all(&accept(auth)).await.unwrap();
+    peer.flush().await.unwrap();
+    peer
+}
+async fn revoked(listener: &TcpListener, before: impl FnOnce()) {
+    let (mut peer, auth) = receive(listener).await;
+    let tomb = Tombstone::derive(&[2; 32], &[0; 32]).unwrap();
+    let Ok(Verified::Revoked(frame)) = auth.verify(Lookup::Retired([2; 16], &tomb)) else {
+        panic!()
+    };
+    before();
+    peer.write_all(&frame).await.unwrap();
+    peer.flush().await.unwrap();
+}
+async fn closed(mut peer: Peer) {
+    let mut buf = [0; 4096];
+    let mut decoder = FrameDecoder::new();
+    while let Ok(n) = peer.read(&mut buf).await {
+        if n == 0 {
+            break;
+        }
+        decoder.feed(&buf[..n]);
+        for frame in decoder.drain().unwrap() {
+            assert_eq!(frame.flags & FLAG_OPEN, 0);
+        }
+    }
+}
+async fn request(conn: &AuthenticatedConnections) -> Vec<u8> {
+    let (mut client, server) = tokio::io::duplex(65536);
+    conn.serve(server).await.unwrap();
+    client
+        .write_all(b"GET /check HTTP/1.1\r\nContent-Length: 0\r\n\r\n")
+        .await
+        .unwrap();
+    let mut bytes = Vec::new();
+    client.read_to_end(&mut bytes).await.unwrap();
+    bytes
+}
+async fn exchanges(listener: &TcpListener, count: usize) -> Peer {
+    let mut peer = live(listener).await;
+    let mut buf = [0; 4096];
+    let mut decoder = FrameDecoder::new();
+    let mut ids = Vec::new();
+    while ids.len() < count {
+        let n = peer.read(&mut buf).await.unwrap();
+        assert_ne!(n, 0);
+        decoder.feed(&buf[..n]);
+        for frame in decoder.drain().unwrap() {
+            if frame.flags & FLAG_OPEN == 0 {
+                continue;
+            }
+            assert!(!ids.contains(&frame.stream_id));
+            ids.push(frame.stream_id);
+            assert!(frame.payload.starts_with(b"GET /check HTTP/1.1"));
+            let headers = String::from_utf8(frame.payload)
+                .unwrap()
+                .to_ascii_lowercase();
+            assert!(headers.contains(&format!(
+                "{}: {}",
+                PROTOCOL_VERSION_HEADER.to_ascii_lowercase(),
+                OBSERVER_PROTOCOL_VERSION
+            )));
+            let data = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok".to_vec();
+            for (flags, payload) in [(FLAG_DATA, data), (FLAG_CLOSE, vec![])] {
+                peer.write_all(
+                    &Frame::new(frame.stream_id, flags, payload)
+                        .encode()
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            }
+            peer.flush().await.unwrap();
+        }
+    }
+    peer
+}
+
+fn bridge(owner: Arc<Owner>) -> spl_transport::journal_bridge::AuthenticatedBridgeHandle {
+    start_authenticated(AuthenticatedBridgeConfig::new(
+        owner,
+        BridgeNames {
+            capability_cookie_name: CAP_COOKIE_NAME.into(),
+            upstream_cookie_prefix: UPSTREAM_COOKIE_PREFIX.into(),
+            observer_header_name: OBSERVER_HANDLE_HEADER.to_ascii_lowercase(),
+            protocol_version_header_name: PROTOCOL_VERSION_HEADER.to_ascii_lowercase(),
+        },
+    ))
+}
+
+#[tokio::test]
+async fn live_bridge_reuses_one_proof_and_fences_replacement_on_cached_stream() {
+    timeout(LIMIT, async {
+        let (root, listener, owner) = fixture().await;
+        let headers = owner
+            .proxy_headers(&[
+                ("Authorization".into(), "untrusted".into()),
+                (OBSERVER_HANDLE_HEADER.into(), "untrusted".into()),
+                (PROTOCOL_VERSION_HEADER.into(), "untrusted".into()),
+                ("X-Solstone-Locale".into(), "fr".into()),
+            ])
+            .unwrap();
+        assert_eq!(
+            headers,
+            [
+                (
+                    PROTOCOL_VERSION_HEADER.into(),
+                    OBSERVER_PROTOCOL_VERSION.to_string()
+                ),
+                ("X-Solstone-Locale".into(), "fr".into())
+            ]
+        );
+        let bridge = bridge(owner.clone());
+        let conn = bridge.authenticated_connections();
+        let (peer, ()) = tokio::join!(exchanges(&listener, 2), async {
+            for _ in 0..2 {
+                assert!(request(&conn).await.ends_with(b"ok"));
+            }
+        });
+        let opening = tokio::spawn({
+            let owner = owner.clone();
+            async move { owner.dial_carrier().await }
+        });
+        let (pending, _) = receive(&listener).await;
+        replace(root.path());
+        assert!(!request(&conn).await.ends_with(b"ok"));
+        assert!(opening.await.unwrap().is_err());
+        assert_eq!(owner.status(), Status::Storage);
+        tokio::join!(closed(peer), closed(pending));
+        assert!(reopen(root.path()).state() == State::Unconfirmed);
+        bridge.shutdown_and_wait().await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn admission_rechecks_the_record_after_auth_without_a_cached_request() {
+    timeout(LIMIT, async {
+        let (root, listener, owner) = fixture().await;
+        let (first, sibling) = tokio::join!(owner.dial_carrier(), live(&listener));
+        let _leg = first.unwrap();
+        let (second, peer) = tokio::join!(owner.dial_carrier(), async {
+            let (mut peer, auth) = receive(&listener).await;
+            replace(root.path());
+            peer.write_all(&accept(auth)).await.unwrap();
+            peer.flush().await.unwrap();
+            peer
+        });
+        assert!(second.is_err());
+        assert_eq!(owner.status(), Status::Storage);
+        tokio::join!(closed(sibling), closed(peer));
+        assert!(reopen(root.path()).state() == State::Unconfirmed);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn verified_revocation_closes_every_leg_before_retiring_only_the_same_record() {
+    timeout(LIMIT, async {
+        for changed in [false, true] {
+            let (root, listener, owner) = fixture().await;
+            let (first, a) = tokio::join!(owner.dial_carrier(), live(&listener));
+            let (second, b) = tokio::join!(owner.dial_carrier(), live(&listener));
+            let _legs = (first.unwrap(), second.unwrap());
+            let (refused, ()) = tokio::join!(
+                owner.dial_carrier(),
+                revoked(&listener, || {
+                    if changed {
+                        replace(root.path())
+                    }
+                })
+            );
+            assert!(refused.is_err());
+            assert!(owner.dial_carrier().await.is_err());
+            tokio::join!(closed(a), closed(b));
+            if changed {
+                assert_eq!(owner.status(), Status::Storage);
+                assert!(reopen(root.path()).state() == State::Unconfirmed);
+            } else {
+                assert_eq!(owner.status(), Status::Revoked);
+                assert!(Slot::at(root.path())
+                    .unwrap()
+                    .load()
+                    .unwrap()
+                    .identity()
+                    .is_none());
+            }
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn lost_post_response_is_not_replayed_and_next_call_reconnects() {
+    timeout(LIMIT, async {
+        let (_root, listener, owner) = fixture().await;
+        let bridge = bridge(owner.clone());
+        let conn = bridge.authenticated_connections();
+        let (mut client, server) = tokio::io::duplex(65536);
+        conn.serve(server).await.unwrap();
+        client
+            .write_all(b"POST /once HTTP/1.1\r\nContent-Length: 4\r\n\r\nonce")
+            .await
+            .unwrap();
+        let mut peer = live(&listener).await;
+        let mut decoder = FrameDecoder::new();
+        let mut buf = [0; 1024];
+        let mut body = Vec::new();
+        let mut opened = false;
+        while body.len() < 4 {
+            let n = peer.read(&mut buf).await.unwrap();
+            assert_ne!(n, 0);
+            decoder.feed(&buf[..n]);
+            for frame in decoder.drain().unwrap() {
+                if frame.flags & FLAG_OPEN != 0 {
+                    assert!(!opened && frame.payload.starts_with(b"POST /once HTTP/1.1"));
+                    opened = true;
+                } else if frame.flags & FLAG_DATA != 0 {
+                    body.extend(frame.payload);
+                }
+            }
+        }
+        assert!(opened && body == b"once");
+        drop(peer);
+        let mut response = Vec::new();
+        tokio::select! {
+            _=listener.accept()=>panic!("unexpected replay"),
+            result=client.read_to_end(&mut response)=>{result.unwrap();}
+        }
+        assert!(!response.starts_with(b"HTTP/1.1 200"));
+        let (_peer, reply) = tokio::join!(exchanges(&listener, 1), request(&conn));
+        assert!(reply.ends_with(b"ok"));
+        assert_eq!(owner.status(), Status::Active);
+        bridge.shutdown_and_wait().await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn stalled_first_candidate_leaves_time_for_an_independent_proof() {
+    timeout(LIMIT, async {
+        let root = profile();
+        let first = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let mut data = direct(2);
+        data.port = first.local_addr().unwrap().port();
+        let next = Ipv4Addr::new(127, 0, 0, 2);
+        let last = TcpListener::bind((next, data.port)).await.unwrap();
+        data.addresses.push(next);
+        let (slot, saved) = confirmed(root.path(), data);
+        let owner = Owner::new(&slot, &saved).unwrap();
+        let dial = owner.dial_carrier();
+        let (result, (_held, _last)) = tokio::join!(dial, async {
+            let held = first.accept().await.unwrap();
+            (held, live(&last).await)
+        });
+        assert!(result.is_ok() && owner.is_current());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn busy_revocation_fences_without_reporting_a_successful_removal() {
+    timeout(LIMIT, async {
+        let (root, listener, owner) = fixture().await;
+        let mut held = None;
+        let (result, ()) = tokio::join!(
+            owner.dial_carrier(),
+            revoked(&listener, || {
+                let file = std::fs::File::options()
+                    .read(true)
+                    .write(true)
+                    .open(
+                        root.path()
+                            .join(crate::credential::PAIRED_STATE_FILE_NAME)
+                            .with_extension("writer.lock"),
+                    )
+                    .unwrap();
+                file.try_lock().unwrap();
+                held = Some(file);
+            })
+        );
+        drop(held);
+        assert!(result.is_err());
+        assert_eq!(owner.status(), Status::Storage);
+        assert!(owner.dial_carrier().await.is_err());
+        assert!(reopen(root.path()).state() == State::Confirmed);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn superseded_or_repainted_admission_cannot_yield_an_owner() {
+    let root = profile();
+    let (slot, saved) = confirmed(root.path(), direct(2));
+    let mut setup = setup::Setup::default();
+    let previous = setup.present(&slot, saved, true).unwrap();
+    setup.present(&slot, slot.load().unwrap(), false).unwrap();
+    assert!(setup.take_owner(&previous.binding).unwrap().is_none());
+    let stale = setup.present(&slot, slot.load().unwrap(), true).unwrap();
+    replace(root.path());
+    assert!(matches!(
+        setup.take_owner(&stale.binding),
+        Err(Error::Storage)
+    ));
+    assert!(setup.take_owner(&stale.binding).unwrap().is_none());
+}
