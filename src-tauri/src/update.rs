@@ -23,7 +23,8 @@
 //! distinct prehashed `ED` minisign with exact `package <FileName>` trusted
 //! comment). Before spawning stock Velopack `Update.exe`, this module re-verifies
 //! both the held `.nupkg` and `<root>\Update.exe` against the single `Squirrel.exe`
-//! entry hashed directly from the open `.nupkg` handle. Stock Velopack `Update.exe`
+//! entry hashed directly from the open `.nupkg` handle, extracting the helper again
+//! from that package when it does not match. Stock Velopack `Update.exe`
 //! reopens the package path after the parent exits, which remains an explicit
 //! post-exit same-user local boundary.
 
@@ -33,8 +34,8 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use observer_update::admission::{
-    check_plain_filename, owned_full_version, retain_admitted_pending_many, retire_asset,
-    AuthenticatedPackage,
+    check_plain_filename, is_squirrel_helper_entry, owned_full_version,
+    retain_admitted_pending_many, retire_asset, AuthenticatedPackage,
 };
 use observer_update::{
     classify_update_plan, format_update_plan, reduce, CheckInterval, CheckOutcome, CostDeferral,
@@ -642,6 +643,28 @@ fn package_still_held(admitted: &AdmittedPackage) -> bool {
     path_matches_held(&admitted.package.path, &admitted.package.held.file)
 }
 
+/// Verify `Update.exe` against the helper digest of the authenticated package
+/// and return its held handle. Velopack saves a downloaded package before it
+/// replaces `Update.exe`, so an app stopped in between keeps the previous helper
+/// next to a staged package; when the helper does not match, extract it again
+/// from that package (held open by the caller, so it cannot be replaced) and
+/// verify the result against the same digest.
+fn verified_helper_for(
+    update_exe_path: &Path,
+    package_path: &Path,
+    squirrel_sha256: &[u8; 32],
+) -> Result<std::fs::File, String> {
+    if let Ok(held) = verify_extracted_helper(update_exe_path, squirrel_sha256) {
+        return Ok(held);
+    }
+    velopack::bundle::load_bundle_from_file(package_path)
+        .and_then(|bundle| {
+            bundle.extract_zip_predicate_to_path(is_squirrel_helper_entry, update_exe_path)
+        })
+        .map_err(|error| format!("could not refresh the update helper: {error}"))?;
+    verify_extracted_helper(update_exe_path, squirrel_sha256)
+}
+
 fn spawn_admitted(
     manager: &UpdateManager,
     mut admitted: AdmittedPackage,
@@ -661,7 +684,8 @@ fn spawn_admitted(
         return Err("staged package helper digest mismatch".to_string());
     }
     let update_exe_path = manager.get_update_path();
-    let helper_guard = verify_extracted_helper(&update_exe_path, &squirrel_sha256)?;
+    let helper_guard =
+        verified_helper_for(&update_exe_path, &admitted.package.path, &squirrel_sha256)?;
 
     quiesce();
     let result = if !package_still_held(&admitted) {
@@ -2553,7 +2577,8 @@ mod boundary_tests {
             "installed <= running must remain untouched"
         );
 
-        // Tampered Update.exe refuses before quiesce or spawn.
+        // A tampered Update.exe is never spawned: it is replaced with the
+        // verified package's helper before quiesce, and only then spawned.
         auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
         auth.stage_pair(root.path(), NAME, &pkg, &offer_bytes);
         let mut tampered_helper = rec_bytes.clone();
@@ -2566,23 +2591,13 @@ mod boundary_tests {
                 || quiesced.set(quiesced.get() + 1),
                 || {}
             ),
-            ApplyOutcome::Failed(_)
-        ));
-        assert_eq!(quiesced.get(), 0);
-        assert!(!root.path().join("Update.argv").exists());
-
-        // Restore exact matching Update.exe -> spawns helper.
-        std::fs::write(root.path().join("Update.exe"), &rec_bytes).unwrap();
-        assert!(matches!(
-            apply_from_cache(
-                &manager,
-                &auth.ctx(root.path(), TEST_NOW),
-                || quiesced.set(quiesced.get() + 1),
-                || {}
-            ),
             ApplyOutcome::Started
         ));
         assert_eq!(quiesced.get(), 1);
+        assert_eq!(
+            std::fs::read(root.path().join("Update.exe")).unwrap(),
+            rec_bytes
+        );
     }
 
     #[test]
@@ -2661,6 +2676,233 @@ mod boundary_tests {
             read_staged_offer(root.path(), NAME).unwrap().unwrap(),
             offer2_bytes
         );
+    }
+
+    /// Velopack saves a downloaded package before it replaces `Update.exe`, so an
+    /// app stopped in between leaves an authenticated staged package next to the
+    /// previous helper (extraction is temp-then-rename), or in principle a missing
+    /// or short one. Apply must put the package's own helper back and start,
+    /// rather than refuse on every later attempt.
+    #[test]
+    fn apply_repairs_a_helper_left_by_an_interrupted_extraction() {
+        let auth = TestAuthority::new("helper-repair");
+        let rec_bytes = std::fs::read(recorder()).unwrap();
+        let pkg = make_nupkg("2.0.34", &rec_bytes);
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer_bytes, offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+        for helper_state in ["previous", "missing", "truncated"] {
+            let root = tempfile::tempdir().unwrap();
+            let manager = fixture_manager(
+                root.path(),
+                "http://127.0.0.1:9",
+                &auth,
+                b"previous helper",
+                "2.0.33",
+                TEST_NOW,
+            );
+            auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
+            auth.stage_pair(root.path(), NAME, &pkg, &offer_bytes);
+            let helper = root.path().join("Update.exe");
+            match helper_state {
+                "previous" => std::fs::write(
+                    root.path().join(".Update.exe.tmp.1.1.0"),
+                    &rec_bytes[..rec_bytes.len() / 2],
+                )
+                .unwrap(),
+                "missing" => std::fs::remove_file(&helper).unwrap(),
+                _ => std::fs::write(&helper, &rec_bytes[..rec_bytes.len() / 2]).unwrap(),
+            }
+            let quiesced = std::cell::Cell::new(0);
+
+            assert!(
+                matches!(
+                    apply_from_cache(
+                        &manager,
+                        &auth.ctx(root.path(), TEST_NOW),
+                        || quiesced.set(quiesced.get() + 1),
+                        || {}
+                    ),
+                    ApplyOutcome::Started
+                ),
+                "{helper_state} helper: apply must repair it and start"
+            );
+            assert_eq!(quiesced.get(), 1, "{helper_state}");
+            assert_eq!(
+                std::fs::read(&helper).ok().as_deref(),
+                Some(rec_bytes.as_slice()),
+                "{helper_state} helper: Update.exe must be the package's helper"
+            );
+        }
+    }
+
+    #[test]
+    fn apply_repairs_the_helper_from_the_newest_pending_package() {
+        let auth = TestAuthority::new("helper-newest");
+        let rec_bytes = std::fs::read(recorder()).unwrap();
+        let mut older_helper = rec_bytes.clone();
+        older_helper[0] ^= 0xff;
+        let older = make_nupkg("2.0.34", &older_helper);
+        let newer_name = "Solstone-2.0.35-full.nupkg";
+        let newer = make_nupkg("2.0.35", &rec_bytes);
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (older_offer_bytes, _) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &older);
+        let (newer_offer_bytes, newer_offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 2, [2, 0, 35], TEST_NOW, 10 * DAY, &newer);
+        let root = tempfile::tempdir().unwrap();
+        let manager = fixture_manager(
+            root.path(),
+            "http://127.0.0.1:9",
+            &auth,
+            &older_helper,
+            "2.0.33",
+            TEST_NOW,
+        );
+        auth.commit_trust_and_offer(
+            root.path(),
+            &trust,
+            &newer_offer_bytes,
+            &newer_offer,
+            TEST_NOW,
+        );
+        auth.stage_pair(root.path(), NAME, &older, &older_offer_bytes);
+        auth.stage_pair(root.path(), newer_name, &newer, &newer_offer_bytes);
+
+        assert!(matches!(
+            apply_from_cache(&manager, &auth.ctx(root.path(), TEST_NOW), || {}, || {}),
+            ApplyOutcome::Started
+        ));
+        assert_eq!(
+            std::fs::read(root.path().join("Update.exe")).unwrap(),
+            rec_bytes
+        );
+    }
+
+    #[test]
+    fn apply_leaves_a_matching_helper_untouched() {
+        let auth = TestAuthority::new("helper-intact");
+        let rec_bytes = std::fs::read(recorder()).unwrap();
+        let pkg = make_nupkg("2.0.34", &rec_bytes);
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer_bytes, offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+        let root = tempfile::tempdir().unwrap();
+        let manager = fixture_manager(
+            root.path(),
+            "http://127.0.0.1:9",
+            &auth,
+            &rec_bytes,
+            "2.0.33",
+            TEST_NOW,
+        );
+        auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
+        auth.stage_pair(root.path(), NAME, &pkg, &offer_bytes);
+        let helper = root.path().join("Update.exe");
+        let marker = UNIX_EPOCH + Duration::from_secs(1_600_000_000);
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&helper)
+            .unwrap()
+            .set_modified(marker)
+            .unwrap();
+
+        assert!(matches!(
+            apply_from_cache(&manager, &auth.ctx(root.path(), TEST_NOW), || {}, || {}),
+            ApplyOutcome::Started
+        ));
+        assert_eq!(
+            std::fs::metadata(&helper).unwrap().modified().unwrap(),
+            marker,
+            "a matching helper is not rewritten"
+        );
+    }
+
+    #[test]
+    fn apply_refuses_when_the_helper_cannot_be_repaired_and_keeps_the_package() {
+        let auth = TestAuthority::new("helper-blocked");
+        let rec_bytes = std::fs::read(recorder()).unwrap();
+        let pkg = make_nupkg("2.0.34", &rec_bytes);
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer_bytes, offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+        let root = tempfile::tempdir().unwrap();
+        let manager = fixture_manager(
+            root.path(),
+            "http://127.0.0.1:9",
+            &auth,
+            b"previous helper",
+            "2.0.33",
+            TEST_NOW,
+        );
+        auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
+        auth.stage_pair(root.path(), NAME, &pkg, &offer_bytes);
+        let helper = root.path().join("Update.exe");
+        std::fs::remove_file(&helper).unwrap();
+        std::fs::create_dir(&helper).unwrap();
+        let quiesced = std::cell::Cell::new(0);
+        let ctx = auth.ctx(root.path(), TEST_NOW);
+
+        assert!(matches!(
+            apply_from_cache(&manager, &ctx, || quiesced.set(quiesced.get() + 1), || {}),
+            ApplyOutcome::Failed(_)
+        ));
+        assert_eq!(quiesced.get(), 0);
+        assert!(helper.is_dir());
+        assert!(!root.path().join("Update.argv").exists());
+        assert!(root.path().join("packages").join(NAME).exists());
+        assert!(read_staged_offer(root.path(), NAME).unwrap().is_some());
+
+        // Once the path is free again, the next apply repairs and starts.
+        std::fs::remove_dir(&helper).unwrap();
+        assert!(matches!(
+            apply_from_cache(&manager, &ctx, || quiesced.set(quiesced.get() + 1), || {}),
+            ApplyOutcome::Started
+        ));
+        assert_eq!(std::fs::read(&helper).unwrap(), rec_bytes);
+    }
+
+    #[test]
+    fn apply_refuses_tampered_package_bytes_without_touching_the_helper() {
+        let auth = TestAuthority::new("helper-tamper");
+        let rec_bytes = std::fs::read(recorder()).unwrap();
+        let pkg = make_nupkg("2.0.34", &rec_bytes);
+        let trust = auth.trust_bundle(1, &[&auth.leaf1], &[], TEST_NOW, 30 * DAY);
+        let (offer_bytes, offer) =
+            auth.sign_offer_for(&auth.leaf1, 1, 1, [2, 0, 34], TEST_NOW, 10 * DAY, &pkg);
+        let mut other_helper = rec_bytes.clone();
+        other_helper[0] ^= 0xff;
+        let tampered = make_nupkg("2.0.34", &other_helper);
+        let root = tempfile::tempdir().unwrap();
+        let manager = fixture_manager(
+            root.path(),
+            "http://127.0.0.1:9",
+            &auth,
+            b"previous helper",
+            "2.0.33",
+            TEST_NOW,
+        );
+        auth.commit_trust_and_offer(root.path(), &trust, &offer_bytes, &offer, TEST_NOW);
+        auth.stage_pair(root.path(), NAME, &pkg, &offer_bytes);
+        // Same name and signature files, different bytes.
+        std::fs::write(root.path().join("packages").join(NAME), &tampered).unwrap();
+        let quiesced = std::cell::Cell::new(0);
+
+        assert!(matches!(
+            apply_from_cache(
+                &manager,
+                &auth.ctx(root.path(), TEST_NOW),
+                || quiesced.set(quiesced.get() + 1),
+                || {}
+            ),
+            ApplyOutcome::Failed(_)
+        ));
+        assert_eq!(quiesced.get(), 0);
+        assert_eq!(
+            std::fs::read(root.path().join("Update.exe")).unwrap(),
+            b"previous helper"
+        );
+        assert!(!root.path().join("Update.argv").exists());
     }
 
     #[test]
