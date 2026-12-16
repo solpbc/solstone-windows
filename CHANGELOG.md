@@ -4,16 +4,17 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.77] - 2026-12-16
 
 ### Added
 
-- when Claude Code or Codex session logs are in their usual windows folders (outside WSL), the solstone app for windows now offers each as its own source under add more. you can import your existing history once, or keep the source on for both existing and new sessions. only what you typed and the reply before it go into your journal (Claude Code prompts older than its kept transcripts arrive without replies), while tool output and non-interactive or SDK sessions stay out.
+- when Claude Code or Codex session logs are in their usual windows folders (outside WSL), the solstone app for windows now offers each as its own source under "add more". you can import your existing history once, or keep the source on for both existing and new sessions. only what you typed and the reply before it go into your journal (Claude Code prompts older than its kept transcripts arrive without replies), while tool output and non-interactive or SDK sessions stay out.
 
 ### Fixed
 
 - when everything is off or idle, the solstone app does less background work.
 - if an update kept failing to install because the solstone app closed while getting it ready, it now installs.
+- the "your journal" page in the solstone app for windows now offers to connect when it finds your journal on this PC and you aren't connected yet, the same as the connect step in setup does.
 
 ## [2.0.76] - 2026-12-15
 
