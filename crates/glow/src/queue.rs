@@ -288,28 +288,155 @@ impl Draft {
         if self.dir.join("editing").try_exists()? {
             return Err(invalid());
         }
-        let clip_count = self.data.clips.len();
-        for (i, clip) in std::mem::take(&mut self.data.clips).into_iter().enumerate() {
+        let packed = self.dir.join("packed");
+        if !packed.try_exists()? {
+            // Older drafts already contain immutable, indexed voice parts.
+            if !self.data.hashes.is_empty() {
+                if self.data.text.is_empty() && self.data.duration_ms < 3000 {
+                    return retire(&self.dir, &self.data.id);
+                }
+                self.finish()?;
+                let ready = self.dir.with_file_name(format!("ready-{}", self.data.id));
+                fs::rename(&self.dir, &ready)?;
+                let _ = fs::remove_file(ready.join("snapshot.json"));
+                return Ok(());
+            }
+            let staging = self.dir.join("packing");
+            if staging.try_exists()? {
+                fs::remove_dir_all(&staging)?;
+            }
+            fs::create_dir(&staging)?;
+            self.prepare(&staging)?;
+            fs::rename(staging, &packed)?;
+        }
+        for entry in fs::read_dir(&packed)? {
+            let entry = entry?;
+            fs::rename(entry.path(), self.dir.with_file_name(entry.file_name()))?;
+        }
+        retire(&self.dir, &self.data.id)
+    }
+
+    fn prepare(&self, staging: &Path) -> io::Result<()> {
+        let s = &self.data;
+        let duration = s.duration_ms;
+        if s.text.is_empty() && duration < 3000 {
+            return Ok(());
+        }
+        let size = observer_segment::DEFAULT_SEGMENT_SECS * 1000;
+        let mut windows = Vec::new();
+        let mut from = 0;
+        loop {
+            let mut end = duration.min(from + size);
+            if (1..3000).contains(&(duration - end)) {
+                end -= 3000;
+            }
+            let mut typing_ms = Vec::new();
+            let mut text = "";
+            for (i, &[a, b]) in s.typing_ms.iter().enumerate() {
+                let lo = a.max(from);
+                let hi = b.min(end);
+                if lo < hi || (a == b && lo == hi && (lo < end || end == duration)) {
+                    typing_ms.push([lo - from, hi - from]);
+                    if i + 1 == s.typing_ms.len() && hi == b {
+                        text = &s.text;
+                    }
+                }
+            }
+            let limit = end * 16 + if end == duration { 15 } else { 0 };
+            let mut voice = false;
+            for clip in &s.clips {
+                let n = clip
+                    .frames
+                    .checked_mul(16000)
+                    .and_then(|v| v.checked_div(u64::from(clip.rate)))
+                    .ok_or_else(invalid)?;
+                let at = clip.at_us / 1000 * 16;
+                voice |= n > 0 && at < limit && at + n > from * 16;
+            }
+            if voice || !text.is_empty() {
+                let data = Snapshot {
+                    opened_at: shifted(&s.opened_at, from)?,
+                    duration_ms: end - from,
+                    typing_ms,
+                    text: text.into(),
+                    ..Snapshot::default()
+                };
+                windows.push((
+                    from * 16,
+                    limit,
+                    Self {
+                        dir: PathBuf::new(),
+                        data,
+                        typing: false,
+                    },
+                ));
+            }
+            if end == duration {
+                break;
+            }
+            from = end;
+        }
+        let split = windows.len() > 1;
+        for (_, _, window) in &mut windows {
+            window.data.id = if split {
+                uuid::Uuid::new_v4().to_string()
+            } else {
+                s.id.clone()
+            };
+            window.dir = staging.join(format!("ready-{}", window.data.id));
+            fs::create_dir(&window.dir)?;
+            if split {
+                atomic(&window.dir.join("session"), s.id.as_bytes())?;
+            }
+        }
+        // Keep one resampler per run. Repack its minute blocks at the new local origin.
+        for (i, clip) in s.clips.iter().enumerate() {
             let file = fs::File::open(self.dir.join(format!("mic-{i}")))?;
             if file.metadata()?.len() < clip.frames.checked_mul(4).ok_or_else(invalid)? {
                 return Err(invalid());
             }
+            let mut pos = clip.at_us / 1000 * 16;
+            let mut pending = Vec::new();
             let mut offset = 0;
-            observer_audio::microphone_pcm16(file, clip.frames, clip.rate, |samples| {
-                self.part(Item {
-                    kind: "voice",
-                    at_ms: Some(clip.at_us / 1000 + offset / 16),
-                    data: STANDARD.encode(wav(samples, offset)),
-                })?;
-                offset += samples.len() as u64;
+            let mut left = clip.frames * 16000 / u64::from(clip.rate);
+            observer_audio::microphone_pcm16(file, clip.frames, clip.rate, |mut samples| {
+                while !samples.is_empty() {
+                    let (start, limit, window) = windows
+                        .iter_mut()
+                        .find(|(a, b, _)| *a <= pos && pos < *b)
+                        .ok_or_else(invalid)?;
+                    let n = samples
+                        .len()
+                        .min(960000 - pending.len())
+                        .min((*limit - pos) as usize);
+                    pending.extend_from_slice(&samples[..n]);
+                    samples = &samples[n..];
+                    pos += n as u64;
+                    left -= n as u64;
+                    if pending.len() == 960000 || pos == *limit || left == 0 {
+                        window.part(Item {
+                            kind: "voice",
+                            at_ms: Some((pos - *start - pending.len() as u64) / 16),
+                            data: STANDARD.encode(wav(&pending, offset)),
+                        })?;
+                        offset = if pos == *limit {
+                            0
+                        } else {
+                            offset + pending.len() as u64
+                        };
+                        pending.clear();
+                    }
+                }
                 Ok(())
             })?;
         }
-        if self.data.text.is_empty()
-            && (self.data.duration_ms < 3000 || self.data.hashes.is_empty())
-        {
-            return retire(&self.dir, &self.data.id);
+        for (_, _, mut window) in windows {
+            window.finish()?;
         }
+        Ok(())
+    }
+
+    fn finish(&mut self) -> io::Result<()> {
         if !self.data.typing_ms.is_empty() {
             let bytes = serde_json::to_vec(&Writing {
                 typing_ms: &self.data.typing_ms,
@@ -340,14 +467,23 @@ impl Draft {
         atomic(&self.dir.join("finish.json"), &finish)?;
         self.data.hashes.push(Sha256::digest(&finish).into());
         write(&self.dir.join("hashes.json"), &self.data.hashes)?;
-        let ready = self.dir.with_file_name(format!("ready-{}", self.data.id));
-        fs::rename(&self.dir, &ready)?;
-        let _ = fs::remove_file(ready.join("snapshot.json"));
-        for i in 0..clip_count {
-            let _ = fs::remove_file(ready.join(format!("mic-{i}")));
-        }
         Ok(())
     }
+}
+
+fn shifted(opened: &str, ms: u64) -> io::Result<String> {
+    if ms == 0 {
+        return Ok(opened.to_owned());
+    }
+    let start = opened
+        .get(..19)
+        .ok_or(io::ErrorKind::InvalidData)?
+        .parse::<jiff::civil::DateTime>()
+        .map_err(io::Error::other)?;
+    let later = start
+        .checked_add(jiff::SignedDuration::from_secs((ms / 1000) as i64))
+        .map_err(io::Error::other)?;
+    Ok(format!("{later}{}", &opened[19..]))
 }
 
 fn wav(samples: &[i16], offset: u64) -> Vec<u8> {
@@ -436,6 +572,7 @@ pub struct Pending {
     id: String,
 }
 pub struct Request {
+    pub session: Option<String>,
     pub index: Option<usize>,
     pub bytes: Vec<u8>,
     hash: String,
@@ -518,7 +655,17 @@ impl Pending {
         if Sha256::digest(&bytes)[..] != expected[..] {
             return Err(invalid());
         }
+        let session = if index.is_none() && self.dir.join("session").try_exists()? {
+            let id = fs::read_to_string(self.dir.join("session"))?;
+            if !valid_id(&id) {
+                return Err(invalid());
+            }
+            Some(id)
+        } else {
+            None
+        };
         Ok(Request {
+            session,
             index,
             hash: digest(&bytes),
             bytes,
@@ -594,13 +741,99 @@ mod tests {
         q.pop().unwrap()
     }
     fn ack(q: &Pending, r: Request) -> Outcome {
-        let mut body = json!({"id":ID,"sha256":digest(&r.bytes)});
+        let mut body = json!({"id":q.id,"sha256":digest(&r.bytes)});
         if let Some(i) = r.index {
             body["index"] = i.into();
         }
         let binding = r.binding.clone();
         q.accept(&binding, r, 200, &serde_json::to_vec(&body).unwrap())
             .unwrap()
+    }
+
+    #[test]
+    fn roll_across_midnight_after_resampling_and_resume_only_remaining_sends() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = start(d.path());
+        let frames = vec![0.25; 48000 * 2];
+        draft.record(299_000_000, 48000, &frames, true).unwrap();
+        draft.mode(true, 400000).unwrap();
+        draft.begin_edit().unwrap();
+        draft.replace(601000, "last".into()).unwrap();
+        let packed = draft.dir.join("packed");
+        fs::create_dir(&packed).unwrap();
+        draft.prepare(&packed).unwrap();
+        let mut siblings = pending(&packed).unwrap();
+        siblings.sort_by_key(|q| {
+            read::<Value>(&q.dir.join("finish.json")).unwrap()["opened_at"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        });
+        assert_eq!(siblings.len(), 3);
+        let mut audio = Vec::new();
+        for (i, q) in siblings.iter().enumerate() {
+            let f = read::<Value>(&q.dir.join("finish.json")).unwrap();
+            assert_eq!(f["duration_ms"], [300000, 297000, 4000][i]);
+            assert_ne!(f["id"], ID);
+            if i == 1 {
+                assert_eq!(f["opened_at"], "2026-12-13T00:04:58.000-07:00");
+            }
+            for _ in 0..f["parts"].as_u64().unwrap() {
+                let request = q.next("p").unwrap();
+                assert_eq!(request.session, None);
+                let part: Value = serde_json::from_slice(&request.bytes).unwrap();
+                let item = &part["items"][0];
+                let raw = STANDARD.decode(item["data"].as_str().unwrap()).unwrap();
+                if item["kind"] == "voice" {
+                    assert_eq!(item["at_ms"], [299000, 0][i]);
+                    assert_eq!(raw.len(), 32000 + 72);
+                    assert_eq!(&raw[raw.len() - 8..], &[0; 8]);
+                    audio.extend_from_slice(&raw[44..raw.len() - 28]);
+                } else {
+                    assert_eq!(
+                        serde_json::from_slice::<Value>(&raw).unwrap()["text"],
+                        ["", "last"][i - 1]
+                    );
+                }
+                assert_eq!(ack(q, request), Outcome::More);
+            }
+            assert_eq!(q.next("p").unwrap().session.as_deref(), Some(ID));
+        }
+        let mut expected = Vec::new();
+        observer_audio::microphone_pcm16(
+            fs::File::open(draft.dir.join("mic-0")).unwrap(),
+            96000,
+            48000,
+            |pcm| {
+                expected.extend(pcm.iter().flat_map(|x| x.to_le_bytes()));
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(audio, expected);
+        let first = &siblings[0];
+        assert_eq!(ack(first, first.next("p").unwrap()), Outcome::Retired);
+        let retry = siblings[1].next("p").unwrap();
+        drop(draft);
+        recover(d.path()).unwrap();
+        let ready = pending(d.path()).unwrap();
+        assert_eq!(ready.len(), 2);
+        let q = ready.iter().find(|q| q.id == siblings[1].id).unwrap();
+        assert_eq!(q.next("p").unwrap().bytes, retry.bytes);
+        assert_eq!(q.next("p").unwrap().session.as_deref(), Some(ID));
+    }
+
+    #[test]
+    fn sparse_writing_is_one_send() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = start(d.path());
+        draft.mode(true, 0).unwrap();
+        draft.begin_edit().unwrap();
+        draft.replace(325000, "kept".into()).unwrap();
+        draft.close(325000).unwrap();
+        let q = only(d.path());
+        assert_eq!(q.id, ID);
+        assert!(!q.dir.join("session").exists());
     }
 
     #[test]

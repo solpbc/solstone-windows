@@ -446,7 +446,14 @@ async fn sync(s: &Service) {
             if !peer.valid(s) || !s.lock().offered() {
                 return;
             }
-            let Ok(response) = c.glow_send(request.index.is_none(), &request.bytes).await else {
+            let Ok(response) = c
+                .glow_send(
+                    request.index.is_none(),
+                    &request.bytes,
+                    request.session.as_deref(),
+                )
+                .await
+            else {
                 return;
             };
             let outcome = {

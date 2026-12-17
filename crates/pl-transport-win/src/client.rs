@@ -2190,10 +2190,14 @@ impl ObserverClient {
         &self,
         finish: bool,
         body: &[u8],
+        session: Option<&str>,
     ) -> Result<HttpResponse, TransportError> {
         let mut headers = self.v3_headers();
         headers.push(("Content-Type".into(), "application/json".into()));
         let route = if finish {
+            if let Some(id) = session {
+                headers.push(("X-Solstone-Glow-Session".into(), id.into()));
+            }
             OrdinaryRequest::GlowFinish
         } else {
             OrdinaryRequest::GlowPart

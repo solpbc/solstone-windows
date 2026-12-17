@@ -2002,12 +2002,15 @@ name = "glow-input"
 version = "2.0.77"
 dependencies = [
  "base64 0.22.1",
+ "jiff",
  "observer-audio",
  "observer-model",
+ "observer-segment",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "tempfile",
+ "uuid",
 ]
 
 [[package]]
