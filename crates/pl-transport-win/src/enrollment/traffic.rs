@@ -90,7 +90,6 @@ impl OwnerState {
     }
 
     fn stop(&self, reason: Status) {
-        self.carriers.retire();
         if self
             .status
             .compare_exchange(ACTIVE, reason as u8, Ordering::AcqRel, Ordering::Acquire)
@@ -98,17 +97,22 @@ impl OwnerState {
         {
             self.notify();
         }
+        // Retire after publishing status so callers woken by Carriers::retired
+        // immediately observe the terminal state and dirty flag.
+        self.carriers.retire();
     }
 
-    // Retire carriers synchronously and fence stop(Storage) while the blocking
-    // vacancy write runs. Returns None if revocation already completed.
+    // Transition to REVOKING and retire carriers synchronously to fence
+    // stop(Storage) while the blocking vacancy write runs. Returns None if
+    // revocation already completed.
     fn begin_revoke(self: &Arc<Self>) -> Option<RevokePermit> {
-        self.carriers.retire();
         self.pending_revokes.fetch_add(1, Ordering::AcqRel);
-        match self
-            .status
-            .compare_exchange(ACTIVE, REVOKING, Ordering::AcqRel, Ordering::Acquire)
-        {
+        let permit = match self.status.compare_exchange(
+            ACTIVE,
+            REVOKING,
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        ) {
             Err(REVOKED) => {
                 self.pending_revokes.fetch_sub(1, Ordering::AcqRel);
                 None
@@ -117,11 +121,12 @@ impl OwnerState {
                 state: Arc::clone(self),
                 disarmed: false,
             }),
-        }
+        };
+        self.carriers.retire();
+        permit
     }
 
     fn fail_revoke(&self) {
-        self.carriers.retire();
         if self
             .status
             .compare_exchange(REVOKING, STORAGE, Ordering::AcqRel, Ordering::Acquire)
@@ -133,6 +138,7 @@ impl OwnerState {
         {
             self.notify();
         }
+        self.carriers.retire();
     }
 
     // A local close can coincide with the final poll of a verified refusal.
