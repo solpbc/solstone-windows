@@ -336,7 +336,8 @@ impl Session {
             if now >= deadline {
                 break;
             }
-            let attempt = now + deadline.duration_since(now) / (count - i) as u32;
+            let attempt =
+                now + deadline.duration_since(now) / count.saturating_sub(i).max(1) as u32;
             // Another process can abandon a pending pairing while the previous
             // address is answering. A later AUTH could promote it remotely.
             let before = snapshot.as_ref().ok_or(Error::Storage)?;

@@ -555,20 +555,40 @@ async fn hot_path_checks_avoid_unseals_and_sibling_openers_fence_replacement() {
         "dial must offload unseals to spawn_blocking"
     );
 
-    // Sibling CarrierOpener::proxy_headers impls stay active before replacement
-    // and reject with 0 unseals after an in-process Slot::publish.
+    // Owner::proxy_headers itself and all three sibling CarrierOpener impls
+    // stay active before replacement and reject with 0 unseals after an
+    // in-process Slot::publish.
+    {
+        let (owner_root, _owner_listener, direct_owner) = fixture().await;
+        let g_before = direct_owner.seen_generation();
+        let u_before = UNSEALS.get();
+        let r_before = READS.get();
+        for _ in 0..100 {
+            assert!(direct_owner.proxy_headers(&[]).is_ok());
+        }
+        let g_after = generation();
+        assert_eq!(UNSEALS.get(), u_before);
+        assert!(READS.get() - r_before <= (g_after - g_before) as usize);
+
+        replace(owner_root.path());
+        let u_fence = UNSEALS.get();
+        assert!(direct_owner.proxy_headers(&[]).is_err());
+        assert_eq!(UNSEALS.get(), u_fence, "fencing must not unseal");
+        assert_eq!(direct_owner.status(), Status::Storage);
+    }
+
     for opener in [
         crate::journal_bridge::check_proxy_headers_for_test,
         crate::export_download::check_proxy_headers_for_test,
         crate::streamed_request::check_proxy_headers_for_test,
     ] {
         let (case_root, _case_listener, case_owner) = fixture().await;
+        let g_before = case_owner.seen_generation();
         let case_client = Arc::new(
             crate::ObserverClient::from_admission(Arc::into_inner(case_owner).unwrap()).unwrap(),
         );
         let u_before = UNSEALS.get();
         let r_before = READS.get();
-        let g_before = generation();
         for _ in 0..100 {
             assert!(opener(Arc::clone(&case_client)).is_ok());
         }

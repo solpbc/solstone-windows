@@ -17,7 +17,7 @@ use std::{
     net::SocketAddrV4,
     pin::Pin,
     sync::{
-        atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicU8, AtomicUsize, Ordering},
         Arc, Mutex, OnceLock,
     },
     time::Duration,
@@ -68,6 +68,7 @@ struct OwnerState {
     carriers: Carriers,
     status: AtomicU8,
     seen_generation: AtomicU64,
+    pending_revokes: AtomicUsize,
     revoke_lock: Mutex<()>,
     changed: OnceLock<(Arc<AtomicBool>, Arc<tokio::sync::Notify>)>,
 }
@@ -100,16 +101,22 @@ impl OwnerState {
     }
 
     // Retire carriers synchronously and fence stop(Storage) while the blocking
-    // vacancy write runs. Returns false if revocation already completed.
-    fn begin_revoke(&self) -> bool {
+    // vacancy write runs. Returns None if revocation already completed.
+    fn begin_revoke(self: &Arc<Self>) -> Option<RevokePermit> {
         self.carriers.retire();
+        self.pending_revokes.fetch_add(1, Ordering::AcqRel);
         match self
             .status
             .compare_exchange(ACTIVE, REVOKING, Ordering::AcqRel, Ordering::Acquire)
         {
-            Ok(_) => true,
-            Err(REVOKED) => false,
-            Err(_) => true,
+            Err(REVOKED) => {
+                self.pending_revokes.fetch_sub(1, Ordering::AcqRel);
+                None
+            }
+            _ => Some(RevokePermit {
+                state: Arc::clone(self),
+                disarmed: false,
+            }),
         }
     }
 
@@ -130,7 +137,7 @@ impl OwnerState {
 
     // A local close can coincide with the final poll of a verified refusal.
     // Never skip the guarded write because another opener already stopped.
-    fn revoke_blocking(&self) {
+    fn run_revoke(&self) {
         let _guard = self
             .revoke_lock
             .lock()
@@ -195,6 +202,27 @@ impl OwnerState {
     }
 }
 
+struct RevokePermit {
+    state: Arc<OwnerState>,
+    disarmed: bool,
+}
+
+impl RevokePermit {
+    fn run(mut self) {
+        self.state.run_revoke();
+        self.disarmed = true;
+        self.state.pending_revokes.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+impl Drop for RevokePermit {
+    fn drop(&mut self) {
+        if !self.disarmed && self.state.pending_revokes.fetch_sub(1, Ordering::AcqRel) == 1 {
+            self.state.fail_revoke();
+        }
+    }
+}
+
 pub struct Owner {
     state: Arc<OwnerState>,
     public: (crate::credential::Credential, bool),
@@ -213,6 +241,7 @@ impl Owner {
                 identity,
                 status: AtomicU8::new(ACTIVE),
                 seen_generation: AtomicU64::new(saved.generation()),
+                pending_revokes: AtomicUsize::new(0),
                 revoke_lock: Mutex::new(()),
                 changed: OnceLock::new(),
             }),
@@ -245,9 +274,14 @@ impl Owner {
 
     #[cfg(test)]
     fn revoke(&self) {
-        if self.state.begin_revoke() {
-            self.state.revoke_blocking();
+        if let Some(permit) = self.state.begin_revoke() {
+            permit.run();
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn seen_generation(&self) -> u64 {
+        self.state.seen_generation.load(Ordering::Acquire)
     }
 
     // JournalIdentity and the mark use the public certificates. No signing
@@ -333,14 +367,8 @@ impl Owner {
             match result {
                 Ok(leg) => return Ok(leg),
                 Err(Failure::Revoked(id)) if id == handle => {
-                    if self.state.begin_revoke() {
-                        let revoke_state = Arc::clone(&self.state);
-                        if tokio::task::spawn_blocking(move || revoke_state.revoke_blocking())
-                            .await
-                            .is_err()
-                        {
-                            self.state.fail_revoke();
-                        }
+                    if let Some(permit) = self.state.begin_revoke() {
+                        let _ = tokio::task::spawn_blocking(move || permit.run()).await;
                     }
                     break;
                 }
@@ -401,10 +429,17 @@ mod tests {
         let wake = Arc::new(tokio::sync::Notify::new());
         owner.notify_changes(Arc::clone(&dirty), Arc::clone(&wake));
 
-        assert!(owner.state.begin_revoke());
+        let permit = owner.state.begin_revoke().expect("first revoke permit");
         assert!(!owner.is_active());
         assert_eq!(owner.status(), Status::Active);
         assert!(owner.proxy_headers(&[]).is_err());
+
+        // Dropping a concurrent second permit must not fail_revoke while the
+        // first permit is still live.
+        let second = owner.state.begin_revoke().expect("second revoke permit");
+        drop(second);
+        assert_eq!(owner.status(), Status::Active);
+        assert!(!dirty.load(Ordering::Acquire));
 
         // Concurrent storage stop during the blocking vacancy write must not
         // overwrite REVOKING or trigger settle prematurely.
@@ -415,7 +450,7 @@ mod tests {
         let notified = wake.notified();
         tokio::pin!(notified);
         notified.as_mut().enable();
-        owner.state.revoke_blocking();
+        permit.run();
         notified.await;
 
         assert_eq!(owner.status(), Status::Revoked);
@@ -426,7 +461,7 @@ mod tests {
             .unwrap()
             .identity()
             .is_none());
-        assert!(!owner.state.begin_revoke());
+        assert!(owner.state.begin_revoke().is_none());
     }
 
     #[tokio::test]
@@ -437,8 +472,10 @@ mod tests {
         let wake = Arc::new(tokio::sync::Notify::new());
         owner.notify_changes(Arc::clone(&dirty), Arc::clone(&wake));
 
-        assert!(owner.state.begin_revoke());
-        owner.state.fail_revoke();
+        // Dropping the last active permit (e.g. cancelled/panicked detached
+        // spawn_blocking task) transitions REVOKING -> STORAGE and notifies.
+        let permit = owner.state.begin_revoke().expect("revoke permit");
+        drop(permit);
         assert_eq!(owner.status(), Status::Storage);
         assert!(dirty.load(Ordering::Acquire));
 

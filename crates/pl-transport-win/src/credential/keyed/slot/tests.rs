@@ -260,6 +260,7 @@ thread_local! {
     pub(super) static SEALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static UNSEALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(super) static STAGE_COLLISIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[test]
@@ -466,7 +467,7 @@ fn publish_handles_large_record_and_skips_colliding_stage_file() {
     // Pre-create a small block of colliding staging files to verify PID-reuse
     // collision handling even when other tests advance STAGE_SEQ concurrently.
     let base_seq = next_stage_seq();
-    let colliding: Vec<_> = (0..8)
+    let colliding: Vec<_> = (0..16)
         .map(|offset| {
             let path = slot.path.with_extension(format!(
                 "{}.{}.sealed",
@@ -482,7 +483,12 @@ fn publish_handles_large_record_and_skips_colliding_stage_file() {
     large.private_key = vec![0x5a; 8 * 1024]; // > 32 KiB as JSON byte array, well below LIMIT
     let expected_id = large.identity.clone();
     let expected_device = large.device;
+    let c0 = STAGE_COLLISIONS.get();
     let written = slot.stage(before, large).unwrap();
+    assert!(
+        STAGE_COLLISIONS.get() > c0,
+        "stage must exercise at least one AlreadyExists retry"
+    );
     for path in &colliding {
         assert_eq!(
             fs::read(path).unwrap(),

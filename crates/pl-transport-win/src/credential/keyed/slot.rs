@@ -534,7 +534,11 @@ impl Slot {
                 let candidate = self.path.with_extension(format!("{pid}.{seq}.sealed"));
                 match native::open(&candidate, true) {
                     Ok((file, id)) => Some(Ok((candidate, file, id))),
-                    Err(err) if err.kind() == io::ErrorKind::AlreadyExists => None,
+                    Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
+                        #[cfg(test)]
+                        tests::STAGE_COLLISIONS.set(tests::STAGE_COLLISIONS.get() + 1);
+                        None
+                    }
                     Err(_) => Some(Err(Unavailable)),
                 }
             })
@@ -549,8 +553,11 @@ impl Slot {
             if self.fault == Some(Fault::BeforeRename) {
                 return Err(Unavailable);
             }
-            publish_staged_file(&name, &self.path).map_err(|_| Unavailable)?;
+            let published_res = publish_staged_file(&name, &self.path);
+            // Invalidate in-process generation hints even on uncertain or failed
+            // renames where the destination path may already have been replaced.
             let current_gen = SLOT_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+            published_res.map_err(|_| Unavailable)?;
             #[cfg(test)]
             if self.fault == Some(Fault::Disappear) {
                 fs::remove_file(&self.path).map_err(|_| Unavailable)?;
