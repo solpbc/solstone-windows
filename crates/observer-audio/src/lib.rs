@@ -170,11 +170,90 @@ fn validate_format(format: AudioFormat) -> Result<(), AudioError> {
     }
 }
 
-/// Convert an already bounded mono or multichannel microphone interval to
-/// signed 16 kHz mono. No level compensation or system audio is mixed in.
-pub fn microphone_pcm16(bytes: &[u8], format: AudioFormat) -> Result<Vec<i16>, AudioError> {
-    let samples = decode_source_timed(bytes, format, None)?;
-    Ok(samples.into_iter().map(f32_to_i16).collect())
+/// Mix on the input clock. Resample once, after the recording is complete.
+pub fn microphone_mono(bytes: &[u8], format: AudioFormat) -> Result<Vec<f32>, AudioError> {
+    validate_format(format)?;
+    decode_to_mono(bytes, format)
+}
+
+fn microphone_resampler(sample_rate_hz: u32) -> Result<Async<f32>, AudioError> {
+    let params = SincInterpolationParameters {
+        sinc_len: 256,
+        f_cutoff: 0.95,
+        oversampling_factor: 128,
+        interpolation: SincInterpolationType::Cubic,
+        window: WindowFunction::BlackmanHarris2,
+    };
+    Async::<f32>::new_sinc(
+        TARGET_RATE_HZ as f64 / sample_rate_hz as f64,
+        1.0,
+        &params,
+        1024,
+        1,
+        FixedAsync::Input,
+    )
+    .map_err(|err| AudioError::Resample(err.to_string()))
+}
+
+/// Read only the committed mono prefix. Keep filter state and fractional
+/// phase through both disk checkpoints and upload boundaries.
+pub fn microphone_pcm16(
+    mut source: impl std::io::Read,
+    frames: u64,
+    rate: u32,
+    mut emit: impl FnMut(&[i16]) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    use std::io::Error;
+    if !(8000..=384000).contains(&rate) {
+        return Err(std::io::ErrorKind::InvalidData.into());
+    }
+    let mut remaining = frames
+        .checked_mul(u64::from(TARGET_RATE_HZ))
+        .ok_or(std::io::ErrorKind::InvalidData)?
+        / u64::from(rate);
+    let mut converter = (rate != TARGET_RATE_HZ)
+        .then(|| microphone_resampler(rate))
+        .transpose()
+        .map_err(Error::other)?;
+    let mut skip = converter.as_ref().map_or(0, |c| c.output_delay());
+    let mut output = vec![0f32; converter.as_ref().map_or(0, |c| c.output_frames_max())];
+    let mut left = frames;
+    let mut minute = Vec::with_capacity(960_000);
+    while remaining > 0 {
+        let n = left.min(1024) as usize;
+        let mut bytes = [0u8; 4096];
+        source.read_exact(&mut bytes[..n * 4])?;
+        left -= n as u64;
+        let input: [f32; 1024] = std::array::from_fn(|i| {
+            f32::from_le_bytes(bytes[i * 4..i * 4 + 4].try_into().unwrap())
+        });
+        let samples = if let Some(c) = converter.as_mut() {
+            let capacity = output.len();
+            let input = InterleavedSlice::new(&input[..], 1, input.len()).map_err(Error::other)?;
+            let mut adapter =
+                InterleavedSlice::new_mut(&mut output, 1, capacity).map_err(Error::other)?;
+            let (_, written) = c
+                .process_into_buffer(&input, &mut adapter, None)
+                .map_err(Error::other)?;
+            &output[..written]
+        } else {
+            &input[..n]
+        };
+        let drop = skip.min(samples.len());
+        skip -= drop;
+        for &sample in samples[drop..].iter().take(remaining as usize) {
+            minute.push((sample * 32768.).round() as i16);
+            remaining -= 1;
+            if minute.len() == 960_000 {
+                emit(&minute)?;
+                minute.clear();
+            }
+        }
+    }
+    if !minute.is_empty() {
+        emit(&minute)?;
+    }
+    Ok(())
 }
 
 fn decode_to_mono(bytes: &[u8], format: AudioFormat) -> Result<Vec<f32>, AudioError> {
@@ -219,23 +298,7 @@ fn resample_to_16k(input: Vec<f32>, sample_rate_hz: u32) -> Result<Vec<f32>, Aud
         return Ok(input);
     }
 
-    let params = SincInterpolationParameters {
-        sinc_len: 256,
-        f_cutoff: 0.95,
-        oversampling_factor: 128,
-        interpolation: SincInterpolationType::Cubic,
-        window: WindowFunction::BlackmanHarris2,
-    };
-    let mut resampler = Async::<f32>::new_sinc(
-        TARGET_RATE_HZ as f64 / sample_rate_hz as f64,
-        1.0,
-        &params,
-        1024,
-        1,
-        FixedAsync::Input,
-    )
-    .map_err(|err| AudioError::Resample(err.to_string()))?;
-
+    let mut resampler = microphone_resampler(sample_rate_hz)?;
     let output_frames = resampler.process_all_needed_output_len(input.len());
     let input_adapter = InterleavedSlice::new(&input, 1, input.len())
         .map_err(|err| AudioError::Resample(err.to_string()))?;

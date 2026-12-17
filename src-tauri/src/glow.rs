@@ -951,7 +951,7 @@ impl Session {
             if let Some(draft) = self.draft.as_mut() {
                 voice
                     .sink
-                    .checkpoint(draft, self.origin, &mut voice.from, Some(at))?;
+                    .checkpoint(draft, self.origin, voice.from, Some(at))?;
             }
         }
         Ok(())
@@ -1090,7 +1090,7 @@ impl Input for Session {
                 if now.saturating_sub(v.checkpoint) >= 2_000_000 {
                     v.checkpoint = now;
                     if let Some(d) = self.draft.as_mut() {
-                        if let Err(e) = v.sink.checkpoint(d, self.origin, &mut v.from, None) {
+                        if let Err(e) = v.sink.checkpoint(d, self.origin, v.from, None) {
                             self.fail(e);
                             return 0.;
                         }

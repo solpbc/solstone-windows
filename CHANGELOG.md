@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- in a glow, each stretch of speech now stays together, with a new recording after you type.
+
 ## [2.0.77] - 2026-12-16
 
 ### Added

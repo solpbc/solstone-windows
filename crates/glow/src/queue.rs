@@ -54,12 +54,21 @@ struct Finish<'a> {
     parts_sha256: String,
 }
 
+#[derive(Clone, Copy, Serialize, Deserialize)]
+struct Clip {
+    at_us: u64,
+    rate: u32,
+    frames: u64,
+}
+
 #[derive(Serialize, Deserialize, Default)]
 struct Snapshot {
     id: String,
     opened_at: String,
     duration_ms: u64,
     voice_end_ms: u64,
+    #[serde(default)]
+    clips: Vec<Clip>,
     hashes: Vec<[u8; 32]>,
     typing_ms: Vec<[u64; 2]>,
     text: String,
@@ -154,28 +163,101 @@ impl Draft {
         fs::remove_file(marker)
     }
 
-    /// A bounded contiguous run, already cut to the voice interval. The
-    /// durable checkpoint includes its end time and the matching digest.
-    pub fn voice(&mut self, at_ms: u64, samples: &[i16], until_ms: u64) -> io::Result<()> {
-        let end = at_ms
-            .checked_add(samples.len() as u64 / 16)
-            .ok_or_else(invalid)?;
+    // Only an actual stop or a new stream can shorten the committed prefix.
+    // Device sample clocks can lead the host clock at either boundary.
+    pub(crate) fn trim_at(&mut self, until: u64) -> io::Result<()> {
+        if self.typing {
+            return Err(invalid());
+        }
+        if let Some(clip) = self.data.clips.last_mut() {
+            let frames = until
+                .saturating_sub(clip.at_us)
+                .saturating_mul(u64::from(clip.rate))
+                / 1_000_000;
+            if frames < clip.frames {
+                if frames == 0 {
+                    return Err(invalid());
+                }
+                clip.frames = frames;
+                self.data.voice_end_ms = clip.at_us / 1000 + frames * 1000 / u64::from(clip.rate);
+                self.data.duration_ms = self.data.duration_ms.min(until / 1000);
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn record(
+        &mut self,
+        at_us: u64,
+        rate: u32,
+        samples: &[f32],
+        new_stream: bool,
+    ) -> io::Result<()> {
+        use io::Write;
         if self.typing
             || samples.is_empty()
-            || samples.len() > 60 * RATE as usize
-            || at_ms < self.data.voice_end_ms
-            || at_ms < self.data.typing_ms.last().map_or(0, |t| t[1])
-            || end > until_ms
+            || rate == 0
+            || at_us / 1000 < self.data.typing_ms.last().map_or(0, |t| t[1])
         {
             return Err(invalid());
         }
-        self.part(Item {
-            kind: "voice",
-            at_ms: Some(at_ms),
-            data: STANDARD.encode(wav(samples)),
-        })?;
-        self.data.voice_end_ms = end;
-        self.advance(until_ms.max(self.data.duration_ms))?;
+        let mut index = self.data.clips.len();
+        let mut clip = Clip {
+            at_us,
+            rate,
+            frames: 0,
+        };
+        if let Some(last) = self
+            .data
+            .clips
+            .last()
+            .filter(|c| !new_stream && c.rate == rate)
+        {
+            index -= 1;
+            clip = *last;
+        } else if at_us / 1000 < self.data.voice_end_ms {
+            self.trim_at(at_us)?;
+            if at_us / 1000 < self.data.voice_end_ms {
+                return Err(invalid());
+            }
+        }
+        let mut file = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(self.dir.join(format!("mic-{index}")))?;
+        if file.metadata()?.len() != clip.frames * 4 {
+            return Err(invalid());
+        }
+        file.write_all(
+            &samples
+                .iter()
+                .flat_map(|s| s.to_le_bytes())
+                .collect::<Vec<_>>(),
+        )?;
+        file.sync_data()?;
+        clip.frames += samples.len() as u64;
+        if index == self.data.clips.len() {
+            self.data.clips.push(clip);
+        } else {
+            self.data.clips[index] = clip;
+        }
+        self.data.voice_end_ms = clip.at_us / 1000 + clip.frames * 1000 / u64::from(rate);
+        self.advance(self.data.voice_end_ms.max(self.data.duration_ms))?;
+        self.save()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn voice(&mut self, at_ms: u64, samples: &[i16], until_ms: u64) -> io::Result<()> {
+        self.record(
+            at_ms * 1000,
+            RATE,
+            &samples
+                .iter()
+                .map(|s| f32::from(*s) / 32768.)
+                .collect::<Vec<_>>(),
+            true,
+        )?;
+        self.advance(until_ms)?;
         self.save()
     }
 
@@ -205,6 +287,23 @@ impl Draft {
     fn seal(mut self) -> io::Result<()> {
         if self.dir.join("editing").try_exists()? {
             return Err(invalid());
+        }
+        let clip_count = self.data.clips.len();
+        for (i, clip) in std::mem::take(&mut self.data.clips).into_iter().enumerate() {
+            let file = fs::File::open(self.dir.join(format!("mic-{i}")))?;
+            if file.metadata()?.len() < clip.frames.checked_mul(4).ok_or_else(invalid)? {
+                return Err(invalid());
+            }
+            let mut offset = 0;
+            observer_audio::microphone_pcm16(file, clip.frames, clip.rate, |samples| {
+                self.part(Item {
+                    kind: "voice",
+                    at_ms: Some(clip.at_us / 1000 + offset / 16),
+                    data: STANDARD.encode(wav(samples, offset)),
+                })?;
+                offset += samples.len() as u64;
+                Ok(())
+            })?;
         }
         if self.data.text.is_empty()
             && (self.data.duration_ms < 3000 || self.data.hashes.is_empty())
@@ -244,15 +343,18 @@ impl Draft {
         let ready = self.dir.with_file_name(format!("ready-{}", self.data.id));
         fs::rename(&self.dir, &ready)?;
         let _ = fs::remove_file(ready.join("snapshot.json"));
+        for i in 0..clip_count {
+            let _ = fs::remove_file(ready.join(format!("mic-{i}")));
+        }
         Ok(())
     }
 }
 
-fn wav(samples: &[i16]) -> Vec<u8> {
+fn wav(samples: &[i16], offset: u64) -> Vec<u8> {
     let size = samples.len() as u32 * 2;
-    let mut out = Vec::with_capacity(size as usize + 44);
+    let mut out = Vec::with_capacity(size as usize + 72);
     out.extend(b"RIFF");
-    out.extend((36 + size).to_le_bytes());
+    out.extend((64 + size).to_le_bytes());
     out.extend(b"WAVEfmt ");
     out.extend(16u32.to_le_bytes());
     out.extend(1u16.to_le_bytes());
@@ -266,6 +368,8 @@ fn wav(samples: &[i16]) -> Vec<u8> {
     for s in samples {
         out.extend(s.to_le_bytes());
     }
+    out.extend(b"LIST\x14\0\0\0glw1samp\x08\0\0\0");
+    out.extend(offset.to_le_bytes());
     out
 }
 
@@ -500,6 +604,133 @@ mod tests {
     }
 
     #[test]
+    fn failed_restart_retains_committed_speech() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut draft = start(temp.path());
+        draft.voice(0, &[3; 1600], 3000).unwrap();
+        fs::create_dir(draft.dir.join("mic-1")).unwrap();
+        assert!(draft.voice(3000, &[42; 16], 3001).is_err());
+        draft.close(3001).unwrap();
+        let q = only(temp.path());
+        assert_eq!(ack(&q, q.next("a").unwrap()), Outcome::More);
+        assert_eq!(q.next("a").unwrap().index, None);
+    }
+
+    #[test]
+    fn checkpoints_do_not_cut_the_sample_clock() {
+        let capture = |packet: usize| {
+            let temp = tempfile::tempdir().unwrap();
+            let mut d = start(temp.path());
+            let samples: Vec<_> = (0..(44100 * 3 + 157))
+                .map(|i| ((i % 373) as f32 - 180.) / 200.)
+                .collect();
+            for (i, slice) in samples.chunks(packet).enumerate() {
+                d.record(
+                    (i * packet) as u64 * 1_000_000 / 44100,
+                    44100,
+                    slice,
+                    i == 0,
+                )
+                .unwrap();
+            }
+            assert_eq!(d.data.clips.len(), 1);
+            drop(d);
+            recover(temp.path()).unwrap();
+            let r = only(temp.path()).next("test").unwrap();
+            let item: Value = serde_json::from_slice(&r.bytes).unwrap();
+            STANDARD
+                .decode(item["items"][0]["data"].as_str().unwrap())
+                .unwrap()
+        };
+        let recovered = capture(1777);
+        assert_eq!(
+            recovered.len(),
+            72 + 2 * ((44100 * 3 + 157) * 16000u64 / 44100) as usize
+        );
+        assert_eq!(recovered, capture(200000));
+        assert_eq!(STANDARD.encode(wav(&[-2],960000)), "UklGRkIAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAD+/0xJU1QUAAAAZ2x3MXNhbXAIAAAAAKYOAAAAAAA=");
+    }
+
+    #[test]
+    fn real_drains_keep_negative_jitter_and_bound_the_stop() {
+        use observer_model::{AudioFormat, CaptureChunk, CaptureSink, SourceKind};
+        for (rate, second, end) in [(44100, 9999, 20001), (16000, 9900, 19900)] {
+            for split in [false, true] {
+                let temp = tempfile::tempdir().unwrap();
+                let mut draft = start(temp.path());
+                let mic = crate::audio::Microphone::default();
+                for (seq, at) in [0, second].into_iter().enumerate() {
+                    let n = rate / 100;
+                    mic.emit(CaptureChunk {
+                        source: SourceKind::Mic,
+                        seq: seq as u64,
+                        data: (0..n)
+                            .flat_map(|i| ((seq as u32 * n + i) as i16).to_le_bytes())
+                            .collect(),
+                        format: Some(AudioFormat {
+                            sample_rate_hz: rate,
+                            channels: 1,
+                            bits_per_sample: 16,
+                            is_float: false,
+                        }),
+                        at_us: Some(at),
+                    });
+                    if split {
+                        mic.checkpoint(&mut draft, 0, 0, None).unwrap();
+                    }
+                }
+                mic.checkpoint(&mut draft, 0, 0, Some(end)).unwrap();
+                let frames = (end * u64::from(rate) / 1_000_000).min(u64::from(rate) / 50);
+                assert_eq!(draft.data.clips[0].frames, frames);
+                let bytes = fs::read(draft.dir.join("mic-0")).unwrap();
+                for (i, b) in bytes.chunks_exact(4).take(frames as usize).enumerate() {
+                    assert_eq!(f32::from_le_bytes(b.try_into().unwrap()), i as f32 / 32768.);
+                }
+                draft.mode(true, end / 1000).unwrap();
+                draft.close(3000).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn short_committed_file_keeps_the_draft() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut d = start(temp.path());
+        d.record(0, 16000, &[0.1; 100], true).unwrap();
+        let dir = d.dir.clone();
+        fs::write(dir.join("mic-0"), [0; 399]).unwrap();
+        assert!(d.close(3000).is_err());
+        assert!(dir.join("snapshot.json").exists());
+    }
+
+    #[test]
+    fn one_file_until_stream_restart() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut d = start(temp.path());
+        for i in 0..60 {
+            d.record(i * 2_000_000, 16000, &vec![i as f32 / 128.; 32000], i == 0)
+                .unwrap();
+        }
+        d.record(120_000_000, 16000, &[0.5], false).unwrap();
+        d.record(120_000_100, 16000, &[0.25], true).unwrap();
+        assert_eq!(d.data.clips.len(), 2);
+        assert!(d.data.hashes.is_empty());
+        d.close(120010).unwrap();
+        let q = only(temp.path());
+        for (i, offset) in [0_u64, 960000, 1920000, 0].into_iter().enumerate() {
+            let r = q.next("a").unwrap();
+            let body: Value = serde_json::from_slice(&r.bytes).unwrap();
+            let data = STANDARD
+                .decode(body["items"][0]["data"].as_str().unwrap())
+                .unwrap();
+            assert_eq!(data.len(), if i < 2 { 1_920_072 } else { 74 });
+            assert_eq!(&data[data.len() - 8..], &offset.to_le_bytes());
+            assert_eq!(ack(&q, r), Outcome::More);
+        }
+        assert_eq!(q.next("a").unwrap().index, None);
+    }
+
+    #[test]
     fn typed_contract_vector() {
         let d = tempfile::tempdir().unwrap();
         let mut draft = Draft::start(
@@ -556,7 +787,7 @@ mod tests {
                     .decode(part["items"][0]["data"].as_str().unwrap())
                     .unwrap();
                 assert_eq!(&data[..4], b"RIFF");
-                assert_eq!(&data[44..], &[0; 34]);
+                assert_eq!(&data[44..78], &[0; 34]);
                 assert_eq!(ack(&q, r), Outcome::More);
                 let r = q.next("a").unwrap();
                 let part: Value = serde_json::from_slice(&r.bytes).unwrap();

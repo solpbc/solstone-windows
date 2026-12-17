@@ -9,6 +9,7 @@ use observer_model::{AudioFormat, CaptureChunk, CaptureSink, ScreenFrame, Source
 use std::{io, sync::Mutex};
 
 struct Run {
+    restart: bool,
     at: u64,
     format: AudioFormat,
     data: Vec<u8>,
@@ -19,13 +20,7 @@ fn stride(f: AudioFormat) -> usize {
 }
 
 impl Run {
-    fn end(&self) -> u64 {
-        self.at
-            + (self.data.len() / stride(self.format)) as u64 * 1_000_000
-                / u64::from(self.format.sample_rate_hz)
-    }
-
-    fn cut(&self, from: u64, until: u64) -> io::Result<Option<(u64, Vec<i16>)>> {
+    fn cut(&self, from: u64, until: u64) -> io::Result<Option<(u64, Vec<f32>)>> {
         let rate = u64::from(self.format.sample_rate_hz);
         let frame = stride(self.format);
         let count = (self.data.len() / frame) as u64;
@@ -39,18 +34,15 @@ impl Run {
         }
         let start = self.at + (first * 1_000_000).div_ceil(rate);
         let bytes = &self.data[first as usize * frame..end as usize * frame];
-        let mut mono =
-            observer_audio::microphone_pcm16(bytes, self.format).map_err(|_| invalid())?;
-        // Resampler flush may pad the last frame. Keep only complete samples.
-        let n = ((end - first) * 16_000 / rate).min(until.saturating_sub(start) * 16 / 1000);
-        mono.truncate(n as usize);
-        Ok((!mono.is_empty()).then_some((start, mono)))
+        let mono = observer_audio::microphone_mono(bytes, self.format).map_err(|_| invalid())?;
+        Ok(Some((start, mono)))
     }
 }
 
 #[derive(Default)]
 struct Packets {
     runs: Vec<Run>,
+    format: Option<AudioFormat>,
     bytes: usize,
     level: f32,
     new_stream: bool,
@@ -112,18 +104,11 @@ impl CaptureSink for Microphone {
             p.level = p.level.max(rms);
         }
         p.bytes += c.data.len();
-        if !p.new_stream {
-            if let Some(last) = p
-                .runs
-                .last_mut()
-                .filter(|r| r.format == format && r.end().abs_diff(at) <= 100)
-            {
-                last.data.extend(c.data);
-                return;
-            }
-        }
+        let restart = p.new_stream || p.format != Some(format);
+        p.format = Some(format);
         p.new_stream = false;
         p.runs.push(Run {
+            restart,
             at,
             format,
             data: c.data,
@@ -167,33 +152,46 @@ impl Microphone {
         &self,
         draft: &mut Draft,
         origin: u64,
-        from: &mut u64,
+        from: u64,
         cutoff: Option<u64>,
     ) -> io::Result<()> {
         let (runs, failed) = {
             let mut p = self.0.lock().map_err(|_| invalid())?;
             p.bytes = 0;
-            p.new_stream = false;
             (std::mem::take(&mut p.runs), p.failed)
         };
         let until = cutoff.unwrap_or(u64::MAX / 32);
-        if until < origin || *from < origin {
+        if until < origin || from < origin {
             return Err(invalid());
         }
-        for run in runs {
-            if let Some((start, samples)) = run.cut(*from, until)? {
-                for (i, piece) in samples.chunks(960_000).enumerate() {
-                    let at = (start - origin) / 1000 + i as u64 * 60_000;
-                    let end = at + piece.len() as u64 / 16;
-                    draft.voice(at, piece, end)?;
+        // Cut by packet time, then checkpoint one block per actual stream.
+        // Never round the resampler phase or the start of the next packet here.
+        let mut packets = runs.into_iter().peekable();
+        while let Some(packet) = packets.next() {
+            let rate = packet.format.sample_rate_hz;
+            let restart = packet.restart;
+            let mut first = None;
+            let mut block = Vec::new();
+            let mut current = packet;
+            loop {
+                if let Some((at, samples)) = current.cut(from, until)? {
+                    first.get_or_insert(at);
+                    block.extend(samples);
                 }
-                *from = start + (samples.len() as u64 * 1000).div_ceil(16);
+                let Some(next) = packets.next_if(|p| !p.restart) else {
+                    break;
+                };
+                current = next;
+            }
+            if let Some(start) = first {
+                draft.record(start - origin, rate, &block, restart)?;
             }
         }
         if failed {
             return Err(invalid());
         }
         if let Some(cut) = cutoff {
+            draft.trim_at(cut - origin)?;
             draft.mode(false, (cut - origin) / 1000)?;
         }
         Ok(())
@@ -221,7 +219,7 @@ mod tests {
         )
         .unwrap();
         let mic = Microphone::default();
-        let mut from = 0;
+        let from = 0;
         for i in 0..3 {
             mic.emit(CaptureChunk {
                 source: SourceKind::Mic,
@@ -230,12 +228,44 @@ mod tests {
                 format: Some(fmt(16000)),
                 at_us: Some(i * 10_000),
             });
-            mic.checkpoint(&mut draft, 0, &mut from, (i == 2).then_some(25_000))
+            mic.checkpoint(&mut draft, 0, from, (i == 2).then_some(25_000))
                 .unwrap();
         }
-        assert_eq!(from, 25_000);
         draft.mode(true, 25).unwrap();
         assert!(draft.voice(25, &[1], 25).is_err());
+    }
+
+    #[test]
+    fn delayed_packet_at_typing_is_not_saved() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = Draft::start(
+            d.path(),
+            "00000000-0000-4000-8000-000000000001".into(),
+            "2026-12-12T23:59:58.000-07:00".into(),
+        )
+        .unwrap();
+        let mic = Microphone::default();
+        for (seq, at) in [0, 10100, 30000].into_iter().enumerate() {
+            mic.emit(CaptureChunk {
+                source: SourceKind::Mic,
+                seq: seq as u64,
+                data: vec![seq as u8 + 1; 320],
+                format: Some(fmt(16000)),
+                at_us: Some(at),
+            });
+        }
+        mic.checkpoint(&mut draft, 0, 0, Some(30000)).unwrap();
+        draft.close(3000).unwrap();
+        let q = crate::queue::pending(d.path()).unwrap().pop().unwrap();
+        let part: serde_json::Value = serde_json::from_slice(&q.next("a").unwrap().bytes).unwrap();
+        use base64::Engine;
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(part["items"][0]["data"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(
+            &bytes[44..bytes.len() - 28],
+            [vec![1; 320], vec![2; 320]].concat()
+        );
     }
 
     #[test]
@@ -253,18 +283,20 @@ mod tests {
                 })
                 .collect();
             let run = Run {
+                restart: true,
                 at: 1000,
                 format: fmt(rate),
                 data: samples,
             };
             let (start, pcm) = run.cut(11000, 21000).unwrap().unwrap();
             assert_eq!(start, 11000);
-            assert_eq!(pcm.len(), 160);
-            assert!(pcm.iter().all(|s| *s == 0));
+            assert_eq!(pcm.len(), n as usize);
+            assert!(pcm.iter().all(|s| *s == 0.));
             assert!(run.cut(31000, 32000).unwrap().is_none());
             assert!(run.cut(0, 1000).unwrap().is_none());
         }
         let run = Run {
+            restart: true,
             at: 0,
             format: fmt(16000),
             data: vec![0; 64],
@@ -354,9 +386,8 @@ mod tests {
             format: Some(fmt(16000)),
             at_us: Some(10_000),
         });
-        let mut from = 0;
-        mic.checkpoint(&mut draft, 0, &mut from, None).unwrap();
-        assert_eq!(from, 20_000);
+        let from = 0;
+        mic.checkpoint(&mut draft, 0, from, None).unwrap();
         {
             let p = mic.0.lock().unwrap();
             assert!(p.runs.is_empty());
@@ -374,6 +405,6 @@ mod tests {
             format: Some(fmt(16000)),
             at_us: Some(20_000),
         });
-        assert!(mic.checkpoint(&mut draft, 0, &mut from, None).is_err());
+        assert!(mic.checkpoint(&mut draft, 0, from, None).is_err());
     }
 }

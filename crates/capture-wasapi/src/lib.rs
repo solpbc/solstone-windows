@@ -523,9 +523,9 @@ mod imp {
     use windows::Win32::Media::Audio::{
         eCapture, eConsole, eRender, EDataFlow, ERole, IAudioCaptureClient, IAudioClient,
         IMMDevice, IMMDeviceEnumerator, IMMNotificationClient, IMMNotificationClient_Impl,
-        MMDeviceEnumerator, AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED,
-        AUDCLNT_STREAMFLAGS_LOOPBACK, DEVICE_STATE, DEVICE_STATE_ACTIVE, WAVEFORMATEX,
-        WAVEFORMATEXTENSIBLE, WAVE_FORMAT_PCM,
+        MMDeviceEnumerator, AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY, AUDCLNT_BUFFERFLAGS_SILENT,
+        AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, DEVICE_STATE, DEVICE_STATE_ACTIVE,
+        WAVEFORMATEX, WAVEFORMATEXTENSIBLE, WAVE_FORMAT_PCM,
     };
     use windows::Win32::Media::KernelStreaming::{
         KSDATAFORMAT_SUBTYPE_PCM, WAVE_FORMAT_EXTENSIBLE,
@@ -1113,6 +1113,7 @@ mod imp {
                 }
                 return Err(err);
             }
+            let mut next_frame = None;
             let bits = audio_format.bits_per_sample;
             set_state(&state, SourceState::Active);
             set_active(&active, Some(selected.id.clone()));
@@ -1146,13 +1147,14 @@ mod imp {
                     let mut data_ptr: *mut u8 = ptr::null_mut();
                     let mut frames: u32 = 0;
                     let mut flags: u32 = 0;
+                    let mut position = 0u64;
                     let mut packet_100ns: u64 = 0;
                     match unsafe {
                         capture.GetBuffer(
                             &mut data_ptr,
                             &mut frames,
                             &mut flags,
-                            None,
+                            Some(&mut position),
                             Some(&mut packet_100ns),
                         )
                     } {
@@ -1172,6 +1174,16 @@ mod imp {
                         } else {
                             unsafe { gained_bytes(data_ptr, byte_len, bits, mult) }
                         };
+                        if single {
+                            // Positions identify missing packets. Keep the actual packet
+                            // timestamp for clipping at the microphone-off boundary.
+                            if next_frame.is_some_and(|next| next != position)
+                                || flags & AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY.0 as u32 != 0
+                            {
+                                sink.begin_stream();
+                            }
+                            next_frame = Some(position + u64::from(frames));
+                        }
                         let seq = seq.fetch_add(1, Ordering::Relaxed);
                         sink.emit(CaptureChunk {
                             source: SourceKind::Mic,
