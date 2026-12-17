@@ -809,6 +809,7 @@ function foundJournalLookApplies(dump: HealthDump): boolean {
   if (label !== "settings" || document.visibilityState === "hidden") return false;
   const phase = dump.sync.pairing.phase;
   if (phase !== "not_paired" && phase !== "failed") return false;
+  if (dump.sync.pairing.detail === "keyed_retained") return false;
   if (nativeContinuationPending(dump)) return false;
   return settingsShowsSetupFrame(dump)
     ? dump.setup?.wizard === "connection"

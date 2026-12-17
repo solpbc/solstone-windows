@@ -126,6 +126,7 @@ async fn install(
         owner,
         &cfg,
         sync.clone(),
+        std::sync::Arc::clone(&state.keyed_dirty),
         state.sync_wake.clone(),
     ) else {
         return false;
@@ -143,6 +144,7 @@ async fn install(
     *cfg.confirmation.lock().unwrap() = pairing.binding.clone();
     *active = Some(access.clone());
     publish(state, std::mem::take(pairing));
+    drop(active);
     let wake = slot.wake();
     slot.replace(move |cancel| async move {
         pl_transport_win::run_uploader(access, cfg, sync, cancel, wake).await;
@@ -169,6 +171,12 @@ pub async fn resume_confirmed(state: &AppState) {
 
 pub async fn settle<S: crate::windows::JournalSurface>(surface: &S, state: &AppState) {
     use enrollment::traffic::Status;
+    if !state
+        .keyed_dirty
+        .swap(false, std::sync::atomic::Ordering::AcqRel)
+    {
+        return;
+    }
     let terminal = |access: &pl_transport_win::CredentialAccess| {
         access
             .client_slot()

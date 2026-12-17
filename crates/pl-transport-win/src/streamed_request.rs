@@ -28,12 +28,19 @@ const IDLE: Duration = Duration::from_secs(300);
 
 struct Opener(Arc<ObserverClient>);
 
+#[cfg(all(test, feature = "spl2"))]
+pub(crate) fn check_proxy_headers_for_test(
+    client: Arc<ObserverClient>,
+) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
+    Opener(client).proxy_headers(&[])
+}
+
 impl CarrierOpener for Opener {
     fn proxy_headers(
         &self,
         headers: &[(String, String)],
     ) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
-        if self.0.keyed_relay().is_some() && !self.0.gate_open() {
+        if self.0.keyed_relay().is_some() && !self.0.keyed_current() {
             return Err(spl_transport::TransportError::NoEndpoint);
         }
         Ok(self.0.proxy_headers(headers))

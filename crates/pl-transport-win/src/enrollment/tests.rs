@@ -447,4 +447,72 @@ mod first_request {
             Some("keyed_retained")
         );
     }
+
+    #[tokio::test]
+    async fn begin_and_request_split_deadline_past_stalled_first_candidate() {
+        use spl_core::pairlink::v2::encode;
+
+        // 1. begin(): first listener accepts and stalls; second must be reached.
+        let root = profile();
+        let first = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let port = first.local_addr().unwrap().port();
+        let second_ip = Ipv4Addr::new(127, 0, 0, 2);
+        let second = TcpListener::bind((second_ip, port)).await.unwrap();
+        let route = Route::Direct {
+            addresses: vec![Ipv4Addr::LOCALHOST, second_ip],
+            port,
+        };
+        let invite = encode(&route, [1; 16], &[2; 32]).unwrap();
+        let link = parse(invite.expose()).unwrap();
+        let (begin_res, reached_second) = tokio::time::timeout(Duration::from_secs(6), async {
+            tokio::join!(
+                begin(
+                    Slot::at(root.path()).unwrap(),
+                    link,
+                    "device",
+                    Instant::now() + Duration::from_secs(2),
+                ),
+                async {
+                    let _stalled = first.accept().await.unwrap();
+                    second.accept().await.is_ok()
+                }
+            )
+        })
+        .await
+        .unwrap();
+        assert!(reached_second, "begin must reach candidate 2 after stall");
+        assert!(matches!(begin_res, Err(Error::Unavailable)));
+
+        // 2. Session::request(): first listener stalls; second answers 403 and succeeds.
+        let root = profile();
+        let first = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let mut data = direct(2);
+        data.port = first.local_addr().unwrap().port();
+        let second = TcpListener::bind((second_ip, data.port)).await.unwrap();
+        data.addresses.push(second_ip);
+        let approved = stage(root.path(), data, Ok(()))
+            .session
+            .compare()
+            .unwrap()
+            .approve()
+            .unwrap();
+        let (req_res, ()) = tokio::time::timeout(Duration::from_secs(8), async {
+            tokio::join!(
+                approved.request(request(), Instant::now() + Duration::from_secs(3)),
+                async {
+                    let _stalled = first.accept().await.unwrap();
+                    serve(
+                        &second,
+                        root.path(),
+                        Response::Forbidden,
+                        b"GET /check HTTP/1.1",
+                    )
+                    .await;
+                }
+            )
+        })
+        .await
+        .unwrap();
+        assert_eq!(req_res.unwrap().status, 403);
+    }
 }

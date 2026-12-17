@@ -181,6 +181,34 @@ describe("a journal found on this computer", () => {
     expect(looks()).toBe(1);
   });
 
+  it("is not looked for when a keyed pairing is retained, but is on other failed details", async () => {
+    setRoute("journal");
+    answering(found);
+    const retained = {
+      ...notPairedDump(),
+      sync: {
+        ...notPairedDump().sync,
+        pairing: { ...notPairedDump().sync.pairing, phase: "failed" as const, detail: "keyed_retained" },
+      },
+    };
+    app.__test__.setHealth(retained);
+    app.__test__.renderSettings(retained);
+    await look();
+    expect(looks()).toBe(0);
+
+    const interrupted = {
+      ...retained,
+      sync: {
+        ...retained.sync,
+        pairing: { ...retained.sync.pairing, detail: "keyed_interrupted" },
+      },
+    };
+    app.__test__.setHealth(interrupted);
+    app.__test__.renderSettings(interrupted);
+    await look();
+    expect(looks()).toBe(1);
+  });
+
   it("does not infer a connected result from a held same-account invitation", async () => {
     setRoute("journal");
     const dump = notPairedDump();

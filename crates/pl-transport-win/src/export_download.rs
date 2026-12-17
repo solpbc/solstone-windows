@@ -1344,12 +1344,23 @@ struct ObservedOpener {
     selected_transport: Arc<AtomicU8>,
 }
 
+#[cfg(all(test, feature = "spl2"))]
+pub(crate) fn check_proxy_headers_for_test(
+    client: Arc<ObserverClient>,
+) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
+    ObservedOpener {
+        client,
+        selected_transport: Arc::new(AtomicU8::new(0)),
+    }
+    .proxy_headers(&[])
+}
+
 impl CarrierOpener for ObservedOpener {
     fn proxy_headers(
         &self,
         headers: &[(String, String)],
     ) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
-        if self.client.keyed_relay().is_some() && !self.client.gate_open() {
+        if self.client.keyed_relay().is_some() && !self.client.keyed_current() {
             return Err(spl_transport::TransportError::NoEndpoint);
         }
         Ok(self.client.proxy_headers(headers))

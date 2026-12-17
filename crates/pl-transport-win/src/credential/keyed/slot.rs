@@ -10,15 +10,44 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{
+    atomic::{AtomicU64, Ordering},
+    Arc,
+};
 use zeroize::{Zeroize, Zeroizing};
 
 const PREFIX: &[u8] = b"SPL2-WIN-1\0";
 const LIMIT: u64 = 1024 * 1024;
+const MAX_STAGE_ATTEMPTS: usize = 64;
+static SLOT_GENERATION: AtomicU64 = AtomicU64::new(0);
+static STAGE_SEQ: AtomicU64 = AtomicU64::new(0);
 type Digest = [u8; 32];
 #[derive(Debug)]
 pub(crate) struct Unavailable;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReadError {
+    Busy,
+    Unavailable,
+}
 type Result<T> = std::result::Result<T, Unavailable>;
+
+pub(crate) fn generation() -> u64 {
+    SLOT_GENERATION.load(Ordering::Acquire)
+}
+
+#[cfg(test)]
+pub(super) fn next_stage_seq() -> u64 {
+    STAGE_SEQ.load(Ordering::Relaxed)
+}
+
+fn map_lock_error(err: credential::StorageError) -> ReadError {
+    match err {
+        credential::StorageError::WriteFailed(io) if io.kind() == io::ErrorKind::WouldBlock => {
+            ReadError::Busy
+        }
+        _ => ReadError::Unavailable,
+    }
+}
 
 #[derive(Serialize, Deserialize, PartialEq, Eq, Clone)]
 #[serde(deny_unknown_fields)]
@@ -163,11 +192,15 @@ pub(crate) struct Snapshot {
     attempt: Arc<()>,
     revision: Option<Digest>,
     record: Record,
+    generation: u64,
 }
 
 impl Snapshot {
     pub(crate) fn revision(&self) -> Option<[u8; 32]> {
         self.revision
+    }
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation
     }
     pub(crate) fn identity(&self) -> Option<&Identity> {
         match &self.record {
@@ -182,6 +215,34 @@ impl Snapshot {
         match self.record {
             Record::Paired { state, .. } => Some(state),
             Record::Vacant => None,
+        }
+    }
+    pub(crate) fn proof(&self) -> Result<Proof> {
+        match &self.record {
+            Record::Paired {
+                direct,
+                state: State::Approved | State::Confirmed,
+                ..
+            } => Ok(Proof {
+                device: Zeroizing::new(direct.device),
+                addresses: direct.addresses.clone(),
+                port: direct.port,
+                hosted: direct.hosted.as_ref().map(|route| Hosted {
+                    origin: route.origin.clone(),
+                    bundle: route.bundle.clone(),
+                }),
+            }),
+            _ => Err(Unavailable),
+        }
+    }
+    pub(crate) fn confirmed(&self) -> Result<&Direct> {
+        match &self.record {
+            Record::Paired {
+                direct,
+                state: State::Confirmed,
+                ..
+            } => Ok(direct),
+            _ => Err(Unavailable),
         }
     }
 }
@@ -243,7 +304,7 @@ mod native {
         }
         let file = File::options()
             .read(true)
-            .write(true)
+            .write(create)
             .create_new(create)
             .mode(0o600)
             .open(path)?;
@@ -278,11 +339,44 @@ mod native {
 
 // Routing only. Every read of the record still goes through load.
 pub(crate) fn has_prefix(path: &Path) -> bool {
+    let mut file = {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+            use windows::Win32::Storage::FileSystem::{
+                FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_OPEN_REPARSE_POINT,
+            };
+            let Ok(file) = File::options()
+                .read(true)
+                .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0)
+                .open(path)
+            else {
+                return false;
+            };
+            let Ok(meta) = file.metadata() else {
+                return false;
+            };
+            if !meta.is_file() || meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
+                return false;
+            }
+            file
+        }
+        #[cfg(not(windows))]
+        {
+            let Ok(meta) = fs::symlink_metadata(path) else {
+                return false;
+            };
+            if !meta.is_file() {
+                return false;
+            }
+            let Ok(file) = File::open(path) else {
+                return false;
+            };
+            file
+        }
+    };
     let mut prefix = [0; PREFIX.len()];
-    native::open(path, false)
-        .and_then(|(mut file, _)| file.read_exact(&mut prefix))
-        .is_ok()
-        && prefix == PREFIX
+    file.read_exact(&mut prefix).is_ok() && prefix == PREFIX
 }
 
 // Called under the existing owner-state guard by the origin and notice
@@ -340,7 +434,9 @@ impl Slot {
         })
     }
 
-    fn read_locked(&self) -> Result<Snapshot> {
+    fn read_raw_locked(&self) -> Result<Option<Vec<u8>>> {
+        #[cfg(test)]
+        tests::READS.set(tests::READS.get() + 1);
         for path in [
             credential::refused_pairing_path(&self.path),
             credential::key_recovery_evidence_path(&self.path),
@@ -351,21 +447,37 @@ impl Slot {
             }
         }
         let (file, _) = match native::open(&self.path, false) {
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                return Ok(Snapshot {
-                    attempt: self.attempt.clone(),
-                    revision: None,
-                    record: Record::Vacant,
-                })
-            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(_) => return Err(Unavailable),
             Ok(found) => found,
         };
-        let bytes = read_synced(&file)?;
-        self.decode(&bytes)
+        let bytes = read_bytes(&file)?;
+        if !bytes.starts_with(PREFIX) {
+            return Err(Unavailable);
+        }
+        Ok(Some(bytes))
     }
 
-    fn decode(&self, bytes: &[u8]) -> Result<Snapshot> {
+    fn read_revision_locked(&self) -> Result<Option<Digest>> {
+        Ok(self.read_raw_locked()?.as_deref().map(spl_core::ca::sha256))
+    }
+
+    fn read_locked(&self) -> Result<Snapshot> {
+        let current_gen = generation();
+        match self.read_raw_locked()? {
+            None => Ok(Snapshot {
+                attempt: self.attempt.clone(),
+                revision: None,
+                record: Record::Vacant,
+                generation: current_gen,
+            }),
+            Some(bytes) => self.decode(&bytes, current_gen),
+        }
+    }
+
+    fn decode(&self, bytes: &[u8], current_gen: u64) -> Result<Snapshot> {
+        #[cfg(test)]
+        tests::UNSEALS.set(tests::UNSEALS.get() + 1);
         let clear = native::unseal(bytes.strip_prefix(PREFIX).ok_or(Unavailable)?)?;
         let record: Record = serde_json::from_slice(&clear).map_err(|_| Unavailable)?;
         if matches!(&record,Record::Paired{direct,..} if !direct.valid()) {
@@ -375,6 +487,7 @@ impl Slot {
             attempt: self.attempt.clone(),
             revision: Some(spl_core::ca::sha256(bytes)),
             record,
+            generation: current_gen,
         })
     }
 
@@ -382,28 +495,50 @@ impl Slot {
         Self::at(self.path.parent().ok_or(Unavailable)?)
     }
 
-    pub(crate) fn load(&self) -> Result<Snapshot> {
-        let _guard = pairing_writer(&self.path).map_err(|_| Unavailable)?;
-        self.read_locked()
+    pub(crate) fn load_checked(&self) -> std::result::Result<Snapshot, ReadError> {
+        let _guard = pairing_writer(&self.path).map_err(map_lock_error)?;
+        self.read_locked().map_err(|_| ReadError::Unavailable)
     }
 
-    fn publish(&self, record: &Record) -> Result<Snapshot> {
-        let mut clear = Zeroizing::new(vec![0u8; LIMIT as usize]);
+    pub(crate) fn revision_checked(&self) -> std::result::Result<Option<Digest>, ReadError> {
+        let _guard = pairing_writer(&self.path).map_err(map_lock_error)?;
+        self.read_revision_locked()
+            .map_err(|_| ReadError::Unavailable)
+    }
+
+    pub(crate) fn load(&self) -> Result<Snapshot> {
+        self.load_checked().map_err(|_| Unavailable)
+    }
+
+    fn publish(&self, record: Record) -> Result<Snapshot> {
+        let mut count = CountingWriter(0);
+        serde_json::to_writer(&mut count, &record).map_err(|_| Unavailable)?;
+        let mut clear = Zeroizing::new(vec![0u8; count.0]);
         let mut cursor = io::Cursor::new(clear.as_mut_slice());
-        serde_json::to_writer(&mut cursor, record).map_err(|_| Unavailable)?;
-        let used = cursor.position() as usize;
+        serde_json::to_writer(&mut cursor, &record).map_err(|_| Unavailable)?;
+        if cursor.position() as usize != count.0 {
+            return Err(Unavailable);
+        }
         let mut bytes = PREFIX.to_vec();
         #[cfg(test)]
         tests::SEALS.set(tests::SEALS.get() + 1);
-        bytes.extend(native::seal(&clear[..used])?);
+        bytes.extend(native::seal(&clear)?);
         drop(clear);
         if bytes.len() as u64 > LIMIT {
             return Err(Unavailable);
         }
-        let name = self
-            .path
-            .with_extension(format!("{}.sealed", std::process::id()));
-        let (mut stage, identity) = native::open(&name, true).map_err(|_| Unavailable)?;
+        let pid = std::process::id();
+        let (name, mut stage, identity) = (0..MAX_STAGE_ATTEMPTS)
+            .find_map(|_| {
+                let seq = STAGE_SEQ.fetch_add(1, Ordering::Relaxed);
+                let candidate = self.path.with_extension(format!("{pid}.{seq}.sealed"));
+                match native::open(&candidate, true) {
+                    Ok((file, id)) => Some(Ok((candidate, file, id))),
+                    Err(err) if err.kind() == io::ErrorKind::AlreadyExists => None,
+                    Err(_) => Some(Err(Unavailable)),
+                }
+            })
+            .ok_or(Unavailable)??;
         let result = (|| {
             stage
                 .write_all(&bytes)
@@ -415,6 +550,7 @@ impl Slot {
                 return Err(Unavailable);
             }
             publish_staged_file(&name, &self.path).map_err(|_| Unavailable)?;
+            let current_gen = SLOT_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
             #[cfg(test)]
             if self.fault == Some(Fault::Disappear) {
                 fs::remove_file(&self.path).map_err(|_| Unavailable)?;
@@ -434,7 +570,7 @@ impl Slot {
             if self.fault == Some(Fault::BeforeFlush) {
                 return Err(Unavailable);
             }
-            let saved = read_synced(&published)?;
+            let saved = read_bytes(&published)?;
             if saved != bytes {
                 return Err(Unavailable);
             }
@@ -443,7 +579,12 @@ impl Slot {
                 drop(published);
                 fs::remove_file(&self.path).map_err(|_| Unavailable)?;
             }
-            self.decode(&saved)
+            Ok(Snapshot {
+                attempt: self.attempt.clone(),
+                revision: Some(spl_core::ca::sha256(&bytes)),
+                record,
+                generation: current_gen,
+            })
         })();
         if result.is_err() {
             let _ = fs::remove_file(&name);
@@ -457,10 +598,20 @@ impl Slot {
         }
         self.attempt = Arc::new(());
         let _guard = pairing_writer(&self.path).map_err(|_| Unavailable)?;
-        if self.read_locked()?.revision != before.revision {
+        if self.read_revision_locked()? != before.revision {
             return Err(Unavailable);
         }
-        self.publish(&next)
+        self.publish(next)
+    }
+
+    pub(crate) fn revoke_revision(&mut self, expected: Digest) -> Result<()> {
+        self.attempt = Arc::new(());
+        let _guard = pairing_writer(&self.path).map_err(|_| Unavailable)?;
+        if self.read_revision_locked()? != Some(expected) {
+            return Err(Unavailable);
+        }
+        self.publish(Record::Vacant)?;
+        Ok(())
     }
 
     pub(crate) fn stage(&mut self, before: Snapshot, direct: Direct) -> Result<Snapshot> {
@@ -535,48 +686,53 @@ impl Slot {
         }
         reset();
         *reset_sources = false;
-        self.publish(&saved.record)
+        self.publish(saved.record)
     }
 
     pub(crate) fn current(&self, before: &Snapshot) -> bool {
         Arc::ptr_eq(&before.attempt, &self.attempt)
             && self
-                .load()
-                .is_ok_and(|saved| saved.revision == before.revision)
+                .revision_checked()
+                .is_ok_and(|rev| rev == before.revision)
     }
 
     pub(crate) fn proof(&self, before: &Snapshot) -> Result<Proof> {
-        match &before.record {
-            Record::Paired {
-                direct,
-                state: State::Approved | State::Confirmed,
-                ..
-            } if self.current(before) => Ok(Proof {
-                device: Zeroizing::new(direct.device),
-                addresses: direct.addresses.clone(),
-                port: direct.port,
-                hosted: direct.hosted.as_ref().map(|route| Hosted {
-                    origin: route.origin.clone(),
-                    bundle: route.bundle.clone(),
-                }),
-            }),
-            _ => Err(Unavailable),
+        if !self.current(before) {
+            return Err(Unavailable);
         }
+        before.proof()
     }
 
+    #[cfg(test)]
     pub(crate) fn confirmed<'a>(&self, before: &'a Snapshot) -> Result<&'a Direct> {
-        match &before.record {
-            Record::Paired {
-                direct,
-                state: State::Confirmed,
-                ..
-            } if self.current(before) => Ok(direct),
-            _ => Err(Unavailable),
+        if !self.current(before) {
+            return Err(Unavailable);
         }
+        before.confirmed()
     }
 }
 
-fn read_synced(file: &File) -> Result<Vec<u8>> {
+struct CountingWriter(usize);
+
+impl Write for CountingWriter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let next = self
+            .0
+            .checked_add(buf.len())
+            .ok_or(io::ErrorKind::WriteZero)?;
+        if next as u64 > LIMIT {
+            return Err(io::ErrorKind::WriteZero.into());
+        }
+        self.0 = next;
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn read_bytes(file: &File) -> Result<Vec<u8>> {
     let len = file.metadata().map_err(|_| Unavailable)?.len();
     if len > LIMIT {
         return Err(Unavailable);
@@ -588,7 +744,6 @@ fn read_synced(file: &File) -> Result<Vec<u8>> {
     if bytes.len() as u64 != len {
         return Err(Unavailable);
     }
-    file.sync_all().map_err(|_| Unavailable)?;
     Ok(bytes)
 }
 

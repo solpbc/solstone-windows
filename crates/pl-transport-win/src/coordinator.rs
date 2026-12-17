@@ -1308,11 +1308,14 @@ impl UploadCoordinator {
             let quiet = self
                 .last_heard()
                 .is_none_or(|at| now.duration_since(at) >= cadence);
+            if !spaced || !(quiet || resume_pending) {
+                continue;
+            }
             let gate_open = self
                 .client_slot
                 .as_ref()
                 .is_none_or(|slot| slot.load().gate_open());
-            if !spaced || !gate_open || !(quiet || resume_pending) {
+            if !gate_open {
                 continue;
             }
             last_check = Some(now);

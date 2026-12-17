@@ -87,11 +87,17 @@ async fn begin(
             .map_err(|_| Error::Unavailable)?;
         return issue(slot, empty, route, leg, label, deadline, false).await;
     };
-    for &ip in addresses {
-        let Some(stream) = connect(ip, *port, deadline).await else {
+    let count = addresses.len();
+    for (i, &ip) in addresses.iter().enumerate() {
+        let now = Instant::now();
+        if now >= deadline {
+            break;
+        }
+        let attempt = now + deadline.duration_since(now) / (count - i) as u32;
+        let Some(stream) = connect(ip, *port, attempt).await else {
             continue;
         };
-        let Ok(leg) = keyed::pair_home(stream, &link, deadline).await else {
+        let Ok(leg) = keyed::pair_home(stream, &link, attempt).await else {
             continue;
         };
         return issue(slot, empty, route, leg, label, deadline, false).await;
@@ -319,12 +325,18 @@ impl Session {
             Direct(Ipv4Addr),
             Relay(&'a Hosted),
         }
+        let count = proof.addresses.len().max(1);
         let routes = proof
             .addresses
             .into_iter()
             .map(Leg::Direct)
             .chain(proof.hosted.as_ref().map(Leg::Relay));
-        for route in routes {
+        for (i, route) in routes.enumerate() {
+            let now = Instant::now();
+            if now >= deadline {
+                break;
+            }
+            let attempt = now + deadline.duration_since(now) / (count - i) as u32;
             // Another process can abandon a pending pairing while the previous
             // address is answering. A later AUTH could promote it remotely.
             let before = snapshot.as_ref().ok_or(Error::Storage)?;
@@ -332,7 +344,7 @@ impl Session {
                 return Err(Error::Storage);
             }
             let stream = if let Leg::Direct(ip) = route {
-                let Some(stream) = connect(ip, proof.port, deadline).await else {
+                let Some(stream) = connect(ip, proof.port, attempt).await else {
                     continue;
                 };
                 if !self.slot.current(before) {
@@ -376,7 +388,7 @@ impl Session {
             };
             let result = match (route, stream) {
                 (Leg::Direct(_), Some(stream)) => {
-                    keyed::request_after_admission(stream, generation, req, deadline, confirm).await
+                    keyed::request_after_admission(stream, generation, req, attempt, confirm).await
                 }
                 (Leg::Relay(saved), None) => {
                     let relay = keyed::RelayDevice {

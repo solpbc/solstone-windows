@@ -75,9 +75,10 @@ impl CredentialAccess {
         mut owner: crate::enrollment::traffic::Owner,
         cfg: &SyncConfig,
         sync: Arc<Mutex<SyncSnapshot>>,
+        dirty: Arc<std::sync::atomic::AtomicBool>,
         wake: Arc<tokio::sync::Notify>,
     ) -> Result<Self, TransportError> {
-        owner.notify_changes(wake);
+        owner.notify_changes(dirty, wake);
         let client = ObserverClient::from_admission(owner)?
             .with_transfer_activity(cfg.transfer_activity.clone());
         if !client.gate_open() {

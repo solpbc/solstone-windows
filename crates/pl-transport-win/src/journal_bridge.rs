@@ -337,12 +337,23 @@ struct WindowsCarrierOpener {
     client_slot: ClientSlot,
 }
 
+#[cfg(all(test, feature = "spl2"))]
+pub(crate) fn check_proxy_headers_for_test(
+    client: Arc<crate::ObserverClient>,
+) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
+    WindowsCarrierOpener {
+        client_slot: ClientSlot::new(client),
+    }
+    .proxy_headers(&[])
+}
+
 impl CarrierOpener for WindowsCarrierOpener {
     fn proxy_headers(
         &self,
         upstream_headers: &[(String, String)],
     ) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
-        if self.client_slot.load().keyed_relay().is_some() && !self.client_slot.load().gate_open() {
+        let client = self.client_slot.load();
+        if client.keyed_relay().is_some() && !client.keyed_current() {
             return Err(spl_transport::TransportError::NoEndpoint);
         }
         Ok(self.client_slot.proxy_headers(upstream_headers))

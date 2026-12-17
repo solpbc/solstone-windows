@@ -9,6 +9,7 @@ use std::io;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use windows::core::{PCWSTR, PWSTR};
 use windows::Win32::Foundation::{LocalFree, GENERIC_READ, GENERIC_WRITE, HANDLE, HLOCAL};
 use windows::Win32::Security::Authorization::{
@@ -61,9 +62,14 @@ pub fn local_root() -> io::Result<PathBuf> {
     Ok(path)
 }
 
-fn expected_acl() -> io::Result<String> {
+fn expected_acl() -> io::Result<&'static str> {
+    static EXPECTED: OnceLock<String> = OnceLock::new();
+    if let Some(acl) = EXPECTED.get() {
+        return Ok(acl.as_str());
+    }
     let sid = crate::browser_pipe::current_user_sid()?;
-    Ok(format!("O:{sid}D:P(A;;FA;;;{sid})"))
+    let acl = format!("O:{sid}D:P(A;;FA;;;{sid})");
+    Ok(EXPECTED.get_or_init(|| acl).as_str())
 }
 
 #[allow(unsafe_code)]
@@ -113,7 +119,7 @@ pub struct Identity(u32, u32, u32);
 #[allow(unsafe_code)]
 pub fn open(path: &Path, create: bool) -> io::Result<(File, Identity)> {
     let expected = expected_acl()?;
-    let sddl: Vec<_> = expected.encode_utf16().chain([0]).collect();
+    let sddl: Option<Vec<_>> = create.then(|| expected.encode_utf16().chain([0]).collect());
     let name: Vec<_> = path.as_os_str().encode_wide().collect();
     let relative = path
         .strip_prefix(local_root()?)
@@ -123,31 +129,42 @@ pub fn open(path: &Path, create: bool) -> io::Result<(File, Identity)> {
     }
     let mut terminated = name.clone();
     terminated.push(0);
-    let mut sd = PSECURITY_DESCRIPTOR::default();
     // SAFETY: pointers reference live, terminated strings. CreateFileW copies
-    // the descriptor. File takes sole ownership of the returned handle.
+    // the descriptor when creating. File takes sole ownership of the handle.
     let file = unsafe {
-        ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            PCWSTR(sddl.as_ptr()),
-            SDDL_REVISION_1,
-            &mut sd,
-            None,
-        )?;
-        let attributes = SECURITY_ATTRIBUTES {
-            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
-            lpSecurityDescriptor: sd.0,
-            bInheritHandle: false.into(),
+        let mut sd = PSECURITY_DESCRIPTOR::default();
+        let attributes = if let Some(sddl) = &sddl {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                PCWSTR(sddl.as_ptr()),
+                SDDL_REVISION_1,
+                &mut sd,
+                None,
+            )?;
+            Some(SECURITY_ATTRIBUTES {
+                nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+                lpSecurityDescriptor: sd.0,
+                bInheritHandle: false.into(),
+            })
+        } else {
+            None
+        };
+        let access = if create {
+            GENERIC_READ.0 | GENERIC_WRITE.0
+        } else {
+            GENERIC_READ.0
         };
         let opened = CreateFileW(
             PCWSTR(terminated.as_ptr()),
-            GENERIC_READ.0 | GENERIC_WRITE.0,
+            access,
             FILE_SHARE_READ | FILE_SHARE_DELETE,
-            Some(&attributes),
+            attributes.as_ref().map(|a| a as *const SECURITY_ATTRIBUTES),
             if create { CREATE_NEW } else { OPEN_EXISTING },
             FILE_FLAG_OPEN_REPARSE_POINT,
             HANDLE::default(),
         );
-        let _ = LocalFree(HLOCAL(sd.0));
+        if attributes.is_some() {
+            let _ = LocalFree(HLOCAL(sd.0));
+        }
         File::from_raw_handle(
             opened
                 .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xffff))?
@@ -175,7 +192,7 @@ pub fn open(path: &Path, create: bool) -> io::Result<(File, Identity)> {
     {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
-    check_acl(handle, &expected)?;
+    check_acl(handle, expected)?;
     Ok((
         file,
         Identity(

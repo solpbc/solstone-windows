@@ -3,7 +3,7 @@
 
 //! One writer per pairing path. Network and owner waits never hold this lock.
 
-use std::fs::{File, OpenOptions};
+use std::fs::{File, OpenOptions, TryLockError};
 use std::io;
 use std::path::Path;
 
@@ -17,10 +17,12 @@ pub(super) fn writer(path: &Path) -> io::Result<File> {
         .create(true)
         .truncate(false)
         .open(path.with_extension("writer.lock"))?;
-    file.try_lock()?;
+    file.try_lock().map_err(|err| match err {
+        TryLockError::WouldBlock => io::ErrorKind::WouldBlock.into(),
+        TryLockError::Error(io) => io,
+    })?;
     Ok(file)
 }
 
 #[cfg(any(windows, test))]
-#[allow(dead_code)] // The enrollment and admission callers land separately.
 pub(crate) mod slot;

@@ -258,6 +258,8 @@ fn another_process_excludes_all_writers() {
 
 thread_local! {
     pub(super) static SEALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static UNSEALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[test]
@@ -406,4 +408,138 @@ fn inherited_acl_and_second_name_are_refused() {
     fs::remove_file(&slot.path).unwrap();
     fs::write(&slot.path, original).unwrap();
     assert!(slot.load().is_err());
+    assert!(has_prefix(&slot.path));
+}
+
+#[test]
+fn slot_operations_avoid_redundant_unseals() {
+    let root = profile();
+    let mut slot = Slot::at(root.path()).unwrap();
+    let before = slot.load().unwrap();
+
+    let u0 = UNSEALS.get();
+    let staged = slot.stage(before, direct(9)).unwrap();
+    assert_eq!(UNSEALS.get(), u0, "stage must not unseal");
+    assert!(slot.current(&staged));
+    assert_eq!(UNSEALS.get(), u0, "current must not unseal");
+
+    let id = staged.identity().unwrap().clone();
+    let approved = slot.apply(staged, &id, Action::Approve).unwrap();
+    assert_eq!(UNSEALS.get(), u0, "approve must not unseal");
+    let confirmed = slot.apply(approved, &id, Action::TrafficOk).unwrap();
+    assert_eq!(UNSEALS.get(), u0, "traffic_ok must not unseal");
+    let initial_rev = confirmed.revision().unwrap();
+
+    let loaded = slot.load().unwrap();
+    assert_eq!(UNSEALS.get(), u0 + 1, "load must unseal exactly once");
+    assert_eq!(loaded.revision(), Some(initial_rev));
+
+    let mut resets = 0;
+    let finished = slot.finish_sources(initial_rev, || resets += 1).unwrap();
+    assert_eq!(resets, 1);
+    assert_eq!(
+        UNSEALS.get(),
+        u0 + 2,
+        "finish_sources (dirty) must unseal exactly once"
+    );
+    let finished_rev = finished.revision().unwrap();
+    let again = slot.finish_sources(finished_rev, || resets += 1).unwrap();
+    assert_eq!(resets, 1);
+    assert_eq!(
+        UNSEALS.get(),
+        u0 + 3,
+        "finish_sources (clean) must unseal exactly once"
+    );
+    assert_eq!(again.revision(), Some(finished_rev));
+
+    slot.revoke_revision(finished_rev).unwrap();
+    assert_eq!(UNSEALS.get(), u0 + 3, "revoke_revision must not unseal");
+    assert!(slot.load().unwrap().identity().is_none());
+}
+
+#[test]
+fn publish_handles_large_record_and_skips_colliding_stage_file() {
+    let root = profile();
+    let mut slot = Slot::at(root.path()).unwrap();
+    let before = slot.load().unwrap();
+
+    // Pre-create a small block of colliding staging files to verify PID-reuse
+    // collision handling even when other tests advance STAGE_SEQ concurrently.
+    let base_seq = next_stage_seq();
+    let colliding: Vec<_> = (0..8)
+        .map(|offset| {
+            let path = slot.path.with_extension(format!(
+                "{}.{}.sealed",
+                std::process::id(),
+                base_seq + offset
+            ));
+            fs::write(&path, b"keep").unwrap();
+            path
+        })
+        .collect();
+
+    let mut large = direct(4);
+    large.private_key = vec![0x5a; 8 * 1024]; // > 32 KiB as JSON byte array, well below LIMIT
+    let expected_id = large.identity.clone();
+    let expected_device = large.device;
+    let written = slot.stage(before, large).unwrap();
+    for path in &colliding {
+        assert_eq!(
+            fs::read(path).unwrap(),
+            b"keep",
+            "pre-existing staging file must not be deleted"
+        );
+    }
+
+    let loaded = slot.load().unwrap();
+    assert_eq!(loaded.revision(), written.revision());
+    assert!(loaded.identity() == Some(&expected_id));
+    let approved = slot.apply(loaded, &expected_id, Action::Approve).unwrap();
+    assert_eq!(*approved.proof().unwrap().device, expected_device);
+}
+
+#[test]
+fn read_only_slot_loads_and_has_prefix_ignores_non_files() {
+    let root = profile();
+    let mut slot = Slot::at(root.path()).unwrap();
+    let written = provision(&mut slot, State::Confirmed);
+
+    assert!(has_prefix(&slot.path));
+    assert!(!has_prefix(root.path()));
+    assert!(!has_prefix(&root.path().join("missing.json")));
+    let legacy = root.path().join("legacy.json");
+    fs::write(&legacy, b"{}").unwrap();
+    assert!(!has_prefix(&legacy));
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let link = root.path().join("link.json");
+        std::os::unix::fs::symlink(&slot.path, &link).unwrap();
+        assert!(!has_prefix(&link));
+
+        fs::set_permissions(&slot.path, fs::Permissions::from_mode(0o400)).unwrap();
+        let loaded = slot.load();
+        let rev = slot.revision_checked();
+        let prefixed = has_prefix(&slot.path);
+        fs::set_permissions(&slot.path, fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(loaded.unwrap().revision(), written.revision());
+        assert_eq!(rev.unwrap(), written.revision());
+        assert!(prefixed);
+    }
+
+    #[cfg(windows)]
+    {
+        let mut perms = fs::metadata(&slot.path).unwrap().permissions();
+        perms.set_readonly(true);
+        fs::set_permissions(&slot.path, perms.clone()).unwrap();
+        let loaded = slot.load();
+        let rev = slot.revision_checked();
+        let prefixed = has_prefix(&slot.path);
+        perms.set_readonly(false);
+        fs::set_permissions(&slot.path, perms).unwrap();
+        assert_eq!(loaded.unwrap().revision(), written.revision());
+        assert_eq!(rev.unwrap(), written.revision());
+        assert!(prefixed);
+    }
 }

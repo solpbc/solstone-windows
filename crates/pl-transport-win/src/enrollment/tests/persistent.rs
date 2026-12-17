@@ -526,3 +526,137 @@ async fn interrupted_first_confirmation_resets_once_then_reopens_the_same_profil
         &origin.profile_name
     ));
 }
+
+#[tokio::test]
+async fn hot_path_checks_avoid_unseals_and_sibling_openers_fence_replacement() {
+    use crate::credential::keyed::slot::{
+        generation,
+        tests::{READS, UNSEALS},
+    };
+    let (root, listener, owner) = fixture().await;
+    let client =
+        Arc::new(crate::ObserverClient::from_admission(Arc::into_inner(owner).unwrap()).unwrap());
+
+    let r0 = READS.get();
+    let u0 = UNSEALS.get();
+    for _ in 0..50 {
+        assert!(client.gate_open());
+    }
+    assert_eq!(READS.get(), r0, "gate_open must not read disk");
+    assert_eq!(UNSEALS.get(), u0, "gate_open must not unseal");
+
+    // Verify owner.dial_carrier runs load/check off this single-threaded worker.
+    let (leg, _peer) = tokio::join!(client.open_carrier(None), live(&listener));
+    assert!(leg.is_ok());
+    assert_eq!(READS.get(), r0, "dial must offload reads to spawn_blocking");
+    assert_eq!(
+        UNSEALS.get(),
+        u0,
+        "dial must offload unseals to spawn_blocking"
+    );
+
+    // Sibling CarrierOpener::proxy_headers impls stay active before replacement
+    // and reject with 0 unseals after an in-process Slot::publish.
+    for opener in [
+        crate::journal_bridge::check_proxy_headers_for_test,
+        crate::export_download::check_proxy_headers_for_test,
+        crate::streamed_request::check_proxy_headers_for_test,
+    ] {
+        let (case_root, _case_listener, case_owner) = fixture().await;
+        let case_client = Arc::new(
+            crate::ObserverClient::from_admission(Arc::into_inner(case_owner).unwrap()).unwrap(),
+        );
+        let u_before = UNSEALS.get();
+        let r_before = READS.get();
+        let g_before = generation();
+        for _ in 0..100 {
+            assert!(opener(Arc::clone(&case_client)).is_ok());
+        }
+        let g_after = generation();
+        assert_eq!(UNSEALS.get(), u_before);
+        assert!(READS.get() - r_before <= (g_after - g_before) as usize);
+
+        replace(case_root.path());
+        let u_fence = UNSEALS.get();
+        assert!(opener(Arc::clone(&case_client)).is_err());
+        assert_eq!(UNSEALS.get(), u_fence, "fencing must not unseal");
+        assert_eq!(case_client.keyed_status(), Some(Status::Storage));
+    }
+
+    // public_identity is cached (0 reads/unseals) and returns None after retire.
+    let (_r2, _l2, owner2) = fixture().await;
+    let r2 = READS.get();
+    let u2 = UNSEALS.get();
+    assert!(owner2.public_identity().is_some());
+    assert_eq!(READS.get(), r2);
+    assert_eq!(UNSEALS.get(), u2);
+    owner2.retire();
+    assert!(owner2.public_identity().is_none());
+    drop(root);
+}
+
+#[tokio::test]
+async fn transient_writer_lock_contention_keeps_owner_active_and_stops_candidate_loop() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let lock_writer = |root: &Path| {
+        let file = std::fs::File::options()
+            .read(true)
+            .write(true)
+            .open(
+                root.join(crate::credential::PAIRED_STATE_FILE_NAME)
+                    .with_extension("writer.lock"),
+            )
+            .unwrap();
+        file.try_lock().unwrap();
+        file
+    };
+
+    timeout(LIMIT, async {
+        let root = profile();
+        let first = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let mut data = direct(2);
+        data.port = first.local_addr().unwrap().port();
+        let second_ip = Ipv4Addr::new(127, 0, 0, 2);
+        let second = TcpListener::bind((second_ip, data.port)).await.unwrap();
+        data.addresses.push(second_ip);
+        let (slot, saved) = confirmed(root.path(), data);
+        let mut owner = Owner::new(&slot, &saved).unwrap();
+        let dirty = Arc::new(AtomicBool::new(false));
+        let wake = Arc::new(tokio::sync::Notify::new());
+        owner.notify_changes(Arc::clone(&dirty), wake);
+
+        // 1. Contention before load_proof leaves owner Active and clean.
+        let held = lock_writer(root.path());
+        assert!(owner.dial_carrier().await.is_err());
+        drop(held);
+        assert_eq!(owner.status(), Status::Active);
+        assert!(!dirty.load(Ordering::Acquire));
+
+        // 2. Contention during confirm stops without dialing candidate 2.
+        let mut held_confirm = None;
+        let (res, _peer) = tokio::join!(owner.dial_carrier(), async {
+            let (mut peer, auth) = receive(&first).await;
+            held_confirm = Some(lock_writer(root.path()));
+            peer.write_all(&accept(auth)).await.unwrap();
+            peer.flush().await.unwrap();
+            peer
+        });
+        drop(held_confirm);
+        assert!(res.is_err());
+        assert_eq!(owner.status(), Status::Active);
+        assert!(!dirty.load(Ordering::Acquire));
+        assert!(
+            timeout(Duration::from_millis(100), second.accept())
+                .await
+                .is_err(),
+            "busy confirm must not dial candidate 2"
+        );
+
+        // 3. Once the lock is released, the next dial succeeds.
+        let (ok, _peer) = tokio::join!(owner.dial_carrier(), live(&first));
+        assert!(ok.is_ok());
+        assert_eq!(owner.status(), Status::Active);
+    })
+    .await
+    .unwrap();
+}

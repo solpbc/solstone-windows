@@ -996,9 +996,17 @@ impl ObserverClient {
     pub fn gate_open(&self) -> bool {
         #[cfg(all(feature = "spl2", any(windows, test)))]
         if let Channel::Keyed(conn) = &self.transport {
-            return conn.owner.is_current();
+            return conn.owner.is_active();
         }
         self.gate.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn keyed_current(&self) -> bool {
+        #[cfg(all(feature = "spl2", any(windows, test)))]
+        if let Channel::Keyed(conn) = &self.transport {
+            return conn.owner.is_current();
+        }
+        true
     }
 
     #[allow(clippy::too_many_arguments)]

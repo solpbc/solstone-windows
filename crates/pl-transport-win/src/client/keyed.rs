@@ -25,7 +25,7 @@ impl Connection {
         body: &[u8],
         cap: usize,
     ) -> Result<(HttpResponse, SendMetadata), RouteError> {
-        if !self.owner.is_current() {
+        if !self.owner.is_active() {
             return Err(TransportError::NoEndpoint.into());
         }
         let head = http::build_request_head(method, path, headers, body.len());

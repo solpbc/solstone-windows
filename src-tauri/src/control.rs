@@ -418,10 +418,31 @@ mod tests {
             ),
             #[cfg(all(windows, feature = "spl2"))]
             link_setup: Default::default(),
+            #[cfg(all(windows, feature = "spl2"))]
+            keyed_dirty: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             pairing_admission: std::sync::atomic::AtomicBool::new(false),
             exclusions: crate::exclusions::ExclusionController::new(exclusions_path),
             probe,
         }
+    }
+
+    #[cfg(all(windows, feature = "spl2"))]
+    #[tokio::test]
+    async fn settle_skips_credential_access_lock_when_clean_and_clears_when_dirty() {
+        let state = test_app_state(None);
+        let surface = FakeJournalSurface::new();
+        {
+            let _held = state.credential_access.lock().await;
+            tokio::time::timeout(
+                std::time::Duration::from_secs(1),
+                crate::link_setup::settle(&surface, &state),
+            )
+            .await
+            .expect("clean settle must not wait on credential_access");
+        }
+        state.keyed_dirty.store(true, Ordering::Release);
+        crate::link_setup::settle(&surface, &state).await;
+        assert!(!state.keyed_dirty.load(Ordering::Acquire));
     }
 
     #[tokio::test]

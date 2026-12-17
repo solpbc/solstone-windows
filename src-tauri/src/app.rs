@@ -55,6 +55,8 @@ pub struct AppState {
     pub export_manager: Arc<pl_transport_win::export_download::ExportTransferManager>,
     #[cfg(all(windows, feature = "spl2"))]
     pub link_setup: tokio::sync::Mutex<pl_transport_win::enrollment::setup::Setup>,
+    #[cfg(all(windows, feature = "spl2"))]
+    pub keyed_dirty: Arc<std::sync::atomic::AtomicBool>,
     pub pairing_admission: std::sync::atomic::AtomicBool,
     /// Capture-exclusion rules controller (shared with the WGC screen source).
     pub exclusions: crate::exclusions::ExclusionController,
@@ -1279,6 +1281,8 @@ pub fn run(
                 export_manager: Arc::clone(&export_manager),
                 #[cfg(all(windows, feature = "spl2"))]
                 link_setup: tokio::sync::Mutex::new(link_setup),
+                #[cfg(all(windows, feature = "spl2"))]
+                keyed_dirty: Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 pairing_admission,
                 exclusions,
                 #[cfg(test)]

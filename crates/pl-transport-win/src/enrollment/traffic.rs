@@ -2,23 +2,38 @@
 // Copyright (c) 2026 sol pbc
 
 //! All mux connections for one admitted Windows pairing share a retirement
-//! boundary. The owner retains the revision, never a cached copy of the keys.
+//! boundary. The owner retains the revision and public certificates, never a
+//! cached copy of the signing or device keys.
 
-use super::{Action, Error, Failure, Generation, Identity, Slot, Snapshot, State};
+use super::{Error, Failure, Generation, Identity, Slot, Snapshot, State};
+use crate::credential::keyed::slot::{self, Proof, ReadError};
 use spl_transport::{
     journal_bridge::CarrierOpener,
     keyed::{CarrierRoute, Carriers, RelayDevice},
     DialedCarrier, TransportError,
 };
 use std::{
-    future::{ready, Future},
+    future::Future,
     net::SocketAddrV4,
     pin::Pin,
-    sync::Mutex,
+    sync::{
+        atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering},
+        Arc, Mutex, OnceLock,
+    },
     time::Duration,
 };
 use tokio::time::Instant;
 
+const ACTIVE: u8 = 0;
+const RETIRED: u8 = 1;
+const REVOKED: u8 = 2;
+const STORAGE: u8 = 3;
+// Internal non-active, non-terminal state held while a verified revocation
+// writes the vacancy on spawn_blocking so concurrent stop(Storage) cannot
+// overwrite it or trigger settle() prematurely.
+const REVOKING: u8 = 4;
+
+#[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     Active,
@@ -27,129 +42,249 @@ pub enum Status {
     Storage,
 }
 
-pub struct Owner {
+impl Status {
+    fn from_raw(raw: u8) -> Self {
+        match raw {
+            RETIRED => Self::Retired,
+            REVOKED => Self::Revoked,
+            STORAGE => Self::Storage,
+            // ACTIVE and internal REVOKING both report non-terminal Active.
+            _ => Self::Active,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Check {
+    Current,
+    Busy,
+    Stopped,
+}
+
+struct OwnerState {
     slot: Slot,
     revision: [u8; 32],
     identity: Identity,
     carriers: Carriers,
-    status: Mutex<Status>,
-    changed: Option<std::sync::Arc<tokio::sync::Notify>>,
+    status: AtomicU8,
+    seen_generation: AtomicU64,
+    revoke_lock: Mutex<()>,
+    changed: OnceLock<(Arc<AtomicBool>, Arc<tokio::sync::Notify>)>,
 }
 
-impl Owner {
-    pub(super) fn new(slot: &Slot, saved: &Snapshot) -> Result<Self, Error> {
-        let identity = slot.confirmed(saved)?.identity.clone();
-        Ok(Self {
-            slot: slot.reopen_path()?,
-            revision: saved.revision().ok_or(Error::Storage)?,
-            carriers: Carriers::new(identity.handle),
-            identity,
-            status: Mutex::new(Status::Active),
-            changed: None,
-        })
+impl OwnerState {
+    fn is_active(&self) -> bool {
+        self.status.load(Ordering::Acquire) == ACTIVE
     }
 
-    pub(crate) fn notify_changes(&mut self, changed: std::sync::Arc<tokio::sync::Notify>) {
-        self.changed = Some(changed);
+    fn status(&self) -> Status {
+        Status::from_raw(self.status.load(Ordering::Acquire))
     }
 
     fn notify(&self) {
-        if let Some(wake) = &self.changed {
+        if let Some((dirty, wake)) = self.changed.get() {
+            dirty.store(true, Ordering::Release);
             wake.notify_one();
         }
     }
 
-    pub fn status(&self) -> Status {
-        *self
-            .status
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-
     fn stop(&self, reason: Status) {
         self.carriers.retire();
-        let mut status = self
+        if self
             .status
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if *status == Status::Active {
-            *status = reason;
+            .compare_exchange(ACTIVE, reason as u8, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+        {
             self.notify();
         }
     }
 
-    pub fn retire(&self) {
-        self.stop(Status::Retired);
+    // Retire carriers synchronously and fence stop(Storage) while the blocking
+    // vacancy write runs. Returns false if revocation already completed.
+    fn begin_revoke(&self) -> bool {
+        self.carriers.retire();
+        match self
+            .status
+            .compare_exchange(ACTIVE, REVOKING, Ordering::AcqRel, Ordering::Acquire)
+        {
+            Ok(_) => true,
+            Err(REVOKED) => false,
+            Err(_) => true,
+        }
+    }
+
+    fn fail_revoke(&self) {
+        self.carriers.retire();
+        if self
+            .status
+            .compare_exchange(REVOKING, STORAGE, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok()
+            || self
+                .status
+                .compare_exchange(ACTIVE, STORAGE, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+        {
+            self.notify();
+        }
     }
 
     // A local close can coincide with the final poll of a verified refusal.
     // Never skip the guarded write because another opener already stopped.
-    fn revoke(&self) {
-        self.carriers.retire();
-        let mut status = self
-            .status
+    fn revoke_blocking(&self) {
+        let _guard = self
+            .revoke_lock
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if *status == Status::Revoked {
+        if self.status.load(Ordering::Acquire) == REVOKED {
             return;
         }
-        let result = self.slot.reopen_path().and_then(|mut slot| {
-            let saved = slot.load()?;
-            if saved.revision() != Some(self.revision) {
-                return Err(super::Unavailable);
-            }
-            slot.apply(saved, &self.identity, Action::Revoked)
-        });
-        *status = if result.is_ok() {
-            Status::Revoked
-        } else {
-            Status::Storage
-        };
+        let result = self
+            .slot
+            .reopen_path()
+            .and_then(|mut slot| slot.revoke_revision(self.revision));
+        let next = if result.is_ok() { REVOKED } else { STORAGE };
+        self.status.store(next, Ordering::Release);
         self.notify();
     }
 
-    fn snapshot(&self) -> Option<Snapshot> {
-        if self.status() != Status::Active {
+    fn check_revision(&self) -> Check {
+        if !self.is_active() {
+            return Check::Stopped;
+        }
+        let current_gen = slot::generation();
+        match self.slot.revision_checked() {
+            Ok(Some(rev)) if rev == self.revision => {
+                self.seen_generation
+                    .fetch_max(current_gen, Ordering::AcqRel);
+                Check::Current
+            }
+            Err(ReadError::Busy) => Check::Busy,
+            _ => {
+                self.stop(Status::Storage);
+                Check::Stopped
+            }
+        }
+    }
+
+    fn load_proof(&self) -> Option<Proof> {
+        if !self.is_active() {
             return None;
         }
-        match self.slot.load() {
+        let current_gen = slot::generation();
+        match self.slot.load_checked() {
             Ok(saved)
                 if saved.revision() == Some(self.revision)
                     && saved.state() == Some(State::Confirmed)
                     && saved.identity() == Some(&self.identity) =>
             {
-                Some(saved)
+                if let Ok(proof) = saved.proof() {
+                    self.seen_generation
+                        .fetch_max(current_gen, Ordering::AcqRel);
+                    Some(proof)
+                } else {
+                    self.stop(Status::Storage);
+                    None
+                }
             }
+            Err(ReadError::Busy) => None,
             _ => {
                 self.stop(Status::Storage);
                 None
             }
         }
     }
+}
+
+pub struct Owner {
+    state: Arc<OwnerState>,
+    public: (crate::credential::Credential, bool),
+}
+
+impl Owner {
+    pub(super) fn new(slot: &Slot, saved: &Snapshot) -> Result<Self, Error> {
+        let record = saved.confirmed()?;
+        let identity = record.identity.clone();
+        let public = (record.public_credential(), record.hosted.is_some());
+        Ok(Self {
+            state: Arc::new(OwnerState {
+                slot: slot.reopen_path()?,
+                revision: saved.revision().ok_or(Error::Storage)?,
+                carriers: Carriers::new(identity.handle),
+                identity,
+                status: AtomicU8::new(ACTIVE),
+                seen_generation: AtomicU64::new(saved.generation()),
+                revoke_lock: Mutex::new(()),
+                changed: OnceLock::new(),
+            }),
+            public,
+        })
+    }
+
+    pub(crate) fn notify_changes(
+        &mut self,
+        dirty: Arc<AtomicBool>,
+        changed: Arc<tokio::sync::Notify>,
+    ) {
+        let _ = self.state.changed.set((dirty, changed));
+        if self.status() != Status::Active {
+            self.state.notify();
+        }
+    }
+
+    pub fn status(&self) -> Status {
+        self.state.status()
+    }
+
+    pub fn is_active(&self) -> bool {
+        self.state.is_active()
+    }
+
+    pub fn retire(&self) {
+        self.state.stop(Status::Retired);
+    }
+
+    #[cfg(test)]
+    fn revoke(&self) {
+        if self.state.begin_revoke() {
+            self.state.revoke_blocking();
+        }
+    }
 
     // JournalIdentity and the mark use the public certificates. No signing
     // material, access bundle, or legacy dial target leaves the slot.
     pub(crate) fn public_identity(&self) -> Option<(crate::credential::Credential, bool)> {
-        let saved = self.snapshot()?;
-        let record = self.slot.confirmed(&saved).ok()?;
-        Some((record.public_credential(), record.hosted.is_some()))
+        self.is_active().then(|| self.public.clone())
     }
 
     pub fn is_current(&self) -> bool {
-        self.snapshot().is_some() && self.status() == Status::Active
+        if !self.is_active() {
+            return false;
+        }
+        let current_gen = slot::generation();
+        if self.state.seen_generation.load(Ordering::Acquire) == current_gen {
+            return true;
+        }
+        self.state.check_revision() == Check::Current
     }
 
     async fn dial(&self, limit: Instant) -> Result<DialedCarrier, TransportError> {
         let unavailable = TransportError::NoEndpoint;
-        let saved = self.snapshot().ok_or(TransportError::NoEndpoint)?;
-        let Ok(proof) = self.slot.proof(&saved) else {
-            self.stop(Status::Storage);
+        if !self.is_active() {
             return Err(unavailable);
+        }
+        let load_state = Arc::clone(&self.state);
+        let proof = match tokio::task::spawn_blocking(move || load_state.load_proof()).await {
+            Ok(Some(proof)) => proof,
+            Ok(None) => return Err(unavailable),
+            Err(_) => {
+                self.state.stop(Status::Storage);
+                return Err(unavailable);
+            }
         };
-        drop(saved);
+        let handle = self.state.identity.handle;
         let count = proof.addresses.len().max(1);
         for i in 0..count {
-            if !self.is_current() {
+            if !self.is_active() {
                 break;
             }
             let now = Instant::now();
@@ -160,29 +295,56 @@ impl Owner {
             let route = if let Some(relay) = &proof.hosted {
                 CarrierRoute::Relay(RelayDevice {
                     origin: &relay.origin,
-                    jid: &self.identity.jid,
+                    jid: &self.state.identity.jid,
                     bundle: &relay.bundle,
                 })
             } else {
                 CarrierRoute::Direct(SocketAddrV4::new(proof.addresses[i], proof.port))
             };
             let generation = Generation {
-                id: self.identity.handle,
+                id: handle,
                 device: &proof.device,
             };
+            let confirm_state = Arc::clone(&self.state);
+            let busy = Arc::new(AtomicBool::new(false));
+            let confirm_busy = Arc::clone(&busy);
             let result = self
+                .state
                 .carriers
-                .request_after_admission(route, generation, deadline, |id| {
-                    ready(id == self.identity.handle && self.is_current())
+                .request_after_admission(route, generation, deadline, |id| async move {
+                    if id != handle || !confirm_state.is_active() {
+                        return false;
+                    }
+                    let check_state = Arc::clone(&confirm_state);
+                    match tokio::task::spawn_blocking(move || check_state.check_revision()).await {
+                        Ok(Check::Current) => true,
+                        Ok(Check::Busy) => {
+                            confirm_busy.store(true, Ordering::Release);
+                            false
+                        }
+                        Ok(Check::Stopped) => false,
+                        Err(_) => {
+                            confirm_state.stop(Status::Storage);
+                            false
+                        }
+                    }
                 })
                 .await;
             match result {
                 Ok(leg) => return Ok(leg),
-                Err(Failure::Revoked(id)) if id == self.identity.handle => {
-                    self.revoke();
+                Err(Failure::Revoked(id)) if id == handle => {
+                    if self.state.begin_revoke() {
+                        let revoke_state = Arc::clone(&self.state);
+                        if tokio::task::spawn_blocking(move || revoke_state.revoke_blocking())
+                            .await
+                            .is_err()
+                        {
+                            self.state.fail_revoke();
+                        }
+                    }
                     break;
                 }
-                Err(Failure::Unavailable) => continue,
+                Err(Failure::Unavailable) if !busy.load(Ordering::Acquire) => continue,
                 Err(_) => break,
             }
         }
@@ -229,5 +391,63 @@ mod tests {
         owner.revoke();
         assert_eq!(owner.status(), Status::Revoked);
         assert!(slot.load().unwrap().identity().is_none());
+    }
+
+    #[tokio::test]
+    async fn revoking_fences_concurrent_storage_stop_and_notifies_on_finish() {
+        let (root, _listener, owner) = super::super::tests::persistent::fixture().await;
+        let mut owner = Arc::into_inner(owner).unwrap();
+        let dirty = Arc::new(AtomicBool::new(false));
+        let wake = Arc::new(tokio::sync::Notify::new());
+        owner.notify_changes(Arc::clone(&dirty), Arc::clone(&wake));
+
+        assert!(owner.state.begin_revoke());
+        assert!(!owner.is_active());
+        assert_eq!(owner.status(), Status::Active);
+        assert!(owner.proxy_headers(&[]).is_err());
+
+        // Concurrent storage stop during the blocking vacancy write must not
+        // overwrite REVOKING or trigger settle prematurely.
+        owner.state.stop(Status::Storage);
+        assert_eq!(owner.status(), Status::Active);
+        assert!(!dirty.load(Ordering::Acquire));
+
+        let notified = wake.notified();
+        tokio::pin!(notified);
+        notified.as_mut().enable();
+        owner.state.revoke_blocking();
+        notified.await;
+
+        assert_eq!(owner.status(), Status::Revoked);
+        assert!(dirty.load(Ordering::Acquire));
+        assert!(Slot::at(root.path())
+            .unwrap()
+            .load()
+            .unwrap()
+            .identity()
+            .is_none());
+        assert!(!owner.state.begin_revoke());
+    }
+
+    #[tokio::test]
+    async fn fail_revoke_and_late_notify_changes_surface_terminal_state() {
+        let (_root, _listener, owner) = super::super::tests::persistent::fixture().await;
+        let mut owner = Arc::into_inner(owner).unwrap();
+        let dirty = Arc::new(AtomicBool::new(false));
+        let wake = Arc::new(tokio::sync::Notify::new());
+        owner.notify_changes(Arc::clone(&dirty), Arc::clone(&wake));
+
+        assert!(owner.state.begin_revoke());
+        owner.state.fail_revoke();
+        assert_eq!(owner.status(), Status::Storage);
+        assert!(dirty.load(Ordering::Acquire));
+
+        let (_root2, _listener2, owner2) = super::super::tests::persistent::fixture().await;
+        let mut owner2 = Arc::into_inner(owner2).unwrap();
+        owner2.retire();
+        let dirty2 = Arc::new(AtomicBool::new(false));
+        let wake2 = Arc::new(tokio::sync::Notify::new());
+        owner2.notify_changes(Arc::clone(&dirty2), Arc::clone(&wake2));
+        assert!(dirty2.load(Ordering::Acquire));
     }
 }
