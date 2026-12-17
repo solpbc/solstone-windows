@@ -754,14 +754,19 @@ mod tests {
     fn roll_across_midnight_after_resampling_and_resume_only_remaining_sends() {
         let d = tempfile::tempdir().unwrap();
         let mut draft = start(d.path());
-        let frames = vec![0.25; 48000 * 2];
-        draft.record(299_000_000, 48000, &frames, true).unwrap();
+        let frames: Vec<f32> = (0..44100 * 61 + 441)
+            .map(|i| (i % 91) as f32 / 128.)
+            .collect();
+        draft.record(299_000_000, 44100, &frames, true).unwrap();
         draft.mode(true, 400000).unwrap();
         draft.begin_edit().unwrap();
         draft.replace(601000, "last".into()).unwrap();
         let packed = draft.dir.join("packed");
-        fs::create_dir(&packed).unwrap();
-        draft.prepare(&packed).unwrap();
+        let staging = draft.dir.join("packing");
+        fs::create_dir(&staging).unwrap();
+        draft.prepare(&staging).unwrap();
+        assert!(pending(d.path()).unwrap().is_empty());
+        fs::rename(staging, &packed).unwrap();
         let mut siblings = pending(&packed).unwrap();
         siblings.sort_by_key(|q| {
             read::<Value>(&q.dir.join("finish.json")).unwrap()["opened_at"]
@@ -771,7 +776,15 @@ mod tests {
         });
         assert_eq!(siblings.len(), 3);
         let mut audio = Vec::new();
-        for (i, q) in siblings.iter().enumerate() {
+        let mut parts = 0;
+        for (i, q) in siblings.iter_mut().enumerate() {
+            if i < 2 {
+                let ready = d.path().join(q.dir.file_name().unwrap());
+                fs::rename(&q.dir, &ready).unwrap();
+                q.dir = ready;
+            } else {
+                continue;
+            }
             let f = read::<Value>(&q.dir.join("finish.json")).unwrap();
             assert_eq!(f["duration_ms"], [300000, 297000, 4000][i]);
             assert_ne!(f["id"], ID);
@@ -785,9 +798,13 @@ mod tests {
                 let item = &part["items"][0];
                 let raw = STANDARD.decode(item["data"].as_str().unwrap()).unwrap();
                 if item["kind"] == "voice" {
-                    assert_eq!(item["at_ms"], [299000, 0][i]);
-                    assert_eq!(raw.len(), 32000 + 72);
-                    assert_eq!(&raw[raw.len() - 8..], &[0; 8]);
+                    assert_eq!(item["at_ms"], [299000, 0, 60000][parts]);
+                    assert_eq!(raw.len(), [32000, 1920000, 320][parts] + 72);
+                    assert_eq!(
+                        &raw[raw.len() - 8..],
+                        &[0_u64, 0, 960000][parts].to_le_bytes()
+                    );
+                    parts += 1;
                     audio.extend_from_slice(&raw[44..raw.len() - 28]);
                 } else {
                     assert_eq!(
@@ -802,8 +819,8 @@ mod tests {
         let mut expected = Vec::new();
         observer_audio::microphone_pcm16(
             fs::File::open(draft.dir.join("mic-0")).unwrap(),
-            96000,
-            48000,
+            frames.len() as u64,
+            44100,
             |pcm| {
                 expected.extend(pcm.iter().flat_map(|x| x.to_le_bytes()));
                 Ok(())
@@ -818,6 +835,15 @@ mod tests {
         recover(d.path()).unwrap();
         let ready = pending(d.path()).unwrap();
         assert_eq!(ready.len(), 2);
+        let last = ready.iter().find(|q| q.id == siblings[2].id).unwrap();
+        let part: Value = serde_json::from_slice(&last.next("p").unwrap().bytes).unwrap();
+        let data = STANDARD
+            .decode(part["items"][0]["data"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&data).unwrap()["text"],
+            "last"
+        );
         let q = ready.iter().find(|q| q.id == siblings[1].id).unwrap();
         assert_eq!(q.next("p").unwrap().bytes, retry.bytes);
         assert_eq!(q.next("p").unwrap().session.as_deref(), Some(ID));
@@ -834,6 +860,28 @@ mod tests {
         let q = only(d.path());
         assert_eq!(q.id, ID);
         assert!(!q.dir.join("session").exists());
+        let f = read::<Value>(&q.dir.join("finish.json")).unwrap();
+        assert_eq!(f["duration_ms"], 25000);
+        assert_eq!(f["opened_at"], "2026-12-13T00:04:58.000-07:00");
+        let data = read::<Value>(&q.dir.join("0.part")).unwrap();
+        let bytes = STANDARD
+            .decode(data["items"][0]["data"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&bytes).unwrap(),
+            json!({"text":"kept","typing_ms":[[0,25000]]})
+        );
+    }
+    #[test]
+    fn legacy_indexed_draft_preserves_its_bytes() {
+        let d = tempfile::tempdir().unwrap();
+        let dir = d.path().join(format!("active-{ID}"));
+        fs::create_dir(&dir).unwrap();
+        let part=serde_json::to_vec(&json!({"v":1,"source":"glow","id":ID,"index":0,"items":[{"kind":"voice","at_ms":0,"data":"YWJj"}]})).unwrap();
+        fs::write(dir.join("0.part"), &part).unwrap();
+        write(&dir.join("snapshot.json"),&json!({"id":ID,"opened_at":TIME,"duration_ms":3000,"voice_end_ms":1,"hashes":[Sha256::digest(&part).to_vec()],"text":"","typing_ms":[]})).unwrap();
+        recover(d.path()).unwrap();
+        assert_eq!(only(d.path()).next("p").unwrap().bytes, part);
     }
 
     #[test]
