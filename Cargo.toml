@@ -66,8 +66,8 @@ claxon = "0.4"
 # Composition / shell deps.
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "sync", "time", "macros"] }
 anyhow = "1"
-spl-core = { git = "https://github.com/solpbc/spl-rust", rev = "6048b3b2e3a7fccb75ebd8f6b7823205ee9dd88d" }
-spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "6048b3b2e3a7fccb75ebd8f6b7823205ee9dd88d" }
+spl-core = { git = "https://github.com/solpbc/spl-rust", rev = "1094ffc4ffff8acd91e31f8f1ed1ec7529fe0017" }
+spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "1094ffc4ffff8acd91e31f8f1ed1ec7529fe0017" }
 
 # Wave-2 transport deps (framed-mTLS observer client). rustls uses the aws-lc-rs
 # provider with prefer-post-quantum (X25519MLKEM768 + classical X25519 fallback)
