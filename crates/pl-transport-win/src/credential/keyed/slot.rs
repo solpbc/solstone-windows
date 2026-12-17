@@ -35,9 +35,13 @@ pub(crate) fn generation() -> u64 {
     SLOT_GENERATION.load(Ordering::Acquire)
 }
 
-#[cfg(test)]
-pub(super) fn next_stage_seq() -> u64 {
-    STAGE_SEQ.load(Ordering::Relaxed)
+fn take_stage_seq() -> u64 {
+    #[cfg(test)]
+    if let Some(seq) = tests::STAGE_SEQ_OVERRIDE.get() {
+        tests::STAGE_SEQ_OVERRIDE.set(Some(seq.wrapping_add(1)));
+        return seq;
+    }
+    STAGE_SEQ.fetch_add(1, Ordering::Relaxed)
 }
 
 fn map_lock_error(err: credential::StorageError) -> ReadError {
@@ -530,7 +534,7 @@ impl Slot {
         let pid = std::process::id();
         let (name, mut stage, identity) = (0..MAX_STAGE_ATTEMPTS)
             .find_map(|_| {
-                let seq = STAGE_SEQ.fetch_add(1, Ordering::Relaxed);
+                let seq = take_stage_seq();
                 let candidate = self.path.with_extension(format!("{pid}.{seq}.sealed"));
                 match native::open(&candidate, true) {
                     Ok((file, id)) => Some(Ok((candidate, file, id))),

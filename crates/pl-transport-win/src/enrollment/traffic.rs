@@ -98,7 +98,8 @@ impl OwnerState {
             self.notify();
         }
         // Retire after publishing status so callers woken by Carriers::retired
-        // immediately observe the terminal state and dirty flag.
+        // immediately observe the terminal state; the winning transition sets
+        // the dirty flag before calling its own retire().
         self.carriers.retire();
     }
 
@@ -131,10 +132,6 @@ impl OwnerState {
             .status
             .compare_exchange(REVOKING, STORAGE, Ordering::AcqRel, Ordering::Acquire)
             .is_ok()
-            || self
-                .status
-                .compare_exchange(ACTIVE, STORAGE, Ordering::AcqRel, Ordering::Acquire)
-                .is_ok()
         {
             self.notify();
         }

@@ -261,6 +261,7 @@ thread_local! {
     pub(crate) static UNSEALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static STAGE_COLLISIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(super) static STAGE_SEQ_OVERRIDE: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
 }
 
 #[test]
@@ -464,20 +465,21 @@ fn publish_handles_large_record_and_skips_colliding_stage_file() {
     let mut slot = Slot::at(root.path()).unwrap();
     let before = slot.load().unwrap();
 
-    // Pre-create a small block of colliding staging files to verify PID-reuse
-    // collision handling even when other tests advance STAGE_SEQ concurrently.
-    let base_seq = next_stage_seq();
-    let colliding: Vec<_> = (0..16)
-        .map(|offset| {
-            let path = slot.path.with_extension(format!(
-                "{}.{}.sealed",
-                std::process::id(),
-                base_seq + offset
-            ));
-            fs::write(&path, b"keep").unwrap();
-            path
-        })
-        .collect();
+    struct ResetStageSeq;
+    impl Drop for ResetStageSeq {
+        fn drop(&mut self) {
+            STAGE_SEQ_OVERRIDE.set(None);
+        }
+    }
+
+    // Force sequence 0 on this thread so PID-reuse collision recovery is tested
+    // deterministically without racing concurrent publishes on other threads.
+    let colliding = slot
+        .path
+        .with_extension(format!("{}.0.sealed", std::process::id()));
+    fs::write(&colliding, b"keep").unwrap();
+    let _reset = ResetStageSeq;
+    STAGE_SEQ_OVERRIDE.set(Some(0));
 
     let mut large = direct(4);
     large.private_key = vec![0x5a; 8 * 1024]; // > 32 KiB as JSON byte array, well below LIMIT
@@ -485,17 +487,16 @@ fn publish_handles_large_record_and_skips_colliding_stage_file() {
     let expected_device = large.device;
     let c0 = STAGE_COLLISIONS.get();
     let written = slot.stage(before, large).unwrap();
-    assert!(
-        STAGE_COLLISIONS.get() > c0,
-        "stage must exercise at least one AlreadyExists retry"
+    assert_eq!(
+        STAGE_COLLISIONS.get(),
+        c0 + 1,
+        "stage must retry past the colliding staging file"
     );
-    for path in &colliding {
-        assert_eq!(
-            fs::read(path).unwrap(),
-            b"keep",
-            "pre-existing staging file must not be deleted"
-        );
-    }
+    assert_eq!(
+        fs::read(&colliding).unwrap(),
+        b"keep",
+        "pre-existing staging file must not be deleted"
+    );
 
     let loaded = slot.load().unwrap();
     assert_eq!(loaded.revision(), written.revision());
