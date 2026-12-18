@@ -936,6 +936,7 @@ pub fn run(
             crate::ipc::retry_save,
             crate::ipc::set_proof_consumer,
             crate::ipc::pairing_prefill,
+            crate::control::take_pairing_prompt,
             crate::ipc::finish_connecting,
             crate::ipc::open_setup_journal,
             crate::ipc::retry_setup_link,
@@ -1209,7 +1210,7 @@ pub fn run(
             #[cfg(all(windows, feature = "spl2"))]
             let legacy_resume = if let Some(pairing) = link_setup
                 .resume(&sync_config.state_path)
-                .unwrap_or_else(|error| Some(pl_transport_win::enrollment::setup::failure(error, false)))
+                .unwrap_or_else(|_| Some(pl_transport_win::enrollment::setup::unreadable()))
             {
                 sync.lock().unwrap().pairing = pairing;
                 false
@@ -1225,7 +1226,8 @@ pub fn run(
             } else {
                 None
             };
-            let resumed_confirmed_binding = credential_access.as_ref().and_then(|access| {
+            #[cfg_attr(not(all(windows, feature = "spl2")), allow(unused_mut))]
+            let mut resumed_confirmed_binding = credential_access.as_ref().and_then(|access| {
                 let client = access.client_slot().load();
                 client
                     .gate_open()
@@ -1315,11 +1317,9 @@ pub fn run(
             crate::folders::start(app.handle().clone(), source_counters.clone());
             #[cfg(all(windows, feature = "spl2"))]
             if !legacy_resume {
-                let handle = app.handle().clone();
-                tauri::async_runtime::spawn(async move {
-                    crate::link_setup::resume_confirmed(&handle.state::<AppState>()).await;
-                    crate::windows::sweep_pending_journal_origins(&handle);
-                });
+                resumed_confirmed_binding = tauri::async_runtime::block_on(
+                    crate::link_setup::resume_confirmed(&app.state::<AppState>()),
+                );
             }
             crate::import::start(app.handle().clone(), source_counters.clone());
             crate::import_discovery::start(app.handle().clone());

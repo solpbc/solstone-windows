@@ -6,6 +6,11 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- once your journal is updated, you can pair with it on a newer connection, confirming your journal's mark before pairing finishes. existing pairings keep working without changes.
+- on the newer connection, you can disconnect this PC from your journal even while your journal is offline, then pair again. anything still waiting goes to the journal you pair next.
+
 ### Fixed
 
 - longer glows now reach your journal in five-minute sections. within each section, your speech stays together until you stop the microphone or type.

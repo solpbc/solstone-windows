@@ -1405,51 +1405,69 @@ m77696e646f77732e6f6273696469616e2e7761726e696e67646576696365 = dein Journal hat
 
 m77696e646f77732e6f6273696469616e2e7761726e696e6764657669636564617465 = dein Journal hat bereits einen Vault namens { $vault } von { $device }, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-m77696e646f77732e706169722e6162616e646f6e = start pairing over?
+m77696e646f77732e706169722e6162616e646f6e = Kopplung von vorn beginnen?
 
-m77696e646f77732e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
+m77696e646f77732e706169722e6162616e646f6e626f6479 = wenn du von vorn beginnst, wird diese nicht abgeschlossene Kopplung hier entfernt. du brauchst einen neuen Link aus deinem Journal.
 
-m77696e646f77732e706169722e636865636b696e67 = checking the connection…
+m77696e646f77732e706169722e616c7265616479706169726564 = dieser PC ist schon gekoppelt. deine aktuelle Kopplung hat sich nicht geändert.
 
-m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+m77696e646f77732e706169722e636865636b696e67 = Verbindung wird geprüft…
 
-m77696e646f77732e706169722e64657461696c73 = full mark
+m77696e646f77732e706169722e636f6d70617265 = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Netzwerk-App deines Journals.
 
-m77696e646f77732e706169722e656e646564 = this pairing has ended
+m77696e646f77732e706169722e64657461696c73 = vollständige mark
 
-m77696e646f77732e706169722e656e646564626f6479 = this device needs a new pairing to connect to your journal.
+m77696e646f77732e706169722e646973636f6e6e656374 = diesen PC trennen
+
+m77696e646f77732e706169722e646973636f6e6e656374626f6479 = was schon in deinem Journal angekommen ist, bleibt dort. von diesem PC geht nichts mehr in dein Journal, und was noch wartet, geht an das nächste Journal, das du koppelst. dein Journal kann diesen PC noch aufführen, bis du ihn dort entfernst.
+
+m77696e646f77732e706169722e646973636f6e6e656374636f6e6669726d = diesen PC trennen?
+
+m77696e646f77732e706169722e646973636f6e6e6563746661696c6564 = das Trennen dieses PCs konnte nicht abgeschlossen werden. versuch es noch einmal.
+
+m77696e646f77732e706169722e646973636f6e6e6563746669727374 = dieser PC ist schon gekoppelt. trenne diesen PC zuerst, um ein neues Journal zu koppeln. deine aktuelle Kopplung hat sich nicht geändert.
+
+m77696e646f77732e706169722e656e646564 = diese Kopplung ist beendet
+
+m77696e646f77732e706169722e656e646564626f6479 = dieses Gerät braucht eine neue Kopplung, um sich mit deinem Journal zu verbinden.
 
 m77696e646f77732e706169722e66756c6c = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
 
-m77696e646f77732e706169722e696e746572727570746564 = pairing stopped before you could check the mark. open a new link from your journal.
+m77696e646f77732e706169722e696e736563757265 = dieser Link verwendet eine Relay-Adresse ohne HTTPS. rufe in deinem Journal einen neuen Kopplungslink ab.
 
-m77696e646f77732e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
+m77696e646f77732e706169722e696e746572727570746564 = die Kopplung wurde gestoppt, bevor du die mark prüfen konntest. öffne einen neuen Link aus deinem Journal.
 
-m77696e646f77732e706169722e6b656570 = keep this attempt
+m77696e646f77732e706169722e696e76616c6964 = dieser Kopplungslink funktioniert nicht. hol dir einen neuen aus deinem Journal.
 
-m77696e646f77732e706169722e6c696e6b = use a new link
+m77696e646f77732e706169722e6b656570 = diesen Versuch behalten
 
-m77696e646f77732e706169722e6c6f63616c = pair with the journal on this computer?
+m77696e646f77732e706169722e6b656570706169726564 = gekoppelt lassen
 
-m77696e646f77732e706169722e6c6f63616c636865636b = check the mark in your journal's network app before you pair.
+m77696e646f77732e706169722e6c696e6b = neuen Link verwenden
 
-m77696e646f77732e706169722e6c6f63616c6661696c = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
+m77696e646f77732e706169722e6c6f63616c = mit dem Journal auf diesem Computer koppeln?
 
-m77696e646f77732e706169722e6c6f63616c6d69736d61746368 = the journal on this computer doesn't match the pairing link. start again from your journal.
+m77696e646f77732e706169722e6c6f63616c636865636b = prüfe die mark in der Netzwerk-App deines Journals, bevor du koppelst.
 
-m77696e646f77732e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
+m77696e646f77732e706169722e6c6f63616c6661696c = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
 
-m77696e646f77732e706169722e70656e64696e67 = your progress is on this device. try again to finish pairing.
+m77696e646f77732e706169722e6c6f63616c6d69736d61746368 = das Journal auf diesem Computer stimmt nicht mit dem Kopplungslink überein. beginne in deinem Journal erneut.
 
-m77696e646f77732e706169722e72657374617274 = start pairing over
+m77696e646f77732e706169722e6d69736d61746368 = die marks stimmen nicht überein. hol dir einen neuen Kopplungslink aus deinem Journal.
 
-m77696e646f77732e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+m77696e646f77732e706169722e70656e64696e67 = dein Fortschritt ist auf diesem Gerät. versuch es noch einmal, um die Kopplung abzuschließen.
 
-m77696e646f77732e706169722e756e66696e6973686564 = pairing isn't confirmed
+m77696e646f77732e706169722e72657374617274 = Kopplung von vorn beginnen
 
-m77696e646f77732e706169722e756e6b6e6f776e = couldn't verify the connection
+m77696e646f77732e706169722e72657461696e6564 = deine Kopplung ist noch auf diesem Gerät. prüfe, ob dein Journal läuft, und versuch es noch einmal.
 
-m77696e646f77732e706169722e756e7265616461626c65 = couldn't show your journal's mark. try again before you pair.
+m77696e646f77732e706169722e73746f72616765626f6479 = die Kopplungsdetails auf diesem PC konnten nicht gelesen oder gespeichert werden.
+
+m77696e646f77732e706169722e756e66696e6973686564 = die Kopplung ist nicht bestätigt
+
+m77696e646f77732e706169722e756e6b6e6f776e = die Verbindung konnte nicht überprüft werden
+
+m77696e646f77732e706169722e756e7265616461626c65 = die mark deines Journals konnte nicht angezeigt werden. versuch es noch einmal, bevor du koppelst.
 
 m77696e646f77732e70696c6c2e68656c64 = die mark bestätigen
 

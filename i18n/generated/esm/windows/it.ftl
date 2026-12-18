@@ -1435,51 +1435,69 @@ m77696e646f77732e6f6273696469616e2e7761726e696e67646576696365 = il tuo diario ha
 
 m77696e646f77732e6f6273696469616e2e7761726e696e6764657669636564617465 = il tuo diario ha già un vault chiamato { $vault } da { $device }, aggiornato l'ultima volta { $date }. se continui, le modifiche di entrambi i dispositivi vanno nel tuo diario.
 
-m77696e646f77732e706169722e6162616e646f6e = start pairing over?
+m77696e646f77732e706169722e6162616e646f6e = ricominciare l'abbinamento?
 
-m77696e646f77732e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
+m77696e646f77732e706169722e6162616e646f6e626f6479 = se ricominci, questo abbinamento incompleto verrà cancellato in locale. ti servirà un nuovo link dal tuo diario.
 
-m77696e646f77732e706169722e636865636b696e67 = checking the connection…
+m77696e646f77732e706169722e616c7265616479706169726564 = questo PC è già abbinato. il tuo abbinamento attuale non è cambiato.
 
-m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+m77696e646f77732e706169722e636865636b696e67 = controllo della connessione in corso…
 
-m77696e646f77732e706169722e64657461696c73 = full mark
+m77696e646f77732e706169722e636f6d70617265 = confronta entrambe le immagini, i loro colori e angoli, ed entrambe le parole con la marca nell'app di rete del tuo diario.
 
-m77696e646f77732e706169722e656e646564 = this pairing has ended
+m77696e646f77732e706169722e64657461696c73 = marca completa
 
-m77696e646f77732e706169722e656e646564626f6479 = this device needs a new pairing to connect to your journal.
+m77696e646f77732e706169722e646973636f6e6e656374 = disconnetti questo PC
+
+m77696e646f77732e706169722e646973636f6e6e656374626f6479 = ciò che è già arrivato nel tuo diario resta lì. da questo PC non arriva più nulla nel tuo diario e ciò che è ancora in attesa va al prossimo diario che abbini. questo PC potrebbe restare nell'elenco del tuo diario finché non lo rimuovi da lì.
+
+m77696e646f77732e706169722e646973636f6e6e656374636f6e6669726d = disconnettere questo PC?
+
+m77696e646f77732e706169722e646973636f6e6e6563746661696c6564 = non è stato possibile completare la disconnessione di questo PC. riprova.
+
+m77696e646f77732e706169722e646973636f6e6e6563746669727374 = questo PC è già abbinato. disconnetti prima questo PC per abbinare un nuovo diario. il tuo abbinamento attuale non è cambiato.
+
+m77696e646f77732e706169722e656e646564 = questo abbinamento è terminato
+
+m77696e646f77732e706169722e656e646564626f6479 = questo dispositivo ha bisogno di un nuovo abbinamento per connettersi al tuo diario.
 
 m77696e646f77732e706169722e66756c6c = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
 
-m77696e646f77732e706169722e696e746572727570746564 = pairing stopped before you could check the mark. open a new link from your journal.
+m77696e646f77732e706169722e696e736563757265 = questo link usa un indirizzo relay senza HTTPS. ottieni un nuovo link di abbinamento dal tuo diario.
 
-m77696e646f77732e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
+m77696e646f77732e706169722e696e746572727570746564 = l'abbinamento si è interrotto prima che tu potessi controllare la marca. apri un nuovo link dal tuo diario.
 
-m77696e646f77732e706169722e6b656570 = keep this attempt
+m77696e646f77732e706169722e696e76616c6964 = questo link di abbinamento non funzionerà. ottienine uno nuovo dal tuo diario.
 
-m77696e646f77732e706169722e6c696e6b = use a new link
+m77696e646f77732e706169722e6b656570 = mantieni questo tentativo
 
-m77696e646f77732e706169722e6c6f63616c = pair with the journal on this computer?
+m77696e646f77732e706169722e6b656570706169726564 = mantieni l'abbinamento
 
-m77696e646f77732e706169722e6c6f63616c636865636b = check the mark in your journal's network app before you pair.
+m77696e646f77732e706169722e6c696e6b = usa un nuovo link
 
-m77696e646f77732e706169722e6c6f63616c6661696c = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
+m77696e646f77732e706169722e6c6f63616c = effettuare l'abbinamento con il diario su questo computer?
 
-m77696e646f77732e706169722e6c6f63616c6d69736d61746368 = the journal on this computer doesn't match the pairing link. start again from your journal.
+m77696e646f77732e706169722e6c6f63616c636865636b = controlla la marca nell'app di rete del tuo diario prima dell'abbinamento.
 
-m77696e646f77732e706169722e6d69736d61746368 = the marks don't match. get a new pairing link from your journal.
+m77696e646f77732e706169722e6c6f63616c6661696c = non è stato possibile verificare il diario su questo computer. apri il tuo diario con lo stesso account di accesso al computer e riprova.
 
-m77696e646f77732e706169722e70656e64696e67 = your progress is on this device. try again to finish pairing.
+m77696e646f77732e706169722e6c6f63616c6d69736d61746368 = il diario su questo computer non corrisponde al link di abbinamento. ricomincia dal tuo diario.
 
-m77696e646f77732e706169722e72657374617274 = start pairing over
+m77696e646f77732e706169722e6d69736d61746368 = le marche non corrispondono. ottieni un nuovo link di abbinamento dal tuo diario.
 
-m77696e646f77732e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+m77696e646f77732e706169722e70656e64696e67 = i tuoi progressi sono su questo dispositivo. riprova per completare l'abbinamento.
 
-m77696e646f77732e706169722e756e66696e6973686564 = pairing isn't confirmed
+m77696e646f77732e706169722e72657374617274 = ricomincia l'abbinamento
 
-m77696e646f77732e706169722e756e6b6e6f776e = couldn't verify the connection
+m77696e646f77732e706169722e72657461696e6564 = il tuo abbinamento è ancora su questo dispositivo. controlla che il tuo diario sia in esecuzione e riprova.
 
-m77696e646f77732e706169722e756e7265616461626c65 = couldn't show your journal's mark. try again before you pair.
+m77696e646f77732e706169722e73746f72616765626f6479 = non è stato possibile leggere o salvare i dettagli dell'abbinamento su questo PC.
+
+m77696e646f77732e706169722e756e66696e6973686564 = l'abbinamento non è confermato
+
+m77696e646f77732e706169722e756e6b6e6f776e = non è stato possibile verificare la connessione
+
+m77696e646f77732e706169722e756e7265616461626c65 = non è stato possibile mostrare la marca del tuo diario. riprova prima dell'abbinamento.
 
 m77696e646f77732e70696c6c2e68656c64 = conferma la marca
 

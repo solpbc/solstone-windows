@@ -6,6 +6,9 @@
 
 use crate::credential::{self, pairing_writer, publish_staged_file};
 use serde::{Deserialize, Serialize};
+pub use spl_transport::keyed::record::State;
+pub(crate) use spl_transport::keyed::record::{Action, Direct, Hosted, Identity, Transition};
+use spl_transport::keyed::{DialRoute, RelayDevice};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::net::Ipv4Addr;
@@ -14,7 +17,7 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
     Arc,
 };
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 const PREFIX: &[u8] = b"SPL2-WIN-1\0";
 const LIMIT: u64 = 1024 * 1024;
@@ -35,6 +38,10 @@ pub(crate) fn generation() -> u64 {
     SLOT_GENERATION.load(Ordering::Acquire)
 }
 
+pub(crate) fn bump_generation() -> u64 {
+    SLOT_GENERATION.fetch_add(1, Ordering::AcqRel) + 1
+}
+
 fn take_stage_seq() -> u64 {
     #[cfg(test)]
     if let Some(seq) = tests::STAGE_SEQ_OVERRIDE.get() {
@@ -53,115 +60,27 @@ fn map_lock_error(err: credential::StorageError) -> ReadError {
     }
 }
 
-#[derive(Serialize, Deserialize, PartialEq, Eq, Clone)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Identity {
-    pub jid: String,
-    pub handle: [u8; 16],
-    pub cid: Digest,
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Hosted {
-    pub origin: String,
-    pub bundle: Vec<u8>,
-}
-
-/// Supplied only by the verified enrollment callback with the local key.
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Direct {
-    pub identity: Identity,
-    pub ca: Vec<u8>,
-    pub leaf: Vec<u8>,
-    pub private_key: Vec<u8>,
-    pub device: Digest,
-    pub addresses: Vec<Ipv4Addr>,
-    pub port: u16,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hosted: Option<Hosted>,
-    // Only a verified owner-socket enrollment may set this. A pasted
-    // link to loopback still needs the ordinary comparison prompt.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub local: bool,
-}
-
-impl Direct {
-    pub(crate) fn public_credential(&self) -> credential::Credential {
-        fn certificate(der: &[u8]) -> String {
-            use base64::Engine as _;
-            let b64 = base64::engine::general_purpose::STANDARD.encode(der);
-            let mut pem = String::from("-----BEGIN CERTIFICATE-----\n");
-            for line in b64.as_bytes().chunks(64) {
-                pem.push_str(std::str::from_utf8(line).expect("ASCII base64"));
-                pem.push('\n');
-            }
-            pem.push_str("-----END CERTIFICATE-----\n");
-            pem
-        }
-        let record = self;
-        crate::credential::Credential {
-            client_key_pem: String::new(),
-            client_cert_pem: certificate(&record.leaf),
-            ca_chain_pem: vec![certificate(&record.ca)],
-            ca_fp_prefix: spl_core::ca::sha256(&record.ca)[..16].to_vec(),
-            instance_id: record.identity.jid.clone(),
-            home_label: String::new(),
-            endpoints: Vec::new(),
-            relay_origin: None,
-            device_token: None,
-            device_token_expires_at: None,
-        }
+pub(crate) fn public_credential(direct: &Direct) -> credential::Credential {
+    crate::credential::Credential {
+        client_key_pem: String::new(),
+        client_cert_pem: spl_core::ca::encode_pem("CERTIFICATE", &direct.leaf),
+        ca_chain_pem: vec![spl_core::ca::encode_pem("CERTIFICATE", &direct.ca)],
+        ca_fp_prefix: spl_core::ca::sha256(&direct.ca)[..16].to_vec(),
+        instance_id: direct.identity.jid.clone(),
+        home_label: String::new(),
+        endpoints: Vec::new(),
+        relay_origin: None,
+        device_token: None,
+        device_token_expires_at: None,
     }
-
-    fn valid(&self) -> bool {
-        (!self.local || (self.hosted.is_none() && self.addresses == [Ipv4Addr::LOCALHOST]))
-            && !self.private_key.is_empty()
-            && !self.leaf.is_empty()
-            && spl_core::ca::sha256(&self.leaf) == self.identity.cid
-            && spl_core::ca::extract_spki_der(&self.ca)
-                .ok()
-                .and_then(|key| spl_core::relay_window::jid_from_spki(&key).ok())
-                .is_some_and(|jid| jid == self.identity.jid)
-            && match &self.hosted {
-                None => {
-                    self.port != 0
-                        && (1..=4).contains(&self.addresses.len())
-                        && self
-                            .addresses
-                            .iter()
-                            .all(|ip| (1..224).contains(&ip.octets()[0]))
-                }
-                Some(route) => {
-                    // Validate the stored binding independently of freshness.
-                    // Expiry blocks the dial, not local inspection or abandonment.
-                    use spl_core::pairlink::v2::{Access, Route};
-                    self.addresses.is_empty()
-                        && self.port == 0
-                        && Access::decode(
-                            &route.bundle,
-                            &Route::Relay(route.origin.clone()),
-                            &self.identity.jid,
-                            0,
-                        )
-                        .is_some()
-                }
-            }
-    }
-}
-
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
-pub enum State {
-    Unconfirmed,
-    Approved,
-    Confirmed,
 }
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 enum Record {
     Vacant,
+    // Also empty. Retain only the authenticated reason for the next launch.
+    Revoked,
     Paired {
         direct: Box<Direct>,
         state: State,
@@ -170,47 +89,24 @@ enum Record {
     },
 }
 
-impl Drop for Hosted {
-    fn drop(&mut self) {
-        self.bundle.zeroize();
-    }
-}
-
-impl Drop for Direct {
-    fn drop(&mut self) {
-        self.device.zeroize();
-        self.private_key.zeroize();
-    }
-}
-
-#[derive(Clone, Copy)]
-pub(crate) enum Action {
-    Approve,
-    Mismatch,
-    Abandon,
-    TrafficOk,
-    Revoked,
-}
-
 pub(crate) struct Snapshot {
     attempt: Arc<()>,
     revision: Option<Digest>,
     record: Record,
-    generation: u64,
 }
 
 impl Snapshot {
     pub(crate) fn revision(&self) -> Option<[u8; 32]> {
         self.revision
     }
-    pub(crate) fn generation(&self) -> u64 {
-        self.generation
-    }
     pub(crate) fn identity(&self) -> Option<&Identity> {
         match &self.record {
             Record::Paired { direct, .. } => Some(&direct.identity),
-            Record::Vacant => None,
+            Record::Vacant | Record::Revoked => None,
         }
+    }
+    pub(crate) fn was_revoked(&self) -> bool {
+        matches!(self.record, Record::Revoked)
     }
     pub(crate) fn is_local(&self) -> bool {
         matches!(&self.record, Record::Paired { direct, .. } if direct.local)
@@ -218,7 +114,7 @@ impl Snapshot {
     pub(crate) fn state(&self) -> Option<State> {
         match self.record {
             Record::Paired { state, .. } => Some(state),
-            Record::Vacant => None,
+            Record::Vacant | Record::Revoked => None,
         }
     }
     pub(crate) fn proof(&self) -> Result<Proof> {
@@ -258,6 +154,19 @@ pub(crate) struct Proof {
     pub hosted: Option<Hosted>,
 }
 
+impl Proof {
+    pub(crate) fn dial_route<'a>(&'a self, jid: &'a str) -> DialRoute<'a> {
+        match &self.hosted {
+            Some(route) => DialRoute::Relay(RelayDevice {
+                origin: &route.origin,
+                jid,
+                bundle: &route.bundle,
+            }),
+            None => DialRoute::Direct(&self.addresses, self.port),
+        }
+    }
+}
+
 pub(crate) struct Slot {
     path: PathBuf,
     attempt: Arc<()>,
@@ -280,6 +189,7 @@ mod native {
     use super::*;
     use crate::credential::{DpapiProtector, Protector};
     pub(super) use platform_win::private_file::open;
+    pub(crate) use platform_win::private_file::DirWatch;
     use windows::Win32::Security::Cryptography::CRYPTPROTECT_LOCAL_MACHINE;
 
     pub(super) fn seal(clear: &[u8]) -> Result<Vec<u8>> {
@@ -301,6 +211,58 @@ mod native {
 mod native {
     use super::*;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+
+    type MetaStamp = Option<(u64, u64, u64, i64, i64, i64, i64, u64, u32)>;
+
+    fn stamp(path: &Path) -> io::Result<MetaStamp> {
+        match fs::symlink_metadata(path) {
+            Ok(meta) => Ok(Some((
+                meta.dev(),
+                meta.ino(),
+                meta.len(),
+                meta.mtime(),
+                meta.mtime_nsec(),
+                meta.ctime(),
+                meta.ctime_nsec(),
+                meta.nlink(),
+                meta.mode(),
+            ))),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
+            Err(err) => Err(err),
+        }
+    }
+
+    pub(crate) struct DirWatch {
+        paths: [PathBuf; 3],
+        stamps: [MetaStamp; 3],
+    }
+
+    impl DirWatch {
+        pub(super) fn new(dir: &Path) -> io::Result<Self> {
+            let pairing = dir.join(credential::PAIRED_STATE_FILE_NAME);
+            let paths = [
+                pairing.clone(),
+                credential::refused_pairing_path(&pairing),
+                credential::key_recovery_evidence_path(&pairing),
+            ];
+            let stamps = [stamp(&paths[0])?, stamp(&paths[1])?, stamp(&paths[2])?];
+            Ok(Self { paths, stamps })
+        }
+
+        pub(crate) fn poll_changed(&mut self) -> io::Result<bool> {
+            let next = [
+                stamp(&self.paths[0])?,
+                stamp(&self.paths[1])?,
+                stamp(&self.paths[2])?,
+            ];
+            if next == self.stamps {
+                Ok(false)
+            } else {
+                self.stamps = next;
+                Ok(true)
+            }
+        }
+    }
 
     pub(super) fn open(path: &Path, create: bool) -> io::Result<(File, (u64, u64))> {
         if !create && !fs::symlink_metadata(path)?.is_file() {
@@ -340,6 +302,8 @@ mod native {
         ))
     }
 }
+
+pub(crate) use native::DirWatch;
 
 // Routing only. Every read of the record still goes through load.
 pub(crate) fn has_prefix(path: &Path) -> bool {
@@ -383,6 +347,21 @@ pub(crate) fn has_prefix(path: &Path) -> bool {
     file.read_exact(&mut prefix).is_ok() && prefix == PREFIX
 }
 
+// A legacy ceremony may use an empty slot after a keyed disconnect. Check
+// again under the caller's pairing writer before publishing the legacy result.
+pub(crate) fn sealed_vacancy(path: &Path) -> bool {
+    let Some(root) = path.parent() else {
+        return false;
+    };
+    let Ok(slot) = Slot::at(root) else {
+        return false;
+    };
+    slot.path == path
+        && slot
+            .read_locked()
+            .is_ok_and(|saved| saved.revision.is_some() && saved.identity().is_none())
+}
+
 // Called under the existing owner-state guard by the origin and notice
 // readers. Take only the file lock here. Re-entering the mutex would deadlock.
 pub(crate) fn identity_locked(path: &Path) -> Result<Option<crate::ack::JournalIdentity>> {
@@ -398,7 +377,7 @@ pub(crate) fn identity_locked(path: &Path) -> Result<Option<crate::ack::JournalI
             state: State::Confirmed,
             ..
         } => Ok(Some(crate::ack::JournalIdentity::from_credential(
-            &direct.public_credential(),
+            &public_credential(direct),
         ))),
         _ => Ok(None),
     }
@@ -410,7 +389,10 @@ impl Slot {
         let root = platform_win::private_file::local_root()
             .map_err(|_| Unavailable)?
             .join("Solstone");
-        if root != platform_win::local_data_root() {
+        if !platform_win::private_file::paths_equal_ignore_case(
+            &root,
+            &platform_win::local_data_root(),
+        ) {
             return Err(Unavailable);
         }
         Self::at(&root)
@@ -467,19 +449,17 @@ impl Slot {
     }
 
     fn read_locked(&self) -> Result<Snapshot> {
-        let current_gen = generation();
         match self.read_raw_locked()? {
             None => Ok(Snapshot {
                 attempt: self.attempt.clone(),
                 revision: None,
                 record: Record::Vacant,
-                generation: current_gen,
             }),
-            Some(bytes) => self.decode(&bytes, current_gen),
+            Some(bytes) => self.decode(&bytes),
         }
     }
 
-    fn decode(&self, bytes: &[u8], current_gen: u64) -> Result<Snapshot> {
+    fn decode(&self, bytes: &[u8]) -> Result<Snapshot> {
         #[cfg(test)]
         tests::UNSEALS.set(tests::UNSEALS.get() + 1);
         let clear = native::unseal(bytes.strip_prefix(PREFIX).ok_or(Unavailable)?)?;
@@ -491,8 +471,12 @@ impl Slot {
             attempt: self.attempt.clone(),
             revision: Some(spl_core::ca::sha256(bytes)),
             record,
-            generation: current_gen,
         })
+    }
+
+    pub(crate) fn open_watch(&self) -> io::Result<DirWatch> {
+        let dir = self.path.parent().ok_or(io::ErrorKind::NotFound)?;
+        DirWatch::new(dir)
     }
 
     pub(crate) fn reopen_path(&self) -> Result<Self> {
@@ -560,7 +544,7 @@ impl Slot {
             let published_res = publish_staged_file(&name, &self.path);
             // Invalidate in-process generation hints even on uncertain or failed
             // renames where the destination path may already have been replaced.
-            let current_gen = SLOT_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+            let _ = bump_generation();
             published_res.map_err(|_| Unavailable)?;
             #[cfg(test)]
             if self.fault == Some(Fault::Disappear) {
@@ -594,7 +578,6 @@ impl Slot {
                 attempt: self.attempt.clone(),
                 revision: Some(spl_core::ca::sha256(&bytes)),
                 record,
-                generation: current_gen,
             })
         })();
         if result.is_err() {
@@ -615,18 +598,39 @@ impl Slot {
         self.publish(next)
     }
 
+    #[cfg(test)]
+    pub(crate) fn fail_after_rename(&mut self) {
+        self.fault = Some(Fault::BeforeFlush);
+    }
+
+    // Publication can replace the file before reporting a verification error.
+    // A retry may acknowledge a sealed vacancy, never an absent file.
+    pub(crate) fn disconnect_revision(&mut self, expected: Digest) -> Result<()> {
+        self.attempt = Arc::new(());
+        let _guard = pairing_writer(&self.path).map_err(|_| Unavailable)?;
+        let saved = self.read_locked()?;
+        match (saved.revision, saved.record) {
+            (Some(_), Record::Vacant | Record::Revoked) => Ok(()),
+            (Some(current), Record::Paired { .. }) if current == expected => {
+                self.publish(Record::Vacant)?;
+                Ok(())
+            }
+            _ => Err(Unavailable),
+        }
+    }
+
     pub(crate) fn revoke_revision(&mut self, expected: Digest) -> Result<()> {
         self.attempt = Arc::new(());
         let _guard = pairing_writer(&self.path).map_err(|_| Unavailable)?;
         if self.read_revision_locked()? != Some(expected) {
             return Err(Unavailable);
         }
-        self.publish(Record::Vacant)?;
+        self.publish(Record::Revoked)?;
         Ok(())
     }
 
     pub(crate) fn stage(&mut self, before: Snapshot, direct: Direct) -> Result<Snapshot> {
-        if !matches!(before.record, Record::Vacant) || !direct.valid() {
+        if before.identity().is_some() || !direct.valid() {
             return Err(Unavailable);
         }
         self.replace(
@@ -652,21 +656,14 @@ impl Slot {
         else {
             return Err(Unavailable);
         };
-        let next = match (state, action) {
-            (State::Unconfirmed, Action::Approve) => Record::Paired {
+        let next = match state.apply(action).ok_or(Unavailable)? {
+            Transition::Next(next_state) => Record::Paired {
                 direct,
-                state: State::Approved,
-                reset_sources: false,
+                state: next_state,
+                reset_sources: next_state == State::Confirmed,
             },
-            (State::Approved, Action::TrafficOk) => Record::Paired {
-                direct,
-                state: State::Confirmed,
-                reset_sources: true,
-            },
-            (State::Unconfirmed, Action::Mismatch)
-            | (State::Approved | State::Confirmed, Action::Revoked)
-            | (State::Unconfirmed | State::Approved, Action::Abandon) => Record::Vacant,
-            _ => return Err(Unavailable),
+            Transition::Vacant if action == Action::Revoked => Record::Revoked,
+            Transition::Vacant => Record::Vacant,
         };
         self.replace(&before, next)
     }

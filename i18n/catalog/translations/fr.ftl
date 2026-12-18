@@ -2703,3 +2703,67 @@ windows.import.recentcompleteplaina11y = { $name }, importation terminée, { $re
 windows.import.recentfailed = échec de l’importation · { $relative }
 windows.import.recentfaileda11y = { $name }, échec de l’importation, { $relative }. ouvrir dans ton journal.
 windows.import.recentfailedplaina11y = { $name }, échec de l’importation, { $relative }.
+
+windows.pair.abandon = recommencer l’association ?
+
+windows.pair.abandonbody = si tu recommences, cette association inachevée sera effacée ici. il te faudra un nouveau lien de ton journal.
+
+windows.pair.alreadypaired = ce PC est déjà associé. ton association actuelle n’a pas changé.
+
+windows.pair.checking = vérification de la connexion en cours…
+
+windows.pair.compare = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans l’app réseau de ton journal.
+
+windows.pair.details = marque complète
+
+windows.pair.disconnect = déconnecter ce PC
+
+windows.pair.disconnectbody = ce qui a déjà été reçu dans ton journal y reste. plus rien de ce PC n’y ira, et ce qui reste en attente ira dans le prochain journal que tu associeras. ce PC peut encore figurer dans la liste de ton journal jusqu’à ce que tu l’en retires.
+
+windows.pair.disconnectconfirm = déconnecter ce PC ?
+
+windows.pair.disconnectfailed = impossible de terminer la déconnexion de ce PC. réessaie.
+
+windows.pair.disconnectfirst = ce PC est déjà associé. déconnecte d’abord ce PC pour associer un nouveau journal. ton association actuelle n’a pas changé.
+
+windows.pair.ended = cette association a pris fin
+
+windows.pair.endedbody = cet appareil a besoin d’une nouvelle association pour se connecter à ton journal.
+
+windows.pair.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
+
+windows.pair.insecure = ce lien utilise une adresse de relais sans HTTPS. obtiens un nouveau lien d’association dans ton journal.
+
+windows.pair.interrupted = l’association s’est arrêtée avant que tu puisses vérifier la marque. ouvre un nouveau lien fourni par ton journal.
+
+windows.pair.invalid = ce lien d’association ne fonctionnera pas. obtiens-en un nouveau dans ton journal.
+
+windows.pair.keep = garder cette tentative
+
+windows.pair.keeppaired = garder l’association
+
+windows.pair.link = utiliser un nouveau lien
+
+windows.pair.local = associer le journal présent sur cet ordinateur ?
+
+windows.pair.localcheck = vérifie la marque dans l’app réseau de ton journal avant l’association.
+
+windows.pair.localfail = impossible de vérifier le journal sur cet ordinateur. ouvre ton journal sous le même compte utilisateur sur cet ordinateur, puis réessaie.
+
+windows.pair.localmismatch = le journal sur cet ordinateur ne correspond pas au lien d’association. recommence depuis ton journal.
+
+windows.pair.mismatch = les marques ne correspondent pas. obtiens un nouveau lien d’association dans ton journal.
+
+windows.pair.pending = ta progression est sur cet appareil. réessaie pour terminer l’association.
+
+windows.pair.restart = recommencer l’association
+
+windows.pair.retained = ton association est toujours sur cet appareil. vérifie que ton journal est en cours d’exécution et réessaie.
+
+windows.pair.storagebody = impossible de lire ou d’enregistrer les détails de l’association sur ce PC.
+
+windows.pair.unfinished = l’association n’est pas confirmée
+
+windows.pair.unknown = impossible de vérifier la connexion
+
+windows.pair.unreadable = impossible d’afficher la marque de ton journal. réessaie avant l’association.

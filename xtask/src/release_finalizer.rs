@@ -41,7 +41,7 @@ use crate::release_signing::{
 use crate::release_source_binding::{SourceBinding, SourceBindingError, SourceBindingVerifier};
 use crate::rust_release_manifest::{
     self, companion_basename, ArtifactEvidence, BundleNames, DependencyPolicy, ReleaseEvidence,
-    RustEvidence, TargetEvidence, PRODUCT, TARGET_FEATURES, TARGET_PROFILE, TARGET_TRIPLE,
+    RustEvidence, TargetEvidence, PRODUCT, TARGET_PROFILE, TARGET_TRIPLE,
 };
 use crate::version_gate;
 
@@ -999,10 +999,7 @@ fn run_mutating_transaction<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
         target: TargetEvidence::Compiled {
             triple: TARGET_TRIPLE.to_owned(),
             profile: TARGET_PROFILE.to_owned(),
-            features: TARGET_FEATURES
-                .iter()
-                .map(|feature| (*feature).to_owned())
-                .collect(),
+            features: facts.target_features.clone(),
         },
         native_tools: safe_tools.native_tools,
         dependency_policy: DependencyPolicy {

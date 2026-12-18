@@ -2612,3 +2612,67 @@ windows.import.recentcompleteplaina11y = { $name }, इंपोर्ट पू
 windows.import.recentfailed = इंपोर्ट विफल · { $relative }
 windows.import.recentfaileda11y = { $name }, इंपोर्ट विफल, { $relative }। अपने जर्नल में खोलें।
 windows.import.recentfailedplaina11y = { $name }, इंपोर्ट विफल, { $relative }।
+
+windows.pair.abandon = जोड़ी बनाना शुरू से करें?
+
+windows.pair.abandonbody = शुरू से करने पर यहाँ जोड़ी बनाने की यह अधूरी प्रक्रिया हट जाएगी। आपको अपने जर्नल से नया लिंक चाहिए होगा।
+
+windows.pair.alreadypaired = इस PC की जोड़ी पहले से बनी है। आपकी मौजूदा जोड़ी में कोई बदलाव नहीं हुआ है।
+
+windows.pair.checking = कनेक्शन की जाँच जारी है…
+
+windows.pair.compare = दोनों तस्वीरों, उनके रंगों और कोणों, और दोनों शब्दों की तुलना अपने जर्नल के नेटवर्क ऐप के निशान से करें।
+
+windows.pair.details = पूरा निशान
+
+windows.pair.disconnect = इस PC का कनेक्शन तोड़ें
+
+windows.pair.disconnectbody = जो पहले आपके जर्नल तक पहुँचा, वह वहीं रहेगा। इस PC से अब आपके जर्नल में और कुछ नहीं जाएगा, और जो अभी प्रतीक्षा में है, वह उस जर्नल में जाएगा जिससे अगली बार जोड़ी बनेगी। जब तक आप इसे वहाँ से न हटाएँ, यह PC आपके जर्नल की सूची में बना रह सकता है।
+
+windows.pair.disconnectconfirm = इस PC का कनेक्शन तोड़ें?
+
+windows.pair.disconnectfailed = इस PC का कनेक्शन तोड़ना पूरा नहीं हो सका। फिर कोशिश करें।
+
+windows.pair.disconnectfirst = इस PC की जोड़ी पहले से बनी है। नए जर्नल से जोड़ी बनाने के लिए पहले इस PC का कनेक्शन तोड़ें। आपकी मौजूदा जोड़ी में कोई बदलाव नहीं हुआ है।
+
+windows.pair.ended = यह जोड़ी खत्म हो गई है
+
+windows.pair.endedbody = आपके जर्नल से कनेक्ट होने के लिए इस डिवाइस को नई जोड़ी चाहिए।
+
+windows.pair.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
+
+windows.pair.insecure = यह लिंक बिना HTTPS वाला रिले पता इस्तेमाल करता है। अपने जर्नल से जोड़ी बनाने का नया लिंक लें।
+
+windows.pair.interrupted = निशान जाँच पाने से पहले जोड़ी बनाना रुक गया। अपने जर्नल से नया लिंक खोलें।
+
+windows.pair.invalid = जोड़ी बनाने का यह लिंक काम नहीं करेगा। अपने जर्नल से नया लिंक लें।
+
+windows.pair.keep = यह कोशिश बनाए रखें
+
+windows.pair.keeppaired = जोड़ी बनाए रखें
+
+windows.pair.link = नया लिंक इस्तेमाल करें
+
+windows.pair.local = इस कंप्यूटर पर मौजूद जर्नल से जोड़ी बनाएँ?
+
+windows.pair.localcheck = जोड़ी बनाने से पहले अपने जर्नल के नेटवर्क ऐप में निशान जाँचें।
+
+windows.pair.localfail = इस कंप्यूटर पर मौजूद जर्नल की पुष्टि नहीं हो सकी। उसी कंप्यूटर लॉगिन में अपना जर्नल खोलें और फिर कोशिश करें।
+
+windows.pair.localmismatch = इस कंप्यूटर पर मौजूद जर्नल जोड़ी बनाने के लिंक से मेल नहीं खाता। अपने जर्नल से फिर से शुरू करें।
+
+windows.pair.mismatch = निशान मेल नहीं खाते। अपने जर्नल से जोड़ी बनाने का नया लिंक लें।
+
+windows.pair.pending = आपकी प्रगति इस डिवाइस पर है। जोड़ी बनाना पूरा करने के लिए फिर कोशिश करें।
+
+windows.pair.restart = जोड़ी बनाना शुरू से करें
+
+windows.pair.retained = आपकी जोड़ी अब भी इस डिवाइस पर है। जाँचें कि आपका जर्नल चल रहा है और फिर कोशिश करें।
+
+windows.pair.storagebody = इस PC पर जोड़ी बनाने का विवरण पढ़ा या सहेजा नहीं जा सका।
+
+windows.pair.unfinished = जोड़ी की पुष्टि नहीं हुई है
+
+windows.pair.unknown = कनेक्शन की पुष्टि नहीं हो सकी
+
+windows.pair.unreadable = आपके जर्नल का निशान नहीं दिखाया जा सका। जोड़ी बनाने से पहले फिर कोशिश करें।

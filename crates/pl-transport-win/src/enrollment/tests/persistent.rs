@@ -680,3 +680,404 @@ async fn transient_writer_lock_contention_keeps_owner_active_and_stops_candidate
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn another_process_mutation_fences_live_owner_on_next_stream() {
+    const CHILD_ROOT: &str = "SOLSTONE_TEST_WATCH_ROOT";
+    const CHILD_MODE: &str = "SOLSTONE_TEST_WATCH_MODE";
+    if let (Some(root), Some(mode)) = (std::env::var_os(CHILD_ROOT), std::env::var(CHILD_MODE).ok())
+    {
+        use std::io::Write as _;
+        let root = std::path::PathBuf::from(root);
+        assert!(root.join("watch-test").is_file());
+        let pairing = root.join(crate::credential::PAIRED_STATE_FILE_NAME);
+        match mode.as_str() {
+            "replace" => replace(&root),
+            "delete" => std::fs::remove_file(&pairing).unwrap(),
+            "same_len_overwrite" => {
+                let mut bytes = std::fs::read(&pairing).unwrap();
+                let last = bytes.last_mut().unwrap();
+                *last ^= 0xff;
+                let mut file = std::fs::File::options().write(true).open(&pairing).unwrap();
+                file.write_all(&bytes).unwrap();
+                file.flush().unwrap();
+                #[cfg(unix)]
+                file.set_modified(std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000))
+                    .unwrap();
+                drop(file);
+            }
+            "refused_sidecar" => {
+                std::fs::write(crate::credential::refused_pairing_path(&pairing), b"{}").unwrap();
+            }
+            "recovery_sidecar" => {
+                std::fs::write(
+                    crate::credential::key_recovery_evidence_path(&pairing),
+                    b"rec",
+                )
+                .unwrap();
+            }
+            #[cfg(windows)]
+            "same_bytes_default_acl" => {
+                let bytes = std::fs::read(&pairing).unwrap();
+                let sibling = root.join("pairing.default-acl.tmp");
+                std::fs::write(&sibling, &bytes).unwrap();
+                std::fs::rename(&sibling, &pairing).unwrap();
+            }
+            #[cfg(windows)]
+            "same_bytes_hard_link" => {
+                let alias = root.join("pairing.alias");
+                std::fs::hard_link(&pairing, &alias).unwrap();
+            }
+            other => panic!("unexpected mode: {other}"),
+        }
+        return;
+    }
+
+    use crate::credential::keyed::slot::tests::{READS, UNSEALS};
+    let modes: &[&str] = &[
+        "replace",
+        "delete",
+        "same_len_overwrite",
+        "refused_sidecar",
+        "recovery_sidecar",
+        #[cfg(windows)]
+        "same_bytes_default_acl",
+        #[cfg(windows)]
+        "same_bytes_hard_link",
+    ];
+
+    for &mode in modes {
+        let (root, listener, owner) = fixture().await;
+        std::fs::write(root.path().join("watch-test"), []).unwrap();
+        let handle = bridge(Arc::clone(&owner));
+        let conns = handle.authenticated_connections();
+        // Establish one live cached mux carrier before external mutation.
+        let (peer, ()) = timeout(LIMIT, async {
+            tokio::join!(exchanges(&listener, 1), async {
+                assert!(
+                    request(&conns).await.ends_with(b"ok"),
+                    "mode={mode}: initial stream must succeed"
+                );
+            })
+        })
+        .await
+        .unwrap();
+        assert!(
+            owner.proxy_headers(&[]).is_ok(),
+            "mode={mode}: pre-mutation proxy_headers must succeed"
+        );
+
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "enrollment::tests::persistent::another_process_mutation_fences_live_owner_on_next_stream",
+            ])
+            .env(CHILD_ROOT, root.path())
+            .env(CHILD_MODE, mode)
+            .status()
+            .unwrap();
+        assert!(status.success(), "mode={mode}: child process must succeed");
+
+        let r0 = READS.get();
+        let u0 = UNSEALS.get();
+        assert!(
+            owner.proxy_headers(&[]).is_err(),
+            "mode={mode}: post-mutation proxy_headers must fail"
+        );
+        assert_eq!(
+            owner.status(),
+            Status::Storage,
+            "mode={mode}: owner must transition to Storage"
+        );
+        assert!(
+            READS.get() > r0,
+            "mode={mode}: proxy_headers must re-read disk after external mutation"
+        );
+        assert_eq!(UNSEALS.get(), u0, "mode={mode}: fencing must not unseal");
+
+        // Cached bridge rejects subsequent stream and retires the live peer carrier.
+        assert!(
+            !timeout(LIMIT, request(&conns))
+                .await
+                .unwrap()
+                .ends_with(b"ok"),
+            "mode={mode}: cached carrier must not serve ok after fencing"
+        );
+        timeout(LIMIT, closed(peer)).await.unwrap();
+        handle.shutdown_and_wait().await;
+    }
+}
+
+#[tokio::test]
+async fn failed_watch_falls_back_to_revision_check_and_fences_replacement() {
+    use crate::credential::keyed::slot::tests::{READS, UNSEALS};
+    let (root, _listener, owner) = fixture().await;
+    assert!(owner.proxy_headers(&[]).is_ok());
+    owner.force_watch_failed();
+    // Remove pairing.json directly without calling Slot::publish (no SLOT_GENERATION bump).
+    std::fs::remove_file(root.path().join(crate::credential::PAIRED_STATE_FILE_NAME)).unwrap();
+    let r0 = READS.get();
+    let u0 = UNSEALS.get();
+    assert!(owner.proxy_headers(&[]).is_err());
+    assert_eq!(owner.status(), Status::Storage);
+    assert!(READS.get() > r0);
+    assert_eq!(UNSEALS.get(), u0);
+}
+
+#[test]
+fn owner_new_rejects_slot_changed_after_snapshot_load() {
+    let root = profile();
+    let (slot, saved) = confirmed(root.path(), direct(6));
+    replace(root.path());
+    assert_eq!(Owner::new(&slot, &saved).err(), Some(Error::Storage));
+}
+
+#[tokio::test]
+async fn resumed_owner_stays_active_offline_connects_and_revokes() {
+    let root = profile();
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let mut data = direct(2);
+    data.port = listener.local_addr().unwrap().port();
+    drop(confirmed(root.path(), data));
+
+    let resume_owner = || {
+        let mut ui = setup::Setup::default();
+        let pairing = ui
+            .resume_in(Slot::at(root.path()).unwrap())
+            .unwrap()
+            .unwrap();
+        ui.take_owner(&pairing.binding, || {}).unwrap().unwrap()
+    };
+
+    timeout(LIMIT, async {
+        let owner = resume_owner();
+        // Offline / dropped connection keeps owner Active for later automatic retry.
+        let (offline_res, ()) = tokio::join!(owner.dial_carrier(), async {
+            drop(listener.accept().await.unwrap());
+        });
+        assert!(offline_res.is_err());
+        assert_eq!(owner.status(), Status::Active);
+
+        // Once reachable, the same resumed owner proves AUTH and connects.
+        let (online_res, _peer) = tokio::join!(owner.dial_carrier(), live(&listener));
+        assert!(online_res.is_ok());
+        assert_eq!(owner.status(), Status::Active);
+        owner.retire();
+
+        // A verified revocation on a subsequent dial writes vacancy and reports Revoked.
+        let owner2 = resume_owner();
+        let (revoked_res, ()) = tokio::join!(owner2.dial_carrier(), revoked(&listener, || {}));
+        assert!(revoked_res.is_err());
+        assert_eq!(owner2.status(), Status::Revoked);
+        assert!(Slot::at(root.path())
+            .unwrap()
+            .load()
+            .unwrap()
+            .identity()
+            .is_none());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn verified_revocation_survives_restart_until_repair_but_local_disconnect_stays_unpaired() {
+    let (root, listener, owner) = fixture().await;
+    let path = root.path().join(crate::credential::PAIRED_STATE_FILE_NAME);
+    let slot = || Slot::at(root.path()).unwrap();
+    let (result, ()) = timeout(LIMIT, async {
+        tokio::join!(owner.dial_carrier(), revoked(&listener, || {}))
+    })
+    .await
+    .unwrap();
+    assert!(result.is_err());
+    assert_eq!(owner.status(), Status::Revoked);
+    drop(owner);
+
+    let mut restarted = setup::Setup::default();
+    let ended = restarted.resume_in(slot()).unwrap().unwrap();
+    assert_eq!(ended.phase, observer_model::PairingPhase::NotPaired);
+    assert_eq!(ended.detail.as_deref(), Some("keyed_ended"));
+    assert!(ended.binding.is_empty() && ended.mark.is_none());
+    assert!(restarted
+        .take_owner(&ended.binding, || panic!())
+        .unwrap()
+        .is_none());
+    assert!(setup::can_start(&path));
+    assert!(crate::credential::PairedState::metadata_for_pair(&path)
+        .unwrap()
+        .is_none());
+
+    drop(confirmed(root.path(), direct(3)));
+    let admitted = restarted.resume_in(slot()).unwrap().unwrap();
+    assert_eq!(admitted.detail.as_deref(), Some("keyed_connected"));
+    let retained = restarted.defer_admission();
+    assert!(restarted.disconnect_in(slot(), &retained.binding).unwrap());
+    assert_eq!(
+        setup::Setup::default().resume_in(slot()).unwrap(),
+        Some(observer_model::PairingState::default())
+    );
+}
+
+#[tokio::test]
+async fn offline_admission_recovers_and_disconnect_only_clears_the_displayed_pairing() {
+    use crate::enrollment::setup::Setup;
+    let root = profile();
+    let slot = || Slot::at(root.path()).unwrap();
+    let lock = || {
+        let lock = std::fs::File::options()
+            .read(true)
+            .write(true)
+            .open(
+                root.path()
+                    .join(crate::credential::PAIRED_STATE_FILE_NAME)
+                    .with_extension("writer.lock"),
+            )
+            .unwrap();
+        lock.try_lock().unwrap();
+        lock
+    };
+    let first = direct(2);
+    let mut second = direct(3);
+    second.ca.clone_from(&first.ca);
+    second.identity.jid.clone_from(&first.identity.jid);
+    drop(confirmed(root.path(), first));
+    let mut ui = Setup::default();
+    let guard = lock();
+    assert!(ui.resume_in(slot()).is_err());
+    drop(guard);
+    let admitted = ui.resume_in(slot()).unwrap().unwrap();
+    let guard = lock();
+    assert!(ui.take_owner(&admitted.binding, || panic!()).is_err());
+    drop(guard);
+    assert!(ui
+        .take_owner(&admitted.binding, || panic!())
+        .unwrap()
+        .is_none());
+    ui.resume_in(slot()).unwrap().unwrap();
+    let retained = ui.defer_admission();
+    let answer = ui
+        .respond(slot(), &retained.binding, "retry", || {
+            panic!("unexpected dial")
+        })
+        .await
+        .unwrap()
+        .unwrap();
+    let mut resets = 0;
+    let owner = ui
+        .take_owner(&answer.binding, || resets += 1)
+        .unwrap()
+        .unwrap();
+    assert_eq!(resets, 1);
+    assert!(ui
+        .take_owner(&answer.binding, || panic!())
+        .unwrap()
+        .is_none());
+    let binding = crate::ack::JournalIdentity::from_credential(&owner.public_identity().unwrap().0)
+        .client_cert_sha256;
+    assert!(!ui.disconnect_in(slot(), &retained.binding).unwrap());
+    assert!(owner.is_current());
+    owner.retire();
+    let guard = lock();
+    assert!(ui.disconnect_in(slot(), &binding).is_err());
+    drop(guard);
+    assert!(slot().load().unwrap().confirmed().is_ok());
+    assert!(ui.disconnect_in(slot(), &binding).unwrap());
+    assert!(slot().load().unwrap().identity().is_none());
+
+    drop(confirmed(root.path(), second));
+    ui.resume_in(slot()).unwrap().unwrap();
+    let retained = ui.defer_admission();
+    assert!(!ui.disconnect_in(slot(), &binding).unwrap());
+    assert!(slot().load().unwrap().confirmed().is_ok());
+    assert!(ui.disconnect_in(slot(), &retained.binding).unwrap());
+    assert!(slot().load().unwrap().identity().is_none());
+}
+
+#[tokio::test]
+async fn missing_handoff_retry_rereads_confirmed_but_never_creates_or_repairs_a_slot() {
+    let root = profile();
+    let slot = || Slot::at(root.path()).unwrap();
+    let path = root.path().join(crate::credential::PAIRED_STATE_FILE_NAME);
+    let mut ui = setup::Setup::default();
+    drop(confirmed(root.path(), direct(2)));
+    assert!(ui
+        .take_owner("keyed-missing", || panic!())
+        .unwrap()
+        .is_none());
+    let unavailable = setup::unreadable();
+    let original = std::fs::read(&path).unwrap();
+    let admission = ui
+        .answer_in(slot(), &unavailable, "retry", || panic!("unexpected dial"))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(original, std::fs::read(&path).unwrap());
+    let owner = ui.take_owner(&admission.binding, || {}).unwrap().unwrap();
+    assert!(owner.is_current());
+    owner.retire();
+
+    std::fs::remove_file(&path).unwrap();
+    assert!(ui
+        .answer_in(slot(), &unavailable, "retry", || panic!())
+        .await
+        .unwrap()
+        .is_none());
+    assert!(!path.exists());
+    std::fs::write(&path, b"damaged").unwrap();
+    assert!(ui
+        .answer_in(slot(), &unavailable, "retry", || panic!())
+        .await
+        .is_err());
+    assert!(ui
+        .take_owner(&admission.binding, || panic!())
+        .unwrap()
+        .is_none());
+    assert_eq!(std::fs::read(&path).unwrap(), b"damaged");
+}
+
+#[test]
+fn disconnect_retries_verified_vacancy_after_rename_then_can_pair_again() {
+    let root = profile();
+    let slot = || Slot::at(root.path()).unwrap();
+    let mut ui = setup::Setup::default();
+    drop(confirmed(root.path(), direct(2)));
+    ui.resume_in(slot()).unwrap().unwrap();
+    let binding = ui.defer_admission().binding;
+    let mut fault = slot();
+    fault.fail_after_rename();
+    assert!(ui.disconnect_in(fault, &binding).is_err());
+    let vacancy = slot().load().unwrap();
+    assert!(vacancy.revision().is_some() && vacancy.identity().is_none());
+    assert!(ui.disconnect_in(slot(), &binding).unwrap());
+    assert_eq!(slot().load().unwrap().revision(), vacancy.revision());
+    drop(confirmed(root.path(), direct(3)));
+    let new = ui.resume_in(slot()).unwrap().unwrap();
+    assert_ne!(new.binding, binding);
+    assert!(ui
+        .take_owner(&new.binding, || {})
+        .unwrap()
+        .unwrap()
+        .is_current());
+}
+
+#[test]
+fn disconnect_refuses_replacement_missing_and_unreadable_slots() {
+    let root = profile();
+    let slot = || Slot::at(root.path()).unwrap();
+    let path = root.path().join(crate::credential::PAIRED_STATE_FILE_NAME);
+    let mut ui = setup::Setup::default();
+    drop(confirmed(root.path(), direct(2)));
+    ui.resume_in(slot()).unwrap().unwrap();
+    let binding = ui.defer_admission().binding;
+    replace(root.path());
+    let replacement = std::fs::read(&path).unwrap();
+    assert!(ui.disconnect_in(slot(), &binding).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), replacement);
+    std::fs::remove_file(&path).unwrap();
+    assert!(ui.disconnect_in(slot(), &binding).is_err());
+    assert!(!path.exists());
+    std::fs::write(&path, b"damaged").unwrap();
+    assert!(ui.disconnect_in(slot(), &binding).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), b"damaged");
+}

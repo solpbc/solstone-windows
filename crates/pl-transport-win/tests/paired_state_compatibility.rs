@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use pl_transport_win::credential::{EndpointAddr, PairedState};
 use pl_transport_win::pairing::{convert_shared_credential, windows_to_shared_credential};
-use pl_transport_win::relay_pairing::pair_over_relay;
+use spl_transport::relay_pairing::pair_over_relay;
 
 use support::relay_pairing::{relay_link, spawn_mock_relay, MockState};
 
@@ -125,9 +125,13 @@ async fn newly_generated_pairing_result_saves_and_loads_through_protector_path()
     let origin = spawn_mock_relay(state.clone()).await;
     let link = relay_link(origin.clone(), state.json_ca.spki_pin());
 
-    let credential = pair_over_relay(&link, "win-test")
-        .await
-        .expect("successful pairing");
+    // Generate the persistence fixture with the shared transport. Its test
+    // server uses plain HTTP, which the Windows pairing boundary refuses.
+    let credential = convert_shared_credential(
+        pair_over_relay(&link, "win-test", &serde_json::Map::new())
+            .await
+            .expect("successful pairing"),
+    );
 
     let (_dir, state_file) = temp_pairing_path("new-pairing");
     let paired_state = PairedState {

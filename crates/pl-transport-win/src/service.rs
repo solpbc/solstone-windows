@@ -248,6 +248,7 @@ pub(crate) async fn pair_with_identity_pending(
     sync: Arc<Mutex<SyncSnapshot>>,
     hold_identity_pending: bool,
 ) -> Result<PairedState, TransportError> {
+    pairing::check_relay_link(link)?;
     ensure_pairable(&cfg.state_path)?;
     // Only a pairing made from an unpaired profile carries the replacement
     // offer. An unreadable state file is overwritten as before.
@@ -673,7 +674,7 @@ fn mark_uploader_dead(sync: &Arc<Mutex<SyncSnapshot>>, code: &'static str) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -926,7 +927,7 @@ mod tests {
         }
     }
 
-    fn test_sync_config(dir: &std::path::Path) -> SyncConfig {
+    pub(crate) fn test_sync_config(dir: &std::path::Path) -> SyncConfig {
         SyncConfig {
             device_label: "test".to_string(),
             period_secs: 300,

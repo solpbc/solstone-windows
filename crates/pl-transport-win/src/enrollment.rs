@@ -8,19 +8,22 @@ pub use crate::credential::keyed::slot::State;
 use crate::credential::keyed::slot::{
     Action, Direct, Hosted, Identity, Slot, Snapshot, Unavailable,
 };
-use rustls::pki_types::{pem::PemObject, CertificateSigningRequestDer, PrivatePkcs8KeyDer};
 use spl_core::{
     ca,
     http::HttpResponse,
     mark::{mark_from_jid, Mark},
-    pairlink::v2::{parse, Invitation, RelayBundle, Route},
+    pairlink::v2::{parse, Invitation, Route},
 };
-use spl_transport::credential::generate_p256_csr;
-use spl_transport::keyed::{self, Enrollment, Failure, Generation, Request};
+use spl_transport::credential::GeneratedCsr;
+use spl_transport::keyed::{self, DeviceInfo, Failure, Generation, Request, RouteBudget};
+use spl_transport::DialOptions;
 use std::{
     future::ready,
     net::Ipv4Addr,
-    time::{SystemTime, UNIX_EPOCH},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex,
+    },
 };
 use tokio::{
     io::{AsyncRead, AsyncWrite},
@@ -64,14 +67,126 @@ pub struct Pending {
     pub acknowledged: bool,
 }
 
+#[cfg(any(windows, test))]
+fn parse_pasted_invitation(input: &str) -> Option<Invitation> {
+    let trimmed = input.trim();
+    if let Some(frag) = crate::pairing::extract_desktop_fragment(trimmed) {
+        if frag.contains('#') || frag.starts_with(observer_contract::CANONICAL_PREFIX) {
+            return None;
+        }
+        return parse(frag);
+    }
+    if let Some((scheme, rest)) = trimmed.split_once("://") {
+        if !scheme.eq_ignore_ascii_case("https") {
+            return None;
+        }
+        let (host_and_path, frag) = rest.split_once('#')?;
+        if host_and_path.contains('?') || host_and_path.contains('@') {
+            return None;
+        }
+        let (host, path) = host_and_path.split_once('/')?;
+        if !host.eq_ignore_ascii_case("go.solstone.app") || host.contains(':') || path != "p" {
+            return None;
+        }
+        if frag.is_empty()
+            || frag.contains('#')
+            || frag.starts_with(observer_contract::CANONICAL_PREFIX)
+        {
+            return None;
+        }
+        return parse(frag);
+    }
+    if trimmed.contains('#') {
+        return None;
+    }
+    parse(trimmed)
+}
+
 #[cfg(windows)]
 pub async fn enroll(invitation: &str, label: &str, deadline: Instant) -> Result<Pending, Error> {
-    let link = parse(invitation).ok_or(Error::BadInvitation)?;
+    let link = parse_pasted_invitation(invitation).ok_or(Error::BadInvitation)?;
     begin(Slot::local()?, link, label, deadline).await
 }
 
+fn device_info(label: &str) -> DeviceInfo<'_> {
+    DeviceInfo {
+        device_label: label,
+        platform: Some("windows"),
+        client_label: None,
+    }
+}
+
+struct Stager<'a> {
+    slot: &'a mut Slot,
+    empty: Option<Snapshot>,
+    persisted: Option<Result<Snapshot, Unavailable>>,
+    local: bool,
+}
+
+impl<'a> Stager<'a> {
+    fn new(slot: &'a mut Slot, empty: Snapshot, local: bool) -> Self {
+        Self {
+            slot,
+            empty: Some(empty),
+            persisted: None,
+            local,
+        }
+    }
+
+    fn stage(
+        &mut self,
+        record: keyed::Unconfirmed,
+        route: &Route,
+        key: &GeneratedCsr,
+        relay_bundle: Option<&[u8]>,
+    ) -> bool {
+        let pair = match (route, relay_bundle) {
+            (Route::Direct { .. }, None) => {
+                Direct::from_unconfirmed(record, route, key.key_pkcs8_der.clone(), self.local, 0)
+            }
+            (Route::Relay(origin), Some(wire)) if !self.local && record.relay.is_some() => {
+                let mut private_key = key.key_pkcs8_der.clone();
+                let direct = Direct {
+                    identity: Identity {
+                        jid: record.jid,
+                        handle: record.id,
+                        cid: ca::sha256(&record.leaf),
+                    },
+                    ca: record.ca,
+                    leaf: record.leaf,
+                    private_key: std::mem::take(&mut *private_key),
+                    device: record.parents.dev,
+                    addresses: Vec::new(),
+                    port: 0,
+                    hosted: Some(Hosted {
+                        origin: origin.clone(),
+                        bundle: wire.to_vec(),
+                    }),
+                    local: false,
+                };
+                direct.valid().then_some(direct)
+            }
+            _ => None,
+        };
+        let Some(pair) = pair else {
+            return false;
+        };
+        let Some(vacant) = self.empty.take() else {
+            return false;
+        };
+        let res = self.slot.stage(vacant, pair);
+        let ok = res.is_ok();
+        self.persisted = Some(res);
+        ok
+    }
+
+    fn finish(self) -> Result<Snapshot, Error> {
+        Ok(self.persisted.ok_or(Error::Unavailable)??)
+    }
+}
+
 async fn begin(
-    slot: Slot,
+    mut slot: Slot,
     link: Invitation,
     label: &str,
     deadline: Instant,
@@ -81,58 +196,17 @@ async fn begin(
         return Err(Error::Occupied);
     }
     let route = link.route();
-    let Route::Direct { addresses, port } = route else {
-        let leg = keyed::pair_relay_home(&link, deadline)
-            .await
-            .map_err(|_| Error::Unavailable)?;
-        return issue(slot, empty, route, leg, label, deadline, false).await;
-    };
-    let count = addresses.len();
-    for (i, &ip) in addresses.iter().enumerate() {
-        let now = Instant::now();
-        if now >= deadline {
-            break;
-        }
-        let attempt = now + deadline.duration_since(now) / (count - i) as u32;
-        let Some(stream) = connect(ip, *port, attempt).await else {
-            continue;
-        };
-        let Ok(leg) = keyed::pair_home(stream, &link, attempt).await else {
-            continue;
-        };
-        return issue(slot, empty, route, leg, label, deadline, false).await;
-    }
-    Err(Error::Unavailable)
-}
-
-fn route_for(
-    route: &Route,
-    record: &keyed::Unconfirmed,
-) -> Option<(Vec<Ipv4Addr>, u16, Option<Hosted>)> {
-    match (route, &record.relay) {
-        (Route::Direct { addresses, port }, None) => Some((addresses.clone(), *port, None)),
-        (Route::Relay(origin), Some(access)) => {
-            let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs();
-            let spki = ca::extract_spki_der(&record.ca).ok()?;
-            let jid = spl_core::relay_window::jid_bytes_from_spki(&spki).ok()?;
-            let bundle = RelayBundle::new(
-                origin,
-                jid,
-                access.bearer(origin, now)?,
-                access.expires(),
-                now,
-            )?;
-            Some((
-                vec![],
-                0,
-                Some(Hosted {
-                    origin: origin.clone(),
-                    bundle: bundle.wire(origin, jid, now)?.to_vec(),
-                }),
-            ))
-        }
-        _ => None,
-    }
+    let mut stager = Stager::new(&mut slot, empty, false);
+    let outcome = keyed::enroll_invitation(
+        &link,
+        device_info(label),
+        deadline,
+        &DialOptions::default(),
+        |record, key, relay_bundle| stager.stage(record, route, key, relay_bundle),
+    )
+    .await;
+    let saved = stager.finish()?;
+    finish(slot, saved, outcome)
 }
 
 async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
@@ -144,56 +218,17 @@ async fn issue<S: AsyncRead + AsyncWrite + Unpin>(
     deadline: Instant,
     local: bool,
 ) -> Result<Pending, Error> {
-    let key = generate_p256_csr(label).map_err(|_| Error::Unavailable)?;
-    let csr = CertificateSigningRequestDer::from_pem_slice(key.csr_pem.as_bytes())
-        .map_err(|_| Error::Unavailable)?;
-    let private = Zeroizing::new(
-        PrivatePkcs8KeyDer::from_pem_slice(key.key_pem.as_bytes())
-            .map_err(|_| Error::Unavailable)?,
-    );
-    let device = Enrollment {
-        csr: csr.as_ref(),
-        spki: &key.public_key_spki_der,
-        device_label: label,
-        platform: Some("windows"),
-        client_label: None,
-    };
-    let mut persisted = None;
-    let mut parents = None;
-    let outcome = leg
-        .enroll(
-            device,
-            |record| {
-                let Some((addresses, port, hosted)) = route_for(route, &record) else {
-                    return ready(false);
-                };
-                let identity = Identity {
-                    jid: record.jid,
-                    handle: record.id,
-                    cid: ca::sha256(&record.leaf),
-                };
-                let direct = Direct {
-                    identity,
-                    ca: record.ca,
-                    leaf: record.leaf,
-                    private_key: private.secret_pkcs8_der().to_vec(),
-                    device: record.parents.dev,
-                    addresses,
-                    port,
-                    hosted,
-                    local,
-                };
-                parents = Some(record.parents);
-                persisted = Some(slot.stage(empty, direct));
-                ready(matches!(persisted, Some(Ok(_))))
-            },
-            deadline,
-        )
-        .await;
-    // Parents wipes both keys on drop, including on cancellation. The Windows
-    // disk type has only the device parent. No move parent is serialized.
-    drop(parents);
-    finish(slot, persisted.ok_or(Error::Unavailable)??, outcome)
+    let mut stager = Stager::new(&mut slot, empty, local);
+    let outcome = keyed::enroll_leg(
+        leg,
+        route,
+        device_info(label),
+        deadline,
+        |record, key, relay_bundle| stager.stage(record, route, key, relay_bundle),
+    )
+    .await;
+    let saved = stager.finish()?;
+    finish(slot, saved, outcome)
 }
 
 fn finish(slot: Slot, saved: Snapshot, outcome: Result<(), Failure>) -> Result<Pending, Error> {
@@ -310,73 +345,55 @@ impl Session {
     // A saved confirmation from an earlier process is not evidence about
     // this request. Report only the exact admission or retirement observed.
     async fn request_observed(
-        mut self,
+        self,
         request: Request<'_>,
         deadline: Instant,
-        mut observed: impl FnMut(&Snapshot),
+        observed: impl FnMut(&Snapshot),
     ) -> Result<HttpResponse, Error> {
         if self.state == State::Unconfirmed {
             return Err(Error::ApprovalRequired);
         }
         let proof = self.slot.proof(&self.snapshot)?;
-        let mut snapshot = Some(self.snapshot);
-        // Storage guarantees exactly one route. Only 07 can have a next address.
-        enum Leg<'a> {
-            Direct(Ipv4Addr),
-            Relay(&'a Hosted),
-        }
-        let count = proof.addresses.len().max(1);
-        let routes = proof
-            .addresses
-            .into_iter()
-            .map(Leg::Direct)
-            .chain(proof.hosted.as_ref().map(Leg::Relay));
-        for (i, route) in routes.enumerate() {
-            let now = Instant::now();
-            if now >= deadline {
-                break;
-            }
-            let attempt =
-                now + deadline.duration_since(now) / count.saturating_sub(i).max(1) as u32;
-            // Another process can abandon a pending pairing while the previous
-            // address is answering. A later AUTH could promote it remotely.
-            let before = snapshot.as_ref().ok_or(Error::Storage)?;
-            if !self.slot.current(before) {
-                return Err(Error::Storage);
-            }
-            let stream = if let Leg::Direct(ip) = route {
-                let Some(stream) = connect(ip, proof.port, attempt).await else {
-                    continue;
-                };
-                if !self.slot.current(before) {
-                    return Err(Error::Storage);
+        let generation = Generation {
+            id: self.identity.handle,
+            device: &proof.device,
+        };
+        let state = Mutex::new((self.slot, Some(self.snapshot), observed, None::<bool>));
+        let stale = AtomicBool::new(false);
+        let result = keyed::request_route(
+            proof.dial_route(&self.identity.jid),
+            generation,
+            request,
+            RouteBudget::capped(deadline, keyed::DEFAULT_CANDIDATE_CAP),
+            &DialOptions::default(),
+            || {
+                let guard = state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let ok = guard
+                    .1
+                    .as_ref()
+                    .is_some_and(|before| guard.0.current(before));
+                if !ok {
+                    stale.store(true, Ordering::Release);
                 }
-                Some(stream)
-            } else {
-                None
-            };
-            let mut admitted = None;
-            let generation = Generation {
-                id: self.identity.handle,
-                device: &proof.device,
-            };
-            let req = Request {
-                method: request.method,
-                path: request.path,
-                headers: request.headers,
-                body: request.body,
-            };
-            let confirm = |id| {
+                ok
+            },
+            |id| {
+                let mut guard = state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let (slot, snapshot, observed, admitted) = &mut *guard;
                 let ok = id == self.identity.handle
                     && snapshot.take().is_some_and(|before| {
                         if self.state == State::Confirmed {
-                            if !self.slot.current(&before) {
+                            if !slot.current(&before) {
                                 return false;
                             }
                             observed(&before);
                         } else {
                             let Ok(confirmed) =
-                                self.slot.apply(before, &self.identity, Action::TrafficOk)
+                                slot.apply(before, &self.identity, Action::TrafficOk)
                             else {
                                 return false;
                             };
@@ -384,44 +401,31 @@ impl Session {
                         }
                         true
                     });
-                admitted = Some(ok);
+                *admitted = Some(ok);
                 ready(ok)
-            };
-            let result = match (route, stream) {
-                (Leg::Direct(_), Some(stream)) => {
-                    keyed::request_after_admission(stream, generation, req, attempt, confirm).await
-                }
-                (Leg::Relay(saved), None) => {
-                    let relay = keyed::RelayDevice {
-                        origin: &saved.origin,
-                        jid: &self.identity.jid,
-                        bundle: &saved.bundle,
-                    };
-                    relay
-                        .request_after_admission(generation, req, deadline, confirm)
-                        .await
-                }
-                _ => return Err(Error::Unavailable),
-            };
-            match (admitted, result) {
-                (Some(false), _) => return Err(Error::Storage),
-                (Some(true), Ok(response)) => return Ok(response),
-                (Some(true), Err(_)) => return Err(Error::Uncertain),
-                (_, Err(Failure::Uncertain)) => return Err(Error::Uncertain),
-                (None, Err(Failure::Revoked(id))) if id == self.identity.handle => {
-                    let vacant = self.slot.apply(
-                        snapshot.take().ok_or(Error::Storage)?,
-                        &self.identity,
-                        Action::Revoked,
-                    )?;
-                    observed(&vacant);
-                    return Err(Error::Revoked);
-                }
-                (None, Err(Failure::Unavailable)) => continue,
-                _ => return Err(Error::Unavailable),
+            },
+        )
+        .await;
+        let (mut slot, mut snapshot, mut observed, admitted) = state
+            .into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match (admitted, result) {
+            (Some(false), _) => Err(Error::Storage),
+            (Some(true), Ok(response)) => Ok(response),
+            (Some(true), Err(_)) => Err(Error::Uncertain),
+            (_, Err(Failure::Uncertain)) => Err(Error::Uncertain),
+            (None, Err(Failure::Revoked(id))) if id == self.identity.handle => {
+                let vacant = slot.apply(
+                    snapshot.take().ok_or(Error::Storage)?,
+                    &self.identity,
+                    Action::Revoked,
+                )?;
+                observed(&vacant);
+                Err(Error::Revoked)
             }
+            _ if stale.load(Ordering::Acquire) => Err(Error::Storage),
+            _ => Err(Error::Unavailable),
         }
-        Err(Error::Unavailable)
     }
 }
 

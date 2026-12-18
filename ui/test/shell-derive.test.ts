@@ -397,6 +397,17 @@ describe("setting-up line", () => {
 });
 
 describe("journal pill and pause header", () => {
+  it.each([
+    ["keyed_retained", "couldn't verify the connection"],
+    ["keyed_unfinished", "pairing isn't confirmed"],
+    ["keyed_ended", "this pairing has ended"],
+  ])("keeps journal pill and status consistent for %s", (pairingDetail, expected) => {
+    const input = { ...caughtUp, paired: false, pairingDetail };
+    expect(journalPill(input)).toBe(expected);
+    expect(statusLead(input).headline).toBe(expected);
+    expect(journalPillVisual(input)).toBe("neutral");
+  });
+
   it("ignores a source fault and does not become a source state word", () => {
     const calm = journalPill(caughtUp);
     const faulted = journalPill({ ...caughtUp, sourceNeedsAttention: true });

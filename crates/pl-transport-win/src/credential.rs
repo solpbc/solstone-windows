@@ -674,6 +674,17 @@ impl PairedState {
         Ok(Some(state))
     }
 
+    pub(crate) fn metadata_for_pair(path: &Path) -> Result<Option<Self>, TransportError> {
+        let metadata = Self::read_setup_metadata(path);
+        #[cfg(all(feature = "spl2", any(windows, test)))]
+        if matches!(metadata, Err(TransportError::CredentialMalformed))
+            && keyed::slot::sealed_vacancy(path)
+        {
+            return Ok(None);
+        }
+        metadata
+    }
+
     fn validate_setup_ids(ids: &BTreeSet<String>) -> Result<(), TransportError> {
         if ids.len() > MAX_SETUP_HANDOFF_IDS
             || ids
@@ -695,7 +706,7 @@ impl PairedState {
             (path.to_path_buf(), false),
             (refused_pairing_path(path), true),
         ] {
-            if let Some(state) = Self::read_setup_metadata(&source)? {
+            if let Some(state) = Self::metadata_for_pair(&source)? {
                 if state.setup_history_unavailable {
                     return Err(TransportError::Pairing(
                         "setup continuation history is unavailable".into(),
@@ -926,7 +937,12 @@ impl PairedState {
             (path.to_path_buf(), false),
             (refused_pairing_path(path), true),
         ] {
-            let metadata = match Self::read_setup_metadata(&source) {
+            let current = if !archived && state.is_paired() && state.retirement_intent.is_none() {
+                Self::metadata_for_pair(&source)
+            } else {
+                Self::read_setup_metadata(&source)
+            };
+            let metadata = match current {
                 Ok(metadata) => metadata,
                 // An unreadable active slot may be a sealed pairing. Only
                 // legacy-only builds may repair it without classification.

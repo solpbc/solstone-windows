@@ -352,6 +352,45 @@ fn service_config(state_path: PathBuf) -> SyncConfig {
 }
 
 #[tokio::test]
+async fn non_https_06_rejected_before_dial_or_state_change_https_reaches_same_listener() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let (_dir, state_path) = temp_pairing_path("relay-insecure");
+    let cfg = service_config(state_path.clone());
+    let sync = Arc::new(std::sync::Mutex::new(SyncSnapshot::default()));
+    sync.lock().unwrap().pairing.binding = "previous".into();
+    for scheme in ["http", "ws", "wss"] {
+        let origin = format!("{scheme}://{addr}");
+        let link = relay_form_link(&origin, &PAIR_SECRET, &[1; 16]);
+        assert!(matches!(
+            spl_core::pairlink::parse(&link),
+            Ok(spl_core::pairlink::ParsedPairLink::Relay(_))
+        ));
+        let result = service::pair(&link, &cfg, sync.clone()).await;
+        assert!(
+            matches!(result, Err(TransportError::PairLink(message)) if message.contains("HTTPS"))
+        );
+        assert!(matches!(
+            pair_over_relay(&relay_link(origin, vec![1; 16]), "win-test").await,
+            Err(TransportError::PairLink(_))
+        ));
+        assert!(!state_path.exists());
+        assert_eq!(sync.lock().unwrap().pairing.binding, "previous");
+    }
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_millis(50), listener.accept())
+            .await
+            .is_err()
+    );
+    let link = relay_form_link(&format!("https://{addr}"), &PAIR_SECRET, &[1; 16]);
+    tokio::select! {
+        result = service::pair(&link, &cfg, sync.clone()) => panic!("expected HTTPS dial, got {:?}", result.err()),
+        accepted = listener.accept() => { accepted.unwrap(); }
+        _ = tokio::time::sleep(std::time::Duration::from_secs(5)) => panic!("HTTPS never dialed"),
+    }
+}
+
+#[tokio::test]
 async fn relay_pairing_tcp_refusal_keeps_the_new_link_instruction() {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let origin = format!("https://{}", listener.local_addr().unwrap());

@@ -34,6 +34,12 @@ fn run_child() -> ! {
     let root = PathBuf::from(
         std::env::var_os(ROOT_ENV).expect("parent must set SOLSTONE_INTEGRATION_STACK_ROOT"),
     );
+    let _registration = pl_transport_win::pairing::mock_relay::Listener::register(
+        std::env::var("SOLSTONE_TEST_RELAY_PORT")
+            .unwrap()
+            .parse()
+            .unwrap(),
+    );
     let mark = std::env::var("SOLSTONE_INTEGRATION_STACK_MARK").unwrap();
     let args = [
         "--integration".to_string(),
@@ -82,6 +88,7 @@ async fn integration_pair_emits_one_envelope_from_one_mib_caller_stack() {
     let link = relay_form_link(&origin, &PAIR_SECRET, &state.json_ca.spki_pin());
     let fragment = link.split_once('#').unwrap().1.to_string();
     let child_link = link.clone();
+    let port = origin.rsplit_once(':').unwrap().1.to_string();
     let jid = support::relay_pairing::jid_for_ca(&state.json_ca);
     let mark_spec = pl_transport_win::unknown_journals::mark_spec_for_jid(&jid).unwrap();
     let mark_arg = format!("{}.{}", mark_spec.words[0], mark_spec.words[1]);
@@ -95,6 +102,7 @@ async fn integration_pair_emits_one_envelope_from_one_mib_caller_stack() {
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", TEST_NAME, "--nocapture"])
             .env(CHILD_ENV, "1")
+            .env("SOLSTONE_TEST_RELAY_PORT", port)
             .env(ROOT_ENV, &child_root)
             .env("SOLSTONE_INTEGRATION_STACK_MARK", mark_arg)
             .stdin(Stdio::piped())

@@ -30,7 +30,7 @@ for manifest in "$ROOT/Cargo.toml" "$ROOT"/*/Cargo.toml "$ROOT"/*/*/Cargo.toml; 
 done
 
 if [ -f "$ROOT/Cargo.lock" ]; then
-  expected_source="git+https://github.com/solpbc/spl-rust?rev=1094ffc4ffff8acd91e31f8f1ed1ec7529fe0017#1094ffc4ffff8acd91e31f8f1ed1ec7529fe0017"
+  expected_source="git+https://github.com/solpbc/spl-rust?rev=11d11a3241f87f58c4cb4cad4f3914389263d687#11d11a3241f87f58c4cb4cad4f3914389263d687"
   for package in spl-core spl-transport; do
     source=$(awk -v package="$package" '
       $0 == "[[package]]" { in_package = 0 }

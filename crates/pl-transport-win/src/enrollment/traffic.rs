@@ -9,12 +9,11 @@ use super::{Error, Failure, Generation, Identity, Slot, Snapshot, State};
 use crate::credential::keyed::slot::{self, Proof, ReadError};
 use spl_transport::{
     journal_bridge::CarrierOpener,
-    keyed::{CarrierRoute, Carriers, RelayDevice},
+    keyed::{Carriers, RouteBudget},
     DialedCarrier, TransportError,
 };
 use std::{
     future::Future,
-    net::SocketAddrV4,
     pin::Pin,
     sync::{
         atomic::{AtomicBool, AtomicU64, AtomicU8, AtomicUsize, Ordering},
@@ -61,6 +60,12 @@ enum Check {
     Stopped,
 }
 
+enum WatchState {
+    Active(Box<slot::DirWatch>),
+    Failed,
+    Closed,
+}
+
 struct OwnerState {
     slot: Slot,
     revision: [u8; 32],
@@ -70,6 +75,7 @@ struct OwnerState {
     seen_generation: AtomicU64,
     pending_revokes: AtomicUsize,
     revoke_lock: Mutex<()>,
+    watch: Mutex<WatchState>,
     changed: OnceLock<(Arc<AtomicBool>, Arc<tokio::sync::Notify>)>,
 }
 
@@ -89,6 +95,35 @@ impl OwnerState {
         }
     }
 
+    fn close_watch(&self) {
+        *self
+            .watch
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = WatchState::Closed;
+    }
+
+    fn watch_dirty(&self) -> bool {
+        let mut guard = self
+            .watch
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match &mut *guard {
+            WatchState::Active(watch) => match watch.poll_changed() {
+                Ok(false) => false,
+                Ok(true) => {
+                    let _ = slot::bump_generation();
+                    true
+                }
+                Err(_) => {
+                    *guard = WatchState::Failed;
+                    let _ = slot::bump_generation();
+                    true
+                }
+            },
+            WatchState::Failed | WatchState::Closed => true,
+        }
+    }
+
     fn stop(&self, reason: Status) {
         if self
             .status
@@ -101,6 +136,7 @@ impl OwnerState {
         // immediately observe the terminal state; the winning transition sets
         // the dirty flag before calling its own retire().
         self.carriers.retire();
+        self.close_watch();
     }
 
     // Transition to REVOKING and retire carriers synchronously to fence
@@ -124,6 +160,7 @@ impl OwnerState {
             }),
         };
         self.carriers.retire();
+        self.close_watch();
         permit
     }
 
@@ -136,6 +173,7 @@ impl OwnerState {
             self.notify();
         }
         self.carriers.retire();
+        self.close_watch();
     }
 
     // A local close can coincide with the final poll of a verified refusal.
@@ -234,18 +272,29 @@ pub struct Owner {
 impl Owner {
     pub(super) fn new(slot: &Slot, saved: &Snapshot) -> Result<Self, Error> {
         let record = saved.confirmed()?;
+        let revision = saved.revision().ok_or(Error::Storage)?;
         let identity = record.identity.clone();
-        let public = (record.public_credential(), record.hosted.is_some());
+        let public = (slot::public_credential(record), record.hosted.is_some());
+        let reopened = slot.reopen_path()?;
+        let watch = match reopened.open_watch() {
+            Ok(watch) => WatchState::Active(Box::new(watch)),
+            Err(_) => WatchState::Failed,
+        };
+        let gen_before = slot::generation();
+        if reopened.revision_checked() != Ok(Some(revision)) {
+            return Err(Error::Storage);
+        }
         Ok(Self {
             state: Arc::new(OwnerState {
-                slot: slot.reopen_path()?,
-                revision: saved.revision().ok_or(Error::Storage)?,
+                slot: reopened,
+                revision,
                 carriers: Carriers::new(identity.handle),
                 identity,
                 status: AtomicU8::new(ACTIVE),
-                seen_generation: AtomicU64::new(saved.generation()),
+                seen_generation: AtomicU64::new(gen_before),
                 pending_revokes: AtomicUsize::new(0),
                 revoke_lock: Mutex::new(()),
+                watch: Mutex::new(watch),
                 changed: OnceLock::new(),
             }),
             public,
@@ -287,6 +336,15 @@ impl Owner {
         self.state.seen_generation.load(Ordering::Acquire)
     }
 
+    #[cfg(test)]
+    pub(crate) fn force_watch_failed(&self) {
+        *self
+            .state
+            .watch
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = WatchState::Failed;
+    }
+
     // JournalIdentity and the mark use the public certificates. No signing
     // material, access bundle, or legacy dial target leaves the slot.
     pub(crate) fn public_identity(&self) -> Option<(crate::credential::Credential, bool)> {
@@ -297,8 +355,9 @@ impl Owner {
         if !self.is_active() {
             return false;
         }
+        let dirty = self.state.watch_dirty();
         let current_gen = slot::generation();
-        if self.state.seen_generation.load(Ordering::Acquire) == current_gen {
+        if !dirty && self.state.seen_generation.load(Ordering::Acquire) == current_gen {
             return true;
         }
         self.state.check_revision() == Check::Current
@@ -319,67 +378,49 @@ impl Owner {
             }
         };
         let handle = self.state.identity.handle;
-        let count = proof.addresses.len().max(1);
-        for i in 0..count {
-            if !self.is_active() {
-                break;
-            }
-            let now = Instant::now();
-            if now >= limit {
-                break;
-            }
-            let deadline = now + limit.duration_since(now) / (count - i) as u32;
-            let route = if let Some(relay) = &proof.hosted {
-                CarrierRoute::Relay(RelayDevice {
-                    origin: &relay.origin,
-                    jid: &self.state.identity.jid,
-                    bundle: &relay.bundle,
-                })
-            } else {
-                CarrierRoute::Direct(SocketAddrV4::new(proof.addresses[i], proof.port))
-            };
-            let generation = Generation {
-                id: handle,
-                device: &proof.device,
-            };
-            let confirm_state = Arc::clone(&self.state);
-            let busy = Arc::new(AtomicBool::new(false));
-            let confirm_busy = Arc::clone(&busy);
-            let result = self
-                .state
-                .carriers
-                .request_after_admission(route, generation, deadline, |id| async move {
-                    if id != handle || !confirm_state.is_active() {
-                        return false;
-                    }
-                    let check_state = Arc::clone(&confirm_state);
-                    match tokio::task::spawn_blocking(move || check_state.check_revision()).await {
-                        Ok(Check::Current) => true,
-                        Ok(Check::Busy) => {
-                            confirm_busy.store(true, Ordering::Release);
-                            false
+        let generation = Generation {
+            id: handle,
+            device: &proof.device,
+        };
+        let result = self
+            .state
+            .carriers
+            .dial_route(
+                proof.dial_route(&self.state.identity.jid),
+                generation,
+                RouteBudget::uncapped(limit),
+                || self.is_active(),
+                |id| {
+                    let confirm_state = Arc::clone(&self.state);
+                    async move {
+                        if id != handle || !confirm_state.is_active() {
+                            return false;
                         }
-                        Ok(Check::Stopped) => false,
-                        Err(_) => {
-                            confirm_state.stop(Status::Storage);
-                            false
+                        let check_state = Arc::clone(&confirm_state);
+                        match tokio::task::spawn_blocking(move || check_state.check_revision())
+                            .await
+                        {
+                            Ok(Check::Current) => true,
+                            Ok(Check::Busy | Check::Stopped) => false,
+                            Err(_) => {
+                                confirm_state.stop(Status::Storage);
+                                false
+                            }
                         }
                     }
-                })
-                .await;
-            match result {
-                Ok(leg) => return Ok(leg),
-                Err(Failure::Revoked(id)) if id == handle => {
-                    if let Some(permit) = self.state.begin_revoke() {
-                        let _ = tokio::task::spawn_blocking(move || permit.run()).await;
-                    }
-                    break;
+                },
+            )
+            .await;
+        match result {
+            Ok((leg, _path)) => Ok(leg),
+            Err(Failure::Revoked(id)) if id == handle => {
+                if let Some(permit) = self.state.begin_revoke() {
+                    let _ = tokio::task::spawn_blocking(move || permit.run()).await;
                 }
-                Err(Failure::Unavailable) if !busy.load(Ordering::Acquire) => continue,
-                Err(_) => break,
+                Err(unavailable)
             }
+            Err(_) => Err(unavailable),
         }
-        Err(unavailable)
     }
 }
 

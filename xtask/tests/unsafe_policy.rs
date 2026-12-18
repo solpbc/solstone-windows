@@ -163,6 +163,18 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         name: "open",
         owner: None,
     },
+    ApprovedNode {
+        path: "crates/platform-win/src/private_file.rs",
+        kind: ApprovedKind::Fn,
+        name: "wide_equal_ignore_case",
+        owner: None,
+    },
+    ApprovedNode {
+        path: "crates/platform-win/src/private_file.rs",
+        kind: ApprovedKind::Mod,
+        name: "dir_watch",
+        owner: None,
+    },
     // One enumeration of a directory into a local aligned buffer, for file ids
     // the Obsidian source pairs renames by. Opens no entry in it.
     ApprovedNode {

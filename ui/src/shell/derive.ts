@@ -951,6 +951,7 @@ export function spaceOnTile(source: SourceId, switchOn: boolean | null): "toggle
 }
 
 export type JournalPillInput = {
+  pairingDetail?: string | null;
   paired: boolean;
   needsNewLink: boolean;
   refused: boolean;
@@ -1049,8 +1050,21 @@ export function aboutJournalValue(line: string): string {
   return line === t("windows.about.unknown") ? t("windows.ui.unknown") : line;
 }
 
+function pairingNotice(detail: JournalPillInput["pairingDetail"]): string | null {
+  switch (detail) {
+    case "keyed_unavailable":
+    case "keyed_retained": return t("windows.pair.unknown");
+    case "keyed_unfinished": return t("windows.pair.unfinished");
+    case "keyed_disconnect_failed": return t("windows.pair.disconnectfailed");
+    case "keyed_ended": return t("windows.pair.ended");
+    default: return null;
+  }
+}
+
 /** Journal words only. `sourceNeedsAttention` is ignored on purpose. */
 export function journalPill(input: JournalPillInput): string {
+  const notice = pairingNotice(input.pairingDetail);
+  if (notice) return notice;
   const n = input.waiting;
   if (!input.paired) return t("windows.desktop.shared.app.notpaired");
   if (input.needsNewLink) return t("windows.ui.yourjournalneedsanewlink");
@@ -1095,6 +1109,8 @@ export type StatusLead = {
  * A quiet offline lead is the word only: no zero, and nothing is on the device.
  */
 export function statusLead(input: JournalPillInput): StatusLead {
+  const notice = pairingNotice(input.pairingDetail);
+  if (notice) return { headline: notice, lines: [] };
   const ready = input.importsReadyToReview ?? 0;
   const linkConnected =
     input.paired &&

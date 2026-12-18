@@ -49,6 +49,15 @@ pub const PRODUCT: &str = "solstone-windows";
 pub const TARGET_TRIPLE: &str = "x86_64-pc-windows-msvc";
 pub const TARGET_PROFILE: &str = "release";
 pub const TARGET_FEATURES: &[&str] = &["custom-protocol"];
+const KEYED_FEATURES: &[&str] = &["custom-protocol", "spl2"];
+
+pub fn release_features() -> &'static [&'static str] {
+    if std::env::var_os("SOLSTONE_SPL2").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        KEYED_FEATURES
+    } else {
+        TARGET_FEATURES
+    }
+}
 pub const MANIFEST_DISCLAIMER: &str =
     "MANIFEST mode verifies named sibling bytes; this is not a complete/publishable-directory classification.";
 
@@ -1026,7 +1035,7 @@ fn finish_checkout_facts(
         cargo_version: projection.cargo_version,
         target_triple: TARGET_TRIPLE.to_owned(),
         target_profile: TARGET_PROFILE.to_owned(),
-        target_features: TARGET_FEATURES
+        target_features: release_features()
             .iter()
             .map(|value| (*value).to_owned())
             .collect(),
@@ -1065,7 +1074,7 @@ pub fn gather_checkout_facts_from_binding(
         cargo_version: projection.cargo_version,
         target_triple: TARGET_TRIPLE.to_owned(),
         target_profile: TARGET_PROFILE.to_owned(),
-        target_features: TARGET_FEATURES
+        target_features: release_features()
             .iter()
             .map(|value| (*value).to_owned())
             .collect(),
@@ -1201,11 +1210,9 @@ pub fn render_release_evidence(evidence: &ReleaseEvidence) -> Result<Vec<u8>, Ma
             field: "cargo_lock_sha256",
         });
     }
-    if !features
-        .iter()
-        .map(String::as_str)
-        .eq(TARGET_FEATURES.iter().copied())
-    {
+    // Historical fixtures and both package modes share this renderer.
+    // Validation against the selected source still requires an exact match.
+    if features.as_slice() != TARGET_FEATURES && features.as_slice() != KEYED_FEATURES {
         return Err(ManifestError::EvidenceInvalid {
             field: "target.features",
         });

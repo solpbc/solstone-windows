@@ -10370,6 +10370,18 @@
       "selector": null
     },
     {
+      "id": "windows.pair.alreadypaired",
+      "resource": "m77696e646f77732e706169722e616c7265616479706169726564",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.pair.checking",
       "resource": "m77696e646f77732e706169722e636865636b696e67",
       "namespace": "windows.pair",
@@ -10396,6 +10408,66 @@
     {
       "id": "windows.pair.details",
       "resource": "m77696e646f77732e706169722e64657461696c73",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.pair.disconnect",
+      "resource": "m77696e646f77732e706169722e646973636f6e6e656374",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.pair.disconnectbody",
+      "resource": "m77696e646f77732e706169722e646973636f6e6e656374626f6479",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.pair.disconnectconfirm",
+      "resource": "m77696e646f77732e706169722e646973636f6e6e656374636f6e6669726d",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.pair.disconnectfailed",
+      "resource": "m77696e646f77732e706169722e646973636f6e6e6563746661696c6564",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.pair.disconnectfirst",
+      "resource": "m77696e646f77732e706169722e646973636f6e6e6563746669727374",
       "namespace": "windows.pair",
       "owner": "windows",
       "tombstone": false,
@@ -10499,6 +10571,18 @@
       "selector": null
     },
     {
+      "id": "windows.pair.insecure",
+      "resource": "m77696e646f77732e706169722e696e736563757265",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.pair.interrupted",
       "resource": "m77696e646f77732e706169722e696e746572727570746564",
       "namespace": "windows.pair",
@@ -10525,6 +10609,18 @@
     {
       "id": "windows.pair.keep",
       "resource": "m77696e646f77732e706169722e6b656570",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.pair.keeppaired",
+      "resource": "m77696e646f77732e706169722e6b656570706169726564",
       "namespace": "windows.pair",
       "owner": "windows",
       "tombstone": false,
@@ -10637,6 +10733,30 @@
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.pair.storagebody",
+      "resource": "m77696e646f77732e706169722e73746f72616765626f6479",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.pair.storageheading",
+      "resource": "m77696e646f77732e706169722e73746f7261676568656164696e67",
+      "namespace": "windows.pair",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.pair.storagebody",
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],

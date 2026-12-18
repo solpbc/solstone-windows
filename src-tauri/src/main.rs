@@ -347,9 +347,22 @@ fn main() -> ExitCode {
                 }
             }
             observer_model::journal_target::ArgIngressStep::SetupLinkCandidate(trimmed) => {
+                #[cfg(all(windows, feature = "spl2"))]
+                if pl_transport_win::enrollment::setup::desktop_invitation(trimmed) {
+                    crate::control::request_pairing_prompt();
+                    reload_setup = true;
+                    continue;
+                }
                 if let Some(canonical) = pl_transport_win::pairing::normalize_desktop_link(trimmed)
                 {
                     reload_setup = true;
+                    #[cfg(all(windows, feature = "spl2"))]
+                    if pl_transport_win::enrollment::setup::owns_profile(&state_path)
+                        && !pl_transport_win::enrollment::setup::can_start(&state_path)
+                    {
+                        crate::control::request_pairing_prompt();
+                        continue;
+                    }
                     let _ = pl_transport_win::draft::write_draft_if_allowed(
                         &data_root,
                         &canonical,

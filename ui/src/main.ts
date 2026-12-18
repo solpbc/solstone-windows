@@ -675,6 +675,8 @@ let lastSyncedEl: HTMLElement | null = null;
 // The pair-link the owner typed/pasted. Held in a module var (never read back
 // from the DOM) so a health re-render never loses it.
 let pairingDraft = "";
+let pairInputError: "insecure_relay" | "storage_unavailable" | null = null;
+let pairingPromptBinding: string | null = null;
 let pairFieldDirty = false;
 let pairingBusy = false;
 let finishInFlight = false;
@@ -781,9 +783,24 @@ function nativeContinuationPending(dump: HealthDump): boolean {
 // journal pane so the waiting link is in view.
 let waitingLinkChecked = false;
 
+function checkPairingPrompt(): void {
+  if (label !== "settings" || latestHealth?.setup?.sequence_enabled !== true) return;
+  void Promise.resolve(invoke<boolean>("take_pairing_prompt")).then((requested) => {
+    if (requested !== true || !latestHealth) return;
+    pairingPromptBinding = latestHealth.sync.pairing.binding ?? "";
+    // A previous draft belongs to a different invitation. Preserve only the
+    // owner's own in-progress edit while asking them to paste the new link.
+    if (!pairFieldDirty) pairingDraft = "";
+    pairInputError = null;
+    navigateTo("journal");
+    root.querySelector<HTMLElement>(`[data-automation-id="${ids["settings.pairing.input"]}"]`)?.focus();
+  }).catch(() => {});
+}
+
 function openJournalPaneForWaitingLink(dump: HealthDump): void {
   if (waitingLinkChecked) return;
   waitingLinkChecked = true;
+  checkPairingPrompt();
   if (label !== "settings" || activeRoute !== "home") return;
   // Coming back to a held pairing lands on the panel that answers it.
   if (
@@ -848,6 +865,7 @@ function lookForFoundJournal(): void {
 async function connectFoundJournal(found: FoundJournal): Promise<void> {
   if (foundJournalConnecting || pairingBusy) return;
   foundJournalConnecting = true;
+  pairInputError = null;
   foundJournalPresses += 1;
   rerender();
   try {
@@ -855,8 +873,8 @@ async function connectFoundJournal(found: FoundJournal): Promise<void> {
     foundJournalConnected = result !== "held";
     foundJournalConnectedAt = foundJournalConnected ? Date.now() : null;
     foundJournal = null;
-  } catch {
-    // Nothing connected; the pairing status carries the failure to the next render.
+  } catch (error) {
+    if (error === "storage_unavailable") pairInputError = error;
   } finally {
     foundJournalConnecting = false;
     retryHealth();
@@ -2197,7 +2215,7 @@ function failedPairingLabel(detail: string | null | undefined): string {
     case "journal_refused":
       return t("windows.ui.thispccantconnecttoyour");
     case "storage_unavailable":
-      return t("windows.ui.text", { "name": String(MIGRATION_COPY["migration.storage_unavailable.title"]), "value2": String(MIGRATION_COPY["migration.storage_unavailable.body"]) });
+      return t("windows.pair.storagebody");
     default:
       return t("windows.ui.pairingdidntgothroughgeta");
   }
@@ -2213,6 +2231,9 @@ function markTextForm(mark: MarkRenderSpec | null | undefined): string {
 // journal_label stays on the dump for compatibility and is never rendered.
 function pairingPhaseLabel(pairing: PairingState): string {
   switch (pairing.detail) {
+    case "keyed_unavailable":
+      return t("windows.ui.text", { "name": String(MIGRATION_COPY["migration.storage_unavailable.title"]), "value2": String(MIGRATION_COPY["migration.storage_unavailable.body"]) });
+    case "keyed_disconnect_failed": return t("windows.pair.disconnectfailed");
     case "keyed_checking": return t("windows.pair.checking");
     case "keyed_unfinished": return t("windows.pair.unfinished");
     case "keyed_retained": return t("windows.pair.unknown");
@@ -2628,10 +2649,14 @@ function renderMigrationPanel(): HTMLElement | null {
 }
 
 let abandoning: string | null = null;
+let disconnecting: string | null = null;
+let pairingActionFailed: string | null = null;
 
 function renderKeyedPairing(pane: HTMLElement, pairing: PairingState): boolean {
   const { binding, detail, mark } = pairing;
   if (abandoning !== binding) abandoning = null;
+  if (disconnecting !== binding) disconnecting = null;
+  if (pairingActionFailed !== binding) pairingActionFailed = null;
   if (!detail?.startsWith("keyed_")) return false;
   const retry = t("windows.desktop.shared.copy.tryagain");
   const startOver = t("windows.pair.restart");
@@ -2651,15 +2676,35 @@ function renderKeyedPairing(pane: HTMLElement, pairing: PairingState): boolean {
     if (!binding || pairingBusy || latestHealth?.sync.pairing.binding !== binding) return;
     pairingBusy = true;
     abandoning = null;
+    disconnecting = null;
+    pairingActionFailed = null;
     try {
       await invoke("answer_pairing", { binding, action });
     } catch {
-      // The next health snapshot still owns the presentation.
+      pairingActionFailed = binding;
     } finally {
       pairingBusy = false;
       void retryHealth();
     }
   };
+  const keep = (mode: "abandon" | "disconnect") => {
+    if (latestHealth?.sync.pairing.binding !== binding) return;
+    abandoning = null;
+    disconnecting = null;
+    rerender();
+    document.getElementById(mode === "abandon" ? "restart-pairing" : "disconnect-pairing")?.focus();
+  };
+  if (binding && (abandoning === binding || disconnecting === binding)) {
+    pane.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      keep(abandoning === binding ? "abandon" : "disconnect");
+    });
+  }
+  if (pairingActionFailed && pairingActionFailed === binding) {
+    pane.append(text("p", t("windows.ui.setupisbusytryagainina")));
+  }
   switch (detail) {
     case "keyed_compare":
     case "keyed_local": {
@@ -2689,11 +2734,7 @@ function renderKeyedPairing(pane: HTMLElement, pairing: PairingState): boolean {
     case "keyed_unfinished":
       if (binding && abandoning === binding) {
         pane.append(text("h3", t("windows.pair.abandon")), text("p", t("windows.pair.abandonbody")));
-        const keep = button(t("windows.pair.keep"), () => {
-          abandoning = null;
-          rerender();
-        });
-        keep.id = "keep-attempt";
+        button(t("windows.pair.keep"), () => keep("abandon")).id = "keep-attempt";
         button(startOver, answer("abandon"));
       } else {
         pane.append(text("p", t("windows.pair.pending")));
@@ -2703,21 +2744,49 @@ function renderKeyedPairing(pane: HTMLElement, pairing: PairingState): boolean {
           abandoning = binding;
           rerender();
           document.getElementById("keep-attempt")?.focus();
-        });
+        }).id = "restart-pairing";
       }
       break;
-    case "keyed_retained":
-      pane.append(text("p", t("windows.pair.retained")));
+    case "keyed_unavailable":
       button(retry, answer("retry"));
+      break;
+    case "keyed_disconnect_failed":
+      button(retry, answer("disconnect"));
       break;
     case "keyed_checking":
       return true;
     case "keyed_connected":
+    case "keyed_retained":
       pane.append(renderMarkCard(mark, "unavailable"));
-      return true;
+      if (binding && disconnecting === binding) {
+        pane.append(text("h3", t("windows.pair.disconnectconfirm")), text("p", t("windows.pair.disconnectbody")));
+        button(t("windows.pair.keeppaired"), () => keep("disconnect")).id = "keep-pairing";
+        button(t("windows.pair.disconnect"), answer("disconnect")).id = "confirm-disconnect";
+      } else {
+        if (detail === "keyed_retained") {
+          pane.append(text("p", t("windows.pair.retained")));
+          button(retry, answer("retry"));
+        }
+        button(t("windows.pair.disconnect"), () => {
+          if (!binding || latestHealth?.sync.pairing.binding !== binding) return;
+          disconnecting = binding;
+          rerender();
+          document.getElementById("keep-pairing")?.focus();
+        }).id = "disconnect-pairing";
+      }
+      break;
     default:
       if (detail === "keyed_ended") pane.append(text("p", t("windows.pair.endedbody")));
-      if (detail === "keyed_local_failed") return false;
+      if (detail === "keyed_local_failed") {
+        if (!foundJournal) {
+          button(retry, () => {
+            foundJournalLookedAt = 0;
+            lookForFoundJournal();
+          });
+          pane.append(row);
+        }
+        return false;
+      }
       button(detail === "keyed_ended" ? t("windows.pill.refused") : t("windows.pair.link"), () => {
         const input = pane.querySelector<HTMLInputElement>("input");
         input?.focus();
@@ -2769,6 +2838,8 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   const pane = section(t("windows.ui.pairing"));
   if (!connectedInSetup) {
     pairingStatusEl = text("div", pairingStatusLabel(dump));
+    pairingStatusEl.setAttribute("role", "status");
+    pairingStatusEl.setAttribute("aria-live", "polite");
     pane.append(
       valueRow(
         t("windows.ui.status"),
@@ -2777,6 +2848,18 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
     );
   }
 
+  if (pairingPromptBinding !== (pairing.binding ?? "")) pairingPromptBinding = null;
+  const canDisconnect = pairing.detail === "keyed_connected" || pairing.detail === "keyed_retained";
+  if ((canDisconnect && dump.setup?.has_deferred_link) || pairingPromptBinding !== null) {
+    const note = canDisconnect ? t("windows.pair.disconnectfirst")
+      : pairing.phase === "paired" ? t("windows.pair.alreadypaired")
+      : pairing.phase === "not_paired" ? t("windows.ui.placeholder") : null;
+    if (note) {
+      const prompt = text("p", note);
+      prompt.setAttribute("role", "status");
+      pane.append(prompt);
+    }
+  }
   if (renderKeyedPairing(pane, pairing)) {
     if (pairing.detail === "keyed_connected") appendSetupOpen(pane, dump);
     return pane;
@@ -2999,10 +3082,10 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   const migrationPanel = renderMigrationPanel();
   if (migrationPanel) pane.append(migrationPanel);
 
-  if (dump.setup?.sequence_enabled === true && !pairFieldDirty && !pairingDraft) {
+  if (dump.setup?.sequence_enabled === true && pairingPromptBinding === null && !pairFieldDirty && !pairingDraft) {
     void Promise.resolve(invoke<string>("pairing_prefill"))
       .then((prefill) => {
-        if (pairFieldDirty || pairingDraft) return;
+        if (pairingPromptBinding !== null || pairFieldDirty || pairingDraft) return;
         const link = typeof prefill === "string" ? prefill : "";
         if (!link || pairFieldDirty || pairingDraft) return;
         pairingDraft = link;
@@ -3099,6 +3182,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
           const link = await invoke<string>("use_deferred_link");
           if (typeof link === "string" && link) {
             pairingDraft = link;
+            pairInputError = null;
             pairFieldDirty = true;
             input.value = link;
           }
@@ -3196,7 +3280,12 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   input.style.background = "var(--bg-input)";
   input.style.color = "var(--fg)";
   input.style.minWidth = "0";
+  const linkError = text("p", pairInputError === "storage_unavailable"
+    ? t("windows.pair.storagebody") : t("windows.pair.insecure"));
+  linkError.setAttribute("role", "alert");
   input.oninput = () => {
+    pairInputError = null;
+    linkError.remove();
     pairFieldDirty = true;
     pairingDraft = input.value;
   };
@@ -3224,6 +3313,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
         return;
       }
       pairingBusy = true;
+      pairInputError = null;
       foundJournalConnected = false;
       foundJournalConnectedAt = null;
       button.disabled = true;
@@ -3239,8 +3329,12 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
           pairFieldDirty = false;
           input.value = "";
         }
-      } catch {
-        // Failure surfaces as pairing.phase = "failed" with a detail.
+      } catch (error) {
+        // Refusals before a ceremony leave the existing snapshot intact.
+        if (pairingDraft.trim() === link) {
+          if (error === "already_paired") pairingPromptBinding = pairing.binding ?? "";
+          if (error === "insecure_relay" || error === "storage_unavailable") pairInputError = error;
+        }
       } finally {
         pairingBusy = false;
         rerender();
@@ -3250,6 +3344,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   }
 
   if (!connectedInSetup) pane.append(inputRow);
+  if (!connectedInSetup && pairInputError) pane.append(linkError);
   return pane;
 }
 
@@ -6691,6 +6786,7 @@ function deskJournalInput(dump: HealthDump): JournalPillInput {
   const paired = phase === "paired" || phase === "awaiting_confirmation" || phase === "pairing";
   return {
     paired,
+    pairingDetail: dump.sync.pairing.detail,
     needsNewLink: false,
     refused: false,
     syncPaused: false,
@@ -11396,6 +11492,7 @@ function rerender(): void {
 // changes, so no render would read it. Coming forward re-reads it into a
 // field the owner hasn't touched.
 function refreshPairingPrefillOnFocus(): void {
+  checkPairingPrompt();
   if (label !== "settings" || latestHealth?.setup?.sequence_enabled !== true) return;
   if (latestHealth.sync.pairing.phase !== "not_paired") return;
   if (pairFieldDirty || pairingDraft) return;
@@ -13900,8 +13997,10 @@ export const __test__ = {
     nextSaveEl = null;
     lastSyncedEl = null;
     pairingDraft = "";
+    pairInputError = null;
     pairFieldDirty = false;
     waitingLinkChecked = false;
+    pairingPromptBinding = null;
     pairingBusy = false;
     finishInFlight = false;
     browserInFlight = false;
@@ -13912,6 +14011,8 @@ export const __test__ = {
     foundJournalLookInFlight = false;
     foundJournalLookedAt = 0;
     foundJournalConnecting = false;
+    disconnecting = null;
+    pairingActionFailed = null;
     abandoning = null;
     foundJournalPresses = 0;
     foundJournalConnected = false;

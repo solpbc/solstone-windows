@@ -174,7 +174,13 @@ pub(crate) fn jid_for_ca(ca: &TestCa) -> String {
 pub(crate) async fn spawn_mock_relay(state: Arc<MockState>) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());
+    #[cfg(feature = "transport-tests")]
+    let registration = pl_transport_win::pairing::mock_relay::Listener::register(
+        listener.local_addr().unwrap().port(),
+    );
     tokio::spawn(async move {
+        #[cfg(feature = "transport-tests")]
+        let _registration = registration;
         loop {
             let Ok((tcp, _)) = listener.accept().await else {
                 break;

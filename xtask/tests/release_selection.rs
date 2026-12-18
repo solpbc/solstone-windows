@@ -208,6 +208,18 @@ fn parse(value: &Value) -> Result<ReleaseToolSelection, SelectionError> {
 }
 
 #[test]
+fn release_pairing_features_must_match_the_selected_build() {
+    let mut selection = valid_selection(SelectionMode::Unsigned);
+    let enabled = std::env::var("SOLSTONE_SPL2").as_deref() == Ok("1");
+    assert_eq!(parse(&selection).is_ok(), !enabled);
+    let argv = &mut selection["actions"]["cargo_release_build"]["argv"];
+    *argv.as_array_mut().unwrap().last_mut().unwrap() = json!("custom-protocol,spl2");
+    assert_eq!(parse(&selection).is_ok(), enabled);
+    let features = xtask::rust_release_manifest::release_features();
+    assert_eq!(features.contains(&"spl2"), enabled);
+}
+
+#[test]
 fn committed_action_templates_match_the_closed_selection_parser() {
     let contract: Value = serde_json::from_slice(
         &fs::read(workspace_root().join("packaging/release-toolchain.json"))

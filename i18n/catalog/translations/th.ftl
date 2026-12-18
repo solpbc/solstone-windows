@@ -2523,3 +2523,67 @@ windows.import.recentcompleteplaina11y = { $name } นำเข้าเสร�
 windows.import.recentfailed = นำเข้าไม่สำเร็จ · { $relative }
 windows.import.recentfaileda11y = { $name } นำเข้าไม่สำเร็จ { $relative } เปิดใน journal ของคุณ
 windows.import.recentfailedplaina11y = { $name } นำเข้าไม่สำเร็จ { $relative }
+
+windows.pair.abandon = เริ่มการจับคู่ใหม่ไหม?
+
+windows.pair.abandonbody = การเริ่มใหม่จะล้างการจับคู่ที่ยังไม่เสร็จที่นี่ คุณจะต้องใช้ลิงก์ใหม่จาก journal ของคุณ
+
+windows.pair.alreadypaired = พีซีเครื่องนี้จับคู่อยู่แล้ว การจับคู่ปัจจุบันของคุณไม่เปลี่ยนแปลง
+
+windows.pair.checking = กำลังตรวจสอบการเชื่อมต่อ…
+
+windows.pair.compare = เปรียบเทียบรูปภาพทั้งสองรูป สีและมุมของรูป และคำทั้งสองคำ กับเครื่องหมายในแอปเครือข่ายของ journal ของคุณ
+
+windows.pair.details = เครื่องหมายแบบเต็ม
+
+windows.pair.disconnect = ยกเลิกการเชื่อมต่อพีซีเครื่องนี้
+
+windows.pair.disconnectbody = สิ่งที่ส่งถึง journal ของคุณแล้วจะยังอยู่ที่นั่น จะไม่มีอะไรจากพีซีเครื่องนี้เข้าสู่ journal ของคุณอีก และสิ่งที่ยังรอจะส่งไปยัง journal ถัดไปที่คุณจับคู่ journal ของคุณอาจยังแสดงพีซีเครื่องนี้อยู่ในรายการจนกว่าคุณจะนำออกที่นั่น
+
+windows.pair.disconnectconfirm = ยกเลิกการเชื่อมต่อพีซีเครื่องนี้ไหม?
+
+windows.pair.disconnectfailed = ยกเลิกการเชื่อมต่อพีซีเครื่องนี้ให้เสร็จไม่ได้ ลองอีกครั้ง
+
+windows.pair.disconnectfirst = พีซีเครื่องนี้จับคู่อยู่แล้ว ยกเลิกการเชื่อมต่อพีซีเครื่องนี้ก่อนเพื่อจับคู่กับ journal ใหม่ การจับคู่ปัจจุบันของคุณไม่เปลี่ยนแปลง
+
+windows.pair.ended = การจับคู่นี้สิ้นสุดแล้ว
+
+windows.pair.endedbody = อุปกรณ์นี้ต้องจับคู่ใหม่เพื่อเชื่อมต่อกับ journal ของคุณ
+
+windows.pair.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
+
+windows.pair.insecure = ลิงก์นี้ใช้ที่อยู่รีเลย์ที่ไม่มี HTTPS รับลิงก์จับคู่ใหม่จาก journal ของคุณ
+
+windows.pair.interrupted = การจับคู่หยุดลงก่อนที่คุณจะได้ตรวจสอบเครื่องหมาย เปิดลิงก์ใหม่จาก journal ของคุณ
+
+windows.pair.invalid = ลิงก์จับคู่นี้ใช้ไม่ได้ รับลิงก์ใหม่จาก journal ของคุณ
+
+windows.pair.keep = เก็บความพยายามนี้ไว้
+
+windows.pair.keeppaired = คงการจับคู่ไว้
+
+windows.pair.link = ใช้ลิงก์ใหม่
+
+windows.pair.local = จับคู่กับ journal บนคอมพิวเตอร์เครื่องนี้ไหม?
+
+windows.pair.localcheck = ตรวจสอบเครื่องหมายในแอปเครือข่ายของ journal ของคุณก่อนจับคู่
+
+windows.pair.localfail = ยืนยัน journal บนคอมพิวเตอร์เครื่องนี้ไม่ได้ เปิด journal ของคุณภายใต้บัญชีเข้าสู่ระบบคอมพิวเตอร์เดียวกัน แล้วลองอีกครั้ง
+
+windows.pair.localmismatch = journal บนคอมพิวเตอร์เครื่องนี้ไม่ตรงกับลิงก์จับคู่ เริ่มใหม่จาก journal ของคุณ
+
+windows.pair.mismatch = เครื่องหมายไม่ตรงกัน รับลิงก์จับคู่ใหม่จาก journal ของคุณ
+
+windows.pair.pending = ความคืบหน้าของคุณอยู่บนอุปกรณ์นี้ ลองอีกครั้งเพื่อจับคู่ให้เสร็จ
+
+windows.pair.restart = เริ่มการจับคู่ใหม่
+
+windows.pair.retained = การจับคู่ของคุณยังอยู่บนอุปกรณ์นี้ ตรวจสอบว่า journal ของคุณกำลังทำงานอยู่แล้วลองอีกครั้ง
+
+windows.pair.storagebody = อ่านหรือบันทึกรายละเอียดการจับคู่บนพีซีเครื่องนี้ไม่ได้
+
+windows.pair.unfinished = ยังไม่ได้ยืนยันการจับคู่
+
+windows.pair.unknown = ยืนยันการเชื่อมต่อไม่ได้
+
+windows.pair.unreadable = แสดงเครื่องหมายของ journal ของคุณไม่ได้ ลองอีกครั้งก่อนจับคู่

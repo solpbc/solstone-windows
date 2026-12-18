@@ -4303,6 +4303,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.pair.alreadypaired": {
+    resourceKey: "m77696e646f77732e706169722e616c7265616479706169726564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.pair.checking": {
     resourceKey: "m77696e646f77732e706169722e636865636b696e67",
     formatIntent: "text",
@@ -4317,6 +4323,36 @@ const MESSAGES = {
   },
   "windows.pair.details": {
     resourceKey: "m77696e646f77732e706169722e64657461696c73",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.disconnect": {
+    resourceKey: "m77696e646f77732e706169722e646973636f6e6e656374",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.disconnectbody": {
+    resourceKey: "m77696e646f77732e706169722e646973636f6e6e656374626f6479",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.disconnectconfirm": {
+    resourceKey: "m77696e646f77732e706169722e646973636f6e6e656374636f6e6669726d",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.disconnectfailed": {
+    resourceKey: "m77696e646f77732e706169722e646973636f6e6e6563746661696c6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.disconnectfirst": {
+    resourceKey: "m77696e646f77732e706169722e646973636f6e6e6563746669727374",
     formatIntent: "text",
     arguments: [
     ],
@@ -4347,6 +4383,12 @@ const MESSAGES = {
       { name: "word2", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.pair.insecure": {
+    resourceKey: "m77696e646f77732e706169722e696e736563757265",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.pair.interrupted": {
     resourceKey: "m77696e646f77732e706169722e696e746572727570746564",
     formatIntent: "text",
@@ -4361,6 +4403,12 @@ const MESSAGES = {
   },
   "windows.pair.keep": {
     resourceKey: "m77696e646f77732e706169722e6b656570",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.keeppaired": {
+    resourceKey: "m77696e646f77732e706169722e6b656570706169726564",
     formatIntent: "text",
     arguments: [
     ],
@@ -4415,6 +4463,12 @@ const MESSAGES = {
   },
   "windows.pair.retained": {
     resourceKey: "m77696e646f77732e706169722e72657461696e6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.pair.storagebody": {
+    resourceKey: "m77696e646f77732e706169722e73746f72616765626f6479",
     formatIntent: "text",
     arguments: [
     ],

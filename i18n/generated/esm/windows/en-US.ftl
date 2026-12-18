@@ -1409,11 +1409,23 @@ m77696e646f77732e706169722e6162616e646f6e = start pairing over?
 
 m77696e646f77732e706169722e6162616e646f6e626f6479 = starting over clears this unfinished pairing here. you'll need a new link from your journal.
 
+m77696e646f77732e706169722e616c7265616479706169726564 = this PC is already paired. your current pairing hasn't changed.
+
 m77696e646f77732e706169722e636865636b696e67 = checking the connection…
 
 m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
 
 m77696e646f77732e706169722e64657461696c73 = full mark
+
+m77696e646f77732e706169722e646973636f6e6e656374 = disconnect this PC
+
+m77696e646f77732e706169722e646973636f6e6e656374626f6479 = what already reached your journal stays there. nothing more from this PC goes into your journal, and anything still waiting goes to the journal you pair next. your journal may still list this PC until you remove it there.
+
+m77696e646f77732e706169722e646973636f6e6e656374636f6e6669726d = disconnect this PC?
+
+m77696e646f77732e706169722e646973636f6e6e6563746661696c6564 = couldn't finish disconnecting this PC. try again.
+
+m77696e646f77732e706169722e646973636f6e6e6563746669727374 = this PC is already paired. disconnect this PC first to pair a new journal. your current pairing hasn't changed.
 
 m77696e646f77732e706169722e656e646564 = this pairing has ended
 
@@ -1421,11 +1433,15 @@ m77696e646f77732e706169722e656e646564626f6479 = this device needs a new pairing 
 
 m77696e646f77732e706169722e66756c6c = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
 
+m77696e646f77732e706169722e696e736563757265 = this link uses a relay address without HTTPS. get a new pairing link from your journal.
+
 m77696e646f77732e706169722e696e746572727570746564 = pairing stopped before you could check the mark. open a new link from your journal.
 
 m77696e646f77732e706169722e696e76616c6964 = this pairing link won't work. get a new one from your journal.
 
 m77696e646f77732e706169722e6b656570 = keep this attempt
+
+m77696e646f77732e706169722e6b656570706169726564 = keep paired
 
 m77696e646f77732e706169722e6c696e6b = use a new link
 
@@ -1444,6 +1460,8 @@ m77696e646f77732e706169722e70656e64696e67 = your progress is on this device. try
 m77696e646f77732e706169722e72657374617274 = start pairing over
 
 m77696e646f77732e706169722e72657461696e6564 = your pairing is still on this device. check that your journal is running and try again.
+
+m77696e646f77732e706169722e73746f72616765626f6479 = couldn't read or save pairing details on this PC.
 
 m77696e646f77732e706169722e756e66696e6973686564 = pairing isn't confirmed
 

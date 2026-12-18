@@ -2703,3 +2703,67 @@ windows.import.recentcompleteplaina11y = { $name }, importación completa, { $re
 windows.import.recentfailed = no se pudo importar · { $relative }
 windows.import.recentfaileda11y = { $name }, no se pudo importar, { $relative }. abrir en tu diario.
 windows.import.recentfailedplaina11y = { $name }, no se pudo importar, { $relative }.
+
+windows.pair.abandon = ¿empezar la vinculación de nuevo?
+
+windows.pair.abandonbody = si empiezas de nuevo, se borrará de aquí esta vinculación sin terminar. necesitarás un nuevo enlace de tu diario.
+
+windows.pair.alreadypaired = esta PC ya está vinculada. tu vinculación actual no cambió.
+
+windows.pair.checking = revisando la conexión…
+
+windows.pair.compare = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la app de red de tu diario.
+
+windows.pair.details = marca completa
+
+windows.pair.disconnect = desconectar esta PC
+
+windows.pair.disconnectbody = lo que ya llegó a tu diario se queda ahí. ya no llega nada de esta PC a tu diario, y todo lo que siga en espera va al próximo diario que vincules. tu diario puede seguir mostrando esta PC en la lista hasta que la quites de ahí.
+
+windows.pair.disconnectconfirm = ¿desconectar esta PC?
+
+windows.pair.disconnectfailed = no se pudo terminar de desconectar esta PC. vuelve a intentarlo.
+
+windows.pair.disconnectfirst = esta PC ya está vinculada. primero desconecta esta PC para vincular un nuevo diario. tu vinculación actual no cambió.
+
+windows.pair.ended = esta vinculación terminó
+
+windows.pair.endedbody = este dispositivo necesita una nueva vinculación para conectarse con tu diario.
+
+windows.pair.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
+
+windows.pair.insecure = este enlace usa una dirección de servidor de retransmisión sin HTTPS. obtén un nuevo enlace de vinculación en tu diario.
+
+windows.pair.interrupted = la vinculación se detuvo antes de que pudieras revisar la marca. abre un nuevo enlace de tu diario.
+
+windows.pair.invalid = este enlace de vinculación no funcionará. obtén uno nuevo en tu diario.
+
+windows.pair.keep = mantener este intento
+
+windows.pair.keeppaired = mantener la vinculación
+
+windows.pair.link = usar un nuevo enlace
+
+windows.pair.local = ¿vincular con el diario de esta computadora?
+
+windows.pair.localcheck = revisa la marca en la app de red de tu diario antes de vincular.
+
+windows.pair.localfail = no se pudo verificar el diario de esta computadora. abre tu diario con el mismo usuario de la computadora y vuelve a intentarlo.
+
+windows.pair.localmismatch = el diario de esta computadora no coincide con el enlace de vinculación. empieza de nuevo desde tu diario.
+
+windows.pair.mismatch = las marcas no coinciden. obtén un nuevo enlace de vinculación en tu diario.
+
+windows.pair.pending = tu avance está en este dispositivo. vuelve a intentarlo para terminar la vinculación.
+
+windows.pair.restart = empezar la vinculación de nuevo
+
+windows.pair.retained = tu vinculación sigue en este dispositivo. revisa que tu diario esté en ejecución y vuelve a intentarlo.
+
+windows.pair.storagebody = no se pudieron leer ni guardar los detalles de la vinculación en esta PC.
+
+windows.pair.unfinished = la vinculación no está confirmada
+
+windows.pair.unknown = no se pudo verificar la conexión
+
+windows.pair.unreadable = no se pudo mostrar la marca de tu diario. vuelve a intentarlo antes de vincular.

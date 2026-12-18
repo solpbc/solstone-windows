@@ -71,7 +71,7 @@ fn canonical_https_pair_link(link: &str) -> bool {
     {
         return false;
     }
-    spl_core::pairlink::parse(link).is_ok()
+    spl_core::pairlink::parse(link).is_ok() && crate::pairing::check_relay_link(link).is_ok()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

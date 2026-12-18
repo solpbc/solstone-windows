@@ -2,24 +2,15 @@
 // Copyright (c) 2026 sol pbc
 
 use super::*;
-
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Reply<'a> {
-    jid: &'a str,
-    fragment: &'a str,
-}
+use spl_core::pairlink::v2::{
+    is_canonical_jid, parse_local_invitation_reply, LocalInvitationError,
+};
 
 fn invitation(bytes: &[u8], expected: &str) -> Result<Invitation, Error> {
-    let reply: Reply<'_> = serde_json::from_slice(bytes).map_err(|_| Error::BadInvitation)?;
-    if reply.jid != expected {
-        return Err(Error::DifferentJournal);
-    }
-    let link = parse(reply.fragment).ok_or(Error::BadInvitation)?;
-    match link.route() {
-        Route::Direct { addresses, .. } if addresses == &[Ipv4Addr::LOCALHOST] => Ok(link),
-        _ => Err(Error::BadInvitation),
-    }
+    parse_local_invitation_reply(bytes, expected).map_err(|err| match err {
+        LocalInvitationError::BadInvitation => Error::BadInvitation,
+        LocalInvitationError::DifferentJournal => Error::DifferentJournal,
+    })
 }
 
 /// Only an explicit connect may request a window. Approval still requires
@@ -49,12 +40,7 @@ async fn start(
     deadline: Instant,
     reply: impl std::future::Future<Output = Result<Zeroizing<Vec<u8>>, Error>>,
 ) -> Result<Pending, Error> {
-    if expected.len() != 36
-        || !expected.bytes().enumerate().all(|(i, b)| match i {
-            8 | 13 | 18 | 23 => b == b'-',
-            _ => b.is_ascii_hexdigit() && !b.is_ascii_uppercase(),
-        })
-    {
+    if !is_canonical_jid(expected) {
         return Err(Error::BadInvitation);
     }
     let empty = slot.load()?;

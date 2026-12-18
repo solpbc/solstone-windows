@@ -23,6 +23,7 @@ pub async fn pair_over_relay_observed(
     device_label: &str,
     observer: ObserverHandle,
 ) -> Result<Credential, TransportError> {
+    crate::pairing::require_https(&link.relay_origin)?;
     let hints = crate::pairing::pairing_hints();
     let result = spl_transport::relay_pairing::pair_over_relay_observed(
         link,

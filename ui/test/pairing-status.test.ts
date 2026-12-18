@@ -110,6 +110,7 @@ describe("failed pairing status sentences", () => {
       { detail: "pair_window_closed", expected: WINDOW_CLOSED },
       { detail: "http_410", expected: WINDOW_CLOSED },
       { detail: "io", expected: NO_NETWORK },
+      { detail: "storage_unavailable", expected: "couldn't read or save pairing details on this PC." },
       { detail: "relay_unpaid", expected: PRIVATE_NETWORK_UNAVAILABLE },
       { detail: "http_403", expected: GENERIC },
     ];
@@ -414,6 +415,92 @@ describe("awaiting mark confirmation", () => {
     expect(document.body.textContent).not.toContain("connected to your journal");
   });
 
+  it.each(["keyed_connected", "keyed_retained"])("confirms local disconnect against only the displayed %s binding", detail => {
+    invokeMock.mockClear();
+    const base = keyed(detail);
+    const binding = detail === "keyed_connected" ? "a".repeat(64) : "keyed-fresh";
+    const dump = { ...base, sync: { ...base.sync, pairing: { ...base.sync.pairing, binding,
+      phase: detail === "keyed_connected" ? "paired" as const : "failed" as const } } };
+    app.__test__.setHealth(dump);
+    app.__test__.renderSettings(dump);
+    document.getElementById("disconnect-pairing")!.click();
+    expect(document.activeElement).toBe(document.getElementById("keep-pairing"));
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === "answer_pairing")).toBe(false);
+    const old = document.getElementById("confirm-disconnect")!;
+    const next = { ...dump, sync: { ...dump.sync, pairing: { ...dump.sync.pairing, binding: "b".repeat(64) } } };
+    app.__test__.setHealth(next);
+    app.__test__.renderSettings(next);
+    old.click();
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === "answer_pairing")).toBe(false);
+    expect(document.getElementById("confirm-disconnect")).toBeNull();
+    document.getElementById("disconnect-pairing")!.click();
+    document.getElementById("confirm-disconnect")!.click();
+    expect(invokeMock).toHaveBeenCalledWith("answer_pairing", { action: "disconnect", binding: next.sync.pairing.binding });
+  });
+
+  it("restores keyboard focus on escape and cancel without abandoning or disconnecting", () => {
+    for (const [detail, opener, escape] of [
+      ["keyed_unfinished", "restart-pairing", "keep-attempt"],
+      ["keyed_retained", "disconnect-pairing", "keep-pairing"],
+    ] as const) {
+      keyed(detail);
+      invokeMock.mockClear();
+      expect(present(ids["settings.pairing.state"]).getAttribute("aria-live")).toBe("polite");
+      document.getElementById(opener)!.click();
+      expect(document.activeElement?.id).toBe(escape);
+      document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      expect(document.activeElement?.id).toBe(opener);
+      document.getElementById(opener)!.click();
+      document.getElementById(escape)!.click();
+      expect(document.activeElement?.id).toBe(opener);
+      expect(invokeMock.mock.calls.some(([cmd]) => cmd === "answer_pairing")).toBe(false);
+    }
+  });
+
+  it.each(["keyed_connected", "keyed_retained", null])("shows replacement guidance only for the available controls on %s", async detail => {
+    const base = notPairedDump();
+    const dump = { ...base, setup: { ...base.setup, sequence_enabled: true, wizard: "done" as const },
+      sync: { ...base.sync, pairing: { ...base.sync.pairing, binding: "current", detail,
+        phase: detail === "keyed_retained" ? "failed" as const : "paired" as const } } };
+    invokeMock.mockImplementation(async cmd => cmd === "take_pairing_prompt" ? true : undefined);
+    app.__test__.setRoute("journal");
+    app.__test__.setHealth(dump);
+    app.__test__.renderSettings(dump);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(document.body.textContent).toContain("your current pairing hasn't changed.");
+    expect(document.body.textContent?.includes("disconnect this PC first")).toBe(detail !== null);
+    expect(Boolean(document.getElementById("disconnect-pairing"))).toBe(detail !== null);
+    invokeMock.mockReset();
+  });
+
+  it("opens an empty paste field for a protocol prompt without auto-pairing", async () => {
+    const base = notPairedDump();
+    const dump = { ...base, setup: { ...base.setup, sequence_enabled: true, wizard: "done" as const } };
+    invokeMock.mockReset();
+    invokeMock.mockImplementation(async cmd => cmd === "take_pairing_prompt" ? true :
+      cmd === "pairing_prefill" ? "old-link" : undefined);
+    app.__test__.setRoute("home");
+    app.__test__.setHealth(dump);
+    app.__test__.renderSettings(dump);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const field = present(ids["settings.pairing.input"]) as HTMLInputElement;
+    expect(field.value).toBe("");
+    expect(document.activeElement).toBe(field);
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === "pair")).toBe(false);
+    invokeMock.mockReset();
+  });
+
+  it("keeps a local journal lookup retry available while the journal is closed", () => {
+    keyed("keyed_local_failed");
+    expect(button("try again")).toBeDefined();
+  });
+
+  it("keeps disconnect unavailable while storage cannot identify a pairing", () => {
+    keyed("keyed_unavailable");
+    expect(document.getElementById("disconnect-pairing")).toBeNull();
+    expect(byId(ids["settings.pairing.input"])).toBeNull();
+  });
+
   it("preserves an offline confirmed pairing without a discard or new link", () => {
     keyed("keyed_retained");
     expect(byId(ids["settings.journal.unavailable"])).toBeNull();
@@ -648,6 +735,26 @@ describe("awaiting mark confirmation", () => {
 
     const text = present(ids["settings.pairing.state"]).textContent ?? "";
     expect(text).toBe("not paired");
+  });
+
+  it("explains a non-HTTPS 06 refusal without changing the pairing and clears it on edit", async () => {
+    const initial = notPairedDump();
+    invokeMock.mockImplementation(async (cmd) => {
+      if (cmd === "pair") throw "insecure_relay";
+    });
+    app.__test__.setRoute("journal");
+    app.__test__.setHealth(initial);
+    app.__test__.renderSettings(initial);
+    const input = () => present(ids["settings.pairing.input"]) as HTMLInputElement;
+    input().value = "https://go.solstone.app/p#fixture";
+    input().dispatchEvent(new Event("input"));
+    (present(ids["settings.pairing.submit"]) as HTMLButtonElement).click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain("relay address without HTTPS");
+    expect(present(ids["settings.pairing.state"]).textContent).toBe("not paired");
+    input().value = "";
+    input().dispatchEvent(new Event("input"));
+    expect(document.body.textContent).not.toContain("relay address without HTTPS");
   });
 
   it("keeps pending presentation while pair call is pending and renders comparison only after proof settles as awaiting", async () => {

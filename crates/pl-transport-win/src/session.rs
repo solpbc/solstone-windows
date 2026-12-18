@@ -342,6 +342,7 @@ where
     FWin: FnOnce() -> FutWin,
     FutWin: std::future::Future<Output = ()>,
 {
+    crate::pairing::check_relay_link(link)?;
     let data_root = cfg
         .state_path
         .parent()
@@ -361,7 +362,7 @@ where
     // A legacy submit may have waited behind a same-account invitation.
     // Recheck under admission before touching the answer cache or dialing.
     #[cfg(all(feature = "spl2", any(windows, test, feature = "transport-tests")))]
-    PairedState::read_setup_metadata(&cfg.state_path)?;
+    PairedState::metadata_for_pair(&cfg.state_path)?;
     prepare_answer_state(cfg)?;
 
     let paired = match crate::service::pair_with_identity_pending(

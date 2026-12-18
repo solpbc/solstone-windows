@@ -36,17 +36,11 @@ pub fn ca_cert_der_sha256_hex(pem: &str) -> Option<String> {
     Some(crate::credential::hex_lower(&hash))
 }
 
-/// Normalize a raw desktop pair link (`solstone://pair#FRAG` or `solstone://pair/#FRAG`).
-///
-/// Accepts:
-/// - `solstone://pair#<fragment>`
-/// - `solstone://pair/#<fragment>`
+/// Extract the fragment from a raw desktop pair link (`solstone://pair#FRAG` or `solstone://pair/#FRAG`).
 ///
 /// Scheme and host match ASCII case-insensitively, and outer whitespace is trimmed.
-/// Rejects the canonical `https://go.solstone.app/p#…` form, bare fragments,
-/// userinfo, ports, queries, and any other path.
-/// If valid and parsed by `spl_core::pairlink::parse`, returns canonical `https://go.solstone.app/p#<fragment>`.
-pub fn normalize_desktop_link(raw: &str) -> Option<String> {
+/// Rejects userinfo, ports, queries, empty fragments, and any other path.
+pub(crate) fn extract_desktop_fragment(raw: &str) -> Option<&str> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return None;
@@ -83,12 +77,75 @@ pub fn normalize_desktop_link(raw: &str) -> Option<String> {
         return None;
     }
 
+    Some(frag)
+}
+
+/// Normalize a raw desktop pair link (`solstone://pair#FRAG` or `solstone://pair/#FRAG`).
+///
+/// Accepts:
+/// - `solstone://pair#<fragment>`
+/// - `solstone://pair/#<fragment>`
+///
+/// Scheme and host match ASCII case-insensitively, and outer whitespace is trimmed.
+/// Rejects the canonical `https://go.solstone.app/p#…` form, bare fragments,
+/// userinfo, ports, queries, and any other path.
+/// If valid and parsed by `spl_core::pairlink::parse`, returns canonical `https://go.solstone.app/p#<fragment>`.
+pub fn normalize_desktop_link(raw: &str) -> Option<String> {
+    let frag = extract_desktop_fragment(raw)?;
     let canonical = format!("{}{}", CANONICAL_PREFIX, frag);
     if spl_core::pairlink::parse(&canonical).is_ok() {
         Some(canonical)
     } else {
         None
     }
+}
+
+// Test servers model the outer relay on an explicitly registered ephemeral
+// listener. No runtime setting or loopback exception exists in the app.
+#[cfg(feature = "transport-tests")]
+pub mod mock_relay {
+    use std::sync::Mutex;
+
+    static ORIGINS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+    pub struct Listener(String);
+
+    impl Listener {
+        pub fn register(port: u16) -> Self {
+            let origin = format!("http://127.0.0.1:{port}");
+            ORIGINS.lock().unwrap().push(origin.clone());
+            Self(origin)
+        }
+    }
+
+    impl Drop for Listener {
+        fn drop(&mut self) {
+            ORIGINS.lock().unwrap().retain(|value| value != &self.0);
+        }
+    }
+
+    pub(super) fn registered(origin: &str) -> bool {
+        ORIGINS.lock().unwrap().iter().any(|value| value == origin)
+    }
+}
+
+pub(crate) fn require_https(origin: &str) -> Result<(), TransportError> {
+    #[cfg(feature = "transport-tests")]
+    if mock_relay::registered(origin) {
+        return Ok(());
+    }
+    spl_core::pairlink::canonicalize_strict_https_origin(origin)
+        .map(|_| ())
+        .map_err(|_| TransportError::PairLink("relay address requires HTTPS".into()))
+}
+
+/// Preserve legacy direct-link admission. Check relay links before choosing
+/// a ceremony or changing the existing pairing.
+pub fn check_relay_link(link: &str) -> Result<(), TransportError> {
+    if let Ok(spl_core::pairlink::ParsedPairLink::Relay(relay)) = spl_core::pairlink::parse(link) {
+        require_https(&relay.relay_origin)?;
+    }
+    Ok(())
 }
 
 /// Parse a `https://go.solstone.app/p#…` pair-link and pair against it.
@@ -102,6 +159,7 @@ pub async fn pair_from_link_observed(
     device_label: &str,
     observer: ObserverHandle,
 ) -> Result<Credential, TransportError> {
+    check_relay_link(link)?;
     let hints = pairing_hints();
     let result = spl_transport::pairing::pair_from_link_observed(
         link,

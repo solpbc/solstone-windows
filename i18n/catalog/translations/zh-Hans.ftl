@@ -2523,3 +2523,67 @@ windows.import.recentcompleteplaina11y = { $name }，导入已完成，{ $relati
 windows.import.recentfailed = 导入失败 · { $relative }
 windows.import.recentfaileda11y = { $name }，导入失败，{ $relative }。在你的 journal 里打开。
 windows.import.recentfailedplaina11y = { $name }，导入失败，{ $relative }。
+
+windows.pair.abandon = 重新开始配对？
+
+windows.pair.abandonbody = 重新开始会清除这里这项未完成的配对。你需要从你的 journal 获取新链接。
+
+windows.pair.alreadypaired = 这台 PC 已配对。你当前的配对未更改。
+
+windows.pair.checking = 正在检查连接…
+
+windows.pair.compare = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络应用中的标记比对。
+
+windows.pair.details = 完整标记
+
+windows.pair.disconnect = 断开这台 PC 的连接
+
+windows.pair.disconnectbody = 已送到你的 journal 的内容会留在那里。这台 PC 不会再有更多内容进入你的 journal，仍在等待的内容会送到你下次配对的 journal。你的 journal 可能仍会列出这台 PC，直到你在那里移除它。
+
+windows.pair.disconnectconfirm = 断开这台 PC 的连接？
+
+windows.pair.disconnectfailed = 未能完成断开这台 PC 的连接。重试。
+
+windows.pair.disconnectfirst = 这台 PC 已配对。先断开这台 PC 的连接，再配对新的 journal。你当前的配对未更改。
+
+windows.pair.ended = 此配对已结束
+
+windows.pair.endedbody = 这台设备需要新的配对才能连接到你的 journal。
+
+windows.pair.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
+
+windows.pair.insecure = 此链接的中继地址未使用 HTTPS。从你的 journal 获取新的配对链接。
+
+windows.pair.interrupted = 在你来得及检查标记之前，配对已停止。打开来自你的 journal 的新链接。
+
+windows.pair.invalid = 此配对链接无法使用。从你的 journal 获取新链接。
+
+windows.pair.keep = 保留这次尝试
+
+windows.pair.keeppaired = 保持配对
+
+windows.pair.link = 使用新链接
+
+windows.pair.local = 与这台电脑上的 journal 配对？
+
+windows.pair.localcheck = 配对前，检查你的 journal 网络应用中的标记。
+
+windows.pair.localfail = 无法验证这台电脑上的 journal。在同一个电脑登录账户下打开你的 journal，然后重试。
+
+windows.pair.localmismatch = 这台电脑上的 journal 与配对链接不一致。从你的 journal 重新开始。
+
+windows.pair.mismatch = 标记不一致。从你的 journal 获取新的配对链接。
+
+windows.pair.pending = 你的进度在这台设备上。重试以完成配对。
+
+windows.pair.restart = 重新开始配对
+
+windows.pair.retained = 你的配对仍在这台设备上。检查你的 journal 是否正在运行，然后重试。
+
+windows.pair.storagebody = 无法在这台 PC 上读取或保存配对详细信息。
+
+windows.pair.unfinished = 配对未确认
+
+windows.pair.unknown = 无法验证连接
+
+windows.pair.unreadable = 无法显示你的 journal 标记。配对前重试。

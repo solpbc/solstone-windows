@@ -502,7 +502,7 @@ impl ReleaseToolSelection {
                 "solstone-windows-app",
                 "--release",
                 "--features",
-                "custom-protocol",
+                &rust_release_manifest::release_features().join(","),
             ],
             &[],
         )?;

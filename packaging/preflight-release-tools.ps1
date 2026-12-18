@@ -678,6 +678,12 @@ $Actions = [ordered]@{
     npm_build = (Selected-Action "npm_build")
     cargo_release_build = (Selected-Action "cargo_release_build")
 }
+if ($env:SOLSTONE_SPL2) {
+    if ($env:SOLSTONE_SPL2 -cne "1") {
+        Fail-Contract "Set SOLSTONE_SPL2 to 1 for keyed pairing, or leave it unset."
+    }
+    $Actions.cargo_release_build.argv[-1] += ",spl2"
+}
 if ($SignEnabled) { $Actions["signing_auth_preflight"] = (Selected-Action "signing_auth_preflight") }
 $Actions["vpk_pack"] = (Selected-Action "vpk_pack")
 if ($SignEnabled) {

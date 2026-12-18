@@ -1162,6 +1162,7 @@ pub const OPEN_JOURNAL_LINK_VERB: &[u8] = b"open-journal-link\n";
 pub const OPEN_SOCIAL_JOIN_VERB: &[u8] = b"open-social-join\n";
 pub const SURFACE_ABOUT_VERB: &[u8] = b"surface-about\n";
 pub const SURFACE_SETTINGS_VERB: &[u8] = b"surface-settings\n";
+pub const PAIRING_PROMPT_VERB: &[u8] = b"pairing-prompt\n";
 pub const RELOAD_SETUP_VERB: &[u8] = b"reload-setup\n";
 /// `open-web-tile <tile id>\n`: open a tile the owner already added.
 pub const OPEN_WEB_TILE_VERB_PREFIX: &[u8] = b"open-web-tile ";
@@ -1218,6 +1219,9 @@ pub trait ControlActions {
         self.open_journal();
     }
     fn reload_setup(&self);
+    fn pairing_prompt(&self) {
+        self.reload_setup();
+    }
     fn open_web_tile(&self, _tile_id: &str) {}
     fn open_notice(&self, _id: &str, _digest: &str) {}
     fn setup_sequence_enabled(&self) -> bool {
@@ -1256,6 +1260,9 @@ pub fn dispatch_control<A: ControlActions>(buf: &[u8], actions: &A) -> bool {
         true
     } else if buf.starts_with(SURFACE_SETTINGS_VERB) {
         actions.open_settings();
+        true
+    } else if buf == PAIRING_PROMPT_VERB && actions.setup_sequence_enabled() {
+        actions.pairing_prompt();
         true
     } else if buf.starts_with(RELOAD_SETUP_VERB) && actions.setup_sequence_enabled() {
         actions.reload_setup();
@@ -2208,6 +2215,8 @@ mod tests {
 
         // reload-setup does not fire the other verbs
         let actions2 = MockActions::new();
+        assert!(!dispatch_control(b"pairing-prompt secret\n", &actions2));
+        assert!(dispatch_control(PAIRING_PROMPT_VERB, &MockActions::new()));
         assert!(dispatch_control(RELOAD_SETUP_VERB, &actions2));
         assert_eq!(
             actions2

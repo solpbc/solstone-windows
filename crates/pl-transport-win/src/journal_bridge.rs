@@ -356,7 +356,7 @@ impl CarrierOpener for WindowsCarrierOpener {
         if client.keyed_relay().is_some() && !client.keyed_current() {
             return Err(spl_transport::TransportError::NoEndpoint);
         }
-        Ok(self.client_slot.proxy_headers(upstream_headers))
+        Ok(client.proxy_headers(upstream_headers))
     }
 
     fn dial_carrier(

@@ -81,9 +81,47 @@ fn only_allowed_transitions_can_change_the_exact_saved_state() {
                 }
             };
             assert!(result.unwrap().state() == expected);
-            assert!(slot.load().unwrap().state() == expected);
+            let stored = slot.load().unwrap();
+            assert_eq!(stored.state(), expected);
+            assert_eq!(stored.was_revoked(), action == Revoked);
         }
     }
+}
+
+#[test]
+fn legacy_pairing_can_follow_only_a_verified_keyed_vacancy() {
+    let root = profile();
+    let mut slot = Slot::at(root.path()).unwrap();
+    let first = provision(&mut slot, State::Confirmed);
+    let mut credential = public_credential(&direct(3));
+    credential.client_key_pem = "test-key".into();
+    let legacy = credential::PairedState {
+        credential: Some(credential),
+        ..Default::default()
+    };
+    assert!(legacy.save(&slot.path).is_err());
+    assert!(slot.current(&first));
+    slot.disconnect_revision(first.revision().unwrap()).unwrap();
+    let vacant = fs::read(&slot.path).unwrap();
+    assert!(credential::PairedState::metadata_for_pair(&slot.path)
+        .unwrap()
+        .is_none());
+    let mut damaged = vacant.clone();
+    damaged.truncate(PREFIX.len() + 1);
+    fs::write(&slot.path, &damaged).unwrap();
+    assert!(legacy.save(&slot.path).is_err());
+    assert_eq!(fs::read(&slot.path).unwrap(), damaged);
+    fs::write(&slot.path, vacant).unwrap();
+    // An intervening new invitation cannot be overwritten by an older reply.
+    let next = provision(&mut slot, State::Unconfirmed);
+    assert!(legacy.save(&slot.path).is_err());
+    assert!(slot.current(&next));
+    let id = next.identity().unwrap().clone();
+    slot.apply(next, &id, Action::Mismatch).unwrap();
+    legacy.save(&slot.path).unwrap();
+    assert!(credential::PairedState::load(&slot.path)
+        .unwrap()
+        .is_paired());
 }
 
 #[test]

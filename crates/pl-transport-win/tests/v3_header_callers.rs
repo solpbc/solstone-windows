@@ -76,7 +76,7 @@ const BASELINE_CALLERS: &[BaselineCaller] = &[
     BaselineCaller {
         relative: "src/journal_bridge.rs",
         needle: "fn proxy_headers(",
-        v3_surface: "self.client_slot.proxy_headers(upstream_headers)",
+        v3_surface: "client.proxy_headers(upstream_headers)",
     },
 ];
 

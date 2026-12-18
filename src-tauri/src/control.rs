@@ -38,8 +38,25 @@ pub fn signal_social_join() -> bool {
     signal(OPEN_SOCIAL_JOIN_VERB)
 }
 
+// A protocol launch can request the pairing pane, never send the invitation
+// through the control pipe or store it in a plaintext draft.
+static PAIRING_PROMPT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn request_pairing_prompt() {
+    PAIRING_PROMPT.store(true, std::sync::atomic::Ordering::Release);
+}
+
+#[tauri::command]
+pub fn take_pairing_prompt() -> bool {
+    PAIRING_PROMPT.swap(false, std::sync::atomic::Ordering::AcqRel)
+}
+
 pub fn signal_reload_setup() -> bool {
-    signal(RELOAD_SETUP_VERB)
+    if take_pairing_prompt() {
+        signal(observer_model::PAIRING_PROMPT_VERB)
+    } else {
+        signal(RELOAD_SETUP_VERB)
+    }
 }
 
 /// Ask the running app to open a tile (`solstone://tile/<id>`).
@@ -127,6 +144,11 @@ impl ControlActions for TauriControlActions {
 
     fn setup_sequence_enabled(&self) -> bool {
         observer_model::setup::SETUP_SEQUENCE_ENABLED
+    }
+
+    fn pairing_prompt(&self) {
+        request_pairing_prompt();
+        self.open_settings();
     }
 
     fn reload_setup(&self) {
@@ -443,6 +465,84 @@ mod tests {
         state.keyed_dirty.store(true, Ordering::Release);
         crate::link_setup::settle(&surface, &state).await;
         assert!(!state.keyed_dirty.load(Ordering::Acquire));
+    }
+
+    #[cfg(all(windows, feature = "spl2"))]
+    #[tokio::test]
+    async fn resume_confirmed_guards_missing_handoff_non_connected_and_live_owner() {
+        use observer_model::PairingPhase;
+
+        // 1. Non-keyed_connected phases are no-ops.
+        let state = test_app_state(None);
+        assert!(crate::link_setup::resume_confirmed(&state).await.is_none());
+        assert_eq!(
+            state.sync.lock().unwrap().pairing.phase,
+            PairingPhase::NotPaired
+        );
+
+        {
+            let mut sync = state.sync.lock().unwrap();
+            sync.pairing.phase = PairingPhase::AwaitingConfirmation;
+            sync.pairing.detail = Some("keyed_unfinished".into());
+            sync.pairing.binding = "keyed-abc".into();
+        }
+        assert!(crate::link_setup::resume_confirmed(&state).await.is_none());
+        assert_eq!(
+            state.sync.lock().unwrap().pairing.detail.as_deref(),
+            Some("keyed_unfinished")
+        );
+
+        // 2. keyed_connected with no live credential_access and no admitted handoff fails closed.
+        {
+            let mut sync = state.sync.lock().unwrap();
+            sync.pairing.phase = PairingPhase::Paired;
+            sync.pairing.detail = Some("keyed_connected".into());
+            sync.pairing.binding = "keyed-missing".into();
+        }
+        assert!(crate::link_setup::resume_confirmed(&state).await.is_none());
+        {
+            let pairing = &state.sync.lock().unwrap().pairing;
+            assert_eq!(pairing.phase, PairingPhase::Failed);
+            assert_eq!(pairing.detail.as_deref(), Some("keyed_unavailable"));
+            assert!(pairing.binding.starts_with("keyed-"));
+            assert_ne!(pairing.binding, "keyed-missing");
+        }
+
+        // A stale disconnect with no matching setup presentation must not
+        // close the journal or manufacture a failed-write retry.
+        let surface = FakeJournalSurface::new();
+        {
+            let mut sync = state.sync.lock().unwrap();
+            sync.pairing.detail = Some("keyed_retained".into());
+            sync.pairing.binding = "keyed-stale".into();
+        }
+        crate::link_setup::disconnect(&surface, &state, "keyed-stale")
+            .await
+            .unwrap();
+        assert_eq!(
+            state.sync.lock().unwrap().pairing.detail.as_deref(),
+            Some("keyed_retained")
+        );
+        assert_eq!(surface.journal_closed.load(Ordering::SeqCst), 0);
+
+        // 3. Already-installed credential_access is preserved (no clobber on empty handoff).
+        let (live_state, _binding) = native_browser_fixture().await;
+        {
+            let mut sync = live_state.sync.lock().unwrap();
+            sync.pairing.detail = Some("keyed_connected".into());
+        }
+        assert!(crate::link_setup::resume_confirmed(&live_state)
+            .await
+            .is_none());
+        assert_eq!(
+            live_state.sync.lock().unwrap().pairing.phase,
+            PairingPhase::Paired
+        );
+        assert_eq!(
+            live_state.sync.lock().unwrap().pairing.detail.as_deref(),
+            Some("keyed_connected")
+        );
+        assert!(live_state.credential_access.lock().await.is_some());
     }
 
     #[tokio::test]
@@ -1077,6 +1177,69 @@ mod tests {
             builder.with_no_client_auth()
         };
         builder.with_single_cert(vec![cert_der], key_der).unwrap()
+    }
+
+    #[cfg(all(windows, feature = "spl2"))]
+    #[tokio::test]
+    async fn new_invitation_over_legacy_pairing_returns_already_paired_without_changes() {
+        let (state, binding) = native_browser_fixture().await;
+        let before = std::fs::read(&state.sync_config.state_path).unwrap();
+        let route = spl_core::pairlink::v2::Route::Direct {
+            addresses: vec![std::net::Ipv4Addr::LOCALHOST],
+            port: 5015,
+        };
+        let invitation = spl_core::pairlink::v2::encode(&route, [3; 16], &[4; 32]).unwrap();
+        let link = format!("https://go.solstone.app/p#{}", invitation.expose());
+        let surface = FakeJournalSurface::new();
+        let result = Box::pin(crate::ipc::pair_session(&surface, &state, link)).await;
+        assert_eq!(result.unwrap_err(), "already_paired");
+        assert_eq!(
+            before,
+            std::fs::read(&state.sync_config.state_path).unwrap()
+        );
+        assert_eq!(state.sync.lock().unwrap().pairing.binding, binding);
+        assert!(state.credential_access.lock().await.is_some());
+        assert_eq!(surface.journal_closed.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn non_https_06_refuses_before_routing_or_changing_existing_pairing() {
+        let (state, binding) = native_browser_fixture().await;
+        let surface = FakeJournalSurface::new();
+        let before = std::fs::read(&state.sync_config.state_path).unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let mut blob = vec![0x06];
+        blob.extend_from_slice(&[0xa1; 8]);
+        blob.push(1);
+        blob.extend_from_slice(&[0xb2; 16]);
+        blob.push(u8::try_from(origin.len()).unwrap());
+        blob.extend_from_slice(origin.as_bytes());
+        let fragment = spl_core::crockford::encode(&blob);
+        let desktop = pl_transport_win::pairing::normalize_desktop_link(&format!(
+            "solstone://pair#{fragment}"
+        ))
+        .unwrap();
+        for link in [desktop, fragment] {
+            tokio::select! {
+                result = Box::pin(crate::ipc::pair_session(&surface, &state, link)) => {
+                    assert_eq!(result.unwrap_err(), "insecure_relay");
+                }
+                _ = listener.accept() => panic!("unexpected dial"),
+            }
+        }
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(50), listener.accept())
+                .await
+                .is_err()
+        );
+        assert_eq!(
+            before,
+            std::fs::read(&state.sync_config.state_path).unwrap()
+        );
+        assert_eq!(state.sync.lock().unwrap().pairing.binding, binding);
+        assert!(state.credential_access.lock().await.is_some());
+        assert_eq!(surface.journal_closed.load(Ordering::SeqCst), 0);
     }
 
     fn direct_pair_link(port: u16, ca_fp_prefix: &[u8]) -> String {

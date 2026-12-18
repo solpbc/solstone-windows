@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::credential::keyed::slot::tests::{direct, profile};
+use rustls::pki_types::PrivatePkcs8KeyDer;
 use std::path::Path;
 use std::time::Duration;
 
@@ -440,12 +441,16 @@ mod first_request {
             .await
             .unwrap()
             .is_none());
-        let (answer, ()) =
-            tokio::join!(ui.respond(slot(), &c.binding, "retry", || {}), disconnect());
-        assert_eq!(
-            answer.unwrap().unwrap().detail.as_deref(),
-            Some("keyed_retained")
-        );
+        let paired = ui
+            .respond(slot(), &c.binding, "retry", || panic!("unexpected dial"))
+            .await
+            .unwrap()
+            .unwrap();
+        let owner = ui
+            .take_owner(&paired.binding, || panic!("duplicate source reset"))
+            .unwrap()
+            .unwrap();
+        assert!(owner.is_current());
     }
 
     #[tokio::test]
@@ -514,5 +519,325 @@ mod first_request {
         .await
         .unwrap();
         assert_eq!(req_res.unwrap().status, 403);
+    }
+
+    fn relay_bundle_bytes(jid: &str, origin: &str, jti: &str, exp: u64) -> Vec<u8> {
+        use base64::{engine::general_purpose::URL_SAFE_NO_PAD as enc, Engine};
+        let header = serde_json::json!({"alg":"EdDSA","typ":"JWT","kid":jti});
+        let claims = serde_json::json!({
+            "ver": 2,
+            "scope": "session.dial",
+            "iss": "relay.example",
+            "sub": format!("instance:{jid}"),
+            "instance_id": jid,
+            "aud": "spl-relay",
+            "iat": 1,
+            "exp": exp,
+            "jti": jti,
+        });
+        let token = format!(
+            "{}.{}.{}",
+            enc.encode(header.to_string()),
+            enc.encode(claims.to_string()),
+            enc.encode([0u8; 64])
+        );
+        let mut bundle = vec![2];
+        for value in [origin, &token] {
+            bundle.extend((value.len() as u16).to_be_bytes());
+            bundle.extend(value.as_bytes());
+        }
+        bundle.extend(exp.to_be_bytes());
+        bundle
+    }
+
+    #[test]
+    fn stager_reuses_preencoded_relay_bundle_and_rejects_mismatches() {
+        use spl_core::{generation::Parents, pairlink::v2::Access};
+        let csr = spl_transport::credential::generate_p256_csr("device").unwrap();
+        let origin = "https://relay.example";
+        let relay_route = Route::Relay(origin.to_owned());
+        let direct_route = Route::Direct {
+            addresses: vec![Ipv4Addr::LOCALHOST],
+            port: 64321,
+        };
+        let sample = direct(7);
+        let wire_passed = relay_bundle_bytes(
+            &sample.identity.jid,
+            origin,
+            "11111111-1111-7000-8000-000000000001",
+            4_000_000_000,
+        );
+        let wire_other = relay_bundle_bytes(
+            &sample.identity.jid,
+            origin,
+            "22222222-2222-7000-8000-000000000002",
+            4_000_000_120,
+        );
+        assert_ne!(wire_passed, wire_other);
+
+        let make_unconfirmed = |with_relay: bool| keyed::Unconfirmed {
+            jid: sample.identity.jid.clone(),
+            id: sample.identity.handle,
+            ca: sample.ca.clone(),
+            leaf: sample.leaf.clone(),
+            parents: Parents {
+                dev: sample.device,
+                mig: [9u8; 32],
+            },
+            relay: with_relay.then(|| {
+                Access::decode(&wire_other, &relay_route, &sample.identity.jid, 0).unwrap()
+            }),
+        };
+
+        // 1. Mismatched (route, relay_bundle) combinations reject without writing and yield Unavailable.
+        for (route, wire, with_relay, local) in [
+            (&relay_route, None, true, false),
+            (&relay_route, Some(wire_passed.as_slice()), false, false),
+            (&relay_route, Some(wire_passed.as_slice()), true, true),
+            (&direct_route, Some(wire_passed.as_slice()), false, false),
+        ] {
+            let root = profile();
+            let mut slot = Slot::at(root.path()).unwrap();
+            let empty = slot.load().unwrap();
+            let mut stager = Stager::new(&mut slot, empty, local);
+            assert!(!stager.stage(make_unconfirmed(with_relay), route, &csr, wire));
+            assert_eq!(stager.finish().err(), Some(Error::Unavailable));
+            assert!(slot.load().unwrap().revision().is_none());
+        }
+
+        // 2. Valid Route::Relay reuses the exact passed wire slice (not record.relay / wire_other).
+        let root = profile();
+        let mut slot = Slot::at(root.path()).unwrap();
+        let empty = slot.load().unwrap();
+        let mut stager = Stager::new(&mut slot, empty, false);
+        assert!(stager.stage(
+            make_unconfirmed(true),
+            &relay_route,
+            &csr,
+            Some(&wire_passed),
+        ));
+        let staged = stager.finish().unwrap();
+        let id = staged.identity().unwrap().clone();
+        let _ = slot.apply(staged, &id, Action::Approve).unwrap();
+        let loaded = slot.load().unwrap();
+        let hosted = loaded.proof().unwrap().hosted.expect("hosted route");
+        assert_eq!(hosted.origin, origin);
+        assert_eq!(hosted.bundle, wire_passed);
+        assert_ne!(hosted.bundle, wire_other);
+
+        // 3. Valid Route::Direct stages cleanly and clears local/hosted properly.
+        let root = profile();
+        let mut slot = Slot::at(root.path()).unwrap();
+        let empty = slot.load().unwrap();
+        let mut stager = Stager::new(&mut slot, empty, true);
+        assert!(stager.stage(make_unconfirmed(false), &direct_route, &csr, None));
+        let staged = stager.finish().unwrap();
+        assert!(staged.is_local());
+        assert_eq!(staged.state(), Some(State::Unconfirmed));
+    }
+
+    #[test]
+    fn parse_pasted_invitation_accepts_expected_envelopes_and_keeps_draft_spl1_only() {
+        use spl_core::pairlink::v2::encode;
+        let route = Route::Direct {
+            addresses: vec![Ipv4Addr::LOCALHOST],
+            port: 5015,
+        };
+        let frag = encode(&route, [3; 16], &[4; 32]).unwrap();
+        let f = frag.expose();
+        for good in [
+            format!("https://go.solstone.app/p#{f}"),
+            format!("HTTPS://GO.SOLSTONE.APP/p#{f}"),
+            format!("solstone://pair#{f}"),
+            format!("solstone://pair/#{f}"),
+            format!("  SoLsToNe://PaIr/#{f}  "),
+            f.to_owned(),
+        ] {
+            assert!(
+                parse_pasted_invitation(&good).is_some(),
+                "expected acceptance for {good}"
+            );
+        }
+        for bad in [
+            format!("solstone://pair#https://go.solstone.app/p#{f}"),
+            format!("https://go.solstone.app/p#https://go.solstone.app/p#{f}"),
+            format!("https://evil.example/p#{f}"),
+            format!("http://go.solstone.app/p#{f}"),
+            format!("https://go.solstone.app/p/#{f}"),
+            format!("https://go.solstone.app/p?q=1#{f}"),
+            format!("https://user@go.solstone.app/p#{f}"),
+            format!("https://go.solstone.app:443/p#{f}"),
+            format!("solstone://pair:8080#{f}"),
+            format!("solstone://pair?q=1#{f}"),
+            format!("#{f}"),
+        ] {
+            assert!(
+                parse_pasted_invitation(&bad).is_none(),
+                "expected rejection for {bad}"
+            );
+        }
+        assert!(setup::desktop_invitation(&format!("solstone://pair#{f}")));
+        assert!(!setup::desktop_invitation(&format!("solstone://other#{f}")));
+        assert!(!setup::desktop_invitation(f));
+        // Draft normalizer remains SPL/1-only so SPL/2 link secrets are never persisted as drafts.
+        assert_eq!(
+            crate::pairing::normalize_desktop_link(&format!("solstone://pair#{f}")),
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn request_observed_reports_storage_when_slot_changes_mid_dial() {
+        let root = profile();
+        let first = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let port = first.local_addr().unwrap().port();
+        let second_ip = Ipv4Addr::new(127, 0, 0, 2);
+        let second = TcpListener::bind((second_ip, port)).await.unwrap();
+        let mut data = direct(5);
+        data.port = port;
+        data.addresses.push(second_ip);
+        let approved = stage(root.path(), data, Ok(()))
+            .session
+            .compare()
+            .unwrap()
+            .approve()
+            .unwrap();
+        let (res, second_hit) = tokio::time::timeout(Duration::from_secs(6), async {
+            tokio::join!(
+                approved.request(request(), Instant::now() + Duration::from_secs(4)),
+                async {
+                    let conn = first.accept().await.unwrap();
+                    // Abandon the slot while candidate 1 is stuck in TLS handshake, then drop conn.
+                    reopen(root.path()).abandon().unwrap();
+                    drop(conn);
+                    tokio::time::timeout(Duration::from_millis(200), second.accept())
+                        .await
+                        .is_ok()
+                }
+            )
+        })
+        .await
+        .unwrap();
+        assert_eq!(res.err(), Some(Error::Storage));
+        assert!(!second_hit, "must not dial candidate 2 after slot change");
+    }
+
+    #[tokio::test]
+    async fn setup_resume_in_admits_only_confirmed_without_network() {
+        use observer_model::{PairingPhase, PairingState, SyncSnapshot};
+        use std::sync::{atomic::AtomicBool, Arc, Mutex};
+        use tokio::sync::Notify;
+
+        // 1. Absent file -> Ok(None).
+        let root = profile();
+        let mut ui = setup::Setup::default();
+        assert!(ui
+            .resume_in(Slot::at(root.path()).unwrap())
+            .unwrap()
+            .is_none());
+
+        // 2. Vacant keyed slot -> PairingState::default().
+        let rejected = stage(root.path(), direct(1), Ok(()))
+            .session
+            .compare()
+            .unwrap()
+            .mismatch();
+        assert!(rejected.is_ok());
+        assert_eq!(
+            ui.resume_in(Slot::at(root.path()).unwrap()).unwrap(),
+            Some(PairingState::default())
+        );
+
+        // 3. Unconfirmed (both pasted and local) -> held, never admitted.
+        for (seed, local, expected_detail) in
+            [(2, false, "keyed_compare"), (3, true, "keyed_local")]
+        {
+            let root = profile();
+            let mut data = direct(seed);
+            data.local = local;
+            let _ = stage(root.path(), data, Ok(()));
+            let mut ui = setup::Setup::default();
+            let resumed = ui
+                .resume_in(Slot::at(root.path()).unwrap())
+                .unwrap()
+                .unwrap();
+            assert_eq!(resumed.phase, PairingPhase::AwaitingConfirmation);
+            assert_eq!(resumed.detail.as_deref(), Some(expected_detail));
+            assert!(ui.take_owner(&resumed.binding, || {}).unwrap().is_none());
+        }
+
+        // 4. Approved -> keyed_unfinished, never admitted.
+        let root = profile();
+        let _ = stage(root.path(), direct(4), Ok(()))
+            .session
+            .compare()
+            .unwrap()
+            .approve()
+            .unwrap();
+        let mut ui = setup::Setup::default();
+        let resumed = ui
+            .resume_in(Slot::at(root.path()).unwrap())
+            .unwrap()
+            .unwrap();
+        assert_eq!(resumed.phase, PairingPhase::AwaitingConfirmation);
+        assert_eq!(resumed.detail.as_deref(), Some("keyed_unfinished"));
+        assert!(ui.take_owner(&resumed.binding, || {}).unwrap().is_none());
+
+        // 5. Confirmed (with pending reset_sources) -> admitted once, resets once, installs offline.
+        let root = profile();
+        let approved = stage(root.path(), direct(5), Ok(()))
+            .session
+            .compare()
+            .unwrap()
+            .approve()
+            .unwrap();
+        let mut slot = approved.slot;
+        let _ = slot
+            .apply(approved.snapshot, &approved.identity, Action::TrafficOk)
+            .unwrap();
+        drop(slot);
+
+        let mut ui = setup::Setup::default();
+        let resumed = ui
+            .resume_in(Slot::at(root.path()).unwrap())
+            .unwrap()
+            .unwrap();
+        assert_eq!(resumed.phase, PairingPhase::Paired);
+        assert_eq!(resumed.detail.as_deref(), Some("keyed_connected"));
+        let mut resets = 0usize;
+        let owner = ui
+            .take_owner(&resumed.binding, || resets += 1)
+            .unwrap()
+            .expect("confirmed resume must yield owner once");
+        assert_eq!(resets, 1);
+        assert!(ui
+            .take_owner(&resumed.binding, || resets += 1)
+            .unwrap()
+            .is_none());
+        let cfg = crate::service::tests::test_sync_config(root.path());
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let access = crate::CredentialAccess::admitted(
+            owner,
+            &cfg,
+            sync,
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(Notify::new()),
+        )
+        .unwrap();
+        assert!(access.client_slot().load().gate_open());
+        access.retire();
+
+        // 6. Second resume after reset_sources was cleared does not reset again.
+        let mut ui2 = setup::Setup::default();
+        let resumed2 = ui2
+            .resume_in(Slot::at(root.path()).unwrap())
+            .unwrap()
+            .unwrap();
+        let owner2 = ui2
+            .take_owner(&resumed2.binding, || resets += 1)
+            .unwrap()
+            .unwrap();
+        assert_eq!(resets, 1);
+        owner2.retire();
     }
 }

@@ -2608,3 +2608,67 @@ windows.import.recentcompleteplaina11y = { $name }, Import abgeschlossen, { $rel
 windows.import.recentfailed = Import fehlgeschlagen · { $relative }
 windows.import.recentfaileda11y = { $name }, Import fehlgeschlagen, { $relative }. in deinem Journal öffnen.
 windows.import.recentfailedplaina11y = { $name }, Import fehlgeschlagen, { $relative }.
+
+windows.pair.abandon = Kopplung von vorn beginnen?
+
+windows.pair.abandonbody = wenn du von vorn beginnst, wird diese nicht abgeschlossene Kopplung hier entfernt. du brauchst einen neuen Link aus deinem Journal.
+
+windows.pair.alreadypaired = dieser PC ist schon gekoppelt. deine aktuelle Kopplung hat sich nicht geändert.
+
+windows.pair.checking = Verbindung wird geprüft…
+
+windows.pair.compare = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Netzwerk-App deines Journals.
+
+windows.pair.details = vollständige mark
+
+windows.pair.disconnect = diesen PC trennen
+
+windows.pair.disconnectbody = was schon in deinem Journal angekommen ist, bleibt dort. von diesem PC geht nichts mehr in dein Journal, und was noch wartet, geht an das nächste Journal, das du koppelst. dein Journal kann diesen PC noch aufführen, bis du ihn dort entfernst.
+
+windows.pair.disconnectconfirm = diesen PC trennen?
+
+windows.pair.disconnectfailed = das Trennen dieses PCs konnte nicht abgeschlossen werden. versuch es noch einmal.
+
+windows.pair.disconnectfirst = dieser PC ist schon gekoppelt. trenne diesen PC zuerst, um ein neues Journal zu koppeln. deine aktuelle Kopplung hat sich nicht geändert.
+
+windows.pair.ended = diese Kopplung ist beendet
+
+windows.pair.endedbody = dieses Gerät braucht eine neue Kopplung, um sich mit deinem Journal zu verbinden.
+
+windows.pair.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
+
+windows.pair.insecure = dieser Link verwendet eine Relay-Adresse ohne HTTPS. rufe in deinem Journal einen neuen Kopplungslink ab.
+
+windows.pair.interrupted = die Kopplung wurde gestoppt, bevor du die mark prüfen konntest. öffne einen neuen Link aus deinem Journal.
+
+windows.pair.invalid = dieser Kopplungslink funktioniert nicht. hol dir einen neuen aus deinem Journal.
+
+windows.pair.keep = diesen Versuch behalten
+
+windows.pair.keeppaired = gekoppelt lassen
+
+windows.pair.link = neuen Link verwenden
+
+windows.pair.local = mit dem Journal auf diesem Computer koppeln?
+
+windows.pair.localcheck = prüfe die mark in der Netzwerk-App deines Journals, bevor du koppelst.
+
+windows.pair.localfail = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
+
+windows.pair.localmismatch = das Journal auf diesem Computer stimmt nicht mit dem Kopplungslink überein. beginne in deinem Journal erneut.
+
+windows.pair.mismatch = die marks stimmen nicht überein. hol dir einen neuen Kopplungslink aus deinem Journal.
+
+windows.pair.pending = dein Fortschritt ist auf diesem Gerät. versuch es noch einmal, um die Kopplung abzuschließen.
+
+windows.pair.restart = Kopplung von vorn beginnen
+
+windows.pair.retained = deine Kopplung ist noch auf diesem Gerät. prüfe, ob dein Journal läuft, und versuch es noch einmal.
+
+windows.pair.storagebody = die Kopplungsdetails auf diesem PC konnten nicht gelesen oder gespeichert werden.
+
+windows.pair.unfinished = die Kopplung ist nicht bestätigt
+
+windows.pair.unknown = die Verbindung konnte nicht überprüft werden
+
+windows.pair.unreadable = die mark deines Journals konnte nicht angezeigt werden. versuch es noch einmal, bevor du koppelst.

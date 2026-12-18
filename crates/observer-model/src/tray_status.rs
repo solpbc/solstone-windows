@@ -123,9 +123,19 @@ pub fn paused_menu_status(seconds_left: Option<u64>) -> PausedMenuStatus {
     }
 }
 
-/// The disabled menu row. While paused it is the time left. Otherwise it is the
-/// journal pill. A failed pairing reads as not paired: the dump does not say
-/// whether the mark was refused or the link needs replacing.
+fn pairing_notice(sync: &SyncSnapshot) -> Option<String> {
+    let id = match sync.pairing.detail.as_deref()? {
+        "keyed_retained" | "keyed_unavailable" => "windows.pair.unknown",
+        "keyed_unfinished" => "windows.pair.unfinished",
+        "keyed_disconnect_failed" => "windows.pair.disconnectfailed",
+        "keyed_ended" => "windows.pair.ended",
+        _ => return None,
+    };
+    Some(message(id, &[]))
+}
+
+/// The disabled menu row. While paused it is the time left. Otherwise it is
+/// the journal pill.
 pub fn menu_status_line(dump: &crate::HealthDump) -> String {
     if dump.app_state == AppPhase::Paused {
         let seconds = dump
@@ -142,6 +152,9 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
                 &[("arg0", Value::String(&(mins).to_string()))],
             ),
         };
+    }
+    if let Some(notice) = pairing_notice(&dump.sync) {
+        return notice;
     }
     let waiting = dump.sync.total_waiting();
     match dump.sync.pairing.phase {
@@ -411,6 +424,11 @@ fn classify_phase(
     fault_detail: Option<&str>,
     deliberate_off: bool,
 ) -> (TrayVisual, String) {
+    if app == AppPhase::Observing {
+        if let Some(notice) = pairing_notice(sync) {
+            return (TrayVisual::Paused, notice);
+        }
+    }
     match app {
         AppPhase::Idle => {
             if deliberate_off {
@@ -1347,6 +1365,32 @@ mod tests {
             away: false,
         });
         assert_ne!(menu_status_line(&paused), two_minutes);
+    }
+
+    #[test]
+    fn tray_and_menu_show_retained_unfinished_and_ended_pairing() {
+        for (phase, detail, id) in [
+            (
+                PairingPhase::Failed,
+                "keyed_retained",
+                "windows.pair.unknown",
+            ),
+            (
+                PairingPhase::AwaitingConfirmation,
+                "keyed_unfinished",
+                "windows.pair.unfinished",
+            ),
+            (PairingPhase::NotPaired, "keyed_ended", "windows.pair.ended"),
+        ] {
+            let mut dump = dump_with(phase, None, 4);
+            dump.sync.pairing.detail = Some(detail.into());
+            let expected = message(id, &[]);
+            assert_eq!(menu_status_line(&dump), expected);
+            assert_eq!(
+                classify_phase(AppPhase::Observing, &dump.sync, None, None, false),
+                (TrayVisual::Paused, expected)
+            );
+        }
     }
 
     #[test]

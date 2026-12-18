@@ -265,9 +265,11 @@ pub async fn pair_session<S: crate::windows::JournalSurface>(
     state: &crate::app::AppState,
     link: String,
 ) -> Result<(), String> {
+    pl_transport_win::pairing::check_relay_link(&link).map_err(|_| "insecure_relay".to_owned())?;
     #[cfg(all(windows, feature = "spl2"))]
     if !pl_transport_win::enrollment::setup::legacy_link(&link)
-        || pl_transport_win::enrollment::setup::owns_profile(&state.sync_config.state_path)
+        || (pl_transport_win::enrollment::setup::owns_profile(&state.sync_config.state_path)
+            && !pl_transport_win::enrollment::setup::can_start(&state.sync_config.state_path))
     {
         return Box::pin(crate::link_setup::start(
             state,
@@ -378,6 +380,10 @@ pub async fn answer_pairing_surface<S: crate::windows::JournalSurface>(
     binding: String,
     action: String,
 ) -> Result<(), String> {
+    #[cfg(all(windows, feature = "spl2"))]
+    if action == "disconnect" {
+        return Box::pin(crate::link_setup::disconnect(surface, state, &binding)).await;
+    }
     #[cfg(all(windows, feature = "spl2"))]
     if binding.starts_with("keyed-") {
         return Box::pin(crate::link_setup::answer(state, &binding, &action)).await;

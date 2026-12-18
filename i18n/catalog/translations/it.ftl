@@ -2703,3 +2703,67 @@ windows.import.recentcompleteplaina11y = { $name }, importazione completata, { $
 windows.import.recentfailed = importazione non riuscita · { $relative }
 windows.import.recentfaileda11y = { $name }, importazione non riuscita, { $relative }. apri nel tuo diario.
 windows.import.recentfailedplaina11y = { $name }, importazione non riuscita, { $relative }.
+
+windows.pair.abandon = ricominciare l'abbinamento?
+
+windows.pair.abandonbody = se ricominci, questo abbinamento incompleto verrà cancellato in locale. ti servirà un nuovo link dal tuo diario.
+
+windows.pair.alreadypaired = questo PC è già abbinato. il tuo abbinamento attuale non è cambiato.
+
+windows.pair.checking = controllo della connessione in corso…
+
+windows.pair.compare = confronta entrambe le immagini, i loro colori e angoli, ed entrambe le parole con la marca nell'app di rete del tuo diario.
+
+windows.pair.details = marca completa
+
+windows.pair.disconnect = disconnetti questo PC
+
+windows.pair.disconnectbody = ciò che è già arrivato nel tuo diario resta lì. da questo PC non arriva più nulla nel tuo diario e ciò che è ancora in attesa va al prossimo diario che abbini. questo PC potrebbe restare nell'elenco del tuo diario finché non lo rimuovi da lì.
+
+windows.pair.disconnectconfirm = disconnettere questo PC?
+
+windows.pair.disconnectfailed = non è stato possibile completare la disconnessione di questo PC. riprova.
+
+windows.pair.disconnectfirst = questo PC è già abbinato. disconnetti prima questo PC per abbinare un nuovo diario. il tuo abbinamento attuale non è cambiato.
+
+windows.pair.ended = questo abbinamento è terminato
+
+windows.pair.endedbody = questo dispositivo ha bisogno di un nuovo abbinamento per connettersi al tuo diario.
+
+windows.pair.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
+
+windows.pair.insecure = questo link usa un indirizzo relay senza HTTPS. ottieni un nuovo link di abbinamento dal tuo diario.
+
+windows.pair.interrupted = l'abbinamento si è interrotto prima che tu potessi controllare la marca. apri un nuovo link dal tuo diario.
+
+windows.pair.invalid = questo link di abbinamento non funzionerà. ottienine uno nuovo dal tuo diario.
+
+windows.pair.keep = mantieni questo tentativo
+
+windows.pair.keeppaired = mantieni l'abbinamento
+
+windows.pair.link = usa un nuovo link
+
+windows.pair.local = effettuare l'abbinamento con il diario su questo computer?
+
+windows.pair.localcheck = controlla la marca nell'app di rete del tuo diario prima dell'abbinamento.
+
+windows.pair.localfail = non è stato possibile verificare il diario su questo computer. apri il tuo diario con lo stesso account di accesso al computer e riprova.
+
+windows.pair.localmismatch = il diario su questo computer non corrisponde al link di abbinamento. ricomincia dal tuo diario.
+
+windows.pair.mismatch = le marche non corrispondono. ottieni un nuovo link di abbinamento dal tuo diario.
+
+windows.pair.pending = i tuoi progressi sono su questo dispositivo. riprova per completare l'abbinamento.
+
+windows.pair.restart = ricomincia l'abbinamento
+
+windows.pair.retained = il tuo abbinamento è ancora su questo dispositivo. controlla che il tuo diario sia in esecuzione e riprova.
+
+windows.pair.storagebody = non è stato possibile leggere o salvare i dettagli dell'abbinamento su questo PC.
+
+windows.pair.unfinished = l'abbinamento non è confermato
+
+windows.pair.unknown = non è stato possibile verificare la connessione
+
+windows.pair.unreadable = non è stato possibile mostrare la marca del tuo diario. riprova prima dell'abbinamento.

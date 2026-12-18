@@ -317,6 +317,16 @@ pub async fn pair(
     // The authoritative parser decides the link form; never a hand-decode of
     // byte 0, which would skip tag, length, origin, and address-policy validation.
     let observed_carrier = match pairlink::parse(&link) {
+        Ok(ParsedPairLink::Relay(relay)) if pairing::require_https(&relay.relay_origin).is_err() => {
+            return (
+                Some(Failure::error(
+                    Phase::Validate,
+                    "insecure_relay",
+                    "this link uses a relay address without HTTPS. get a new pairing link from your journal.",
+                )),
+                evidence,
+            )
+        }
         Ok(ParsedPairLink::Relay(_)) => Carrier::Relay,
         Ok(ParsedPairLink::Direct(_)) => Carrier::Direct,
         Err(_) => {
@@ -1707,7 +1717,10 @@ mod tests {
     /// so the ceremony genuinely starts and genuinely fails.
     fn unreachable_relay_link() -> String {
         // [version][8-byte secret][spki tag][16-byte spki][origin len][origin]
-        let origin = "http://127.0.0.1:1";
+        relay_link_with_origin("https://127.0.0.1:1")
+    }
+
+    fn relay_link_with_origin(origin: &str) -> String {
         let mut blob = vec![0x06u8];
         blob.extend_from_slice(&[0xA1; 8]);
         blob.push(0x01);
@@ -1838,6 +1851,26 @@ mod tests {
         assert!(!rendered.contains(&link));
         assert!(!rendered.contains(&fragment));
         assert!(!rendered.contains("127.0.0.1"));
+    }
+
+    #[test]
+    fn non_https_06_refused_at_validation_with_no_dials_or_pairing_changes() {
+        let root = temp_root("pair-non-https");
+        let environment = environment(root.path());
+        let runtime = super::super::runtime().unwrap();
+        let observer = OperationObserver::new();
+        let (failure, evidence) = runtime.block_on(pair(
+            &pair_command(20),
+            &environment,
+            Some(observer.clone()),
+            relay_link_with_origin("http://127.0.0.1:1"),
+            Carrier::Relay,
+            ("word1".to_string(), "word2".to_string()),
+        ));
+        assert_eq!(failure.unwrap().phase(), Phase::Validate);
+        assert_eq!(observer.snapshot().dial_attempts, 0);
+        assert_eq!(evidence.state_written, Some(false));
+        assert!(!environment.state_path.exists());
     }
 
     #[test]

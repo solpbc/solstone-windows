@@ -1,0 +1,17 @@
+{
+  "description": "Journal pairing in the Windows app.",
+  "context": "Pairing link setup, journal verification and connection status.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 256,
+  "source_revision": "b2a1b78eb63aee7aa74ef2b67373221734739c7db86548c84cf4650a5f139b7b",
+  "risk": "routine",
+  "auto_merge": true,
+  "protected_slots": []
+}

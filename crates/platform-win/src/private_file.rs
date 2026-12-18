@@ -8,10 +8,11 @@ use std::fs::File;
 use std::io;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Components, Path, PathBuf};
 use std::sync::OnceLock;
 use windows::core::{PCWSTR, PWSTR};
 use windows::Win32::Foundation::{LocalFree, GENERIC_READ, GENERIC_WRITE, HANDLE, HLOCAL};
+use windows::Win32::Globalization::{CompareStringOrdinal, CSTR_EQUAL};
 use windows::Win32::Security::Authorization::{
     ConvertSecurityDescriptorToStringSecurityDescriptorW,
     ConvertStringSecurityDescriptorToSecurityDescriptorW, GetSecurityInfo, SDDL_REVISION_1,
@@ -110,6 +111,112 @@ fn check_acl(handle: HANDLE, expected: &str) -> io::Result<()> {
     Ok(())
 }
 
+#[allow(unsafe_code)]
+fn wide_equal_ignore_case(a: &[u16], b: &[u16]) -> bool {
+    if a.len() != b.len() || i32::try_from(a.len()).is_err() {
+        return false;
+    }
+    // SAFETY: both slices have identical length fitting in i32 (guarding the
+    // windows crate's internal length conversion) and stay live for the call.
+    unsafe { CompareStringOrdinal(a, b, true) == CSTR_EQUAL }
+}
+
+/// Ordinal case-insensitive comparison for Windows paths.
+pub fn paths_equal_ignore_case(a: &Path, b: &Path) -> bool {
+    let a: Vec<u16> = a.as_os_str().encode_wide().collect();
+    let b: Vec<u16> = b.as_os_str().encode_wide().collect();
+    wide_equal_ignore_case(&a, &b)
+}
+
+fn strip_prefix_ignore_case<'a>(path: &'a Path, base: &Path) -> Option<Components<'a>> {
+    let mut path_comps = path.components();
+    for base_comp in base.components() {
+        let path_comp = path_comps.next()?;
+        match (base_comp, path_comp) {
+            (Component::Prefix(a), Component::Prefix(b)) if a.kind() == b.kind() => {}
+            (Component::RootDir, Component::RootDir) => {}
+            (Component::Normal(a), Component::Normal(b))
+                if paths_equal_ignore_case(Path::new(a), Path::new(b)) => {}
+            _ => return None,
+        }
+    }
+    Some(path_comps)
+}
+
+#[allow(unsafe_code)]
+mod dir_watch {
+    use std::io;
+    use std::os::windows::ffi::OsStrExt;
+    use std::path::Path;
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
+    use windows::Win32::Storage::FileSystem::{
+        FindCloseChangeNotification, FindFirstChangeNotificationW, FindNextChangeNotification,
+        FILE_NOTIFY_CHANGE, FILE_NOTIFY_CHANGE_ATTRIBUTES, FILE_NOTIFY_CHANGE_DIR_NAME,
+        FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SECURITY,
+        FILE_NOTIFY_CHANGE_SIZE,
+    };
+    use windows::Win32::System::Threading::WaitForSingleObject;
+
+    const FILTER: FILE_NOTIFY_CHANGE = FILE_NOTIFY_CHANGE(
+        FILE_NOTIFY_CHANGE_FILE_NAME.0
+            | FILE_NOTIFY_CHANGE_DIR_NAME.0
+            | FILE_NOTIFY_CHANGE_SIZE.0
+            | FILE_NOTIFY_CHANGE_LAST_WRITE.0
+            | FILE_NOTIFY_CHANGE_ATTRIBUTES.0
+            | FILE_NOTIFY_CHANGE_SECURITY.0,
+    );
+
+    /// Non-recursive, non-blocking directory change notification handle.
+    pub struct DirWatch {
+        handle: HANDLE,
+    }
+
+    // SAFETY: Win32 directory change notification handles are process-global
+    // kernel handles with no thread affinity; callers serialize access.
+    unsafe impl Send for DirWatch {}
+
+    impl DirWatch {
+        pub fn new(dir: &Path) -> io::Result<Self> {
+            let mut wide: Vec<u16> = dir.as_os_str().encode_wide().collect();
+            if wide.contains(&0) {
+                return Err(io::ErrorKind::InvalidInput.into());
+            }
+            wide.push(0);
+            // SAFETY: `wide` is a live NUL-terminated UTF-16 path.
+            let handle =
+                unsafe { FindFirstChangeNotificationW(PCWSTR(wide.as_ptr()), false, FILTER) }
+                    .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xffff))?;
+            Ok(Self { handle })
+        }
+
+        /// Poll with a zero timeout, re-arming before returning `Ok(true)`.
+        pub fn poll_changed(&mut self) -> io::Result<bool> {
+            // SAFETY: `self.handle` is a live notification handle owned by `self`
+            // and exclusively borrowed via `&mut self`.
+            match unsafe { WaitForSingleObject(self.handle, 0) } {
+                WAIT_TIMEOUT => Ok(false),
+                WAIT_OBJECT_0 => {
+                    // SAFETY: re-arms the same live handle before callers inspect disk.
+                    unsafe { FindNextChangeNotification(self.handle) }
+                        .map_err(|e| io::Error::from_raw_os_error(e.code().0 & 0xffff))?;
+                    Ok(true)
+                }
+                _ => Err(io::Error::last_os_error()),
+            }
+        }
+    }
+
+    impl Drop for DirWatch {
+        fn drop(&mut self) {
+            // SAFETY: closes the live handle exactly once on drop.
+            let _ = unsafe { FindCloseChangeNotification(self.handle) };
+        }
+    }
+}
+
+pub use dir_watch::DirWatch;
+
 /// Volume and file index, stable across a same-volume rename on NTFS.
 #[derive(PartialEq, Eq)]
 pub struct Identity(u32, u32, u32);
@@ -121,10 +228,14 @@ pub fn open(path: &Path, create: bool) -> io::Result<(File, Identity)> {
     let expected = expected_acl()?;
     let sddl: Option<Vec<_>> = create.then(|| expected.encode_utf16().chain([0]).collect());
     let name: Vec<_> = path.as_os_str().encode_wide().collect();
-    let relative = path
-        .strip_prefix(local_root()?)
-        .map_err(|_| io::ErrorKind::PermissionDenied)?;
-    if name.contains(&0) || !relative.components().all(|p| matches!(p, std::path::Component::Normal(part) if !part.encode_wide().any(|c| c == u16::from(b':')))) {
+    let root = local_root()?;
+    let mut relative =
+        strip_prefix_ignore_case(path, &root).ok_or(io::ErrorKind::PermissionDenied)?;
+    if name.contains(&0)
+        || !relative.all(|p| {
+            matches!(p, Component::Normal(part) if !part.encode_wide().any(|c| c == u16::from(b':')))
+        })
+    {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
     let mut terminated = name.clone();
@@ -184,7 +295,7 @@ pub fn open(path: &Path, create: bool) -> io::Result<(File, Identity)> {
         GetFinalPathNameByHandleW(handle, &mut final_name, FILE_NAME_NORMALIZED)
     };
     if count as usize != expected_name.len()
-        || !final_name.starts_with(&expected_name)
+        || !wide_equal_ignore_case(&final_name[..expected_name.len()], &expected_name)
         || !format.starts_with(&"NTFS\0".encode_utf16().collect::<Vec<_>>())
         || info.nNumberOfLinks != 1
         || info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT).0 != 0
@@ -201,4 +312,97 @@ pub fn open(path: &Path, create: bool) -> io::Result<(File, Identity)> {
             info.nFileIndexLow,
         ),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    #[test]
+    fn open_accepts_ntfs_case_variant_and_rejects_missing_or_distinct_paths() {
+        let base = local_root().unwrap();
+        let dir = tempfile::Builder::new()
+            .prefix("solstone-case-test-")
+            .tempdir_in(&base)
+            .unwrap();
+        let leaf = dir.path().file_name().unwrap().to_str().unwrap().to_owned();
+        let upper_dir = base.join(leaf.to_ascii_uppercase());
+        assert!(paths_equal_ignore_case(dir.path(), &upper_dir));
+        assert!(!paths_equal_ignore_case(
+            dir.path(),
+            &base.join(format!("{leaf}-other"))
+        ));
+
+        let upper_file = upper_dir.join("pairing.json");
+        let (mut created, created_id) = open(&upper_file, true).unwrap();
+        created.write_all(b"case-ok").unwrap();
+        drop(created);
+
+        let (mut reopened, reopened_id) = open(&dir.path().join("PAIRING.JSON"), false).unwrap();
+        assert!(created_id == reopened_id);
+        let mut buf = Vec::new();
+        reopened.read_to_end(&mut buf).unwrap();
+        assert_eq!(buf, b"case-ok");
+
+        let base_parent = base.parent().unwrap();
+        let base_name = base.file_name().unwrap().to_str().unwrap();
+        let flipped_name: String = base_name
+            .chars()
+            .map(|c| {
+                if c.is_ascii_lowercase() {
+                    c.to_ascii_uppercase()
+                } else {
+                    c.to_ascii_lowercase()
+                }
+            })
+            .collect();
+        assert_ne!(flipped_name, base_name);
+        let flipped_base = base_parent.join(&flipped_name);
+        let (mut via_flipped, flipped_id) =
+            open(&flipped_base.join(&leaf).join("pairing.json"), false).unwrap();
+        assert!(created_id == flipped_id);
+        buf.clear();
+        via_flipped.read_to_end(&mut buf).unwrap();
+        assert_eq!(buf, b"case-ok");
+        assert_eq!(
+            open(&flipped_base.join(&leaf).join("missing.json"), false)
+                .err()
+                .map(|e| e.kind()),
+            Some(io::ErrorKind::NotFound)
+        );
+        assert_eq!(
+            open(
+                &base_parent
+                    .join(format!("{base_name}x"))
+                    .join(&leaf)
+                    .join("pairing.json"),
+                false
+            )
+            .err()
+            .map(|e| e.kind()),
+            Some(io::ErrorKind::PermissionDenied)
+        );
+        if base_name.is_ascii() && base_name.len() > 1 {
+            assert_eq!(
+                open(
+                    &base_parent
+                        .join(&base_name[..base_name.len() - 1])
+                        .join(&leaf)
+                        .join("pairing.json"),
+                    false
+                )
+                .err()
+                .map(|e| e.kind()),
+                Some(io::ErrorKind::PermissionDenied)
+            );
+        }
+
+        assert!(open(
+            &base.join(format!("{leaf}-other")).join("pairing.json"),
+            false
+        )
+        .is_err());
+        assert!(open(Path::new(r"C:\Windows\System32\drivers\etc\hosts"), false).is_err());
+    }
 }
