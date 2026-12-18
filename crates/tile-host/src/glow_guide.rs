@@ -829,6 +829,18 @@ mod tests {
         assert!(!state.tick(0.0));
         assert!(!state.tick(-10.0));
         assert!(!state.tick(f32::NAN));
+
+        // Tick repeatedly past one full cycle and verify normalized_t wraps cleanly.
+        let before_wrap = state.normalized_t(1) * dur;
+        let ticks = 50usize;
+        for _ in 0..ticks {
+            assert!(state.tick(MAX_FRAME_DT_MS));
+        }
+        assert!(ticks as f32 * MAX_FRAME_DT_MS > dur);
+        let wrapped = state.normalized_t(1);
+        assert!((0.0..1.0).contains(&wrapped));
+        let expected_wrap = (before_wrap + ticks as f32 * MAX_FRAME_DT_MS).rem_euclid(dur) / dur;
+        assert!((wrapped - expected_wrap).abs() < 1e-4);
     }
 
     #[test]

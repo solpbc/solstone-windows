@@ -10189,6 +10189,7 @@ function showGlowGuideDialog(trigger?: HTMLElement | null): void {
       disposeGlowGuideDialog = null;
     }
   };
+  disposeGlowGuideDialog?.();
   disposeGlowGuideDialog = cleanup;
 
   runners.forEach((runner, i) => {

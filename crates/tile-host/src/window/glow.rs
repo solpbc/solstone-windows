@@ -746,12 +746,12 @@ fn render_guide(
         motion,
         dark_theme,
         hovered_tile,
-        focused_tile,
+        mut focused_tile,
         pause_hovered,
-        pause_focused,
+        mut pause_focused,
         cta_hovered,
         cta_pressed,
-        cta_focused,
+        mut cta_focused,
         scroll_y,
     } = spec;
     let s = scale.max(0.5);
@@ -824,6 +824,11 @@ fn render_guide(
     // SAFETY: `pause_btn` and `tile_btns` are STA child windows of `hwnd`.
     unsafe {
         if motion.reduced_motion() {
+            if focus_handle() == ctrls.pause_btn {
+                let _ = SetFocus(Some(ctrls.accept_btn));
+                pause_focused = false;
+                cta_focused = true;
+            }
             let _ = ShowWindow(ctrls.pause_btn, SW_HIDE);
         } else {
             place_preserve_z(ctrls.pause_btn, layout.pause_hit_client);
@@ -835,6 +840,13 @@ fn render_guide(
                 place_preserve_z(ctrls.tile_btns[i], hit);
                 let _ = ShowWindow(ctrls.tile_btns[i], SW_SHOWNA);
             } else {
+                if focus_handle() == ctrls.tile_btns[i] {
+                    let _ = SetFocus(Some(ctrls.accept_btn));
+                    if focused_tile == Some(i) {
+                        focused_tile = None;
+                    }
+                    cta_focused = true;
+                }
                 let _ = ShowWindow(ctrls.tile_btns[i], SW_HIDE);
             }
         }
@@ -913,13 +925,14 @@ fn render_guide(
         );
         if !motion.reduced_motion() {
             let disc = shift_rect_f(layout.pause_disc_f, ox, oy);
-            let mut ell = D2D1_ELLIPSE::default();
-            ell.point = v2!(
-                (disc.left + disc.right) * 0.5,
-                (disc.top + disc.bottom) * 0.5
-            );
-            ell.radiusX = disc.width() * 0.5;
-            ell.radiusY = disc.height() * 0.5;
+            let ell = D2D1_ELLIPSE {
+                point: v2!(
+                    (disc.left + disc.right) * 0.5,
+                    (disc.top + disc.bottom) * 0.5
+                ),
+                radiusX: disc.width() * 0.5,
+                radiusY: disc.height() * 0.5,
+            };
             rt.FillEllipse(&ell, &stage_brush);
             let disc_border = if pause_hovered || pause_focused {
                 &accent_line_brush
@@ -1813,7 +1826,7 @@ fn show(opening: Opening) -> Result<(), String> {
 
         // Explicit top-to-bottom sibling z-order (preserved via SWP_NOZORDER on
         // every relayout so static-precedes-control UIA labeling never breaks):
-        //   guide_visual -> guide_a11y -> pause_btn -> accept -> tile_btns[0..4]
+        //   guide_visual -> guide_a11y -> accept -> pause_btn -> tile_btns[0..4]
         //   pill_visual  -> notice_a11y -> settings
         //   close_visual -> close
         //   mode_visual  -> mode
@@ -1831,8 +1844,8 @@ fn show(opening: Opening) -> Result<(), String> {
             WINDOW_STYLE(0),
             WINDOW_EX_STYLE(0),
         )?;
-        let pause_btn = make_ghost_button(&copy.guide_pause_a11y, GUIDE_PAUSE)?;
         let accept = make_ghost_button(&copy.accept, ACCEPT)?;
+        let pause_btn = make_ghost_button(&copy.guide_pause_a11y, GUIDE_PAUSE)?;
         let tile_btns = [
             make_ghost_tile_button(
                 &copy.guide_tiles[0].title,

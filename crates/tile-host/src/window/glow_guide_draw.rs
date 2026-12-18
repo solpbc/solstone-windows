@@ -131,6 +131,7 @@ impl<'a> Stage<'a> {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     unsafe fn stroke_rr(
         &self,
         x: f32,
@@ -176,6 +177,7 @@ impl<'a> Stage<'a> {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     unsafe fn line(
         &self,
         x1: f32,
@@ -295,6 +297,7 @@ impl<'a> Stage<'a> {
         self.with_rounded_clip(x, y, w, h, r, || screen(x, y, w, h))
     }
 
+    #[allow(clippy::too_many_arguments)]
     unsafe fn draw_day_sky(
         &self,
         x: f32,
@@ -524,6 +527,7 @@ impl<'a> Stage<'a> {
         self.stroke_circle(cx, cy, 6.5 * k, 2.0 * k, color)
     }
 
+    #[allow(clippy::too_many_arguments)]
     unsafe fn draw_cursor(
         &self,
         cx: f32,
@@ -580,6 +584,7 @@ impl<'a> Stage<'a> {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     unsafe fn draw_keycap(
         &self,
         x: f32,

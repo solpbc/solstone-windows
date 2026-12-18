@@ -2729,6 +2729,8 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   overflow-y: auto;
   min-height: 0;
   flex: 1 1 auto;
+  padding: 4px;
+  margin: -4px;
 }
 .glow-guide-body {
   margin: 0 0 11px;
