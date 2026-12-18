@@ -246,6 +246,31 @@ async fn sessions_worker(
     }
 }
 
+/// Turns last replies on or off by what the journal listed. Only a list the
+/// journal returned decides.
+async fn settle<E>(
+    listed: &Result<Vec<String>, E>,
+    status: &serde_json::Value,
+    pairing: &str,
+) -> Option<()> {
+    let Ok(listed) = listed else {
+        return Some(());
+    };
+    let takes = listed
+        .iter()
+        .any(|c| c == solstone_agent_sessions::FINALS_CAPABILITY);
+    if takes && status["finals"] != true {
+        sessions("finals", String::new(), pairing.to_owned())
+            .await
+            .ok()?;
+    } else if !takes && status["finals"] == true {
+        sessions("finals", String::new(), String::new())
+            .await
+            .ok()?;
+    }
+    Some(())
+}
+
 async fn send_sessions(
     load: &LoadClient,
     paused: &(dyn Fn() -> bool + Send + Sync),
@@ -257,41 +282,38 @@ async fn send_sessions(
         return None;
     }
     let pairing = client.journal_identity().client_cert_sha256;
+    // Settle last replies before reading, so that a one-time import that
+    // finishes in one pass is read with them.
+    let before = sessions("status", String::new(), String::new())
+        .await
+        .ok()?;
+    let any_on = ["codex", "claude_code"]
+        .iter()
+        .any(|a| before[*a]["enabled"] == true || before[*a]["busy"] == true);
+    let mut fetched = None;
+    if any_on
+        && before["finals"] != true
+        && asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY)
+    {
+        let listed = client.system_capabilities().await;
+        settle(&listed, &before, &pairing).await?;
+        *asked_finals = Some(std::time::Instant::now());
+        fetched = Some(listed);
+    }
     let state = sessions("scan", String::new(), pairing.clone())
         .await
         .ok()?;
-    let pending = ["codex", "claude_code"]
+    if !["codex", "claude_code"]
         .iter()
-        .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0);
-    let any_on = ["codex", "claude_code"]
-        .iter()
-        .any(|a| state[*a]["enabled"] == true || state[*a]["busy"] == true);
-    let want_finals = any_on
-        && state["finals"] != true
-        && asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY);
-    if !pending && !want_finals {
+        .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0)
+    {
         return Some(());
     }
-    let fetched = client.system_capabilities().await;
-    // Only a list the journal returned turns last replies on or off.
-    if let Ok(listed) = &fetched {
-        let takes = listed
-            .iter()
-            .any(|c| c == solstone_agent_sessions::FINALS_CAPABILITY);
-        if takes && state["finals"] != true {
-            sessions("finals", String::new(), pairing).await.ok()?;
-        } else if !takes && state["finals"] == true {
-            sessions("finals", String::new(), String::new())
-                .await
-                .ok()?;
-        }
-    }
-    if want_finals {
-        *asked_finals = Some(std::time::Instant::now());
-    }
-    if !pending {
-        return Some(());
-    }
+    let fetched = match fetched {
+        Some(listed) => listed,
+        None => client.system_capabilities().await,
+    };
+    settle(&fetched, &state, &pairing).await?;
     if !fetched
         .unwrap_or_default()
         .iter()
