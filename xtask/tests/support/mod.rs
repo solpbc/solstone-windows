@@ -1930,7 +1930,7 @@ fn selection_value(mode: SelectionMode) -> Value {
     let mut actions = json!({
         "npm_ci": action(NPM, &["--prefix", "ui", "ci", "--offline"]),
         "npm_build": action(NPM, &["--prefix", "ui", "run", "build"]),
-        "cargo_release_build": action(CARGO, &["build", "--locked", "-p", "solstone-windows-app", "--release", "--features", "custom-protocol"]),
+        "cargo_release_build": action(CARGO, &["build", "--locked", "-p", "solstone-windows-app", "--release", "--features", &xtask::rust_release_manifest::release_features().join(",")]),
         "vpk_pack": action(VPK, &["pack", "--packId", "Solstone", "--packVersion", "{version}", "--packDir", "{stage_dir}", "--mainExe", "solstone-windows-app.exe", "--outputDir", "{output_dir}", "--packTitle", PACK_TITLE, "--packAuthors", "sol pbc", "--icon", "src-tauri/icons/icon.ico", "--channel", "win", "--runtime", "win-x64", "--framework", "webview2", "--releaseNotes", "{release_notes}"]),
         "cargo_deny_advisories": action(CARGO, &["deny", "--locked", "--offline", "--config", "{advisory_config}", "check", "advisories"]),
         "native_smoke": action(POWERSHELL, &["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/smoke.ps1", "-AppExe", "{installed_exe}", "-ExpectedVersion", "{expected_version}", "-ExpectedSha256", "{expected_sha256}", "-DisableInstalledFallback", "-DotnetPath", "{dotnet_path}"])

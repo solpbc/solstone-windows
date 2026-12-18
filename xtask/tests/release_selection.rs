@@ -89,7 +89,7 @@ fn valid_selection(mode: SelectionMode) -> Value {
             &cargo,
             &[
                 "build", "--locked", "-p", "solstone-windows-app", "--release",
-                "--features", "custom-protocol"
+                "--features", &xtask::rust_release_manifest::release_features().join(",")
             ]
         ),
         "vpk_pack": action(
@@ -211,6 +211,8 @@ fn parse(value: &Value) -> Result<ReleaseToolSelection, SelectionError> {
 fn release_pairing_features_must_match_the_selected_build() {
     let mut selection = valid_selection(SelectionMode::Unsigned);
     let enabled = std::env::var("SOLSTONE_SPL2").as_deref() == Ok("1");
+    let argv = &mut selection["actions"]["cargo_release_build"]["argv"];
+    *argv.as_array_mut().unwrap().last_mut().unwrap() = json!("custom-protocol");
     assert_eq!(parse(&selection).is_ok(), !enabled);
     let argv = &mut selection["actions"]["cargo_release_build"]["argv"];
     *argv.as_array_mut().unwrap().last_mut().unwrap() = json!("custom-protocol,spl2");
@@ -255,6 +257,12 @@ fn committed_action_templates_match_the_closed_selection_parser() {
             );
         }
         selection["actions"] = Value::Object(emitted);
+        if std::env::var("SOLSTONE_SPL2").as_deref() == Ok("1") {
+            // The packaging preflight appends the feature to the committed template.
+            let argv = &mut selection["actions"]["cargo_release_build"]["argv"];
+            let last = argv.as_array_mut().unwrap().last_mut().unwrap();
+            *last = json!(format!("{},spl2", last.as_str().unwrap()));
+        }
         parse(&selection).expect("committed action templates must pass the Rust authority");
     }
 
