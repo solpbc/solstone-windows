@@ -4,16 +4,16 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.78] - 2026-12-18
 
 ### Added
 
 - once your journal is updated, you can pair with it on a newer connection, confirming your journal's mark before pairing finishes. existing pairings keep working without changes.
 - on the newer connection, you can disconnect this PC from your journal even while your journal is offline, then pair again. anything still waiting goes to the journal you pair next.
 
-### Fixed
+### Changed
 
-- longer glows now reach your journal in five-minute sections. within each section, your speech stays together until you stop the microphone or type.
+- longer glows now reach your journal in five-minute segments.
 
 ## [2.0.77] - 2026-12-16
 
