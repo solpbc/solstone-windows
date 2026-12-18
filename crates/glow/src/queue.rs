@@ -61,6 +61,23 @@ struct Clip {
     frames: u64,
 }
 
+impl Clip {
+    fn start_sample(self) -> u64 {
+        self.at_us / 1000 * 16 + self.at_us % 1000 * 16 / 1000
+    }
+
+    fn samples(self) -> io::Result<u64> {
+        self.frames
+            .checked_mul(16000)
+            .and_then(|v| v.checked_div(u64::from(self.rate)))
+            .ok_or_else(invalid)
+    }
+
+    fn end_ms(self) -> io::Result<u64> {
+        Ok((self.start_sample() + self.samples()?) / 16)
+    }
+}
+
 #[derive(Serialize, Deserialize, Default)]
 struct Snapshot {
     id: String,
@@ -179,7 +196,7 @@ impl Draft {
                     return Err(invalid());
                 }
                 clip.frames = frames;
-                self.data.voice_end_ms = clip.at_us / 1000 + frames * 1000 / u64::from(clip.rate);
+                self.data.voice_end_ms = clip.end_ms()?;
                 self.data.duration_ms = self.data.duration_ms.min(until / 1000);
             }
         }
@@ -241,7 +258,7 @@ impl Draft {
         } else {
             self.data.clips[index] = clip;
         }
-        self.data.voice_end_ms = clip.at_us / 1000 + clip.frames * 1000 / u64::from(rate);
+        self.data.voice_end_ms = clip.end_ms()?;
         self.advance(self.data.voice_end_ms.max(self.data.duration_ms))?;
         self.save()
     }
@@ -318,7 +335,11 @@ impl Draft {
 
     fn prepare(&self, staging: &Path) -> io::Result<()> {
         let s = &self.data;
-        let duration = s.duration_ms;
+        // A recovered snapshot may have rounded the clip start down to milliseconds.
+        let mut duration = s.duration_ms;
+        for clip in &s.clips {
+            duration = duration.max(clip.end_ms()?);
+        }
         if s.text.is_empty() && duration < 3000 {
             return Ok(());
         }
@@ -345,12 +366,8 @@ impl Draft {
             let limit = end * 16 + if end == duration { 15 } else { 0 };
             let mut voice = false;
             for clip in &s.clips {
-                let n = clip
-                    .frames
-                    .checked_mul(16000)
-                    .and_then(|v| v.checked_div(u64::from(clip.rate)))
-                    .ok_or_else(invalid)?;
-                let at = clip.at_us / 1000 * 16;
+                let n = clip.samples()?;
+                let at = clip.start_sample();
                 voice |= n > 0 && at < limit && at + n > from * 16;
             }
             if voice || !text.is_empty() {
@@ -395,10 +412,10 @@ impl Draft {
             if file.metadata()?.len() < clip.frames.checked_mul(4).ok_or_else(invalid)? {
                 return Err(invalid());
             }
-            let mut pos = clip.at_us / 1000 * 16;
+            let mut pos = clip.start_sample();
             let mut pending = Vec::new();
             let mut offset = 0;
-            let mut left = clip.frames * 16000 / u64::from(clip.rate);
+            let mut left = clip.samples()?;
             observer_audio::microphone_pcm16(file, clip.frames, clip.rate, |mut samples| {
                 while !samples.is_empty() {
                     let (start, limit, window) = windows
@@ -751,13 +768,29 @@ mod tests {
     }
 
     #[test]
+    fn recover_a_clip_with_a_fractional_start_and_a_rounded_down_end() {
+        let d = tempfile::tempdir().unwrap();
+        let mut draft = start(d.path());
+        draft.record(299_999_500, 16000, &[0.2; 16], true).unwrap();
+        assert_eq!(draft.data.voice_end_ms, 300000);
+        draft.data.duration_ms = 299999;
+        draft.save().unwrap();
+        drop(draft);
+        recover(d.path()).unwrap();
+        let ready = pending(d.path()).unwrap();
+        assert_eq!(ready.len(), 1);
+        let finish = read::<Value>(&ready[0].dir.join("finish.json")).unwrap();
+        assert_eq!(finish["duration_ms"], 300000);
+    }
+
+    #[test]
     fn roll_across_midnight_after_resampling_and_resume_only_remaining_sends() {
         let d = tempfile::tempdir().unwrap();
         let mut draft = start(d.path());
         let frames: Vec<f32> = (0..44100 * 61 + 441)
             .map(|i| (i % 91) as f32 / 128.)
             .collect();
-        draft.record(299_000_000, 44100, &frames, true).unwrap();
+        draft.record(299_000_500, 44100, &frames, true).unwrap();
         draft.mode(true, 400000).unwrap();
         draft.begin_edit().unwrap();
         draft.replace(601000, "last".into()).unwrap();
@@ -799,7 +832,7 @@ mod tests {
                 let raw = STANDARD.decode(item["data"].as_str().unwrap()).unwrap();
                 if item["kind"] == "voice" {
                     assert_eq!(item["at_ms"], [299000, 0, 60000][parts]);
-                    assert_eq!(raw.len(), [32000, 1920000, 320][parts] + 72);
+                    assert_eq!(raw.len(), [31984, 1920000, 336][parts] + 72);
                     assert_eq!(
                         &raw[raw.len() - 8..],
                         &[0_u64, 0, 960000][parts].to_le_bytes()
