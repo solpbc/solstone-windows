@@ -2282,20 +2282,80 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.glow.guide.desktop.step1": {
-    resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e7374657031",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
-  "windows.glow.guide.desktop.step2.focusends": {
-    resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e73746570322e666f637573656e6473",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
   "windows.glow.guide.desktop.title": {
     resourceKey: "m77696e646f77732e676c6f772e67756964652e6465736b746f702e7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.footer.desktop": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e666f6f7465722e6465736b746f70",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.footer.shortcuts.desktop": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e666f6f7465722e73686f7274637574732e6465736b746f70",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.motion.pause.a11y": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e6d6f74696f6e2e70617573652e61313179",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.motion.play.a11y": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e6d6f74696f6e2e706c61792e61313179",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.tile.finish.caption.winlinux": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e77696e6c696e7578",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.tile.finish.title": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e74696c652e66696e6973682e7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.tile.open.caption.windows": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e77696e646f7773",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.tile.open.title": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e74696c652e6f70656e2e7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.tile.type.caption.desktop": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e74696c652e747970652e63617074696f6e2e6465736b746f70",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.tile.type.title": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e74696c652e747970652e7469746c65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.tile.voice.caption.winlinux": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e74696c652e766f6963652e63617074696f6e2e77696e6c696e7578",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.glow.guide.tile.voice.title": {
+    resourceKey: "m77696e646f77732e676c6f772e67756964652e74696c652e766f6963652e7469746c65",
     formatIntent: "text",
     arguments: [
     ],

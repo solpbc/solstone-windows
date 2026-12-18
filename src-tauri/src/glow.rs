@@ -145,6 +145,42 @@ fn outbox() -> PathBuf {
 fn copy(key: &str) -> String {
     message(&format!("windows.glow.{key}"), &[])
 }
+fn guide_copy() -> glow_window::Copy {
+    use observer_model::i18n::glow_guide_keys as k;
+    glow_window::Copy {
+        title: copy("name"),
+        guide_title: message(k::TITLE, &[]),
+        guide_body: message(k::BODY, &[]),
+        guide_tiles: [
+            glow_window::GuideTileCopy {
+                title: message(k::TILE_OPEN_TITLE, &[]),
+                caption: message(k::TILE_OPEN_CAPTION, &[]),
+            },
+            glow_window::GuideTileCopy {
+                title: message(k::TILE_TYPE_TITLE, &[]),
+                caption: message(k::TILE_TYPE_CAPTION, &[]),
+            },
+            glow_window::GuideTileCopy {
+                title: message(k::TILE_VOICE_TITLE, &[]),
+                caption: message(k::TILE_VOICE_CAPTION, &[]),
+            },
+            glow_window::GuideTileCopy {
+                title: message(k::TILE_FINISH_TITLE, &[]),
+                caption: message(k::TILE_FINISH_CAPTION, &[]),
+            },
+        ],
+        guide_footer_shortcuts: message(k::FOOTER_SHORTCUTS, &[]),
+        guide_footer: message(k::FOOTER, &[]),
+        guide_pause_a11y: message(k::PAUSE_A11Y, &[]),
+        guide_play_a11y: message(k::PLAY_A11Y, &[]),
+        accept: message(k::CTA, &[]),
+        editor: copy("editor.placeholder.a11y"),
+        close: copy("close.a11y"),
+        voice: copy("mode.voice.a11y"),
+        typing: copy("mode.type.a11y"),
+        settings: copy("settings.openossettings"),
+    }
+}
 fn moment() -> Moment {
     let ms = WindowsScreenshots.now_ms();
     Moment {
@@ -673,21 +709,7 @@ pub fn open() {
                 words,
                 profile: profile.clone(),
                 allowed: lease.allowed.clone(),
-                copy: glow_window::Copy {
-                    title: copy("name"),
-                    guide_title: copy("guide.desktop.title"),
-                    guide_body: copy("guide.desktop.body"),
-                    guide_steps: [
-                        copy("guide.desktop.step1"),
-                        copy("guide.desktop.step2.focusends"),
-                    ],
-                    accept: copy("guide.desktop.cta"),
-                    editor: copy("editor.placeholder.a11y"),
-                    close: copy("close.a11y"),
-                    voice: copy("mode.voice.a11y"),
-                    typing: copy("mode.type.a11y"),
-                    settings: copy("settings.openossettings"),
-                },
+                copy: guide_copy(),
             };
             let named_mic = settings.mic.is_some();
             let session = Session {
@@ -1421,5 +1443,22 @@ mod tests {
         st.binding = "bind-1".into();
         st.cache.revoke().unwrap();
         assert_eq!(st.sealed_waiting_count(), 0);
+    }
+
+    #[test]
+    fn guide_copy_populates_four_non_empty_tiles_and_chrome() {
+        let c = guide_copy();
+        assert!(!c.guide_title.trim().is_empty());
+        assert!(!c.guide_body.trim().is_empty());
+        assert!(!c.accept.trim().is_empty());
+        assert!(!c.guide_pause_a11y.trim().is_empty());
+        assert!(!c.guide_play_a11y.trim().is_empty());
+        assert!(!c.guide_footer_shortcuts.trim().is_empty());
+        assert!(!c.guide_footer.trim().is_empty());
+        assert_eq!(c.guide_tiles.len(), 4);
+        for tile in &c.guide_tiles {
+            assert!(!tile.title.trim().is_empty());
+            assert!(!tile.caption.trim().is_empty());
+        }
     }
 }

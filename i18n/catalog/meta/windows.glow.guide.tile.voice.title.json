@@ -1,0 +1,16 @@
+{
+  "description": "Glow guide tile heading for returning to voice mode.",
+  "context": "Windows app. Private voice and typing window, opened from the tray or keyboard shortcut. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "27179dc9740ebbb1fd224e62aab21c29e80332a88f08adde68c6c762c14f75d8",
+  "risk": "routine",
+  "auto_merge": true
+}

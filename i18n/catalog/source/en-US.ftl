@@ -2807,9 +2807,29 @@ windows.glow.guide.desktop.title = how glow works
 
 windows.glow.guide.desktop.body = in voice mode, your microphone is on, and what you share goes straight to your journal. glows also teach your journal your own voice.
 
-windows.glow.guide.desktop.step1 = speak aloud, or start typing anywhere. typing mutes the microphone. click the edge to return to voice.
+windows.glow.guide.motion.pause.a11y = pause animations
 
-windows.glow.guide.desktop.step2.focusends = press esc or close the window to finish. switching away, minimizing, or locking your screen ends the glow too.
+windows.glow.guide.motion.play.a11y = play animations
+
+windows.glow.guide.tile.open.title = open a glow
+
+windows.glow.guide.tile.open.caption.windows = Ctrl+G in app · tray
+
+windows.glow.guide.tile.type.title = type instead
+
+windows.glow.guide.tile.type.caption.desktop = click middle or start typing
+
+windows.glow.guide.tile.voice.title = return to voice
+
+windows.glow.guide.tile.voice.caption.winlinux = click edge or Ctrl+Shift+M
+
+windows.glow.guide.tile.finish.title = finish
+
+windows.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W, or hover top-right ×
+
+windows.glow.guide.footer.shortcuts.desktop = you can also set a keyboard shortcut in glow settings to open a glow from anywhere.
+
+windows.glow.guide.footer.desktop = typing mutes the microphone. switching away, minimizing, or locking your screen ends the glow too.
 
 windows.glow.guide.desktop.cta = got it
 

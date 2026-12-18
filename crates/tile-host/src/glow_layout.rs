@@ -169,12 +169,20 @@ pub fn layout_pill(window_w: i32, scale: f32, content_w: i32, content_h: i32) ->
     RectI::from_xywh((window_w - w) / 2, scale_px(20, scale), w, h)
 }
 
-/// Centered first-use guide card bounds: `max-width: min(440dp, w - 48dp)`.
+pub const GUIDE_MAX_WIDTH_DP: i32 = 680;
+pub const GUIDE_MARGIN_DP: i32 = 48;
+
+/// Centered first-use guide card width: `min(680dp, w - 48dp)`.
+pub fn guide_card_width(window_w: i32, scale: f32) -> i32 {
+    (window_w - scale_px(GUIDE_MARGIN_DP, scale))
+        .min(scale_px(GUIDE_MAX_WIDTH_DP, scale))
+        .max(scale_px(240, scale))
+}
+
+/// Centered first-use guide card bounds: `max-width: min(680dp, w - 48dp)`.
 pub fn layout_guide(window_w: i32, window_h: i32, scale: f32, content_h: i32) -> RectI {
-    let w = (window_w - scale_px(48, scale))
-        .min(scale_px(440, scale))
-        .max(scale_px(200, scale));
-    let max_h = (window_h - scale_px(48, scale)).max(scale_px(180, scale));
+    let w = guide_card_width(window_w, scale);
+    let max_h = (window_h - scale_px(GUIDE_MARGIN_DP, scale)).max(scale_px(180, scale));
     let h = content_h.clamp(scale_px(180, scale), max_h);
     RectI::from_xywh((window_w - w) / 2, (window_h - h) / 2, w, h)
 }
@@ -541,8 +549,10 @@ mod tests {
                 "pill {pill_rect:?} overlapped close {close:?} at {w}@{scale}"
             );
             let guide = layout_guide(w, 1080, scale, scale_px(300, scale));
-            assert!(guide.width() <= scale_px(440, scale));
-            assert!(guide.width() <= w - scale_px(48, scale));
+            let expected_w = (w - scale_px(GUIDE_MARGIN_DP, scale))
+                .min(scale_px(GUIDE_MAX_WIDTH_DP, scale))
+                .max(scale_px(240, scale));
+            assert_eq!(guide.width(), expected_w);
         }
     }
 

@@ -1,0 +1,16 @@
+{
+  "description": "Glow guide tile caption listing how to finish and close a glow on Windows and Linux.",
+  "context": "Windows app. Private voice and typing window, opened from the tray or keyboard shortcut. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "d95607d98c2bc0b71739c1337e18837a577dc84bdecbb84e88c42eff826fbde7",
+  "risk": "routine",
+  "auto_merge": true
+}
