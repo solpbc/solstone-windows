@@ -283,26 +283,31 @@ async fn send_sessions(
     }
     let pairing = client.journal_identity().client_cert_sha256;
     // Settle last replies before reading, so that a one-time import that
-    // finishes in one pass is read with them.
-    let before = sessions("status", String::new(), String::new())
-        .await
-        .ok()?;
-    let any_on = ["codex", "claude_code"]
-        .iter()
-        .any(|a| before[*a]["enabled"] == true || before[*a]["busy"] == true);
+    // finishes in one pass is read with them. Asked again only after the
+    // journal last answered or last replies were last on a while ago.
     let mut fetched = None;
-    if any_on
-        && before["finals"] != true
-        && asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY)
-    {
-        let listed = client.system_capabilities().await;
-        settle(&listed, &before, &pairing).await?;
-        *asked_finals = Some(std::time::Instant::now());
-        fetched = Some(listed);
+    if asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY) {
+        let before = sessions("status", String::new(), String::new())
+            .await
+            .ok()?;
+        let any_on = ["codex", "claude_code"]
+            .iter()
+            .any(|a| before[*a]["enabled"] == true || before[*a]["busy"] == true);
+        if any_on && before["finals"] != true {
+            let listed = client.system_capabilities().await;
+            settle(&listed, &before, &pairing).await?;
+            if listed.is_ok() {
+                *asked_finals = Some(std::time::Instant::now());
+            }
+            fetched = Some(listed);
+        }
     }
     let state = sessions("scan", String::new(), pairing.clone())
         .await
         .ok()?;
+    if state["finals"] == true {
+        *asked_finals = Some(std::time::Instant::now());
+    }
     if !["codex", "claude_code"]
         .iter()
         .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0)
