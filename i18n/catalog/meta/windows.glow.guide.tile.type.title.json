@@ -1,0 +1,16 @@
+{
+  "description": "Glow guide tile heading for switching to typing mode.",
+  "context": "Windows app. Private voice and typing window, opened from the tray or keyboard shortcut. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "9b0414f18117b685e67f9bc85e6d53d01361feb6d168023b69d7cd5dc2dace35",
+  "risk": "routine",
+  "auto_merge": true
+}

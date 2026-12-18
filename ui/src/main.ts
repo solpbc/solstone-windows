@@ -13,6 +13,14 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import lockupSvg from "./brand/lockup-solstone-horizontal.svg?raw";
 import "./brand/sunarc.js";
 import { automationContract } from "./lib/contract";
+import {
+  createGuideScene,
+  createPauseIconSvg,
+  INITIAL_MOUNT_OFFSET,
+  MAX_FRAME_DT_MS,
+  WINDOWS_GUIDE_SCENES,
+  type GuideSceneHandle,
+} from "./glow-guide-anims";
 import { createLogHelp } from "./logs";
 import {
   createDiscoverySection,
@@ -9974,32 +9982,248 @@ function openGlow(retry = false): void {
   if (currentGlow(latestHealth)) void invoke("glow_open", { retry });
 }
 
+const GLOW_GUIDE_TILE_KEYS = [
+  { scene: WINDOWS_GUIDE_SCENES[0], title: "windows.glow.guide.tile.open.title", caption: "windows.glow.guide.tile.open.caption.windows" },
+  { scene: WINDOWS_GUIDE_SCENES[1], title: "windows.glow.guide.tile.type.title", caption: "windows.glow.guide.tile.type.caption.desktop" },
+  { scene: WINDOWS_GUIDE_SCENES[2], title: "windows.glow.guide.tile.voice.title", caption: "windows.glow.guide.tile.voice.caption.winlinux" },
+  { scene: WINDOWS_GUIDE_SCENES[3], title: "windows.glow.guide.tile.finish.title", caption: "windows.glow.guide.tile.finish.caption.winlinux" },
+] as const;
+
+let disposeGlowGuideDialog: (() => void) | null = null;
+
 function showGlowGuideDialog(trigger?: HTMLElement | null): void {
   const existing = document.querySelector<HTMLDialogElement>("dialog.glow-guide-dialog");
   if (existing) {
     existing.querySelector<HTMLButtonElement>(".glow-guide-cta")?.focus();
     return;
   }
+  const reducedMql =
+    typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const darkMql =
+    typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  let reducedMotion = reducedMql?.matches ?? false;
+  let dark = darkMql?.matches ?? false;
+  let activeIdx = 0;
+  let userPaused = false;
+  let closed = false;
+  let disposed = false;
+  let rafId: number | null = null;
+  let lastFrameTs: number | null = null;
+
   const dialog = document.createElement("dialog");
   dialog.className = "glow-guide-dialog";
+
+  const header = document.createElement("div");
+  header.className = "glow-guide-header";
   const title = text("h2", t("windows.glow.guide.desktop.title"));
   title.id = "glow-guide-title";
   dialog.setAttribute("aria-labelledby", title.id);
 
+  const pauseBtn = document.createElement("button");
+  pauseBtn.type = "button";
+  pauseBtn.className = "glow-guide-pause";
+  const pauseDisc = document.createElement("span");
+  pauseDisc.className = "glow-guide-pause-disc";
+  pauseBtn.append(pauseDisc);
+  header.append(title, pauseBtn);
+
+  const scrollBody = document.createElement("div");
+  scrollBody.className = "glow-guide-scroll";
+
   const body = text("p", t("windows.glow.guide.desktop.body"));
   body.className = "glow-guide-body";
 
-  const steps = document.createElement("ul");
-  steps.className = "glow-guide-steps";
-  steps.append(
-    text("li", t("windows.glow.guide.desktop.step1")),
-    text("li", t("windows.glow.guide.desktop.step2.focusends")),
-  );
+  const grid = document.createElement("div");
+  grid.className = "glow-guide-grid";
 
-  let closed = false;
+  interface TileRunner {
+    scene: GuideSceneHandle;
+    stage: HTMLDivElement;
+    button: HTMLButtonElement;
+    elapsed: number;
+  }
+
+  const runners: TileRunner[] = GLOW_GUIDE_TILE_KEYS.map((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "glow-guide-tile";
+    btn.dataset.scene = item.scene;
+    const stage = document.createElement("div");
+    stage.className = "glow-guide-stage";
+    const scene = createGuideScene(item.scene, { dark });
+    stage.append(scene.svg);
+    const tileTitle = text("span", t(item.title));
+    tileTitle.className = "glow-guide-tile-title";
+    const tileCaption = text("span", t(item.caption));
+    tileCaption.className = "glow-guide-tile-caption";
+    btn.append(stage, tileTitle, tileCaption);
+    grid.append(btn);
+    return { scene, stage, button: btn, elapsed: 0 };
+  });
+
+  if (runners.length > 0 && !reducedMotion) {
+    runners[activeIdx].elapsed = INITIAL_MOUNT_OFFSET * runners[activeIdx].scene.dur;
+  }
+
+  const footer = document.createElement("div");
+  footer.className = "glow-guide-footer-notes";
+  footer.append(
+    text("p", t("windows.glow.guide.footer.shortcuts.desktop")),
+    text("p", t("windows.glow.guide.footer.desktop")),
+  );
+  scrollBody.append(body, grid, footer);
+
+  const shouldRunLoop = (): boolean =>
+    !disposed &&
+    !closed &&
+    dialog.isConnected &&
+    dialog.hasAttribute("open") &&
+    !document.hidden &&
+    !reducedMotion &&
+    !userPaused;
+
+  const stopLoop = (): void => {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    lastFrameTs = null;
+  };
+
+  const renderTile = (i: number): void => {
+    const r = runners[i];
+    const isStatic = reducedMotion || i !== activeIdx;
+    const normT = (r.elapsed % r.scene.dur) / r.scene.dur;
+    r.scene.update(normT, isStatic);
+  };
+
+  const syncPauseBtn = (): void => {
+    const paused = reducedMotion || userPaused;
+    pauseBtn.hidden = reducedMotion;
+    pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+    const label = t(paused ? "windows.glow.guide.motion.play.a11y" : "windows.glow.guide.motion.pause.a11y");
+    pauseBtn.setAttribute("aria-label", label);
+    pauseBtn.title = label;
+    pauseDisc.replaceChildren(createPauseIconSvg(paused));
+  };
+
+  const syncMotion = (): void => {
+    for (let i = 0; i < runners.length; i += 1) {
+      const isActive = !reducedMotion && i === activeIdx;
+      runners[i].button.setAttribute("data-active", isActive ? "true" : "false");
+      runners[i].button.setAttribute("aria-pressed", isActive ? "true" : "false");
+      renderTile(i);
+    }
+  };
+
+  const step = (ts: number): void => {
+    rafId = null;
+    if (!dialog.isConnected || !dialog.hasAttribute("open")) {
+      cleanup();
+      return;
+    }
+    if (!shouldRunLoop()) {
+      lastFrameTs = null;
+      return;
+    }
+    if (lastFrameTs !== null) {
+      const rawDt = ts - lastFrameTs;
+      if (Number.isFinite(rawDt) && rawDt > 0) {
+        const dt = Math.min(rawDt, MAX_FRAME_DT_MS);
+        const active = runners[activeIdx];
+        active.elapsed = (active.elapsed + dt) % active.scene.dur;
+        renderTile(activeIdx);
+      }
+    }
+    lastFrameTs = ts;
+    if (shouldRunLoop()) {
+      rafId = requestAnimationFrame(step);
+    }
+  };
+
+  const syncLoop = (): void => {
+    if (shouldRunLoop()) {
+      if (rafId === null) {
+        lastFrameTs = null;
+        rafId = requestAnimationFrame(step);
+      }
+    } else {
+      stopLoop();
+    }
+  };
+
+  const onVisibilityChange = (): void => {
+    lastFrameTs = null;
+    syncLoop();
+  };
+
+  const onReducedChange = (): void => {
+    reducedMotion = reducedMql?.matches ?? false;
+    if (reducedMotion && document.activeElement === pauseBtn) {
+      cta.focus();
+    }
+    syncPauseBtn();
+    syncMotion();
+    syncLoop();
+  };
+
+  const onDarkChange = (): void => {
+    dark = darkMql?.matches ?? false;
+    for (let i = 0; i < runners.length; i += 1) {
+      const next = createGuideScene(GLOW_GUIDE_TILE_KEYS[i].scene, { dark });
+      runners[i].scene = next;
+      runners[i].stage.replaceChildren(next.svg);
+    }
+    syncMotion();
+  };
+
+  const cleanup = (): void => {
+    if (disposed) return;
+    disposed = true;
+    stopLoop();
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+    reducedMql?.removeEventListener("change", onReducedChange);
+    darkMql?.removeEventListener("change", onDarkChange);
+    if (disposeGlowGuideDialog === cleanup) {
+      disposeGlowGuideDialog = null;
+    }
+  };
+  disposeGlowGuideDialog = cleanup;
+
+  runners.forEach((runner, i) => {
+    runner.button.addEventListener("click", () => {
+      activeIdx = i;
+      runner.elapsed = 0;
+      if (!reducedMotion) userPaused = false;
+      lastFrameTs = null;
+      syncPauseBtn();
+      syncMotion();
+      syncLoop();
+    });
+    runner.button.addEventListener("pointerenter", (event) => {
+      if ((event as PointerEvent).pointerType !== "mouse") return;
+      activeIdx = i;
+      runner.elapsed = 0;
+      lastFrameTs = null;
+      syncMotion();
+      syncLoop();
+    });
+  });
+
+  pauseBtn.addEventListener("click", () => {
+    if (reducedMotion) return;
+    userPaused = !userPaused;
+    lastFrameTs = null;
+    syncPauseBtn();
+    syncMotion();
+    syncLoop();
+  });
+
   const closeDialog = (): void => {
     if (closed) return;
     closed = true;
+    cleanup();
     if (typeof dialog.close === "function") {
       try {
         dialog.close();
@@ -10021,15 +10245,19 @@ function showGlowGuideDialog(trigger?: HTMLElement | null): void {
   cta.onclick = () => closeDialog();
   actions.append(cta);
 
-  dialog.append(title, body, steps, actions);
+  dialog.append(header, scrollBody, actions);
   dialog.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      event.preventDefault();
+      closeDialog();
+    } else if (event.key === "Enter" && !(event.target instanceof Element && event.target.closest("button"))) {
       event.preventDefault();
       closeDialog();
     }
   });
   dialog.addEventListener("close", () => {
     closed = true;
+    cleanup();
     dialog.remove();
     if (trigger?.isConnected) {
       trigger.focus();
@@ -10038,12 +10266,20 @@ function showGlowGuideDialog(trigger?: HTMLElement | null): void {
     }
   }, { once: true });
 
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  reducedMql?.addEventListener("change", onReducedChange);
+  darkMql?.addEventListener("change", onDarkChange);
+
+  syncPauseBtn();
+  syncMotion();
+
   document.body.append(dialog);
   if (typeof dialog.showModal === "function") {
     dialog.showModal();
   } else {
     dialog.setAttribute("open", "");
   }
+  syncLoop();
   cta.focus();
 }
 
@@ -14037,6 +14273,7 @@ export const __test__ = {
     latestGlow = null;
     glowDevices = undefined;
     glowRevision = 0;
+    disposeGlowGuideDialog?.();
     document.querySelectorAll("dialog.glow-guide-dialog").forEach((el) => el.remove());
     startupDestination = null;
   },

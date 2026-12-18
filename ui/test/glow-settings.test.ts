@@ -4,8 +4,10 @@
 
 import "./setup";
 import { invoke } from "@tauri-apps/api/core";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { t } from "../src/i18n";
+import { WINDOWS_GUIDE_SCENES } from "../src/glow-guide-anims";
 import * as app from "../src/main";
 import { observingDump, sampleMarkSpec } from "./fixtures";
 
@@ -90,19 +92,123 @@ function mountGlowSettings(overrides: Parameters<typeof sampleGlowView>[0] = {})
   app.__test__.rerender();
 }
 
+interface MockMql {
+  query: string;
+  matches: boolean;
+  listeners: Set<EventListenerOrEventListenerObject>;
+  mql: MediaQueryList;
+  setMatches(next: boolean): void;
+}
+
+function createMockMql(query: string, initial: boolean): MockMql {
+  const listeners = new Set<EventListenerOrEventListenerObject>();
+  const state: MockMql = {
+    query,
+    matches: initial,
+    listeners,
+    mql: {
+      get matches() {
+        return state.matches;
+      },
+      media: query,
+      onchange: null,
+      addEventListener(_type: string, listener: EventListenerOrEventListenerObject) {
+        listeners.add(listener);
+      },
+      removeEventListener(_type: string, listener: EventListenerOrEventListenerObject) {
+        listeners.delete(listener);
+      },
+      addListener() {},
+      removeListener() {},
+      dispatchEvent() {
+        return false;
+      },
+    } as unknown as MediaQueryList,
+    setMatches(next: boolean) {
+      state.matches = next;
+      const ev = { matches: next, media: query } as MediaQueryListEvent;
+      for (const listener of [...listeners]) {
+        if (typeof listener === "function") listener(ev);
+        else listener.handleEvent(ev);
+      }
+    },
+  };
+  return state;
+}
+
+function createRafHarness() {
+  let nextId = 1;
+  const scheduled = new Map<number, FrameRequestCallback>();
+  const canceled: number[] = [];
+  const origRaf = globalThis.requestAnimationFrame;
+  const origCaf = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = (cb: FrameRequestCallback): number => {
+    const id = nextId++;
+    scheduled.set(id, cb);
+    return id;
+  };
+  globalThis.cancelAnimationFrame = (id: number): void => {
+    canceled.push(id);
+    scheduled.delete(id);
+  };
+  return {
+    scheduled,
+    canceled,
+    stepAll(ts: number) {
+      const entries = [...scheduled.entries()];
+      scheduled.clear();
+      for (const [, cb] of entries) cb(ts);
+    },
+    restore() {
+      globalThis.requestAnimationFrame = origRaf;
+      globalThis.cancelAnimationFrame = origCaf;
+    },
+  };
+}
+
+function dispatchPointerEnter(target: Element, pointerType: string): void {
+  const ev = new Event("pointerenter", { bubbles: false });
+  Object.defineProperty(ev, "pointerType", { value: pointerType });
+  target.dispatchEvent(ev);
+}
+
 describe("Glow settings behavior", () => {
+  const origMatchMedia = window.matchMedia;
+  let reducedMql: MockMql;
+  let darkMql: MockMql;
+  let raf: ReturnType<typeof createRafHarness>;
+
   beforeEach(() => {
     document.body.innerHTML = '<div id="app"></div>';
     invokeMock.mockReset();
     invokeMock.mockResolvedValue(null);
+    Object.defineProperty(document, "hidden", { value: false, configurable: true });
+    reducedMql = createMockMql("(prefers-reduced-motion: reduce)", false);
+    darkMql = createMockMql("(prefers-color-scheme: dark)", false);
+    window.matchMedia = ((query: string) => {
+      if (query === "(prefers-reduced-motion: reduce)") return reducedMql.mql;
+      if (query === "(prefers-color-scheme: dark)") return darkMql.mql;
+      return createMockMql(query, false).mql;
+    }) as typeof window.matchMedia;
+    raf = createRafHarness();
     app.__test__.reset();
     app.__test__.setRoot(document.querySelector("#app") as HTMLDivElement);
     app.__test__.setLabel("settings");
     Object.defineProperty(window, "innerWidth", { value: 1180, writable: true, configurable: true });
   });
 
-  it("enables guide replay even when Glow is not ready and opens a read-only dialog with zero glow_open IPC", () => {
+  afterEach(() => {
+    app.__test__.reset();
+    raf.restore();
+    window.matchMedia = origMatchMedia;
+  });
+
+  it("enables guide replay even when Glow is not ready and opens a read-only visual grid with zero glow_open IPC", () => {
     mountGlowSettings({ ready: false, network: true });
+    raf.scheduled.clear();
+    raf.canceled.length = 0;
+    const reducedSetBefore = new Set(reducedMql.listeners);
+    const darkSetBefore = new Set(darkMql.listeners);
 
     const guideBtn = document.querySelector<HTMLButtonElement>("#glow-guide-button");
     expect(guideBtn).not.toBeNull();
@@ -112,15 +218,167 @@ describe("Glow settings behavior", () => {
     const dialog = document.querySelector<HTMLDialogElement>("dialog.glow-guide-dialog");
     expect(dialog).not.toBeNull();
     expect(dialog!.hasAttribute("open")).toBe(true);
-    expect(dialog!.querySelectorAll("li").length).toBe(2);
+
+    // Every tile button renders its scene in order, SVG stage, and catalog-wired text.
+    const tiles = [...dialog!.querySelectorAll<HTMLButtonElement>(".glow-guide-tile")];
+    expect(tiles).toHaveLength(WINDOWS_GUIDE_SCENES.length);
+    expect(tiles.map((tile) => tile.dataset.scene)).toEqual([...WINDOWS_GUIDE_SCENES]);
+    const expectedTileKeys = [
+      ["windows.glow.guide.tile.open.title", "windows.glow.guide.tile.open.caption.windows"],
+      ["windows.glow.guide.tile.type.title", "windows.glow.guide.tile.type.caption.desktop"],
+      ["windows.glow.guide.tile.voice.title", "windows.glow.guide.tile.voice.caption.winlinux"],
+      ["windows.glow.guide.tile.finish.title", "windows.glow.guide.tile.finish.caption.winlinux"],
+    ] as const;
+    tiles.forEach((tile, i) => {
+      const [titleKey, captionKey] = expectedTileKeys[i];
+      expect(t(titleKey).trim().length).toBeGreaterThan(0);
+      expect(t(captionKey).trim().length).toBeGreaterThan(0);
+      expect(tile.querySelector(".glow-guide-tile-title")?.textContent).toBe(t(titleKey));
+      expect(tile.querySelector(".glow-guide-tile-caption")?.textContent).toBe(t(captionKey));
+      const svg = tile.querySelector("svg.glow-anim-svg");
+      expect(svg).not.toBeNull();
+      expect(svg!.getAttribute("aria-hidden")).toBe("true");
+      expect(tile.getAttribute("data-active")).toBe(i === 0 ? "true" : "false");
+      expect(tile.getAttribute("aria-pressed")).toBe(i === 0 ? "true" : "false");
+    });
+
+    // Header, lead, two stacked footer notes, and CTA match catalog keys.
+    expect(dialog!.querySelector("#glow-guide-title")?.textContent).toBe(t("windows.glow.guide.desktop.title"));
+    expect(dialog!.querySelector(".glow-guide-body")?.textContent).toBe(t("windows.glow.guide.desktop.body"));
+    const footerNotes = [...dialog!.querySelectorAll<HTMLParagraphElement>(".glow-guide-footer-notes p")];
+    expect(footerNotes).toHaveLength(2);
+    expect(footerNotes[0].textContent).toBe(t("windows.glow.guide.footer.shortcuts.desktop"));
+    expect(footerNotes[1].textContent).toBe(t("windows.glow.guide.footer.desktop"));
+    expect(dialog!.querySelector(".glow-guide-cta")?.textContent).toBe(t("windows.glow.guide.desktop.cta"));
 
     const glowOpenCalls = invokeMock.mock.calls.filter(([cmd]) => cmd === "glow_open");
     expect(glowOpenCalls).toHaveLength(0);
 
-    // Dismissing removes the dialog and returns focus to the trigger.
+    // Dismissing cancels rAF, removes listeners, removes dialog, and returns focus.
+    const addedReduced = [...reducedMql.listeners].filter((l) => !reducedSetBefore.has(l));
+    const addedDark = [...darkMql.listeners].filter((l) => !darkSetBefore.has(l));
+    expect(addedReduced).toHaveLength(1);
+    expect(addedDark).toHaveLength(1);
+    expect(raf.scheduled.size).toBe(1);
+    const [pendingId, staleCb] = [...raf.scheduled.entries()][0];
     dialog!.querySelector<HTMLButtonElement>(".glow-guide-cta")!.click();
     expect(document.querySelector("dialog.glow-guide-dialog")).toBeNull();
+    expect(raf.canceled).toContain(pendingId);
+    expect(raf.scheduled.size).toBe(0);
+    staleCb(100);
+    expect(raf.scheduled.size).toBe(0);
+    expect(reducedMql.listeners.has(addedReduced[0])).toBe(false);
+    expect(darkMql.listeners.has(addedDark[0])).toBe(false);
     expect(document.activeElement).toBe(guideBtn);
+  });
+
+  it("handles replay tile hover, touch negative twin, click unpause, pause toggle, and visibility lifecycle", () => {
+    mountGlowSettings({ ready: true });
+    raf.scheduled.clear();
+    raf.canceled.length = 0;
+    const reducedSetBefore = new Set(reducedMql.listeners);
+    const darkSetBefore = new Set(darkMql.listeners);
+    const addVis = vi.spyOn(document, "addEventListener");
+    const remVis = vi.spyOn(document, "removeEventListener");
+    document.querySelector<HTMLButtonElement>("#glow-guide-button")!.click();
+    const addedReduced = [...reducedMql.listeners].filter((l) => !reducedSetBefore.has(l));
+    const addedDark = [...darkMql.listeners].filter((l) => !darkSetBefore.has(l));
+    expect(addedReduced).toHaveLength(1);
+    expect(addedDark).toHaveLength(1);
+    const dialog = document.querySelector<HTMLDialogElement>("dialog.glow-guide-dialog")!;
+    const tiles = [...dialog.querySelectorAll<HTMLButtonElement>(".glow-guide-tile")];
+    const pauseBtn = dialog.querySelector<HTMLButtonElement>(".glow-guide-pause")!;
+
+    expect(pauseBtn.hidden).toBe(false);
+    expect(pauseBtn.getAttribute("aria-label")).toBe(t("windows.glow.guide.motion.pause.a11y"));
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(raf.scheduled.size).toBe(1);
+
+    // Pause stops the rAF loop and flips accessible label.
+    pauseBtn.click();
+    expect(pauseBtn.getAttribute("aria-label")).toBe(t("windows.glow.guide.motion.play.a11y"));
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(raf.scheduled.size).toBe(0);
+
+    // Touch pointerenter leaves active tile unchanged (negative twin).
+    dispatchPointerEnter(tiles[2], "touch");
+    expect(tiles[0].getAttribute("data-active")).toBe("true");
+    expect(tiles[2].getAttribute("data-active")).toBe("false");
+
+    // Mouse pointerenter switches active tile without unpausing.
+    dispatchPointerEnter(tiles[2], "mouse");
+    expect(tiles[0].getAttribute("data-active")).toBe("false");
+    expect(tiles[2].getAttribute("data-active")).toBe("true");
+    expect(tiles[2].getAttribute("aria-pressed")).toBe("true");
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(raf.scheduled.size).toBe(0);
+
+    // Clicking a tile selects it and unpauses the loop.
+    tiles[3].click();
+    expect(tiles[3].getAttribute("data-active")).toBe("true");
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(pauseBtn.getAttribute("aria-label")).toBe(t("windows.glow.guide.motion.pause.a11y"));
+    expect(raf.scheduled.size).toBe(1);
+
+    // Hiding the document stops rAF; showing resumes it.
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(raf.scheduled.size).toBe(0);
+
+    Object.defineProperty(document, "hidden", { value: false, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(raf.scheduled.size).toBe(1);
+    raf.stepAll(16);
+    raf.stepAll(48);
+    expect(raf.scheduled.size).toBe(1);
+
+    // Reset tears down rAF and media listeners even without firing dialog close.
+    const [, staleCb] = [...raf.scheduled.entries()][0];
+    app.__test__.reset();
+    expect(raf.scheduled.size).toBe(0);
+    expect(reducedMql.listeners.has(addedReduced[0])).toBe(false);
+    expect(darkMql.listeners.has(addedDark[0])).toBe(false);
+    const addedVis = addVis.mock.calls
+      .filter(([ev]) => ev === "visibilitychange")
+      .map(([, listener]) => listener);
+    const removedVis = remVis.mock.calls
+      .filter(([ev]) => ev === "visibilitychange")
+      .map(([, listener]) => listener);
+    expect(addedVis).toHaveLength(1);
+    expect(removedVis).toContain(addedVis[0]);
+    addVis.mockRestore();
+    remVis.mockRestore();
+    staleCb(200);
+    expect(raf.scheduled.size).toBe(0);
+  });
+
+  it("hides pause toggle, keeps all tiles static, and schedules zero rAF under reduced motion", () => {
+    reducedMql.setMatches(true);
+    mountGlowSettings({ ready: true });
+    raf.scheduled.clear();
+    raf.canceled.length = 0;
+    document.querySelector<HTMLButtonElement>("#glow-guide-button")!.click();
+    const dialog = document.querySelector<HTMLDialogElement>("dialog.glow-guide-dialog")!;
+    const tiles = [...dialog.querySelectorAll<HTMLButtonElement>(".glow-guide-tile")];
+    const pauseBtn = dialog.querySelector<HTMLButtonElement>(".glow-guide-pause")!;
+
+    expect(pauseBtn.hidden).toBe(true);
+    expect(raf.scheduled.size).toBe(0);
+    for (const tile of tiles) {
+      expect(tile.getAttribute("data-active")).toBe("false");
+      expect(tile.getAttribute("aria-pressed")).toBe("false");
+    }
+
+    tiles[1].click();
+    expect(raf.scheduled.size).toBe(0);
+    expect(tiles[1].getAttribute("data-active")).toBe("false");
+
+    // Rebuilds SVG nodes when color-scheme flips while open.
+    const firstSvgBefore = tiles[0].querySelector("svg.glow-anim-svg");
+    darkMql.setMatches(true);
+    const firstSvgAfter = tiles[0].querySelector("svg.glow-anim-svg");
+    expect(firstSvgAfter).not.toBeNull();
+    expect(firstSvgAfter).not.toBe(firstSvgBefore);
   });
 
   it("restores focus to live #glow-guide-button when a background rerender detaches the original trigger", () => {

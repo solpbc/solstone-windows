@@ -1,0 +1,16 @@
+{
+  "description": "Glow guide tile caption describing how to return to voice mode on Windows and Linux.",
+  "context": "Windows app. Private voice and typing window, opened from the tray or keyboard shortcut. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "ffdaa0f06226e37c61eec0b34ace917f0e06134590e60ede7c8358128a347e39",
+  "risk": "routine",
+  "auto_merge": true
+}

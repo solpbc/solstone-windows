@@ -8,6 +8,7 @@
 //! [`Waker::wake`], which only posts a message to it.
 
 pub mod glow;
+mod glow_guide_draw;
 
 use std::rc::Rc;
 use std::sync::OnceLock;

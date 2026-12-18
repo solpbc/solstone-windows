@@ -1,0 +1,16 @@
+{
+  "description": "Glow guide tile caption listing how to open a glow on Windows (in-app shortcut and system tray).",
+  "context": "Windows app. Private voice and typing window, opened from the tray or keyboard shortcut. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "ae67d1363db0c48c1fc8f6c6513ace70e57b46397645ccf44818cc98630892e3",
+  "risk": "routine",
+  "auto_merge": true
+}

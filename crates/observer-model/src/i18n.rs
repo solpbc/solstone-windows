@@ -12,6 +12,44 @@ mod generated {
 pub use generated::Value;
 use std::sync::OnceLock;
 
+/// Canonical catalog keys for the native Windows `how glow works` first-use guide.
+/// Shared with the app crate so every key is checked against the compiled bundle.
+pub mod glow_guide_keys {
+    pub const TITLE: &str = "windows.glow.guide.desktop.title";
+    pub const BODY: &str = "windows.glow.guide.desktop.body";
+    pub const CTA: &str = "windows.glow.guide.desktop.cta";
+    pub const PAUSE_A11Y: &str = "windows.glow.guide.motion.pause.a11y";
+    pub const PLAY_A11Y: &str = "windows.glow.guide.motion.play.a11y";
+    pub const TILE_OPEN_TITLE: &str = "windows.glow.guide.tile.open.title";
+    pub const TILE_OPEN_CAPTION: &str = "windows.glow.guide.tile.open.caption.windows";
+    pub const TILE_TYPE_TITLE: &str = "windows.glow.guide.tile.type.title";
+    pub const TILE_TYPE_CAPTION: &str = "windows.glow.guide.tile.type.caption.desktop";
+    pub const TILE_VOICE_TITLE: &str = "windows.glow.guide.tile.voice.title";
+    pub const TILE_VOICE_CAPTION: &str = "windows.glow.guide.tile.voice.caption.winlinux";
+    pub const TILE_FINISH_TITLE: &str = "windows.glow.guide.tile.finish.title";
+    pub const TILE_FINISH_CAPTION: &str = "windows.glow.guide.tile.finish.caption.winlinux";
+    pub const FOOTER_SHORTCUTS: &str = "windows.glow.guide.footer.shortcuts.desktop";
+    pub const FOOTER: &str = "windows.glow.guide.footer.desktop";
+
+    pub const ALL: &[&str] = &[
+        TITLE,
+        BODY,
+        CTA,
+        PAUSE_A11Y,
+        PLAY_A11Y,
+        TILE_OPEN_TITLE,
+        TILE_OPEN_CAPTION,
+        TILE_TYPE_TITLE,
+        TILE_TYPE_CAPTION,
+        TILE_VOICE_TITLE,
+        TILE_VOICE_CAPTION,
+        TILE_FINISH_TITLE,
+        TILE_FINISH_CAPTION,
+        FOOTER_SHORTCUTS,
+        FOOTER,
+    ];
+}
+
 include!("../i18n/locales.rs");
 static LOCALE: OnceLock<String> = OnceLock::new();
 
@@ -189,6 +227,22 @@ mod tests {
             assert!(
                 out.contains('\u{2068}') && out.contains('\u{2069}'),
                 "RTL locale {rtl:?} omitted bidi isolate marks: {out:?}"
+            );
+        }
+    }
+    #[test]
+    fn glow_guide_keys_resolve_and_retired_steps_are_absent() {
+        for &id in super::glow_guide_keys::ALL {
+            let rendered = render_for_locale("en-US", id, &[]);
+            assert!(!rendered.trim().is_empty(), "empty message for {id}");
+        }
+        for retired in [
+            "windows.glow.guide.desktop.step1",
+            "windows.glow.guide.desktop.step2.focusends",
+        ] {
+            assert!(
+                generated::render_dotted_with_options("en-US", retired, &[], false).is_err(),
+                "retired key {retired} still resolved"
             );
         }
     }

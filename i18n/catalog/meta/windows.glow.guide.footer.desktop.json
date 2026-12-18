@@ -1,0 +1,16 @@
+{
+  "description": "Glow guide footer note explaining that typing mutes the microphone and switching away, minimizing, or locking ends the glow.",
+  "context": "Windows app. Private voice and typing window, opened from the tray or keyboard shortcut. No camera.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "20ac063ae1faf070886cf38ea5a995b33bd287206dd733b2f2707bf10f65cc70",
+  "risk": "routine",
+  "auto_merge": true
+}

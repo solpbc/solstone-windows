@@ -7,11 +7,18 @@
 //! click-through `WS_EX_TRANSPARENT` layered siblings present crisp Direct2D /
 //! DirectWrite visuals and two-pass composited editor glyphs over the scene.
 
+use super::glow_guide_draw::{self, to_color_f, DrawCtx};
+pub use crate::glow_guide::GuideTileCopy;
+use crate::glow_guide::{
+    compute_guide_layout, guide_inner_and_tile_widths, next_guide_focus, GuideFocusTarget,
+    GuideLayout, GuideMeasureInput, GuideMotionState, GuidePalette, RectF, CARD_RADIUS_DP,
+    GUIDE_SCENES, TILE_COUNT, TILE_PAD_H_DP, TILE_RADIUS_DP,
+};
 pub use crate::glow_layout::InitialMode;
 use crate::glow_layout::{
     self, caret_visible, close_hover_zone, composite_editor_pixels, edge_band, layout_close,
-    layout_editor, layout_guide, layout_mode_pill, layout_pill, next_focus, scale_px,
-    voice_payload, EditorAnchorState, EditorPalette, FocusTarget, PillState, RectI,
+    layout_editor, layout_mode_pill, layout_pill, next_focus, scale_px, voice_payload,
+    EditorAnchorState, EditorPalette, FocusTarget, PillState, RectI,
 };
 use crate::{HardeningProfile, OpenOptions, OriginScheme, SolstoneTileHost, TilePackage};
 use serde_json::json;
@@ -36,15 +43,16 @@ use windows::Win32::{
             D2D1CreateFactory, ID2D1DCRenderTarget, ID2D1Factory, ID2D1StrokeStyle,
             D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_CAP_STYLE_ROUND, D2D1_DRAW_TEXT_OPTIONS_NONE,
             D2D1_ELLIPSE, D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_FEATURE_LEVEL_DEFAULT,
-            D2D1_RENDER_TARGET_PROPERTIES, D2D1_RENDER_TARGET_TYPE_DEFAULT,
+            D2D1_LINE_JOIN_ROUND, D2D1_RENDER_TARGET_PROPERTIES, D2D1_RENDER_TARGET_TYPE_DEFAULT,
             D2D1_RENDER_TARGET_USAGE_NONE, D2D1_ROUNDED_RECT, D2D1_STROKE_STYLE_PROPERTIES,
             D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE,
         },
         DirectWrite::{
             DWriteCreateFactory, IDWriteFactory, IDWriteTextFormat, IDWriteTextLayout,
             DWRITE_FACTORY_TYPE_SHARED, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL,
-            DWRITE_FONT_WEIGHT, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_WEIGHT_SEMI_BOLD,
-            DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_CENTER,
+            DWRITE_FONT_WEIGHT, DWRITE_FONT_WEIGHT_BOLD, DWRITE_FONT_WEIGHT_NORMAL,
+            DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+            DWRITE_PARAGRAPH_ALIGNMENT_NEAR, DWRITE_TEXT_ALIGNMENT_CENTER,
             DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TEXT_METRICS, DWRITE_WORD_WRAPPING_WRAP,
         },
         Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -76,7 +84,11 @@ pub struct Copy {
     pub title: String,
     pub guide_title: String,
     pub guide_body: String,
-    pub guide_steps: [String; 2],
+    pub guide_tiles: [GuideTileCopy; TILE_COUNT],
+    pub guide_footer_shortcuts: String,
+    pub guide_footer: String,
+    pub guide_pause_a11y: String,
+    pub guide_play_a11y: String,
     pub accept: String,
     pub editor: String,
     pub close: String,
@@ -135,6 +147,15 @@ const ACCEPT: usize = 1;
 const CLOSE: usize = 2;
 const MODE: usize = 3;
 const SETTINGS: usize = 4;
+const GUIDE_PAUSE: usize = 5;
+const GUIDE_TILE_0: usize = 6;
+const GUIDE_TILE_LAST: usize = GUIDE_TILE_0 + TILE_COUNT - 1;
+const MAIN_TIMER: usize = 1;
+const GUIDE_ANIM_TIMER: usize = 2;
+const GUIDE_ANIM_INTERVAL_MS: u32 = 33;
+const BM_SETCHECK: u32 = 0x00f1;
+const BST_UNCHECKED: usize = 0;
+const BST_CHECKED: usize = 1;
 const WAKE: u32 = WM_APP + 1;
 const EM_GETSEL: u32 = 0x00b0;
 const EM_SETSEL: u32 = 0x00b1;
@@ -185,6 +206,20 @@ fn system_dark_theme() -> bool {
         )
     };
     status == ERROR_SUCCESS && val == 0
+}
+
+fn system_reduced_motion() -> bool {
+    let mut motion = 1i32;
+    // SAFETY: reads the OS client-area animation BOOL flag into stack storage.
+    let _ = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some((&mut motion as *mut i32).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    };
+    motion == 0
 }
 
 // SAFETY: All windows and their callbacks live on this STA thread. No pointer
@@ -271,7 +306,12 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
             WM_SHOWWINDOW if SHOWN.get() && w.0 == 0 => end(),
             WM_DISPLAYCHANGE if SHOWN.get() => end(),
             WM_SETTINGCHANGE => THEME_DIRTY.set(true),
-            WM_COMMAND if matches!(w.0, ACCEPT | CLOSE | MODE | SETTINGS) => {
+            WM_COMMAND
+                if matches!(
+                    w.0,
+                    ACCEPT | CLOSE | MODE | SETTINGS | GUIDE_PAUSE | GUIDE_TILE_0..=GUIDE_TILE_LAST
+                ) =>
+            {
                 let _ = PostMessageW(Some(hwnd), WAKE, w, LPARAM(0));
             }
             WM_CTLCOLOREDIT => {
@@ -387,6 +427,7 @@ struct D2d {
     dwrite: IDWriteFactory,
     rt: ID2D1DCRenderTarget,
     round_stroke: ID2D1StrokeStyle,
+    round_join_stroke: ID2D1StrokeStyle,
 }
 
 impl D2d {
@@ -406,11 +447,21 @@ impl D2d {
             let round_stroke = factory
                 .CreateStrokeStyle(&stroke_props, None)
                 .map_err(|_| "d2d_stroke")?;
+            let join_props = D2D1_STROKE_STYLE_PROPERTIES {
+                startCap: D2D1_CAP_STYLE_ROUND,
+                endCap: D2D1_CAP_STYLE_ROUND,
+                lineJoin: D2D1_LINE_JOIN_ROUND,
+                ..Default::default()
+            };
+            let round_join_stroke = factory
+                .CreateStrokeStyle(&join_props, None)
+                .map_err(|_| "d2d_stroke")?;
             Ok(Self {
                 factory,
                 dwrite,
                 rt,
                 round_stroke,
+                round_join_stroke,
             })
         }
     }
@@ -440,6 +491,16 @@ impl D2d {
         weight: DWRITE_FONT_WEIGHT,
         center: bool,
     ) -> Result<IDWriteTextFormat, String> {
+        self.text_format_aligned(size, weight, center, center)
+    }
+
+    fn text_format_aligned(
+        &self,
+        size: f32,
+        weight: DWRITE_FONT_WEIGHT,
+        center_h: bool,
+        center_v: bool,
+    ) -> Result<IDWriteTextFormat, String> {
         unsafe {
             let fmt = self
                 .dwrite
@@ -455,15 +516,18 @@ impl D2d {
                 .map_err(|_| "dwrite_format")?;
             fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP)
                 .map_err(|_| "dwrite_wrap")?;
-            if center {
-                fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)
-                    .map_err(|_| "dwrite_align")?;
-                fmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)
-                    .map_err(|_| "dwrite_palign")?;
+            fmt.SetTextAlignment(if center_h {
+                DWRITE_TEXT_ALIGNMENT_CENTER
             } else {
-                fmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING)
-                    .map_err(|_| "dwrite_align")?;
-            }
+                DWRITE_TEXT_ALIGNMENT_LEADING
+            })
+            .map_err(|_| "dwrite_align")?;
+            fmt.SetParagraphAlignment(if center_v {
+                DWRITE_PARAGRAPH_ALIGNMENT_CENTER
+            } else {
+                DWRITE_PARAGRAPH_ALIGNMENT_NEAR
+            })
+            .map_err(|_| "dwrite_palign")?;
             Ok(fmt)
         }
     }
@@ -498,7 +562,27 @@ impl D2d {
         rect: RectI,
         mut draw: impl FnMut(&ID2D1DCRenderTarget, &ID2D1StrokeStyle) -> Result<(), String>,
     ) -> Result<(), String> {
-        let mut dib = Dib::new(rect.width(), rect.height())?;
+        let mut scratch = None;
+        self.render_and_present_cached(&mut scratch, hwnd, rect, |ctx| draw(ctx.rt, ctx.round_cap))
+    }
+
+    /// Render onto a reusable DIB (reallocating only when dimensions change;
+    /// `rt.Clear` resets pixels to transparent without a redundant CPU pass)
+    /// and present onto layered child `hwnd` at `rect` preserving z-order.
+    fn render_and_present_cached(
+        &mut self,
+        cache: &mut Option<Dib>,
+        hwnd: HWND,
+        rect: RectI,
+        mut draw: impl FnMut(&DrawCtx<'_>) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let w = rect.width().max(1);
+        let h = rect.height().max(1);
+        let needs_alloc = cache.as_ref().is_none_or(|d| d.width != w || d.height != h);
+        if needs_alloc {
+            *cache = Some(Dib::new(w, h)?);
+        }
+        let dib = cache.as_ref().unwrap();
         let bounds = RECT {
             left: 0,
             top: 0,
@@ -506,7 +590,6 @@ impl D2d {
             bottom: dib.height,
         };
         for attempt in 0..2 {
-            dib.clear_rgba(0, 0, 0, 0);
             unsafe {
                 self.rt.BindDC(dib.dc, &bounds).map_err(|_| "d2d_bind")?;
                 self.rt.BeginDraw();
@@ -520,7 +603,14 @@ impl D2d {
                     a: 0.0,
                 };
                 self.rt.Clear(Some(&clear));
-                let draw_res = draw(&self.rt, &self.round_stroke);
+                let ctx = DrawCtx {
+                    factory: &self.factory,
+                    dwrite: &self.dwrite,
+                    rt: &self.rt,
+                    round_cap: &self.round_stroke,
+                    round_join: &self.round_join_stroke,
+                };
+                let draw_res = draw(&ctx);
                 let end_res = self.rt.EndDraw(None, None);
                 draw_res?;
                 match end_res {
@@ -593,120 +683,175 @@ fn place_preserve_z(hwnd: HWND, rect: RectI) {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct GuideVisualKey {
+    dark: bool,
+    reduced_motion: bool,
+    active_idx: usize,
+    user_paused: bool,
+    hovered_tile: Option<usize>,
+    focused_tile: Option<usize>,
+    pause_hovered: bool,
+    pause_focused: bool,
+    cta_hovered: bool,
+    cta_pressed: bool,
+    cta_focused: bool,
+    scroll_y: i32,
+}
+
+struct GuideControls {
+    visual: HWND,
+    pause_btn: HWND,
+    tile_btns: [HWND; TILE_COUNT],
+    accept_btn: HWND,
+}
+
 struct GuideDraw<'a> {
     window_w: i32,
     window_h: i32,
     scale: f32,
     copy: &'a Copy,
+    motion: &'a GuideMotionState,
     dark_theme: bool,
+    hovered_tile: Option<usize>,
+    focused_tile: Option<usize>,
+    pause_hovered: bool,
+    pause_focused: bool,
     cta_hovered: bool,
     cta_pressed: bool,
     cta_focused: bool,
+    scroll_y: i32,
+}
+
+fn shift_rect_f(r: RectF, ox: f32, oy: f32) -> RectF {
+    RectF {
+        left: r.left + ox,
+        top: r.top + oy,
+        right: r.right + ox,
+        bottom: r.bottom + oy,
+    }
 }
 
 fn render_guide(
     d2d: &mut D2d,
-    guide_visual: HWND,
-    accept_btn: HWND,
+    dib_cache: &mut Option<Dib>,
+    ctrls: &GuideControls,
     spec: GuideDraw<'_>,
-) -> Result<RectI, String> {
+) -> Result<GuideLayout, String> {
     let GuideDraw {
         window_w,
         window_h,
         scale,
         copy,
+        motion,
         dark_theme,
+        hovered_tile,
+        focused_tile,
+        pause_hovered,
+        pause_focused,
         cta_hovered,
         cta_pressed,
         cta_focused,
+        scroll_y,
     } = spec;
-    let pad = scale_px(24, scale) as f32;
-    let shadow_margin = scale_px(16, scale);
-    let card_w = (window_w - scale_px(48, scale))
-        .min(scale_px(440, scale))
-        .max(scale_px(240, scale));
-    let inner_w = (card_w as f32 - 2.0 * pad).max(120.0);
-    let bullet_indent = scale_px(16, scale) as f32;
+    let s = scale.max(0.5);
+    let shadow_margin = scale_px(16, s);
+    let (inner_w, tile_w, title_max_w) = guide_inner_and_tile_widths(window_w, s);
+    let tile_text_w = (tile_w - 2.0 * TILE_PAD_H_DP * s).max(40.0);
 
-    let title_fmt = d2d.text_format(20.0 * scale, DWRITE_FONT_WEIGHT_SEMI_BOLD, false)?;
-    let body_fmt = d2d.text_format(14.0 * scale, DWRITE_FONT_WEIGHT_NORMAL, false)?;
-    let cta_fmt = d2d.text_format(14.0 * scale, DWRITE_FONT_WEIGHT_SEMI_BOLD, true)?;
+    let title_fmt = d2d.text_format_aligned(20.0 * s, DWRITE_FONT_WEIGHT_BOLD, false, false)?;
+    let lead_fmt = d2d.text_format_aligned(13.5 * s, DWRITE_FONT_WEIGHT_NORMAL, false, false)?;
+    let t_title_fmt =
+        d2d.text_format_aligned(13.0 * s, DWRITE_FONT_WEIGHT_SEMI_BOLD, true, false)?;
+    let t_cap_fmt = d2d.text_format_aligned(12.0 * s, DWRITE_FONT_WEIGHT_NORMAL, true, false)?;
+    let foot_fmt = d2d.text_format_aligned(12.0 * s, DWRITE_FONT_WEIGHT_NORMAL, false, false)?;
+    let cta_fmt = d2d.text_format(15.5 * s, DWRITE_FONT_WEIGHT_SEMI_BOLD, true)?;
 
-    let (title_l, title_m) = d2d.text_layout(&copy.guide_title, &title_fmt, inner_w, 400.0)?;
-    let (body_l, body_m) = d2d.text_layout(&copy.guide_body, &body_fmt, inner_w, 600.0)?;
-    let step_w = (inner_w - bullet_indent).max(80.0);
-    let (step1_l, step1_m) = d2d.text_layout(&copy.guide_steps[0], &body_fmt, step_w, 400.0)?;
-    let (step2_l, step2_m) = d2d.text_layout(&copy.guide_steps[1], &body_fmt, step_w, 400.0)?;
-    let (dot_l, _) = d2d.text_layout("•", &body_fmt, bullet_indent, 40.0)?;
+    let (title_l, title_m) = d2d.text_layout(&copy.guide_title, &title_fmt, title_max_w, 200.0)?;
+    let (lead_l, lead_m) = d2d.text_layout(&copy.guide_body, &lead_fmt, inner_w, 400.0)?;
+    let mut tile_title_layouts = Vec::with_capacity(TILE_COUNT);
+    let mut tile_cap_layouts = Vec::with_capacity(TILE_COUNT);
+    let mut tile_title_h = [0.0f32; TILE_COUNT];
+    let mut tile_caption_h = [0.0f32; TILE_COUNT];
+    for i in 0..TILE_COUNT {
+        let (tl, tm) =
+            d2d.text_layout(&copy.guide_tiles[i].title, &t_title_fmt, tile_text_w, 120.0)?;
+        let (cl, cm) =
+            d2d.text_layout(&copy.guide_tiles[i].caption, &t_cap_fmt, tile_text_w, 160.0)?;
+        tile_title_h[i] = tm.height;
+        tile_caption_h[i] = cm.height;
+        tile_title_layouts.push(tl);
+        tile_cap_layouts.push(cl);
+    }
+    let (foot1_l, foot1_m) =
+        d2d.text_layout(&copy.guide_footer_shortcuts, &foot_fmt, inner_w, 200.0)?;
+    let (foot2_l, foot2_m) = d2d.text_layout(&copy.guide_footer, &foot_fmt, inner_w, 200.0)?;
     let (_, cta_m) = d2d.text_layout(&copy.accept, &cta_fmt, inner_w, 80.0)?;
 
-    let gap_title = 10.0 * scale;
-    let gap_body = 14.0 * scale;
-    let gap_step = 8.0 * scale;
-    let gap_cta = 22.0 * scale;
-    let cta_h = 38.0 * scale;
-    let cta_w = (cta_m.widthIncludingTrailingWhitespace + 48.0 * scale)
-        .max(116.0 * scale)
-        .min(inner_w);
+    let layout = compute_guide_layout(GuideMeasureInput {
+        window_w,
+        window_h,
+        scale: s,
+        title_h: title_m.height,
+        lead_h: lead_m.height,
+        tile_title_h,
+        tile_caption_h,
+        footer1_h: foot1_m.height,
+        footer2_h: foot2_m.height,
+        cta_text_w: cta_m.widthIncludingTrailingWhitespace,
+        scroll_y,
+    });
 
-    let total_card_h = (pad
-        + title_m.height
-        + gap_title
-        + body_m.height
-        + gap_body
-        + step1_m.height
-        + gap_step
-        + step2_m.height
-        + gap_cta
-        + cta_h
-        + pad)
-        .ceil() as i32;
-
-    let card_rect = layout_guide(window_w, window_h, scale, total_card_h);
     let surface_rect = RectI::from_xywh(
-        card_rect.left - shadow_margin,
-        card_rect.top - shadow_margin,
-        card_rect.width() + 2 * shadow_margin,
-        card_rect.height() + 2 * shadow_margin,
+        layout.card_rect.left - shadow_margin,
+        layout.card_rect.top - shadow_margin,
+        layout.card_rect.width() + 2 * shadow_margin,
+        layout.card_rect.height() + 2 * shadow_margin,
     );
-
     let ox = shadow_margin as f32;
     let oy = shadow_margin as f32;
-    let cw = card_rect.width() as f32;
-    let ch = card_rect.height() as f32;
-    let cta_x = ox + (cw - cta_w) * 0.5;
-    let cta_y = oy + ch - pad - cta_h;
+    let cw = layout.card_rect.width() as f32;
+    let ch = layout.card_rect.height() as f32;
+    let (cta_l, _) = d2d.text_layout(
+        &copy.accept,
+        &cta_fmt,
+        layout.cta_f.width(),
+        layout.cta_f.height(),
+    )?;
 
-    let (cta_l, _) = d2d.text_layout(&copy.accept, &cta_fmt, cta_w, cta_h)?;
-    let accept_rect = RectI::from_xywh(
-        surface_rect.left + cta_x.round() as i32,
-        surface_rect.top + cta_y.round() as i32,
-        cta_w.round() as i32,
-        cta_h.round() as i32,
-    );
-    place_preserve_z(accept_btn, accept_rect);
+    // Position ghost buttons preserving sibling z-order and scroll viewport clip.
+    place_preserve_z(ctrls.accept_btn, layout.cta_hit_client);
+    // SAFETY: `pause_btn` and `tile_btns` are STA child windows of `hwnd`.
+    unsafe {
+        if motion.reduced_motion() {
+            let _ = ShowWindow(ctrls.pause_btn, SW_HIDE);
+        } else {
+            place_preserve_z(ctrls.pause_btn, layout.pause_hit_client);
+            let _ = ShowWindow(ctrls.pause_btn, SW_SHOWNA);
+        }
+        for i in 0..TILE_COUNT {
+            let hit = layout.tile_hits_client[i];
+            if hit.width() > 0 && hit.height() > 0 {
+                place_preserve_z(ctrls.tile_btns[i], hit);
+                let _ = ShowWindow(ctrls.tile_btns[i], SW_SHOWNA);
+            } else {
+                let _ = ShowWindow(ctrls.tile_btns[i], SW_HIDE);
+            }
+        }
+    }
 
-    let radius = 18.0 * scale;
-    let bg_hex = if dark_theme { 0x2b231c } else { 0xfefcf8 };
-    let border_hex = if dark_theme { 0x514840 } else { 0xe2d7bf };
-    let ink_hex = if dark_theme { 0xfcf3e4 } else { 0x1a1a1a };
-    let cta_bg_hex = if cta_pressed {
-        0xd9822d
-    } else if cta_hovered {
-        0xf09c46
-    } else {
-        0xe8913a
-    };
-    let focus_hex = if dark_theme { 0xfcf3e4 } else { 0x1a1a1a };
-    let shadow_alpha = if dark_theme { 0.11 } else { 0.06 };
+    let pal = GuidePalette::for_theme(dark_theme);
+    let radius = CARD_RADIUS_DP * s;
+    let tile_radius = TILE_RADIUS_DP * s;
 
-    d2d.render_and_present(guide_visual, surface_rect, |rt, _| unsafe {
-        // Soft multi-ring drop shadow without clipping.
+    d2d.render_and_present_cached(dib_cache, ctrls.visual, surface_rect, |ctx| unsafe {
+        let rt = ctx.rt;
+        // Soft multi-ring outer elevation shadow matching the settings replay dialog.
         for ring in (1..=4).rev() {
-            let expand = ring as f32 * 2.5 * scale;
-            let drop_y = ring as f32 * 1.4 * scale;
+            let expand = ring as f32 * 2.5 * s;
+            let drop_y = ring as f32 * 1.4 * s;
             let s_brush = rt
-                .CreateSolidColorBrush(&color_rgb(0x000000, shadow_alpha), None)
+                .CreateSolidColorBrush(&color_rgb(0x000000, pal.shadow_alpha), None)
                 .map_err(|_| "d2d_brush")?;
             let sr = D2D1_ROUNDED_RECT {
                 rect: D2D_RECT_F {
@@ -722,19 +867,28 @@ fn render_guide(
         }
 
         let card_brush = rt
-            .CreateSolidColorBrush(&color_rgb(bg_hex, 1.0), None)
+            .CreateSolidColorBrush(&to_color_f(pal.bg), None)
             .map_err(|_| "d2d_brush")?;
         let border_brush = rt
-            .CreateSolidColorBrush(&color_rgb(border_hex, 1.0), None)
+            .CreateSolidColorBrush(&to_color_f(pal.line_2), None)
             .map_err(|_| "d2d_brush")?;
         let ink_brush = rt
-            .CreateSolidColorBrush(&color_rgb(ink_hex, 1.0), None)
+            .CreateSolidColorBrush(&to_color_f(pal.ink), None)
             .map_err(|_| "d2d_brush")?;
-        let cta_brush = rt
-            .CreateSolidColorBrush(&color_rgb(cta_bg_hex, 1.0), None)
+        let soft_brush = rt
+            .CreateSolidColorBrush(&to_color_f(pal.soft), None)
             .map_err(|_| "d2d_brush")?;
-        let cta_ink = rt
-            .CreateSolidColorBrush(&color_rgb(0x1a1a1a, 1.0), None)
+        let faint_brush = rt
+            .CreateSolidColorBrush(&to_color_f(pal.faint), None)
+            .map_err(|_| "d2d_brush")?;
+        let stage_brush = rt
+            .CreateSolidColorBrush(&to_color_f(pal.stage), None)
+            .map_err(|_| "d2d_brush")?;
+        let line_brush = rt
+            .CreateSolidColorBrush(&to_color_f(pal.line), None)
+            .map_err(|_| "d2d_brush")?;
+        let accent_line_brush = rt
+            .CreateSolidColorBrush(&to_color_f(pal.accent_line), None)
             .map_err(|_| "d2d_brush")?;
 
         let card = D2D1_ROUNDED_RECT {
@@ -750,66 +904,197 @@ fn render_guide(
         rt.FillRoundedRectangle(&card, &card_brush);
         rt.DrawRoundedRectangle(&card, &border_brush, 1.0, None);
 
-        let mut y = oy + pad;
-        let x = ox + pad;
-        rt.DrawTextLayout(v2!(x, y), &title_l, &ink_brush, D2D1_DRAW_TEXT_OPTIONS_NONE);
-        y += title_m.height + gap_title;
-        rt.DrawTextLayout(v2!(x, y), &body_l, &ink_brush, D2D1_DRAW_TEXT_OPTIONS_NONE);
-        y += body_m.height + gap_body;
-        rt.DrawTextLayout(v2!(x, y), &dot_l, &ink_brush, D2D1_DRAW_TEXT_OPTIONS_NONE);
+        // Header row (pinned): title + trailing pause/play toggle.
         rt.DrawTextLayout(
-            v2!(x + bullet_indent, y),
-            &step1_l,
+            v2!(ox + layout.inner_x, oy + layout.title_y),
+            &title_l,
             &ink_brush,
             D2D1_DRAW_TEXT_OPTIONS_NONE,
         );
-        y += step1_m.height + gap_step;
-        rt.DrawTextLayout(v2!(x, y), &dot_l, &ink_brush, D2D1_DRAW_TEXT_OPTIONS_NONE);
-        rt.DrawTextLayout(
-            v2!(x + bullet_indent, y),
-            &step2_l,
-            &ink_brush,
-            D2D1_DRAW_TEXT_OPTIONS_NONE,
-        );
+        if !motion.reduced_motion() {
+            let disc = shift_rect_f(layout.pause_disc_f, ox, oy);
+            let mut ell = D2D1_ELLIPSE::default();
+            ell.point = v2!(
+                (disc.left + disc.right) * 0.5,
+                (disc.top + disc.bottom) * 0.5
+            );
+            ell.radiusX = disc.width() * 0.5;
+            ell.radiusY = disc.height() * 0.5;
+            rt.FillEllipse(&ell, &stage_brush);
+            let disc_border = if pause_hovered || pause_focused {
+                &accent_line_brush
+            } else {
+                &border_brush
+            };
+            rt.DrawEllipse(&ell, disc_border, 1.0 * s, None);
+            let glyph_col = if pause_hovered { pal.ink } else { pal.soft };
+            glow_guide_draw::draw_pause_glyph(
+                ctx.factory,
+                rt,
+                disc,
+                motion.user_paused(),
+                glyph_col,
+            )?;
+            if pause_focused {
+                let mut ring = ell;
+                ring.radiusX += 3.0 * s;
+                ring.radiusY += 3.0 * s;
+                rt.DrawEllipse(&ring, &accent_line_brush, 2.0 * s, None);
+            }
+        }
 
+        // Scrollable middle body (lead + 2x2 tile grid + stacked footer lines).
+        let clipped = layout.max_scroll > 0;
+        if clipped {
+            let clip = D2D_RECT_F {
+                left: ox + layout.body_clip_f.left,
+                top: oy + layout.body_clip_f.top,
+                right: ox + layout.body_clip_f.right,
+                bottom: oy + layout.body_clip_f.bottom,
+            };
+            rt.PushAxisAlignedClip(&clip, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        }
+        let body_res = (|| -> Result<(), String> {
+            rt.DrawTextLayout(
+                v2!(ox + layout.inner_x, oy + layout.lead_y),
+                &lead_l,
+                &soft_brush,
+                D2D1_DRAW_TEXT_OPTIONS_NONE,
+            );
+            for i in 0..TILE_COUNT {
+                let tg = layout.tiles[i];
+                let tb = shift_rect_f(tg.box_f, ox, oy);
+                if clipped
+                    && (tb.bottom < oy + layout.body_clip_f.top
+                        || tb.top > oy + layout.body_clip_f.bottom)
+                {
+                    continue;
+                }
+                let rr = D2D1_ROUNDED_RECT {
+                    rect: D2D_RECT_F {
+                        left: tb.left,
+                        top: tb.top,
+                        right: tb.right,
+                        bottom: tb.bottom,
+                    },
+                    radiusX: tile_radius,
+                    radiusY: tile_radius,
+                };
+                rt.FillRoundedRectangle(&rr, &stage_brush);
+                let active_or_hover = motion.is_tile_active(i) || hovered_tile == Some(i);
+                rt.DrawRoundedRectangle(
+                    &rr,
+                    if active_or_hover {
+                        &accent_line_brush
+                    } else {
+                        &line_brush
+                    },
+                    1.5 * s,
+                    None,
+                );
+                let stage = shift_rect_f(tg.stage_f, ox, oy);
+                glow_guide_draw::draw_scene(
+                    ctx,
+                    GUIDE_SCENES[i],
+                    stage,
+                    motion.normalized_t(i),
+                    motion.tile_is_static(i),
+                    &pal,
+                )?;
+                let tx = tb.left + TILE_PAD_H_DP * s;
+                rt.DrawTextLayout(
+                    v2!(tx, oy + tg.title_y),
+                    &tile_title_layouts[i],
+                    &ink_brush,
+                    D2D1_DRAW_TEXT_OPTIONS_NONE,
+                );
+                rt.DrawTextLayout(
+                    v2!(tx, oy + tg.caption_y),
+                    &tile_cap_layouts[i],
+                    &soft_brush,
+                    D2D1_DRAW_TEXT_OPTIONS_NONE,
+                );
+                if focused_tile == Some(i) {
+                    let gap = 2.0 * s;
+                    let focus_rr = D2D1_ROUNDED_RECT {
+                        rect: D2D_RECT_F {
+                            left: tb.left - gap,
+                            top: tb.top - gap,
+                            right: tb.right + gap,
+                            bottom: tb.bottom + gap,
+                        },
+                        radiusX: tile_radius + gap,
+                        radiusY: tile_radius + gap,
+                    };
+                    rt.DrawRoundedRectangle(&focus_rr, &accent_line_brush, 2.0 * s, None);
+                }
+            }
+            rt.DrawTextLayout(
+                v2!(ox + layout.inner_x, oy + layout.footer1_y),
+                &foot1_l,
+                &faint_brush,
+                D2D1_DRAW_TEXT_OPTIONS_NONE,
+            );
+            rt.DrawTextLayout(
+                v2!(ox + layout.inner_x, oy + layout.footer2_y),
+                &foot2_l,
+                &faint_brush,
+                D2D1_DRAW_TEXT_OPTIONS_NONE,
+            );
+            Ok(())
+        })();
+        if clipped {
+            rt.PopAxisAlignedClip();
+        }
+        body_res?;
+
+        // Primary CTA (pinned).
+        let cta = shift_rect_f(layout.cta_f, ox, oy);
+        let cta_col = if cta_hovered || cta_pressed {
+            pal.accent_hover
+        } else {
+            pal.accent
+        };
+        let cta_brush = rt
+            .CreateSolidColorBrush(&to_color_f(cta_col), None)
+            .map_err(|_| "d2d_brush")?;
+        let cta_ink = rt
+            .CreateSolidColorBrush(&to_color_f(pal.cta_ink), None)
+            .map_err(|_| "d2d_brush")?;
         let cta_rr = D2D1_ROUNDED_RECT {
             rect: D2D_RECT_F {
-                left: cta_x,
-                top: cta_y,
-                right: cta_x + cta_w,
-                bottom: cta_y + cta_h,
+                left: cta.left,
+                top: cta.top,
+                right: cta.right,
+                bottom: cta.bottom,
             },
-            radiusX: cta_h * 0.5,
-            radiusY: cta_h * 0.5,
+            radiusX: cta.height() * 0.5,
+            radiusY: cta.height() * 0.5,
         };
         rt.FillRoundedRectangle(&cta_rr, &cta_brush);
         rt.DrawTextLayout(
-            v2!(cta_x, cta_y),
+            v2!(cta.left, cta.top),
             &cta_l,
             &cta_ink,
             D2D1_DRAW_TEXT_OPTIONS_NONE,
         );
-
         if cta_focused {
-            let focus_brush = rt
-                .CreateSolidColorBrush(&color_rgb(focus_hex, 1.0), None)
-                .map_err(|_| "d2d_brush")?;
-            let ring_gap = 3.0 * scale;
+            let ring_gap = 2.0 * s;
             let focus_rr = D2D1_ROUNDED_RECT {
                 rect: D2D_RECT_F {
-                    left: cta_x - ring_gap,
-                    top: cta_y - ring_gap,
-                    right: cta_x + cta_w + ring_gap,
-                    bottom: cta_y + cta_h + ring_gap,
+                    left: cta.left - ring_gap,
+                    top: cta.top - ring_gap,
+                    right: cta.right + ring_gap,
+                    bottom: cta.bottom + ring_gap,
                 },
-                radiusX: cta_h * 0.5 + ring_gap,
-                radiusY: cta_h * 0.5 + ring_gap,
+                radiusX: cta.height() * 0.5 + ring_gap,
+                radiusY: cta.height() * 0.5 + ring_gap,
             };
-            rt.DrawRoundedRectangle(&focus_rr, &focus_brush, 2.0 * scale, None);
+            rt.DrawRoundedRectangle(&focus_rr, &accent_line_brush, 2.0 * s, None);
         }
         Ok(())
     })?;
-    Ok(accept_rect)
+    Ok(layout)
 }
 
 struct PillDraw<'a> {
@@ -1511,10 +1796,24 @@ fn show(opening: Opening) -> Result<(), String> {
             SetLayeredWindowAttributes(b, COLORREF(0), 1, LWA_ALPHA).map_err(|_| "button_alpha")?;
             Ok(b)
         };
+        let make_ghost_tile_button =
+            |title: &str, caption: &str, id: usize| -> Result<HWND, String> {
+                let label = format!("{title}. {caption}");
+                let b = make_child(
+                    "BUTTON",
+                    &label,
+                    id,
+                    WS_TABSTOP | WINDOW_STYLE(BS_CHECKBOX as u32),
+                    WS_EX_LAYERED,
+                )?;
+                SetLayeredWindowAttributes(b, COLORREF(0), 1, LWA_ALPHA)
+                    .map_err(|_| "button_alpha")?;
+                Ok(b)
+            };
 
         // Explicit top-to-bottom sibling z-order (preserved via SWP_NOZORDER on
         // every relayout so static-precedes-control UIA labeling never breaks):
-        //   guide_visual -> guide_a11y -> accept
+        //   guide_visual -> guide_a11y -> pause_btn -> accept -> tile_btns[0..4]
         //   pill_visual  -> notice_a11y -> settings
         //   close_visual -> close
         //   mode_visual  -> mode
@@ -1523,7 +1822,7 @@ fn show(opening: Opening) -> Result<(), String> {
         let guide_visual = make_layer(101)?;
         let guide_a11y_text = format!(
             "{}. {} {} {}",
-            copy.guide_title, copy.guide_body, copy.guide_steps[0], copy.guide_steps[1]
+            copy.guide_title, copy.guide_body, copy.guide_footer_shortcuts, copy.guide_footer
         );
         let guide_a11y = make_child(
             "STATIC",
@@ -1532,7 +1831,36 @@ fn show(opening: Opening) -> Result<(), String> {
             WINDOW_STYLE(0),
             WINDOW_EX_STYLE(0),
         )?;
+        let pause_btn = make_ghost_button(&copy.guide_pause_a11y, GUIDE_PAUSE)?;
         let accept = make_ghost_button(&copy.accept, ACCEPT)?;
+        let tile_btns = [
+            make_ghost_tile_button(
+                &copy.guide_tiles[0].title,
+                &copy.guide_tiles[0].caption,
+                GUIDE_TILE_0,
+            )?,
+            make_ghost_tile_button(
+                &copy.guide_tiles[1].title,
+                &copy.guide_tiles[1].caption,
+                GUIDE_TILE_0 + 1,
+            )?,
+            make_ghost_tile_button(
+                &copy.guide_tiles[2].title,
+                &copy.guide_tiles[2].caption,
+                GUIDE_TILE_0 + 2,
+            )?,
+            make_ghost_tile_button(
+                &copy.guide_tiles[3].title,
+                &copy.guide_tiles[3].caption,
+                GUIDE_TILE_0 + 3,
+            )?,
+        ];
+        let guide_ctrls = GuideControls {
+            visual: guide_visual,
+            pause_btn,
+            tile_btns,
+            accept_btn: accept,
+        };
 
         let pill_visual = make_layer(102)?;
         let notice_a11y = make_child("STATIC", "", 13, WINDOW_STYLE(0), WINDOW_EX_STYLE(0))?;
@@ -1622,13 +1950,48 @@ fn show(opening: Opening) -> Result<(), String> {
             },
         )?;
 
-        let mut motion = 1i32;
-        let _ = SystemParametersInfoW(
-            SPI_GETCLIENTAREAANIMATION,
-            0,
-            Some((&mut motion as *mut i32).cast()),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        );
+        let mut reduced_motion = system_reduced_motion();
+        let mut guide_motion = GuideMotionState::new_first_use(reduced_motion);
+        let mut guide_layout = GuideLayout::default();
+        let mut guide_dib: Option<Dib> = None;
+        let mut guide_scroll_y: i32 = 0;
+        let mut last_hovered_tile: Option<usize> = None;
+        let mut hover_seeded = false;
+        let mut guide_anim_running = false;
+        let mut last_guide_tick = Instant::now();
+        let mut guide_dirty = false;
+
+        let sync_tile_checks = |m: &GuideMotionState| {
+            for (i, &btn) in tile_btns.iter().enumerate() {
+                let state = if m.is_tile_active(i) {
+                    BST_CHECKED
+                } else {
+                    BST_UNCHECKED
+                };
+                let _ = SendMessageW(btn, BM_SETCHECK, Some(WPARAM(state)), None);
+            }
+        };
+        let sync_pause_label = |m: &GuideMotionState| {
+            let lbl = if m.user_paused() {
+                &copy.guide_play_a11y
+            } else {
+                &copy.guide_pause_a11y
+            };
+            let _ = SetWindowTextW(pause_btn, &HSTRING::from(lbl));
+        };
+        let sync_guide_timer = |running: &mut bool, last_tick: &mut Instant, want: bool| {
+            if want && !*running {
+                if SetTimer(Some(hwnd), GUIDE_ANIM_TIMER, GUIDE_ANIM_INTERVAL_MS, None) != 0 {
+                    *running = true;
+                    *last_tick = Instant::now();
+                }
+            } else if !want && *running {
+                let _ = KillTimer(Some(hwnd), GUIDE_ANIM_TIMER);
+                *running = false;
+            }
+        };
+        sync_tile_checks(&guide_motion);
+        sync_pause_label(&guide_motion);
 
         let mut intro = input(|i| i.guide());
         let mut initial_mode = if intro {
@@ -1657,18 +2020,17 @@ fn show(opening: Opening) -> Result<(), String> {
         let mut edit_line_h = scale_px(36, scale);
         let mut edit_has_text = false;
         let mut close_rect = layout_close(width, scale);
-        let mut accept_rect = RectI::default();
         let mut settings_rect: Option<RectI> = None;
         let mut last_close_state: Option<(bool, bool, bool, bool)> = None;
         let mut last_mode_state: Option<(bool, bool, bool)> = None;
-        let mut last_guide_state: Option<(bool, bool, bool, bool)> = None;
+        let mut last_guide_state: Option<GuideVisualKey> = None;
         let mut last_pill_state: Option<(bool, bool, bool)> = None;
         let mut last_caret_shown = false;
         let mut caret_reset_ms: u64 = 0;
         let blink_ms = GetCaretBlinkTime();
         let mut msg = MSG::default();
 
-        if SetTimer(Some(hwnd), 1, 40, None) == 0 {
+        if SetTimer(Some(hwnd), MAIN_TIMER, 40, None) == 0 {
             let _ = DeleteObject(edit_font.into());
             return Err("timer".into());
         }
@@ -1686,7 +2048,56 @@ fn show(opening: Opening) -> Result<(), String> {
                     break;
                 }
 
-                if msg.message == WM_TIMER && msg.hwnd == hwnd {
+                if msg.message == WM_TIMER && msg.hwnd == hwnd && msg.wParam.0 == GUIDE_ANIM_TIMER {
+                    if intro && activated && guide_motion.is_animating() {
+                        let now = Instant::now();
+                        let dt_ms = now.duration_since(last_guide_tick).as_secs_f32() * 1000.0;
+                        last_guide_tick = now;
+                        if guide_motion.tick(dt_ms) {
+                            let (w, h) = last_size;
+                            if w > 0 && h > 0 {
+                                let focused = focus_handle();
+                                let focused_tile = tile_btns.iter().position(|&b| b == focused);
+                                let _ = GetCursorPos(&mut mouse);
+                                let _ = ScreenToClient(hwnd, &mut mouse);
+                                let (mx, my) = (mouse.x, mouse.y);
+                                let pause_hovered = !reduced_motion
+                                    && guide_layout.pause_hit_client.contains(mx, my);
+                                let cta_hovered = guide_layout.cta_hit_client.contains(mx, my);
+                                let cta_pressed =
+                                    cta_hovered && GetKeyState(VK_LBUTTON.0.into()) < 0;
+                                let hovered_tile = guide_layout.tile_hit_at(mx, my);
+                                guide_layout = render_guide(
+                                    &mut d2d,
+                                    &mut guide_dib,
+                                    &guide_ctrls,
+                                    GuideDraw {
+                                        window_w: w,
+                                        window_h: h,
+                                        scale,
+                                        copy: &copy,
+                                        motion: &guide_motion,
+                                        dark_theme: sys_dark,
+                                        hovered_tile,
+                                        focused_tile,
+                                        pause_hovered,
+                                        pause_focused: focused == pause_btn,
+                                        cta_hovered,
+                                        cta_pressed,
+                                        cta_focused: focused == accept,
+                                        scroll_y: guide_scroll_y,
+                                    },
+                                )?;
+                                guide_scroll_y = guide_layout.scroll_y;
+                            }
+                        }
+                    } else {
+                        sync_guide_timer(&mut guide_anim_running, &mut last_guide_tick, false);
+                    }
+                    continue;
+                }
+
+                if msg.message == WM_TIMER && msg.hwnd == hwnd && msg.wParam.0 == MAIN_TIMER {
                     GetClientRect(hwnd, &mut rect).map_err(|_| "client")?;
                     let (w, h) = (rect.right, rect.bottom);
                     let size_changed = last_size != (w, h);
@@ -1708,6 +2119,31 @@ fn show(opening: Opening) -> Result<(), String> {
                         if next_dark != sys_dark {
                             sys_dark = next_dark;
                             last_guide_state = None;
+                        }
+                        let next_reduced = system_reduced_motion();
+                        if next_reduced != reduced_motion {
+                            reduced_motion = next_reduced;
+                            guide_motion.set_reduced_motion(reduced_motion);
+                            if intro && reduced_motion && focus_handle() == pause_btn {
+                                let _ = SetFocus(Some(accept));
+                            }
+                            sync_tile_checks(&guide_motion);
+                            sync_guide_timer(
+                                &mut guide_anim_running,
+                                &mut last_guide_tick,
+                                intro && activated && guide_motion.is_animating(),
+                            );
+                            last_guide_state = None;
+                            if sent {
+                                let night = scene_night.unwrap_or(expected_initial_night);
+                                host.send(json!({
+                                    "type": "glow.state",
+                                    "mode": if night { "typing" } else { "voice" },
+                                    "voiceBrightness": 1,
+                                    "keyboardBrightness": 0.35,
+                                    "reducedMotion": reduced_motion
+                                }))?;
+                            }
                         }
                     }
 
@@ -1733,7 +2169,7 @@ fn show(opening: Opening) -> Result<(), String> {
                                 "mode": if expected_initial_night { "typing" } else { "voice" },
                                 "voiceBrightness": 1,
                                 "keyboardBrightness": 0.35,
-                                "reducedMotion": motion == 0
+                                "reducedMotion": reduced_motion
                             }))?;
                             scene_night = Some(expected_initial_night);
                             sent = true;
@@ -1757,26 +2193,47 @@ fn show(opening: Opening) -> Result<(), String> {
                             false,
                         )?;
                         if intro {
-                            accept_rect = render_guide(
+                            guide_layout = render_guide(
                                 &mut d2d,
-                                guide_visual,
-                                accept,
+                                &mut guide_dib,
+                                &guide_ctrls,
                                 GuideDraw {
                                     window_w: w,
                                     window_h: h,
                                     scale,
                                     copy: &copy,
+                                    motion: &guide_motion,
                                     dark_theme: sys_dark,
+                                    hovered_tile: None,
+                                    focused_tile: None,
+                                    pause_hovered: false,
+                                    pause_focused: false,
                                     cta_hovered: false,
                                     cta_pressed: false,
                                     cta_focused: true,
+                                    scroll_y: guide_scroll_y,
                                 },
                             )?;
+                            guide_scroll_y = guide_layout.scroll_y;
                             place_preserve_z(guide_a11y, RectI::from_xywh(0, 0, 0, 0));
                             let _ = ShowWindow(guide_a11y, SW_SHOWNA);
                             let _ = ShowWindow(accept, SW_SHOWNA);
                             let _ = ShowWindow(guide_visual, SW_SHOWNA);
-                            last_guide_state = Some((sys_dark, false, false, true));
+                            last_guide_state = Some(GuideVisualKey {
+                                dark: sys_dark,
+                                reduced_motion,
+                                active_idx: guide_motion.active_idx(),
+                                user_paused: guide_motion.user_paused(),
+                                hovered_tile: None,
+                                focused_tile: None,
+                                pause_hovered: false,
+                                pause_focused: false,
+                                cta_hovered: false,
+                                cta_pressed: false,
+                                cta_focused: true,
+                                scroll_y: guide_scroll_y,
+                            });
+                            hover_seeded = false;
                             ui_typing = None;
                         } else if expected_initial_night {
                             let _ = SetWindowTextW(mode, &HSTRING::from(&copy.voice));
@@ -1816,6 +2273,15 @@ fn show(opening: Opening) -> Result<(), String> {
                         activated = true;
                         if intro {
                             let _ = SetFocus(Some(accept));
+                            let _ = GetCursorPos(&mut mouse);
+                            let _ = ScreenToClient(hwnd, &mut mouse);
+                            last_hovered_tile = guide_layout.tile_hit_at(mouse.x, mouse.y);
+                            hover_seeded = true;
+                            sync_guide_timer(
+                                &mut guide_anim_running,
+                                &mut last_guide_tick,
+                                guide_motion.is_animating(),
+                            );
                         } else {
                             if !input(|i| i.start()) {
                                 break;
@@ -1870,26 +2336,64 @@ fn show(opening: Opening) -> Result<(), String> {
                     }
 
                     if intro {
-                        let cta_hovered = accept_rect.contains(mx, my);
+                        let hovered_tile = guide_layout.tile_hit_at(mx, my);
+                        if !hover_seeded {
+                            last_hovered_tile = hovered_tile;
+                            hover_seeded = true;
+                        } else if hovered_tile != last_hovered_tile {
+                            last_hovered_tile = hovered_tile;
+                            if let Some(idx) = hovered_tile {
+                                guide_motion.hover_tile(idx);
+                                sync_tile_checks(&guide_motion);
+                                last_guide_tick = Instant::now();
+                            }
+                        }
+                        let pause_hovered =
+                            !reduced_motion && guide_layout.pause_hit_client.contains(mx, my);
+                        let cta_hovered = guide_layout.cta_hit_client.contains(mx, my);
                         let cta_pressed = cta_hovered && GetKeyState(VK_LBUTTON.0.into()) < 0;
-                        let g_state = (sys_dark, cta_hovered, cta_pressed, focused == accept);
+                        let focused_tile = tile_btns.iter().position(|&b| b == focused);
+                        let g_state = GuideVisualKey {
+                            dark: sys_dark,
+                            reduced_motion,
+                            active_idx: guide_motion.active_idx(),
+                            user_paused: guide_motion.user_paused(),
+                            hovered_tile,
+                            focused_tile,
+                            pause_hovered,
+                            pause_focused: focused == pause_btn,
+                            cta_hovered,
+                            cta_pressed,
+                            cta_focused: focused == accept,
+                            scroll_y: guide_scroll_y,
+                        };
                         if last_guide_state != Some(g_state) {
-                            accept_rect = render_guide(
+                            guide_layout = render_guide(
                                 &mut d2d,
-                                guide_visual,
-                                accept,
+                                &mut guide_dib,
+                                &guide_ctrls,
                                 GuideDraw {
                                     window_w: w,
                                     window_h: h,
                                     scale,
                                     copy: &copy,
-                                    dark_theme: sys_dark,
-                                    cta_hovered: g_state.1,
-                                    cta_pressed: g_state.2,
-                                    cta_focused: g_state.3,
+                                    motion: &guide_motion,
+                                    dark_theme: g_state.dark,
+                                    hovered_tile: g_state.hovered_tile,
+                                    focused_tile: g_state.focused_tile,
+                                    pause_hovered: g_state.pause_hovered,
+                                    pause_focused: g_state.pause_focused,
+                                    cta_hovered: g_state.cta_hovered,
+                                    cta_pressed: g_state.cta_pressed,
+                                    cta_focused: g_state.cta_focused,
+                                    scroll_y: guide_scroll_y,
                                 },
                             )?;
-                            last_guide_state = Some(g_state);
+                            guide_scroll_y = guide_layout.scroll_y;
+                            last_guide_state = Some(GuideVisualKey {
+                                scroll_y: guide_scroll_y,
+                                ..g_state
+                            });
                         }
                         continue;
                     }
@@ -1918,7 +2422,7 @@ fn show(opening: Opening) -> Result<(), String> {
                                 "mode": "typing",
                                 "voiceBrightness": 1,
                                 "keyboardBrightness": 0.35,
-                                "reducedMotion": motion == 0
+                                "reducedMotion": reduced_motion
                             }))?;
                             scene_night = Some(true);
                             last_close_state = None;
@@ -1942,7 +2446,7 @@ fn show(opening: Opening) -> Result<(), String> {
                                     "mode": "voice",
                                     "voiceBrightness": 1,
                                     "keyboardBrightness": 0.35,
-                                    "reducedMotion": motion == 0
+                                    "reducedMotion": reduced_motion
                                 }))?;
                                 scene_night = Some(false);
                             }
@@ -1958,7 +2462,7 @@ fn show(opening: Opening) -> Result<(), String> {
                                     "mode": "typing",
                                     "voiceBrightness": 1,
                                     "keyboardBrightness": 0.35,
-                                    "reducedMotion": motion == 0
+                                    "reducedMotion": reduced_motion
                                 }))?;
                                 scene_night = Some(true);
                             }
@@ -2139,20 +2643,160 @@ fn show(opening: Opening) -> Result<(), String> {
                     continue;
                 }
 
+                let mut skip_dispatch = false;
                 if activated {
-                    if intro
-                        && ((msg.message == WAKE && key == ACCEPT)
-                            || (msg.message == WM_KEYDOWN && key == 13))
-                    {
-                        let _ = ShowWindow(accept, SW_HIDE);
-                        let _ = ShowWindow(guide_a11y, SW_HIDE);
-                        let _ = ShowWindow(guide_visual, SW_HIDE);
-                        intro = false;
-                        last_guide_state = None;
-                        if !input(|i| i.start()) {
-                            break;
+                    if intro {
+                        if msg.message == WM_MOUSEWHEEL && guide_layout.max_scroll > 0 {
+                            let delta = ((msg.wParam.0 >> 16) as u16) as i16 as i32;
+                            let step = -delta * scale_px(32, scale) / 120;
+                            let next = (guide_scroll_y + step).clamp(0, guide_layout.max_scroll);
+                            if next != guide_scroll_y {
+                                guide_scroll_y = next;
+                                guide_dirty = true;
+                            }
+                            skip_dispatch = true;
+                        } else if msg.message == WAKE && key == GUIDE_PAUSE {
+                            guide_motion.toggle_pause();
+                            sync_pause_label(&guide_motion);
+                            sync_guide_timer(
+                                &mut guide_anim_running,
+                                &mut last_guide_tick,
+                                guide_motion.is_animating(),
+                            );
+                            guide_dirty = true;
+                            skip_dispatch = true;
+                        } else if msg.message == WAKE
+                            && (GUIDE_TILE_0..=GUIDE_TILE_LAST).contains(&key)
+                        {
+                            let idx = key - GUIDE_TILE_0;
+                            guide_motion.activate_tile(idx);
+                            sync_tile_checks(&guide_motion);
+                            sync_pause_label(&guide_motion);
+                            sync_guide_timer(
+                                &mut guide_anim_running,
+                                &mut last_guide_tick,
+                                guide_motion.is_animating(),
+                            );
+                            guide_dirty = true;
+                            skip_dispatch = true;
+                        } else if msg.message == WM_KEYDOWN && key == 9 {
+                            let backward = GetKeyState(VK_SHIFT.0.into()) < 0;
+                            let focused = focus_handle();
+                            let current = if focused == pause_btn {
+                                Some(GuideFocusTarget::Pause)
+                            } else if focused == accept {
+                                Some(GuideFocusTarget::Accept)
+                            } else {
+                                tile_btns
+                                    .iter()
+                                    .position(|&b| b == focused)
+                                    .map(GuideFocusTarget::Tile)
+                            };
+                            let target = next_guide_focus(current, backward, reduced_motion);
+                            let next_hwnd = match target {
+                                GuideFocusTarget::Pause => pause_btn,
+                                GuideFocusTarget::Tile(i) => {
+                                    guide_scroll_y = guide_layout.scroll_for_tile(i);
+                                    tile_btns[i]
+                                }
+                                GuideFocusTarget::Accept => accept,
+                            };
+                            let (w, h) = last_size;
+                            if w > 0 && h > 0 {
+                                let focused_tile = match target {
+                                    GuideFocusTarget::Tile(i) => Some(i),
+                                    _ => None,
+                                };
+                                guide_layout = render_guide(
+                                    &mut d2d,
+                                    &mut guide_dib,
+                                    &guide_ctrls,
+                                    GuideDraw {
+                                        window_w: w,
+                                        window_h: h,
+                                        scale,
+                                        copy: &copy,
+                                        motion: &guide_motion,
+                                        dark_theme: sys_dark,
+                                        hovered_tile: last_hovered_tile,
+                                        focused_tile,
+                                        pause_hovered: false,
+                                        pause_focused: target == GuideFocusTarget::Pause,
+                                        cta_hovered: false,
+                                        cta_pressed: false,
+                                        cta_focused: target == GuideFocusTarget::Accept,
+                                        scroll_y: guide_scroll_y,
+                                    },
+                                )?;
+                                guide_scroll_y = guide_layout.scroll_y;
+                                last_guide_state = None;
+                            }
+                            let _ = SetFocus(Some(next_hwnd));
+                            continue;
+                        } else if msg.message == WM_KEYDOWN && key == 13 {
+                            let focused = focus_handle();
+                            if focused == close {
+                                break;
+                            }
+                            if focused == pause_btn && !reduced_motion {
+                                guide_motion.toggle_pause();
+                                sync_pause_label(&guide_motion);
+                                sync_guide_timer(
+                                    &mut guide_anim_running,
+                                    &mut last_guide_tick,
+                                    guide_motion.is_animating(),
+                                );
+                                guide_dirty = true;
+                                skip_dispatch = true;
+                            } else if let Some(idx) = tile_btns.iter().position(|&b| b == focused) {
+                                guide_motion.activate_tile(idx);
+                                sync_tile_checks(&guide_motion);
+                                sync_pause_label(&guide_motion);
+                                sync_guide_timer(
+                                    &mut guide_anim_running,
+                                    &mut last_guide_tick,
+                                    guide_motion.is_animating(),
+                                );
+                                guide_dirty = true;
+                                skip_dispatch = true;
+                            } else {
+                                sync_guide_timer(
+                                    &mut guide_anim_running,
+                                    &mut last_guide_tick,
+                                    false,
+                                );
+                                let _ = ShowWindow(accept, SW_HIDE);
+                                let _ = ShowWindow(pause_btn, SW_HIDE);
+                                for &btn in &tile_btns {
+                                    let _ = ShowWindow(btn, SW_HIDE);
+                                }
+                                let _ = ShowWindow(guide_a11y, SW_HIDE);
+                                let _ = ShowWindow(guide_visual, SW_HIDE);
+                                guide_dib = None;
+                                intro = false;
+                                last_guide_state = None;
+                                if !input(|i| i.start()) {
+                                    break;
+                                }
+                                continue;
+                            }
+                        } else if msg.message == WAKE && key == ACCEPT {
+                            sync_guide_timer(&mut guide_anim_running, &mut last_guide_tick, false);
+                            let _ = ShowWindow(accept, SW_HIDE);
+                            let _ = ShowWindow(pause_btn, SW_HIDE);
+                            for &btn in &tile_btns {
+                                let _ = ShowWindow(btn, SW_HIDE);
+                            }
+                            let _ = ShowWindow(guide_a11y, SW_HIDE);
+                            let _ = ShowWindow(guide_visual, SW_HIDE);
+                            guide_dib = None;
+                            intro = false;
+                            last_guide_state = None;
+                            if !input(|i| i.start()) {
+                                break;
+                            }
+                            continue;
                         }
-                        continue;
                     }
                     if msg.message == WAKE && key == CLOSE {
                         break;
@@ -2292,7 +2936,7 @@ fn show(opening: Opening) -> Result<(), String> {
                                         "mode": "typing",
                                         "voiceBrightness": 1,
                                         "keyboardBrightness": 0.35,
-                                        "reducedMotion": motion == 0
+                                        "reducedMotion": reduced_motion
                                     }))?;
                                     scene_night = Some(true);
                                     last_close_state = None;
@@ -2353,8 +2997,50 @@ fn show(opening: Opening) -> Result<(), String> {
                         }
                     }
                 }
-                let _ = TranslateMessage(&msg);
-                DispatchMessageW(&msg);
+                if !skip_dispatch {
+                    let _ = TranslateMessage(&msg);
+                    DispatchMessageW(&msg);
+                }
+
+                if activated && intro && guide_dirty {
+                    guide_dirty = false;
+                    let (w, h) = last_size;
+                    if w > 0 && h > 0 {
+                        let focused = focus_handle();
+                        let focused_tile = tile_btns.iter().position(|&b| b == focused);
+                        let _ = GetCursorPos(&mut mouse);
+                        let _ = ScreenToClient(hwnd, &mut mouse);
+                        let (mx, my) = (mouse.x, mouse.y);
+                        let hovered_tile = guide_layout.tile_hit_at(mx, my);
+                        let pause_hovered =
+                            !reduced_motion && guide_layout.pause_hit_client.contains(mx, my);
+                        let cta_hovered = guide_layout.cta_hit_client.contains(mx, my);
+                        let cta_pressed = cta_hovered && GetKeyState(VK_LBUTTON.0.into()) < 0;
+                        guide_layout = render_guide(
+                            &mut d2d,
+                            &mut guide_dib,
+                            &guide_ctrls,
+                            GuideDraw {
+                                window_w: w,
+                                window_h: h,
+                                scale,
+                                copy: &copy,
+                                motion: &guide_motion,
+                                dark_theme: sys_dark,
+                                hovered_tile,
+                                focused_tile,
+                                pause_hovered,
+                                pause_focused: focused == pause_btn,
+                                cta_hovered,
+                                cta_pressed,
+                                cta_focused: focused == accept,
+                                scroll_y: guide_scroll_y,
+                            },
+                        )?;
+                        guide_scroll_y = guide_layout.scroll_y;
+                        last_guide_state = None;
+                    }
+                }
 
                 // Immediate visual sync after typing/selection/scroll events so
                 // keystrokes never wait for the 40 ms timer tick.
@@ -2397,6 +3083,9 @@ fn show(opening: Opening) -> Result<(), String> {
             Ok(())
         })();
 
+        if guide_anim_running {
+            let _ = KillTimer(Some(hwnd), GUIDE_ANIM_TIMER);
+        }
         if scene_night == Some(true) && host.is_ready() {
             let _ = send_typing_clear(&host);
         }
