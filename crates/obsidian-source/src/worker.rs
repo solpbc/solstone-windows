@@ -210,6 +210,8 @@ pub(crate) struct Worker<J: Journal> {
     next_scan: CheckSchedule,
     next_vault_check: CheckSchedule,
     capability: CapabilityCache,
+    was_paused: bool,
+    last_scan_ok: bool,
 }
 
 impl<J: Journal> Worker<J> {
@@ -251,6 +253,8 @@ impl<J: Journal> Worker<J> {
             next_scan: CheckSchedule::default(),
             next_vault_check: CheckSchedule::default(),
             capability: CapabilityCache::default(),
+            was_paused: false,
+            last_scan_ok: true,
         };
         (handle, worker)
     }
@@ -399,6 +403,7 @@ impl<J: Journal> Worker<J> {
                     let outcome = self
                         .with_engine(move |engine| engine.scan_with_options(&cancel, true))
                         .await;
+                    self.last_scan_ok = matches!(outcome, Some(Ok(ScanOutcome::Done)));
                     match outcome {
                         Some(Ok(ScanOutcome::Cancelled)) => {
                             self.cancel.store(false, Ordering::Release)
@@ -453,10 +458,16 @@ impl<J: Journal> Worker<J> {
         if !self.engine.as_ref().is_some_and(Engine::should_scan) {
             return false;
         }
+        let paused = self.paused();
+        if self.was_paused && !paused {
+            self.next_scan.defer(Duration::ZERO);
+        }
+        self.was_paused = paused;
         let mut busy = false;
         if self.next_scan.due() {
             let cancel = Arc::clone(&self.cancel);
             let outcome = self.with_engine(move |engine| engine.scan(&cancel)).await;
+            self.last_scan_ok = matches!(outcome, Some(Ok(ScanOutcome::Done)));
             match outcome {
                 Some(Ok(ScanOutcome::Cancelled)) => self.cancel.store(false, Ordering::Release),
                 Some(Err(error)) => {
@@ -471,16 +482,22 @@ impl<J: Journal> Worker<J> {
             self.next_scan
                 .defer(solstone_vault::next_scan_delay(duration));
         }
-        if !self.paused() {
-            let closed = self
-                .with_engine(|engine| engine.close_due_windows(CLOSE_BATCH))
-                .await;
-            match closed {
-                Some(Ok(count)) if count == CLOSE_BATCH => busy = true,
-                Some(Err(error)) => {
-                    tracing::warn!(target: "obsidian", %error, "Obsidian window close failed");
+        let paused_now = self.paused();
+        if paused_now {
+            self.was_paused = true;
+        }
+        if !paused && !paused_now {
+            if self.last_scan_ok {
+                let closed = self
+                    .with_engine(|engine| engine.close_due_windows(CLOSE_BATCH))
+                    .await;
+                match closed {
+                    Some(Ok(count)) if count == CLOSE_BATCH => busy = true,
+                    Some(Err(error)) => {
+                        tracing::warn!(target: "obsidian", %error, "Obsidian window close failed");
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
             if self.journal_supports_notes().await {
                 busy |= self.deliver_one().await;

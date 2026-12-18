@@ -718,3 +718,112 @@ async fn worker_turn_on_switches_vault_even_when_healthy_and_keeps_current_on_re
     assert!(!switched.failed);
     assert_eq!(switched.status.vault.as_deref(), Some("SecondVault"));
 }
+
+#[tokio::test]
+async fn unpausing_while_scan_deferred_scans_before_closing_due_windows() {
+    let mut f = fixture();
+    write_note(&f.vault, "a.md", "alpha", T0 - 3_600_000);
+    f.paused.store(true, Ordering::SeqCst);
+    turn_on(&mut f).await;
+    assert_eq!(state(&f).status.waiting, 1);
+
+    // Delete while paused and record the first miss.
+    fs::remove_file(f.vault.join("a.md")).unwrap();
+    f.clock.fetch_add(60_000, Ordering::SeqCst);
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+
+    // Unpause while next_scan is deferred: step must scan (confirming delete)
+    // before closing the already-due window.
+    f.clock.fetch_add(60_000, Ordering::SeqCst);
+    f.paused.store(false, Ordering::SeqCst);
+    f.worker.next_scan.defer(Duration::from_secs(3600));
+    f.worker.step().await;
+    assert_eq!(f.journal.delivered_count(), 0);
+    assert_eq!(state(&f).status.waiting, 0);
+}
+
+#[tokio::test]
+async fn failed_cancelled_and_try_again_scans_skip_close_but_deliver_packed_outbox() {
+    let mut f = fixture();
+    write_note(&f.vault, "packed.md", "already packed", T0 - 7_200_000);
+    f.paused.store(true, Ordering::SeqCst);
+    turn_on(&mut f).await;
+
+    // Pack packed.md without delivering it.
+    *f.journal.current_capability.lock().unwrap() = Some(Capability::NotListed);
+    f.worker.capability.clear();
+    f.paused.store(false, Ordering::SeqCst);
+    f.worker.step().await;
+    assert_eq!(f.journal.delivered_count(), 0);
+    assert_eq!(state(&f).status.waiting, 1);
+
+    // Pause and stage pending.md (due window, not yet packed).
+    f.paused.store(true, Ordering::SeqCst);
+    write_note(&f.vault, "pending.md", "still pending", T0 - 3_600_000);
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+    assert_eq!(state(&f).status.waiting, 2);
+
+    // Unreadable scan skips closing pending.md while still delivering packed.md.
+    *f.journal.current_capability.lock().unwrap() = Some(Capability::Supported);
+    f.worker.capability.clear();
+    let parked = f.temp.path().join("parked");
+    fs::rename(&f.vault, &parked).unwrap();
+    f.paused.store(false, Ordering::SeqCst);
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+    assert!(!f.worker.last_scan_ok);
+    assert_eq!(f.journal.delivered_count(), 1);
+    assert_eq!(state(&f).status.waiting, 1);
+
+    // Command::TryAgain against an unreadable vault also clears last_scan_ok and
+    // defers next_scan, so the following step does not close pending.md.
+    f.worker.last_scan_ok = true;
+    let (tx, rx) = oneshot::channel();
+    f.worker.handle(Command::TryAgain(tx)).await;
+    let _ = rx.await.unwrap();
+    assert!(!f.worker.last_scan_ok);
+    f.worker.step().await;
+    assert_eq!(f.journal.delivered_count(), 1);
+    assert_eq!(state(&f).status.waiting, 1);
+
+    // Restore vault; storage Err(_) clears last_scan_ok and skips close.
+    fs::rename(&parked, &f.vault).unwrap();
+    write_note(&f.vault, "trigger.md", "triggers save", T0 - 1_800_000);
+    let tid = &solstone_vault::wire::sha256_hex(f.vault.to_str().unwrap().as_bytes())[..16];
+    let tmp = f
+        .temp
+        .path()
+        .join("state")
+        .join("tables")
+        .join(format!(".{tid}.json.tmp"));
+    fs::create_dir(&tmp).unwrap();
+    f.worker.last_scan_ok = true;
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+    fs::remove_dir(&tmp).unwrap();
+    assert!(!f.worker.last_scan_ok);
+    assert_eq!(f.journal.delivered_count(), 1);
+
+    // Cancelled scan clears last_scan_ok and skips close.
+    for i in 0..1200 {
+        write_note(&f.vault, &format!("c{i:04}.md"), "c", T0 - 1_200_000);
+    }
+    f.worker.cancel.store(true, Ordering::Release);
+    f.worker.last_scan_ok = true;
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+    assert!(!f.worker.last_scan_ok);
+    assert_eq!(f.journal.delivered_count(), 1);
+
+    // Once a clean scan completes, pending.md closes and delivers.
+    for i in 0..1200 {
+        fs::remove_file(f.vault.join(format!("c{i:04}.md"))).unwrap();
+    }
+    fs::remove_file(f.vault.join("trigger.md")).unwrap();
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+    assert!(f.worker.last_scan_ok);
+    assert_eq!(f.journal.delivered_count(), 2);
+}

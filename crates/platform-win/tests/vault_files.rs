@@ -297,6 +297,8 @@ fn compaction_renames_over_the_open_pending_log() {
         observed_at: stamp,
         content_hash: Some("x".repeat(64)),
         first_sight: false,
+        incarnation: None,
+        replaces_sealed_window: None,
     };
     let mut pending = Pending::open(&path).unwrap();
     pending
