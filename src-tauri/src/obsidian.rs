@@ -257,7 +257,9 @@ async fn send_sessions(
         return None;
     }
     let pairing = client.journal_identity().client_cert_sha256;
-    let state = sessions("scan", String::new(), pairing.clone()).await.ok()?;
+    let state = sessions("scan", String::new(), pairing.clone())
+        .await
+        .ok()?;
     let pending = ["codex", "claude_code"]
         .iter()
         .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0);
@@ -279,7 +281,9 @@ async fn send_sessions(
         if takes && state["finals"] != true {
             sessions("finals", String::new(), pairing).await.ok()?;
         } else if !takes && state["finals"] == true {
-            sessions("finals", String::new(), String::new()).await.ok()?;
+            sessions("finals", String::new(), String::new())
+                .await
+                .ok()?;
         }
     }
     if want_finals {
