@@ -143,8 +143,9 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         name: "log_save",
         owner: None,
     },
-    // Known-folder allocation, handle-bound ACL conversion and exclusive
-    // file creation. Record decoding and publication remain safe Rust.
+    // Known-folder allocation, handle-bound ACL conversion, the descriptor text
+    // round trip and exclusive file creation. Record decoding and publication
+    // remain safe Rust.
     ApprovedNode {
         path: "crates/platform-win/src/private_file.rs",
         kind: ApprovedKind::Fn,
@@ -155,6 +156,18 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         path: "crates/platform-win/src/private_file.rs",
         kind: ApprovedKind::Fn,
         name: "check_acl",
+        owner: None,
+    },
+    ApprovedNode {
+        path: "crates/platform-win/src/private_file.rs",
+        kind: ApprovedKind::Fn,
+        name: "sd_text",
+        owner: None,
+    },
+    ApprovedNode {
+        path: "crates/platform-win/src/private_file.rs",
+        kind: ApprovedKind::Fn,
+        name: "canonical_sddl",
         owner: None,
     },
     ApprovedNode {

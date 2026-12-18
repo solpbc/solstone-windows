@@ -19,8 +19,8 @@ use windows::Win32::Security::Authorization::{
     SE_FILE_OBJECT,
 };
 use windows::Win32::Security::{
-    DACL_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
-    SECURITY_ATTRIBUTES,
+    DACL_SECURITY_INFORMATION, OBJECT_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
 };
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, GetDriveTypeW, GetFileInformationByHandle, GetFinalPathNameByHandleW,
@@ -73,18 +73,66 @@ fn expected_acl() -> io::Result<&'static str> {
     Ok(EXPECTED.get_or_init(|| acl).as_str())
 }
 
+/// The fields compared: owner and DACL, fetched and printed together.
+const ACL_FIELDS: OBJECT_SECURITY_INFORMATION =
+    OBJECT_SECURITY_INFORMATION(OWNER_SECURITY_INFORMATION.0 | DACL_SECURITY_INFORMATION.0);
+
+/// Owner and DACL of a descriptor as SDDL text. Windows prints well-known and
+/// built-in accounts as aliases (the built-in Administrator, RID 500, comes back
+/// as `LA`), so text from a handle never spells such an account as a full SID.
+#[allow(unsafe_code)]
+fn sd_text(sd: PSECURITY_DESCRIPTOR) -> io::Result<String> {
+    let mut text = PWSTR::null();
+    // SAFETY: `sd` is a live descriptor. On failure nothing is allocated. On
+    // success the string is a local allocation: copy it, free it once, then
+    // report any UTF-16 error.
+    unsafe {
+        ConvertSecurityDescriptorToStringSecurityDescriptorW(
+            sd,
+            SDDL_REVISION_1,
+            ACL_FIELDS,
+            &mut text,
+            None,
+        )?;
+        let actual = text.to_string();
+        let _ = LocalFree(HLOCAL(text.0.cast()));
+        actual.map_err(io::Error::other)
+    }
+}
+
+/// SDDL text in the system's own spelling, by a round trip through a binary
+/// descriptor, so that a descriptor we write compares equal to the text the
+/// system prints for it.
+#[allow(unsafe_code)]
+fn canonical_sddl(sddl: &str) -> io::Result<String> {
+    let wide: Vec<u16> = sddl.encode_utf16().chain([0]).collect();
+    let mut sd = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: `wide` is a live terminated string. The converted descriptor is a
+    // local allocation, released once after it is printed.
+    unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            PCWSTR(wide.as_ptr()),
+            SDDL_REVISION_1,
+            &mut sd,
+            None,
+        )?;
+        let text = sd_text(sd);
+        let _ = LocalFree(HLOCAL(sd.0));
+        text
+    }
+}
+
 #[allow(unsafe_code)]
 fn check_acl(handle: HANDLE, expected: &str) -> io::Result<()> {
-    let fields = OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION;
     let mut sd = PSECURITY_DESCRIPTOR::default();
-    let mut text = PWSTR::null();
-    // SAFETY: both APIs return local allocations. Copy before release, including
-    // the error path if conversion fails. Compare the entire protected DACL.
+    // SAFETY: on success the API returns a local allocation: print it, then
+    // release it on every path. On failure nothing is allocated. Compare the
+    // entire protected DACL.
     let actual = unsafe {
         GetSecurityInfo(
             handle,
             SE_FILE_OBJECT,
-            fields,
+            ACL_FIELDS,
             None,
             None,
             None,
@@ -92,20 +140,13 @@ fn check_acl(handle: HANDLE, expected: &str) -> io::Result<()> {
             Some(&mut sd),
         )
         .ok()?;
-        let result = ConvertSecurityDescriptorToStringSecurityDescriptorW(
-            sd,
-            SDDL_REVISION_1,
-            fields,
-            &mut text,
-            None,
-        );
+        let text = sd_text(sd);
         let _ = LocalFree(HLOCAL(sd.0));
-        result?;
-        let actual = text.to_string();
-        let _ = LocalFree(HLOCAL(text.0.cast()));
-        actual.map_err(io::Error::other)?
+        text?
     };
-    if actual != expected {
+    // Both sides use the system's spelling: the handle's text is printed by it
+    // and the expected text is put through the same printer.
+    if actual != canonical_sddl(expected)? {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
     Ok(())
@@ -404,5 +445,63 @@ mod tests {
         )
         .is_err());
         assert!(open(Path::new(r"C:\Windows\System32\drivers\etc\hosts"), false).is_err());
+    }
+
+    #[test]
+    fn aliased_accounts_compare_equal_to_their_full_sid_spelling_and_nothing_looser() {
+        // Built-in accounts print as aliases while a SID we write is spelled in
+        // full, so for those accounts the text from a handle differs from it.
+        for (sid, alias) in [("S-1-5-32-544", "BA"), ("S-1-5-18", "SY")] {
+            let full = format!("O:{sid}D:P(A;;FA;;;{sid})");
+            let printed = format!("O:{alias}D:P(A;;FA;;;{alias})");
+            assert_eq!(canonical_sddl(&full).unwrap(), printed);
+            assert_eq!(canonical_sddl(&printed).unwrap(), printed);
+        }
+        // An account Windows does not alias is spelled exactly as written.
+        let plain = "O:S-1-5-21-1-2-3-1001D:P(A;;FA;;;S-1-5-21-1-2-3-1001)";
+        assert_eq!(canonical_sddl(plain).unwrap(), plain);
+        // The machine-relative aliases (LA, LG, DA, DU) belong to this machine's
+        // own account domain only. Another domain's RIDs keep their full SID, so
+        // canonical text never makes one machine's account stand for another's.
+        for rid in [500, 501, 512, 513] {
+            let foreign = format!("O:S-1-5-21-1-2-3-{rid}D:P(A;;FA;;;S-1-5-21-1-2-3-{rid})");
+            assert_eq!(canonical_sddl(&foreign).unwrap(), foreign);
+        }
+
+        let want = canonical_sddl("O:S-1-5-32-544D:P(A;;FA;;;S-1-5-32-544)").unwrap();
+        assert_eq!(
+            canonical_sddl("O:BAD:P(A;;0x1f01ff;;;BA)").unwrap(),
+            want,
+            "the same access spelled as a mask"
+        );
+        for looser in [
+            "O:SYD:P(A;;FA;;;SY)",
+            "O:BAD:P(A;;FA;;;SY)",
+            "O:SYD:P(A;;FA;;;BA)",
+            "O:BAD:(A;;FA;;;BA)",
+            "O:BAD:P(A;;FA;;;BA)(A;;FA;;;SY)",
+            "O:BAD:P(A;;FR;;;BA)",
+            "O:BAD:P(D;;FA;;;SY)(A;;FA;;;BA)",
+            "O:BAD:P(A;OICI;FA;;;BA)",
+        ] {
+            assert_ne!(canonical_sddl(looser).unwrap(), want, "{looser}");
+        }
+    }
+
+    #[test]
+    fn open_refuses_a_file_that_keeps_its_inherited_descriptor() {
+        let dir = tempfile::Builder::new()
+            .prefix("solstone-acl-test-")
+            .tempdir_in(local_root().unwrap())
+            .unwrap();
+        // The positive control: a file made by `open` passes the same checks.
+        drop(open(&dir.path().join("private.json"), true).unwrap());
+        assert!(open(&dir.path().join("private.json"), false).is_ok());
+        let plain = dir.path().join("plain.json");
+        std::fs::write(&plain, b"x").unwrap();
+        assert_eq!(
+            open(&plain, false).err().map(|e| e.kind()),
+            Some(io::ErrorKind::PermissionDenied)
+        );
     }
 }
