@@ -2936,13 +2936,13 @@ windows.technical.removefailed = couldn't remove this item right now.
 
 windows.technical.listfailed = couldn't read held items right now.
 
-windows.addmore.localclaudecodedesc = what you typed in Claude Code and the reply before it
+windows.addmore.localclaudecodedesc = what you typed in Claude Code, the reply before it and each session's last reply
 
-windows.addmore.localcodexdesc = what you typed in Codex and the reply before it
+windows.addmore.localcodexdesc = what you typed in Codex, the reply before it and each session's last reply
 
-windows.agents.claudecodebreath = the solstone app takes in what you typed in Claude Code along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+windows.agents.claudecodebreath = the solstone app takes in what you typed in Claude Code along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
 
-windows.agents.codexbreath = the solstone app takes in what you typed in Codex along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+windows.agents.codexbreath = the solstone app takes in what you typed in Codex along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
 
 windows.agents.automationwarning = use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
 

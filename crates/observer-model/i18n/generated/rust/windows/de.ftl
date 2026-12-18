@@ -61,9 +61,9 @@ m77696e646f77732e6164646d6f72652e6c6f63616c617564696f64657363 = Mikrofon und Com
 
 m77696e646f77732e6164646d6f72652e6c6f63616c62726f777365727364657363 = Seiten auf Websites, die du in deinen Browsern erlaubst
 
-m77696e646f77732e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = what you typed in Claude Code and the reply before it
+m77696e646f77732e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = what you typed in Claude Code, the reply before it and each session's last reply
 
-m77696e646f77732e6164646d6f72652e6c6f63616c636f64657864657363 = what you typed in Codex and the reply before it
+m77696e646f77732e6164646d6f72652e6c6f63616c636f64657864657363 = what you typed in Codex, the reply before it and each session's last reply
 
 m77696e646f77732e6164646d6f72652e6c6f63616c666f6c6465727364657363 = Notizen, Dokumente und Bilder aus ausgewählten Ordnern
 
@@ -115,9 +115,9 @@ m77696e646f77732e6167656e74732e636865636b696e6764657461696c = checking your { $a
 
 m77696e646f77732e6167656e74732e63686f69636568656c706572 = with "keep on", your existing history goes into your journal and the source stays on for new sessions. with "import once", you bring in your existing history once and it stays off.
 
-m77696e646f77732e6167656e74732e636c61756465636f6465627265617468 = the solstone app takes in what you typed in Claude Code along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+m77696e646f77732e6167656e74732e636c61756465636f6465627265617468 = the solstone app takes in what you typed in Claude Code along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
 
-m77696e646f77732e6167656e74732e636f646578627265617468 = the solstone app takes in what you typed in Codex along with the reply before it, and all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+m77696e646f77732e6167656e74732e636f646578627265617468 = the solstone app takes in what you typed in Codex along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
 
 m77696e646f77732e6167656e74732e696d706f7274696e67 = importing history…
 

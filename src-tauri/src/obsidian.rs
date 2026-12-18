@@ -229,14 +229,18 @@ pub(crate) async fn sessions(
     .ok_or_else(|| "agent_sessions_unavailable".to_owned())
 }
 
+/// How often to ask a journal that has not yet listed final replies.
+const FINALS_RETRY: std::time::Duration = std::time::Duration::from_secs(600);
+
 async fn sessions_worker(
     load: LoadClient,
     paused: Arc<dyn Fn() -> bool + Send + Sync>,
     heard: Heard,
 ) {
+    let mut asked_finals = None;
     loop {
         if !paused() {
-            let _ = send_sessions(&load, &*paused, &heard).await;
+            let _ = send_sessions(&load, &*paused, &heard, &mut asked_finals).await;
         }
         tokio::time::sleep(std::time::Duration::from_secs(5)).await;
     }
@@ -246,27 +250,45 @@ async fn send_sessions(
     load: &LoadClient,
     paused: &(dyn Fn() -> bool + Send + Sync),
     heard: &Heard,
+    asked_finals: &mut Option<std::time::Instant>,
 ) -> Option<()> {
     let client = load().await?;
     if !client.gate_open() {
         return None;
     }
-    let state = sessions(
-        "scan",
-        String::new(),
-        client.journal_identity().client_cert_sha256,
-    )
-    .await
-    .ok()?;
-    if !["codex", "claude_code"]
+    let pairing = client.journal_identity().client_cert_sha256;
+    let state = sessions("scan", String::new(), pairing.clone()).await.ok()?;
+    let pending = ["codex", "claude_code"]
         .iter()
-        .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0)
-    {
+        .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0);
+    let any_on = ["codex", "claude_code"]
+        .iter()
+        .any(|a| state[*a]["enabled"] == true || state[*a]["busy"] == true);
+    let want_finals = any_on
+        && state["finals"] != true
+        && asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY);
+    if !pending && !want_finals {
         return Some(());
     }
-    if !client
-        .system_capabilities()
-        .await
+    let fetched = client.system_capabilities().await;
+    // Only a list the journal returned turns last replies on or off.
+    if let Ok(listed) = &fetched {
+        let takes = listed
+            .iter()
+            .any(|c| c == solstone_agent_sessions::FINALS_CAPABILITY);
+        if takes && state["finals"] != true {
+            sessions("finals", String::new(), pairing).await.ok()?;
+        } else if !takes && state["finals"] == true {
+            sessions("finals", String::new(), String::new()).await.ok()?;
+        }
+    }
+    if want_finals {
+        *asked_finals = Some(std::time::Instant::now());
+    }
+    if !pending {
+        return Some(());
+    }
+    if !fetched
         .unwrap_or_default()
         .iter()
         .any(|c| c == solstone_agent_sessions::CAPABILITY)
