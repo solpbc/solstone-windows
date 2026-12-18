@@ -2222,7 +2222,7 @@ mod pure_session_tests {
             home_label: "Test Journal".to_owned(),
             endpoints: vec![crate::credential::EndpointAddr {
                 host: "127.0.0.1".to_owned(),
-                port: 7657,
+                port: 9,
             }],
             relay_origin: None,
             device_token: None,
