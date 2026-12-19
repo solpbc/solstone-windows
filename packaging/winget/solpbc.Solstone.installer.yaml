@@ -35,6 +35,6 @@ Installers:
   # installed application (solstone-windows-app.exe) are PE32+ x86-64. Keep x64.
   - Architecture: x64
     InstallerUrl: https://github.com/solpbc/solstone-windows/releases/download/v2.0.78/solstone-setup-2.0.78.exe
-    InstallerSha256: 13CDE1E5126D7DBEE83FAC814C6FFD50CE1091B373482368FA5D49910D24209D
+    InstallerSha256: 1B4AFEFFD95B63920E0588674E63C9A59533811B97A3D079B2284BF7B0A793C3
 ManifestType: installer
 ManifestVersion: 1.12.0
