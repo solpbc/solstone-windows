@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: solpbc.Solstone
-PackageVersion: 2.0.77
+PackageVersion: 2.0.78
 PackageLocale: en-US
 Publisher: sol pbc
 PublisherUrl: https://solpbc.org
@@ -23,11 +23,10 @@ Tags:
   - solstone
 ReleaseNotes: |-
   Added
-  - when Claude Code or Codex session logs are in their usual windows folders (outside WSL), the solstone app for windows now offers each as its own source under "add more". you can import your existing history once, or keep the source on for both existing and new sessions. only what you typed and the reply before it go into your journal (Claude Code prompts older than its kept transcripts arrive without replies), while tool output and non-interactive or SDK sessions stay out.
-  Fixed
-  - when everything is off or idle, the solstone app does less background work.
-  - if an update kept failing to install because the solstone app closed while getting it ready, it now installs.
-  - the "your journal" page in the solstone app for windows now offers to connect when it finds your journal on this PC and you aren't connected yet, the same as the connect step in setup does.
-ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.77
+  - once your journal is updated, you can pair with it on a newer connection, confirming your journal's mark before pairing finishes. existing pairings keep working without changes.
+  - on the newer connection, you can disconnect this PC from your journal even while your journal is offline, then pair again. anything still waiting goes to the journal you pair next.
+  Changed
+  - longer glows now reach your journal in five-minute segments.
+ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.78
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
