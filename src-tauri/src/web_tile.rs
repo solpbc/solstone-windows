@@ -16,7 +16,7 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -61,6 +61,8 @@ static RELOADING: Mutex<Option<Arc<Live>>> = Mutex::new(None);
 static CANCELLED: LazyLock<Mutex<HashSet<isize>>> = LazyLock::new(Mutex::default);
 /// The last pairing a publish named, for the cache purge.
 static LAST_BINDING: Mutex<String> = Mutex::new(String::new());
+/// The highest status-read sequence published on the current binding.
+static LAST_PUBLISHED_READ: AtomicU64 = AtomicU64::new(0);
 
 thread_local! {
     /// The registered tile's UI-thread half.
@@ -90,6 +92,9 @@ struct Live {
     guarded: bool,
     slot: SessionSlot,
     closed: AtomicBool,
+    verifying: AtomicBool,
+    reopening: AtomicBool,
+    verified_read: AtomicU64,
     cancel: tokio::sync::Notify,
     ready: Mutex<Option<Value>>,
     ready_asked: AtomicBool,
@@ -207,7 +212,7 @@ pub fn init(app: &tauri::AppHandle) {
 
 // ---------------------------------------------------------------- closing
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Why {
     /// No line: the owner closed it, a lock, a reload replacing it.
     Quiet,
@@ -249,34 +254,220 @@ fn revoke_view(live: Arc<Live>) {
 pub struct Published {
     pub binding: String,
     pub on: bool,
+    pub available_on: bool,
     pub synced: bool,
+    pub read: u64,
     pub lock_revision: Option<Value>,
 }
 
-pub fn published(seen: &Published) {
-    let mut last = lock(&LAST_BINDING);
-    if plan::purge_cache(&last, &seen.binding, seen.synced, seen.on) {
-        std::thread::spawn(|| {
-            let _ = std::fs::remove_dir_all(cache_root());
-        });
-    }
-    invalidate_if_needed(&last, seen);
-    last.clone_from(&seen.binding);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PackageCheckVerdict {
+    Keep,
+    Closed,
+    Refused,
 }
 
-fn invalidate_if_needed(last: &str, seen: &Published) {
+fn package_check_verdict(
+    status: u16,
+    body: &[u8],
+    tile_id: &str,
+    manifest_cid: &str,
+) -> PackageCheckVerdict {
+    if status == 403 {
+        return PackageCheckVerdict::Refused;
+    }
+    if status == 404 || status == 409 {
+        let reason = tile_view::reason_code(body);
+        if (status == 404 && reason.as_deref() == Some("tile_not_found"))
+            || (status == 409 && reason.as_deref() == Some("invalid_state"))
+        {
+            return PackageCheckVerdict::Closed;
+        }
+        return PackageCheckVerdict::Keep;
+    }
+    if status != 200 {
+        return PackageCheckVerdict::Keep;
+    }
+    let Ok(value) = serde_json::from_slice::<Value>(body) else {
+        return PackageCheckVerdict::Keep;
+    };
+    let Some(found_id) = value.get("tile_id").and_then(Value::as_str) else {
+        return PackageCheckVerdict::Keep;
+    };
+    let Some(found_cid) = value.get("manifest_cid").and_then(Value::as_str) else {
+        return PackageCheckVerdict::Keep;
+    };
+    if found_id == tile_id && !found_cid.is_empty() && found_cid != manifest_cid {
+        PackageCheckVerdict::Closed
+    } else {
+        PackageCheckVerdict::Keep
+    }
+}
+
+struct VerifyGuard(Arc<Live>);
+impl Drop for VerifyGuard {
+    fn drop(&mut self) {
+        self.0.verifying.store(false, Ordering::Release);
+    }
+}
+
+struct ReopenGuard(Arc<Live>);
+impl Drop for ReopenGuard {
+    fn drop(&mut self) {
+        self.0.verified_read.fetch_max(
+            LAST_PUBLISHED_READ.load(Ordering::Acquire),
+            Ordering::AcqRel,
+        );
+        self.0.reopening.store(false, Ordering::Release);
+    }
+}
+
+fn should_verify_open(live: &Live, seen: &Published, reloading: bool) -> bool {
+    !reloading
+        && seen.available_on
+        && seen.synced
+        && seen.read > 0
+        && live.alive()
+        && !live.reopening.load(Ordering::Acquire)
+        && seen.binding == live.binding
+        && seen.read > live.verified_read.load(Ordering::Acquire)
+}
+
+fn claim_verify(live: &Arc<Live>, seen: &Published, reloading: bool) -> Option<VerifyGuard> {
+    if !should_verify_open(live, seen, reloading) {
+        return None;
+    }
+    let guard = live
+        .verifying
+        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+        .ok()
+        .map(|_| VerifyGuard(live.clone()))?;
+    // Re-check verified_read after winning the slot in case a concurrent run advanced it.
+    if !should_verify_open(live, seen, reloading) {
+        return None;
+    }
+    Some(guard)
+}
+
+async fn apply_verify<F, Fut, R>(
+    live: Arc<Live>,
+    read: u64,
+    _guard: VerifyGuard,
+    is_reloading: R,
+    fetch: F,
+) -> Option<Why>
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = Option<(u16, Vec<u8>)>>,
+    R: Fn() -> bool,
+{
+    let mut cancelled = std::pin::pin!(live.cancel.notified());
+    cancelled.as_mut().enable();
+    if !live.alive()
+        || live.reopening.load(Ordering::Acquire)
+        || is_reloading()
+        || read <= live.verified_read.load(Ordering::Acquire)
+    {
+        return None;
+    }
+    let outcome = tokio::select! {
+        biased;
+        () = &mut cancelled => return None,
+        res = fetch() => res,
+    };
+    if !live.alive() || live.reopening.load(Ordering::Acquire) || is_reloading() {
+        return None;
+    }
+    // A newer reopen or verify already advanced verified_read past this poll; drop stale outcome.
+    if live.verified_read.fetch_max(read, Ordering::AcqRel) > read {
+        return None;
+    }
+    let (status, body) = outcome?;
+    match package_check_verdict(status, &body, &live.tile_id, &live.manifest_cid) {
+        PackageCheckVerdict::Keep => None,
+        PackageCheckVerdict::Closed => Some(Why::Closed),
+        PackageCheckVerdict::Refused => Some(Why::Quiet),
+    }
+}
+
+fn still_open_and_idle(live: &Arc<Live>) -> bool {
+    let open = lock(&OPEN);
+    let reloading = lock(&RELOADING);
+    reloading.is_none()
+        && open.as_ref().is_some_and(|o| Arc::ptr_eq(o, live))
+        && live.alive()
+        && !live.reopening.load(Ordering::Acquire)
+}
+
+fn spawn_verify(live: Arc<Live>, guard: VerifyGuard, read: u64) {
+    let Some(app) = APP.get().cloned() else {
+        return;
+    };
+    tauri::async_runtime::spawn(async move {
+        let live_for_fetch = live.clone();
+        let why = apply_verify(
+            live.clone(),
+            read,
+            guard,
+            || lock(&RELOADING).is_some(),
+            move || async move {
+                let client = crate::tiles::client_for(&app, &live_for_fetch.binding).await?;
+                let response = client.tile_package(&live_for_fetch.tile_id).await.ok()?;
+                Some((response.status, response.body))
+            },
+        )
+        .await;
+        if !still_open_and_idle(&live) {
+            return;
+        }
+        match why {
+            Some(Why::Quiet) => revoke_view(live),
+            Some(Why::Closed) => close_from_worker(&live, Why::Closed),
+            Some(Why::Offline) | None => {}
+        }
+    });
+}
+
+pub fn published(seen: &Published) {
+    let claim = {
+        let mut last = lock(&LAST_BINDING);
+        if seen.binding != *last {
+            LAST_PUBLISHED_READ.store(seen.read, Ordering::Release);
+        } else {
+            LAST_PUBLISHED_READ.fetch_max(seen.read, Ordering::AcqRel);
+        }
+        if plan::purge_cache(&last, &seen.binding, seen.synced, seen.on) {
+            std::thread::spawn(|| {
+                let _ = std::fs::remove_dir_all(cache_root());
+            });
+        }
+        let claim = invalidate_if_needed(&last, seen);
+        last.clone_from(&seen.binding);
+        claim
+    };
+    if let Some((live, guard, read)) = claim {
+        spawn_verify(live, guard, read);
+    }
+}
+
+fn invalidate_if_needed(last: &str, seen: &Published) -> Option<(Arc<Live>, VerifyGuard, u64)> {
     if (!last.is_empty() && last != seen.binding) || !seen.on {
         lock_event();
-        return;
+        return None;
     }
-    let current = lock(&OPEN).clone().or_else(|| lock(&RELOADING).clone());
-    if let Some(live) = current {
+    let open = lock(&OPEN).clone();
+    let reloading = lock(&RELOADING).clone();
+    if let Some(live) = open.as_ref().or(reloading.as_ref()).cloned() {
         let now = LockRevision::from_status(seen.lock_revision.as_ref());
         if seen.binding != live.binding || plan::revision_closes(&live.revision, &now) {
             LOCKS.bump();
             revoke_view(live);
+            return None;
         }
     }
+    let live = open?;
+    let guard = claim_verify(&live, seen, reloading.is_some())?;
+    Some((live, guard, seen.read))
 }
 
 /// Close the registered tile only if it is still `target`.
@@ -726,6 +917,8 @@ fn close_from_worker(live: &Arc<Live>, why: Why) {
 /// § 2.2a: one fresh status read and one descriptor read decide whether the
 /// lost session was only its idle timeout. Runs once per lost session.
 fn reopen(app: &tauri::AppHandle, live: &Arc<Live>) -> Result<String, SessionGone> {
+    live.reopening.store(true, Ordering::Release);
+    let _reopen = ReopenGuard(live.clone());
     tauri::async_runtime::block_on(async {
         if !live.alive() {
             return Err(SessionGone::Close);
@@ -1181,6 +1374,9 @@ fn register_on_ui(input: RegisterInput) -> Result<(), Refusal> {
         guarded: input.guarded,
         slot: SessionSlot::new(input.session.id.clone()),
         closed: AtomicBool::new(false),
+        verifying: AtomicBool::new(false),
+        reopening: AtomicBool::new(false),
+        verified_read: AtomicU64::new(LAST_PUBLISHED_READ.load(Ordering::Acquire)),
         cancel: tokio::sync::Notify::new(),
         ready: Mutex::new(Some(input.session.ready.clone())),
         ready_asked: AtomicBool::new(false),
@@ -1423,12 +1619,18 @@ pub async fn open_web_tile(
 mod tests {
     use super::*;
 
+    static TEST_LOCK: LazyLock<tokio::sync::Mutex<()>> =
+        LazyLock::new(|| tokio::sync::Mutex::new(()));
+
     #[tokio::test]
     async fn publication_and_revocation_prevent_stale_registration_and_record_open() {
+        let _guard = TEST_LOCK.lock().await;
         let mut seen = Published {
             binding: "same".into(),
             on: true,
+            available_on: true,
             synced: false,
+            read: 0,
             lock_revision: Some(Value::String("off".into())),
         };
         assert!(lock(&OPEN).is_none());
@@ -1453,6 +1655,9 @@ mod tests {
                 guarded: false,
                 slot: SessionSlot::new("session".into()),
                 closed: AtomicBool::new(false),
+                verifying: AtomicBool::new(false),
+                reopening: AtomicBool::new(false),
+                verified_read: AtomicU64::new(0),
                 cancel: tokio::sync::Notify::new(),
                 ready: Mutex::new(None),
                 ready_asked: AtomicBool::new(false),
@@ -1533,5 +1738,219 @@ mod tests {
         tokio::time::timeout(Duration::from_secs(1), cancelled)
             .await
             .unwrap();
+    }
+
+    #[tokio::test]
+    async fn package_check_verdict_and_verify_guards() {
+        let _guard = TEST_LOCK.lock().await;
+        *lock(&OPEN) = None;
+        *lock(&RELOADING) = None;
+        LAST_PUBLISHED_READ.store(0, Ordering::Release);
+
+        let tid = "tl_0123456789abcdef01234567";
+        let cid1 = "bafyreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        let cid2 = "bafyreibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        assert_eq!(
+            package_check_verdict(403, b"", tid, cid1),
+            PackageCheckVerdict::Refused
+        );
+        assert_eq!(
+            package_check_verdict(404, br#"{"reason_code":"tile_not_found"}"#, tid, cid1),
+            PackageCheckVerdict::Closed
+        );
+        assert_eq!(
+            package_check_verdict(409, br#"{"reason_code":"invalid_state"}"#, tid, cid1),
+            PackageCheckVerdict::Closed
+        );
+        assert_eq!(
+            package_check_verdict(
+                200,
+                format!(r#"{{"tile_id":"{tid}","manifest_cid":"{cid2}"}}"#).as_bytes(),
+                tid,
+                cid1
+            ),
+            PackageCheckVerdict::Closed
+        );
+        for (status, body) in [
+            (
+                200u16,
+                format!(r#"{{"tile_id":"{tid}","manifest_cid":"{cid1}"}}"#).into_bytes(),
+            ),
+            (404, b"plain".to_vec()),
+            (404, b"{}".to_vec()),
+            (404, br#"{"reason_code":"invalid_state"}"#.to_vec()),
+            (409, br#"{"reason_code":"tile_not_found"}"#.to_vec()),
+            (503, b"".to_vec()),
+            (200, b"not json".to_vec()),
+            (
+                200,
+                format!(r#"{{"tile_id":"{tid}","manifest_cid":""}}"#).into_bytes(),
+            ),
+            (
+                200,
+                format!(r#"{{"tile_id":"tl_ffffffffffffffffffffffff","manifest_cid":"{cid2}"}}"#)
+                    .into_bytes(),
+            ),
+        ] {
+            assert_eq!(
+                package_check_verdict(status, &body, tid, cid1),
+                PackageCheckVerdict::Keep,
+                "expected Keep for status={status}"
+            );
+        }
+
+        let make_live = |read: u64| {
+            Arc::new(Live {
+                hwnd: 1,
+                tile_id: tid.into(),
+                binding: "b1".into(),
+                revision: LockRevision::Off,
+                manifest_cid: cid1.into(),
+                ticket: LOCKS.capture(),
+                guarded: false,
+                slot: SessionSlot::new("ts_1".into()),
+                closed: AtomicBool::new(false),
+                verifying: AtomicBool::new(false),
+                reopening: AtomicBool::new(false),
+                verified_read: AtomicU64::new(read),
+                cancel: tokio::sync::Notify::new(),
+                ready: Mutex::new(None),
+                ready_asked: AtomicBool::new(false),
+            })
+        };
+        let make_seen = |available_on: bool, read: u64| Published {
+            binding: "b1".into(),
+            on: true,
+            available_on,
+            synced: true,
+            read,
+            lock_revision: Some(Value::String("off".into())),
+        };
+
+        // Drive the real invalidate_if_needed seam with OPEN and RELOADING.
+        let live = make_live(5);
+        *lock(&OPEN) = Some(live.clone());
+        let seen = make_seen(true, 6);
+
+        // OPEN + RELOADING both Some -> suppressed.
+        *lock(&RELOADING) = Some(live.clone());
+        assert!(invalidate_if_needed("b1", &seen).is_none());
+        *lock(&RELOADING) = None;
+
+        // Unreadable (available_on = false), reopening, and stale read -> suppressed.
+        assert!(invalidate_if_needed("b1", &make_seen(false, 6)).is_none());
+        assert!(invalidate_if_needed("b1", &make_seen(true, 5)).is_none());
+        live.reopening.store(true, Ordering::Release);
+        assert!(invalidate_if_needed("b1", &seen).is_none());
+        live.reopening.store(false, Ordering::Release);
+
+        // 2-poll dedup while first claim is held.
+        let (_, guard1, read1) = invalidate_if_needed("b1", &seen).expect("first claim");
+        assert_eq!(read1, 6);
+        assert!(invalidate_if_needed("b1", &make_seen(true, 7)).is_none());
+
+        // apply_verify outcomes: 403 -> Quiet, 404/409/changed -> Closed, None -> None.
+        let why_403 = apply_verify(
+            live.clone(),
+            6,
+            guard1,
+            || false,
+            || async { Some((403, Vec::new())) },
+        )
+        .await;
+        assert_eq!(why_403, Some(Why::Quiet));
+        assert_eq!(live.verified_read.load(Ordering::Acquire), 6);
+
+        for (r, resp, expected) in [
+            (
+                7u64,
+                Some((404u16, br#"{"reason_code":"tile_not_found"}"#.to_vec())),
+                Some(Why::Closed),
+            ),
+            (
+                8,
+                Some((409, br#"{"reason_code":"invalid_state"}"#.to_vec())),
+                Some(Why::Closed),
+            ),
+            (
+                9,
+                Some((
+                    200,
+                    format!(r#"{{"tile_id":"{tid}","manifest_cid":"{cid2}"}}"#).into_bytes(),
+                )),
+                Some(Why::Closed),
+            ),
+            (10, None, None),
+        ] {
+            let (_, g, _) = invalidate_if_needed("b1", &make_seen(true, r)).expect("claim");
+            let why = apply_verify(live.clone(), r, g, || false, move || async move { resp }).await;
+            assert_eq!(why, expected);
+        }
+
+        // RELOADING flipping true mid-flight drops verdict without advancing verified_read.
+        let reloading_flag = Arc::new(AtomicBool::new(false));
+        let rf = reloading_flag.clone();
+        let (_, g_reload, _) = invalidate_if_needed("b1", &make_seen(true, 11)).expect("claim");
+        let why_reload = apply_verify(
+            live.clone(),
+            11,
+            g_reload,
+            move || rf.load(Ordering::Acquire),
+            move || async move {
+                reloading_flag.store(true, Ordering::Release);
+                Some((404, br#"{"reason_code":"tile_not_found"}"#.to_vec()))
+            },
+        )
+        .await;
+        assert_eq!(why_reload, None);
+        assert_eq!(live.verified_read.load(Ordering::Acquire), 10);
+
+        // ReopenGuard advances verified_read from LAST_PUBLISHED_READ and drops stale older verify.
+        let (_, g_stale, _) = invalidate_if_needed("b1", &make_seen(true, 12)).expect("claim");
+        let live_reopen = live.clone();
+        let why_stale = apply_verify(
+            live.clone(),
+            12,
+            g_stale,
+            || false,
+            move || async move {
+                LAST_PUBLISHED_READ.store(15, Ordering::Release);
+                live_reopen.reopening.store(true, Ordering::Release);
+                let _rg = ReopenGuard(live_reopen.clone());
+                drop(_rg);
+                Some((403, Vec::new()))
+            },
+        )
+        .await;
+        assert_eq!(why_stale, None);
+        assert_eq!(live.verified_read.load(Ordering::Acquire), 15);
+        assert!(!live.reopening.load(Ordering::Acquire));
+
+        // Cancels cleanly on revoke with timeout on start handshake.
+        let (_, guard_cancel, _) = invalidate_if_needed("b1", &make_seen(true, 16)).expect("claim");
+        let live_cancel = live.clone();
+        let started = Arc::new(tokio::sync::Notify::new());
+        let started_inner = started.clone();
+        let task = tokio::spawn(async move {
+            apply_verify(
+                live_cancel,
+                16,
+                guard_cancel,
+                || false,
+                move || async move {
+                    started_inner.notify_one();
+                    std::future::pending().await
+                },
+            )
+            .await
+        });
+        tokio::time::timeout(Duration::from_secs(2), started.notified())
+            .await
+            .expect("verify task started");
+        live.revoke();
+        assert_eq!(task.await.unwrap(), None);
+        assert!(!live.verifying.load(Ordering::Acquire));
+        *lock(&OPEN) = None;
+        *lock(&RELOADING) = None;
     }
 }

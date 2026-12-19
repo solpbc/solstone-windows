@@ -119,7 +119,9 @@ impl Inner {
         let seen = crate::web_tile::Published {
             binding: next.binding.clone(),
             on: next.availability != Availability::Off,
+            available_on: matches!(next.availability, Availability::On(_)),
             synced: next.synced,
+            read: next.read,
             lock_revision: next.lock_revision.clone(),
         };
         let changed = view_of(&self.state) != view_of(&next);
@@ -1331,5 +1333,35 @@ mod tests {
         let _ = inner.apply_publish(stale_off, true, Some("journal-1"));
         assert!(!off_clear_allowed(&inner.state, &binding));
         assert!(pins::read(&state_path, &binding).is_some());
+    }
+
+    #[test]
+    fn apply_publish_sets_available_on_and_read() {
+        let mut inner = Inner::default();
+        let on_state = synced_state(
+            "b1",
+            json!({"capabilities": ["tiles"], "tiles_pins_rev": "r1"}),
+            4,
+        );
+        let (_, seen_on, _) = inner.apply_publish(on_state, true, None);
+        assert!(seen_on.on);
+        assert!(seen_on.available_on);
+        assert_eq!(seen_on.read, 4);
+
+        let unreadable_state = synced_state(
+            "b1",
+            json!({"capabilities": ["tiles"], "tiles_pins_rev": null}),
+            5,
+        );
+        let (_, seen_unreadable, _) = inner.apply_publish(unreadable_state, true, None);
+        assert!(seen_unreadable.on);
+        assert!(!seen_unreadable.available_on);
+        assert_eq!(seen_unreadable.read, 5);
+
+        let off_state = synced_state("b1", json!({"capabilities": []}), 6);
+        let (_, seen_off, _) = inner.apply_publish(off_state, true, None);
+        assert!(!seen_off.on);
+        assert!(!seen_off.available_on);
+        assert_eq!(seen_off.read, 6);
     }
 }
