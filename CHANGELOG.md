@@ -4,16 +4,17 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.79] - 2026-12-19
 
 ### Changed
 
-- the Claude Code and Codex sources now also take in each session's last reply, once the session has been quiet for 30 minutes. before, a reply went into your journal only with the next thing you typed, so the answer that ended a session was left out. the last reply of a turn you stopped yourself, or of one an agent started on its own, stays out. this needs your journal to be up to date, and once it is, sessions still in Claude Code's or Codex's own logs get their last replies too. thanks @dvanduzer.
+- the solstone app now also takes in each session's last reply from Claude Code and Codex, once the session has been quiet for 30 minutes. before, a reply went into your journal only with the next thing you typed, so the answer that ended a session was left out. a last reply you cut short by stopping it yourself, or from work an agent started on its own, stays out. this needs an updated journal. once your journal is updated, earlier sessions still in Claude Code's or Codex's own logs get their last replies too.
+- the glow guide now shows four short animated scenes (open, type, return to voice, finish) instead of a list of steps, both the first time you open a glow and when you choose the guide button in glow settings. a pause button stops the motion.
 
 ### Fixed
 
-- removing or updating a tile while it is open now closes it on the next status check instead of waiting until the tile next reads your journal.
 - when a deleted Obsidian note is missing on two checks in a row before a five-minute segment closes, the solstone app now drops all waiting changes for it from any still-open segment (before, changes waiting in an earlier open one could still go into your journal). a note not yet in a closed segment stays out of your journal; for one already in a closed segment, only a removal notice for its last included name and folder goes into your journal instead, and earlier memories stay. segments already closed and waiting to sync are unchanged.
+- a tile you removed from your journal or updated while it was open now closes within about half a minute, instead of staying open until it next reads your journal.
 
 ## [2.0.78] - 2026-12-18
 
