@@ -76,6 +76,25 @@ describe("a journal found on this computer", () => {
     expect(byId(ids["settings.pairing.mark"])).toBeNull();
   });
 
+  it("is offered while the owner is in the paste field, keeping their place and what they typed", async () => {
+    setRoute("journal");
+    answering(found);
+    app.__test__.renderSettings(notPairedDump());
+    const field = byId(ids["settings.pairing.input"]) as HTMLInputElement;
+    field.focus();
+    field.value = "https://link";
+    field.dispatchEvent(new Event("input"));
+    field.setSelectionRange(8, 8);
+
+    await look();
+
+    expect(byId(ids["settings.pairing.foundJournal"])).not.toBeNull();
+    const after = byId(ids["settings.pairing.input"]) as HTMLInputElement;
+    expect(document.activeElement).toBe(after);
+    expect(after.value).toBe("https://link");
+    expect([after.selectionStart, after.selectionEnd]).toEqual([8, 8]);
+  });
+
   it("is offered at the connect step of setup, and not at the steps before it", async () => {
     setRoute("home");
     answering(found);
