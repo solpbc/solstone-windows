@@ -563,6 +563,22 @@ pub(crate) struct SourceWaitingCounts {
     pub glow: u64,
 }
 
+/// When to recount what waits on this computer before a journal is paired.
+type LocalCountKey = (Option<String>, bool);
+
+/// No uploader runs while not paired, so nothing else counts the sealed
+/// segments waiting here. The engine seals a segment before it publishes the
+/// dump that moves or closes the open one, and a storage fault clearing means a
+/// held-back seal finished, so either change is a moment to recount. `None`
+/// once a pairing exists: the uploader's own rescan counts from then on.
+fn local_count_key(
+    phase: Option<observer_model::PairingPhase>,
+    dump: &HealthDump,
+) -> Option<LocalCountKey> {
+    (phase == Some(observer_model::PairingPhase::NotPaired))
+        .then(|| (dump.segment_dir.clone(), dump.storage.is_some()))
+}
+
 /// Overlay shared sync fields (including `upload` counters/sources so non-`rx`
 /// wakeups never clobber fresh values with a stale watch snapshot), non-segment
 /// waiting counts, canonical deduped `waiting_sources`, and active transfer state.
@@ -1432,8 +1448,13 @@ pub fn run(
                     notice_on_launch.as_deref(),
                     resumed_confirmed_binding.as_deref(),
                 );
+                let (segments_root, period_secs) = {
+                    let cfg = &app.state::<AppState>().sync_config;
+                    (cfg.segments_root.clone(), cfg.period_secs)
+                };
                 async move {
                     let mut previous: Option<HealthDump> = None;
+                    let mut local_counted: Option<LocalCountKey> = None;
                     let notify_id = crate::notify::identity_async().await;
                     let mut notifier = observer_model::TransitionNotifier::default();
                     let mut presenter = observer_model::LinkPresenter::default();
@@ -1456,6 +1477,20 @@ pub fn run(
                         #[cfg(all(windows, feature = "spl2"))]
                         crate::link_setup::settle(&app, &app.state::<AppState>()).await;
                         let mut dump = rx.borrow_and_update().clone();
+                        let phase = shared_sync.lock().ok().map(|s| s.pairing.phase);
+                        let key = local_count_key(phase, &dump);
+                        if key.is_some() && key != local_counted {
+                            let (root, sync) = (segments_root.clone(), shared_sync.clone());
+                            let _ = tauri::async_runtime::spawn_blocking(move || {
+                                pl_transport_win::service::publish_local_waiting(
+                                    &root,
+                                    period_secs,
+                                    &sync,
+                                )
+                            })
+                            .await;
+                        }
+                        local_counted = key;
                         let source_waiting = SourceWaitingCounts {
                             browsers: crate::browser::sealed_waiting(),
                             obsidian: crate::obsidian::sealed_waiting(),
@@ -2499,6 +2534,27 @@ mod tests {
         }
         order.push("notices_observe");
         assert_eq!(order, vec!["record_device_notice", "notices_observe"]);
+    }
+
+    #[test]
+    fn unpaired_waiting_count_is_retaken_after_each_seal_and_left_to_the_uploader_once_paired() {
+        let mut dump = paired_ready_dump(AppPhase::Observing);
+        dump.segment_dir = Some("segments\\5992637.incomplete".into());
+        let open = local_count_key(Some(PairingPhase::NotPaired), &dump);
+        assert!(open.is_some());
+        // Rotation sealed the segment and opened the next one.
+        dump.segment_dir = Some("segments\\5992638.incomplete".into());
+        assert_ne!(local_count_key(Some(PairingPhase::NotPaired), &dump), open);
+        // Screen off seals it and opens nothing.
+        dump.segment_dir = None;
+        assert_ne!(local_count_key(Some(PairingPhase::NotPaired), &dump), open);
+        for phase in [
+            PairingPhase::Paired,
+            PairingPhase::Pairing,
+            PairingPhase::AwaitingConfirmation,
+        ] {
+            assert_eq!(local_count_key(Some(phase), &dump), None);
+        }
     }
 
     #[test]

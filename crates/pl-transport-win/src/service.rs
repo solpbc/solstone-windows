@@ -465,6 +465,38 @@ async fn setup_uploader(
     Ok(coordinator)
 }
 
+/// Count what waits on this computer while no journal is paired.
+///
+/// Before pairing no uploader runs, so its end-of-tick rescan never counts the
+/// sealed segments waiting here. This counts them the same way, with nothing
+/// held back or refused because no journal is involved yet, and reads the
+/// store without tidying it. Once a pairing has begun the uploader owns these
+/// counts, so a result that arrives after that is dropped. A failed scan keeps
+/// the prior counts, as the uploader's rescan does.
+pub fn publish_local_waiting(
+    segments_root: &std::path::Path,
+    period_secs: u64,
+    sync: &Mutex<SyncSnapshot>,
+) {
+    let segments = match LocalSealedStore::new(segments_root, period_secs).waiting() {
+        Ok(segments) => segments,
+        Err(error) => {
+            tracing::warn!(%error, "sealed segment scan failed; preserving prior waiting count");
+            return;
+        }
+    };
+    let (pending, sources) =
+        crate::sealed::waiting_tally(segments.iter().filter(|seg| !seg.files.is_empty()));
+    if let Ok(mut snapshot) = sync.lock() {
+        if snapshot.pairing.phase != PairingPhase::NotPaired {
+            return;
+        }
+        snapshot.upload.pending_segments = pending;
+        snapshot.upload.refused_segments = 0;
+        snapshot.upload.waiting_primary_sources = sources;
+    }
+}
+
 /// Settle launch state, resume an existing pairing if present, and start the uploader.
 pub async fn launch_resume(
     cfg: &SyncConfig,
@@ -676,6 +708,58 @@ fn mark_uploader_dead(sync: &Arc<Mutex<SyncSnapshot>>, code: &'static str) {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    #[test]
+    fn unpaired_health_counts_the_sealed_segments_waiting_on_this_computer() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("segments");
+        let write = |seg: &str, name: &str| {
+            std::fs::create_dir_all(root.join(seg)).unwrap();
+            std::fs::write(root.join(seg).join(name), b"x").unwrap();
+        };
+        // Held screen segment, as the welcome's "start remembering" leaves it.
+        write("5992637", "display_1_screen.mp4");
+        write(
+            "5992637",
+            "182500_300_0000000000000000_desktop_activity.jsonl",
+        );
+        write("5992637", observer_model::LEN_FILE_NAME);
+        write("5992636", observer_model::AUDIO_FILE_NAME);
+        // Not waiting: the open segment, an empty sealed dir, one already delivered.
+        write("5992638.incomplete", "display_1_screen.mp4.partial");
+        std::fs::create_dir_all(root.join("5992634")).unwrap();
+        write("5992635", "display_1_screen.mp4");
+        write("5992635", crate::sealed::UPLOADED_MARKER);
+        // An uploader's half-written receipt is not this reader's to tidy.
+        write("5992636", crate::sealed::UPLOADED_TMP_MARKER);
+
+        let sync = Mutex::new(SyncSnapshot::default());
+        sync.lock().unwrap().upload.refused_segments = 3;
+        publish_local_waiting(&root, 300, &sync);
+
+        let snap = sync.lock().unwrap().clone();
+        assert_eq!(snap.upload.pending_segments, 2);
+        assert_eq!(snap.upload.refused_segments, 0);
+        assert_eq!(snap.upload.waiting_primary_sources, vec!["audio", "screen"]);
+        assert_eq!(snap.total_waiting(), 2);
+        assert!(root
+            .join("5992636")
+            .join(crate::sealed::UPLOADED_TMP_MARKER)
+            .exists());
+
+        // Once a pairing has begun, the uploader's counts stand.
+        let paired = Mutex::new(SyncSnapshot::default());
+        paired.lock().unwrap().pairing.phase = PairingPhase::Pairing;
+        paired.lock().unwrap().upload.pending_segments = 9_999;
+        publish_local_waiting(&root, 300, &paired);
+        assert_eq!(paired.lock().unwrap().upload.pending_segments, 9_999);
+
+        // A missing store reads as nothing waiting.
+        let empty = Mutex::new(SyncSnapshot::default());
+        empty.lock().unwrap().upload.pending_segments = 4;
+        publish_local_waiting(&dir.path().join("absent"), 300, &empty);
+        assert_eq!(empty.lock().unwrap().upload.pending_segments, 0);
+    }
 
     #[test]
     fn failed_pairing_state_redacts_detail() {

@@ -4,6 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- before you connect a journal, home now shows how many memories are waiting on this PC and how much space they take. before, it could say "nothing yet" after your screen or audio was saved, and the count left them out.
+
 ## [2.0.80] - 2026-12-20
 
 ### Changed

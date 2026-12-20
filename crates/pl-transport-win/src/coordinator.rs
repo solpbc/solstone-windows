@@ -712,41 +712,18 @@ impl UploadCoordinator {
             .unwrap_or_else(|e| e.into_inner());
 
         let computed = scanned.map(|segments| {
-            let mut pending: u64 = 0;
-            let mut refused: u64 = 0;
-            let mut has_screen = false;
-            let mut has_audio = false;
-
-            for seg in segments {
-                if self.is_held(seg.index, now) || seg.files.is_empty() {
-                    continue;
-                }
-                let is_refusal_bounded = bounds.iter().any(|((bound_id, _, _), bound)| {
-                    bound_id == &identity
-                        && bound.segment_index == seg.index
-                        && bound.refusal_bounded
+            let (refused, waiting): (Vec<_>, Vec<_>) = segments
+                .iter()
+                .filter(|seg| !self.is_held(seg.index, now) && !seg.files.is_empty())
+                .partition(|seg| {
+                    bounds.iter().any(|((bound_id, _, _), bound)| {
+                        bound_id == &identity
+                            && bound.segment_index == seg.index
+                            && bound.refusal_bounded
+                    })
                 });
-
-                if is_refusal_bounded {
-                    refused = refused.saturating_add(1);
-                } else {
-                    pending = pending.saturating_add(1);
-                    match seg.primary_source() {
-                        Some("screen") => has_screen = true,
-                        Some("audio") => has_audio = true,
-                        _ => {}
-                    }
-                }
-            }
-
-            let mut sources = Vec::new();
-            if has_audio {
-                sources.push("audio".to_string());
-            }
-            if has_screen {
-                sources.push("screen".to_string());
-            }
-            (pending, refused, sources)
+            let (pending, sources) = crate::sealed::waiting_tally(waiting);
+            (pending, refused.len() as u64, sources)
         });
         drop(bounds);
 

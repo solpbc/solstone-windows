@@ -66,6 +66,31 @@ pub fn primary_source_for_files(files: &[String]) -> Option<&'static str> {
     None
 }
 
+/// How many sealed segments wait to sync and which primary sources they hold,
+/// as the health snapshot reports them (`"audio"` before `"screen"`).
+pub fn waiting_tally<'a>(
+    segments: impl IntoIterator<Item = &'a SealedSegment>,
+) -> (u64, Vec<String>) {
+    let mut pending: u64 = 0;
+    let (mut has_audio, mut has_screen) = (false, false);
+    for seg in segments {
+        pending = pending.saturating_add(1);
+        match seg.primary_source() {
+            Some("audio") => has_audio = true,
+            Some("screen") => has_screen = true,
+            _ => {}
+        }
+    }
+    let mut sources = Vec::new();
+    if has_audio {
+        sources.push("audio".to_string());
+    }
+    if has_screen {
+        sources.push("screen".to_string());
+    }
+    (pending, sources)
+}
+
 /// Metadata summary of one quarantined segment directory on disk, for technical details.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct QuarantinedSegmentInfo {
@@ -353,7 +378,17 @@ fn list_files(dir: &Path) -> std::io::Result<Vec<String>> {
 impl LocalSealedStore {
     /// Scan sealed dirs, yielding each as `(index, files)`; the caller filters by
     /// confirmed marker. Shared by `scan` (pending) and `confirmed` (retained).
-    fn scan_filtered(&self, want_confirmed: bool) -> std::io::Result<Vec<SealedSegment>> {
+    /// Sealed segments still waiting, read without tidying anything. For a
+    /// reader that runs while no uploader does, so it never races one.
+    pub fn waiting(&self) -> std::io::Result<Vec<SealedSegment>> {
+        self.scan_filtered(false, false)
+    }
+
+    fn scan_filtered(
+        &self,
+        want_confirmed: bool,
+        tidy: bool,
+    ) -> std::io::Result<Vec<SealedSegment>> {
         let mut out = Vec::new();
         let dir = match std::fs::read_dir(&self.root) {
             Ok(d) => d,
@@ -371,15 +406,17 @@ impl LocalSealedStore {
             let Some(index) = parse_sealed_index(&name) else {
                 continue;
             };
-            let tmp_path = entry.path().join(UPLOADED_TMP_MARKER);
-            if tmp_path.exists() {
-                let _ = std::fs::remove_file(tmp_path);
-            }
-            // Left behind by a set-aside interrupted before its move, or a
-            // release interrupted after it; it means nothing in a pending dir.
-            let refused_path = entry.path().join(REFUSED_BY_MARKER);
-            if refused_path.exists() {
-                let _ = std::fs::remove_file(refused_path);
+            if tidy {
+                let tmp_path = entry.path().join(UPLOADED_TMP_MARKER);
+                if tmp_path.exists() {
+                    let _ = std::fs::remove_file(tmp_path);
+                }
+                // Left behind by a set-aside interrupted before its move, or a
+                // release interrupted after it; it means nothing in a pending dir.
+                let refused_path = entry.path().join(REFUSED_BY_MARKER);
+                if refused_path.exists() {
+                    let _ = std::fs::remove_file(refused_path);
+                }
             }
             let files = list_files(&entry.path())?;
             let is_confirmed = files.iter().any(|f| f == UPLOADED_MARKER);
@@ -418,7 +455,7 @@ impl LocalSealedStore {
 
 impl SealedStore for LocalSealedStore {
     fn scan(&self) -> std::io::Result<Vec<SealedSegment>> {
-        self.scan_filtered(false)
+        self.scan_filtered(false, true)
     }
 
     fn read_file(&self, index: u64, name: &str) -> std::io::Result<Vec<u8>> {
@@ -486,7 +523,7 @@ impl SealedStore for LocalSealedStore {
     }
 
     fn confirmed(&self) -> std::io::Result<Vec<SealedSegment>> {
-        self.scan_filtered(true)
+        self.scan_filtered(true, true)
     }
 
     fn list_entries(&self, index: u64) -> std::io::Result<Vec<DirEntryFact>> {

@@ -6979,8 +6979,7 @@ function deskPausedLine(dump: HealthDump): string | null {
   return t("windows.ui.pausedarg0minleft", { "arg0": String(left.minutes) });
 }
 
-// Mirror SyncSnapshot::total_waiting using a single health reading. Before a
-// journal is bound, the uploader may not have counted sealed media yet.
+// Mirror SyncSnapshot::total_waiting using a single health reading.
 function waitingCount({ sync }: HealthDump): number | null {
   const { pending_segments: media } = sync.upload;
   const { imports_waiting: imports, other_waiting: other } = sync;
@@ -6996,7 +6995,9 @@ function waitingNote(dump: HealthDump): HTMLElement {
   note.className = "waiting-note";
   const count = waitingCount(dump);
   if (count) note.append(text("strong", t("windows.local.waiting", { count, display: number(count) })));
-  note.append(text("p", count ? t("windows.local.incomplete") : t("windows.local.wait")));
+  // Unpaired, the app counts held screen and audio itself; mid-pairing it may not yet.
+  if (!count) note.append(text("p", t("windows.local.wait")));
+  else if (dump.sync.pairing.phase !== "not_paired") note.append(text("p", t("windows.local.incomplete")));
   return note;
 }
 
@@ -9252,6 +9253,13 @@ let quarantinedConfirmName: string | null = null;
 let quarantinedRemovingName: string | null = null;
 let quarantinedRemoveFailedName: string | null = null;
 
+async function refreshStorage(): Promise<void> {
+  const storage = await invoke<StorageInfo>("storage_info").catch(() => null);
+  if (!storage) return;
+  latestStorage = storage;
+  requestRerender();
+}
+
 async function refreshQuarantinedSegments(): Promise<void> {
   try {
     const list = await invoke<QuarantinedSegmentInfo[]>("list_quarantined_segments");
@@ -10867,8 +10875,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     pillKind,
     leadHeadline: lead.headline || pill,
     leadLines: localMode(dump)
-      ? [t("windows.local.wait"), ...(journal.waiting
-        ? [t("windows.local.incomplete")] : [])]
+      ? [t("windows.local.wait")]
       : lead.lines,
     leadIsCount: Boolean(lead.leadIsCount),
     leadSyncingPulse: Boolean(lead.syncingPulse),
@@ -14077,6 +14084,7 @@ export function start(): void {
   });
   void listen<HealthDump>("health://changed", (event) => {
     const prevQuarantined = latestHealth?.sync.upload.quarantined_segments ?? 0;
+    const prevWaiting = latestHealth ? waitingCount(latestHealth) : null;
     const nextQuarantined = event.payload.sync.upload.quarantined_segments ?? 0;
     const lostPair = remoteDevices.length > 0 && (event.payload.sync.pairing.phase !== "paired" ||
       event.payload.sync.pairing.binding !== remoteBinding);
@@ -14090,6 +14098,8 @@ export function start(): void {
     if (deskPane === "technical" && nextQuarantined !== prevQuarantined) {
       void refreshQuarantinedSegments();
     }
+    // What this PC keeps changes as segments seal and deliver.
+    if (waitingCount(event.payload) !== prevWaiting) void refreshStorage();
     void refreshBrowserStatus();
     void refreshObsidianStatus();
     void refreshScreenshotsStatus();
