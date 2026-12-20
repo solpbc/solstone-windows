@@ -7567,7 +7567,7 @@
     },
     {
       "id": "windows.desktop.shared.copy.replaceconfirmbody",
-      "source": "cefa0d26be9388d429d6aabdc9205e13752f3067dc6f5957ec2d6d969a1cc4fe",
+      "source": "1a1cb0b3592a86d87c479ff42caee4a7dce23839fb838195ff5ec73b58761997",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [

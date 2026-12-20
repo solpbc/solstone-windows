@@ -1,6 +1,6 @@
 {
-  "description": "Windows app. this PC continues its name and history. the selected device will lose access to your jo\u2026",
-  "context": "The Windows app, speaking to the owner. The same sentence is on macOS as macos.desktop.shared.copy.replaceconfirmbody.",
+  "description": "Windows app confirmation body. this PC takes over the selected device's display name and existing history in your journal (not this PC's own name). Nothing local on the selected device moves; the selected device is unpaired and loses access to your journal.",
+  "context": "The Windows app, speaking to the owner. Twins: macos.desktop.shared.copy.replaceconfirmbody, ios.lookup.migration.replace.confirm.body, android.migration.device.continues.its.name.history. Keep translations consistent.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 186,
-  "source_revision": "cefa0d26be9388d429d6aabdc9205e13752f3067dc6f5957ec2d6d969a1cc4fe",
+  "source_revision": "1a1cb0b3592a86d87c479ff42caee4a7dce23839fb838195ff5ec73b58761997",
   "risk": "routine",
   "auto_merge": true
 }

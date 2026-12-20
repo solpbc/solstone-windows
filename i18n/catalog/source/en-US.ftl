@@ -73,7 +73,7 @@ windows.desktop.shared.copy.offlinebody = anything waiting to send stays on this
 
 windows.desktop.shared.copy.pickerempty = no other paired devices
 
-windows.desktop.shared.copy.replaceconfirmbody = this PC continues its name and history. the selected device will lose access to your journal.
+windows.desktop.shared.copy.replaceconfirmbody = this PC takes over the selected device's name and history in your journal. the selected device will lose access to your journal.
 
 windows.desktop.shared.copy.replaceconfirmtitle = replace "{ $selecteddevicelabel }"?
 
