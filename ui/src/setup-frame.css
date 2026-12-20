@@ -499,6 +499,7 @@
 }
 
 .welcome-art {
+  position: relative;
   width: min(39vw, 415px);
 }
 
@@ -575,7 +576,44 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .welcome-art .story-dot {
+    animation: story-send 3650ms ease-in-out calc(var(--rise-delay, 0ms) + var(--stagger)) both;
+  }
   .welcome-art image { animation: welcome-rise 950ms ease-out var(--rise-delay, 0ms) both; }
+}
+
+.welcome-captions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  color: var(--fg-subtle);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#welcome-replay {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: var(--fg-subtle);
+  font-size: 22px;
+  border: none;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #welcome-replay, .story-dot { display: none; }
+}
+
+@keyframes story-send {
+  0%, 43% { opacity: 0; transform: translate(0, 0); }
+  47% { opacity: 1; }
+  60% { transform: translate(65px, -34px); }
+  76% { opacity: 1; transform: translate(132px, 0); }
+  80%, 100% { opacity: 0; transform: translate(132px, 0); }
 }
 
 @keyframes welcome-rise {
@@ -634,7 +672,7 @@
 }
 
 .pair-guide > div > div:last-child {
-  transform: translateY(-104px);
+  transform: translateY(-86px);
 }
 
 .pair-guide > div > div:last-child b { background: #e8913a; }
@@ -648,7 +686,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pair-guide[open] > div > div:last-child { animation: pair-scroll 750ms ease-in-out 1250ms backwards; }
+  .pair-guide[open] > div > div:last-child { animation: pair-scroll 750ms ease-in-out calc(1250ms + var(--guide-elapsed, 0ms)) backwards; }
   .pair-guide[open] b::after {
     content: "";
     position: absolute;
@@ -659,9 +697,9 @@
     height: 16px;
     background: #89501a;
     border: 2px solid white;
-    animation: pair-tap 1150ms ease-in-out both;
+    animation: pair-tap 1150ms ease-in-out var(--guide-elapsed, 0ms) both;
   }
-  .pair-guide[open] > div > div:last-child b::after { animation-delay: 2350ms; }
+  .pair-guide[open] > div > div:last-child b::after { animation-delay: calc(2350ms + var(--guide-elapsed, 0ms)); }
 }
 
 @keyframes pair-scroll { from { transform: translateY(0); } }

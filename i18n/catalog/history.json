@@ -9830,6 +9830,42 @@
       "selector": null
     },
     {
+      "id": "windows.local.legendbook",
+      "resource": "m77696e646f77732e6c6f63616c2e6c6567656e64626f6f6b",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.legenddevice",
+      "resource": "m77696e646f77732e6c6f63616c2e6c6567656e64646576696365",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.legendplay",
+      "resource": "m77696e646f77732e6c6f63616c2e6c6567656e64706c6179",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.local.link",
       "resource": "m77696e646f77732e6c6f63616c2e6c696e6b",
       "namespace": "windows.local",

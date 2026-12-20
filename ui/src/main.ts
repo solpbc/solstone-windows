@@ -2838,10 +2838,27 @@ function appendSetupOpen(pane: HTMLElement, dump: HealthDump): void {
 }
 
 // The dashboard illustration cannot start a pairing request.
+let guideStartedAt: number | null = null;
 function pairingDashboard(): HTMLDetailsElement {
   const help = document.createElement("details");
   help.className = "pair-guide";
-  help.append(text("summary", t("windows.local.demowhere")));
+  const summary = text("summary", t("windows.local.demowhere"));
+  summary.id = "pair-guide-toggle";
+  help.append(summary);
+  if (guideStartedAt !== null) {
+    help.open = true;
+    help.style.setProperty("--guide-elapsed", (guideStartedAt - performance.now()) + "ms");
+  }
+  help.ontoggle = () => {
+    if (!help.isConnected) return;
+    if (!help.open) {
+      guideStartedAt = null;
+      help.style.removeProperty("--guide-elapsed");
+    } else if (guideStartedAt === null) {
+      guideStartedAt = performance.now();
+      help.scrollIntoView?.({ block: "nearest" });
+    }
+  };
   const dashboard = document.createElement("div");
   dashboard.setAttribute("aria-hidden", "true");
   const rail = document.createElement("div");
@@ -5956,7 +5973,24 @@ function renderWelcome(dump: HealthDump): HTMLElement {
     <path d="M198 149v18l6-5 6 5v-17" stroke="none" fill="#cc6532"/>
     <path d="M197 89q16-2 30 5m-30 7q16-2 30 5m-30 7q16-2 23 2" stroke="#d28a43"/>
     <path d="M250 99l6 7 11-14 13 14M250 117q13-5 29-4m-29 15q13-5 20-4" stroke="#51836c"/></g>
+    <circle class="story-dot" style="--stagger:0ms" cx="78" cy="111" r="5" fill="#de7b26"/>
+    <circle class="story-dot" style="--stagger:260ms" cx="78" cy="111" r="5" fill="#de7b26"/>
+    <circle class="story-dot" style="--stagger:520ms" cx="78" cy="111" r="5" fill="#4e866b"/>
   </svg>`;
+  const captions = document.createElement("div");
+  captions.className = "welcome-captions";
+  captions.append(text("span", t("windows.local.legenddevice")), text("span", t("windows.local.legendbook")));
+  const replay = document.createElement("button");
+  replay.id = "welcome-replay";
+  replay.type = "button";
+  replay.textContent = "↻";
+  replay.setAttribute("aria-label", t("windows.local.legendplay"));
+  replay.onclick = () => {
+    welcomeArtStart = performance.now();
+    art.style.setProperty("--rise-delay", "0ms");
+    for (const animation of art.getAnimations({ subtree: true })) animation.currentTime = 0;
+  };
+  art.append(captions, replay);
   const copy = document.createElement("div");
   copy.append(text("h1", t("windows.local.welcome")), text("p", t("windows.local.intro")));
   if (welcomeFailed || dump.setup?.wizard_save_failed) {
@@ -11890,6 +11924,7 @@ function renderUpdatesSection(view: UpdateView): HTMLElement {
 }
 
 function rerender(): void {
+  if (!document.querySelector(".pair-guide[open]")) guideStartedAt = null;
   const hadFocusWizardPrimary = focusWizardPrimary;
   const hadFocusDeskPaneTitle = focusDeskPaneTitle;
   const active = document.activeElement;

@@ -223,6 +223,8 @@ describe("where the settings window opens", () => {
   it.each(["start", "connect", "import"])("saves the local desktop once for %s without enabling anything", async (choice) => {
     const { app, invoke, listeners } = await openWindow(null, firstRun);
     expect(byId("settings.setup.mic")).toBeNull();
+    expect(document.querySelectorAll(".welcome-captions span")).toHaveLength(2);
+    expect(document.querySelector(".welcome-art .story-dot")).not.toBeNull();
     const start = document.querySelector<HTMLButtonElement>('[data-choice="start"]')!;
     const original = invoke.getMockImplementation()!;
     invoke.mockImplementation(async (cmd, args) => {
@@ -245,7 +247,11 @@ describe("where the settings window opens", () => {
     expect(app.__test__.getDesk()).toEqual({
       row: choice === "connect" ? "journal" : "home", pane: choice === "import" ? "import" : "status",
     });
-    if (choice === "connect") expect(byId(ids["settings.pairing.input"])).not.toBeNull();
+    if (choice === "connect") {
+      expect(byId(ids["settings.pairing.input"])).not.toBeNull();
+      expect(document.querySelector(".pair-guide summary")).not.toBeNull();
+      expect(document.querySelector(".pair-guide button")).toBeNull();
+    }
     if (choice === "start") expect(document.querySelector('[data-tile="screenshots"] input:disabled')).not.toBeNull();
   });
 

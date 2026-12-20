@@ -4094,6 +4094,24 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.local.legendbook": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e6c6567656e64626f6f6b",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.legenddevice": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e6c6567656e64646576696365",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.legendplay": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e6c6567656e64706c6179",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.local.link": {
     resourceKey: "m77696e646f77732e6c6f63616c2e6c696e6b",
     formatIntent: "text",

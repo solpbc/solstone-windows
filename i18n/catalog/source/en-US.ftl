@@ -3035,6 +3035,12 @@ windows.local.demopair = pair a device
 
 windows.local.demowhere = show me where
 
+windows.local.legenddevice = on this device
+
+windows.local.legendbook = in your journal
+
+windows.local.legendplay = replay animation
+
 windows.local.welcome = welcome to solstone.
 
 windows.local.intro = you can start now. your memories wait on this device until you connect your journal.

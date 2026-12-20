@@ -1315,6 +1315,12 @@ m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = audio and screen memories ma
 
 m77696e646f77732e6c6f63616c2e696e74726f = you can start now. your memories wait on this device until you connect your journal.
 
+m77696e646f77732e6c6f63616c2e6c6567656e64626f6f6b = in your journal
+
+m77696e646f77732e6c6f63616c2e6c6567656e64646576696365 = on this device
+
+m77696e646f77732e6c6f63616c2e6c6567656e64706c6179 = replay animation
+
 m77696e646f77732e6c6f63616c2e6c696e6b = connect your journal to open this link.
 
 m77696e646f77732e6c6f63616c2e73617665 = this device couldn't save your choice. try again.
