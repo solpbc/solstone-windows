@@ -60,6 +60,7 @@ async function openWindow(
     }>;
     device_older_journal?: boolean;
   } | null = null,
+  unavailableImport = false,
 ) {
   window.history.replaceState({}, "", route ? `/?route=${route}` : "/");
   const core = await import("@tauri-apps/api/core");
@@ -76,6 +77,7 @@ async function openWindow(
   });
   vi.mocked(win.getCurrentWindow).mockReturnValue({ label: "settings" } as ReturnType<typeof win.getCurrentWindow>);
   let currentHello = { ...hello };
+  let started = false;
   invoke.mockImplementation((cmd, args) => {
     switch (cmd) {
       case "dashboard_hello_status":
@@ -88,8 +90,14 @@ async function openWindow(
       }
       case "notices_door":
         return Promise.resolve(door);
+      case "set_wizard_step":
+        if (!unavailableImport) return Promise.resolve(null);
+        started = true;
+        return Promise.resolve({ saved: true });
+      case "import_status":
+        return Promise.resolve(unavailableImport ? { available: false, rows: [], recent: "reopen fixture" } : null);
       case "get_health":
-        return Promise.resolve(health());
+        return Promise.resolve(started ? withSetup(notPairedDump(), "done") : health());
       case "list_running_apps":
       case "list_mic_devices":
         return Promise.resolve([]);
@@ -107,6 +115,7 @@ async function openWindow(
 
 describe("where the settings window opens", () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.resetModules();
     vi.useFakeTimers({ toFake: ["setInterval", "setTimeout", "clearInterval", "clearTimeout", "Date"] });
     vi.spyOn(globalThis, "setInterval").mockImplementation(() => 0 as unknown as ReturnType<typeof setInterval>);
@@ -199,6 +208,16 @@ describe("where the settings window opens", () => {
     navigate!({ payload: "audio" });
     flushAnimationFrames();
     expect(byId(ids["settings.setup.step"])).not.toBeNull();
+  });
+
+  it.each([true, false])("reaches Import recovery from a fresh desktop (cold=%s)", async (cold) => {
+    const { app, listeners, invoke } = await openWindow(cold ? "import" : null, firstRun, undefined, undefined, null, true);
+    if (!cold) listeners.get("settings://navigate")!({ payload: "import" });
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === "set_wizard_step")).toHaveLength(1);
+    expect(app.__test__.getDesk().pane).toBe("import");
+    expect(document.body.textContent).toContain("reopen fixture");
   });
 
   it.each(["start", "connect", "import"])("saves the local desktop once for %s without enabling anything", async (choice) => {
@@ -321,6 +340,11 @@ describe("where the settings window opens", () => {
       await vi.runAllTimersAsync();
       flushAnimationFrames();
       expect((byId("settings.setup.mic") as HTMLInputElement)?.checked).toBe(false);
+      expect(document.querySelector(".welcome")).toBeNull();
+      vi.resetModules();
+      document.body.innerHTML = '<div id="app"></div>';
+      await openWindow("import", () => current);
+      expect(byId(ids["settings.setup.step"])?.dataset.step).toBe("mic");
       expect(document.querySelector(".welcome")).toBeNull();
     },
   );

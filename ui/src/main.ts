@@ -5827,7 +5827,19 @@ function renderSetupBand(): HTMLElement {
 
 // Back from PC sound or switching off the mic can recreate the fresh
 // configuration. Once the wizard opens, it owns the rest of this setup.
+const wizardResumeKey = "solstone.setup.resume";
 let wizardInProgress = false;
+
+function rememberWizard(active: boolean): void {
+  if (wizardInProgress === active) return;
+  wizardInProgress = active;
+  try {
+    if (active) localStorage.setItem(wizardResumeKey, "1");
+    else localStorage.removeItem(wizardResumeKey);
+  } catch {
+    // This window can still keep its place when WebView storage is unavailable.
+  }
+}
 
 function standaloneWelcome(dump: HealthDump): boolean {
   const setup = dump.setup;
@@ -5965,7 +5977,7 @@ const SETUP_SCREEN_TRUST_LINES = [
 ] as const;
 
 function renderWizard(dump: HealthDump, preview: PreviewSnapshot): HTMLElement {
-  wizardInProgress = true;
+  rememberWizard(true);
   reconcileWizardPauseFailure(dump);
 
   const step = dump.setup?.wizard ?? "mic";
@@ -11124,7 +11136,10 @@ function renderSettings(dump: HealthDump): void {
   root.style.overflow = "hidden";
   root.style.boxSizing = "border-box";
   if (startupDestination && dump.setup?.sequence_enabled === true) {
-    if (dump.setup.wizard === "done") {
+    if (startupDestination === "import" && standaloneWelcome(dump)) {
+      startupDestination = null;
+      void enterDesktop("import");
+    } else if (dump.setup.wizard === "done") {
       const next = settingsNavigate(startupDestination);
       deskRow = next.row;
       deskPane = next.pane;
@@ -11281,6 +11296,7 @@ function nowSecs(): number {
 function setLatestHealth(dump: HealthDump | null): void {
   const binding = pairedBinding(latestHealth);
   latestHealth = dump;
+  if (dump?.setup?.wizard === "done") rememberWizard(false);
   // Tiles can be read before the first health report says which pairing is
   // live; fetch their icons once it does, or an offline launch keeps letters.
   if (pairedBinding(dump) !== binding) syncTileIcons(latestTiles);
@@ -13839,6 +13855,11 @@ export function start(): void {
   }
   root = queriedRoot;
 
+  try {
+    wizardInProgress = localStorage.getItem(wizardResumeKey) === "1";
+  } catch {
+    wizardInProgress = false;
+  }
   const queriedRoute = new URLSearchParams(window.location.search).get("route");
   if (
     queriedRoute &&
