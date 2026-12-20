@@ -506,6 +506,78 @@ describe("where the settings window opens", () => {
     expect(app.__test__.getDesk()).toEqual({ row: "journal", pane: "audio" });
   });
 
+  it("clears Home-origin Connect when a setup handoff arrives and stays on Home after the handoff clears", async () => {
+    const baseDone = () => withSetup(notPairedDump(), "done");
+    const { listeners } = await openWindow(null, baseDone);
+    // Open Home-origin Dedicated Connect from the unpaired Home two-door pane.
+    document.querySelector<HTMLButtonElement>('[data-unpaired-doors="true"] [data-choice="connect"]')!.click();
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+
+    // A deferred handoff arrives -> yields immediately out of Dedicated Connect to the desktop shell.
+    const withHandoff = {
+      ...baseDone(),
+      setup: { ...baseDone().setup, handoff_id: "h-home", handoff_revision: 1 },
+    };
+    listeners.get("health://changed")!({ payload: withHandoff });
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).toBeNull();
+    expect(document.querySelector(".desk-shell")).not.toBeNull();
+
+    // Once the handoff is cleared/dismissed, stay on Home rather than snapping back into Dedicated Connect.
+    listeners.get("health://changed")!({ payload: baseDone() });
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).toBeNull();
+    expect(document.querySelector(".desk-shell")).not.toBeNull();
+    expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
+  });
+
+  it("surfaces storage_unavailable inline on the unpaired your journal shelf and clears it on leaving", async () => {
+    const { app, invoke } = await openWindow(null, () => withSetup(notPairedDump(), "done"));
+    const original = invoke.getMockImplementation()!;
+    const found = {
+      instance_id: "local-inst",
+      mark: {
+        icon1: { name: "piano", svg: '<path d="M4 6h16"/>', color: { name: "blue", hex: "#3b82f6" }, rot: 0 },
+        icon2: { name: "key", svg: '<circle cx="12" cy="12" r="5"/>', color: { name: "amber", hex: "#d97706" }, rot: 45 },
+        words: ["amber", "pine"] as [string, string],
+      },
+    };
+    invoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "find_local_journal") return found;
+      if (cmd === "connect_found_journal") throw "storage_unavailable";
+      return original(cmd, args);
+    });
+
+    const journalNav = Array.from(document.querySelectorAll<HTMLButtonElement>(".settings-nav-item")).find(
+      (btn) => btn.textContent === "your journal",
+    )!;
+    journalNav.click();
+    flushAnimationFrames();
+    app.__test__.lookForFoundJournal();
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+
+    const connectFound = byId(ids["settings.pairing.foundConnect"]) as HTMLButtonElement | null;
+    expect(connectFound).not.toBeNull();
+    connectFound!.click();
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect(document.querySelector('.desk-doors [role="alert"]')?.textContent).toContain(
+      "couldn't read or save pairing details on this PC.",
+    );
+
+    // Leaving your journal clears the transient error.
+    const homeNav = Array.from(document.querySelectorAll<HTMLButtonElement>(".settings-nav-item")).find(
+      (btn) => btn.textContent === "home",
+    )!;
+    homeNav.click();
+    flushAnimationFrames();
+    journalNav.click();
+    flushAnimationFrames();
+    expect(document.querySelector('.desk-doors [role="alert"]')).toBeNull();
+  });
+
   it("lets Welcome-origin Connect enter Home via let's start remembering and hides dashboard-lock on unpaired journal shelf", async () => {
     const { invoke } = await openWindow(null, firstRun);
     const original = invoke.getMockImplementation()!;

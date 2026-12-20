@@ -7396,6 +7396,12 @@ function renderUnpairedJournalDoors(dump: HealthDump, showFoundOffer = false): H
   if (showFoundOffer && foundJournal && !nativeContinuationPending(dump)) {
     wrap.append(renderFoundJournal(foundJournal, false));
   }
+  if (showFoundOffer && pairInputError) {
+    const err = text("p", pairInputErrorText(pairInputError) ?? "");
+    err.classList.add("connect-error");
+    err.setAttribute("role", "alert");
+    wrap.append(err);
+  }
 
   const createCard = document.createElement("section");
   createCard.className = "desk-door-card";
@@ -11375,6 +11381,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     },
     {
       onShelf: (row) => {
+        if (deskRow === "journal" && row !== "journal") pairInputError = null;
         deskRow = row;
         if (row === "glow" && glow) void refreshGlowDevices();
         deskShelfOpen = false;
@@ -11389,6 +11396,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         rerender();
       },
       onBackHome: () => {
+        if (deskRow === "journal") pairInputError = null;
         deskRow = "home";
         deskPane = "status";
         deskPhonePane = false;
@@ -11700,6 +11708,9 @@ function renderSettings(dump: HealthDump): void {
   if (welcomeConnectOpen && homeShowsPairing(dump)) {
     welcomeConnectOpen = false;
     welcomePairedFinalizeAttempted = false;
+  }
+  if (homeConnectOpen && homeShowsPairing(dump)) {
+    homeConnectOpen = false;
   }
   if (dump.sync.pairing.phase !== "paired") {
     welcomePairedFinalizeAttempted = false;
@@ -14601,6 +14612,7 @@ export function start(): void {
   });
   void listen<HealthDump>("health://changed", (event) => {
     const prevPhase = latestHealth?.sync.pairing.phase;
+    const prevHomeShowsPairing = latestHealth ? homeShowsPairing(latestHealth) : false;
     const prevQuarantined = latestHealth?.sync.upload.quarantined_segments ?? 0;
     const prevHeld = latestHealth?.sync.upload.pending_segments ?? null;
     const nextQuarantined = event.payload.sync.upload.quarantined_segments ?? 0;
@@ -14629,7 +14641,8 @@ export function start(): void {
     void refreshImportDiscoveryStatus();
     void refreshMigrationState();
     const connectShouldYield = (welcomeConnectOpen || homeConnectOpen) && !dedicatedConnectActive(event.payload);
-    if (connectShouldYield || (phase !== prevPhase && dedicatedConnectActive(event.payload))) {
+    const handoffToggled = homeShowsPairing(event.payload) !== prevHomeShowsPairing;
+    if (connectShouldYield || handoffToggled || (phase !== prevPhase && dedicatedConnectActive(event.payload))) {
       rerender();
     } else {
       requestRerender();

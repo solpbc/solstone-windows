@@ -911,10 +911,16 @@ html:has(.desk-shell) #app {
 .desk-status-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 64px 80px;
+  grid-template-columns: 22px minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1fr);
   column-gap: 10px;
   row-gap: 4px;
   align-items: center;
+}
+
+.desk-status-labels > span,
+.desk-status-row > span {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .desk-status-labels {
@@ -924,11 +930,6 @@ html:has(.desk-shell) #app {
   font-size: 12px;
   font-weight: 600;
   color: var(--desk-subtle);
-}
-
-.desk-status-labels > span:nth-child(3),
-.desk-status-labels > span:nth-child(4) {
-  white-space: nowrap;
 }
 
 .desk-status-row {
