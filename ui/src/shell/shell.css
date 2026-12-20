@@ -822,12 +822,98 @@ html:has(.desk-shell) #app {
   margin: 0;
 }
 
+.desk-shell button.fluent-accent:not(:disabled),
+.desk-primary-cta:not(:disabled) {
+  background: #E8913A !important;
+  border-color: #E8913A !important;
+  color: #1A1A1A !important;
+}
+
+.desk-shell button.fluent-accent:not(:disabled):hover,
+.desk-primary-cta:not(:disabled):hover {
+  background: #DB8330 !important;
+  border-color: #DB8330 !important;
+  box-shadow: none !important;
+}
+
+.desk-doors {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 440px;
+}
+
+.desk-door-mark {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.desk-door-lead {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--desk-subtle);
+}
+
+.desk-door-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--desk-hairline);
+  background: var(--desk-card);
+}
+
+.desk-door-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--desk-ink);
+}
+
+.desk-door-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--desk-subtle);
+}
+
+.desk-door-card button {
+  appearance: none;
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.desk-door-card .desk-primary-cta {
+  border: 1px solid #E8913A;
+  background: #E8913A;
+  color: #1A1A1A;
+}
+
+.desk-door-card .desk-door-secondary {
+  border: 1px solid var(--desk-hairline);
+  background: transparent;
+  color: var(--desk-ink);
+}
+
+.desk-door-card .desk-door-secondary:hover {
+  border-color: var(--desk-accent);
+}
+
 .desk-status-labels,
 .desk-status-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto auto;
-  gap: 12px;
+  grid-template-columns: 22px minmax(0, 1fr) minmax(88px, auto) minmax(96px, auto);
+  column-gap: 16px;
+  row-gap: 4px;
   align-items: center;
 }
 
@@ -838,6 +924,11 @@ html:has(.desk-shell) #app {
   font-size: 12px;
   font-weight: 600;
   color: var(--desk-subtle);
+}
+
+.desk-status-labels > span:nth-child(3),
+.desk-status-labels > span:nth-child(4) {
+  white-space: nowrap;
 }
 
 .desk-status-row {
@@ -851,8 +942,9 @@ html:has(.desk-shell) #app {
   cursor: pointer;
 }
 
-.desk-status-row.is-empty {
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+.desk-status-empty,
+.desk-status-relative {
+  color: var(--desk-subtle);
 }
 
 .desk-breath,
@@ -2285,7 +2377,8 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
 }
 
 .desk-add-action,
-.desk-add-chip {
+.desk-add-chip,
+.desk-add-needs-journal {
   appearance: none;
   border: 1px solid var(--desk-line);
   border-radius: 8px;
@@ -2299,6 +2392,17 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   cursor: pointer;
   flex: none;
   white-space: nowrap;
+}
+
+.desk-add-needs-journal {
+  border-color: var(--desk-hairline);
+  color: var(--desk-subtle);
+  font-weight: 500;
+}
+
+.desk-add-needs-journal:hover {
+  border-color: var(--desk-accent);
+  color: var(--desk-ink);
 }
 
 .desk-add-action {

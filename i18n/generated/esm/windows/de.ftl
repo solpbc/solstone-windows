@@ -73,6 +73,8 @@ m77696e646f77732e6164646d6f72652e6c6f63616c73637265656e64657363 = Bildschirm- un
 
 m77696e646f77732e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = Bildschirmfotos, die auf diesem PC gespeichert sind
 
+m77696e646f77732e6164646d6f72652e6e656564736a6f75726e616c = needs a journal
+
 m77696e646f77732e6164646d6f72652e6f66666c696e656e6f7465 = dein Journal war gerade nicht erreichbar. Quellen auf diesem PC und Dateiimporte funktionieren weiterhin.
 
 m77696e646f77732e6164646d6f72652e6f70656e6661696c6564 = dein Journal konnte gerade nicht geöffnet werden. versuch es noch einmal.
@@ -1319,6 +1321,8 @@ m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = wartet auf
 
 m77696e646f77732e6c6f63616c2e636f6e6669726d = wenn du bestätigst, gehen deine wartenden Erinnerungen in dieses Journal.
 
+m77696e646f77732e6c6f63616c2e636f6e6e6563747375626d6974 = connect
+
 m77696e646f77732e6c6f63616c2e637265617465 = dein Journal erstellen
 
 m77696e646f77732e6c6f63616c2e64656d6f64657669636573 = Geräte
@@ -1330,6 +1334,12 @@ m77696e646f77732e6c6f63616c2e64656d6f70616972 = Gerät koppeln
 m77696e646f77732e6c6f63616c2e64656d6f7768657265 = zeig mir, wo
 
 m77696e646f77732e6c6f63616c2e646570656e64656e6379 = verbinde dein Journal, um das einzurichten. in der Zwischenzeit kannst du weiter Erinnerungen auf diesem Gerät sammeln.
+
+m77696e646f77732e6c6f63616c2e646f6f72637265617465 = set up a journal
+
+m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65 = i already have one
+
+m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65737562 = paste a pairing link from your journal
 
 m77696e646f77732e6c6f63616c2e6578697374696e67 = ich habe schon ein Journal
 
@@ -1350,6 +1360,10 @@ m77696e646f77732e6c6f63616c2e6c6567656e64646576696365 = auf diesem Gerät
 m77696e646f77732e6c6f63616c2e6c6567656e64706c6179 = Animation erneut abspielen
 
 m77696e646f77732e6c6f63616c2e6c696e6b = verbinde dein Journal, um diesen Link zu öffnen.
+
+m77696e646f77732e6c6f63616c2e70616972696e676c696e6b = pairing link
+
+m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572 = paste pairing link
 
 m77696e646f77732e6c6f63616c2e73617665 = deine Auswahl konnte auf diesem Gerät nicht gespeichert werden. versuch es noch einmal.
 

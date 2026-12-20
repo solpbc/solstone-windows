@@ -1,0 +1,16 @@
+{
+  "description": "Field label for the pairing link input on the dedicated connect screen.",
+  "context": "Windows app dedicated connect screen before connecting a journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "b42839d232a0383ca48bc748ea3db184d478bb0a06065b89c592cf94ecb25a21",
+  "risk": "routine",
+  "auto_merge": true
+}

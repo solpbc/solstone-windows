@@ -75,8 +75,9 @@ export interface DeskView {
   phoneShowsPane: boolean;
   greeting: string;
   glow?: { waiting: number; failure: string | null };
-  glowNeedsJournal?: boolean;
   pill: string;
+  /** Foot of the deck. Hidden when false (e.g. unpaired Home). */
+  showJournalFoot?: boolean;
   /** Foot of the deck. Unpaired is the placeholder pair. A pair uses its mark. */
   journalName: string;
   /** The pair's two chip colours, when its mark can be drawn. Null shows no chips. */
@@ -90,6 +91,8 @@ export interface DeskView {
   paneTitle: string;
   titleGlyph: GlyphName | null;
   paneIsStatus: boolean;
+  /** Whether the right pane shows an explicit close button on wide/narrower layouts. */
+  paneClosable?: boolean;
   /** Caught up: a green dot beside the word. No other pill is green. */
   connected: boolean;
   /** Pill marker kind ("connected" green dot, "syncing" pulsing orange, "waiting" calm ring, "review" orange bullseye, "neutral" ring). */
@@ -115,6 +118,7 @@ export interface DeskView {
 }
 
 export interface DeskParts {
+  deckJournalChoices?: HTMLElement;
   journalChoices?: HTMLElement;
   remoteCard?: HTMLElement | null;
   discoveryCard?: HTMLElement | null;
@@ -190,7 +194,7 @@ function renderShelf(view: DeskView, actions: DeskActions): HTMLElement {
   rail.id = "settings-nav";
   rail.setAttribute("aria-label", t("windows.desktop.shared.app.frontendorigin"));
   for (const item of SHELF) {
-    if (item.row === "glow" && !view.glow && !view.glowNeedsJournal) continue;
+    if (item.row === "glow" && !view.glow) continue;
     const button = el("button", "settings-nav-item");
     button.type = "button";
     button.append(glyph(item.mark), el("span", "desk-shelf-name", item.label));
@@ -297,13 +301,16 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
     wireArrange(grid, actions.arrange);
   }
   deck.append(grid);
-  if (parts.journalChoices && view.width === "phone" && !view.phoneShowsPane) {
-    deck.append(parts.journalChoices);
+  const deckChoices = parts.deckJournalChoices ?? parts.journalChoices;
+  if (deckChoices && view.width === "phone" && !view.phoneShowsPane) {
+    deck.append(deckChoices);
   }
   if (view.quietTiles && view.quietTiles.length > 0) {
     deck.append(renderQuietFold(view.quietTiles, Boolean(view.quietOpen), actions));
   }
-  deck.append(journalFoot(view, actions));
+  if (view.showJournalFoot !== false) {
+    deck.append(journalFoot(view, actions));
+  }
   return deck;
 }
 
@@ -678,7 +685,8 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   const title = el("h2", "desk-pane-title", view.paneTitle);
   title.tabIndex = -1;
   titleRow.append(title);
-  if (!view.paneIsStatus && view.width !== "phone") {
+  const closable = view.paneClosable ?? !view.paneIsStatus;
+  if (closable && view.width !== "phone") {
     const close = el("button", "desk-close", "×");
     close.type = "button";
     close.setAttribute("aria-label", t("windows.ui.status"));
@@ -749,22 +757,26 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
       }
       pane.append(waitingWrap);
     }
-    const labels = el("div", "desk-status-labels");
-    labels.append(
-      el("span", "desk-status-glyph"),
-      el("span", "", t("windows.desktop.shared.app.sourcestitle")),
-      el("span", "", t("windows.ui.sofar")),
-      el("span", "", t("windows.ui.lasttakenin")),
-    );
-    pane.append(labels);
-    for (const row of view.rows) {
-      pane.append(renderStatusRow(row, actions));
+    if (view.rows.length > 0) {
+      const labels = el("div", "desk-status-labels");
+      labels.append(
+        el("span", "desk-status-glyph"),
+        el("span", "", t("windows.desktop.shared.app.sourcestitle")),
+        el("span", "", t("windows.ui.sofar")),
+        el("span", "", t("windows.ui.lasttakenin")),
+      );
+      pane.append(labels);
+      for (const row of view.rows) {
+        pane.append(renderStatusRow(row, actions));
+      }
     }
-    const journal = el("div", "desk-journal-facts");
-    journal.append(el("h3", "desk-section", t("windows.desktop.shared.copy.setupjournalcardheading")));
-    if (view.kept) journal.append(factRow(view.kept.label, view.kept.value));
-    for (const fact of view.facts) journal.append(factRow(fact.label, fact.value));
-    pane.append(journal);
+    if (view.kept !== null || view.facts.length > 0) {
+      const journal = el("div", "desk-journal-facts");
+      journal.append(el("h3", "desk-section", t("windows.desktop.shared.copy.setupjournalcardheading")));
+      if (view.kept) journal.append(factRow(view.kept.label, view.kept.value));
+      for (const fact of view.facts) journal.append(factRow(fact.label, fact.value));
+      pane.append(journal);
+    }
     if (view.showTechnical) {
       const technical = el("button", "desk-technical");
       technical.type = "button";
@@ -794,7 +806,10 @@ function renderStatusRow(row: DeskStatusRow, actions: DeskActions): HTMLElement 
   if (!row.hasFacts) {
     // A missing read is not a fact. The row still opens the page.
   } else if (row.nothingYet) {
-    button.append(el("span", "desk-status-empty", t("windows.ui.nothingyet")));
+    button.append(
+      el("span", "desk-status-empty", t("windows.ui.nothingyet")),
+      el("span", "desk-status-relative", ""),
+    );
   } else {
     button.append(el("span", "desk-status-total", row.total));
     button.append(el("span", "desk-status-relative", row.relative));

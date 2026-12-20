@@ -983,4 +983,19 @@ describe("Intake Scale OX WebView2 DOM & interaction", () => {
     expect(document.querySelector('[data-fallback="offline"]')).not.toBeNull();
     expect(document.querySelector('[data-add-local="obsidian"]')).not.toBeNull();
   });
+
+  it("rebuilds Home structure to restore bottom .desk-journal pill when pairing completes while addMore is open", () => {
+    const unpaired = deskDump({ phase: "not_paired" });
+    app.__test__.setHealth(unpaired);
+    app.__test__.renderSettings(unpaired);
+    app.__test__.openDeskSource("addMore");
+    expect(document.querySelector(".desk-journal")).toBeNull();
+    expect(document.querySelector('[data-add-local="screenshots"] [data-needs-journal="true"]')).not.toBeNull();
+
+    const paired = deskDump({ phase: "paired", binding: "pair-a" });
+    app.__test__.setHealth(paired);
+    app.__test__.renderSettings(paired);
+    expect(document.querySelector(".desk-journal")).not.toBeNull();
+    expect(document.querySelector('[data-add-local="screenshots"] [data-needs-journal="true"]')).toBeNull();
+  });
 });

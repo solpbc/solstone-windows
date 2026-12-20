@@ -99,21 +99,47 @@ describe("home before a journal is connected", () => {
     };
     const storageReads = () => invoke.mock.calls.filter(([cmd]) => cmd === "storage_info").length;
     const oneWaiting = t("windows.local.waiting", { count: 1, display: "1" });
+
+    // At 0 waiting, wide unpaired Home opens to the two-door your journal pane,
+    // with no bottom journal pill and no "kept on this PC: nothing yet".
+    expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
+    expect(document.querySelector(".desk-journal")).toBeNull();
     expect(home()).toContain(t("windows.local.wait"));
+    expect(home()).toContain(t("windows.local.doorcreate"));
+    expect(home()).toContain(t("windows.local.doorhaveone"));
     expect(home()).not.toContain(oneWaiting);
-    expect(keptValue()).toBe(t("windows.ui.nothingyet"));
+    expect(keptValue()).toBeNull();
+
+    // Clicking the "on this device" pill switches to Status even at 0 waiting,
+    // omitting empty status column headers and empty "your journal" facts section.
+    document.querySelector<HTMLButtonElement>(".desk-pill")!.click();
+    flushAnimationFrames();
+    expect(document.querySelector('[data-unpaired-doors="true"]')).toBeNull();
+    expect(document.querySelector(".desk-status-labels")).toBeNull();
+    expect(document.querySelector(".desk-journal-facts")).toBeNull();
+    expect(keptValue()).toBeNull();
+
+    // Returning Home restores the two-door pane at 0 waiting.
+    const homeRail = Array.from(document.querySelectorAll<HTMLButtonElement>(".settings-nav-item")).find(
+      (btn) => btn.textContent === t("windows.ui.home"),
+    )!;
+    homeRail.click();
+    flushAnimationFrames();
+    expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
     const readsAtBoot = storageReads();
 
-    // A segment seals while the window stays open.
+    // A segment seals while the window stays open: automatically switches to Status.
     keptBytes = 44_852;
     listeners.get("health://changed")!({ payload: unpairedHome(1) });
     await vi.runAllTimersAsync();
     flushAnimationFrames();
 
     expect(storageReads()).toBe(readsAtBoot + 1);
+    expect(document.querySelector('[data-unpaired-doors="true"]')).toBeNull();
     expect(home()).toContain(oneWaiting);
     expect(home()).toContain(t("windows.local.wait"));
     expect(home()).not.toContain(t("windows.local.incomplete"));
     expect(keptValue()).toBe(t("windows.ui.arg0kb", { arg0: "44" }));
+    expect(document.querySelector(".desk-journal")).toBeNull();
   });
 });

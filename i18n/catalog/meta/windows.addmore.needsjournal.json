@@ -1,0 +1,16 @@
+{
+  "description": "Quiet label on a journal-gated local source row in add more while unpaired.",
+  "context": "Windows app desktop shell universal add more pane before connecting a journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "4ee5a36bb9841c1ef63d2d52ffd149fb9bd6eed69e77a9340fa365f5a2f08a76",
+  "risk": "routine",
+  "auto_merge": true
+}

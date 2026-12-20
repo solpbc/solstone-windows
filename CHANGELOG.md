@@ -6,9 +6,17 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- the welcome screen now uses a plain background, and "i already have a journal" now opens a dedicated connect screen with a back button instead of settings.
+- before you connect a journal, wide home windows now open to options to create or connect your journal until memories are waiting, screenshots lives under "add more", and turned-off sources show what each source takes in for your journal.
+
 ### Fixed
 
 - before you connect a journal, home now shows how many memories are waiting on this PC and how much space they take. before, it could say "nothing yet" after your screen or audio was saved, and the count left them out.
+- the welcome screen now fits narrow and small windows cleanly, narrow home windows no longer show duplicate journal buttons, and the "so far" and "last taken in" headers in status now line up.
+- the connect button is now easier to read in light mode, and the "show me where" preview now adapts to dark mode.
+- before you connect a journal, glow stays hidden and disabled folder details no longer appear on the screenshots screen.
 
 ## [2.0.80] - 2026-12-20
 

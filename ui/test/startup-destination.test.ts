@@ -220,9 +220,12 @@ describe("where the settings window opens", () => {
     expect(document.body.textContent).toContain("reopen fixture");
   });
 
-  it.each(["start", "connect", "import"])("saves the local desktop once for %s without enabling anything", async (choice) => {
+  it.each(["start", "import"])("saves the local desktop once for %s without enabling anything", async (choice) => {
     const { app, invoke, listeners } = await openWindow(null, firstRun);
     expect(byId("settings.setup.mic")).toBeNull();
+    expect(document.querySelector(".setup-frame-calm")).not.toBeNull();
+    expect(document.querySelector(".setup-sheet")).toBeNull();
+    expect(document.querySelector(".setup-band-label")).toBeNull();
     expect(document.querySelectorAll(".welcome-captions span")).toHaveLength(2);
     expect(document.querySelector(".welcome-art .story-dot")).not.toBeNull();
     const start = document.querySelector<HTMLButtonElement>('[data-choice="start"]')!;
@@ -234,9 +237,8 @@ describe("where the settings window opens", () => {
     });
     if (choice === "import") listeners.get("settings://navigate")!({ payload: "import" });
     else {
-      const action = choice === "start" ? start : document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!;
-      action.click();
-      action.click();
+      start.click();
+      start.click();
     }
     await vi.runAllTimersAsync();
     flushAnimationFrames();
@@ -245,21 +247,224 @@ describe("where the settings window opens", () => {
       ["set_audio_tile", "set_source_enabled", "set_start_at_login", "pair", "answer_pairing"].includes(cmd))).toBe(false);
     expect(document.querySelector(".desk-shell")).not.toBeNull();
     expect(app.__test__.getDesk()).toEqual({
-      row: choice === "connect" ? "journal" : "home", pane: choice === "import" ? "import" : "status",
+      row: "home", pane: choice === "import" ? "import" : "status",
     });
-    if (choice === "connect") {
-      expect(byId(ids["settings.pairing.input"])).not.toBeNull();
-      const input = byId(ids["settings.pairing.input"])!;
-      const placeholder = byId(ids["settings.pairing.mark"])!;
-      expect(input.compareDocumentPosition(placeholder) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      const guide = document.querySelector<HTMLDetailsElement>(".pair-guide")!;
-      guide.querySelector("summary")!.click();
-      await vi.runAllTimersAsync();
-      expect(guide.open).toBe(true);
-      expect(invoke.mock.calls.some(([cmd]) => ["pair", "answer_pairing"].includes(cmd))).toBe(false);
-      expect(document.querySelector(".pair-guide button")).toBeNull();
+    if (choice === "start") {
+      const tileIds = [...document.querySelectorAll<HTMLElement>(".desk-tile[data-tile]")].map((el) => el.dataset.tile);
+      expect(tileIds).toEqual(["audio", "screen", "import", "addMore"]);
+      expect(document.querySelector('[data-tile="screenshots"]')).toBeNull();
+      expect(document.querySelector(".desk-tile input:disabled")).toBeNull();
+      expect(document.querySelector('[data-tile="audio"] .desk-tile-sub')?.textContent).toBe("microphone and computer sound");
+      expect(document.querySelector('[data-tile="screen"] .desk-tile-sub')?.textContent).toBe("screen and app activity");
+      expect(document.querySelector("#settings-nav")?.textContent).not.toMatch(/glow/i);
+      expect(document.querySelector(".desk-journal")).toBeNull();
+      expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
     }
-    if (choice === "start") expect(document.querySelector('[data-tile="screenshots"] input:disabled')).not.toBeNull();
+  });
+
+  it("opens dedicated Connect from Welcome without dismissing Welcome, supports < back, full pairing lifecycle, and errors without falling into renderWizard", async () => {
+    const { invoke, listeners } = await openWindow(null, firstRun);
+    const original = invoke.getMockImplementation()!;
+    let currentDump: ReturnType<typeof firstRun> = firstRun();
+    let failPair = false;
+    let failSetupPage = false;
+    let failWizardStep = false;
+    invoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "get_health") return currentDump;
+      if (cmd === "open_journal_setup") {
+        if (failSetupPage) throw new Error("unavailable");
+        return null;
+      }
+      if (cmd === "pair") {
+        if (failPair) throw new Error("network");
+        return null;
+      }
+      if (cmd === "set_wizard_step") {
+        if (failWizardStep) return { saved: false };
+        currentDump = withSetup(currentDump, "done");
+        return { saved: true };
+      }
+      return original(cmd, args);
+    });
+
+    // Click "i already have a journal" on Welcome -> dedicated Connect opens without calling set_wizard_step("done").
+    document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!.click();
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === "set_wizard_step")).toHaveLength(0);
+    expect(localStorage.getItem("solstone.setup.resume")).toBeNull();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+    expect(document.querySelector(".setup-frame-calm.connect-frame")).not.toBeNull();
+    expect(document.querySelector(".setup-band-label")).toBeNull();
+    expect(document.querySelector("#dashboard-lock")).toBeNull();
+    expect(byId(ids["settings.pairing.input"])).not.toBeNull();
+    expect(byId(ids["settings.pairing.submit"])?.textContent).toBe("connect");
+    const guide = document.querySelector<HTMLDetailsElement>(".pair-guide")!;
+    guide.querySelector("summary")!.click();
+    expect(guide.open).toBe(true);
+    expect(document.querySelector(".pair-guide button")).toBeNull();
+
+    // < back returns smoothly to Welcome.
+    byId(ids["settings.setup.back"])!.click();
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="welcome"]')).not.toBeNull();
+
+    // Re-enter Connect, surface inline open_journal_setup and pair errors.
+    document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!.click();
+    flushAnimationFrames();
+    failSetupPage = true;
+    document.querySelector<HTMLButtonElement>('[data-choice="create"]')!.click();
+    await vi.runAllTimersAsync();
+    expect(document.querySelector('.connect-alt-actions [role="alert"]')).not.toBeNull();
+
+    failPair = true;
+    const input = byId(ids["settings.pairing.input"]) as HTMLInputElement;
+    input.value = "https://go.solstone.app/p#abc";
+    input.dispatchEvent(new Event("input"));
+    byId(ids["settings.pairing.submit"])!.click();
+    await vi.runAllTimersAsync();
+    expect(document.querySelector('.connect-field [role="alert"]')).not.toBeNull();
+
+    // Full pairing lifecycle across pairing -> awaiting_confirmation -> failed -> paired NEVER drops into renderWizard!
+    const mark = {
+      icon1: { name: "piano", svg: '<path d="M4 6h16"/>', color: { name: "blue", hex: "#3b82f6" }, rot: 0 },
+      icon2: { name: "key", svg: '<circle cx="12" cy="12" r="5"/>', color: { name: "amber", hex: "#d97706" }, rot: 45 },
+      words: ["amber", "pine"] as [string, string],
+    };
+    currentDump = {
+      ...currentDump,
+      sync: { ...currentDump.sync, pairing: { ...currentDump.sync.pairing, phase: "pairing" as const } },
+    };
+    listeners.get("health://changed")!({ payload: currentDump });
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+    expect(byId("settings.setup.mic")).toBeNull();
+    expect(localStorage.getItem("solstone.setup.resume")).toBeNull();
+
+    currentDump = {
+      ...currentDump,
+      sync: {
+        ...currentDump.sync,
+        pairing: { ...currentDump.sync.pairing, phase: "awaiting_confirmation" as const, binding: "b1", mark },
+      },
+    };
+    listeners.get("health://changed")!({ payload: currentDump });
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+    expect(byId(ids["settings.pairing.confirmYes"])).not.toBeNull();
+    expect(byId("settings.setup.mic")).toBeNull();
+    expect(localStorage.getItem("solstone.setup.resume")).toBeNull();
+
+    currentDump = {
+      ...currentDump,
+      sync: { ...currentDump.sync, pairing: { ...currentDump.sync.pairing, phase: "failed" as const, detail: "io" } },
+    };
+    listeners.get("health://changed")!({ payload: currentDump });
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+    expect(byId(ids["settings.pairing.state"])?.textContent).toContain("same wi-fi");
+    expect(byId("settings.setup.mic")).toBeNull();
+
+    // Pairing completes while set_wizard_step fails once -> surfaces inline save error without looping or falling into renderWizard.
+    failWizardStep = true;
+    currentDump = {
+      ...currentDump,
+      sync: {
+        ...currentDump.sync,
+        pairing: { ...currentDump.sync.pairing, phase: "paired" as const, binding: "b1", mark, detail: null },
+      },
+    };
+    listeners.get("health://changed")!({ payload: currentDump });
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === "set_wizard_step")).toHaveLength(1);
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+    expect(document.querySelector('.connect-card [role="alert"]')).not.toBeNull();
+    expect(localStorage.getItem("solstone.setup.resume")).toBeNull();
+
+    // Retry save succeeds -> lands cleanly on paired Home with bottom journal mark pill visible!
+    failWizardStep = false;
+    document.querySelector<HTMLButtonElement>(".connect-card .connect-submit")!.click();
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === "set_wizard_step")).toHaveLength(2);
+    expect(document.querySelector(".desk-shell")).not.toBeNull();
+    expect(document.querySelector(".desk-journal")).not.toBeNull();
+  });
+
+  it("lets Welcome-origin Connect enter Home via let's start remembering and hides dashboard-lock on unpaired journal shelf", async () => {
+    const { invoke } = await openWindow(null, firstRun);
+    const original = invoke.getMockImplementation()!;
+    let done = false;
+    invoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "set_wizard_step") {
+        done = true;
+        return { saved: true };
+      }
+      if (cmd === "get_health") return withSetup(notPairedDump(), done ? "done" : "mic");
+      return original(cmd, args);
+    });
+
+    document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!.click();
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-choice="start"]')!.click();
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect(document.querySelector(".desk-shell")).not.toBeNull();
+
+    // Open your journal shelf while unpaired -> clean two-door page, zero Windows Hello dashboard lock or "pair this PC" line.
+    const journalNav = Array.from(document.querySelectorAll<HTMLButtonElement>(".settings-nav-item")).find(
+      (btn) => btn.textContent === "your journal",
+    )!;
+    journalNav.click();
+    flushAnimationFrames();
+    expect(document.querySelector("#dashboard-lock")).toBeNull();
+    expect(document.body.textContent).not.toContain("pair this PC to your journal to open it");
+    expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
+
+    // Clicking connect from your journal opens dedicated Connect, and < back returns to your journal shelf!
+    document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!.click();
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+    byId(ids["settings.setup.back"])!.click();
+    flushAnimationFrames();
+    expect(document.querySelector(".desk-shell")).not.toBeNull();
+    expect(document.querySelector('[data-unpaired-doors="true"]')).not.toBeNull();
+  });
+
+  it("keeps compact phone Home to a single footer without bottom journal pill and cleans unpaired never-enabled folders", async () => {
+    const width = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { value: 420, configurable: true, writable: true });
+      await openWindow(null, () => withSetup(notPairedDump(), "done"));
+      const choices = document.querySelectorAll<HTMLElement>(".desk-deck [data-choice]");
+      expect(Array.from(choices, (node) => node.dataset.choice)).toEqual(["create", "connect"]);
+      expect(choices[1].textContent).toBe("i already have a journal");
+      expect(document.querySelector(".desk-journal")).toBeNull();
+      // Clicking "i already have a journal" opens dedicated Connect cleanly.
+      (choices[1] as HTMLButtonElement).click();
+      flushAnimationFrames();
+      expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+      byId(ids["settings.setup.back"])!.click();
+      flushAnimationFrames();
+
+      // Open + add more -> folders shows quiet "needs a journal" -> clicking opens clean unpaired folders pane.
+      document.querySelector<HTMLButtonElement>('[data-tile="addMore"] .desk-tile-open')!.click();
+      flushAnimationFrames();
+      for (const id of ["browsers", "screenshots", "folders"]) {
+        expect(document.querySelector(`[data-add-local="${id}"] [data-needs-journal="true"]`)).not.toBeNull();
+      }
+      expect(document.querySelector('[data-add-local="obsidian"] [data-needs-journal="true"]')).toBeNull();
+      document.querySelector<HTMLButtonElement>('[data-add-local="folders"] [data-needs-journal="true"]')!.click();
+      flushAnimationFrames();
+      expect(document.querySelector(".desk-verdict")).toBeNull();
+      expect(byId(ids["settings.sources.folders.add"])).toBeNull();
+      expect(document.querySelector('.desk-pane [data-choice="create"]')).not.toBeNull();
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true });
+    }
   });
 
   it("shows the link brought to a fresh window and leaves pairing to the owner", async () => {

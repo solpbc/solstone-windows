@@ -7,6 +7,7 @@ import { stateWord, t } from "../i18n";
 import {
   isBackgroundSourceActive,
   isInteractiveSourceActive,
+  localDescriptionKey,
   type SourceId,
   type StagedReviewSummary,
 } from "./derive";
@@ -113,6 +114,7 @@ export interface AddMoreLocalRow {
   description: string;
   word: string;
   active: boolean;
+  needsJournal?: boolean;
   switchOn: boolean | null;
   switchId: string | null;
   switchDisabled?: boolean;
@@ -197,26 +199,7 @@ const CHOOSE_FILES_KEYWORDS: readonly string[] = [
   "json",
 ];
 
-function localDescriptionKey(id: SourceId): string {
-  switch (id) {
-    case "audio":
-      return "windows.addmore.localaudiodesc";
-    case "screen":
-      return "windows.addmore.localscreendesc";
-    case "browsers":
-      return "windows.addmore.localbrowsersdesc";
-    case "obsidian":
-      return "windows.addmore.localobsidiandesc";
-    case "screenshots":
-      return "windows.addmore.localscreenshotsdesc";
-    case "folders":
-      return "windows.addmore.localfoldersdesc";
-    case "claude_code":
-      return "windows.addmore.localclaudecodedesc";
-    case "codex":
-      return "windows.addmore.localcodexdesc";
-  }
-}
+const JOURNAL_GATED_LOCAL_IDS = new Set<SourceId>(["browsers", "screenshots", "folders"]);
 
 /** Case-insensitive multi-token substring match across item fields, synonyms, and families. */
 export function matchesCatalogQuery(
@@ -289,12 +272,14 @@ export function deriveAddMoreModel(input: DeriveAddMoreInput): AddMoreModel {
     ]);
     if (!matched) continue;
     const active = isLocalSourceActive(src);
+    const needsJournal = !input.paired && !active && JOURNAL_GATED_LOCAL_IDS.has(src.id);
     const row: AddMoreLocalRow = {
       id: src.id,
       name: src.name,
       description: active && src.sub ? src.sub : desc,
       word: src.word,
       active,
+      needsJournal,
       switchDisabled: src.switchDisabled,
       switchOn: src.switchOn,
       switchId: src.switchId,
@@ -535,7 +520,13 @@ function renderLocalRow(row: AddMoreLocalRow, actions: AddMoreActions): HTMLElem
   openBtn.onclick = () => actions.onOpenLocal(row.id);
   item.append(openBtn);
 
-  if (row.switchOn !== null) {
+  if (row.needsJournal) {
+    const trailing = el("button", "desk-add-needs-journal", t("windows.addmore.needsjournal"));
+    trailing.type = "button";
+    trailing.dataset.needsJournal = "true";
+    trailing.onclick = () => actions.onOpenLocal(row.id);
+    item.append(trailing);
+  } else if (row.switchOn !== null) {
     const sw = el("label", "desk-switch desk-add-switch");
     const input = document.createElement("input");
     input.type = "checkbox";

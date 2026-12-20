@@ -265,6 +265,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.addmore.needsjournal": {
+    resourceKey: "m77696e646f77732e6164646d6f72652e6e656564736a6f75726e616c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.addmore.offlinenote": {
     resourceKey: "m77696e646f77732e6164646d6f72652e6f66666c696e656e6f7465",
     formatIntent: "text",
@@ -4022,6 +4028,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.local.connectsubmit": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e636f6e6e6563747375626d6974",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.local.create": {
     resourceKey: "m77696e646f77732e6c6f63616c2e637265617465",
     formatIntent: "text",
@@ -4054,6 +4066,24 @@ const MESSAGES = {
   },
   "windows.local.dependency": {
     resourceKey: "m77696e646f77732e6c6f63616c2e646570656e64656e6379",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.doorcreate": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e646f6f72637265617465",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.doorhaveone": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.doorhaveonesub": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65737562",
     formatIntent: "text",
     arguments: [
     ],
@@ -4114,6 +4144,18 @@ const MESSAGES = {
   },
   "windows.local.link": {
     resourceKey: "m77696e646f77732e6c6f63616c2e6c696e6b",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.pairinglink": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e70616972696e676c696e6b",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.pasteplaceholder": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572",
     formatIntent: "text",
     arguments: [
     ],

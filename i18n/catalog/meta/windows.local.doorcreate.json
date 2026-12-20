@@ -1,0 +1,16 @@
+{
+  "description": "Card title for the create-a-journal option on the unpaired journal setup pane.",
+  "context": "Windows app unpaired Home right pane and journal settings page.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "cb86952cc5421d1eed5b311c533bf8b004aeac96b84bb7d48bfee47f714e153e",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -78,7 +78,7 @@ describe("Glow availability", () => {
       actions(),
     );
     expect(shell.querySelector("#open-glow, .glow-open")).toBeNull();
-    expect(shell.querySelector(".desk-journal-facts")?.textContent).not.toMatch(/glow/i);
+    expect(shell.querySelector(".desk-journal-facts")).toBeNull();
     const waitingRow = shell.querySelector<HTMLButtonElement>('.desk-waiting-row[data-waiting-source="glow"]');
     expect(waitingRow).not.toBeNull();
     expect(waitingRow!.textContent).not.toMatch(/\d/);
@@ -198,4 +198,38 @@ describe("the shelf button", () => {
   it("is not there at full width, where the rail shows each row's dot", () => {
     expect(renderDesk(deckView("full", ["updates"]), parts(), actions()).querySelector(".desk-shelf-button")).toBeNull();
   });
+});
+
+describe("Status pane empty omissions, 4-column rows, and unpaired journal foot hiding", () => {
+  const baseHome = { ...shelfPageView("full"), row: "home" as const, shelfPage: false, connected: false };
+
+  it("omits status column headers when rows are empty and omits empty journal facts section", () => {
+    const shell = renderDesk({ ...baseHome, rows: [], kept: null, facts: [] }, parts(), actions());
+    expect(shell.querySelector(".desk-status-labels")).toBeNull();
+    expect(shell.querySelector(".desk-journal-facts")).toBeNull();
+  });
+
+  it("keeps nothing-yet status rows aligned on four columns with empty fourth track", () => {
+    const shell = renderDesk(
+      {
+        ...baseHome,
+        rows: [{ id: "audio", name: "audio", nothingYet: true, total: "", relative: "", hasFacts: true }],
+      },
+      parts(),
+      actions(),
+    );
+    expect(shell.querySelector(".desk-status-labels")).not.toBeNull();
+    const row = shell.querySelector<HTMLButtonElement>(".desk-status-row")!;
+    expect(row.children).toHaveLength(4);
+    expect(row.querySelector(".desk-status-empty")?.textContent).toBe("nothing yet");
+    expect(row.querySelector(".desk-status-relative")?.textContent).toBe("");
+  });
+
+  it.each(["full", "narrower", "phone"] as const)(
+    "hides the bottom .desk-journal pill at %s width when showJournalFoot is false",
+    (width) => {
+      const shell = renderDesk({ ...baseHome, width, showJournalFoot: false }, parts(), actions());
+      expect(shell.querySelector(".desk-journal")).toBeNull();
+    },
+  );
 });

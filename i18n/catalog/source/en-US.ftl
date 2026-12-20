@@ -2084,6 +2084,8 @@ windows.addmore.sectionotherdevices = available on your other devices
 
 windows.addmore.setup = set up
 
+windows.addmore.needsjournal = needs a journal
+
 windows.addmore.localaudiodesc = microphone and computer sound
 
 windows.addmore.localscreendesc = screen and app activity
@@ -3075,3 +3077,15 @@ windows.local.waiting = { $count ->
 windows.tile.notice.unpaired = connect your journal to open this tile.
 
 windows.local.link = connect your journal to open this link.
+
+windows.local.pairinglink = pairing link
+
+windows.local.pasteplaceholder = paste pairing link
+
+windows.local.connectsubmit = connect
+
+windows.local.doorcreate = set up a journal
+
+windows.local.doorhaveone = i already have one
+
+windows.local.doorhaveonesub = paste a pairing link from your journal

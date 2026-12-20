@@ -1,0 +1,16 @@
+{
+  "description": "Placeholder text inside the pairing link input on the dedicated connect screen.",
+  "context": "Windows app dedicated connect screen before connecting a journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "81ced632adf7e1a4fec26568d693f816c707b1fee2a6c4756e3fdc07ed3a2916",
+  "risk": "routine",
+  "auto_merge": true
+}

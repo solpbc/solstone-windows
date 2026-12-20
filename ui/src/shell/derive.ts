@@ -1024,6 +1024,27 @@ export function audioSubline(input: {
   return "";
 }
 
+export function localDescriptionKey(id: SourceId): string {
+  switch (id) {
+    case "audio":
+      return "windows.addmore.localaudiodesc";
+    case "screen":
+      return "windows.addmore.localscreendesc";
+    case "browsers":
+      return "windows.addmore.localbrowsersdesc";
+    case "obsidian":
+      return "windows.addmore.localobsidiandesc";
+    case "screenshots":
+      return "windows.addmore.localscreenshotsdesc";
+    case "folders":
+      return "windows.addmore.localfoldersdesc";
+    case "claude_code":
+      return "windows.addmore.localclaudecodedesc";
+    case "codex":
+      return "windows.addmore.localcodexdesc";
+  }
+}
+
 /** The tile line under the state word. A fault is never a generic companion. */
 export function sourceSubline(input: {
   word: StateWord;
@@ -1031,12 +1052,14 @@ export function sourceSubline(input: {
   companion: string;
   setup: string;
   attention: string;
+  /** Short what-it-takes-in description shown when a source is turned off. */
+  offDescription?: string;
   /** What this source is waiting on while it sets up, when it knows. */
   settingUp?: string;
 }): string {
   if (input.word === "needs attention") return input.attention;
   if (input.word === "off") {
-    return t("windows.ui.turnitonanytime");
+    return input.offDescription ?? "";
   }
   if (input.word === "setting up") {
     if (input.settingUp) return input.settingUp;
@@ -1820,7 +1843,6 @@ export interface HomeDeckPartition<T extends HomeDeckTileLike> {
  */
 export function partitionHomeDeck<T extends HomeDeckTileLike>(
   tiles: readonly T[],
-  showScreenshots = false,
 ): HomeDeckPartition<T> {
   const byId = new Map<string, T>();
   for (const tile of tiles) byId.set(tile.id, tile);
@@ -1840,7 +1862,7 @@ export function partitionHomeDeck<T extends HomeDeckTileLike>(
     }
     if (backgroundSet.has(tile.id)) {
       if (!isBackgroundSourceActive(tile)) {
-        if (!showScreenshots || tile.id !== "screenshots") inactiveBackgroundIds.push(tile.id as SourceId);
+        inactiveBackgroundIds.push(tile.id as SourceId);
       } else if (tile.word === "on" || tile.word === "paused") {
         settledBackground.push(tile);
       } else {

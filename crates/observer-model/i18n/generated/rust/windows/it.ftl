@@ -76,6 +76,8 @@ m77696e646f77732e6164646d6f72652e6c6f63616c73637265656e64657363 = schermo e atti
 
 m77696e646f77732e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = screenshot salvati su questo PC
 
+m77696e646f77732e6164646d6f72652e6e656564736a6f75726e616c = needs a journal
+
 m77696e646f77732e6164646d6f72652e6f66666c696e656e6f7465 = non è stato possibile connettersi al tuo diario ora. le fonti su questo PC e le importazioni di file funzionano ancora.
 
 m77696e646f77732e6164646d6f72652e6f70656e6661696c6564 = non è stato possibile aprire il tuo diario ora. riprova.
@@ -1350,6 +1352,8 @@ m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = in attesa 
 
 m77696e646f77732e6c6f63616c2e636f6e6669726d = quando confermi, i ricordi in attesa andranno in questo diario.
 
+m77696e646f77732e6c6f63616c2e636f6e6e6563747375626d6974 = connect
+
 m77696e646f77732e6c6f63616c2e637265617465 = crea il tuo diario
 
 m77696e646f77732e6c6f63616c2e64656d6f64657669636573 = dispositivi
@@ -1361,6 +1365,12 @@ m77696e646f77732e6c6f63616c2e64656d6f70616972 = abbina un dispositivo
 m77696e646f77732e6c6f63616c2e64656d6f7768657265 = mostrami dove
 
 m77696e646f77732e6c6f63616c2e646570656e64656e6379 = connetti il tuo diario per configurarlo. nel frattempo puoi continuare a salvare ricordi su questo dispositivo.
+
+m77696e646f77732e6c6f63616c2e646f6f72637265617465 = set up a journal
+
+m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65 = i already have one
+
+m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65737562 = paste a pairing link from your journal
 
 m77696e646f77732e6c6f63616c2e6578697374696e67 = ho già un diario
 
@@ -1381,6 +1391,10 @@ m77696e646f77732e6c6f63616c2e6c6567656e64646576696365 = su questo dispositivo
 m77696e646f77732e6c6f63616c2e6c6567656e64706c6179 = riproduci di nuovo l'animazione
 
 m77696e646f77732e6c6f63616c2e6c696e6b = connetti il tuo diario per aprire questo link.
+
+m77696e646f77732e6c6f63616c2e70616972696e676c696e6b = pairing link
+
+m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572 = paste pairing link
 
 m77696e646f77732e6c6f63616c2e73617665 = questo dispositivo non ha potuto salvare la tua scelta. riprova.
 

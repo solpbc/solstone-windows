@@ -303,24 +303,32 @@ describe("the screenshots page and tile", () => {
     expect(more?.open).toBe(false);
   });
 
-  it.each(["not_paired", "awaiting_confirmation"])("blocks new history from every switch while %s, keeping off available", phase => {
+  it.each(["not_paired", "awaiting_confirmation"])("keeps inactive screenshots off Home and cleanly gated while %s, keeping off available when already enabled", phase => {
     const dump = deskDump();
     dump.sync.pairing.phase = phase;
     app.__test__.setRoute("home");
     app.__test__.setScreenshots(status({ state: "off" }));
     app.__test__.renderSettings(dump);
-    if (phase === "not_paired") {
-      expect(tile().querySelector("input:disabled")).not.toBeNull();
-      tile().querySelector<HTMLButtonElement>(".desk-tile-open")!.focus();
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
-    }
+    // Inactive screenshots never appears on unpaired Home with a disabled switch.
+    expect(tile()).toBeNull();
     app.__test__.openDeskSource("addMore");
-    const toggle = pane().querySelector<HTMLInputElement>('[data-add-local="screenshots"] input')!;
-    expect(toggle.disabled).toBe(true);
-    toggle.dispatchEvent(new Event("change"));
-    app.__test__.openDeskSource("screenshots");
-    expect(pane().querySelector(".desk-switch input:disabled")).not.toBeNull();
-    expect((byId(ids["settings.sources.screenshots.chooseFolder"]) as HTMLButtonElement).disabled).toBe(true);
+    // In + add more while unpaired and inactive, screenshots shows a quiet "needs a journal" button (no disabled toggle).
+    const row = pane().querySelector<HTMLElement>('[data-add-local="screenshots"]')!;
+    expect(row.querySelector('input[type="checkbox"]')).toBeNull();
+    const needsBtn = row.querySelector<HTMLButtonElement>('[data-needs-journal="true"]')!;
+    expect(needsBtn).not.toBeNull();
+    needsBtn.click();
+    // Never-enabled unpaired detail pane shows prerequisite + brief intro, hiding disabled switch, folder path, facts, and details.
+    expect(pane().querySelector(".desk-verdict")).toBeNull();
+    expect(byId(ids["settings.sources.screenshots.chooseFolder"])).toBeNull();
+    expect(byId(ids["settings.sources.screenshots.folder"])).toBeNull();
+    expect(pane().querySelector(".desk-facts")).toBeNull();
+    expect(pane().querySelector("details.desk-more")).toBeNull();
+    if (phase === "not_paired") {
+      expect(pane().querySelector('[data-choice="create"]')).not.toBeNull();
+      expect(pane().querySelector('[data-choice="connect"]')).not.toBeNull();
+    }
+    // Previously-enabled disconnected states still block new confirmation and keep turning off available.
     app.__test__.setScreenshots(status({ state: "choosing" }));
     app.__test__.renderSettings(dump);
     expect(confirmButton()).toBeNull();

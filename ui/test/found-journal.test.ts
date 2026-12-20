@@ -515,4 +515,35 @@ describe("a journal found on this computer", () => {
     expect(byId(ids["settings.pairing.foundConnect"])).not.toBeNull();
     expect(byId(ids["settings.pairing.confirmYes"])).toBeNull();
   });
+
+  it("is offered inside Welcome-origin dedicated Connect without dropping into the legacy wizard", async () => {
+    setRoute("home");
+    answering(found);
+    const base = setupDump("mic");
+    const fresh = {
+      ...base,
+      setup: {
+        ...base.setup,
+        mic: false,
+        system_audio: false,
+        screen: false,
+        desktop_activity: false,
+        start_at_login: false,
+        notice_dismissed: true,
+      },
+    };
+    app.__test__.setHealth(fresh);
+    app.__test__.renderSettings(fresh);
+    expect(document.querySelector('[data-step="welcome"]')).not.toBeNull();
+    await look();
+    expect(looks()).toBe(0);
+
+    document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!.click();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+    await look();
+    expect(looks()).toBe(1);
+    expect(byId(ids["settings.pairing.foundJournal"])).not.toBeNull();
+    expect(byId(ids["settings.pairing.foundConnect"])).not.toBeNull();
+    expect(byId(ids["settings.pairing.input"])).not.toBeNull();
+  });
 });

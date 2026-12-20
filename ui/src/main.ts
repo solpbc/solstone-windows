@@ -82,6 +82,7 @@ import {
   journalPill,
   journalPillVisual,
   legacyRoute,
+  localDescriptionKey,
   mergeStagedReviewsForImport,
   obsidianTile,
   partitionHomeDeck,
@@ -683,7 +684,7 @@ let lastSyncedEl: HTMLElement | null = null;
 // The pair-link the owner typed/pasted. Held in a module var (never read back
 // from the DOM) so a health re-render never loses it.
 let pairingDraft = "";
-let pairInputError: "insecure_relay" | "storage_unavailable" | null = null;
+let pairInputError: "insecure_relay" | "storage_unavailable" | "generic" | null = null;
 let pairingPromptBinding: string | null = null;
 let pairFieldDirty = false;
 let pairingBusy = false;
@@ -814,6 +815,7 @@ function openJournalPaneForWaitingLink(dump: HealthDump): void {
   if (
     dump.sync.pairing.phase === "awaiting_confirmation" &&
     !settingsShowsSetupFrame(dump) &&
+    !dedicatedConnectActive(dump) &&
     !homeShowsPairing(dump)
   ) {
     navigateTo("journal");
@@ -836,6 +838,7 @@ function foundJournalLookApplies(dump: HealthDump): boolean {
   if (phase !== "not_paired" && phase !== "failed") return false;
   if (dump.sync.pairing.detail === "keyed_retained") return false;
   if (nativeContinuationPending(dump)) return false;
+  if (dedicatedConnectActive(dump)) return true;
   return settingsShowsSetupFrame(dump)
     ? dump.setup?.wizard === "connection"
     : activeRoute === "journal" || (showsDesktopShell(dump) && deskRow === "journal");
@@ -1662,6 +1665,24 @@ textarea {
 
 .fluent-accent:not(:disabled):active {
   box-shadow: inset 0 0 0 999px var(--accent-overlay-pressed);
+}
+
+/* Decouple Sol Orange button fills from system AccentColorText so accent CTAs
+   always stay dark-on-Sol-Orange across Light and Dark in desktop & setup shells. */
+.desk-shell button.fluent-accent:not(:disabled),
+.setup-frame button.fluent-accent:not(:disabled) {
+  background: #E8913A !important;
+  border-color: #E8913A !important;
+  color: #1A1A1A !important;
+}
+
+.desk-shell button.fluent-accent:not(:disabled):hover,
+.setup-frame button.fluent-accent:not(:disabled):hover,
+.desk-shell button.fluent-accent:not(:disabled):active,
+.setup-frame button.fluent-accent:not(:disabled):active {
+  background: #DB8330 !important;
+  border-color: #DB8330 !important;
+  box-shadow: none !important;
 }
 
 button:focus-visible,
@@ -2880,6 +2901,180 @@ function pairingDashboard(): HTMLDetailsElement {
   return help;
 }
 
+function pairInputErrorText(code: string | null): string | null {
+  if (!code) return null;
+  if (code === "storage_unavailable") return t("windows.pair.storagebody");
+  if (code === "insecure_relay") return t("windows.pair.insecure");
+  return t("windows.ui.pairingdidntgothroughgeta");
+}
+
+function renderAwaitingConfirmationCard(pane: HTMLElement, dump: HealthDump): void {
+  const pairing = dump.sync.pairing;
+  if (dump.setup?.sequence_enabled === true && pairing.finish_connecting) {
+    const card = document.createElement("div");
+    card.style.marginTop = "12px";
+    const finishBtn = actionButton(
+      t("windows.ui.finishconnecting"),
+      ids["settings.pairing.finishConnecting"],
+      !finishInFlight,
+      async () => {
+        if (finishInFlight) return;
+        finishInFlight = true;
+        try {
+          await invoke("finish_connecting", { binding: pairing.binding });
+          setupActionError.finish = "";
+        } catch (error) {
+          setupActionError.finish = errorText(error);
+        } finally {
+          finishInFlight = false;
+          retryHealth();
+        }
+      },
+      finishInFlight,
+      "accent",
+    );
+    card.append(finishBtn);
+    appendSetupError(card, "finish");
+    pane.append(card);
+    return;
+  }
+
+  const card = document.createElement("div");
+  card.style.marginTop = "12px";
+
+  if (displayableMark(pairing.mark)) {
+    const markRow = renderConfirmCard(pairing.mark);
+
+    const emphasis = text("div", t("windows.desktop.shared.copy.journalmarkconfirmquestion"));
+    emphasis.style.fontWeight = "600";
+    emphasis.style.fontSize = "14px";
+    emphasis.style.marginBottom = "4px";
+    emphasis.style.textAlign = "center";
+
+    const subtle = text(
+      "div",
+      t("windows.ui.yourjournalshowsthissamemarkbeside"),
+    );
+    subtle.style.fontSize = "12px";
+    subtle.style.color = "var(--fg-subtle)";
+    subtle.style.marginBottom = "14px";
+    subtle.style.textAlign = "center";
+
+    const btnRow = document.createElement("div");
+    btnRow.style.display = "flex";
+    btnRow.style.justifyContent = "flex-end";
+    btnRow.style.gap = "8px";
+    btnRow.style.marginTop = "8px";
+
+    const rejectBtn = actionButton(
+      t("windows.desktop.shared.copy.journalmarkmismatchbutton"),
+      ids["settings.pairing.confirmReject"],
+      true,
+      async () => {
+        if (pairingBusy) return;
+        pairingBusy = true;
+        try {
+          await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "reject" });
+        } catch {
+          // Handled via pairing status updates
+        } finally {
+          pairingBusy = false;
+        }
+      },
+      pairingBusy,
+      "standard",
+    );
+
+    const confirmBtn = actionButton(
+      t("windows.desktop.shared.copy.journalmarkconfirmbutton"),
+      ids["settings.pairing.confirmYes"],
+      true,
+      async () => {
+        if (pairingBusy) return;
+        pairingBusy = true;
+        try {
+          await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "confirm" });
+        } catch {
+          // Handled via pairing status updates
+        } finally {
+          pairingBusy = false;
+        }
+      },
+      pairingBusy,
+      "accent",
+    );
+
+    btnRow.append(rejectBtn, confirmBtn);
+    card.append(markRow, emphasis, subtle, btnRow);
+  } else {
+    const markRow = renderConfirmCard(null);
+
+    const emphasis = text("div", t("windows.desktop.shared.copy.journalmarkunverifiedtitle"));
+    emphasis.style.fontWeight = "600";
+    emphasis.style.fontSize = "14px";
+    emphasis.style.marginBottom = "4px";
+    emphasis.style.textAlign = "center";
+
+    const subtle = text(
+      "div",
+      t("windows.ui.thispccouldntworkoutyour"),
+    );
+    subtle.style.fontSize = "12px";
+    subtle.style.color = "var(--fg-subtle)";
+    subtle.style.marginBottom = "14px";
+    subtle.style.textAlign = "center";
+
+    const btnRow = document.createElement("div");
+    btnRow.style.display = "flex";
+    btnRow.style.justifyContent = "flex-end";
+    btnRow.style.gap = "8px";
+    btnRow.style.marginTop = "8px";
+
+    const cancelBtn = actionButton(
+      t("windows.desktop.shared.copy.journalmarkunverifiedcancelbutton"),
+      ids["settings.pairing.confirmCancel"],
+      true,
+      async () => {
+        if (pairingBusy) return;
+        pairingBusy = true;
+        try {
+          await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "cancel" });
+        } catch {
+          // Handled via pairing status updates
+        } finally {
+          pairingBusy = false;
+        }
+      },
+      pairingBusy,
+      "standard",
+    );
+
+    const continueBtn = actionButton(
+      t("windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton"),
+      ids["settings.pairing.confirmContinue"],
+      true,
+      async () => {
+        if (pairingBusy) return;
+        pairingBusy = true;
+        try {
+          await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "confirm" });
+        } catch {
+          // Handled via pairing status updates
+        } finally {
+          pairingBusy = false;
+        }
+      },
+      pairingBusy,
+      "accent",
+    );
+
+    btnRow.append(cancelBtn, continueBtn);
+    card.append(markRow, emphasis, subtle, btnRow);
+  }
+
+  pane.append(card);
+}
+
 function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean } = {}): HTMLElement {
   const pairing = dump.sync.pairing;
   const presented = presentedPairing(pairing);
@@ -2921,176 +3116,14 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   }
 
   if (presented.phase === "awaiting_confirmation") {
-    if (dump.setup?.sequence_enabled === true && pairing.finish_connecting) {
-      const card = document.createElement("div");
-      card.style.marginTop = "12px";
-      const finishBtn = actionButton(
-        t("windows.ui.finishconnecting"),
-        ids["settings.pairing.finishConnecting"],
-        !finishInFlight,
-        async () => {
-          if (finishInFlight) return;
-          finishInFlight = true;
-          try {
-            await invoke("finish_connecting", { binding: pairing.binding });
-            setupActionError.finish = "";
-          } catch (error) {
-            setupActionError.finish = errorText(error);
-          } finally {
-            finishInFlight = false;
-            retryHealth();
-          }
-        },
-        finishInFlight,
-        "accent",
-      );
-      card.append(finishBtn);
-      appendSetupError(card, "finish");
-      pane.append(card);
-      return pane;
-    }
-
-    const card = document.createElement("div");
-    card.style.marginTop = "12px";
-
-    if (displayableMark(pairing.mark)) {
-      const markRow = renderConfirmCard(pairing.mark);
-
-      const emphasis = text("div", t("windows.desktop.shared.copy.journalmarkconfirmquestion"));
-      emphasis.style.fontWeight = "600";
-      emphasis.style.fontSize = "14px";
-      emphasis.style.marginBottom = "4px";
-      emphasis.style.textAlign = "center";
-
-      const subtle = text(
-        "div",
-        t("windows.ui.yourjournalshowsthissamemarkbeside"),
-      );
-      subtle.style.fontSize = "12px";
-      subtle.style.color = "var(--fg-subtle)";
-      subtle.style.marginBottom = "14px";
-      subtle.style.textAlign = "center";
-
-      const btnRow = document.createElement("div");
-      btnRow.style.display = "flex";
-      btnRow.style.justifyContent = "flex-end";
-      btnRow.style.gap = "8px";
-      btnRow.style.marginTop = "8px";
-
-      const rejectBtn = actionButton(
-        t("windows.desktop.shared.copy.journalmarkmismatchbutton"),
-        ids["settings.pairing.confirmReject"],
-        true,
-        async () => {
-          if (pairingBusy) return;
-          pairingBusy = true;
-          try {
-            await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "reject" });
-          } catch {
-            // Handled via pairing status updates
-          } finally {
-            pairingBusy = false;
-          }
-        },
-        pairingBusy,
-        "standard",
-      );
-
-      const confirmBtn = actionButton(
-        t("windows.desktop.shared.copy.journalmarkconfirmbutton"),
-        ids["settings.pairing.confirmYes"],
-        true,
-        async () => {
-          if (pairingBusy) return;
-          pairingBusy = true;
-          try {
-            await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "confirm" });
-          } catch {
-            // Handled via pairing status updates
-          } finally {
-            pairingBusy = false;
-          }
-        },
-        pairingBusy,
-        "accent",
-      );
-
-      btnRow.append(rejectBtn, confirmBtn);
-      card.append(markRow, emphasis, subtle, btnRow);
-    } else {
-      const markRow = renderConfirmCard(null);
-
-      const emphasis = text("div", t("windows.desktop.shared.copy.journalmarkunverifiedtitle"));
-      emphasis.style.fontWeight = "600";
-      emphasis.style.fontSize = "14px";
-      emphasis.style.marginBottom = "4px";
-      emphasis.style.textAlign = "center";
-
-      const subtle = text(
-        "div",
-        t("windows.ui.thispccouldntworkoutyour"),
-      );
-      subtle.style.fontSize = "12px";
-      subtle.style.color = "var(--fg-subtle)";
-      subtle.style.marginBottom = "14px";
-      subtle.style.textAlign = "center";
-
-      const btnRow = document.createElement("div");
-      btnRow.style.display = "flex";
-      btnRow.style.justifyContent = "flex-end";
-      btnRow.style.gap = "8px";
-      btnRow.style.marginTop = "8px";
-
-      const cancelBtn = actionButton(
-        t("windows.desktop.shared.copy.journalmarkunverifiedcancelbutton"),
-        ids["settings.pairing.confirmCancel"],
-        true,
-        async () => {
-          if (pairingBusy) return;
-          pairingBusy = true;
-          try {
-            await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "cancel" });
-          } catch {
-            // Handled via pairing status updates
-          } finally {
-            pairingBusy = false;
-          }
-        },
-        pairingBusy,
-        "standard",
-      );
-
-      const continueBtn = actionButton(
-        t("windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton"),
-        ids["settings.pairing.confirmContinue"],
-        true,
-        async () => {
-          if (pairingBusy) return;
-          pairingBusy = true;
-          try {
-            await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "confirm" });
-          } catch {
-            // Handled via pairing status updates
-          } finally {
-            pairingBusy = false;
-          }
-        },
-        pairingBusy,
-        "accent",
-      );
-
-      btnRow.append(cancelBtn, continueBtn);
-      card.append(markRow, emphasis, subtle, btnRow);
-    }
-
-    pane.append(card);
+    renderAwaitingConfirmationCard(pane, dump);
     return pane;
   }
 
   const paired = pairing.phase === "paired";
   const found = !paired && foundJournal && !nativeContinuationPending(dump) ? foundJournal : null;
   if (!paired && !nativeContinuationPending(dump) && presented.phase !== "pairing") {
-    pane.append(journalChoices());
+    pane.append(journalChoices(undefined, "secondary"));
     if (found) pane.append(waitingNote(dump));
   }
   if (found) {
@@ -3341,8 +3374,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   input.style.background = "var(--bg-input)";
   input.style.color = "var(--fg)";
   input.style.minWidth = "0";
-  const linkError = text("p", pairInputError === "storage_unavailable"
-    ? t("windows.pair.storagebody") : t("windows.pair.insecure"));
+  const linkError = text("p", pairInputErrorText(pairInputError) ?? "");
   linkError.setAttribute("role", "alert");
   input.oninput = () => {
     pairInputError = null;
@@ -5855,7 +5887,11 @@ function renderSetupProgress(stepNum: number, totalSteps: number): HTMLElement {
   return p;
 }
 
-function renderSetupBand(): HTMLElement {
+function renderSetupBand(options: {
+  plain?: boolean;
+  onBack?: () => void;
+  backDisabled?: boolean;
+} = {}): HTMLElement {
   const header = document.createElement("header");
   header.classList.add("setup-band");
 
@@ -5870,10 +5906,21 @@ function renderSetupBand(): HTMLElement {
     // ignore parsing errors
   }
 
-  const labelNode = text("span", t("windows.desktop.shared.copy.setupapplabel"));
-  labelNode.classList.add("setup-band-label");
+  if (options.onBack) {
+    const backBtn = document.createElement("button");
+    backBtn.type = "button";
+    backBtn.classList.add("setup-back");
+    backBtn.textContent = t("windows.desktop.shared.copy.setupback");
+    automation(backBtn, ids["settings.setup.back"]);
+    backBtn.disabled = Boolean(options.backDisabled);
+    backBtn.onclick = options.onBack;
+    header.append(backBtn);
+  } else if (!options.plain) {
+    const labelNode = text("span", t("windows.desktop.shared.copy.setupapplabel"));
+    labelNode.classList.add("setup-band-label");
+    header.append(labelNode);
+  }
 
-  header.append(labelNode);
   return header;
 }
 
@@ -5908,16 +5955,67 @@ let welcomeArtStart: number | null = null;
 let welcomeSaving = false;
 let welcomeFailed = false;
 let setupPageFailed = false;
+let welcomeConnectOpen = false;
+let homeConnectOpen = false;
+let welcomeStarted = false;
+let welcomePairedFinalizeAttempted = false;
+let unpairedStatusRequested = false;
+
+function canShowWelcomeFromBack(dump: HealthDump): boolean {
+  if (standaloneWelcome(dump)) return true;
+  const setup = dump.setup;
+  const pairing = dump.sync.pairing;
+  return welcomeStarted && !wizardInProgress && setup?.sequence_enabled === true &&
+    setup.wizard === "mic" && !setup.mic && !setup.system_audio && !setup.screen &&
+    !setup.desktop_activity && setup.start_at_login === false && setup.notice_dismissed &&
+    !setup.setup_read_failed && !setup.failed_sources?.length &&
+    !setup.login_apply_failed && !setup.notice_save_failed &&
+    (!setup.pending_wizard || setup.pending_wizard === "done") &&
+    !homeShowsPairing(dump) &&
+    (pairing.phase === "not_paired" || pairing.phase === "failed") &&
+    pairing.detail !== "keyed_retained" && pairing.detail !== "keyed_unfinished";
+}
+
+function dedicatedConnectActive(dump: HealthDump): boolean {
+  if (label !== "settings" || activeRoute !== "home") return false;
+  if (dump.setup?.sequence_enabled !== true) return false;
+  if (welcomeConnectOpen && !wizardInProgress && dump.setup.wizard !== "done") {
+    return true;
+  }
+  if (homeConnectOpen && dump.setup.wizard === "done" && !homeShowsPairing(dump)) {
+    return true;
+  }
+  return false;
+}
+
+async function openJournalSetupPage(): Promise<void> {
+  try {
+    await invoke("open_journal_setup");
+    setupPageFailed = false;
+  } catch {
+    setupPageFailed = true;
+  }
+  rerender();
+}
+
+function appendSetupPageFailure(container: HTMLElement): void {
+  if (!setupPageFailed) return;
+  const failure = text("p", t("windows.local.failed"));
+  failure.setAttribute("role", "alert");
+  container.append(failure, selectable(text("div", "https://solstone.app/install#windows")));
+}
 
 async function enterDesktop(destination: "home" | "journal" | "import"): Promise<void> {
-  if (welcomeSaving || !latestHealth || !standaloneWelcome(latestHealth)) return;
+  if (welcomeSaving || !latestHealth) return;
+  if (!standaloneWelcome(latestHealth) && !welcomeConnectOpen && !canShowWelcomeFromBack(latestHealth)) return;
   welcomeSaving = true;
   welcomeFailed = false;
   deskRow = destination === "journal" ? "journal" : "home";
   deskPane = destination === "import" ? "import" : "status";
   deskPhonePane = destination !== "home";
   try {
-    welcomeFailed = !(await advanceWizardStep("done"));
+    const saved = await advanceWizardStep("done");
+    welcomeFailed = !saved;
   } catch {
     welcomeFailed = true;
   } finally {
@@ -5930,13 +6028,37 @@ async function enterDesktop(destination: "home" | "journal" | "import"): Promise
 }
 
 function openConnect(): void {
-  if (latestHealth && standaloneWelcome(latestHealth)) void enterDesktop("journal");
-  else navigateTo("journal");
+  if (!latestHealth) {
+    navigateTo("journal");
+    return;
+  }
+  if (standaloneWelcome(latestHealth) || welcomeConnectOpen || canShowWelcomeFromBack(latestHealth)) {
+    welcomeConnectOpen = true;
+    welcomeFailed = false;
+    setupPageFailed = false;
+    welcomePairedFinalizeAttempted = false;
+    foundJournalLookedAt = 0;
+    rerender();
+    root.querySelector<HTMLElement>(`[data-automation-id="${ids["settings.pairing.input"]}"]`)?.focus();
+    return;
+  }
+  if (showsDesktopShell(latestHealth) && localMode(latestHealth)) {
+    homeConnectOpen = true;
+    setupPageFailed = false;
+    foundJournalLookedAt = 0;
+    rerender();
+    root.querySelector<HTMLElement>(`[data-automation-id="${ids["settings.pairing.input"]}"]`)?.focus();
+    return;
+  }
+  navigateTo("journal");
 }
 
-function journalChoices(connect?: () => void, start = false): HTMLElement {
+type JournalChoicesVariant = "welcome" | "compact-home" | "gate" | "secondary";
+
+function journalChoices(connect?: () => void, variant: JournalChoicesVariant = "gate"): HTMLElement {
   const choices = document.createElement("div");
   choices.className = "journal-choices";
+  choices.dataset.variant = variant;
   const add = (id: string, label: string, action: () => void) => {
     const button = text("button", label) as HTMLButtonElement;
     button.type = "button";
@@ -5945,26 +6067,21 @@ function journalChoices(connect?: () => void, start = false): HTMLElement {
     button.disabled = welcomeSaving;
     choices.append(button);
   };
-  if (start) add("start", t("windows.local.start"), () => void enterDesktop("home"));
-  add("create", t("windows.local.create"), async () => {
-    try {
-      await invoke("open_journal_setup");
-      setupPageFailed = false;
-    } catch {
-      setupPageFailed = true;
-    }
-    rerender();
-  });
-  if (setupPageFailed) {
-    const failure = text("p", t("windows.local.failed"));
-    failure.setAttribute("role", "alert");
-    choices.append(failure, selectable(text("div", "https://solstone.app/install#windows")));
+  if (variant === "welcome") add("start", t("windows.local.start"), () => void enterDesktop("home"));
+  add("create", t("windows.local.create"), () => void openJournalSetupPage());
+  appendSetupPageFailure(choices);
+  if (connect) {
+    add(
+      "connect",
+      t(variant === "welcome" || variant === "compact-home" ? "windows.local.existing" : "windows.ui.connectyourjournal"),
+      connect,
+    );
   }
-  if (connect) add("connect", t(start ? "windows.local.existing" : "windows.ui.connectyourjournal"), connect);
   return choices;
 }
 
 function renderWelcome(dump: HealthDump): HTMLElement {
+  welcomeStarted = true;
   const main = automation(document.createElement("main"), ids["settings.setup.step"]);
   main.className = "welcome";
   main.dataset.step = "welcome";
@@ -6012,7 +6129,7 @@ function renderWelcome(dump: HealthDump): HTMLElement {
     error.setAttribute("role", "alert");
     copy.append(error);
   }
-  copy.append(journalChoices(openConnect, true));
+  copy.append(journalChoices(openConnect, "welcome"));
   if (latestImport?.intake || latestImport?.rows.length || latestImport?.interrupted) {
     const intake = latestImport.intake;
     const progress = intake?.copying ? t("windows.ui.savingonthisdevicearg0ofarg1", {
@@ -6024,14 +6141,247 @@ function renderWelcome(dump: HealthDump): HTMLElement {
   return main;
 }
 
+function renderDedicatedConnect(dump: HealthDump, fromWelcome: boolean): HTMLElement {
+  const pairing = dump.sync.pairing;
+  const presented = presentedPairing(pairing);
+  const busy = pairingBusy || foundJournalConnecting || presented.phase === "pairing";
+  const backDisabled = fromWelcome
+    ? busy || welcomeSaving || !canShowWelcomeFromBack(dump)
+    : busy;
+
+  const frame = document.createElement("div");
+  frame.classList.add("setup-frame", "setup-frame-calm", "connect-frame");
+  frame.append(
+    renderSetupBand({
+      plain: true,
+      backDisabled,
+      onBack: () => {
+        if (backDisabled) return;
+        if (fromWelcome) {
+          welcomeConnectOpen = false;
+          welcomeFailed = false;
+          welcomePairedFinalizeAttempted = false;
+        } else {
+          homeConnectOpen = false;
+        }
+        pairInputError = null;
+        setupPageFailed = false;
+        rerender();
+      },
+    }),
+  );
+
+  const main = automation(document.createElement("main"), ids["settings.setup.step"]);
+  main.classList.add("connect-layout");
+  main.dataset.step = "connect";
+
+  const left = document.createElement("div");
+  left.classList.add("connect-copy");
+  const title = text("h1", t("windows.ui.connectyourjournal"));
+  title.classList.add("connect-title");
+  const help = text("p", t("windows.local.help"));
+  help.classList.add("connect-help");
+  left.append(title, help);
+  if (presented.phase === "not_paired" || presented.phase === "failed") {
+    left.append(pairingDashboard());
+  }
+
+  const card = document.createElement("div");
+  card.classList.add("setup-card", "connect-card");
+
+  if (pairingPromptBinding !== (pairing.binding ?? "")) pairingPromptBinding = null;
+  if (presented.phase !== "not_paired" || pairing.detail) {
+    pairingStatusEl = text("div", pairingStatusLabel(dump));
+    pairingStatusEl.classList.add("connect-status");
+    pairingStatusEl.setAttribute("role", "status");
+    pairingStatusEl.setAttribute("aria-live", "polite");
+    card.append(selectable(automation(pairingStatusEl, ids["settings.pairing.state"])));
+  }
+
+  if (
+    presented.phase === "awaiting_confirmation" &&
+    (!pairing.detail?.startsWith("keyed_") || ["keyed_compare", "keyed_local"].includes(pairing.detail))
+  ) {
+    card.append(waitingNote(dump), text("p", t("windows.local.confirm")));
+  }
+
+  const handledByKeyed = renderKeyedPairing(card, pairing);
+  if (handledByKeyed) {
+    if (pairing.detail === "keyed_connected") appendSetupOpen(card, dump);
+  } else if (presented.phase === "awaiting_confirmation") {
+    renderAwaitingConfirmationCard(card, dump);
+  } else if (presented.phase === "paired") {
+    card.append(automation(renderMarkCard(pairing.mark, "unavailable"), ids["settings.pairing.mark"]));
+    if (fromWelcome && (welcomeFailed || dump.setup?.wizard_save_failed)) {
+      const saveErr = text("p", t("windows.local.save"));
+      saveErr.classList.add("connect-error");
+      saveErr.setAttribute("role", "alert");
+      const retrySave = document.createElement("button");
+      retrySave.type = "button";
+      retrySave.classList.add("setup-primary", "connect-submit");
+      retrySave.textContent = t("windows.desktop.shared.copy.tryagain");
+      retrySave.disabled = welcomeSaving;
+      retrySave.onclick = () => {
+        welcomePairedFinalizeAttempted = true;
+        void enterDesktop("home");
+      };
+      card.append(saveErr, retrySave);
+    }
+  } else {
+    const found = foundJournal && !nativeContinuationPending(dump) ? foundJournal : null;
+    if (found) {
+      if (waitingCount(dump)) card.append(waitingNote(dump));
+      card.append(renderFoundJournal(found, pairing.detail === "keyed_local_failed"));
+    }
+    if (pairing.phase === "not_paired") {
+      if (pairing.detail === SAME_COMPUTER_UNVERIFIED) {
+        const msg = automation(
+          text("div", t("windows.ui.couldntverifyjournalsonothing")),
+          ids["settings.pairing.foundFailed"],
+        );
+        msg.classList.add("connect-status");
+        card.append(msg);
+      } else if (pairing.detail === "mark_rejected") {
+        const msg = text("div", t("windows.ui.yousaidthismarkdoesntmatch"));
+        msg.classList.add("connect-status");
+        card.append(msg);
+      } else if (pairing.detail === "pairing_cancelled") {
+        const msg = text("div", t("windows.ui.pairingcancellednothingthispchaskept"));
+        msg.classList.add("connect-status");
+        card.append(msg);
+      }
+    }
+
+    const field = document.createElement("div");
+    field.classList.add("connect-field");
+
+    const fieldLabel = document.createElement("label");
+    fieldLabel.classList.add("connect-field-label");
+    fieldLabel.htmlFor = "connect-pairing-link";
+    fieldLabel.textContent = t("windows.local.pairinglink");
+
+    const input = document.createElement("input");
+    input.id = "connect-pairing-link";
+    input.type = "text";
+    input.placeholder = t("windows.local.pasteplaceholder");
+    input.value = pairingDraft;
+    input.dataset.automationId = ids["settings.pairing.input"];
+    input.setAttribute("aria-label", t("windows.local.pairinglink"));
+    input.classList.add("fluent-control", "connect-input");
+
+    const errText = pairInputErrorText(pairInputError);
+    const linkError = text("p", errText ?? "");
+    linkError.classList.add("connect-error");
+    linkError.setAttribute("role", "alert");
+
+    input.oninput = () => {
+      pairInputError = null;
+      linkError.remove();
+      pairFieldDirty = true;
+      pairingDraft = input.value;
+    };
+
+    if (dump.setup?.sequence_enabled === true && pairingPromptBinding === null && !pairFieldDirty && !pairingDraft) {
+      void Promise.resolve(invoke<string>("pairing_prefill"))
+        .then((prefill) => {
+          if (!input.isConnected || pairingPromptBinding !== null || pairFieldDirty || pairingDraft) return;
+          const link = typeof prefill === "string" ? prefill : "";
+          if (!link || pairFieldDirty || pairingDraft) return;
+          pairingDraft = link;
+          input.value = link;
+        })
+        .catch(() => {});
+    }
+
+    const submit = document.createElement("button");
+    submit.type = "button";
+    submit.textContent = busy ? t("windows.ui.textcontent2") : t("windows.local.connectsubmit");
+    submit.disabled = busy;
+    submit.dataset.automationId = ids["settings.pairing.submit"];
+    submit.classList.add(found ? "connect-submit-secondary" : "setup-primary", "connect-submit");
+    submit.onclick = async () => {
+      const link = pairingDraft.trim();
+      if (!link || pairingBusy || foundJournalConnecting) return;
+      pairingBusy = true;
+      pairInputError = null;
+      foundJournalConnected = false;
+      foundJournalConnectedAt = null;
+      submit.disabled = true;
+      submit.textContent = t("windows.ui.textcontent2");
+      try {
+        await invoke("pair", { link });
+        if (pairingDraft.trim() === link) {
+          pairingDraft = "";
+          pairFieldDirty = false;
+          input.value = "";
+        }
+      } catch (error) {
+        if (pairingDraft.trim() === link) {
+          if (error === "already_paired") pairingPromptBinding = pairing.binding ?? "";
+          else if (error === "insecure_relay" || error === "storage_unavailable") pairInputError = error;
+          else pairInputError = "generic";
+        }
+      } finally {
+        pairingBusy = false;
+        rerender();
+      }
+    };
+
+    field.append(fieldLabel, input, submit);
+    if (errText) field.append(linkError);
+    card.append(field);
+
+    const altActions = document.createElement("div");
+    altActions.classList.add("connect-alt-actions");
+    const createBtn = document.createElement("button");
+    createBtn.type = "button";
+    createBtn.classList.add("connect-create-btn");
+    createBtn.dataset.choice = "create";
+    createBtn.textContent = t("windows.local.create");
+    createBtn.disabled = welcomeSaving;
+    createBtn.onclick = () => void openJournalSetupPage();
+    altActions.append(createBtn);
+    appendSetupPageFailure(altActions);
+
+    if (fromWelcome) {
+      const startBtn = document.createElement("button");
+      startBtn.type = "button";
+      startBtn.classList.add("connect-start-link");
+      startBtn.dataset.choice = "start";
+      startBtn.textContent = t("windows.local.start");
+      startBtn.disabled = welcomeSaving;
+      startBtn.onclick = () => void enterDesktop("home");
+      altActions.append(startBtn);
+      if (welcomeFailed || dump.setup?.wizard_save_failed) {
+        const saveErr = text("p", t("windows.local.save"));
+        saveErr.classList.add("connect-error");
+        saveErr.setAttribute("role", "alert");
+        altActions.append(saveErr);
+      }
+    }
+    card.append(altActions);
+  }
+
+  main.append(left, card);
+  frame.append(main);
+  return frame;
+}
+
 function renderSetupFrame(dump: HealthDump): HTMLElement {
+  const calmWelcome = standaloneWelcome(dump) || canShowWelcomeFromBack(dump);
   const frame = document.createElement("div");
   frame.classList.add("setup-frame", "settings-wizard");
+  if (calmWelcome) {
+    frame.classList.add("setup-frame-calm");
+    frame.append(renderSetupBand({ plain: true }), renderWelcome(dump));
+    return frame;
+  }
+
   frame.append(renderSetupBand());
 
   const sheet = document.createElement("div");
   sheet.classList.add("setup-sheet");
-  sheet.append(standaloneWelcome(dump) ? renderWelcome(dump) : renderWizard(dump, latestPreview));
+  sheet.append(renderWizard(dump, latestPreview));
 
   frame.append(sheet);
   return frame;
@@ -6677,8 +7027,12 @@ function renderRouteContent(route: Route, dump: HealthDump): HTMLElement {
     case "journal": {
       const sync = section(t("windows.ui.sync"));
       sync.append(syncRow(dump.sync));
+      const neverPaired = localMode(dump);
+      const hideOpenRow =
+        neverPaired ||
+        (dump.sync.pairing.detail?.startsWith("keyed_") && dump.sync.pairing.detail !== "keyed_connected");
       const sections = [
-        ...(dump.sync.pairing.detail?.startsWith("keyed_") && dump.sync.pairing.detail !== "keyed_connected" ? [] : [renderJournalOpenSection(dump)]),
+        ...(hideOpenRow ? [] : [renderJournalOpenSection(dump)]),
         renderPairingSection(dump),
         sync,
       ];
@@ -6688,8 +7042,10 @@ function renderRouteContent(route: Route, dump: HealthDump): HTMLElement {
           sections.push(unknownSection);
         }
       }
-      const lock = dashboardLockSettings();
-      if (lock) sections.unshift(lock);
+      if (!neverPaired) {
+        const lock = dashboardLockSettings();
+        if (lock) sections.unshift(lock);
+      }
       content.append(...sections);
       break;
     }
@@ -6908,6 +7264,7 @@ function onDeskKey(event: KeyboardEvent): void {
     deskPane = "status";
     deskPhonePane = false;
     deskShelfOpen = false;
+    unpairedStatusRequested = false;
     focusDeskPaneTitle = false;
     addMoreOpenError = null;
     rerender();
@@ -6988,6 +7345,88 @@ function waitingCount({ sync }: HealthDump): number | null {
 
 function localMode(dump: HealthDump): boolean {
   return dump.sync.pairing.phase === "not_paired" && !dump.sync.pairing.detail && !homeShowsPairing(dump);
+}
+
+function unpairedHasGatheredMemories(dump: HealthDump): boolean {
+  if ((waitingCount(dump) ?? 0) > 0) return true;
+  if ((dump.sync.waiting_sources?.length ?? 0) > 0) return true;
+  if (typeof latestStorage?.bytes === "number" && latestStorage.bytes > 0) return true;
+  const facts = counterFacts(latestCounters ?? null);
+  if (facts?.some((fact) => !fact.nothingYet)) return true;
+  if (latestImport && (latestImport.waiting > 0 || latestImport.rows.length > 0)) return true;
+  return false;
+}
+
+function showUnpairedTwoDoor(dump: HealthDump): boolean {
+  return (
+    deskRow === "home" &&
+    deskPane === "status" &&
+    localMode(dump) &&
+    !unpairedHasGatheredMemories(dump) &&
+    !unpairedStatusRequested
+  );
+}
+
+function isUnpairedNeverEnabledScreenshots(dump: HealthDump): boolean {
+  if (isPairedAndConfirmed(dump)) return false;
+  const state = latestScreenshots?.state ?? null;
+  return state === null || state === "off" || state === "not_set_up" || state === "no_folder";
+}
+
+function isUnpairedNeverEnabledFolders(dump: HealthDump): boolean {
+  if (isPairedAndConfirmed(dump)) return false;
+  return (latestFolders?.folders.length ?? 0) === 0;
+}
+
+function renderUnpairedJournalDoors(dump: HealthDump, showFoundOffer = false): HTMLElement {
+  const wrap = document.createElement("div");
+  wrap.className = "desk-doors";
+  wrap.dataset.unpairedDoors = "true";
+
+  const markWrap = document.createElement("div");
+  markWrap.className = "desk-door-mark";
+  markWrap.append(renderMarkCard(null, "generic"));
+  wrap.append(markWrap);
+
+  const lead = text("p", t("windows.local.wait"));
+  lead.className = "desk-door-lead";
+  wrap.append(lead);
+
+  if (showFoundOffer && foundJournal && !nativeContinuationPending(dump)) {
+    wrap.append(renderFoundJournal(foundJournal, false));
+  }
+
+  const createCard = document.createElement("section");
+  createCard.className = "desk-door-card";
+  const createTitle = text("h3", t("windows.local.doorcreate"));
+  createTitle.className = "desk-door-title";
+  const createBtn = document.createElement("button");
+  createBtn.type = "button";
+  createBtn.className = "desk-primary-cta";
+  createBtn.dataset.choice = "create";
+  createBtn.textContent = t("windows.local.create");
+  createBtn.disabled = welcomeSaving;
+  createBtn.onclick = () => void openJournalSetupPage();
+  createCard.append(createTitle, createBtn);
+  appendSetupPageFailure(createCard);
+
+  const connectCard = document.createElement("section");
+  connectCard.className = "desk-door-card";
+  const connectTitle = text("h3", t("windows.local.doorhaveone"));
+  connectTitle.className = "desk-door-title";
+  const connectSub = text("p", t("windows.local.doorhaveonesub"));
+  connectSub.className = "desk-door-sub";
+  const connectBtn = document.createElement("button");
+  connectBtn.type = "button";
+  connectBtn.className = "desk-door-secondary";
+  connectBtn.dataset.choice = "connect";
+  connectBtn.textContent = t("windows.local.connectsubmit");
+  connectBtn.disabled = welcomeSaving;
+  connectBtn.onclick = () => openConnect();
+  connectCard.append(connectTitle, connectSub, connectBtn);
+
+  wrap.append(createCard, connectCard);
+  return wrap;
 }
 
 function waitingNote(dump: HealthDump): HTMLElement {
@@ -7330,6 +7769,7 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
         companion,
         setup: "",
         attention: t("windows.agents.troublesub"),
+        offDescription: t(localDescriptionKey(id)),
         settingUp: settingUp || undefined,
       });
       return {
@@ -7414,6 +7854,7 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
       companion,
       setup: setupLine,
       attention,
+      offDescription: t(localDescriptionKey(id)),
       settingUp:
         id === "obsidian"
           ? obsidianSettingUpLine(latestObsidian)
@@ -7441,7 +7882,7 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
   });
 }
 
-function deskStatusRows(): DeskStatusRow[] {
+function deskStatusRows(dump?: HealthDump): DeskStatusRow[] {
   const now = nowSecs();
   const rows: DeskStatusRow[] = (["audio", "screen", "browsers", "obsidian", "screenshots", "folders"] as const).map((id) => {
     const fact = factFor(id);
@@ -7549,6 +7990,9 @@ function deskStatusRows(): DeskStatusRow[] {
       });
     }
   }
+  if (dump && localMode(dump)) {
+    return rows.filter((row) => row.hasFacts && !row.nothingYet && (row.total !== "" || row.relative !== ""));
+  }
   return rows;
 }
 
@@ -7617,6 +8061,7 @@ function deskKept(dump: HealthDump): { label: string; value: string } | null {
   if (phase === "paired" || phase === "awaiting_confirmation") return null;
   const bytes = latestStorage?.bytes;
   if (typeof bytes !== "number") return null;
+  if (localMode(dump) && bytes <= 0) return null;
   return { label: t("windows.ui.keptonthispc"), value: deskByteLabel(bytes) };
 }
 
@@ -9409,6 +9854,7 @@ function renderTechnicalHeldSection(dump: HealthDump): HTMLElement | null {
 function deskPaneExtra(dump: HealthDump): HTMLElement | null {
   if (deskRow !== "home") return null;
   if (homeShowsPairing(dump) && deskPane === "status") return renderRouteContent("journal", dump);
+  if (showUnpairedTwoDoor(dump)) return renderUnpairedJournalDoors(dump, false);
   if (deskPane === "status") return null;
   const body = document.createElement("div");
   if (deskPane === "import") return renderImportPage(dump);
@@ -9699,9 +10145,21 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
     }
     return body;
   }
+  if (deskPane === "screenshots" && isUnpairedNeverEnabledScreenshots(dump)) {
+    body.append(deskReason(t("windows.local.history")));
+    if (localMode(dump)) body.append(journalChoices(openConnect, "gate"));
+    body.append(breath(SCREENSHOTS_COPY.D1));
+    return body;
+  }
+  if (deskPane === "folders" && isUnpairedNeverEnabledFolders(dump)) {
+    body.append(deskReason(t("windows.local.history")));
+    if (localMode(dump)) body.append(journalChoices(openConnect, "gate"));
+    body.append(breath(t("windows.folders.intro")));
+    return body;
+  }
   if (!isPairedAndConfirmed(dump) && (deskPane === "screenshots" || deskPane === "folders")) {
     body.append(deskReason(t("windows.local.history")));
-    if (localMode(dump)) body.append(journalChoices(openConnect));
+    if (localMode(dump)) body.append(journalChoices(openConnect, "gate"));
   }
   if (deskPane === "screenshots") return renderScreenshotsPage(body);
   if (deskPane === "folders") return renderFoldersPage(body);
@@ -9889,7 +10347,7 @@ function addMoreActionsFor(): AddMoreActions {
 
 function buildAddMoreModel(dump: HealthDump) {
   const allTiles = deskTilesFor(dump);
-  const partition = partitionHomeDeck(allTiles, localMode(dump));
+  const partition = partitionHomeDeck(allTiles);
   const visibleSet = new Set(partition.visibleTiles.map((tile) => tile.id));
   const localIds = addMoreSources(latestAgentSessions, agentSessionsRpcError);
   const localSources: LocalSourceCandidate[] = [];
@@ -10741,15 +11199,12 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
 
 function deskShelfBody(dump: HealthDump): HTMLElement | null {
   if (deskRow === "glow") {
-    if (localMode(dump)) {
-      const message = deskReason(t("windows.local.dependency"));
-      const body = document.createElement("div");
-      body.append(message, journalChoices(openConnect));
-      return body;
-    }
     if (latestGlow) return glowSettings(latestGlow, dump);
   }
-  if (deskRow === "journal") return renderRouteContent("journal", dump);
+  if (deskRow === "journal") {
+    if (localMode(dump)) return renderUnpairedJournalDoors(dump, true);
+    return renderRouteContent("journal", dump);
+  }
   if (deskRow === "thisPc") {
     const body = document.createElement("div");
     const history = historyDoorSettings();
@@ -10787,8 +11242,7 @@ function deskPaneTitle(): string {
 
 function renderDesktopShell(dump: HealthDump): HTMLElement {
   const glow = currentGlow(dump);
-  const glowNeedsJournal = glowEnabled && localMode(dump);
-  if (deskRow === "glow" && !glow && !glowNeedsJournal) deskRow = "home";
+  if (deskRow === "glow" && !glow) deskRow = "home";
   ensureShellCss();
   const width = widthClass(window.innerWidth || 1180);
   const saveFailed = Boolean(
@@ -10823,10 +11277,15 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     deskPane = "status";
     deskPhonePane = false;
   }
-  const partition = partitionHomeDeck(allTiles, localMode(dump));
+  const partition = partitionHomeDeck(allTiles);
   const tiles = homeVisibleTiles(dump, partition.visibleTiles);
   const quietTiles = deskQuietItemsFor(partition.quietTiles);
+  const hidePageVerdict =
+    deskRow === "home" &&
+    ((deskPane === "screenshots" && isUnpairedNeverEnabledScreenshots(dump)) ||
+      (deskPane === "folders" && isUnpairedNeverEnabledFolders(dump)));
   const pageTile =
+    !hidePageVerdict &&
     deskRow === "home" &&
     (deskPane === "audio" ||
       deskPane === "screen" ||
@@ -10838,7 +11297,8 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       deskPane === "codex")
       ? allTiles.find((tile) => tile.id === deskPane) ?? null
       : null;
-  const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump);
+  const twoDoorOpen = showUnpairedTwoDoor(dump);
+  const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump) && !twoDoorOpen;
   const waitingSources =
     statusOpen && (isPairedAndConfirmed(dump) || localMode(dump))
       ? Array.from(new Set(dump.sync.waiting_sources ?? [])).map((id) => ({
@@ -10848,13 +11308,13 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       : [];
   const view: DeskView = {
     glow: glow ?? undefined,
-    glowNeedsJournal,
     width,
     row: deskRow,
     shelfOpen: deskShelfOpen,
     phoneShowsPane: width === "phone" && deskRow === "home" && deskPhonePane,
     greeting: greeting(new Date().getHours()),
     pill,
+    showJournalFoot: !localMode(dump),
     journalName: deskJournalName(dump),
     journalChips: deskJournalChips(dump),
     pausedLine: deskPausedLine(dump),
@@ -10867,10 +11327,11 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     tiles,
     quietTiles,
     quietOpen: deskQuietOpen,
-    rows: deskStatusRows(),
-    paneTitle: deskPaneTitle(),
+    rows: deskStatusRows(dump),
+    paneTitle: twoDoorOpen ? t("windows.desktop.shared.copy.setupjournalcardheading") : deskPaneTitle(),
     titleGlyph: deskTitleGlyph(),
     paneIsStatus: statusOpen,
+    paneClosable: !statusOpen && !twoDoorOpen && !(homeShowsPairing(dump) && deskPane === "status"),
     connected: pillKind === "connected",
     pillKind,
     leadHeadline: lead.headline || pill,
@@ -10900,7 +11361,8 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
   return renderDesk(
     view,
     {
-      journalChoices: statusOpen && localMode(dump) ? journalChoices(openConnect) : undefined,
+      deckJournalChoices: localMode(dump) ? journalChoices(openConnect, "compact-home") : undefined,
+      journalChoices: statusOpen && localMode(dump) ? journalChoices(openConnect, "gate") : undefined,
       notice: dump.setup?.notice_dismissed ? null : renderSourcesNotice(dump),
       unread,
       saveRetry: retry,
@@ -10915,7 +11377,10 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         deskRow = row;
         if (row === "glow" && glow) void refreshGlowDevices();
         deskShelfOpen = false;
-        if (row === "home") deskPhonePane = deskPane !== "status";
+        if (row === "home") {
+          unpairedStatusRequested = false;
+          deskPhonePane = deskPane !== "status";
+        }
         rerender();
       },
       onShelfToggle: () => {
@@ -10927,12 +11392,14 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         deskPane = "status";
         deskPhonePane = false;
         deskShelfOpen = false;
+        unpairedStatusRequested = false;
         addMoreOpenError = null;
         rerender();
       },
       onPill: () => {
         deskRow = "home";
         deskPane = "status";
+        unpairedStatusRequested = true;
         deskPhonePane = width === "phone";
         rerender();
       },
@@ -10943,6 +11410,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         const closedPane = deskPane;
         deskPane = "status";
         deskPhonePane = false;
+        unpairedStatusRequested = false;
         focusDeskPaneTitle = false;
         addMoreOpenError = null;
         rerender();
@@ -11061,7 +11529,11 @@ function canPatchHomeDeskStructure(shell: HTMLElement, dump: HealthDump): boolea
   }
   const grid = shell.querySelector<HTMLElement>(".desk-grid");
   if (Boolean(grid?.dataset.arrange) !== tilesLit(latestTiles, pairedBinding(dump))) return false;
-  const partition = partitionHomeDeck(deskTilesFor(dump), localMode(dump));
+  const wantsJournalFoot = !localMode(dump);
+  if (wantsJournalFoot !== (shell.querySelector(".desk-journal") !== null)) return false;
+  const wantsDeckJournalChoices = localMode(dump) && width === "phone" && !phoneShowsPane;
+  if (wantsDeckJournalChoices !== (shell.querySelector(".desk-deck > .journal-choices") !== null)) return false;
+  const partition = partitionHomeDeck(deskTilesFor(dump));
   const renderedTileIds = [...shell.querySelectorAll<HTMLElement>(".desk-tile[data-tile]")]
     .map((el) => el.dataset.tile ?? "");
   const desiredTileIds = homeVisibleTiles(dump, partition.visibleTiles).map((tile) => tile.id);
@@ -11111,6 +11583,7 @@ function canPatchHomeDeskStructure(shell: HTMLElement, dump: HealthDump): boolea
 
 function canPatchImportDesk(dump: HealthDump): HTMLElement | null {
   if (startupDestination !== null) return null;
+  if (dedicatedConnectActive(dump)) return null;
   if (!showsDesktopShell(dump)) return null;
   if (deskRow !== "home" || deskPane !== "import") return null;
   if (!importPageRoot?.isConnected || !root.contains(importPageRoot)) return null;
@@ -11121,6 +11594,7 @@ function canPatchImportDesk(dump: HealthDump): HTMLElement | null {
 
 function canPatchAddMoreDesk(dump: HealthDump): HTMLElement | null {
   if (startupDestination !== null) return null;
+  if (dedicatedConnectActive(dump)) return null;
   if (!showsDesktopShell(dump)) return null;
   if (deskRow !== "home" || deskPane !== "addMore") return null;
   if (!addMoreRoot?.isConnected || !root.contains(addMoreRoot)) return null;
@@ -11142,7 +11616,7 @@ function patchHomeDeskChrome(shell: HTMLElement, dump: HealthDump): void {
   const pausedEl = shell.querySelector<HTMLElement>(".desk-paused");
   const pausedLine = deskPausedLine(dump);
   if (pausedEl && pausedLine && pausedEl.textContent !== pausedLine) pausedEl.textContent = pausedLine;
-  const partition = partitionHomeDeck(deskTilesFor(dump), localMode(dump));
+  const partition = partitionHomeDeck(deskTilesFor(dump));
   const tileSwitchActions = { onSwitch: (id: string, on: boolean) => onDeskSwitch(id, on) };
   for (const tile of homeVisibleTiles(dump, partition.visibleTiles)) {
     patchDeskTile(shell, tile, tileSwitchActions);
@@ -11211,11 +11685,34 @@ function renderSettings(dump: HealthDump): void {
   root.style.padding = "0";
   root.style.overflow = "hidden";
   root.style.boxSizing = "border-box";
+  if (homeConnectOpen && dump.sync.pairing.phase === "paired") {
+    homeConnectOpen = false;
+    deskRow = "home";
+    deskPane = "status";
+    deskPhonePane = false;
+  }
+  if (welcomeConnectOpen && dump.setup?.wizard === "done") {
+    welcomeConnectOpen = false;
+    welcomeStarted = false;
+    welcomePairedFinalizeAttempted = false;
+  }
+  if (
+    welcomeConnectOpen &&
+    dump.setup?.sequence_enabled === true &&
+    dump.setup.wizard !== "done" &&
+    dump.sync.pairing.phase === "paired" &&
+    !welcomeSaving &&
+    !welcomePairedFinalizeAttempted
+  ) {
+    welcomePairedFinalizeAttempted = true;
+    void enterDesktop("home");
+  }
   if (startupDestination && dump.setup?.sequence_enabled === true) {
-    if (startupDestination === "import" && standaloneWelcome(dump)) {
+    if (startupDestination === "import" && (standaloneWelcome(dump) || welcomeConnectOpen || canShowWelcomeFromBack(dump))) {
       startupDestination = null;
       void enterDesktop("import");
     } else if (dump.setup.wizard === "done") {
+      homeConnectOpen = false;
       const next = settingsNavigate(startupDestination);
       deskRow = next.row;
       deskPane = next.pane;
@@ -11223,11 +11720,21 @@ function renderSettings(dump: HealthDump): void {
     }
     startupDestination = null;
   }
-  const showFrame = settingsShowsSetupFrame(dump);
-  const showDesk = showsDesktopShell(dump);
+  const showDedicatedConnect = dedicatedConnectActive(dump);
+  const showFrame = !showDedicatedConnect && settingsShowsSetupFrame(dump);
+  const showCalmWelcome = showFrame && (standaloneWelcome(dump) || canShowWelcomeFromBack(dump));
+  const showDesk = !showDedicatedConnect && !showFrame && showsDesktopShell(dump);
   root.classList.remove("desk-about");
-  root.append(showFrame ? renderSetupFrame(dump) : showDesk ? renderDesktopShell(dump) : renderSettingsShell(dump));
-  syncSetupSun(showFrame || showDesk);
+  root.append(
+    showDedicatedConnect
+      ? renderDedicatedConnect(dump, welcomeConnectOpen && dump.setup?.wizard !== "done")
+      : showFrame
+        ? renderSetupFrame(dump)
+        : showDesk
+          ? renderDesktopShell(dump)
+          : renderSettingsShell(dump),
+  );
+  syncSetupSun((showFrame && !showCalmWelcome) || showDesk);
   if (showDesk) {
     const binding = dump.sync.pairing.phase === "paired" ? dump.sync.pairing.binding ?? "" : "";
     const detail = deskRow === "home" && deskPane === "obsidian" && remoteAtRest();
@@ -14066,11 +14573,12 @@ export function start(): void {
       activeRoute = "journal";
       void refreshHello();
     }
-    if (latestHealth && event.payload === "import" && standaloneWelcome(latestHealth)) {
+    if (latestHealth && event.payload === "import" && (standaloneWelcome(latestHealth) || welcomeConnectOpen || canShowWelcomeFromBack(latestHealth))) {
       void enterDesktop("import");
       return;
     }
     if (latestHealth && showsDesktopShell(latestHealth)) {
+      homeConnectOpen = false;
       const next = settingsNavigate(event.payload);
       deskRow = next.row;
       deskPane = next.pane;
@@ -14083,6 +14591,7 @@ export function start(): void {
     if (!latestHealth) startupDestination = event.payload;
   });
   void listen<HealthDump>("health://changed", (event) => {
+    const prevPhase = latestHealth?.sync.pairing.phase;
     const prevQuarantined = latestHealth?.sync.upload.quarantined_segments ?? 0;
     const prevHeld = latestHealth?.sync.upload.pending_segments ?? null;
     const nextQuarantined = event.payload.sync.upload.quarantined_segments ?? 0;
@@ -14110,7 +14619,11 @@ export function start(): void {
     void refreshImportStatus();
     void refreshImportDiscoveryStatus();
     void refreshMigrationState();
-    requestRerender();
+    if (phase !== prevPhase && dedicatedConnectActive(event.payload)) {
+      rerender();
+    } else {
+      requestRerender();
+    }
   });
   void listen("folders://changed", () => {
     if (document.visibilityState !== "hidden") void refreshFoldersStatus();
@@ -14571,6 +15084,11 @@ export const __test__ = {
     welcomeSaving = false;
     welcomeFailed = false;
     setupPageFailed = false;
+    welcomeConnectOpen = false;
+    homeConnectOpen = false;
+    welcomeStarted = false;
+    welcomePairedFinalizeAttempted = false;
+    unpairedStatusRequested = false;
     setupConnectionHeadingEl = null;
     setupActionError.finish = "";
     setupActionError.browser = "";

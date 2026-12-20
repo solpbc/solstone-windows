@@ -693,12 +693,27 @@ describe("routes and widths", () => {
   });
 
   it("gives every state its line, and a fault its own diagnosis", () => {
-    expect(sourceSubline({ word: "off", paired: false, companion: "x", setup: "s", attention: "a" })).toBe(
-      "turn it on any time.",
-    );
-    expect(sourceSubline({ word: "off", paired: true, companion: "x", setup: "s", attention: "a" })).toBe(
-      sourceSubline({ word: "off", paired: false, companion: "x", setup: "s", attention: "a" }),
-    );
+    expect(
+      sourceSubline({
+        word: "off",
+        paired: false,
+        companion: "x",
+        setup: "s",
+        attention: "a",
+        offDescription: "microphone and computer sound",
+      }),
+    ).toBe("microphone and computer sound");
+    expect(
+      sourceSubline({
+        word: "off",
+        paired: true,
+        companion: "x",
+        setup: "s",
+        attention: "a",
+        offDescription: "microphone and computer sound",
+      }),
+    ).toBe("microphone and computer sound");
+    expect(sourceSubline({ word: "off", paired: false, companion: "x", setup: "s", attention: "a" })).toBe("");
     expect(sourceSubline({ word: "setting up", paired: false, companion: "x", setup: "s", attention: "a" })).toBe(
       "getting ready…",
     );
