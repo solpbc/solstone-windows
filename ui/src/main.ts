@@ -5979,7 +5979,7 @@ function canShowWelcomeFromBack(dump: HealthDump): boolean {
 function dedicatedConnectActive(dump: HealthDump): boolean {
   if (label !== "settings" || activeRoute !== "home") return false;
   if (dump.setup?.sequence_enabled !== true) return false;
-  if (welcomeConnectOpen && !wizardInProgress && dump.setup.wizard !== "done") {
+  if (welcomeConnectOpen && !wizardInProgress && dump.setup.wizard !== "done" && !homeShowsPairing(dump)) {
     return true;
   }
   if (homeConnectOpen && dump.setup.wizard === "done" && !homeShowsPairing(dump)) {
@@ -6212,21 +6212,6 @@ function renderDedicatedConnect(dump: HealthDump, fromWelcome: boolean): HTMLEle
     renderAwaitingConfirmationCard(card, dump);
   } else if (presented.phase === "paired") {
     card.append(automation(renderMarkCard(pairing.mark, "unavailable"), ids["settings.pairing.mark"]));
-    if (fromWelcome && (welcomeFailed || dump.setup?.wizard_save_failed)) {
-      const saveErr = text("p", t("windows.local.save"));
-      saveErr.classList.add("connect-error");
-      saveErr.setAttribute("role", "alert");
-      const retrySave = document.createElement("button");
-      retrySave.type = "button";
-      retrySave.classList.add("setup-primary", "connect-submit");
-      retrySave.textContent = t("windows.desktop.shared.copy.tryagain");
-      retrySave.disabled = welcomeSaving;
-      retrySave.onclick = () => {
-        welcomePairedFinalizeAttempted = true;
-        void enterDesktop("home");
-      };
-      card.append(saveErr, retrySave);
-    }
   } else {
     const found = foundJournal && !nativeContinuationPending(dump) ? foundJournal : null;
     if (found) {
@@ -6360,6 +6345,22 @@ function renderDedicatedConnect(dump: HealthDump, fromWelcome: boolean): HTMLEle
       }
     }
     card.append(altActions);
+  }
+
+  if (fromWelcome && presented.phase === "paired" && (welcomeFailed || dump.setup?.wizard_save_failed)) {
+    const saveErr = text("p", t("windows.local.save"));
+    saveErr.classList.add("connect-error");
+    saveErr.setAttribute("role", "alert");
+    const retrySave = document.createElement("button");
+    retrySave.type = "button";
+    retrySave.classList.add("setup-primary", "connect-submit");
+    retrySave.textContent = t("windows.desktop.shared.copy.tryagain");
+    retrySave.disabled = welcomeSaving;
+    retrySave.onclick = () => {
+      welcomePairedFinalizeAttempted = true;
+      void enterDesktop("home");
+    };
+    card.append(saveErr, retrySave);
   }
 
   main.append(left, card);
@@ -7251,7 +7252,7 @@ function onDeskKey(event: KeyboardEvent): void {
     openGlow();
     return;
   }
-  if (!latestHealth || !showsDesktopShell(latestHealth)) return;
+  if (!latestHealth || !showsDesktopShell(latestHealth) || dedicatedConnectActive(latestHealth)) return;
   if (
     event.key === "Escape" &&
     deskRow === "home" &&
@@ -11696,10 +11697,18 @@ function renderSettings(dump: HealthDump): void {
     welcomeStarted = false;
     welcomePairedFinalizeAttempted = false;
   }
+  if (welcomeConnectOpen && homeShowsPairing(dump)) {
+    welcomeConnectOpen = false;
+    welcomePairedFinalizeAttempted = false;
+  }
+  if (dump.sync.pairing.phase !== "paired") {
+    welcomePairedFinalizeAttempted = false;
+  }
   if (
     welcomeConnectOpen &&
     dump.setup?.sequence_enabled === true &&
     dump.setup.wizard !== "done" &&
+    !homeShowsPairing(dump) &&
     dump.sync.pairing.phase === "paired" &&
     !welcomeSaving &&
     !welcomePairedFinalizeAttempted
@@ -14619,7 +14628,8 @@ export function start(): void {
     void refreshImportStatus();
     void refreshImportDiscoveryStatus();
     void refreshMigrationState();
-    if (phase !== prevPhase && dedicatedConnectActive(event.payload)) {
+    const connectShouldYield = (welcomeConnectOpen || homeConnectOpen) && !dedicatedConnectActive(event.payload);
+    if (connectShouldYield || (phase !== prevPhase && dedicatedConnectActive(event.payload))) {
       rerender();
     } else {
       requestRerender();

@@ -393,6 +393,119 @@ describe("where the settings window opens", () => {
     expect(document.querySelector(".desk-journal")).not.toBeNull();
   });
 
+  it("surfaces set_wizard_step retry UI on keyed_connected and resets auto-finalize after disconnect-and-re-pair", async () => {
+    const { invoke, listeners } = await openWindow(null, firstRun);
+    const original = invoke.getMockImplementation()!;
+    let currentDump: ReturnType<typeof firstRun> = firstRun();
+    let failWizardStep = true;
+    invoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "get_health") return currentDump;
+      if (cmd === "set_wizard_step") {
+        if (failWizardStep) return { saved: false };
+        currentDump = withSetup(currentDump, "done");
+        return { saved: true };
+      }
+      return original(cmd, args);
+    });
+
+    document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!.click();
+    flushAnimationFrames();
+
+    const mark = {
+      icon1: { name: "piano", svg: '<path d="M4 6h16"/>', color: { name: "blue", hex: "#3b82f6" }, rot: 0 },
+      icon2: { name: "key", svg: '<circle cx="12" cy="12" r="5"/>', color: { name: "amber", hex: "#d97706" }, rot: 45 },
+      words: ["amber", "pine"] as [string, string],
+    };
+    // Pairing completes via keyed_connected while set_wizard_step fails -> alert + retry button MUST render.
+    currentDump = {
+      ...currentDump,
+      sync: {
+        ...currentDump.sync,
+        pairing: { ...currentDump.sync.pairing, phase: "paired" as const, binding: "b1", mark, detail: "keyed_connected" },
+      },
+    };
+    listeners.get("health://changed")!({ payload: currentDump });
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === "set_wizard_step")).toHaveLength(1);
+    expect(document.querySelector('.connect-card [role="alert"]')).not.toBeNull();
+    expect(document.querySelector<HTMLButtonElement>(".connect-card .connect-submit")).not.toBeNull();
+
+    // Disconnect inside Connect -> phase returns to not_paired, resetting auto-finalize guard.
+    currentDump = {
+      ...currentDump,
+      sync: {
+        ...currentDump.sync,
+        pairing: { ...currentDump.sync.pairing, phase: "not_paired" as const, binding: null, mark: null, detail: null },
+      },
+    };
+    listeners.get("health://changed")!({ payload: currentDump });
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+
+    // Re-pair via keyed_connected with set_wizard_step succeeding -> auto-finalizes cleanly without stalling.
+    failWizardStep = false;
+    currentDump = {
+      ...currentDump,
+      sync: {
+        ...currentDump.sync,
+        pairing: { ...currentDump.sync.pairing, phase: "paired" as const, binding: "b2", mark, detail: "keyed_connected" },
+      },
+    };
+    listeners.get("health://changed")!({ payload: currentDump });
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === "set_wizard_step")).toHaveLength(2);
+    expect(document.querySelector(".desk-shell")).not.toBeNull();
+  });
+
+  it("yields Welcome-origin Connect cleanly when a setup handoff arrives", async () => {
+    const { listeners } = await openWindow(null, firstRun);
+    document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!.click();
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+
+    const withHandoff = {
+      ...firstRun(),
+      setup: { ...firstRun().setup, handoff_id: "active-handoff", handoff_revision: 1 },
+    };
+    listeners.get("health://changed")!({ payload: withHandoff });
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).toBeNull();
+    expect(byId("settings.setup.mic")).not.toBeNull();
+  });
+
+  it("ignores desktop keyboard shortcuts while Home-origin Dedicated Connect is open", async () => {
+    const { app } = await openWindow(null, () => withSetup(notPairedDump(), "done"));
+    app.__test__.openDeskSource("audio");
+    flushAnimationFrames();
+    expect(app.__test__.getDesk()).toEqual({ row: "home", pane: "audio" });
+
+    // Open Home-origin Dedicated Connect via your journal shelf -> connect.
+    const journalNav = Array.from(document.querySelectorAll<HTMLButtonElement>(".settings-nav-item")).find(
+      (btn) => btn.textContent === "your journal",
+    )!;
+    journalNav.click();
+    flushAnimationFrames();
+    document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!.click();
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+
+    // Move focus off the paste input and press Escape and Ctrl+, -> neither should mutate hidden desk state.
+    byId(ids["settings.setup.back"])!.focus();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: ",", ctrlKey: true, bubbles: true }));
+    flushAnimationFrames();
+    expect(document.querySelector('[data-step="connect"]')).not.toBeNull();
+    expect(app.__test__.getDesk()).toEqual({ row: "journal", pane: "audio" });
+
+    // < back returns to the exact preserved desk state (not thisPc).
+    byId(ids["settings.setup.back"])!.click();
+    flushAnimationFrames();
+    expect(document.querySelector(".desk-shell")).not.toBeNull();
+    expect(app.__test__.getDesk()).toEqual({ row: "journal", pane: "audio" });
+  });
+
   it("lets Welcome-origin Connect enter Home via let's start remembering and hides dashboard-lock on unpaired journal shelf", async () => {
     const { invoke } = await openWindow(null, firstRun);
     const original = invoke.getMockImplementation()!;

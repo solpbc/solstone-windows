@@ -793,6 +793,17 @@
   }
 }
 
+.welcome-captions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 6px;
+  text-align: center;
+  color: var(--fg-subtle);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 @media (max-width: 800px) {
   .setup-frame.setup-frame-calm:not(.connect-frame) .setup-band {
     justify-content: center;
@@ -836,17 +847,6 @@
     animation: story-send 3650ms ease-in-out calc(var(--rise-delay, 0ms) + var(--stagger)) both;
   }
   .welcome-art image { animation: welcome-rise 950ms ease-out var(--rise-delay, 0ms) both; }
-}
-
-.welcome-captions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 6px;
-  text-align: center;
-  color: var(--fg-subtle);
-  font-size: 13px;
-  font-weight: 600;
 }
 
 #welcome-replay {

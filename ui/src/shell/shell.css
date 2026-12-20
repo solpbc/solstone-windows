@@ -911,8 +911,8 @@ html:has(.desk-shell) #app {
 .desk-status-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) minmax(88px, auto) minmax(96px, auto);
-  column-gap: 16px;
+  grid-template-columns: 22px minmax(0, 1fr) 64px 80px;
+  column-gap: 10px;
   row-gap: 4px;
   align-items: center;
 }
