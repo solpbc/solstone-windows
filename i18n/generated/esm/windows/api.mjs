@@ -4028,6 +4028,30 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.local.demodevices": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e64656d6f64657669636573",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.demonetwork": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e64656d6f6e6574776f726b",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.demopair": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e64656d6f70616972",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.demowhere": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e64656d6f7768657265",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.local.dependency": {
     resourceKey: "m77696e646f77732e6c6f63616c2e646570656e64656e6379",
     formatIntent: "text",

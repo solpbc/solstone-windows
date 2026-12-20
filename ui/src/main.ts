@@ -2837,6 +2837,24 @@ function appendSetupOpen(pane: HTMLElement, dump: HealthDump): void {
   }
 }
 
+// The dashboard illustration cannot start a pairing request.
+function pairingDashboard(): HTMLDetailsElement {
+  const help = document.createElement("details");
+  help.className = "pair-guide";
+  help.append(text("summary", t("windows.local.demowhere")));
+  const dashboard = document.createElement("div");
+  dashboard.setAttribute("aria-hidden", "true");
+  const rail = document.createElement("div");
+  const page = document.createElement("div");
+  for (let row = 0; row < 4; row++) rail.append(document.createElement("i"));
+  rail.append(text("b", t("windows.local.demonetwork")));
+  for (let row = 0; row < 3; row++) page.append(document.createElement("i"));
+  page.append(text("strong", t("windows.local.demodevices")), text("b", t("windows.local.demopair")));
+  dashboard.append(rail, page);
+  help.append(dashboard);
+  return help;
+}
+
 function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean } = {}): HTMLElement {
   const pairing = dump.sync.pairing;
   const presented = presentedPairing(pairing);
@@ -3276,7 +3294,10 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
     ? t("windows.ui.anewlinkfromyourjournalcanbepastedhere")
     : t("windows.local.help");
   freshLink.dataset.automationId = ids["settings.setup.freshLink"];
-  if (!connectedInSetup) pane.append(freshLink);
+  if (!connectedInSetup) {
+    pane.append(freshLink);
+    if (pairing.phase === "not_paired") pane.append(pairingDashboard());
+  }
 
   const inputRow = document.createElement("div");
   inputRow.style.display = "grid";

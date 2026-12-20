@@ -3027,6 +3027,14 @@ windows.pair.storagebody = couldn't read or save pairing details on this PC.
 windows.pair.disconnectfirst = this PC is already paired. disconnect this PC first to pair a new journal. your current pairing hasn't changed.
 windows.pair.alreadypaired = this PC is already paired. your current pairing hasn't changed.
 
+windows.local.demonetwork = network
+
+windows.local.demodevices = devices
+
+windows.local.demopair = pair a device
+
+windows.local.demowhere = show me where
+
 windows.local.welcome = welcome to solstone.
 
 windows.local.intro = you can start now. your memories wait on this device until you connect your journal.
