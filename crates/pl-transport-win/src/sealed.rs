@@ -376,14 +376,16 @@ fn list_files(dir: &Path) -> std::io::Result<Vec<String>> {
 }
 
 impl LocalSealedStore {
-    /// Scan sealed dirs, yielding each as `(index, files)`; the caller filters by
-    /// confirmed marker. Shared by `scan` (pending) and `confirmed` (retained).
     /// Sealed segments still waiting, read without tidying anything. For a
     /// reader that runs while no uploader does, so it never races one.
     pub fn waiting(&self) -> std::io::Result<Vec<SealedSegment>> {
         self.scan_filtered(false, false)
     }
 
+    /// Scan sealed dirs, yielding each as `(index, files)`; the caller filters by
+    /// confirmed marker. Shared by `scan` (pending) and `confirmed` (retained).
+    /// `tidy` clears the uploader's stale markers on the way; only the uploader's
+    /// own scans pass it.
     fn scan_filtered(
         &self,
         want_confirmed: bool,

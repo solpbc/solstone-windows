@@ -14084,7 +14084,7 @@ export function start(): void {
   });
   void listen<HealthDump>("health://changed", (event) => {
     const prevQuarantined = latestHealth?.sync.upload.quarantined_segments ?? 0;
-    const prevWaiting = latestHealth ? waitingCount(latestHealth) : null;
+    const prevHeld = latestHealth?.sync.upload.pending_segments ?? null;
     const nextQuarantined = event.payload.sync.upload.quarantined_segments ?? 0;
     const lostPair = remoteDevices.length > 0 && (event.payload.sync.pairing.phase !== "paired" ||
       event.payload.sync.pairing.binding !== remoteBinding);
@@ -14098,8 +14098,10 @@ export function start(): void {
     if (deskPane === "technical" && nextQuarantined !== prevQuarantined) {
       void refreshQuarantinedSegments();
     }
-    // What this PC keeps changes as segments seal and deliver.
-    if (waitingCount(event.payload) !== prevWaiting) void refreshStorage();
+    // Before a journal is connected, home shows what this PC keeps; it grows as segments seal.
+    const phase = event.payload.sync.pairing.phase;
+    if (phase !== "paired" && phase !== "awaiting_confirmation" &&
+        event.payload.sync.upload.pending_segments !== prevHeld) void refreshStorage();
     void refreshBrowserStatus();
     void refreshObsidianStatus();
     void refreshScreenshotsStatus();
