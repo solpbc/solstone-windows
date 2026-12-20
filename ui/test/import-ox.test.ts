@@ -744,9 +744,7 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
 
     const banners = document.querySelector(".desk-import-banners");
     expect(banners?.textContent).toContain("couldn't read imports on this PC");
-    expect(document.querySelector(".desk-import-empty")?.textContent).not.toContain(
-      "couldn't read imports on this PC",
-    );
+    expect(document.querySelector(".desk-import-empty")).toBeNull();
     const tryAgain = Array.from(banners?.querySelectorAll("button") ?? []).find(
       (b) => b.textContent === t("windows.desktop.shared.copy.tryagain"),
     ) as HTMLButtonElement | undefined;
@@ -775,6 +773,16 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
       expect(byId(ids["settings.import.more"])).toBeNull();
       expect(document.querySelector(".desk-import-helper")).toBeNull();
       expect(byId(ids["settings.import.allHistory"])).toBeNull();
+      expect(byId(ids["settings.import.recentSection"])).toBeNull();
+      expect(document.querySelector(".desk-import-empty")).toBeNull();
+      const pane = document.querySelector(".desk-pane")!;
+      expect(pane.textContent).toContain("queued.pdf");
+      if (phase === "not_paired") {
+        const choices = pane.querySelectorAll<HTMLElement>("[data-choice]");
+        expect(Array.from(choices, node => node.dataset.choice)).toEqual(["create", "connect"]);
+        expect(Array.from(pane.querySelectorAll("button"), node => node.textContent))
+          .not.toContain(t("windows.ui.connectajournal"));
+      }
 
       const expectedHold =
         phase === "not_paired"
@@ -782,6 +790,18 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
           : "imports wait until you confirm your journal's mark.";
       expect(document.querySelector(".desk-import-hold")?.textContent).toBe(expectedHold);
     }
+  });
+
+  it("shows empty recent history only for a paired journal with a known empty list", () => {
+    const paired = deskDump();
+    app.__test__.setHealth(paired);
+    app.__test__.setImport(importDoc({ recent_receipts: [] }));
+    app.__test__.openDeskSource("import");
+    expect(byId(ids["settings.import.recentSection"])?.querySelector(".desk-import-empty")?.textContent)
+      .toBe(t("windows.ui.nothingyetxec5a8da6"));
+    expect(byId(ids["settings.import.allHistory"])).not.toBeNull();
+    app.__test__.renderSettings(deskDump({ phase: "not_paired", link: null }));
+    expect(byId(ids["settings.import.recentSection"])).toBeNull();
   });
 
   it("remove dialog uses ready-to-review copy and restores focus to triggering button on cancel", async () => {

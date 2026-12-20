@@ -291,6 +291,40 @@ describe("where the settings window opens", () => {
     },
   );
 
+  it.each(["back from PC sound", "turn off the microphone"])(
+    "stays in the resumed wizard after %s and another health refresh", async (action) => {
+      const back = action === "back from PC sound";
+      const initial = firstRun();
+      let current: object = {
+        ...initial,
+        setup: { ...initial.setup, wizard: back ? "system_audio" : "mic", mic: !back },
+      };
+      const { invoke, listeners } = await openWindow(null, () => current);
+      const original = invoke.getMockImplementation()!;
+      invoke.mockImplementation(async (cmd, args) => {
+        if (cmd === "set_wizard_step" || cmd === "set_source_enabled") {
+          current = firstRun();
+          return { saved: true };
+        }
+        return original(cmd, args);
+      });
+      if (back) {
+        byId(ids["settings.setup.back"])!.click();
+        expect(invoke).toHaveBeenCalledWith("set_wizard_step", { step: "mic" });
+      } else {
+        byId("settings.setup.mic")!.click();
+        expect(invoke).toHaveBeenCalledWith("set_source_enabled", { kind: "mic", enabled: false });
+      }
+      await vi.runAllTimersAsync();
+      expect(byId(ids["settings.setup.step"])?.dataset.step).toBe("mic");
+      listeners.get("health://changed")!({ payload: current });
+      await vi.runAllTimersAsync();
+      flushAnimationFrames();
+      expect((byId("settings.setup.mic") as HTMLInputElement)?.checked).toBe(false);
+      expect(document.querySelector(".welcome")).toBeNull();
+    },
+  );
+
   it("opens a finished owner on the deck with the status pane", async () => {
     const { app } = await openWindow("sources", finished);
     expect(document.querySelector(".desk-shell")).not.toBeNull();

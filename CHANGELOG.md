@@ -8,7 +8,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Changed
 
-- you can start using the solstone app before you connect a journal. choose what to remember and see what’s waiting on this device.
+- you can start using the solstone app before you connect a journal. choose what to remember and see what's waiting on this device.
 
 ## [2.0.79] - 2026-12-19
 

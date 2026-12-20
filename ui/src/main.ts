@@ -5825,10 +5825,13 @@ function renderSetupBand(): HTMLElement {
   return header;
 }
 
-// A saved, partly completed wizard or a Journal continuation owns its own steps.
+// Back from PC sound or switching off the mic can recreate the fresh
+// configuration. Once the wizard opens, it owns the rest of this setup.
+let wizardInProgress = false;
+
 function standaloneWelcome(dump: HealthDump): boolean {
   const setup = dump.setup;
-  return setup?.sequence_enabled === true && setup.wizard === "mic" &&
+  return !wizardInProgress && setup?.sequence_enabled === true && setup.wizard === "mic" &&
     !setup.mic && !setup.system_audio && !setup.screen && !setup.desktop_activity &&
     setup.start_at_login === false && setup.notice_dismissed && !setup.setup_read_failed &&
     !setup.failed_sources?.length && !setup.login_apply_failed && !setup.notice_save_failed &&
@@ -5962,6 +5965,7 @@ const SETUP_SCREEN_TRUST_LINES = [
 ] as const;
 
 function renderWizard(dump: HealthDump, preview: PreviewSnapshot): HTMLElement {
+  wizardInProgress = true;
   reconcileWizardPauseFailure(dump);
 
   const step = dump.setup?.wizard ?? "mic";
@@ -8908,7 +8912,8 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
       }),
     );
   }
-  if (localMode(dump)) {
+  const showJournalChoices = localMode(dump) && !latestImport?.held_for_auth;
+  if (showJournalChoices) {
     bannerChildren.push(journalChoices(openConnect));
   }
   nodes.bannersEl.replaceChildren(...bannerChildren);
@@ -8963,7 +8968,7 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
       const needsConnectJournal =
         !needsPairAgain &&
         (dump.sync.pairing.phase === "not_paired" || dump.sync.pairing.phase === "pairing");
-      if (needsPairAgain || needsConnectJournal) {
+      if (!showJournalChoices && (needsPairAgain || needsConnectJournal)) {
         const labelText = t(needsPairAgain ? "windows.ui.pairagain" : "windows.ui.connectajournal");
         if (nodes.deviceJournalBtn.textContent !== labelText) {
           nodes.deviceJournalBtn.textContent = labelText;
@@ -8980,10 +8985,10 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
   }
 
   // Recent (last 24h receipts, up to 5)
-  const receipts = pairedConfirmed ? (latestImport?.recent_receipts ?? []).slice(0, 5) : [];
+  const receipts = pairedConfirmed && latestImport?.available ? latestImport.recent_receipts?.slice(0, 5) : undefined;
   const recentHeading = nodes.recentSection.querySelector<HTMLElement>(".desk-import-card-heading")!;
   const desiredRecentChildren: HTMLElement[] = [recentHeading];
-  if (receipts.length > 0) {
+  if (receipts?.length) {
     const now = nowSecs();
     const recentItems: HTMLLIElement[] = [];
     for (const receipt of receipts) {
@@ -9058,7 +9063,7 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     }
     nodes.recentList.replaceChildren(...recentItems);
     desiredRecentChildren.push(nodes.recentList);
-  } else {
+  } else if (receipts) {
     const emptyText = t("windows.ui.nothingyetxec5a8da6");
     if (nodes.recentEmptyEl.textContent !== emptyText) nodes.recentEmptyEl.textContent = emptyText;
     desiredRecentChildren.push(nodes.recentEmptyEl);
@@ -9134,14 +9139,14 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
   desiredTop.push(nodes.takeoutPhotosSlot);
   desiredTop.push(nodes.discoverySection);
   desiredTop.push(nodes.takeoutPhotosIdleSlot);
-  desiredTop.push(nodes.recentSection);
+  if (pairedConfirmed) desiredTop.push(nodes.recentSection);
   if (facts) desiredTop.push(nodes.factsSlot);
   syncChildrenOrder(body, desiredTop);
 
   if (!announcement && discoveryAnnouncement) {
     announcement = discoveryAnnouncement;
   }
-  if (!announcement && latestImport?.recent) {
+  if (!announcement && latestImport?.recent && (pairedConfirmed || sortedRows.length > 0)) {
     announcement = latestImport.recent;
   }
   if (announcement) announceImport(announcement);
@@ -14450,6 +14455,7 @@ export const __test__ = {
     foundJournalConnected = false;
     foundJournalConnectedAt = null;
     pairingStatusEl = null;
+    wizardInProgress = false;
     welcomeSaving = false;
     welcomeFailed = false;
     setupPageFailed = false;
