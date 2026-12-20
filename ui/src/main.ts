@@ -11976,6 +11976,9 @@ function rerender(): void {
     const el = document.querySelector(activeSelector) as HTMLElement | null;
     if (el && el !== document.activeElement && typeof el.focus === "function") {
       el.focus();
+      if (el.id === "pair-guide-toggle") {
+        el.closest<HTMLElement>(".pair-guide[open]")?.scrollIntoView?.({ block: "nearest" });
+      }
     }
   }
 }

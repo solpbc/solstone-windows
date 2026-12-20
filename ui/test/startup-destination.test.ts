@@ -249,7 +249,11 @@ describe("where the settings window opens", () => {
     });
     if (choice === "connect") {
       expect(byId(ids["settings.pairing.input"])).not.toBeNull();
-      expect(document.querySelector(".pair-guide summary")).not.toBeNull();
+      const guide = document.querySelector<HTMLDetailsElement>(".pair-guide")!;
+      guide.querySelector("summary")!.click();
+      await vi.runAllTimersAsync();
+      expect(guide.open).toBe(true);
+      expect(invoke.mock.calls.some(([cmd]) => ["pair", "answer_pairing"].includes(cmd))).toBe(false);
       expect(document.querySelector(".pair-guide button")).toBeNull();
     }
     if (choice === "start") expect(document.querySelector('[data-tile="screenshots"] input:disabled')).not.toBeNull();

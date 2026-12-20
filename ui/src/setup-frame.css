@@ -575,6 +575,15 @@
   .welcome p { font-size: 15px; margin: 8px 0 12px; }
 }
 
+@media (max-height: 544px) and (max-width: 740px) {
+  .setup-frame .welcome { gap: 6px; padding: 6px 12px; }
+  .welcome-art { width: min(90%, 236px); }
+  .welcome-art svg { height: 18vh; }
+  .welcome p { font-size: 14px; line-height: 1.35; margin: 6px 0; }
+  .welcome .journal-choices { margin: 6px 0 0; gap: 4px; }
+  .welcome .journal-choices button { min-height: 42px; padding: 6px 10px; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .welcome-art .story-dot {
     animation: story-send 3650ms ease-in-out calc(var(--rise-delay, 0ms) + var(--stagger)) both;
