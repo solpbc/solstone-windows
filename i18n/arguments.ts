@@ -1775,6 +1775,29 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.import.tilewaitingjournal": [],
+  "windows.local.confirm": [],
+  "windows.local.create": [],
+  "windows.local.dependency": [],
+  "windows.local.existing": [],
+  "windows.local.failed": [],
+  "windows.local.help": [],
+  "windows.local.history": [],
+  "windows.local.incomplete": [],
+  "windows.local.intro": [],
+  "windows.local.save": [],
+  "windows.local.start": [],
+  "windows.local.wait": [],
+  "windows.local.waiting": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.local.welcome": [],
   "windows.logs.availablelogsareshownbelowcheckthe": [],
   "windows.logs.copysaved": [],
   "windows.logs.couldntreadthelogfilestry": [],
@@ -2188,6 +2211,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.tile.notice.closed": [],
   "windows.tile.notice.gate": [],
   "windows.tile.notice.offline": [],
+  "windows.tile.notice.unpaired": [],
   "windows.tile.window.title": [
     [
       "name",

@@ -75,6 +75,7 @@ export interface DeskView {
   phoneShowsPane: boolean;
   greeting: string;
   glow?: { waiting: number; failure: string | null };
+  glowNeedsJournal?: boolean;
   pill: string;
   /** Foot of the deck. Unpaired is the placeholder pair. A pair uses its mark. */
   journalName: string;
@@ -114,6 +115,7 @@ export interface DeskView {
 }
 
 export interface DeskParts {
+  journalChoices?: HTMLElement;
   remoteCard?: HTMLElement | null;
   discoveryCard?: HTMLElement | null;
   notice: HTMLElement | null;
@@ -188,7 +190,7 @@ function renderShelf(view: DeskView, actions: DeskActions): HTMLElement {
   rail.id = "settings-nav";
   rail.setAttribute("aria-label", t("windows.desktop.shared.app.frontendorigin"));
   for (const item of SHELF) {
-    if (item.row === "glow" && !view.glow) continue;
+    if (item.row === "glow" && !view.glow && !view.glowNeedsJournal) continue;
     const button = el("button", "settings-nav-item");
     button.type = "button";
     button.append(glyph(item.mark), el("span", "desk-shelf-name", item.label));
@@ -295,6 +297,9 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
     wireArrange(grid, actions.arrange);
   }
   deck.append(grid);
+  if (parts.journalChoices && view.width === "phone" && !view.phoneShowsPane) {
+    deck.append(parts.journalChoices);
+  }
   if (view.quietTiles && view.quietTiles.length > 0) {
     deck.append(renderQuietFold(view.quietTiles, Boolean(view.quietOpen), actions));
   }
@@ -719,7 +724,9 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
       for (const line of view.leadLines) lead.append(el("p", "desk-lead-line", line));
       pane.append(lead);
     }
-    if (view.showConnect) {
+    if (parts.journalChoices) {
+      if (view.width !== "phone" || view.phoneShowsPane) pane.append(parts.journalChoices);
+    } else if (view.showConnect) {
       const connect = el("button", "desk-connect", t("windows.ui.connectajournal"));
       connect.type = "button";
       connect.onclick = () => actions.onShelf("journal");

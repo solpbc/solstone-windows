@@ -1143,6 +1143,15 @@ pub fn set_computer_sound(
     Ok(())
 }
 
+/// Open the Windows journal setup page in the owner's browser.
+#[tauri::command]
+pub fn open_journal_setup(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url("https://solstone.app/install#windows", None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 /// Open the help page in the owner's browser. The address is fixed here.
 #[tauri::command]
 pub fn open_help(app: tauri::AppHandle) -> Result<(), String> {

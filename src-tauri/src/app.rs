@@ -924,6 +924,7 @@ pub fn run(
             crate::ipc::set_caption_color,
             crate::ipc::set_audio_tile,
             crate::ipc::set_computer_sound,
+            crate::ipc::open_journal_setup,
             crate::ipc::open_help,
             crate::ipc::open_support_report,
             crate::ipc::set_source_enabled,

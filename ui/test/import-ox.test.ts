@@ -656,6 +656,25 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     expect(document.querySelector(".desk-pill")?.textContent).toContain("offline");
   });
 
+  it("uses the health queue on Home and only available detail for waiting files", () => {
+    const dump = deskDump({ phase: "not_paired", imports_waiting: 1 });
+    const local = { ...dump, sync: { ...dump.sync, other_waiting: 2, waiting_sources: ["import"] } };
+    app.__test__.setImport(importDoc({ waiting: 9, rows: [
+      row({ id: "w1", name: "one.txt", state: "waiting", added: 1700000000, size: 2048 }),
+      row({ id: "w2", name: "two.txt", state: "waiting", added: undefined, size: undefined }),
+    ] }));
+    app.__test__.renderSettings(local);
+    expect(document.querySelector(".desk-pill")?.textContent).toContain("3");
+    document.querySelector<HTMLButtonElement>('[data-waiting-source="import"]')!.click();
+    const known = document.querySelector('[data-import-id="w1"] .desk-import-detail')!.textContent;
+    expect(known).toContain("2023");
+    expect(known).toContain("2");
+    const unknown = document.querySelector('[data-import-id="w2"] .desk-import-detail')!.textContent;
+    expect(unknown).not.toMatch(/\d/);
+    expect(document.querySelector('[data-choice="create"]')).not.toBeNull();
+    expect((byId(ids["settings.import.choose"]) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("status pill never shows green connected when review or attention items exist, and status pane leads accurately", () => {
     // Ready to review -> orange review pill, never connected=true.
     const reviewDump = deskDump({ imports_ready_to_review: 2, imports_need_owner: false });

@@ -168,6 +168,21 @@ html:has(.desk-shell) #app {
   gap: 12px;
 }
 
+.desk-shell[data-width="phone"] .desk-head {
+  flex-wrap: wrap;
+}
+
+.desk-shell[data-width="phone"] .desk-greeting {
+  flex-basis: min-content;
+  min-width: min-content;
+}
+
+@media (max-width: 400px) {
+  .desk-shell .desk-tile-name {
+    font-size: 16px;
+  }
+}
+
 .desk-greeting {
   font-family: Comfortaa, sans-serif;
   font-size: 28px;

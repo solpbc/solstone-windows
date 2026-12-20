@@ -800,7 +800,7 @@ function checkPairingPrompt(): void {
     // owner's own in-progress edit while asking them to paste the new link.
     if (!pairFieldDirty) pairingDraft = "";
     pairInputError = null;
-    navigateTo("journal");
+    openConnect();
     root.querySelector<HTMLElement>(`[data-automation-id="${ids["settings.pairing.input"]}"]`)?.focus();
   }).catch(() => {});
 }
@@ -819,13 +819,13 @@ function openJournalPaneForWaitingLink(dump: HealthDump): void {
     navigateTo("journal");
     return;
   }
-  if (dump.setup?.sequence_enabled !== true || dump.setup.wizard !== "done") return;
+  if (dump.setup?.sequence_enabled !== true || (dump.setup.wizard !== "done" && !standaloneWelcome(dump))) return;
   if (dump.sync.pairing.phase !== "not_paired" || homeShowsPairing(dump)) return;
   void Promise.resolve(invoke<string>("pairing_prefill"))
     .then((link) => {
       if (typeof link !== "string" || !link) return;
       if (activeRoute !== "home" || latestHealth?.sync.pairing.phase !== "not_paired") return;
-      navigateTo("journal");
+      if (!pairFieldDirty && !pairingDraft && pairingPromptBinding === null && !homeShowsPairing(latestHealth)) openConnect();
     })
     .catch(() => {});
 }
@@ -2868,6 +2868,10 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
       pane.append(prompt);
     }
   }
+  if (presented.phase === "awaiting_confirmation" &&
+      (!pairing.detail?.startsWith("keyed_") || ["keyed_compare", "keyed_local"].includes(pairing.detail))) {
+    pane.append(waitingNote(dump), text("p", t("windows.local.confirm")));
+  }
   if (renderKeyedPairing(pane, pairing)) {
     if (pairing.detail === "keyed_connected") appendSetupOpen(pane, dump);
     return pane;
@@ -3042,6 +3046,10 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
 
   const paired = pairing.phase === "paired";
   const found = !paired && foundJournal && !nativeContinuationPending(dump) ? foundJournal : null;
+  if (!paired && !nativeContinuationPending(dump) && presented.phase !== "pairing") {
+    pane.append(journalChoices());
+    if (found) pane.append(waitingNote(dump));
+  }
   if (found) {
     pane.append(renderFoundJournal(found, pairing.detail === "keyed_local_failed"));
   } else {
@@ -3264,7 +3272,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   const freshLink = document.createElement("p");
   freshLink.textContent = pairing.phase === "paired"
     ? t("windows.ui.anewlinkfromyourjournalcanbepastedhere")
-    : t("windows.ui.inyourjournalchoosepairadeviceandpastethelinkher");
+    : t("windows.local.help");
   freshLink.dataset.automationId = ids["settings.setup.freshLink"];
   if (!connectedInSetup) pane.append(freshLink);
 
@@ -5745,7 +5753,7 @@ function renderStartAtLoginControl(dump: HealthDump): HTMLElement {
   return wrap;
 }
 
-async function advanceWizardStep(step: WizardStep): Promise<void> {
+async function advanceWizardStep(step: WizardStep): Promise<boolean> {
   try {
     const res = await invoke<{ saved: boolean; proof_generation: number }>("set_wizard_step", {
       step,
@@ -5753,7 +5761,9 @@ async function advanceWizardStep(step: WizardStep): Promise<void> {
     if (res && res.saved === true) {
       closeProofConsumer();
       focusWizardPrimary = true;
+      return true;
     }
+    return false;
   } finally {
     retryHealth();
   }
@@ -5813,6 +5823,117 @@ function renderSetupBand(): HTMLElement {
   return header;
 }
 
+// A saved, partly completed wizard or a Journal continuation owns its own steps.
+function standaloneWelcome(dump: HealthDump): boolean {
+  const setup = dump.setup;
+  return setup?.sequence_enabled === true && setup.wizard === "mic" &&
+    !setup.mic && !setup.system_audio && !setup.screen && !setup.desktop_activity &&
+    setup.start_at_login === false && setup.notice_dismissed && !setup.setup_read_failed &&
+    !setup.failed_sources?.length && !setup.login_apply_failed && !setup.notice_save_failed &&
+    (!setup.pending_wizard || setup.pending_wizard === "done") &&
+    !homeShowsPairing(dump) && dump.sync.pairing.phase === "not_paired" &&
+    !dump.sync.pairing.detail;
+}
+
+let welcomeSaving = false;
+let welcomeFailed = false;
+let setupPageFailed = false;
+
+async function enterDesktop(destination: "home" | "journal" | "import"): Promise<void> {
+  if (welcomeSaving || !latestHealth || !standaloneWelcome(latestHealth)) return;
+  welcomeSaving = true;
+  welcomeFailed = false;
+  deskRow = destination === "journal" ? "journal" : "home";
+  deskPane = destination === "import" ? "import" : "status";
+  deskPhonePane = destination !== "home";
+  try {
+    welcomeFailed = !(await advanceWizardStep("done"));
+  } catch {
+    welcomeFailed = true;
+  } finally {
+    welcomeSaving = false;
+    rerender();
+    if (destination === "journal") {
+      root.querySelector<HTMLElement>(`[data-automation-id="${ids["settings.pairing.input"]}"]`)?.focus();
+    }
+  }
+}
+
+function openConnect(): void {
+  if (latestHealth && standaloneWelcome(latestHealth)) void enterDesktop("journal");
+  else navigateTo("journal");
+}
+
+function journalChoices(connect?: () => void, start = false): HTMLElement {
+  const choices = document.createElement("div");
+  choices.className = "journal-choices";
+  const add = (id: string, label: string, action: () => void) => {
+    const button = text("button", label) as HTMLButtonElement;
+    button.type = "button";
+    button.dataset.choice = id;
+    button.onclick = action;
+    button.disabled = welcomeSaving;
+    choices.append(button);
+  };
+  if (start) add("start", t("windows.local.start"), () => void enterDesktop("home"));
+  add("create", t("windows.local.create"), async () => {
+    try {
+      await invoke("open_journal_setup");
+      setupPageFailed = false;
+    } catch {
+      setupPageFailed = true;
+    }
+    rerender();
+  });
+  if (setupPageFailed) {
+    const failure = text("p", t("windows.local.failed"));
+    failure.setAttribute("role", "alert");
+    choices.append(failure, selectable(text("div", "https://solstone.app/install#windows")));
+  }
+  if (connect) add("connect", t(start ? "windows.local.existing" : "windows.ui.connectyourjournal"), connect);
+  return choices;
+}
+
+function renderWelcome(dump: HealthDump): HTMLElement {
+  const main = automation(document.createElement("main"), ids["settings.setup.step"]);
+  main.className = "welcome";
+  main.dataset.step = "welcome";
+  const art = document.createElement("div");
+  art.className = "welcome-art";
+  art.innerHTML = `<svg viewBox="0 0 325 187" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <g stroke="#e5c89e" stroke-width="1.2"><path d="M11 160H310"/><path d="M25 51v10m-5-5h10m151-22v10m-5-5h10m111 20v11m-5-5h10"/></g>
+    <image href="/static/sol-status/mark.svg" x="187" y="19" width="104" height="104"/>
+    <g stroke="#594025" stroke-width="2.6"><rect x="10" y="68" width="101" height="80" rx="6" fill="#fffdf8"/>
+    <path d="M4 148h113q0 10-10 10H14Q4 158 4 148Z" fill="#eec996"/></g>
+    ${["#bd6424", "#da8a2d", "#37795f"].map((color, i) => `<g transform="translate(40 ${81 + i * 20})">
+      <rect width="40" height="14" rx="7" fill="${i === 2 ? "#dae7dc" : "#ffe4b8"}"/>
+      <circle cx="8" cy="7" r="3.8" fill="${color}"/><path stroke-width="2" stroke="#895b36" d="M16 7h16"/></g>`).join("")}
+    <path stroke="#b07846" stroke-width="2" stroke-dasharray="1 6" d="M117 100Q147 73 180 95"/>
+    <g stroke="#594025" stroke-width="2.5"><path d="M180 78q32-5 58 7q25-12 58-7v80q-35-4-58 4q-27-8-58-4Z" fill="#e9a55b"/>
+    <path d="M185 71q29-5 53 10q22-15 53-10v78q-29-4-53 9q-23-13-53-9ZM238 82v75" fill="#fffdf6"/>
+    <path d="M198 149v18l6-5 6 5v-17" stroke="none" fill="#cc6532"/>
+    <path d="M197 89q16-2 30 5m-30 7q16-2 30 5m-30 7q16-2 23 2" stroke="#d28a43"/>
+    <path d="M250 99l6 7 11-14 13 14M250 117q13-5 29-4m-29 15q13-5 20-4" stroke="#51836c"/></g>
+  </svg>`;
+  const copy = document.createElement("div");
+  copy.append(text("h1", t("windows.local.welcome")), text("p", t("windows.local.intro")));
+  if (welcomeFailed || dump.setup?.wizard_save_failed) {
+    const error = text("p", t("windows.local.save"));
+    error.setAttribute("role", "alert");
+    copy.append(error);
+  }
+  copy.append(journalChoices(openConnect, true));
+  if (latestImport?.intake || latestImport?.rows.length || latestImport?.interrupted) {
+    const intake = latestImport.intake;
+    const progress = intake?.copying ? t("windows.ui.savingonthisdevicearg0ofarg1", {
+      arg0: String(Math.min(intake.done + 1, intake.total)), arg1: String(intake.total),
+    }) : t("windows.ui.import");
+    copy.append(deskAction(progress, () => void enterDesktop("import")));
+  }
+  main.append(art, copy);
+  return main;
+}
+
 function renderSetupFrame(dump: HealthDump): HTMLElement {
   const frame = document.createElement("div");
   frame.classList.add("setup-frame", "settings-wizard");
@@ -5820,7 +5941,7 @@ function renderSetupFrame(dump: HealthDump): HTMLElement {
 
   const sheet = document.createElement("div");
   sheet.classList.add("setup-sheet");
-  sheet.append(renderWizard(dump, latestPreview));
+  sheet.append(standaloneWelcome(dump) ? renderWelcome(dump) : renderWizard(dump, latestPreview));
 
   frame.append(sheet);
   return frame;
@@ -6392,11 +6513,7 @@ function historyDoorSettings(): HTMLElement | null {
       void invoke("notices_history_open");
     }));
   } else if (door.state === "unpaired") {
-    card.append(actionButton(t("windows.ui.connectajournal"), undefined, true, () => {
-      deskRow = "journal";
-      deskShelfOpen = false;
-      rerender();
-    }));
+    card.append(journalChoices(openConnect));
   }
   if (door.state !== "unpaired" && door.state !== "older" && door.state !== "api_only") {
     const os = door.os ?? "unknown";
@@ -6771,16 +6888,33 @@ function deskPausedLine(dump: HealthDump): string | null {
   return t("windows.ui.pausedarg0minleft", { "arg0": String(left.minutes) });
 }
 
+// Mirror SyncSnapshot::total_waiting using a single health reading. Before a
+// journal is bound, the uploader may not have counted sealed media yet.
+function waitingCount({ sync }: HealthDump): number | null {
+  const { pending_segments: media } = sync.upload;
+  const { imports_waiting: imports, other_waiting: other } = sync;
+  return media != null && imports != null && other != null ? media + imports + other : null;
+}
+
+function localMode(dump: HealthDump): boolean {
+  return dump.sync.pairing.phase === "not_paired" && !dump.sync.pairing.detail && !homeShowsPairing(dump);
+}
+
+function waitingNote(dump: HealthDump): HTMLElement {
+  const note = document.createElement("div");
+  note.className = "waiting-note";
+  const count = waitingCount(dump);
+  if (count) note.append(text("strong", t("windows.local.waiting", { count, display: number(count) })));
+  note.append(text("p", count ? t("windows.local.incomplete") : t("windows.local.wait")));
+  return note;
+}
+
 function deskJournalInput(dump: HealthDump): JournalPillInput {
   const phase = dump.sync.pairing.phase;
-  const otherWaiting =
-    typeof dump.sync.other_waiting === "number"
-      ? dump.sync.other_waiting
-      : (currentGlow(dump)?.waiting ?? 0);
-  const waiting =
-    (dump.sync.upload.pending_segments ?? 0) +
-    (latestImport?.waiting ?? dump.sync.imports_waiting ?? 0) +
-    otherWaiting;
+  const waiting = waitingCount(dump) ?? (phase === "paired"
+    ? (dump.sync.upload.pending_segments ?? 0) + (latestImport?.waiting ?? dump.sync.imports_waiting ?? 0) +
+        (dump.sync.other_waiting ?? currentGlow(dump)?.waiting ?? 0)
+    : 0);
   const extraStagedCount = visibleCatalogStagedReviews(dump).length;
   const readyFromDoc = latestImport
     ? (latestImport.ready_to_review ??
@@ -6794,6 +6928,7 @@ function deskJournalInput(dump: HealthDump): JournalPillInput {
   const paired = phase === "paired" || phase === "awaiting_confirmation" || phase === "pairing";
   return {
     paired,
+    local: localMode(dump),
     pairingDetail: dump.sync.pairing.detail,
     needsNewLink: false,
     refused: false,
@@ -6915,6 +7050,7 @@ function onDeskSwitch(id: string, on: boolean): void {
     return;
   }
   if (id === "screenshots") {
+    if (on && latestHealth?.sync.pairing.phase !== "paired") return;
     if (on) {
       openDeskSource("screenshots");
       // With no folder to read, the page asks for one; the switch does nothing more.
@@ -7200,6 +7336,7 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
       word: view.word,
       sub,
       switchOn: view.switchOn,
+      switchDisabled: id === "screenshots" && !view.switchOn && !isPairedAndConfirmed(dump),
       switchId:
         id === "screen"
           ? ids["settings.sources.screen.enabled"]
@@ -8354,6 +8491,15 @@ function reconcileImportRowItem(
   } else {
     detailText = t("windows.ui.waitingtogotoyourjournal");
   }
+  if (row.state === "waiting") {
+    const when = row.added && row.added > 0 ? new Date(row.added * 1000) : null;
+    const details = [
+      t("windows.ui.import"),
+      when && Number.isFinite(when.getTime()) ? formatDeviceNoticeTime(when.toISOString()) : "",
+      row.size != null ? formatTransferSize(row.size) : "",
+    ].filter(Boolean);
+    if (details.length > 1) detailText = details.join(" · ");
+  }
   if (item.detailEl.textContent !== detailText) item.detailEl.textContent = detailText;
 
   const desiredButtons: HTMLButtonElement[] = [];
@@ -8755,6 +8901,9 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
         void importAction("import_dismiss_interrupted");
       }),
     );
+  }
+  if (localMode(dump)) {
+    bannerChildren.push(journalChoices(openConnect));
   }
   nodes.bannersEl.replaceChildren(...bannerChildren);
 
@@ -9373,8 +9522,11 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
       capture === "unavailable" ||
       !browsersConfigured()
     ) {
-      body.append(deskReason(BROWSER_COPY.setup));
-      if (latestBrowser && latestBrowser.stores.length > 0) {
+      if (!isPairedAndConfirmed(dump)) {
+        body.append(deskReason(t("windows.local.dependency")));
+        if (localMode(dump)) body.append(journalChoices(openConnect));
+      } else body.append(deskReason(BROWSER_COPY.setup));
+      if (isPairedAndConfirmed(dump) && latestBrowser && latestBrowser.stores.length > 0) {
         const stores = document.createElement("div");
         stores.className = "desk-actions";
         for (const brand of latestBrowser.stores) {
@@ -9444,6 +9596,10 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
       if (children) body.append(children);
     }
     return body;
+  }
+  if (!isPairedAndConfirmed(dump) && (deskPane === "screenshots" || deskPane === "folders")) {
+    body.append(deskReason(t("windows.local.history")));
+    if (localMode(dump)) body.append(journalChoices(openConnect));
   }
   if (deskPane === "screenshots") return renderScreenshotsPage(body);
   if (deskPane === "folders") return renderFoldersPage(body);
@@ -9585,6 +9741,7 @@ function addMoreActionsFor(): AddMoreActions {
         );
       }
     },
+    journalChoices: latestHealth && localMode(latestHealth) ? () => journalChoices(openConnect) : undefined,
     onOpenLocal: (id) => openDeskSource(id),
     onToggleLocal: (id, on) => onDeskSwitch(id, on),
     onChooseFiles: () => {
@@ -9630,7 +9787,7 @@ function addMoreActionsFor(): AddMoreActions {
 
 function buildAddMoreModel(dump: HealthDump) {
   const allTiles = deskTilesFor(dump);
-  const partition = partitionHomeDeck(allTiles);
+  const partition = partitionHomeDeck(allTiles, localMode(dump));
   const visibleSet = new Set(partition.visibleTiles.map((tile) => tile.id));
   const localIds = addMoreSources(latestAgentSessions, agentSessionsRpcError);
   const localSources: LocalSourceCandidate[] = [];
@@ -9643,6 +9800,7 @@ function buildAddMoreModel(dump: HealthDump) {
       name: tile.name,
       word: tile.word,
       sub: tile.sub,
+      switchDisabled: tile.switchDisabled,
       switchOn: isAgent ? null : tile.switchOn,
       switchId: isAgent ? null : tile.switchId,
       onHome: visibleSet.has(id),
@@ -10480,7 +10638,15 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
 }
 
 function deskShelfBody(dump: HealthDump): HTMLElement | null {
-  if (deskRow === "glow" && latestGlow) return glowSettings(latestGlow, dump);
+  if (deskRow === "glow") {
+    if (localMode(dump)) {
+      const message = deskReason(t("windows.local.dependency"));
+      const body = document.createElement("div");
+      body.append(message, journalChoices(openConnect));
+      return body;
+    }
+    if (latestGlow) return glowSettings(latestGlow, dump);
+  }
   if (deskRow === "journal") return renderRouteContent("journal", dump);
   if (deskRow === "thisPc") {
     const body = document.createElement("div");
@@ -10519,7 +10685,8 @@ function deskPaneTitle(): string {
 
 function renderDesktopShell(dump: HealthDump): HTMLElement {
   const glow = currentGlow(dump);
-  if (deskRow === "glow" && !glow) deskRow = "home";
+  const glowNeedsJournal = glowEnabled && localMode(dump);
+  if (deskRow === "glow" && !glow && !glowNeedsJournal) deskRow = "home";
   ensureShellCss();
   const width = widthClass(window.innerWidth || 1180);
   const saveFailed = Boolean(
@@ -10554,7 +10721,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     deskPane = "status";
     deskPhonePane = false;
   }
-  const partition = partitionHomeDeck(allTiles);
+  const partition = partitionHomeDeck(allTiles, localMode(dump));
   const tiles = homeVisibleTiles(dump, partition.visibleTiles);
   const quietTiles = deskQuietItemsFor(partition.quietTiles);
   const pageTile =
@@ -10571,7 +10738,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       : null;
   const statusOpen = deskRow === "home" && deskPane === "status" && !homeShowsPairing(dump);
   const waitingSources =
-    statusOpen && dump.sync.pairing.phase === "paired"
+    statusOpen && (isPairedAndConfirmed(dump) || localMode(dump))
       ? Array.from(new Set(dump.sync.waiting_sources ?? [])).map((id) => ({
           id,
           name: deskSourceName(id),
@@ -10579,6 +10746,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       : [];
   const view: DeskView = {
     glow: glow ?? undefined,
+    glowNeedsJournal,
     width,
     row: deskRow,
     shelfOpen: deskShelfOpen,
@@ -10604,7 +10772,10 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     connected: pillKind === "connected",
     pillKind,
     leadHeadline: lead.headline || pill,
-    leadLines: lead.lines,
+    leadLines: localMode(dump)
+      ? [t("windows.local.wait"), ...(journal.waiting
+        ? [t("windows.local.incomplete")] : [])]
+      : lead.lines,
     leadIsCount: Boolean(lead.leadIsCount),
     leadSyncingPulse: Boolean(lead.syncingPulse),
     waitingSources,
@@ -10628,6 +10799,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
   return renderDesk(
     view,
     {
+      journalChoices: statusOpen && localMode(dump) ? journalChoices(openConnect) : undefined,
       notice: dump.setup?.notice_dismissed ? null : renderSourcesNotice(dump),
       unread,
       saveRetry: retry,
@@ -10640,7 +10812,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     {
       onShelf: (row) => {
         deskRow = row;
-        if (row === "glow") void refreshGlowDevices();
+        if (row === "glow" && glow) void refreshGlowDevices();
         deskShelfOpen = false;
         if (row === "home") deskPhonePane = deskPane !== "status";
         rerender();
@@ -10788,7 +10960,7 @@ function canPatchHomeDeskStructure(shell: HTMLElement, dump: HealthDump): boolea
   }
   const grid = shell.querySelector<HTMLElement>(".desk-grid");
   if (Boolean(grid?.dataset.arrange) !== tilesLit(latestTiles, pairedBinding(dump))) return false;
-  const partition = partitionHomeDeck(deskTilesFor(dump));
+  const partition = partitionHomeDeck(deskTilesFor(dump), localMode(dump));
   const renderedTileIds = [...shell.querySelectorAll<HTMLElement>(".desk-tile[data-tile]")]
     .map((el) => el.dataset.tile ?? "");
   const desiredTileIds = homeVisibleTiles(dump, partition.visibleTiles).map((tile) => tile.id);
@@ -10869,7 +11041,7 @@ function patchHomeDeskChrome(shell: HTMLElement, dump: HealthDump): void {
   const pausedEl = shell.querySelector<HTMLElement>(".desk-paused");
   const pausedLine = deskPausedLine(dump);
   if (pausedEl && pausedLine && pausedEl.textContent !== pausedLine) pausedEl.textContent = pausedLine;
-  const partition = partitionHomeDeck(deskTilesFor(dump));
+  const partition = partitionHomeDeck(deskTilesFor(dump), localMode(dump));
   const tileSwitchActions = { onSwitch: (id: string, on: boolean) => onDeskSwitch(id, on) };
   for (const tile of homeVisibleTiles(dump, partition.visibleTiles)) {
     patchDeskTile(shell, tile, tileSwitchActions);
@@ -11676,6 +11848,8 @@ function rerender(): void {
     const autoId = active.getAttribute("data-automation-id");
     if (autoId) {
       activeSelector = `[data-automation-id="${autoId}"]`;
+    } else if (active instanceof HTMLElement && active.dataset.choice) {
+      activeSelector = `[data-choice="${active.dataset.choice}"]`;
     } else if (active.id) {
       activeSelector = `#${active.id}`;
     } else {
@@ -12162,7 +12336,14 @@ async function applyScreenshotsDocument(run: Promise<ScreenshotsDocument | null>
   requestRerender();
 }
 
+function historyAvailable(): boolean {
+  return latestHealth?.sync.pairing.phase === "paired";
+}
+
 function screenshotsCommand(command: string, args?: Record<string, unknown>): void {
+  if (!historyAvailable() && (command === "screenshots_turn_on" || command === "screenshots_confirm" ||
+      (command === "screenshots_choose_folder" && latestScreenshots?.state !== "folder_missing" &&
+        latestScreenshots?.state !== "folder_unreadable"))) return;
   void applyScreenshotsDocument(
     args ? invoke<ScreenshotsDocument | null>(command, args) : invoke<ScreenshotsDocument | null>(command),
   );
@@ -12259,7 +12440,7 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
   body.append(breath(copy.D1));
   if (page.otherFilesStay && status.folder_name) body.append(breath(copy.D3(status.folder_name)));
   // How far back.
-  if (page.chooser) {
+  if (page.chooser && historyAvailable()) {
     const chooser = document.createElement("fieldset");
     chooser.className = "desk-choices";
     automation(chooser, ids["settings.sources.screenshots.span"]);
@@ -12302,7 +12483,8 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
   facts.append(screenshotsLine(copy.S14), screenshotsLine(copy.S15));
   facts.append(screenshotsLine(page.everyPicture ? copy.D16(status.folder_name ?? "Screenshots") : copy.S23));
   const choose = deskAction(copy.chooseFolder, () => screenshotsCommand("screenshots_choose_folder"), ids["settings.sources.screenshots.chooseFolder"]);
-  choose.disabled = screenshotsBusy;
+  choose.disabled = screenshotsBusy || (!historyAvailable() &&
+    status.state !== "folder_missing" && status.state !== "folder_unreadable");
   const folder = selectable(text("span", status.folder ?? ""));
   facts.append(automation(screenshotsFact(copy.S22, folder, choose), ids["settings.sources.screenshots.folder"]));
   if (status.last_checked_ms !== null) {
@@ -12380,6 +12562,7 @@ function pollFoldersStatus(): Promise<void> {
 }
 
 async function applyFoldersAction(request: Record<string, unknown>): Promise<FoldersDocumentValue | null> {
+  if (!historyAvailable() && ["refresh_facets", "set_facet", "begin_setup", "turn_on", "preview", "confirm"].includes(String(request.op))) return null;
   foldersBusy = true;
   if (request.op === "preview" && typeof request.id === "string") {
     folderPreviewLoadingId = request.id;
@@ -12432,7 +12615,7 @@ async function beginFolderSetup(path: string, overlap: OverlapTargetValue | null
 }
 
 async function pickAndAddFolder(): Promise<void> {
-  if (foldersBusy) return;
+  if (foldersBusy || !historyAvailable()) return;
   foldersBusy = true;
   requestRerender();
   let chosen: string | null = null;
@@ -12631,7 +12814,7 @@ function renderFoldersPage(body: HTMLElement): HTMLElement {
   }
 
   // Inline path check notices (already added / overlap warning / refusal).
-  if (folderPendingCheck) {
+  if (folderPendingCheck && historyAvailable()) {
     const check = folderPendingCheck;
     const card = document.createElement("section");
     card.className = "desk-folder-card";
@@ -12683,7 +12866,7 @@ function renderFoldersPage(body: HTMLElement): HTMLElement {
     () => void pickAndAddFolder(),
     ids["settings.sources.folders.add"],
   );
-  addBtn.disabled = foldersBusy;
+  addBtn.disabled = foldersBusy || !historyAvailable();
   body.append(addBtn);
 
   if (doc.folders.length > 0) {
@@ -12841,7 +13024,7 @@ function renderFolderDetail(
         },
         ids["settings.sources.folders.enabled"],
       );
-      onBtn.disabled = foldersBusy;
+      onBtn.disabled = foldersBusy || !historyAvailable();
       controls.append(onBtn);
     }
     body.append(controls);
@@ -12930,7 +13113,7 @@ function renderFolderDetail(
     input.type = "checkbox";
     input.dataset.folderKind = def.key;
     input.checked = folder.kinds[def.key];
-    input.disabled = foldersBusy;
+    input.disabled = foldersBusy || (!historyAvailable() && folder.mode === "setting_up");
     input.onchange = () => {
       const nextKinds: FolderKindsValue = { ...folder.kinds, [def.key]: input.checked };
       void applyFoldersAction({ op: "set_kinds", id: folder.id, kinds: nextKinds }).then(() => {
@@ -13206,7 +13389,7 @@ function renderFolderDetail(
     toggleInput.type = "checkbox";
     automation(toggleInput, ids["settings.sources.folders.cloudToggle"]);
     toggleInput.checked = Boolean(folder.downloads_from_cloud);
-    toggleInput.disabled = foldersBusy;
+    toggleInput.disabled = foldersBusy || (!historyAvailable() && !folder.downloads_from_cloud);
     toggleInput.onchange = () => {
       if (toggleInput.checked) {
         // Hold off enabling until the owner confirms the plain explanation.
@@ -13265,7 +13448,7 @@ function renderFolderDetail(
         folderConfirmCloudId = null;
         requestRerender();
       });
-      acceptBtn.disabled = foldersBusy;
+      acceptBtn.disabled = foldersBusy || !historyAvailable();
       cancelBtn.disabled = foldersBusy;
       actions.append(acceptBtn, cancelBtn);
       confirmBox.append(actions);
@@ -13324,7 +13507,7 @@ function renderFolderDetail(
   const facetCard = document.createElement("section");
   facetCard.className = "desk-folder-card";
   facetCard.append(text("h3", t("windows.folders.facetheading")));
-  if (doc.facets_state === "unpaired") {
+  if (!historyAvailable() || doc.facets_state === "unpaired") {
     facetCard.append(screenshotsLine(t("windows.folders.facetunpaired")));
   } else if (doc.facets_state === "offline" && doc.facets.length === 0) {
     // A journal that answers but doesn't list folders is too old for them, not offline.
@@ -13369,7 +13552,7 @@ function renderFolderDetail(
 
   // History chooser + preview + confirm (during setup OR "bring in older files").
   const showChooser = folder.mode === "setting_up" || folderBringingOlder;
-  if (showChooser) {
+  if (showChooser && historyAvailable()) {
     const chooser = document.createElement("fieldset");
     chooser.className = "desk-choices";
     automation(chooser, ids["settings.sources.folders.span"]);
@@ -13446,7 +13629,7 @@ function renderFolderDetail(
       folderSpan = "thirty_days";
       void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
     });
-    olderBtn.disabled = foldersBusy;
+    olderBtn.disabled = foldersBusy || !historyAvailable();
     body.append(olderBtn);
   }
 
@@ -13466,7 +13649,7 @@ function renderFolderDetail(
       () => void repointFolder(folder.id),
       ids["settings.sources.folders.repoint"],
     );
-    repoint.disabled = foldersBusy;
+    repoint.disabled = foldersBusy || !historyAvailable();
     facts.append(
       screenshotsFact(t("windows.folders.folderlabel"), selectable(text("span", folder.path)), repoint),
     );
@@ -13762,6 +13945,10 @@ export function start(): void {
     if (event.payload === "dashboard-lock") {
       activeRoute = "journal";
       void refreshHello();
+    }
+    if (latestHealth && event.payload === "import" && standaloneWelcome(latestHealth)) {
+      void enterDesktop("import");
+      return;
     }
     if (latestHealth && showsDesktopShell(latestHealth)) {
       const next = settingsNavigate(event.payload);
@@ -14255,6 +14442,9 @@ export const __test__ = {
     foundJournalConnected = false;
     foundJournalConnectedAt = null;
     pairingStatusEl = null;
+    welcomeSaving = false;
+    welcomeFailed = false;
+    setupPageFailed = false;
     setupConnectionHeadingEl = null;
     setupActionError.finish = "";
     setupActionError.browser = "";

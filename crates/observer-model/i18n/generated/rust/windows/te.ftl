@@ -1317,6 +1317,37 @@ m77696e646f77732e696d706f72742e74696c6577616974696e67636f756e74 = { $display } �
 
 m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = మీ జర్నల్ కోసం వేచి ఉంది
 
+m77696e646f77732e6c6f63616c2e636f6e6669726d = when you confirm, your waiting memories will go to this journal.
+
+m77696e646f77732e6c6f63616c2e637265617465 = create your journal
+
+m77696e646f77732e6c6f63616c2e646570656e64656e6379 = connect your journal to set this up. you can keep gathering memories on this device in the meantime.
+
+m77696e646f77732e6c6f63616c2e6578697374696e67 = i already have a journal
+
+m77696e646f77732e6c6f63616c2e6661696c6564 = this computer couldn't open the setup page. you can copy the link below.
+
+m77696e646f77732e6c6f63616c2e68656c70 = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a narrow screen, start with more. in the network view, scroll to devices and choose pair a device.
+
+m77696e646f77732e6c6f63616c2e686973746f7279 = connect your journal first so you only have to choose how far back to go once.
+
+m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = audio and screen memories may be missing from this count until you connect.
+
+m77696e646f77732e6c6f63616c2e696e74726f = you can start now. your memories wait on this device until you connect your journal.
+
+m77696e646f77732e6c6f63616c2e73617665 = this device couldn't save your choice. try again.
+
+m77696e646f77732e6c6f63616c2e7374617274 = let's start remembering
+
+m77696e646f77732e6c6f63616c2e77616974 = your memories wait on this device until you connect your journal.
+
+m77696e646f77732e6c6f63616c2e77616974696e67 = { $i18nCategory ->
+    [one] { $display } memory waiting
+   *[other] { $display } memories waiting
+}
+
+m77696e646f77732e6c6f63616c2e77656c636f6d65 = welcome to solstone.
+
 m77696e646f77732e6c6f67732e617661696c61626c656c6f677361726573686f776e62656c6f77636865636b746865 = అందుబాటులో ఉన్న లాగ్‌లు కింద ఉన్నాయి. కాపీని సేవ్ చేసే ముందు, ఏమైనా లాగ్‌లు లేవేమో నోట్స్‌లో చూడండి.
 
 m77696e646f77732e6c6f67732e636f70797361766564 = కాపీ సేవ్ అయింది.
@@ -1659,6 +1690,8 @@ m77696e646f77732e74696c652e6e6f746963652e636c6f736564 = this tile closed. open i
 m77696e646f77732e74696c652e6e6f746963652e67617465 = tiles need a newer version of Microsoft Edge WebView2 to open.
 
 m77696e646f77732e74696c652e6e6f746963652e6f66666c696e65 = your journal isn't reachable right now. reconnect to open this tile.
+
+m77696e646f77732e74696c652e6e6f746963652e756e706169726564 = connect your journal to open this tile.
 
 m77696e646f77732e74696c652e77696e646f772e7469746c65 = { $name } · { $origin }
 

@@ -201,6 +201,63 @@ describe("where the settings window opens", () => {
     expect(byId(ids["settings.setup.step"])).not.toBeNull();
   });
 
+  it.each(["start", "connect", "import"])("saves the local desktop once for %s without enabling anything", async (choice) => {
+    const { app, invoke, listeners } = await openWindow(null, firstRun);
+    expect(byId("settings.setup.mic")).toBeNull();
+    const start = document.querySelector<HTMLButtonElement>('[data-choice="start"]')!;
+    const original = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "get_health") return withSetup(notPairedDump(), "done");
+      if (cmd === "set_wizard_step") return { saved: true };
+      return original(cmd, args);
+    });
+    if (choice === "import") listeners.get("settings://navigate")!({ payload: "import" });
+    else {
+      const action = choice === "start" ? start : document.querySelector<HTMLButtonElement>('[data-choice="connect"]')!;
+      action.click();
+      action.click();
+    }
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === "set_wizard_step")).toEqual([["set_wizard_step", { step: "done" }]]);
+    expect(invoke.mock.calls.some(([cmd]) =>
+      ["set_audio_tile", "set_source_enabled", "set_start_at_login", "pair", "answer_pairing"].includes(cmd))).toBe(false);
+    expect(document.querySelector(".desk-shell")).not.toBeNull();
+    expect(app.__test__.getDesk()).toEqual({
+      row: choice === "connect" ? "journal" : "home", pane: choice === "import" ? "import" : "status",
+    });
+    if (choice === "connect") expect(byId(ids["settings.pairing.input"])).not.toBeNull();
+    if (choice === "start") expect(document.querySelector('[data-tile="screenshots"] input:disabled')).not.toBeNull();
+  });
+
+  it("keeps welcome usable after an opener or persistence failure", async () => {
+    const { invoke } = await openWindow(null, firstRun);
+    const original = invoke.getMockImplementation()!;
+    invoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "open_journal_setup") throw new Error("unavailable");
+      if (cmd === "set_wizard_step") return { saved: false };
+      return original(cmd, args);
+    });
+    document.querySelector<HTMLButtonElement>('[data-choice="create"]')!.click();
+    await vi.runAllTimersAsync();
+    expect(invoke).toHaveBeenCalledWith("open_journal_setup");
+    expect(document.querySelector(".journal-choices [role=alert]")).not.toBeNull();
+    expect(invoke.mock.calls.some(([cmd]) => cmd === "set_wizard_step")).toBe(false);
+    document.querySelector<HTMLButtonElement>('[data-choice="start"]')!.click();
+    await vi.runAllTimersAsync();
+    expect(document.querySelector('.welcome [data-choice="start"]:enabled')).not.toBeNull();
+    expect(document.querySelector(".welcome [role=alert]")).not.toBeNull();
+    expect(document.querySelector(".desk-shell")).toBeNull();
+  });
+
+  it.each([{ mic: true }, { start_at_login: true }, { handoff_id: "active" }, { mailbox_busy: true }])(
+    "continues existing setup for %j", async (overrides) => {
+      await openWindow(null, () => ({ ...firstRun(), setup: { ...firstRun().setup, ...overrides } }));
+      expect(byId("settings.setup.mic")).not.toBeNull();
+      expect(document.querySelector('[data-choice="start"]')).toBeNull();
+    },
+  );
+
   it("opens a finished owner on the deck with the status pane", async () => {
     const { app } = await openWindow("sources", finished);
     expect(document.querySelector(".desk-shell")).not.toBeNull();
@@ -256,9 +313,9 @@ describe("where the settings window opens", () => {
     expect(door).not.toBeNull();
     expect(door?.getAttribute("data-open-path")).toBeNull();
     expect(door?.querySelector("[role=switch]")).toBeNull();
-    const connect = [...(door?.querySelectorAll("button") ?? [])].find((button) => button.textContent === "connect a journal");
-    expect(connect).not.toBeUndefined();
-    (connect as HTMLButtonElement).click();
+    const connect = door?.querySelector<HTMLButtonElement>('[data-choice="connect"]');
+    expect(door?.querySelector('[data-choice="create"]')).not.toBeNull();
+    connect!.click();
     flushAnimationFrames();
     expect(document.querySelector("#history-door")).toBeNull();
     expect(document.querySelector("#dashboard-lock")).not.toBeNull();

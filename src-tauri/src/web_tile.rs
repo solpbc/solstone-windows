@@ -1549,6 +1549,13 @@ pub fn open_link(app: &tauri::AppHandle, tile_id: String) {
     tauri::async_runtime::spawn(async move {
         let outcome = open(&app, &tile_id, Entry::Link).await;
         if outcome == Outcome::Base && surfaced {
+            let state = app.state::<crate::app::AppState>();
+            if state.sync.lock().is_ok_and(|sync| {
+                sync.pairing.phase == observer_model::PairingPhase::NotPaired
+                    && sync.pairing.detail.is_none()
+            }) {
+                notice("notice.unpaired");
+            }
             return;
         }
         tell(&app, Entry::Link, outcome);

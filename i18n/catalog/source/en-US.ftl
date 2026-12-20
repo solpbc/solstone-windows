@@ -3026,3 +3026,36 @@ windows.pair.disconnectfailed = couldn't finish disconnecting this PC. try again
 windows.pair.storagebody = couldn't read or save pairing details on this PC.
 windows.pair.disconnectfirst = this PC is already paired. disconnect this PC first to pair a new journal. your current pairing hasn't changed.
 windows.pair.alreadypaired = this PC is already paired. your current pairing hasn't changed.
+
+windows.local.welcome = welcome to solstone.
+
+windows.local.intro = you can start now. your memories wait on this device until you connect your journal.
+
+windows.local.start = let's start remembering
+
+windows.local.create = create your journal
+
+windows.local.existing = i already have a journal
+
+windows.local.wait = your memories wait on this device until you connect your journal.
+
+windows.local.confirm = when you confirm, your waiting memories will go to this journal.
+
+windows.local.dependency = connect your journal to set this up. you can keep gathering memories on this device in the meantime.
+
+windows.local.history = connect your journal first so you only have to choose how far back to go once.
+
+windows.local.help = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a narrow screen, start with more. in the network view, scroll to devices and choose pair a device.
+
+windows.local.failed = this computer couldn't open the setup page. you can copy the link below.
+
+windows.local.save = this device couldn't save your choice. try again.
+
+windows.local.incomplete = audio and screen memories may be missing from this count until you connect.
+
+windows.local.waiting = { $count ->
+        [one] { $display } memory waiting
+       *[other] { $display } memories waiting
+    }
+
+windows.tile.notice.unpaired = connect your journal to open this tile.

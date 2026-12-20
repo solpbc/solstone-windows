@@ -1,0 +1,16 @@
+{
+  "description": "windows.local.incomplete",
+  "context": "Windows app first use and local sources before connecting a journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "83f376600e1ac6cf033c948c04c0f88b41b771e1a8c6741dac53ecf615664a12",
+  "risk": "routine",
+  "auto_merge": true
+}

@@ -1,0 +1,16 @@
+{
+  "description": "windows.local.wait",
+  "context": "Windows app first use and local sources before connecting a journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "410d06824f862c0d9d272888bef9ba43b20081faae697289079a0ae97733c3a1",
+  "risk": "routine",
+  "auto_merge": true
+}

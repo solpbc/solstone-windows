@@ -1,0 +1,16 @@
+{
+  "description": "windows.tile.notice.unpaired",
+  "context": "Windows app first use and local sources before connecting a journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "f77ab21c4e9692c632fec4698008494412b055ef4199b9ccdaf9180ed347cda4",
+  "risk": "routine",
+  "auto_merge": true
+}

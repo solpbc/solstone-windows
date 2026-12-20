@@ -158,6 +158,22 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
     }
     let waiting = dump.sync.total_waiting();
     match dump.sync.pairing.phase {
+        PairingPhase::NotPaired if dump.sync.pairing.detail.is_none() => {
+            if waiting > 0 {
+                message(
+                    "windows.local.waiting",
+                    &[
+                        (
+                            "count",
+                            Value::Cardinal(waiting.min(i32::MAX as u64) as i64),
+                        ),
+                        ("display", Value::String(&waiting.to_string())),
+                    ],
+                )
+            } else {
+                message("windows.ui.onthisdevice", &[])
+            }
+        }
         PairingPhase::NotPaired | PairingPhase::Failed => {
             message("windows.desktop.shared.app.notpaired", &[])
         }
@@ -1335,8 +1351,13 @@ mod tests {
         let offline = dump_with(PairingPhase::Paired, Some(crate::JournalLink::Offline), 3);
         assert_ne!(menu_status_line(&connected), menu_status_line(&offline));
         assert!(menu_status_line(&offline).contains('3'));
-        assert_eq!(
-            menu_status_line(&dump_with(PairingPhase::NotPaired, None, 0)),
+        let mut local = dump_with(PairingPhase::NotPaired, None, 0);
+        assert!(!menu_status_line(&local).contains('0'));
+        local.sync.imports_waiting = 1;
+        local.sync.other_waiting = 3;
+        assert!(menu_status_line(&local).contains('4'));
+        assert_ne!(
+            menu_status_line(&local),
             menu_status_line(&dump_with(PairingPhase::Failed, None, 4))
         );
 

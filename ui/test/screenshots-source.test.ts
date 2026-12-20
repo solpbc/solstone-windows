@@ -303,6 +303,34 @@ describe("the screenshots page and tile", () => {
     expect(more?.open).toBe(false);
   });
 
+  it.each(["not_paired", "awaiting_confirmation"])("blocks new history from every switch while %s, keeping off available", phase => {
+    const dump = deskDump();
+    dump.sync.pairing.phase = phase;
+    app.__test__.setRoute("home");
+    app.__test__.setScreenshots(status({ state: "off" }));
+    app.__test__.renderSettings(dump);
+    if (phase === "not_paired") {
+      expect(tile().querySelector("input:disabled")).not.toBeNull();
+      tile().querySelector<HTMLButtonElement>(".desk-tile-open")!.focus();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    }
+    app.__test__.openDeskSource("addMore");
+    const toggle = pane().querySelector<HTMLInputElement>('[data-add-local="screenshots"] input')!;
+    expect(toggle.disabled).toBe(true);
+    toggle.dispatchEvent(new Event("change"));
+    app.__test__.openDeskSource("screenshots");
+    expect(pane().querySelector(".desk-switch input:disabled")).not.toBeNull();
+    expect((byId(ids["settings.sources.screenshots.chooseFolder"]) as HTMLButtonElement).disabled).toBe(true);
+    app.__test__.setScreenshots(status({ state: "choosing" }));
+    app.__test__.renderSettings(dump);
+    expect(confirmButton()).toBeNull();
+    expect(invokeMock).not.toHaveBeenCalledWith("screenshots_turn_on");
+    app.__test__.setScreenshots(status({ state: "on" }));
+    app.__test__.renderSettings(dump);
+    pane().querySelector<HTMLInputElement>(".desk-switch input")!.click();
+    expect(invokeMock).toHaveBeenCalledWith("screenshots_turn_off");
+  });
+
   it("turns on from the add more switch and opens the page, and turns off from home", () => {
     renderDesk(status({ state: "off" }), false);
     expect(tile()).toBeNull();

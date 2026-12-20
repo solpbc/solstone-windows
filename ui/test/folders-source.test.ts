@@ -113,6 +113,7 @@ function renderDesk(
 ): void {
   const { open = true, selected = null, appState = "idle" } = options;
   const dump = deskDump(appState);
+  if (doc?.paired === false) dump.sync.pairing.phase = "not_paired";
   app.__test__.setRoute("home");
   app.__test__.setHealth(dump);
   app.__test__.setCounters(null);
@@ -367,7 +368,7 @@ describe("the folders page, detail view, and tile", () => {
     });
   });
 
-  it("requires a selected kind and accepts a local preview while unpaired", () => {
+  it("requires a selected kind and defers history until paired", () => {
     const basePreview = {
       span: "thirty_days" as const,
       total_items: 0,
@@ -390,10 +391,19 @@ describe("the folders page, detail view, and tile", () => {
 
     const unpaired = makeFolder({ mode: "setting_up", preview: basePreview });
     renderDesk(makeDoc({ paired: false, facets_state: "unpaired", folders: [unpaired] }), { selected: unpaired.id });
-    const confirm = byId(ids["settings.sources.folders.confirm"]) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(false);
-    confirm.click();
-    expect(invokeMock).toHaveBeenCalledWith("folders_action", { request: { op: "confirm", id: unpaired.id, span: "thirty_days" } });
+    expect(byId(ids["settings.sources.folders.confirm"])).toBeNull();
+    expect(byId(ids["settings.sources.folders.span"])).toBeNull();
+    expect(pane().querySelector('[data-choice="connect"]')).not.toBeNull();
+    renderDesk(makeDoc({ paired: false, folders: [makeFolder({ mode: "off" })] }));
+    const add = byId(ids["settings.sources.folders.add"]) as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    add.click();
+    (pane().querySelector(".desk-folder-row") as HTMLButtonElement).click();
+    expect((byId(ids["settings.sources.folders.enabled"]) as HTMLButtonElement).disabled).toBe(true);
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === "folders_pick_folder" || cmd === "folders_action")).toBe(false);
+    renderDesk(makeDoc({ paired: false, folders: [makeFolder({ mode: "on" })] }), { selected: unpaired.id });
+    byId(ids["settings.sources.folders.pause"])!.click();
+    expect(invokeMock).toHaveBeenCalledWith("folders_action", { request: { op: "pause", id: unpaired.id } });
   });
 
   it("says the journal needs an update, not that it is offline, when it answers without listing folders", () => {

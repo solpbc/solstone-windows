@@ -951,6 +951,7 @@ export function spaceOnTile(source: SourceId, switchOn: boolean | null): "toggle
 }
 
 export type JournalPillInput = {
+  local?: boolean;
   pairingDetail?: string | null;
   paired: boolean;
   needsNewLink: boolean;
@@ -1066,7 +1067,10 @@ export function journalPill(input: JournalPillInput): string {
   const notice = pairingNotice(input.pairingDetail);
   if (notice) return notice;
   const n = input.waiting;
-  if (!input.paired) return t("windows.desktop.shared.app.notpaired");
+  if (!input.paired) {
+    if (!input.local) return t("windows.desktop.shared.app.notpaired");
+    return n > 0 ? t("windows.local.waiting", { count: n, display: number(n) }) : t("windows.ui.onthisdevice");
+  }
   if (input.needsNewLink) return t("windows.ui.yourjournalneedsanewlink");
   if (input.refused || input.heldForAuth) {
     return n === 0
@@ -1816,6 +1820,7 @@ export interface HomeDeckPartition<T extends HomeDeckTileLike> {
  */
 export function partitionHomeDeck<T extends HomeDeckTileLike>(
   tiles: readonly T[],
+  showScreenshots = false,
 ): HomeDeckPartition<T> {
   const byId = new Map<string, T>();
   for (const tile of tiles) byId.set(tile.id, tile);
@@ -1835,7 +1840,7 @@ export function partitionHomeDeck<T extends HomeDeckTileLike>(
     }
     if (backgroundSet.has(tile.id)) {
       if (!isBackgroundSourceActive(tile)) {
-        inactiveBackgroundIds.push(tile.id as SourceId);
+        if (!showScreenshots || tile.id !== "screenshots") inactiveBackgroundIds.push(tile.id as SourceId);
       } else if (tile.word === "on" || tile.word === "paused") {
         settledBackground.push(tile);
       } else {

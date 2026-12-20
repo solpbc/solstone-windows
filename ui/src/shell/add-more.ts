@@ -102,6 +102,7 @@ export interface LocalSourceCandidate {
   sub: string;
   switchOn: boolean | null;
   switchId: string | null;
+  switchDisabled?: boolean;
   onHome?: boolean;
   remote?: OtherDevice[];
 }
@@ -114,6 +115,7 @@ export interface AddMoreLocalRow {
   active: boolean;
   switchOn: boolean | null;
   switchId: string | null;
+  switchDisabled?: boolean;
   onHome: boolean;
   remote?: OtherDevice[];
 }
@@ -293,6 +295,7 @@ export function deriveAddMoreModel(input: DeriveAddMoreInput): AddMoreModel {
       description: active && src.sub ? src.sub : desc,
       word: src.word,
       active,
+      switchDisabled: src.switchDisabled,
       switchOn: src.switchOn,
       switchId: src.switchId,
       onHome: Boolean(src.onHome),
@@ -428,6 +431,7 @@ export function deriveAddMoreModel(input: DeriveAddMoreInput): AddMoreModel {
 export interface AddMoreActions {
   onQueryChange: (next: string) => void;
   onOpenLocal: (id: SourceId) => void;
+  journalChoices?: () => HTMLElement;
   onToggleLocal: (id: SourceId, on: boolean) => void;
   onChooseFiles: () => void;
   onOpenJournalPath: (path: string) => void;
@@ -536,6 +540,7 @@ function renderLocalRow(row: AddMoreLocalRow, actions: AddMoreActions): HTMLElem
     const input = document.createElement("input");
     input.type = "checkbox";
     input.checked = row.switchOn;
+    input.disabled = Boolean(row.switchDisabled);
     if (row.switchId && !row.onHome) input.setAttribute("data-automation-id", row.switchId);
     input.setAttribute("aria-label", row.name);
     input.onchange = () => actions.onToggleLocal(row.id, input.checked);
@@ -702,7 +707,7 @@ export function patchAddMorePage(
       );
       act.type = "button";
       act.onclick = () => actions.onOpenJournalShelf();
-      card.append(act);
+      card.append(model.catalogStatus === "unpaired" && actions.journalChoices ? actions.journalChoices() : act);
       section.append(card);
     } else if (model.catalogStatus === "unsupported" || model.catalogStatus === "offline") {
       const card = el("div", "desk-add-fallback");

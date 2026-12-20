@@ -9674,6 +9674,194 @@
       "selector": null
     },
     {
+      "id": "windows.local.confirm",
+      "resource": "m77696e646f77732e6c6f63616c2e636f6e6669726d",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.create",
+      "resource": "m77696e646f77732e6c6f63616c2e637265617465",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.dependency",
+      "resource": "m77696e646f77732e6c6f63616c2e646570656e64656e6379",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.existing",
+      "resource": "m77696e646f77732e6c6f63616c2e6578697374696e67",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.failed",
+      "resource": "m77696e646f77732e6c6f63616c2e6661696c6564",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.help",
+      "resource": "m77696e646f77732e6c6f63616c2e68656c70",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.history",
+      "resource": "m77696e646f77732e6c6f63616c2e686973746f7279",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.incomplete",
+      "resource": "m77696e646f77732e6c6f63616c2e696e636f6d706c657465",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.intro",
+      "resource": "m77696e646f77732e6c6f63616c2e696e74726f",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.save",
+      "resource": "m77696e646f77732e6c6f63616c2e73617665",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.start",
+      "resource": "m77696e646f77732e6c6f63616c2e7374617274",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.wait",
+      "resource": "m77696e646f77732e6c6f63616c2e77616974",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.waiting",
+      "resource": "m77696e646f77732e6c6f63616c2e77616974696e67",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.local.welcome",
+      "resource": "m77696e646f77732e6c6f63616c2e77656c636f6d65",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.logs.availablelogsareshownbelowcheckthe",
       "resource": "m77696e646f77732e6c6f67732e617661696c61626c656c6f677361726573686f776e62656c6f77636865636b746865",
       "namespace": "windows.logs",
@@ -12124,6 +12312,18 @@
     {
       "id": "windows.tile.notice.offline",
       "resource": "m77696e646f77732e74696c652e6e6f746963652e6f66666c696e65",
+      "namespace": "windows.tile.notice",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.tile.notice.unpaired",
+      "resource": "m77696e646f77732e74696c652e6e6f746963652e756e706169726564",
       "namespace": "windows.tile.notice",
       "owner": "windows",
       "tombstone": false,

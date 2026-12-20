@@ -358,6 +358,19 @@ describe("awaiting mark confirmation", () => {
     return [...document.querySelectorAll("button")].find(b => b.textContent === label);
   }
 
+  it.each(["keyed_local", "keyed_compare", null])("shows queued work before answering %s", detail => {
+    const base = awaitingConfirmationDump(sampleMarkSpec());
+    const sync = { ...base.sync, pairing: { ...base.sync.pairing, detail },
+      imports_waiting: 1, other_waiting: 2, upload: { ...base.sync.upload, pending_segments: 4 } };
+    app.__test__.setRoute("journal");
+    app.__test__.renderSettings({ ...base, sync });
+    expect(document.querySelector(".waiting-note strong")?.textContent).toContain("7");
+    expect(byId(ids["settings.pairing.confirmYes"])).not.toBeNull();
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === "answer_pairing")).toBe(false);
+    app.__test__.renderSettings({ ...base, sync: { ...sync, other_waiting: undefined } });
+    expect(document.querySelector(".waiting-note strong")).toBeNull();
+  });
+
   it.each(["keyed_local", "keyed_compare"])("binds the full mark and an explicit answer on %s", detail => {
     invokeMock.mockClear();
     keyed(detail);
