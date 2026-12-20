@@ -575,7 +575,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .welcome-art image { animation: welcome-rise 950ms ease-out both; }
+  .welcome-art image { animation: welcome-rise 950ms ease-out var(--rise-delay, 0ms) both; }
 }
 
 @keyframes welcome-rise {

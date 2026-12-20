@@ -1784,6 +1784,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.local.history": [],
   "windows.local.incomplete": [],
   "windows.local.intro": [],
+  "windows.local.link": [],
   "windows.local.save": [],
   "windows.local.start": [],
   "windows.local.wait": [],

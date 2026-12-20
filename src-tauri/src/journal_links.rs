@@ -11,7 +11,25 @@ pub fn show_failure() {
     );
 }
 
-pub async fn open(app: tauri::AppHandle) {
+pub(crate) fn needs_journal(pairing: &observer_model::PairingState) -> bool {
+    pairing.phase == observer_model::PairingPhase::NotPaired
+        && pairing.detail.is_none()
+        && !pairing.finish_connecting
+        && !pairing.setup_browser_ready
+}
+
+fn explain_waiting_link(state: &crate::app::AppState) {
+    if state.sync.lock().is_ok_and(|s| needs_journal(&s.pairing)) {
+        std::thread::spawn(|| {
+            platform_win::notice::show(
+                &message("windows.ui.connectyourjournal", &[]),
+                &message("windows.local.link", &[]),
+            )
+        });
+    }
+}
+
+pub async fn open(app: tauri::AppHandle, explicit: bool) {
     use tauri::Manager;
     let state = app.state::<crate::app::AppState>();
     let root = state
@@ -28,7 +46,13 @@ pub async fn open(app: tauri::AppHandle) {
                 )
             });
         }
-        Ok(false) => crate::control::open_journal_from_control(&state, &app, Some(&app)).await,
+        Ok(false) => {
+            crate::control::open_journal_from_control(&state, &app, Some(&app)).await;
+            // A stored target also resumes at launch. Only the click warrants a notice.
+            if explicit {
+                explain_waiting_link(&state);
+            }
+        }
         Err(error) => {
             tracing::warn!(target: "window", error = ?error.kind(), "journal link handoff unavailable");
             std::thread::spawn(show_failure);
@@ -40,4 +64,27 @@ pub async fn open_social_join(app: tauri::AppHandle) {
     use tauri::Manager;
     let state = app.state::<crate::app::AppState>();
     crate::control::open_social_join_from_control(&state, &app, Some(&app)).await;
+    explain_waiting_link(&state);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::needs_journal;
+    use observer_model::{PairingPhase, PairingState};
+
+    #[test]
+    fn link_notice_leaves_existing_connections_and_recovery_alone() {
+        let mut pairing = PairingState::default();
+        assert!(needs_journal(&pairing));
+        pairing.detail = Some("mark_rejected".into());
+        assert!(!needs_journal(&pairing));
+        pairing.detail = None;
+        pairing.setup_browser_ready = true;
+        assert!(!needs_journal(&pairing));
+        pairing.setup_browser_ready = false;
+        pairing.phase = PairingPhase::AwaitingConfirmation;
+        assert!(!needs_journal(&pairing));
+        pairing.phase = PairingPhase::Paired;
+        assert!(!needs_journal(&pairing));
+    }
 }

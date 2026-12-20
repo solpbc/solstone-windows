@@ -1,0 +1,16 @@
+{
+  "description": "windows.local.link",
+  "context": "Windows app first use and local sources before connecting a journal.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "5f4f365caf7c72509c146da8b3cb7f182b700467a5f7008a1b5b41969cc0f24e",
+  "risk": "routine",
+  "auto_merge": true
+}

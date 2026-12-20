@@ -1550,10 +1550,11 @@ pub fn open_link(app: &tauri::AppHandle, tile_id: String) {
         let outcome = open(&app, &tile_id, Entry::Link).await;
         if outcome == Outcome::Base && surfaced {
             let state = app.state::<crate::app::AppState>();
-            if state.sync.lock().is_ok_and(|sync| {
-                sync.pairing.phase == observer_model::PairingPhase::NotPaired
-                    && sync.pairing.detail.is_none()
-            }) {
+            if state
+                .sync
+                .lock()
+                .is_ok_and(|sync| crate::journal_links::needs_journal(&sync.pairing))
+            {
                 notice("notice.unpaired");
             }
             return;

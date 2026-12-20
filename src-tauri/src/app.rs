@@ -1846,7 +1846,7 @@ pub fn run(
                 tauri::async_runtime::spawn(crate::journal_links::open_social_join(handle));
             } else if journal_link_on_launch || pending_link {
                 let handle = handle.clone();
-                tauri::async_runtime::spawn(crate::journal_links::open(handle));
+                tauri::async_runtime::spawn(crate::journal_links::open(handle, journal_link_on_launch));
             } else if let Some(tile_id) = web_tile_on_launch.clone() {
                 crate::web_tile::open_link(handle, tile_id);
             } else if open_journal_on_launch {

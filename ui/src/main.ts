@@ -3101,7 +3101,9 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   if (dump.setup?.sequence_enabled === true && pairingPromptBinding === null && !pairFieldDirty && !pairingDraft) {
     void Promise.resolve(invoke<string>("pairing_prefill"))
       .then((prefill) => {
-        if (pairingPromptBinding !== null || pairFieldDirty || pairingDraft) return;
+        // A health refresh can replace this field while its prefill is in flight.
+        // Only the live field may claim the draft.
+        if (!input.isConnected || pairingPromptBinding !== null || pairFieldDirty || pairingDraft) return;
         const link = typeof prefill === "string" ? prefill : "";
         if (!link || pairFieldDirty || pairingDraft) return;
         pairingDraft = link;
@@ -5835,6 +5837,7 @@ function standaloneWelcome(dump: HealthDump): boolean {
     !dump.sync.pairing.detail;
 }
 
+let welcomeArtStart: number | null = null;
 let welcomeSaving = false;
 let welcomeFailed = false;
 let setupPageFailed = false;
@@ -5900,6 +5903,9 @@ function renderWelcome(dump: HealthDump): HTMLElement {
   main.dataset.step = "welcome";
   const art = document.createElement("div");
   art.className = "welcome-art";
+  // Health events rebuild this view. Keep the sunrise on one timeline.
+  welcomeArtStart ??= performance.now();
+  art.style.setProperty("--rise-delay", `${welcomeArtStart - performance.now()}ms`);
   art.innerHTML = `<svg viewBox="0 0 325 187" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
     <g stroke="#e5c89e" stroke-width="1.2"><path d="M11 160H310"/><path d="M25 51v10m-5-5h10m151-22v10m-5-5h10m111 20v11m-5-5h10"/></g>
     <image href="/static/sol-status/mark.svg" x="187" y="19" width="104" height="104"/>
@@ -9369,6 +9375,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
       );
     }
     body.append(breath(DESK_BREATH.audio));
+    if (localMode(dump)) body.append(deskReason(t("windows.local.wait")));
     const facts = deskFactBlock("audio");
     if (facts) body.append(facts);
     body.append(deskSection(t("windows.ui.goesalongwithit")));
@@ -9457,6 +9464,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
       }
     }
     body.append(breath(DESK_BREATH.screen));
+    if (localMode(dump)) body.append(deskReason(t("windows.local.wait")));
     const facts = deskFactBlock("screen");
     if (facts) body.append(facts);
     body.append(deskSection(t("windows.ui.goesalongwithit")));

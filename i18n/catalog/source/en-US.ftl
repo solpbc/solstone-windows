@@ -3059,3 +3059,5 @@ windows.local.waiting = { $count ->
     }
 
 windows.tile.notice.unpaired = connect your journal to open this tile.
+
+windows.local.link = connect your journal to open this link.

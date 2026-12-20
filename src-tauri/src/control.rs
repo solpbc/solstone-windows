@@ -118,7 +118,7 @@ impl ControlActions for TauriControlActions {
     fn open_journal(&self) {
         let app = self.app.clone();
         tokio::spawn(async move {
-            crate::journal_links::open(app).await;
+            crate::journal_links::open(app, true).await;
         });
     }
 

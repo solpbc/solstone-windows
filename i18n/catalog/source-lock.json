@@ -33658,6 +33658,13 @@
       "locales": []
     },
     {
+      "id": "windows.local.link",
+      "source": "5f4f365caf7c72509c146da8b3cb7f182b700467a5f7008a1b5b41969cc0f24e",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.local.save",
       "source": "e6016fbc271762a88c86c5319dad2c427388c9e7b1b5c56d493ea1805ef320bd",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

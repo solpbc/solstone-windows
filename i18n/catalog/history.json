@@ -9782,6 +9782,18 @@
       "selector": null
     },
     {
+      "id": "windows.local.link",
+      "resource": "m77696e646f77732e6c6f63616c2e6c696e6b",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.local.save",
       "resource": "m77696e646f77732e6c6f63616c2e73617665",
       "namespace": "windows.local",

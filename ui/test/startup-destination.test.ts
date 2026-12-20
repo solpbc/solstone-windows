@@ -230,6 +230,39 @@ describe("where the settings window opens", () => {
     if (choice === "start") expect(document.querySelector('[data-tile="screenshots"] input:disabled')).not.toBeNull();
   });
 
+  it("shows the link brought to a fresh window and leaves pairing to the owner", async () => {
+    const { app, invoke } = await openWindow(null, firstRun);
+    const original = invoke.getMockImplementation()!;
+    const link = "https://go.solstone.app/p#waiting";
+    let done = false;
+    invoke.mockImplementation(async (cmd, args) => {
+      if (cmd === "pairing_prefill") return link;
+      if (cmd === "set_wizard_step") {
+        done = true;
+        return { saved: true };
+      }
+      if (done && cmd === "get_health") return withSetup(notPairedDump(), "done");
+      return original(cmd, args);
+    });
+    app.__test__.refreshPairingPrefillOnFocus();
+    await vi.runAllTimersAsync();
+    flushAnimationFrames();
+    expect((byId(ids["settings.pairing.input"]) as HTMLInputElement)?.value).toBe(link);
+    expect(invoke.mock.calls.some(([cmd]) => cmd === "pair" || cmd === "answer_pairing")).toBe(false);
+  });
+
+  it("keeps creation and connection on the narrow deck in that order", async () => {
+    const width = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { value: 360, configurable: true, writable: true });
+      await openWindow(null, () => withSetup(notPairedDump(), "done"));
+      const choices = document.querySelectorAll<HTMLElement>(".desk-deck [data-choice]");
+      expect(Array.from(choices, (node) => node.dataset.choice)).toEqual(["create", "connect"]);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true });
+    }
+  });
+
   it("keeps welcome usable after an opener or persistence failure", async () => {
     const { invoke } = await openWindow(null, firstRun);
     const original = invoke.getMockImplementation()!;
@@ -246,7 +279,7 @@ describe("where the settings window opens", () => {
     document.querySelector<HTMLButtonElement>('[data-choice="start"]')!.click();
     await vi.runAllTimersAsync();
     expect(document.querySelector('.welcome [data-choice="start"]:enabled')).not.toBeNull();
-    expect(document.querySelector(".welcome [role=alert]")).not.toBeNull();
+    expect(document.querySelector(".welcome > div > [role=alert]")).not.toBeNull();
     expect(document.querySelector(".desk-shell")).toBeNull();
   });
 

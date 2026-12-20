@@ -4070,6 +4070,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.local.link": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e6c696e6b",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.local.save": {
     resourceKey: "m77696e646f77732e6c6f63616c2e73617665",
     formatIntent: "text",
