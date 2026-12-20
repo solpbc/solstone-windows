@@ -2782,7 +2782,7 @@ windows.agents.keepon = tieni attivo
 windows.agents.paused = in pausa mentre l'app di solstone è in pausa.
 windows.agents.staysinjournal = ciò che è già nel tuo diario resta se lo disattivi.
 windows.agents.trouble = problema con le tue sessioni di { $agent }. controlla che i registri delle sessioni di { $agent } siano leggibili e che il tuo diario sia raggiungibile e aggiornato, poi riprova.
-windows.agents.troublesub = non completato
+windows.agents.troublesub = non è stato possibile finire
 windows.agents.turnoff = disattiva
 windows.agents.waiting = { $count ->
     [one] 1 in attesa di sincronizzazione
@@ -2945,4 +2945,4 @@ windows.tray.connectedallcaughtup = connesso · tutto in pari
 windows.tray.connectedwaiting = connesso · { $display } in attesa
 windows.ui.syncingtoyourjournal = sincronizzazione con il tuo diario in corso…
 windows.ui.takeoutphotos.interrupted.journalerror.title = l'importazione richiede attenzione
-windows.ui.whatiswaiting = cosa è in attesa
+windows.ui.whatiswaiting = cos'è in attesa

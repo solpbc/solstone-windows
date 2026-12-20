@@ -61,9 +61,9 @@ m77696e646f77732e6164646d6f72652e6c6f63616c617564696f64657363 = Mikrofon und Com
 
 m77696e646f77732e6164646d6f72652e6c6f63616c62726f777365727364657363 = Seiten auf Websites, die du in deinen Browsern erlaubst
 
-m77696e646f77732e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = what you typed in Claude Code, the reply before it and each session's last reply
+m77696e646f77732e6164646d6f72652e6c6f63616c636c61756465636f646564657363 = was du in Claude Code getippt hast, die Antwort davor und die letzte Antwort jeder Sitzung
 
-m77696e646f77732e6164646d6f72652e6c6f63616c636f64657864657363 = what you typed in Codex, the reply before it and each session's last reply
+m77696e646f77732e6164646d6f72652e6c6f63616c636f64657864657363 = was du in Codex getippt hast, die Antwort davor und die letzte Antwort jeder Sitzung
 
 m77696e646f77732e6164646d6f72652e6c6f63616c666f6c6465727364657363 = Notizen, Dokumente und Bilder aus ausgewählten Ordnern
 
@@ -107,56 +107,56 @@ m77696e646f77732e6164646d6f72652e756e737570706f727465646e6f7465 = aktualisiere d
 
 m77696e646f77732e6164646d6f72652e757365646f6e = genutzt auf { $devices }
 
-m77696e646f77732e6167656e74732e6175746f6d6174696f6e7761726e696e67 = use this only for sessions you type into yourself. avoid it if another tool drives or wraps { $agent } here, because automated input looks the same as yours.
+m77696e646f77732e6167656e74732e6175746f6d6174696f6e7761726e696e67 = nutze das nur für Sitzungen, in die du selbst tippst. vermeide es, wenn ein anderes Tool { $agent } hier steuert oder umhüllt, da automatisierte Eingaben genauso aussehen wie deine.
 
-m77696e646f77732e6167656e74732e636865636b696e67 = checking sessions…
+m77696e646f77732e6167656e74732e636865636b696e67 = Sitzungen werden geprüft…
 
-m77696e646f77732e6167656e74732e636865636b696e6764657461696c = checking your { $agent } sessions…
+m77696e646f77732e6167656e74732e636865636b696e6764657461696c = deine { $agent }-Sitzungen werden geprüft…
 
-m77696e646f77732e6167656e74732e63686f69636568656c706572 = with "keep on", your existing history goes into your journal and the source stays on for new sessions. with "import once", you bring in your existing history once and it stays off.
+m77696e646f77732e6167656e74732e63686f69636568656c706572 = mit "eingeschaltet lassen" geht dein vorhandener Verlauf in dein Journal, und die Quelle bleibt für neue Sitzungen an. mit "einmal importieren" holst du deinen vorhandenen Verlauf einmal herein, und sie bleibt aus.
 
-m77696e646f77732e6167656e74732e636c61756465636f6465627265617468 = the solstone app takes in what you typed in Claude Code along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out. prompts older than Claude Code's kept transcripts arrive without replies.
+m77696e646f77732e6167656e74732e636c61756465636f6465627265617468 = die solstone-App nimmt entgegen, was du in Claude Code getippt hast, zusammen mit der Antwort davor. die letzte Antwort jeder Sitzung nimmt sie entgegen, sobald die Sitzung 30 Minuten lang ruhig war. all das geht in dein Journal. Tool-Ausgaben sowie nicht interaktive oder SDK-Sitzungen bleiben draußen. Prompts, die älter sind als die aufbewahrten Transkripte von Claude Code, kommen ohne Antworten an.
 
-m77696e646f77732e6167656e74732e636f646578627265617468 = the solstone app takes in what you typed in Codex along with the reply before it, and each session's last reply once the session has been quiet for 30 minutes. all of it goes into your journal. tool output and non-interactive or SDK sessions stay out.
+m77696e646f77732e6167656e74732e636f646578627265617468 = die solstone-App nimmt entgegen, was du in Codex getippt hast, zusammen mit der Antwort davor. die letzte Antwort jeder Sitzung nimmt sie entgegen, sobald die Sitzung 30 Minuten lang ruhig war. all das geht in dein Journal. Tool-Ausgaben sowie nicht interaktive oder SDK-Sitzungen bleiben draußen.
 
-m77696e646f77732e6167656e74732e696d706f7274696e67 = importing history…
+m77696e646f77732e6167656e74732e696d706f7274696e67 = Verlauf wird importiert…
 
-m77696e646f77732e6167656e74732e696d706f7274696e6764657461696c = importing your { $agent } history…
+m77696e646f77732e6167656e74732e696d706f7274696e6764657461696c = dein { $agent }-Verlauf wird importiert…
 
-m77696e646f77732e6167656e74732e696d706f72746f6e6365 = import once
+m77696e646f77732e6167656e74732e696d706f72746f6e6365 = einmal importieren
 
-m77696e646f77732e6167656e74732e6b6565706f6e = keep on
+m77696e646f77732e6167656e74732e6b6565706f6e = eingeschaltet lassen
 
-m77696e646f77732e6167656e74732e706175736564 = paused while the solstone app is paused.
+m77696e646f77732e6167656e74732e706175736564 = pausiert, solange die solstone-App pausiert ist.
 
-m77696e646f77732e6167656e74732e7374617973696e6a6f75726e616c = what's already in your journal stays if you turn this off.
+m77696e646f77732e6167656e74732e7374617973696e6a6f75726e616c = was bereits in deinem Journal ist, bleibt dort, wenn du das ausschaltest.
 
-m77696e646f77732e6167656e74732e74726f75626c65 = trouble with your { $agent } sessions. check that your { $agent } session logs are readable and your journal is reachable and up to date, then try again.
+m77696e646f77732e6167656e74732e74726f75626c65 = Probleme mit deinen { $agent }-Sitzungen. prüfe, ob deine { $agent }-Sitzungsprotokolle lesbar sind und dein Journal erreichbar sowie auf dem neuesten Stand ist, und versuch es dann noch einmal.
 
-m77696e646f77732e6167656e74732e74726f75626c65737562 = couldn't finish
+m77696e646f77732e6167656e74732e74726f75626c65737562 = konnte nicht abgeschlossen werden
 
-m77696e646f77732e6167656e74732e7475726e6f6666 = turn off
+m77696e646f77732e6167656e74732e7475726e6f6666 = ausschalten
 
 m77696e646f77732e6167656e74732e77616974696e67 = { $i18nCategory ->
-    [one] 1 waiting to sync
-   *[other] { $display } waiting to sync
+    [one] 1 wartet auf den Abgleich
+   *[other] { $display } warten auf den Abgleich
 }
 
-m77696e646f77732e617564696f2e656e61626c656d696373 = turn microphones back on
+m77696e646f77732e617564696f2e656e61626c656d696373 = Mikrofone wieder einschalten
 
-m77696e646f77732e617564696f2e6d69636661756c7464657461696c = microphone intake stopped after retrying. check your microphone connection, then restart intake.
+m77696e646f77732e617564696f2e6d69636661756c7464657461696c = die Mikrofon-Annahme wurde nach erneuten Versuchen gestoppt. prüfe deine Mikrofonverbindung und starte die Annahme neu.
 
-m77696e646f77732e617564696f2e6d69636661756c7474696c65 = microphone intake stopped.
+m77696e646f77732e617564696f2e6d69636661756c7474696c65 = Mikrofon-Annahme gestoppt.
 
-m77696e646f77732e617564696f2e6d69637364697361626c6564 = all microphones are turned off.
+m77696e646f77732e617564696f2e6d69637364697361626c6564 = alle Mikrofone sind ausgeschaltet.
 
-m77696e646f77732e617564696f2e736f756e646661756c7464657461696c = computer sound intake stopped after retrying. check your sound output, then restart intake.
+m77696e646f77732e617564696f2e736f756e646661756c7464657461696c = die Computerton-Annahme wurde nach erneuten Versuchen gestoppt. prüfe deine Tonausgabe und starte die Annahme neu.
 
-m77696e646f77732e617564696f2e736f756e646661756c7474696c65 = computer sound intake stopped.
+m77696e646f77732e617564696f2e736f756e646661756c7474696c65 = Computerton-Annahme gestoppt.
 
 m77696e646f77732e62726f777365722e646973636172646564 = verworfen
 
-m77696e646f77732e62726f777365722e73746f726167656661696c6564 = couldn't read browser pages on this PC. nothing has been removed.
+m77696e646f77732e62726f777365722e73746f726167656661696c6564 = die Browserseiten auf diesem PC konnten nicht gelesen werden. nichts wurde entfernt.
 
 m77696e646f77732e64617368626f6172646c6f636b2e68656164696e67 = Dashboard-Sperre
 
@@ -732,107 +732,107 @@ m77696e646f77732e666f6c646572732e77616974696e67 = { $count } auf den Abgleich wa
 
 m77696e646f77732e666f6c646572732e77686174636f6d6573696e = was übernommen wird
 
-m77696e646f77732e676c6f772e636c6f73652e61313179 = close glow
+m77696e646f77732e676c6f772e636c6f73652e61313179 = Glow schließen
 
-m77696e646f77732e676c6f772e656469746f722e706c616365686f6c6465722e61313179 = typed thought
+m77696e646f77732e676c6f772e656469746f722e706c616365686f6c6465722e61313179 = getippter Gedanke
 
-m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f6479 = in voice mode, your microphone is on, and what you share goes straight to your journal. glows also teach your journal your own voice.
+m77696e646f77732e676c6f772e67756964652e6465736b746f702e626f6479 = im Sprachmodus ist dein Mikrofon an, und was du teilst, geht direkt in dein Journal. Glows bringen deinem Journal außerdem deine eigene Stimme bei.
 
-m77696e646f77732e676c6f772e67756964652e6465736b746f702e637461 = got it
+m77696e646f77732e676c6f772e67756964652e6465736b746f702e637461 = verstanden
 
-m77696e646f77732e676c6f772e67756964652e6465736b746f702e7469746c65 = how glow works
+m77696e646f77732e676c6f772e67756964652e6465736b746f702e7469746c65 = so funktioniert Glow
 
-m77696e646f77732e676c6f772e67756964652e666f6f7465722e6465736b746f70 = typing mutes the microphone. switching away, minimizing, or locking your screen ends the glow too.
+m77696e646f77732e676c6f772e67756964652e666f6f7465722e6465736b746f70 = Tippen schaltet das Mikrofon stumm. Wegwechseln, Minimieren oder Sperren des Bildschirms beendet den Glow ebenfalls.
 
-m77696e646f77732e676c6f772e67756964652e666f6f7465722e73686f7274637574732e6465736b746f70 = you can also set a keyboard shortcut in glow settings to open a glow from anywhere.
+m77696e646f77732e676c6f772e67756964652e666f6f7465722e73686f7274637574732e6465736b746f70 = du kannst in den Glow-Einstellungen auch ein Tastenkürzel festlegen, um einen Glow von überall zu öffnen.
 
-m77696e646f77732e676c6f772e67756964652e6d6f74696f6e2e70617573652e61313179 = pause animations
+m77696e646f77732e676c6f772e67756964652e6d6f74696f6e2e70617573652e61313179 = Animationen pausieren
 
-m77696e646f77732e676c6f772e67756964652e6d6f74696f6e2e706c61792e61313179 = play animations
+m77696e646f77732e676c6f772e67756964652e6d6f74696f6e2e706c61792e61313179 = Animationen abspielen
 
-m77696e646f77732e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e77696e6c696e7578 = esc, Ctrl+W, or hover top-right ×
+m77696e646f77732e676c6f772e67756964652e74696c652e66696e6973682e63617074696f6e2e77696e6c696e7578 = esc, Ctrl+W oder oben rechts auf × zeigen
 
-m77696e646f77732e676c6f772e67756964652e74696c652e66696e6973682e7469746c65 = finish
+m77696e646f77732e676c6f772e67756964652e74696c652e66696e6973682e7469746c65 = fertig
 
-m77696e646f77732e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e77696e646f7773 = Ctrl+G in app · tray
+m77696e646f77732e676c6f772e67756964652e74696c652e6f70656e2e63617074696f6e2e77696e646f7773 = Ctrl+G in der App · Infobereich
 
-m77696e646f77732e676c6f772e67756964652e74696c652e6f70656e2e7469746c65 = open a glow
+m77696e646f77732e676c6f772e67756964652e74696c652e6f70656e2e7469746c65 = Glow öffnen
 
-m77696e646f77732e676c6f772e67756964652e74696c652e747970652e63617074696f6e2e6465736b746f70 = click middle or start typing
+m77696e646f77732e676c6f772e67756964652e74696c652e747970652e63617074696f6e2e6465736b746f70 = in die Mitte klicken oder lostippen
 
-m77696e646f77732e676c6f772e67756964652e74696c652e747970652e7469746c65 = type instead
+m77696e646f77732e676c6f772e67756964652e74696c652e747970652e7469746c65 = stattdessen tippen
 
-m77696e646f77732e676c6f772e67756964652e74696c652e766f6963652e63617074696f6e2e77696e6c696e7578 = click edge or Ctrl+Shift+M
+m77696e646f77732e676c6f772e67756964652e74696c652e766f6963652e63617074696f6e2e77696e6c696e7578 = auf den Rand klicken oder Ctrl+Shift+M
 
-m77696e646f77732e676c6f772e67756964652e74696c652e766f6963652e7469746c65 = return to voice
+m77696e646f77732e676c6f772e67756964652e74696c652e766f6963652e7469746c65 = zurück zur Sprache
 
-m77696e646f77732e676c6f772e6d656e752e6974656d = open glow
+m77696e646f77732e676c6f772e6d656e752e6974656d = Glow öffnen
 
-m77696e646f77732e676c6f772e6d6f64652e747970652e61313179 = switch to typing
+m77696e646f77732e676c6f772e6d6f64652e747970652e61313179 = zum Tippen wechseln
 
-m77696e646f77732e676c6f772e6d6f64652e766f6963652e61313179 = switch to voice
+m77696e646f77732e676c6f772e6d6f64652e766f6963652e61313179 = zur Sprache wechseln
 
-m77696e646f77732e676c6f772e6e616d65 = glow
+m77696e646f77732e676c6f772e6e616d65 = Glow
 
-m77696e646f77732e676c6f772e73657474696e67732e67756964652e627574746f6e = show how glow works
+m77696e646f77732e676c6f772e73657474696e67732e67756964652e627574746f6e = zeigen, wie Glow funktioniert
 
-m77696e646f77732e676c6f772e73657474696e67732e696e707574732e68656164696e67 = inputs
+m77696e646f77732e676c6f772e73657474696e67732e696e707574732e68656164696e67 = Eingänge
 
-m77696e646f77732e676c6f772e73657474696e67732e6d69632e64656661756c74 = system default
+m77696e646f77732e676c6f772e73657474696e67732e6d69632e64656661756c74 = Systemstandard
 
-m77696e646f77732e676c6f772e73657474696e67732e6d69632e64656e696564 = microphone access is off
+m77696e646f77732e676c6f772e73657474696e67732e6d69632e64656e696564 = Mikrofonzugriff ist aus
 
-m77696e646f77732e676c6f772e73657474696e67732e6d69632e6c6162656c = microphone
+m77696e646f77732e676c6f772e73657474696e67732e6d69632e6c6162656c = Mikrofon
 
-m77696e646f77732e676c6f772e73657474696e67732e6d69632e6c6973746661696c6564 = couldn't list microphones
+m77696e646f77732e676c6f772e73657474696e67732e6d69632e6c6973746661696c6564 = Mikrofone konnten nicht aufgelistet werden
 
-m77696e646f77732e676c6f772e73657474696e67732e6d69632e6e6f6e65 = no microphone found
+m77696e646f77732e676c6f772e73657474696e67732e6d69632e6e6f6e65 = kein Mikrofon gefunden
 
-m77696e646f77732e676c6f772e73657474696e67732e6d69632e73656c65637465646d697373696e67 = { $name } isn't connected
+m77696e646f77732e676c6f772e73657474696e67732e6d69632e73656c65637465646d697373696e67 = { $name } ist nicht verbunden
 
-m77696e646f77732e676c6f772e73657474696e67732e6f70656e6f7373657474696e6773 = open settings
+m77696e646f77732e676c6f772e73657474696e67732e6f70656e6f7373657474696e6773 = Einstellungen öffnen
 
-m77696e646f77732e676c6f772e73657474696e67732e736176656661696c6564 = couldn't save your glow settings. try again in a moment.
+m77696e646f77732e676c6f772e73657474696e67732e736176656661696c6564 = deine Glow-Einstellungen konnten nicht gespeichert werden. versuch es in einem Moment noch einmal.
 
-m77696e646f77732e676c6f772e73657474696e67732e7363656e652e67617264656e = garden
+m77696e646f77732e676c6f772e73657474696e67732e7363656e652e67617264656e = Garten
 
-m77696e646f77732e676c6f772e73657474696e67732e7363656e652e68656164696e67 = scene
+m77696e646f77732e676c6f772e73657474696e67732e7363656e652e68656164696e67 = Szene
 
-m77696e646f77732e676c6f772e73657474696e67732e7363656e652e7374617273 = stars
+m77696e646f77732e676c6f772e73657474696e67732e7363656e652e7374617273 = Sterne
 
-m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e68656164696e67 = voice sensitivity
+m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e68656164696e67 = Sprachempfindlichkeit
 
-m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = how strongly the scene responds to a quiet voice.
+m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = wie stark die Szene auf eine leise Stimme reagiert.
 
-m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = reset to 3x
+m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e7265736574 = auf 3x zurücksetzen
 
-m77696e646f77732e676c6f772e73657474696e67732e73686f72746375742e68656164696e67 = keyboard shortcut
+m77696e646f77732e676c6f772e73657474696e67732e73686f72746375742e68656164696e67 = Tastenkürzel
 
-m77696e646f77732e676c6f772e73657474696e67732e73686f72746375742e68656c70 = open a glow from anywhere on this computer.
+m77696e646f77732e676c6f772e73657474696e67732e73686f72746375742e68656c70 = öffne einen Glow von überall auf diesem Computer.
 
-m77696e646f77732e676c6f772e73657474696e67732e7469746c65 = glow
+m77696e646f77732e676c6f772e73657474696e67732e7469746c65 = Glow
 
-m77696e646f77732e676c6f772e73746174652e6d696364656e6965642e6465736b746f70 = microphone is off · typing only
+m77696e646f77732e676c6f772e73746174652e6d696364656e6965642e6465736b746f70 = Mikrofon ist aus · nur Tippen
 
-m77696e646f77732e676c6f772e73746174652e6d69636c6f7374 = microphone disconnected · switched to typing
+m77696e646f77732e676c6f772e73746174652e6d69636c6f7374 = Mikrofon getrennt · zu Tippen gewechselt
 
-m77696e646f77732e676c6f772e73746174652e6d69636d697373696e67 = no microphone found · typing only
+m77696e646f77732e676c6f772e73746174652e6d69636d697373696e67 = kein Mikrofon gefunden · nur Tippen
 
-m77696e646f77732e676c6f772e73746174652e6d696373656c65637465646d697373696e67 = selected microphone isn't connected · typing only
+m77696e646f77732e676c6f772e73746174652e6d696373656c65637465646d697373696e67 = gewähltes Mikrofon nicht verbunden · nur Tippen
 
-m77696e646f77732e676c6f772e73746174652e6d6963756e617661696c61626c65 = microphone isn't available · typing only
+m77696e646f77732e676c6f772e73746174652e6d6963756e617661696c61626c65 = Mikrofon nicht verfügbar · nur Tippen
 
-m77696e646f77732e676c6f772e73746174652e6e6f747265616479 = glow isn't ready on this device yet. it still needs to finish setting up from your journal.
+m77696e646f77732e676c6f772e73746174652e6e6f747265616479 = Glow ist auf diesem Gerät noch nicht bereit. er muss noch die Einrichtung aus deinem Journal abschließen.
 
-m77696e646f77732e676c6f772e73746174652e6e6f7472656164792e7265747279 = try again
+m77696e646f77732e676c6f772e73746174652e6e6f7472656164792e7265747279 = erneut versuchen
 
-m77696e646f77732e676c6f772e73746174652e6f70656e6661696c6564 = glow couldn't open right now. try again in a moment.
+m77696e646f77732e676c6f772e73746174652e6f70656e6661696c6564 = Glow konnte gerade nicht geöffnet werden. versuch es in einem Moment noch einmal.
 
-m77696e646f77732e676c6f772e73746174652e736176656661696c65642e67656e65726963 = a glow couldn't be saved on this device. try again in a moment.
+m77696e646f77732e676c6f772e73746174652e736176656661696c65642e67656e65726963 = ein Glow konnte auf diesem Gerät nicht gespeichert werden. versuch es in einem Moment noch einmal.
 
-m77696e646f77732e676c6f772e73746174652e736176656661696c65642e73746f7261676566756c6c = a glow couldn't be saved because storage is full. free up space on this device and try again.
+m77696e646f77732e676c6f772e73746174652e736176656661696c65642e73746f7261676566756c6c = ein Glow konnte nicht gespeichert werden, weil der Speicher voll ist. gib auf diesem Gerät Speicherplatz frei und versuch es noch einmal.
 
-m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374 = a glow couldn't be added to your journal and stayed on this device.
+m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374 = ein Glow konnte nicht zu deinem Journal hinzugefügt werden und blieb auf diesem Gerät.
 
 m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74 = { $i18nCategory ->
     [one] { $display } braucht Aufmerksamkeit
@@ -860,27 +860,27 @@ m77696e646f77732e686f6d652e72756e6e696e67616e64706175736564 = { $runningDisplay 
 
 m77696e646f77732e686f6d652e72756e6e696e6771756965746c79 = ruhig laufend ({ $display })
 
-m77696e646f77732e686f6d652e74696c652e613131792e68696e74 = opens this tile
+m77696e646f77732e686f6d652e74696c652e613131792e68696e74 = öffnet diese Kachel
 
-m77696e646f77732e686f6d652e74696c652e613131792e6b696e64 = tile
+m77696e646f77732e686f6d652e74696c652e613131792e6b696e64 = Kachel
 
-m77696e646f77732e686f6d652e74696c652e613131792e6d6f766564 = moved to { $position } of { $count }
+m77696e646f77732e686f6d652e74696c652e613131792e6d6f766564 = auf Platz { $position } von { $count } verschoben
 
-m77696e646f77732e686f6d652e74696c652e6d656e752e6561726c696572 = move earlier
+m77696e646f77732e686f6d652e74696c652e6d656e752e6561726c696572 = nach vorne verschieben
 
-m77696e646f77732e686f6d652e74696c652e6d656e752e6c61746572 = move later
+m77696e646f77732e686f6d652e74696c652e6d656e752e6c61746572 = nach hinten verschieben
 
-m77696e646f77732e686f6d652e74696c652e6d656e752e756e70696e = remove from home
+m77696e646f77732e686f6d652e74696c652e6d656e752e756e70696e = von Start entfernen
 
-m77696e646f77732e686f6d652e74696c652e6f66666c696e65 = opens when connected
+m77696e646f77732e686f6d652e74696c652e6f66666c696e65 = öffnet sich bei Verbindung
 
-m77696e646f77732e686f6d652e74696c652e6f726967696e2e6167656e74 = made by { $agent }
+m77696e646f77732e686f6d652e74696c652e6f726967696e2e6167656e74 = erstellt von { $agent }
 
-m77696e646f77732e686f6d652e74696c652e6f726967696e2e66696c65 = added from a file
+m77696e646f77732e686f6d652e74696c652e6f726967696e2e66696c65 = aus einer Datei hinzugefügt
 
-m77696e646f77732e686f6d652e74696c652e6f726967696e2e7265636f7264 = from @{ $handle }
+m77696e646f77732e686f6d652e74696c652e6f726967696e2e7265636f7264 = von @{ $handle }
 
-m77696e646f77732e686f6d652e74696c652e6f726967696e2e7265636f72642e6e6f68616e646c65 = a public tile
+m77696e646f77732e686f6d652e74696c652e6f726967696e2e7265636f72642e6e6f68616e646c65 = eine öffentliche Kachel
 
 m77696e646f77732e696d706f72742e616c6c686973746f7279 = der gesamte Importverlauf in deinem Journal
 
@@ -1317,52 +1317,52 @@ m77696e646f77732e696d706f72742e74696c6577616974696e67636f756e74 = in Wartestellu
 
 m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = wartet auf dein Journal
 
-m77696e646f77732e6c6f63616c2e636f6e6669726d = when you confirm, your waiting memories will go to this journal.
+m77696e646f77732e6c6f63616c2e636f6e6669726d = wenn du bestätigst, gehen deine wartenden Erinnerungen in dieses Journal.
 
-m77696e646f77732e6c6f63616c2e637265617465 = create your journal
+m77696e646f77732e6c6f63616c2e637265617465 = dein Journal erstellen
 
-m77696e646f77732e6c6f63616c2e64656d6f64657669636573 = devices
+m77696e646f77732e6c6f63616c2e64656d6f64657669636573 = Geräte
 
-m77696e646f77732e6c6f63616c2e64656d6f6e6574776f726b = network
+m77696e646f77732e6c6f63616c2e64656d6f6e6574776f726b = Netzwerk
 
-m77696e646f77732e6c6f63616c2e64656d6f70616972 = pair a device
+m77696e646f77732e6c6f63616c2e64656d6f70616972 = Gerät koppeln
 
-m77696e646f77732e6c6f63616c2e64656d6f7768657265 = show me where
+m77696e646f77732e6c6f63616c2e64656d6f7768657265 = zeig mir, wo
 
-m77696e646f77732e6c6f63616c2e646570656e64656e6379 = connect your journal to set this up. you can keep gathering memories on this device in the meantime.
+m77696e646f77732e6c6f63616c2e646570656e64656e6379 = verbinde dein Journal, um das einzurichten. in der Zwischenzeit kannst du weiter Erinnerungen auf diesem Gerät sammeln.
 
-m77696e646f77732e6c6f63616c2e6578697374696e67 = i already have a journal
+m77696e646f77732e6c6f63616c2e6578697374696e67 = ich habe schon ein Journal
 
-m77696e646f77732e6c6f63616c2e6661696c6564 = this computer couldn't open the setup page. you can copy the link below.
+m77696e646f77732e6c6f63616c2e6661696c6564 = die Einrichtungsseite konnte auf diesem Computer nicht geöffnet werden. du kannst den Link unten kopieren.
 
-m77696e646f77732e6c6f63616c2e68656c70 = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a narrow screen, start with more. in the network view, scroll to devices and choose pair a device.
+m77696e646f77732e6c6f63616c2e68656c70 = öffne das Dashboard deines Journals auf dem Computer, auf dem es läuft, oder auf einem bereits damit gekoppelten Gerät. auf einem schmalen Bildschirm starte über "mehr". scrolle in der Ansicht Netzwerk zu Geräte und wähle "Gerät koppeln".
 
-m77696e646f77732e6c6f63616c2e686973746f7279 = connect your journal first so you only have to choose how far back to go once.
+m77696e646f77732e6c6f63616c2e686973746f7279 = verbinde zuerst dein Journal, damit du nur einmal wählen musst, wie weit es zurückgehen soll.
 
-m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = audio and screen memories may be missing from this count until you connect.
+m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = Audio- und Bildschirmerinnerungen fehlen in dieser Anzahl möglicherweise, bis du dich verbindest.
 
-m77696e646f77732e6c6f63616c2e696e74726f = you can start now. your memories wait on this device until you connect your journal.
+m77696e646f77732e6c6f63616c2e696e74726f = du kannst jetzt starten. deine Erinnerungen warten auf diesem Gerät, bis du dein Journal verbindest.
 
-m77696e646f77732e6c6f63616c2e6c6567656e64626f6f6b = in your journal
+m77696e646f77732e6c6f63616c2e6c6567656e64626f6f6b = in deinem Journal
 
-m77696e646f77732e6c6f63616c2e6c6567656e64646576696365 = on this device
+m77696e646f77732e6c6f63616c2e6c6567656e64646576696365 = auf diesem Gerät
 
-m77696e646f77732e6c6f63616c2e6c6567656e64706c6179 = replay animation
+m77696e646f77732e6c6f63616c2e6c6567656e64706c6179 = Animation erneut abspielen
 
-m77696e646f77732e6c6f63616c2e6c696e6b = connect your journal to open this link.
+m77696e646f77732e6c6f63616c2e6c696e6b = verbinde dein Journal, um diesen Link zu öffnen.
 
-m77696e646f77732e6c6f63616c2e73617665 = this device couldn't save your choice. try again.
+m77696e646f77732e6c6f63616c2e73617665 = deine Auswahl konnte auf diesem Gerät nicht gespeichert werden. versuch es noch einmal.
 
-m77696e646f77732e6c6f63616c2e7374617274 = let's start remembering
+m77696e646f77732e6c6f63616c2e7374617274 = lass uns mit dem Erinnern beginnen
 
-m77696e646f77732e6c6f63616c2e77616974 = your memories wait on this device until you connect your journal.
+m77696e646f77732e6c6f63616c2e77616974 = deine Erinnerungen warten auf diesem Gerät, bis du dein Journal verbindest.
 
 m77696e646f77732e6c6f63616c2e77616974696e67 = { $i18nCategory ->
-    [one] { $display } memory waiting
-   *[other] { $display } memories waiting
+    [one] { $display } Erinnerung wartet
+   *[other] { $display } Erinnerungen warten
 }
 
-m77696e646f77732e6c6f63616c2e77656c636f6d65 = welcome to solstone.
+m77696e646f77732e6c6f63616c2e77656c636f6d65 = willkommen bei solstone.
 
 m77696e646f77732e6c6f67732e617661696c61626c656c6f677361726573686f776e62656c6f77636865636b746865 = verfügbare Protokolle werden unten angezeigt. prüfe die Notizen auf Lücken, bevor du eine Kopie speicherst.
 
@@ -1410,55 +1410,55 @@ m77696e646f77732e6e6f746963652e796f75726a6f75726e616c69736261636b696e7265616368 
 
 m77696e646f77732e6e6f746963652e796f75726a6f75726e616c69736f75746f667265616368 = dein Journal ist nicht erreichbar
 
-m77696e646f77732e6e6f74696365732e6170696f6e6c79 = notification history isn't ready in your journal yet. update your journal to open it here.
+m77696e646f77732e6e6f74696365732e6170696f6e6c79 = der Benachrichtigungsverlauf ist in deinem Journal noch nicht bereit. aktualisiere dein Journal, um ihn hier zu öffnen.
 
-m77696e646f77732e6e6f74696365732e626f6479 = open notifications in your journal.
+m77696e646f77732e6e6f74696365732e626f6479 = Benachrichtigungen in deinem Journal öffnen.
 
-m77696e646f77732e6e6f74696365732e64656e696564 = windows notifications are turned off for solstone. open Settings > System > Notifications to turn them on.
+m77696e646f77732e6e6f74696365732e64656e696564 = Windows-Benachrichtigungen sind für solstone aus. öffne Einstellungen > System > Benachrichtigungen, um sie einzuschalten.
 
-m77696e646f77732e6e6f74696365732e64656e696564637461 = open windows settings
+m77696e646f77732e6e6f74696365732e64656e696564637461 = Windows-Einstellungen öffnen
 
-m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e626f6479 = everything saved stays on this PC while your journal is out of reach.
+m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e626f6479 = alles Gespeicherte bleibt auf diesem PC, solange dein Journal nicht erreichbar ist.
 
-m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e7265636f7665726564 = this PC reconnected once your journal was back in reach.
+m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e7265636f7665726564 = dieser PC hat sich wieder verbunden, sobald dein Journal wieder erreichbar war.
 
-m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e7469746c65 = this PC couldn't reach your journal
+m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e7469746c65 = dieser PC konnte dein Journal nicht erreichen
 
-m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e626f6479 = windows blocked access to a source. check your sources and windows privacy settings.
+m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e626f6479 = Windows hat den Zugriff auf eine Quelle blockiert. prüfe deine Quellen und die Windows-Datenschutzeinstellungen.
 
-m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e7265636f7665726564 = the permission warning cleared. check your sources to see what's on.
+m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e7265636f7665726564 = die Berechtigungswarnung ist verschwunden. prüfe deine Quellen, um zu sehen, was an ist.
 
-m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e7469746c65 = a source on this PC needed permission
+m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e7469746c65 = eine Quelle auf diesem PC brauchte eine Berechtigung
 
-m77696e646f77732e6e6f74696365732e6465766963652e7265736f6c766564 = resolved
+m77696e646f77732e6e6f74696365732e6465766963652e7265736f6c766564 = gelöst
 
-m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e626f6479 = intake ran into a problem. check the solstone icon in the taskbar if it hasn't cleared.
+m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e626f6479 = die Annahme ist auf ein Problem gestoßen. prüfe das solstone-Symbol in der Taskleiste, falls es sich nicht von selbst geklärt hat.
 
-m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e7265636f7665726564 = the problem cleared and intake resumed.
+m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e7265636f7665726564 = das Problem hat sich geklärt und die Annahme wurde fortgesetzt.
 
-m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e7469746c65 = intake ran into a problem on this PC
+m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e7469746c65 = die Annahme ist auf diesem PC auf ein Problem gestoßen
 
-m77696e646f77732e6e6f74696365732e686973746f7279 = notification history
+m77696e646f77732e6e6f74696365732e686973746f7279 = Benachrichtigungsverlauf
 
-m77696e646f77732e6e6f74696365732e6c6f636b6564 = your journal is locked. open it to unlock and read notifications.
+m77696e646f77732e6e6f74696365732e6c6f636b6564 = dein Journal ist gesperrt. öffne es, um es zu entsperren und Benachrichtigungen zu lesen.
 
-m77696e646f77732e6e6f74696365732e6f6666 = off. you can still open notification history anytime.
+m77696e646f77732e6e6f74696365732e6f6666 = aus. du kannst den Benachrichtigungsverlauf trotzdem jederzeit öffnen.
 
-m77696e646f77732e6e6f74696365732e6f66666c696e65 = your journal isn't reachable right now.
+m77696e646f77732e6e6f74696365732e6f66666c696e65 = dein Journal ist gerade nicht erreichbar.
 
-m77696e646f77732e6e6f74696365732e6f6c646572 = update your journal to read notification history.
+m77696e646f77732e6e6f74696365732e6f6c646572 = aktualisiere dein Journal, um den Benachrichtigungsverlauf zu lesen.
 
-m77696e646f77732e6e6f74696365732e6f6e = on. new notifications appear on windows and clear on your next sync after you read them elsewhere.
+m77696e646f77732e6e6f74696365732e6f6e = an. neue Benachrichtigungen erscheinen unter Windows und verschwinden beim nächsten Abgleich, nachdem du sie anderswo gelesen hast.
 
-m77696e646f77732e6e6f74696365732e6f70656e = open notification history
+m77696e646f77732e6e6f74696365732e6f70656e = Benachrichtigungsverlauf öffnen
 
-m77696e646f77732e6e6f74696365732e7265636f76657279 = couldn't open that notification. open notification history to see it.
+m77696e646f77732e6e6f74696365732e7265636f76657279 = diese Benachrichtigung konnte nicht geöffnet werden. öffne den Benachrichtigungsverlauf, um sie zu sehen.
 
-m77696e646f77732e6e6f74696365732e73656374696f6e = notifications
+m77696e646f77732e6e6f74696365732e73656374696f6e = Benachrichtigungen
 
-m77696e646f77732e6e6f74696365732e746f67676c65 = notifications on this PC
+m77696e646f77732e6e6f74696365732e746f67676c65 = Benachrichtigungen auf diesem PC
 
-m77696e646f77732e6e6f74696365732e756e706169726564 = pair a journal first to read notification history.
+m77696e646f77732e6e6f74696365732e756e706169726564 = kopple zuerst ein Journal, um den Benachrichtigungsverlauf zu lesen.
 
 m77696e646f77732e6f6273696469616e2e63686f6f73656f6273696469616e7661756c74 = deinen Obsidian-Vault wählen
 
@@ -1550,15 +1550,15 @@ m77696e646f77732e70696c6c2e72656675736564 = erneut koppeln
 
 m77696e646f77732e70696c6c2e7265667573656477616974696e67 = erneut koppeln · wartend: { $waiting }
 
-m77696e646f77732e70696c6c2e73796e63696e67 = { $display } syncing
+m77696e646f77732e70696c6c2e73796e63696e67 = wird abgeglichen: { $display }
 
-m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = syncing
+m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = wird abgeglichen
 
 m77696e646f77732e70696c6c2e73796e63706175736564 = Abgleich pausiert
 
 m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67 = Abgleich pausiert · wartend: { $waiting }
 
-m77696e646f77732e70696c6c2e77616974696e67 = { $display } waiting
+m77696e646f77732e70696c6c2e77616974696e67 = wartend: { $display }
 
 m77696e646f77732e7175616e746974792e686f757273 = { $i18nCategory ->
     [one] { $display } Stunde
@@ -1590,25 +1590,25 @@ m77696e646f77732e7175616e746974792e73637265656e73686f7473 = { $i18nCategory ->
    *[other] { $display } Bildschirmfotos
 }
 
-m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = activity intake stopped on this PC. turn off activity if you don't need it right now.
+m77696e646f77732e73637265656e2e6163746976697479646567726164656464657461696c = die Desktop-Aktivitäts-Annahme wurde auf diesem PC gestoppt. schalte Desktop-Aktivität aus, wenn du sie gerade nicht brauchst.
 
-m77696e646f77732e73637265656e2e61637469766974796661756c7464657461696c = activity intake stopped after retrying. restart intake to try again.
+m77696e646f77732e73637265656e2e61637469766974796661756c7464657461696c = die Desktop-Aktivitäts-Annahme wurde nach erneuten Versuchen gestoppt. starte die Annahme neu, um es noch einmal zu versuchen.
 
-m77696e646f77732e73637265656e2e61637469766974796661756c7474696c65 = activity intake stopped.
+m77696e646f77732e73637265656e2e61637469766974796661756c7474696c65 = Desktop-Aktivitäts-Annahme gestoppt.
 
-m77696e646f77732e73637265656e2e6661756c7464657461696c = screen intake stopped after retrying. restart intake to try again.
+m77696e646f77732e73637265656e2e6661756c7464657461696c = die Bildschirm-Annahme wurde nach erneuten Versuchen gestoppt. starte die Annahme neu, um es noch einmal zu versuchen.
 
-m77696e646f77732e73637265656e2e6661756c7474696c65 = screen intake stopped.
+m77696e646f77732e73637265656e2e6661756c7474696c65 = Bildschirm-Annahme gestoppt.
 
-m77696e646f77732e73637265656e2e706f6c6963796661756c7464657461696c = screen intake and app, window, and page details stop while your left-out list can't be read. reset it to the default list.
+m77696e646f77732e73637265656e2e706f6c6963796661756c7464657461696c = die Bildschirm-Annahme sowie App-, Fenster- und Seitendetails stoppen, solange deine Liste ausgelassener Elemente nicht gelesen werden kann. setze sie auf die Standardliste zurück.
 
-m77696e646f77732e73637265656e2e706f6c6963796661756c7474696c65 = couldn't read your left-out list.
+m77696e646f77732e73637265656e2e706f6c6963796661756c7474696c65 = deine Liste ausgelassener Elemente konnte nicht gelesen werden.
 
-m77696e646f77732e73637265656e2e72657365746578636c7573696f6e73 = reset left-out list
+m77696e646f77732e73637265656e2e72657365746578636c7573696f6e73 = Liste ausgelassener Elemente zurücksetzen
 
-m77696e646f77732e73637265656e2e72657365746578636c7573696f6e736661696c6564 = couldn't save your left-out list. check free space on this PC, then try again.
+m77696e646f77732e73637265656e2e72657365746578636c7573696f6e736661696c6564 = deine Liste ausgelassener Elemente konnte nicht gespeichert werden. prüfe den freien Speicherplatz auf diesem PC und versuch es noch einmal.
 
-m77696e646f77732e73637265656e2e7475726e6f66666163746976697479 = turn off activity
+m77696e646f77732e73637265656e2e7475726e6f66666163746976697479 = Desktop-Aktivität ausschalten
 
 m77696e646f77732e73637265656e73686f74732e6272696e67636f756e74 = { $i18nCategory ->
     [one] { $display } Bildschirmfoto übernehmen
@@ -1620,7 +1620,7 @@ m77696e646f77732e73637265656e73686f74732e63616e74636f756e74 = { $i18nCategory ->
    *[other] { $display } Bildschirmfotos können nicht übernommen werden und bleiben im Ordner.
 }
 
-m77696e646f77732e73637265656e73686f74732e756e7265616461626c65 = can't read { $folder }.
+m77696e646f77732e73637265656e73686f74732e756e7265616461626c65 = { $folder } kann nicht gelesen werden.
 
 m77696e646f77732e73637265656e73686f74732e756e7265616461626c65636f756e74 = { $i18nCategory ->
     [one] { $display } Bildschirmfoto konnte nicht gelesen werden.
@@ -1675,39 +1675,39 @@ m77696e646f77732e736f6369616c6a6f696e2e7374696c6c6e6f747265616479 = gerade eben 
 
 m77696e646f77732e736f6369616c6a6f696e2e756e726561636861626c65 = dein Journal konnte gerade nicht geprüft werden. die Einladung bleibt auf diesem Gerät gespeichert. versuch es in einem Moment noch einmal.
 
-m77696e646f77732e746563686e6963616c2e6c6973746661696c6564 = couldn't read held items right now.
+m77696e646f77732e746563686e6963616c2e6c6973746661696c6564 = zurückgehaltene Elemente konnten gerade nicht gelesen werden.
 
-m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = on this PC
+m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = auf diesem PC
 
-m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = items that couldn't finish saving or go into your journal. they stay here unless you remove them.
+m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = Elemente, die nicht fertig gespeichert werden oder nicht in dein Journal gehen konnten. sie bleiben hier, solange du sie nicht entfernst.
 
-m77696e646f77732e746563686e6963616c2e726566757365646e6f7465 = { $display } waiting longer before trying again.
+m77696e646f77732e746563686e6963616c2e726566757365646e6f7465 = länger wartend vor erneutem Versuch: { $display }
 
-m77696e646f77732e746563686e6963616c2e72656d6f7665 = remove
+m77696e646f77732e746563686e6963616c2e72656d6f7665 = entfernen
 
-m77696e646f77732e746563686e6963616c2e72656d6f7665636f6e6669726d = remove from this PC?
+m77696e646f77732e746563686e6963616c2e72656d6f7665636f6e6669726d = von diesem PC entfernen?
 
-m77696e646f77732e746563686e6963616c2e72656d6f76656661696c6564 = couldn't remove this item right now.
+m77696e646f77732e746563686e6963616c2e72656d6f76656661696c6564 = dieses Element konnte gerade nicht entfernt werden.
 
-m77696e646f77732e74696c652e6d656e752e6d616e616765 = manage in tiles
+m77696e646f77732e74696c652e6d656e752e6d616e616765 = in Kacheln verwalten
 
-m77696e646f77732e74696c652e6d656e752e6d6f72656f7074696f6e73 = more options
+m77696e646f77732e74696c652e6d656e752e6d6f72656f7074696f6e73 = weitere Optionen
 
-m77696e646f77732e74696c652e6d656e752e72656c6f6164 = reload
+m77696e646f77732e74696c652e6d656e752e72656c6f6164 = neu laden
 
-m77696e646f77732e74696c652e6d656e752e72656c6f616474696c65 = reload tile
+m77696e646f77732e74696c652e6d656e752e72656c6f616474696c65 = Kachel neu laden
 
-m77696e646f77732e74696c652e6e6f746963652e62757379 = too many tiles are open on your journal. close one you're not using, or try again later.
+m77696e646f77732e74696c652e6e6f746963652e62757379 = zu viele Kacheln sind in deinem Journal offen. schließe eine, die du nicht nutzt, oder versuch es später noch einmal.
 
-m77696e646f77732e74696c652e6e6f746963652e63617074696f6e = tiles
+m77696e646f77732e74696c652e6e6f746963652e63617074696f6e = Kacheln
 
-m77696e646f77732e74696c652e6e6f746963652e636c6f736564 = this tile closed. open it again from home if it's still there.
+m77696e646f77732e74696c652e6e6f746963652e636c6f736564 = diese Kachel wurde geschlossen. öffne sie erneut auf Start, wenn sie noch dort ist.
 
-m77696e646f77732e74696c652e6e6f746963652e67617465 = tiles need a newer version of Microsoft Edge WebView2 to open.
+m77696e646f77732e74696c652e6e6f746963652e67617465 = Kacheln benötigen eine neuere Version von Microsoft Edge WebView2 zum Öffnen.
 
-m77696e646f77732e74696c652e6e6f746963652e6f66666c696e65 = your journal isn't reachable right now. reconnect to open this tile.
+m77696e646f77732e74696c652e6e6f746963652e6f66666c696e65 = dein Journal ist gerade nicht erreichbar. verbinde dich erneut, um diese Kachel zu öffnen.
 
-m77696e646f77732e74696c652e6e6f746963652e756e706169726564 = connect your journal to open this tile.
+m77696e646f77732e74696c652e6e6f746963652e756e706169726564 = verbinde dein Journal, um diese Kachel zu öffnen.
 
 m77696e646f77732e74696c652e77696e646f772e7469746c65 = { $name } · { $origin }
 
@@ -1735,9 +1735,9 @@ m77696e646f77732e74696d652e74616b656e686f757273 = { $i18nCategory ->
 
 m77696e646f77732e747261792e636865636b666f7275706461746573 = nach Aktualisierungen suchen…
 
-m77696e646f77732e747261792e636f6e6e6563746564616c6c6361756768747570 = connected · all caught up
+m77696e646f77732e747261792e636f6e6e6563746564616c6c6361756768747570 = verbunden · alles auf dem neuesten Stand
 
-m77696e646f77732e747261792e636f6e6e656374656477616974696e67 = connected · { $display } waiting
+m77696e646f77732e747261792e636f6e6e656374656477616974696e67 = verbunden · wartend: { $display }
 
 m77696e646f77732e747261792e68726d696e = { NUMBER($count, useGrouping: 0) } h { NUMBER($count2, useGrouping: 0) } min
 
@@ -1993,7 +1993,7 @@ m77696e646f77732e75692e636f756c646e746f70656e796f75726a6f75726e616c7472796167616
 
 m77696e646f77732e75692e636f756c646e747265616368796f75726a6f75726e616c6f766572796f7572 = dein Journal war über dein privates Netzwerk nicht erreichbar. verbinde dich mit demselben WLAN wie dein Journal und versuch es erneut mit einem neuen Kopplungslink aus deinem Journal.
 
-m77696e646f77732e75692e636f756c646e7472656164696d706f7274736f6e746869736465766963656e6f7468696e676861736265656e72656d6f = couldn't read imports on this PC. nothing has been removed.
+m77696e646f77732e75692e636f756c646e7472656164696d706f7274736f6e746869736465766963656e6f7468696e676861736265656e72656d6f = die Importe auf diesem PC konnten nicht gelesen werden. nichts wurde entfernt.
 
 m77696e646f77732e75692e636f756c646e7472656164796f75727361766564736f7572636563686f69636573 = deine gespeicherte Auswahl der Quellen ließ sich nicht lesen. die Quellen sind aus. wähle sie in den Einstellungen erneut aus.
 
@@ -2484,7 +2484,7 @@ m77696e646f77732e75692e73746f7265646f6e746869737063 = auf diesem PC gespeichert
 
 m77696e646f77732e75692e73796e63 = Abgleich
 
-m77696e646f77732e75692e73796e63696e67746f796f75726a6f75726e616c = syncing to your journal…
+m77696e646f77732e75692e73796e63696e67746f796f75726a6f75726e616c = wird mit deinem Journal abgeglichen…
 
 m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6164646d697373696e677061727473 = fehlende Teile hinzufügen…
 
@@ -2796,7 +2796,7 @@ m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e65727
 
 m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367 = { $errorMessage } wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
 
-m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6a6f75726e616c6572726f722e7469746c65 = import needs attention
+m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6a6f75726e616c6572726f722e7469746c65 = Import braucht Aufmerksamkeit
 
 m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6d697373696e67626f6479 = verbinde das Laufwerk erneut oder suche den unveränderten Export, um erneut zu scannen und den Rest zu übernehmen.
 
@@ -3177,7 +3177,7 @@ m77696e646f77732e75692e77616974696e67776f7264 = wartet
 
 m77696e646f77732e75692e77686174616e737765726564 = was geantwortet hat
 
-m77696e646f77732e75692e77686174697377616974696e67 = what is waiting
+m77696e646f77732e75692e77686174697377616974696e67 = was wartet
 
 m77696e646f77732e75692e7768617473616c7265616479696e796f75726a6f75726e616c73746179737768656e796f7570617573656f727475726e = was schon in deinem Journal ist, bleibt, wenn du pausierst oder das ausschaltest.
 
