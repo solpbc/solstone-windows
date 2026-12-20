@@ -849,7 +849,7 @@ function lookForFoundJournal(): void {
   if (!dump || foundJournalConnecting || pairingBusy || !foundJournalLookApplies(dump)) {
     if (foundJournal && !foundJournalConnecting) {
       foundJournal = null;
-      requestRerender();
+      showFoundJournalChange();
     }
     return;
   }
@@ -866,8 +866,16 @@ function lookForFoundJournal(): void {
       const next = found && displayableMark(found.mark) ? found : null;
       if (next?.instance_id === foundJournal?.instance_id) return;
       foundJournal = next;
-      requestRerender();
+      showFoundJournalChange();
     });
+}
+
+// A focused paste field holds back other background renders, but this offer is
+// what an owner in that field is waiting for, so it renders now and rerender()
+// puts the field's focus, caret and draft back.
+function showFoundJournalChange(): void {
+  if (document.activeElement?.getAttribute("data-automation-id") === ids["settings.pairing.input"]) rerender();
+  else requestRerender();
 }
 
 async function connectFoundJournal(found: FoundJournal): Promise<void> {
@@ -11934,6 +11942,9 @@ function rerender(): void {
   const hadFocusWizardPrimary = focusWizardPrimary;
   const hadFocusDeskPaneTitle = focusDeskPaneTitle;
   const active = document.activeElement;
+  const caret = active instanceof HTMLInputElement && active.selectionStart !== null
+    ? { value: active.value, start: active.selectionStart, end: active.selectionEnd, direction: active.selectionDirection }
+    : null;
   let activeSelector: string | null = null;
   if (!hadFocusWizardPrimary && !hadFocusDeskPaneTitle && active && active !== document.body) {
     const autoId = active.getAttribute("data-automation-id");
@@ -11982,6 +11993,9 @@ function rerender(): void {
     const el = document.querySelector(activeSelector) as HTMLElement | null;
     if (el && el !== document.activeElement && typeof el.focus === "function") {
       el.focus();
+      if (caret && el instanceof HTMLInputElement && el.value === caret.value) {
+        el.setSelectionRange(caret.start, caret.end, caret.direction ?? undefined);
+      }
       if (el.id === "pair-guide-toggle") {
         el.closest<HTMLElement>(".pair-guide[open]")?.scrollIntoView?.({ block: "nearest" });
       }
