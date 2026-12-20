@@ -3087,14 +3087,11 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   }
   if (found) {
     pane.append(renderFoundJournal(found, pairing.detail === "keyed_local_failed"));
-  } else {
+  } else if (paired) {
     pane.append(
       valueRow(
         t("windows.ui.mark"),
-        automation(
-          renderMarkCard(paired ? pairing.mark : null, paired ? "unavailable" : "generic"),
-          ids["settings.pairing.mark"],
-        ),
+        automation(renderMarkCard(pairing.mark, "unavailable"), ids["settings.pairing.mark"]),
       ),
     );
   }
@@ -3401,6 +3398,15 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
 
   if (!connectedInSetup) pane.append(inputRow);
   if (!connectedInSetup && pairInputError) pane.append(linkError);
+  // Keep directions and the link together, ahead of an empty mark.
+  if (!found && !paired) {
+    pane.append(
+      valueRow(
+        t("windows.ui.mark"),
+        automation(renderMarkCard(null, "generic"), ids["settings.pairing.mark"]),
+      ),
+    );
+  }
   return pane;
 }
 

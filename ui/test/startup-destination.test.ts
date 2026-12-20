@@ -249,6 +249,9 @@ describe("where the settings window opens", () => {
     });
     if (choice === "connect") {
       expect(byId(ids["settings.pairing.input"])).not.toBeNull();
+      const input = byId(ids["settings.pairing.input"])!;
+      const placeholder = byId(ids["settings.pairing.mark"])!;
+      expect(input.compareDocumentPosition(placeholder) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       const guide = document.querySelector<HTMLDetailsElement>(".pair-guide")!;
       guide.querySelector("summary")!.click();
       await vi.runAllTimersAsync();
