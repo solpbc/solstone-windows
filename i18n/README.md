@@ -1,7 +1,9 @@
 # Windows string catalog
 
-The Windows app renders its own labels, messages and accessible names from
-`catalog/source/en-US.ftl`. Only `en-US` is included in production. The Rust
+The Windows app renders its own labels, messages and accessible names from the
+catalog in `catalog/` (English source in `catalog/source/en-US.ftl`). Production
+includes `en-US`, `de`, `es-419`, `fr`, `hi`, `it`, `my`, `te`, `th` and
+`zh-Hans`. The Rust
 resources in `crates/observer-model/i18n/generated/` and ESM resources in
 `i18n/generated/` are built from the same catalog.
 
@@ -69,4 +71,4 @@ Windows system UI.
 
 ## Draft locales
 
-Draft locales registered in the pinned locale registry (`development` released, `production` withheld; including `es-419`, `de`, `it` and `te`) keep their draft translations in `catalog/translations/<locale>.ftl` (or sharded files under `catalog/translations/<locale>/`), and production builds exclude them. Unapproved legal and statutory messages stay absent from draft translation files and fall back to English in development builds. When editing English prose, run `i18n-catalog lock` to refresh `source-lock.json`, copy each changed `source` hash into its sidecar `source_revision`, and do not pass `--acknowledge <locale>` for any draft locale: leaving prior acknowledgments untouched marks edited draft entries stale until a translator updates them.
+Any future draft locale registered in the pinned locale registry (`tier: "draft"`; `development` released, `production` withheld) keeps its draft translations in `catalog/translations/<locale>.ftl` (or sharded files under `catalog/translations/<locale>/`), and production builds exclude it. The nine translated locales (`de`, `es-419`, `fr`, `hi`, `it`, `my`, `te`, `th` and `zh-Hans`) are released in production alongside `en-US`. Unapproved legal and statutory messages stay absent from translation files for draft and ordinary release locales and fall back to English in development and production builds. When editing English prose, run `i18n-catalog lock i18n/catalog` to refresh `source-lock.json`, copy each changed `source` hash into its sidecar `source_revision`, and do not pass `--acknowledge <locale>` for any locale whose translation you have not updated: leaving prior acknowledgments untouched marks edited entries stale until a translator updates them.
