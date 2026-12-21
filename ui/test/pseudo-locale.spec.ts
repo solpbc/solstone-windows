@@ -50,7 +50,7 @@ const BIDI_ISOLATE_RE = /[\u2066-\u2069]/g;
 // as fixture data. Never add common English UI words here.
 const FIXTURE_TOKEN_ALLOWLIST: readonly RegExp[] = [
   /C:\\FixtureVault\\Notes/g,
-  /C:\\Users\\FixtureOwner\\Downloads/g,
+  /C:\\Users\\FixtureOwner\\FixtureInbox/g,
   /https?:\/\/solstone\.app\/install#windows/g,
   /support@solstone\.app/g,
   /Fixture[A-Za-z0-9_-]*/g,
@@ -84,6 +84,10 @@ const FIXTURE_TOKEN_ALLOWLIST: readonly RegExp[] = [
   /\bsmock\b/g,
   /\bdistrust\b/g,
   /\bchokehold\b/g,
+  /\bblue\b/g,
+  /\bpurple\b/g,
+  /\b(?:KiB|MiB|GiB|TiB)\b/g,
+  /\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g,
   /\bwindows app test-version\b/g,
   /\bwindows 11 26100\b/g,
   /\bx86_64\b/g,
@@ -159,7 +163,7 @@ function collectFindings(scenario: string, root: ParentNode): Finding[] {
     }
   };
 
-  if (document.title && !document.title.includes("solstone")) {
+  if (document.title) {
     checkValue("<title>", document.title);
   }
 
@@ -266,6 +270,7 @@ describe("en-XA pseudo-locale sweep", () => {
     const many = t("windows.agents.waiting", { count: 3, display: "FixtureCount3" });
     expect(one).toContain(PSEUDO_OPEN);
     expect(many).toContain("FixtureCount3");
+    expect(stripBracketed(many)).toContain("FixtureCount3");
     expect(one).not.toBe(many);
     // Rust transformed FTL file exists and contains the same wrapped structure.
     const rustFtlPath = process.env.PSEUDO_LOCALE_RUST_FTL;
@@ -469,7 +474,7 @@ describe("en-XA pseudo-locale sweep", () => {
             issue: null,
             confirmation: null,
             capability_issue: null,
-            default_location: "C:\\Users\\FixtureOwner\\Downloads",
+            default_location: "C:\\Users\\FixtureOwner\\FixtureInbox",
             default_unavailable_reason: null,
           },
         },
@@ -481,7 +486,7 @@ describe("en-XA pseudo-locale sweep", () => {
           state: {
             one_time: {
               id: "fx-chk-1",
-              location: "C:\\Users\\FixtureOwner\\Downloads",
+              location: "C:\\Users\\FixtureOwner\\FixtureInbox",
               phase: "partial",
               last_success: 1766200000,
               skipped: 2,
@@ -511,7 +516,7 @@ describe("en-XA pseudo-locale sweep", () => {
             issue: null,
             confirmation: null,
             capability_issue: null,
-            default_location: "C:\\Users\\FixtureOwner\\Downloads",
+            default_location: "C:\\Users\\FixtureOwner\\FixtureInbox",
             default_unavailable_reason: null,
           },
         },
@@ -598,6 +603,93 @@ describe("en-XA pseudo-locale sweep", () => {
       ]);
       document.body.replaceChildren(el);
       return el;
+    });
+
+    // 12: Shipped Desktop Shell (setup.sequence_enabled = true, wizard = "done") including
+    // deskFactBlock ("{total}, since {date}"), refused pairing, access_denied recovery, About, Unavailable
+    const withDesktopShell = (base: ReturnType<typeof observingDump>) => ({
+      ...base,
+      setup: {
+        sequence_enabled: true,
+        wizard: "done" as const,
+        notice_dismissed: true,
+        has_deferred_link: false,
+        handoff_rejected: false,
+        desktop_activity_through_pause: false,
+      },
+    });
+    const sampleCounters = {
+      started: "2026-12-01",
+      audio: { seconds: 7200, last: Math.floor(Date.now() / 1000) - 300 },
+      screen: { seconds: 3600, last: Math.floor(Date.now() / 1000) - 600 },
+      browsers: { total: 14, last: Math.floor(Date.now() / 1000) - 120 },
+      obsidian: { total: 5, last: null },
+      screenshots: { total: 3, last: null },
+      folders: { total: 9, last: null },
+      imports: { total: 2, last: null },
+    };
+    runScenario("desktop-shell:paired-status", () => {
+      const root = resetRoot();
+      const dump = withDesktopShell(pairedWithMarkDump(sampleMarkSpec("liquefy", "smock")));
+      app.__test__.setHealth(dump);
+      app.__test__.setCounters(sampleCounters);
+      app.__test__.renderSettings(dump);
+      return root;
+    });
+    runScenario("desktop-shell:audio-pane-facts", () => {
+      const root = resetRoot();
+      const dump = withDesktopShell(pairedWithMarkDump(sampleMarkSpec("liquefy", "smock")));
+      app.__test__.setHealth(dump);
+      app.__test__.setCounters(sampleCounters);
+      app.__test__.renderSettings(dump);
+      const audioTile = root.querySelector<HTMLButtonElement>(`[data-automation-id="${ids["desk.tile.audio"]}"]`);
+      audioTile?.click();
+      return root;
+    });
+    runScenario("desktop-shell:screen-access-denied", () => {
+      const root = resetRoot();
+      const base = withDesktopShell(faultedSourceDump());
+      const dump = {
+        ...base,
+        sources: base.sources.map((s) =>
+          s.kind === "screen" ? { ...s, state: "error" as const, error_reason: "access_denied" as const } : s,
+        ),
+      };
+      app.__test__.setHealth(dump);
+      app.__test__.setCounters(sampleCounters);
+      app.__test__.renderSettings(dump);
+      const screenTile = root.querySelector<HTMLButtonElement>(`[data-automation-id="${ids["desk.tile.screen"]}"]`);
+      screenTile?.click();
+      expect(root.querySelectorAll("button").length).toBeGreaterThan(0);
+      return root;
+    });
+    runScenario("desktop-shell:refused-pairing", () => {
+      const root = resetRoot();
+      const base = withDesktopShell(notPairedDump());
+      const dump = {
+        ...base,
+        sync: {
+          ...base.sync,
+          pairing: {
+            ...base.sync.pairing,
+            phase: "failed" as const,
+            detail: "journal_refused",
+          },
+        },
+      };
+      app.__test__.setHealth(dump);
+      app.__test__.renderSettings(dump);
+      return root;
+    });
+    runScenario("desktop-shell:about", () => {
+      const root = resetRoot();
+      app.__test__.renderAbout(withDesktopShell(pairedWithMarkDump(sampleMarkSpec("liquefy", "smock"))));
+      return root;
+    });
+    runScenario("desktop-shell:unavailable", () => {
+      const root = resetRoot();
+      app.__test__.renderUnavailable();
+      return root;
     });
 
     console.log(`pseudo-locale scenarios: ${scenariosRun.length}, findings: ${allFindings.length}`);

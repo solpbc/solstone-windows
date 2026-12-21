@@ -28103,6 +28103,50 @@
     {
       "bundle": "windows",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"de\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, MessageId, named_args)",
@@ -76740,6 +76784,50 @@
       "own_reader_call": "render(\"en-US\", \"windows.ui.alreadyonhome\", &[])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e616c72656164796f6e686f6d65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"en-US\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
       "target": "rust"
     },
     {
@@ -125387,6 +125475,50 @@
     {
       "bundle": "windows",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"es-419\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, MessageId, named_args)",
@@ -174024,6 +174156,50 @@
       "own_reader_call": "render(\"fr\", \"windows.ui.alreadyonhome\", &[])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e616c72656164796f6e686f6d65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"fr\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
       "target": "rust"
     },
     {
@@ -222671,6 +222847,50 @@
     {
       "bundle": "windows",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"hi\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, MessageId, named_args)",
@@ -271308,6 +271528,50 @@
       "own_reader_call": "render(\"it\", \"windows.ui.alreadyonhome\", &[])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e616c72656164796f6e686f6d65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"it\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
       "target": "rust"
     },
     {
@@ -319955,6 +320219,50 @@
     {
       "bundle": "windows",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"my\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, MessageId, named_args)",
@@ -368592,6 +368900,50 @@
       "own_reader_call": "render(\"te\", \"windows.ui.alreadyonhome\", &[])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e616c72656164796f6e686f6d65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"te\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
       "target": "rust"
     },
     {
@@ -417239,6 +417591,50 @@
     {
       "bundle": "windows",
       "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"th\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, MessageId, named_args)",
@@ -465876,6 +466272,50 @@
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.alreadyonhome\", &[])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e616c72656164796f6e686f6d65",
+      "target": "rust"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "total",
+            "type": "string",
+            "value": "sample"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, MessageId, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.ui.amountsince\u0004m77696e646f77732e75692e616d6f756e7473696e6365",
+        "gettext_plural_key": "m77696e646f77732e75692e616d6f756e7473696e6365_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.ui.amountsince",
+        "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "resource-golden",
+      "expected": "⁨sample⁩, since ⁨sample⁩",
+      "folder": null,
+      "inputs": {
+        "date": "sample",
+        "total": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "⁨sample⁩, since ⁨sample⁩",
+      "message_id": "windows.ui.amountsince",
+      "own_reader": "rust-api",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.ui.amountsince\", &[(\"date\", Value::String(\"sample\")), (\"total\", Value::String(\"sample\"))])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e75692e616d6f756e7473696e6365",
       "target": "rust"
     },
     {

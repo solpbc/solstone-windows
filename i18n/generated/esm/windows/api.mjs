@@ -5515,6 +5515,14 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.ui.amountsince": {
+    resourceKey: "m77696e646f77732e75692e616d6f756e7473696e6365",
+    formatIntent: "text",
+    arguments: [
+      { name: "total", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "date", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
   "windows.ui.anewlinkfromyourjournalcanbepastedhere": {
     resourceKey: "m77696e646f77732e75692e616e65776c696e6b66726f6d796f75726a6f75726e616c63616e626570617374656468657265",
     formatIntent: "text",

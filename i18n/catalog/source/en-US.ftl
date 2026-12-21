@@ -3089,3 +3089,5 @@ windows.local.doorcreate = set up a journal
 windows.local.doorhaveone = i already have one
 
 windows.local.doorhaveonesub = paste a pairing link from your journal
+
+windows.ui.amountsince = { $total }, since { $date }

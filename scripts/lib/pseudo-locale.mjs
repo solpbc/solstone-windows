@@ -52,7 +52,7 @@ function escapeStringLiteral(value) {
     .replace(/\n/g, "\\u000a");
 }
 
-function serializeInline(expr) {
+function serializeInline(expr, ctx) {
   if (expr === null || expr === undefined) return "";
   if (typeof expr === "string") return expr;
   switch (expr.type) {
@@ -67,14 +67,14 @@ function serializeInline(expr) {
     case "term": {
       const base = expr.attr ? `-${expr.name}.${expr.attr}` : `-${expr.name}`;
       if (!expr.args || expr.args.length === 0) return base;
-      return `${base}(${expr.args.map(serializeInline).join(", ")})`;
+      return `${base}(${expr.args.map((a) => serializeInline(a, ctx)).join(", ")})`;
     }
     case "narg":
-      return `${expr.name}: ${serializeInline(expr.value)}`;
+      return `${expr.name}: ${serializeInline(expr.value, ctx)}`;
     case "func":
-      return `${expr.name}(${expr.args.map(serializeInline).join(", ")})`;
+      return `${expr.name}(${expr.args.map((a) => serializeInline(a, ctx)).join(", ")})`;
     case "select":
-      return serializeSelect(expr);
+      return serializeSelect(expr, ctx);
     default:
       throw new Error(`Unsupported Fluent AST node: ${expr.type}`);
   }
@@ -85,12 +85,21 @@ function serializeVariantKey(key) {
   return key.value;
 }
 
+function wrapTextSegment(segment) {
+  if (!segment || !/[A-Za-z]/.test(segment)) return segment;
+  const lead = segment.match(/^\s*/)[0];
+  const trail = segment.match(/\s*$/)[0];
+  const core = segment.slice(lead.length, segment.length - trail.length);
+  if (!core) return segment;
+  return `${lead}\u27E6${pseudoTransformText(core)}\u27E7${trail}`;
+}
+
 function serializePatternContent(pattern, { cliWarnings, messageId }) {
   if (typeof pattern === "string") {
     for (const m of pattern.matchAll(CLI_FLAG_RE)) {
       cliWarnings.push({ id: messageId, flag: m[1], text: pattern });
     }
-    return pseudoTransformText(pattern);
+    return wrapTextSegment(pattern);
   }
   if (!Array.isArray(pattern)) {
     throw new Error(`Unexpected Fluent pattern node for ${messageId}: ${typeof pattern}`);
@@ -101,12 +110,12 @@ function serializePatternContent(pattern, { cliWarnings, messageId }) {
         for (const m of part.matchAll(CLI_FLAG_RE)) {
           cliWarnings.push({ id: messageId, flag: m[1], text: part });
         }
-        return pseudoTransformText(part);
+        return wrapTextSegment(part);
       }
       if (part.type === "select") {
         return `{ ${serializeSelect(part, { cliWarnings, messageId })} }`;
       }
-      return `{ ${serializeInline(part)} }`;
+      return `{ ${serializeInline(part, { cliWarnings, messageId })} }`;
     })
     .join("");
 }
@@ -116,17 +125,12 @@ function indentContinuation(text) {
   return text.replace(/\n/g, "\n    ");
 }
 
-function wrapPseudo(content) {
-  if (content === "") return "";
-  return `\u27E6${content}\u27E7`;
-}
-
 function serializeSelect(node, ctx) {
-  const lines = [`${serializeInline(node.selector)} ->`];
+  const lines = [`${serializeInline(node.selector, ctx)} ->`];
   node.variants.forEach((variant, idx) => {
     const marker = idx === node.star ? "*" : " ";
     const key = serializeVariantKey(variant.key);
-    const body = wrapPseudo(serializePatternContent(variant.value, ctx));
+    const body = serializePatternContent(variant.value, ctx);
     const indented = body.includes("\n") ? `\n        ${body.replace(/\n/g, "\n        ")}` : ` ${body}`;
     lines.push(`   ${marker}[${key}]${indented}`);
   });
@@ -157,11 +161,10 @@ export function pseudoTransformFtl(ftlSource) {
     }
 
     const content = serializePatternContent(entry.value, ctx);
-    const wrapped = wrapPseudo(content);
-    if (wrapped.includes("\n")) {
-      out.push(`${entry.id} =\n    ${indentContinuation(wrapped)}`);
+    if (content.includes("\n")) {
+      out.push(`${entry.id} =\n    ${indentContinuation(content)}`);
     } else {
-      out.push(`${entry.id} = ${wrapped}`);
+      out.push(`${entry.id} = ${content}`);
     }
   }
 

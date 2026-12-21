@@ -881,6 +881,7 @@ pub enum MessageId {
     m77696e646f77732e75692e616c6c736f75726365736f6e,
     m77696e646f77732e75692e616c6f75646572696e707574666f7271756965746d6963726f70686f6e65736368616e676573,
     m77696e646f77732e75692e616c72656164796f6e686f6d65,
+    m77696e646f77732e75692e616d6f756e7473696e6365,
     m77696e646f77732e75692e616e65776c696e6b66726f6d796f75726a6f75726e616c63616e626570617374656468657265,
     m77696e646f77732e75692e616e6f7468657270616972696e676c696e6b636f756c646e6f7462656164646564,
     m77696e646f77732e75692e617072696c,
@@ -2392,6 +2393,7 @@ pub fn render_dotted_with_options(locale: &str, dotted_id: &str, args: &[(&str, 
         ("windows.ui.allsourceson", MessageId::m77696e646f77732e75692e616c6c736f75726365736f6e),
         ("windows.ui.alouderinputforquietmicrophoneschanges", MessageId::m77696e646f77732e75692e616c6f75646572696e707574666f7271756965746d6963726f70686f6e65736368616e676573),
         ("windows.ui.alreadyonhome", MessageId::m77696e646f77732e75692e616c72656164796f6e686f6d65),
+        ("windows.ui.amountsince", MessageId::m77696e646f77732e75692e616d6f756e7473696e6365),
         ("windows.ui.anewlinkfromyourjournalcanbepastedhere", MessageId::m77696e646f77732e75692e616e65776c696e6b66726f6d796f75726a6f75726e616c63616e626570617374656468657265),
         ("windows.ui.anotherpairinglinkcouldnotbeadded", MessageId::m77696e646f77732e75692e616e6f7468657270616972696e676c696e6b636f756c646e6f7462656164646564),
         ("windows.ui.april", MessageId::m77696e646f77732e75692e617072696c),
@@ -3999,6 +4001,7 @@ static MESSAGES: &[(&str, Prepare)] = &[
     ("m77696e646f77732e75692e616c6c736f75726365736f6e", no_arguments),
     ("m77696e646f77732e75692e616c6f75646572696e707574666f7271756965746d6963726f70686f6e65736368616e676573", no_arguments),
     ("m77696e646f77732e75692e616c72656164796f6e686f6d65", no_arguments),
+    ("m77696e646f77732e75692e616d6f756e7473696e6365", prepare_m77696e646f77732e75692e616d6f756e7473696e6365),
     ("m77696e646f77732e75692e616e65776c696e6b66726f6d796f75726a6f75726e616c63616e626570617374656468657265", no_arguments),
     ("m77696e646f77732e75692e616e6f7468657270616972696e676c696e6b636f756c646e6f7462656164646564", no_arguments),
     ("m77696e646f77732e75692e617072696c", no_arguments),
@@ -9271,6 +9274,30 @@ fn prepare_m77696e646f77732e75692e616464746f(_resource_key: &'static str, args: 
         _ => return Err(RenderError::InvalidArgumentType("value".to_string())),
     };
     f_args.set("value", FluentValue::from(v0.clone()));
+    Ok((_resource_key, f_args))
+}
+
+fn prepare_m77696e646f77732e75692e616d6f756e7473696e6365(_resource_key: &'static str, args: &[(&str, Value)], _cardinal_rule: Option<&str>) -> Prepared {
+    const DECLARED: &[&str] = &["total", "date"];
+    for (name, _) in args {
+        if !DECLARED.contains(name) {
+            return Err(RenderError::UnknownArgument((*name).to_string()));
+        }
+    }
+    #[allow(unused_mut)]
+    let mut f_args = FluentArgs::new();
+    let val_v0 = args.iter().find(|(n, _)| *n == "total").ok_or_else(|| RenderError::MissingArgument("total".to_string()))?.1.clone();
+    let v0 = match val_v0 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("total".to_string())),
+    };
+    f_args.set("total", FluentValue::from(v0.clone()));
+    let val_v1 = args.iter().find(|(n, _)| *n == "date").ok_or_else(|| RenderError::MissingArgument("date".to_string()))?.1.clone();
+    let v1 = match val_v1 {
+        Value::String(s) => s.to_string(),
+        _ => return Err(RenderError::InvalidArgumentType("date".to_string())),
+    };
+    f_args.set("date", FluentValue::from(v1.clone()));
     Ok((_resource_key, f_args))
 }
 

@@ -184,7 +184,7 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
             }
         }
         PairingPhase::NotPaired => message("windows.desktop.shared.app.notpaired", &[]),
-        PairingPhase::Failed => {
+        PairingPhase::Failed if dump.sync.pairing.detail.as_deref() == Some("journal_refused") => {
             if waiting == 0 {
                 message("windows.pill.refused", &[])
             } else {
@@ -194,6 +194,7 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
                 )
             }
         }
+        PairingPhase::Failed => message("windows.desktop.shared.app.notpaired", &[]),
         PairingPhase::Pairing => message("windows.ui.connecting", &[]),
         PairingPhase::AwaitingConfirmation => {
             if waiting == 0 {
@@ -517,7 +518,7 @@ fn classify_phase(
                 TrayVisual::Paused,
                 message("windows.tray.onnotconnectedtoajournal", &[]),
             ),
-            PairingPhase::Failed => {
+            PairingPhase::Failed if sync.pairing.detail.as_deref() == Some("journal_refused") => {
                 let waiting = sync.total_waiting();
                 let line = if waiting == 0 {
                     message("windows.pill.refused", &[])
@@ -529,6 +530,10 @@ fn classify_phase(
                 };
                 (TrayVisual::Paused, line)
             }
+            PairingPhase::Failed => (
+                TrayVisual::Paused,
+                message("windows.tray.onnotconnectedtoajournal", &[]),
+            ),
             // The presented link, never the upload counters: see `journal_link`.
             PairingPhase::Paired => match sync.journal_link {
                 Some(JournalLink::Connected) => (
@@ -1389,18 +1394,26 @@ mod tests {
             menu_status_line(&local),
             menu_status_line(&dump_with(PairingPhase::Failed, None, 4))
         );
-        let failed_idle = dump_with(PairingPhase::Failed, None, 0);
+        let mut refused_idle = dump_with(PairingPhase::Failed, None, 0);
+        refused_idle.sync.pairing.detail = Some("journal_refused".into());
         assert_eq!(
-            menu_status_line(&failed_idle),
+            menu_status_line(&refused_idle),
             message("windows.pill.refused", &[])
         );
-        let failed_waiting = dump_with(PairingPhase::Failed, None, 4);
+        let mut refused_waiting = dump_with(PairingPhase::Failed, None, 4);
+        refused_waiting.sync.pairing.detail = Some("journal_refused".into());
         assert_eq!(
-            menu_status_line(&failed_waiting),
+            menu_status_line(&refused_waiting),
             message(
                 "windows.pill.refusedwaiting",
                 &[("waiting", Value::String("4"))]
             )
+        );
+        let mut first_attempt_failed = dump_with(PairingPhase::Failed, None, 0);
+        first_attempt_failed.sync.pairing.detail = Some("pair_link".into());
+        assert_eq!(
+            menu_status_line(&first_attempt_failed),
+            message("windows.desktop.shared.app.notpaired", &[])
         );
         let mut storage_fault =
             dump_with(PairingPhase::Paired, Some(crate::JournalLink::Connected), 0);

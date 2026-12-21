@@ -2380,6 +2380,16 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.allsourceson": [],
   "windows.ui.alouderinputforquietmicrophoneschanges": [],
   "windows.ui.alreadyonhome": [],
+  "windows.ui.amountsince": [
+    [
+      "total",
+      "string"
+    ],
+    [
+      "date",
+      "string"
+    ]
+  ],
   "windows.ui.anewlinkfromyourjournalcanbepastedhere": [],
   "windows.ui.anotherpairinglinkcouldnotbeadded": [],
   "windows.ui.april": [],

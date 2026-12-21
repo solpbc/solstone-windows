@@ -895,7 +895,7 @@ async function connectFoundJournal(found: FoundJournal): Promise<void> {
     foundJournalConnectedAt = foundJournalConnected ? Date.now() : null;
     foundJournal = null;
   } catch (error) {
-    pairInputError = error === "storage_unavailable" ? "storage_unavailable" : "generic";
+    if (error === "storage_unavailable") pairInputError = "storage_unavailable";
   } finally {
     foundJournalConnecting = false;
     retryHealth();
@@ -3455,7 +3455,6 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
         if (pairingDraft.trim() === link) {
           if (error === "already_paired") pairingPromptBinding = pairing.binding ?? "";
           else if (error === "insecure_relay" || error === "storage_unavailable") pairInputError = error;
-          else pairInputError = "generic";
         }
       } finally {
         pairingBusy = false;
@@ -7513,7 +7512,7 @@ function deskJournalInput(dump: HealthDump): JournalPillInput {
     local: localMode(dump),
     pairingDetail: dump.sync.pairing.detail,
     needsNewLink: false,
-    refused: false,
+    refused: phase === "failed" && dump.sync.pairing.detail === "journal_refused",
     syncPaused: false,
     held: phase === "awaiting_confirmation",
     offline: phase === "paired" && link === "offline",
@@ -8062,11 +8061,15 @@ function deskFactBlock(source: CounterSourceName): HTMLElement | null {
   soFar.className = "desk-fact";
   const soFarLabel = text("span", t("windows.ui.sofar"));
   soFarLabel.className = "desk-fact-label";
+  const total = totalWords(source, fact.total);
+  const started = startedLabel(fact.started ?? "", new Date().getUTCFullYear());
   const soFarValue = text(
     "span",
     fact.nothingYet
       ? t("windows.ui.nothingyet")
-      : `${totalWords(source, fact.total)}, since ${startedLabel(fact.started ?? "", new Date().getUTCFullYear())}`,
+      : started
+        ? t("windows.ui.amountsince", { total, date: started })
+        : total,
   );
   soFarValue.className = "desk-fact-value";
   soFar.append(soFarLabel, soFarValue);
@@ -10039,15 +10042,13 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
           dump.setup?.desktop_activity_through_pause === true &&
           !(screenOn && isAccessDenied(screenReport)) &&
           Boolean(activityOn && isAccessDenied(activityReport));
-        if (pausedActivityOnly) {
-          body.append(
-            deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
-              void invoke("retry_desktop_activity")
-                .catch(() => undefined)
-                .then(() => retryHealth());
-            }),
-          );
-        }
+        body.append(
+          deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
+            void invoke(pausedActivityOnly ? "retry_desktop_activity" : "resume")
+              .catch(() => undefined)
+              .then(() => retryHealth());
+          }),
+        );
       } else if (activityFault && !screenFault && dump.pump_degraded) {
         body.append(
           deskAction(t("windows.screen.turnoffactivity"), () => {
@@ -13345,6 +13346,7 @@ async function pickAndAddFolder(): Promise<void> {
     check = null;
   } finally {
     foldersBusy = false;
+    requestRerender();
   }
   if (!check) return;
   if (check.status === "ready") {

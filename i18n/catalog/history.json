@@ -13536,6 +13536,27 @@
       "selector": null
     },
     {
+      "id": "windows.ui.amountsince",
+      "resource": "m77696e646f77732e75692e616d6f756e7473696e6365",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "total",
+          "type": "string"
+        },
+        {
+          "name": "date",
+          "type": "string"
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.ui.anewlinkfromyourjournalcan",
       "resource": "m77696e646f77732e75692e616e65776c696e6b66726f6d796f75726a6f75726e616c63616e",
       "namespace": "windows.ui",
