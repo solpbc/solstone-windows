@@ -114,7 +114,7 @@ windows.desktop.shared.copy.offlinebody = tutto ciò che è in attesa di invio r
 
 windows.desktop.shared.copy.pickerempty = nessun altro dispositivo abbinato
 
-windows.desktop.shared.copy.replaceconfirmbody = questo PC mantiene il nome e la cronologia del dispositivo che sostituisce. il dispositivo selezionato perderà l'accesso al tuo diario.
+windows.desktop.shared.copy.replaceconfirmbody = questo PC assume il nome e la cronologia del dispositivo selezionato nel tuo diario. il dispositivo selezionato perderà l'accesso al tuo diario.
 
 windows.desktop.shared.copy.replaceconfirmtitle = sostituisci "{ $selecteddevicelabel }"?
 
@@ -156,7 +156,7 @@ windows.desktop.shared.copy.setupwelcomebody2 = il tuo diario è sempre privato,
 
 windows.desktop.shared.copy.setupwindowtitle = configura solstone
 
-windows.desktop.shared.copy.sourcesbrowserconnectednow = connesso ora
+windows.desktop.shared.copy.sourcesbrowserconnectednow = attivo
 
 windows.desktop.shared.copy.sourcesbrowserdiscard = scarta le pagine del browser in attesa
 
@@ -629,7 +629,7 @@ windows.ui.backgrounddatauserestricted = l'uso dei dati in secondo piano è limi
 
 windows.ui.browsers = browser
 
-windows.ui.browserstateunavailable = stato del browser non disponibile
+windows.ui.browserstateunavailable = lo stato del browser non è disponibile ora. riprova tra un momento.
 
 windows.ui.change = cambia
 
@@ -735,7 +735,7 @@ windows.ui.couldntinstallupdate = non è stato possibile installare l'aggiorname
 
 windows.ui.couldntloadthesolstoneapps = non è stato possibile caricare lo stato dell'app di solstone proprio ora.
 
-windows.ui.couldntopenthestorepagein = non è stato possibile aprire la pagina dello store in { $value }.
+windows.ui.couldntopenthestorepagein = non è stato possibile aprire la pagina dello store in { $value }. riprova tra un momento.
 
 windows.ui.couldntopenyourjournal = non è stato possibile aprire il tuo diario.
 
@@ -805,7 +805,7 @@ windows.ui.exclude = escludi
 
 windows.ui.exclusionactivity = attività di esclusione
 
-windows.ui.failedtoacquiresetuplock = non è stato possibile acquisire il blocco della configurazione iniziale
+windows.ui.failedtoacquiresetuplock = la configurazione iniziale non è disponibile ora. riavvia l'app di solstone e riprova.
 
 windows.ui.february = febbraio
 
@@ -967,7 +967,7 @@ windows.ui.nextsave = prossimo salvataggio
 
 windows.ui.nobrowserconnectednow = nessun browser connesso ora
 
-windows.ui.nocredentialaccess = nessun accesso alle credenziali
+windows.ui.nocredentialaccess = questo PC non ha potuto leggere la connessione salvata. riavvia l'app di solstone e riprova.
 
 windows.ui.noexclusionsactive = nessuna esclusione attiva
 
@@ -977,7 +977,7 @@ windows.ui.noinputdevice = nessun dispositivo di ingresso
 
 windows.ui.nokeywordsyet = ancora nessuna parola chiave
 
-windows.ui.nolocaljournaltoconnectto = nessun diario locale a cui connettersi
+windows.ui.nolocaljournaltoconnectto = non è stato trovato alcun diario su questo PC. apri il tuo diario o incolla un link di abbinamento.
 
 windows.ui.nomicrophonefound = nessun microfono trovato.
 
@@ -1029,7 +1029,7 @@ windows.ui.notreported = non segnalato
 
 windows.ui.notyet = non ancora
 
-windows.ui.nousagedataiseversentupdate = non viene mai inviato alcun dato di utilizzo. i controlli degli aggiornamenti scaricano solo il manifest della versione.
+windows.ui.nousagedataiseversentupdate = i controlli degli aggiornamenti scaricano i file di aggiornamento firmati da updates.solstone.app e lasciano normali registri del server, come visitare qualsiasi sito. non viene inviato alcun dato di utilizzo.
 
 windows.ui.november = novembre
 
@@ -1155,7 +1155,7 @@ windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = gli screenshot gi�
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = gli screenshot che fai durante la pausa non arrivano nel tuo diario.
 
-windows.ui.segmentsthathavenotreachedyourjournal = i segmenti che non sono ancora arrivati nel tuo diario non vengono mai eliminati.
+windows.ui.segmentsthathavenotreachedyourjournal = i segmenti che non sono ancora arrivati nel tuo diario restano su questo PC finché il tuo diario non conferma la ricezione, o finché non scegli di rimuovere un elemento trattenuto nei dettagli tecnici.
 
 windows.ui.selecteddevice = dispositivo selezionato
 
@@ -1169,15 +1169,15 @@ windows.ui.set = imposta
 
 windows.ui.settingupword = configurazione in corso
 
-windows.ui.setupconnectionchanged = la connessione della configurazione iniziale è cambiata
+windows.ui.setupconnectionchanged = la connessione è cambiata durante la configurazione iniziale. ricomincia dal tuo diario.
 
 windows.ui.setupisbusytryagainina = la configurazione è già in corso. riprova tra poco.
 
-windows.ui.setupprogresscouldnotbesaved = non è stato possibile salvare l'avanzamento della configurazione iniziale
+windows.ui.setupprogresscouldnotbesaved = non è stato possibile salvare l'avanzamento della configurazione iniziale su questo PC. controlla lo spazio libero e riprova.
 
-windows.ui.setupsequenceisunavailableinthisbuild = la sequenza di configurazione iniziale non è disponibile in questa build
+windows.ui.setupsequenceisunavailableinthisbuild = la configurazione guidata non è disponibile in questa versione dell'app di solstone. connettiti invece dal tuo diario.
 
-windows.ui.setupunavailable = configurazione iniziale non disponibile
+windows.ui.setupunavailable = la configurazione iniziale non è disponibile ora. riavvia l'app di solstone e riprova.
 
 windows.ui.sharesoundfromthiscomputer = condividi l'audio di questo PC
 
@@ -1211,13 +1211,13 @@ windows.ui.somenotescouldntgointo = alcune note non sono arrivate nel tuo diario
 
 windows.ui.somethingansweredpcatisnt = qualcosa ha risposto a questo PC a { $value }, e non è il diario con cui questo PC è abbinato. può essere un altro dispositivo che ora usa quell'indirizzo, oppure il tuo diario, se la sua identità è stata reimpostata. se la marca sotto "che cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, abbina di nuovo questo PC.
 
-windows.ui.somethingansweredpcthroughrelayisn = qualcosa ha risposto a questo PC tramite il relay, e non è il diario a cui è abbinato. qui l'identificazione è meno sicura che con una connessione diretta.
+windows.ui.somethingansweredpcthroughrelayisn = qualcosa ha risposto a questo PC tramite il relay, e non è il diario con cui questo PC è abbinato. qui la certezza è minore rispetto a una connessione diretta. se la marca sotto "che cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, abbina di nuovo questo PC; altrimenti non abbinarlo.
 
 windows.ui.somethingotherthanyourjournalansweredcompare = qualcosa ha risposto al posto del tuo diario
 
 windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = qualcosa che stavi aggiungendo non è stato salvato del tutto. aggiungilo di nuovo.
 
-windows.ui.sourcesetupisunfinished = la configurazione iniziale della fonte non è finita
+windows.ui.sourcesetupisunfinished = completa la configurazione iniziale delle tue fonti, poi riprova.
 
 windows.ui.startfromtoday = inizia da oggi
 
@@ -1443,7 +1443,7 @@ windows.ui.yourjournal = tuo · diario
 
 windows.ui.yourjournalcanttakethiskindoffile = il tuo diario non può accettare questo tipo di file
 
-windows.ui.yourjournalcouldntacceptthis = il tuo diario non ha potuto accettarlo.
+windows.ui.yourjournalcouldntacceptthis = il tuo diario non ha potuto accettare questo elemento. controlla il tuo diario, oppure rimuovilo e prova a importarlo di nuovo.
 
 windows.ui.yourjournaldoesntsupportthismove = il tuo diario non supporta ancora questa operazione. tutto ciò che è in attesa di invio resta su questo PC. aggiorna il tuo diario, poi riprova.
 
@@ -2946,3 +2946,12 @@ windows.tray.connectedwaiting = connesso · { $display } in attesa
 windows.ui.syncingtoyourjournal = sincronizzazione con il tuo diario in corso…
 windows.ui.takeoutphotos.interrupted.journalerror.title = l'importazione richiede attenzione
 windows.ui.whatiswaiting = cos'è in attesa
+
+windows.addmore.needsjournal = serve un diario
+windows.local.connectsubmit = connetti
+windows.local.doorcreate = configura un diario
+windows.local.doorhaveone = ne ho già uno
+windows.local.doorhaveonesub = incolla un link di abbinamento dal tuo diario
+windows.local.pairinglink = link di abbinamento
+windows.local.pasteplaceholder = incolla il link di abbinamento
+windows.ui.amountsince = { $total }, dal { $date }

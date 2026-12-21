@@ -201,7 +201,7 @@ windows.desktop.shared.copy.offlinebody = alles, was noch gesendet werden muss, 
 
 windows.desktop.shared.copy.pickerempty = keine anderen gekoppelten Geräte
 
-windows.desktop.shared.copy.replaceconfirmbody = dieser PC führt seinen Namen und seinen Verlauf fort. das gewählte Gerät wird den Zugriff auf dein Journal verlieren.
+windows.desktop.shared.copy.replaceconfirmbody = dieser PC übernimmt den Namen und Verlauf des gewählten Geräts in deinem Journal. das gewählte Gerät verliert den Zugriff auf dein Journal.
 
 windows.desktop.shared.copy.replaceconfirmtitle = "{ $selecteddevicelabel }" ersetzen?
 
@@ -243,7 +243,7 @@ windows.desktop.shared.copy.setupwelcomebody2 = dein Journal ist immer privat, n
 
 windows.desktop.shared.copy.setupwindowtitle = solstone einrichten
 
-windows.desktop.shared.copy.sourcesbrowserconnectednow = jetzt verbunden
+windows.desktop.shared.copy.sourcesbrowserconnectednow = an
 
 windows.desktop.shared.copy.sourcesbrowserdiscard = wartende Browserseiten verwerfen
 
@@ -1062,7 +1062,7 @@ windows.ui.backgrounddatauserestricted = Datennutzung im Hintergrund ist eingesc
 
 windows.ui.browsers = Browser
 
-windows.ui.browserstateunavailable = Browserzustand nicht verfügbar
+windows.ui.browserstateunavailable = der Browserstatus ist gerade nicht verfügbar. versuch es gleich noch einmal.
 
 windows.ui.change = ändern
 
@@ -1168,7 +1168,7 @@ windows.ui.couldntinstallupdate = Installation der Aktualisierung fehlgeschlagen
 
 windows.ui.couldntloadthesolstoneapps = der Status der solstone-App ließ sich gerade eben nicht laden.
 
-windows.ui.couldntopenthestorepagein = die Store-Seite in { $value } ließ sich nicht öffnen.
+windows.ui.couldntopenthestorepagein = die Store-Seite in { $value } konnte nicht geöffnet werden. versuch es gleich noch einmal.
 
 windows.ui.couldntopenyourjournal = dein Journal ließ sich nicht öffnen.
 
@@ -1237,7 +1237,7 @@ windows.ui.exclude = ausschließen
 
 windows.ui.exclusionactivity = Ausschlussaktivität
 
-windows.ui.failedtoacquiresetuplock = Sperre für die Ersteinrichtung konnte nicht gesetzt werden
+windows.ui.failedtoacquiresetuplock = die Ersteinrichtung ist gerade nicht verfügbar. starte die solstone-App neu und versuch es noch einmal.
 
 windows.ui.february = Februar
 
@@ -1397,7 +1397,7 @@ windows.ui.nextsave = nächstes Speichern
 
 windows.ui.nobrowserconnectednow = jetzt kein Browser verbunden
 
-windows.ui.nocredentialaccess = kein Zugriff auf Zugangsdaten
+windows.ui.nocredentialaccess = dieser PC konnte seine gespeicherte Verbindung nicht lesen. starte die solstone-App neu und versuch es noch einmal.
 
 windows.ui.noexclusionsactive = keine Ausschlüsse aktiv
 
@@ -1407,7 +1407,7 @@ windows.ui.noinputdevice = kein Eingabegerät
 
 windows.ui.nokeywordsyet = noch keine Schlüsselwörter
 
-windows.ui.nolocaljournaltoconnectto = kein lokales Journal zum Verbinden
+windows.ui.nolocaljournaltoconnectto = auf diesem PC wurde kein Journal gefunden. öffne dein Journal oder füge einen Kopplungslink ein.
 
 windows.ui.nomicrophonefound = kein Mikrofon gefunden.
 
@@ -1459,7 +1459,7 @@ windows.ui.notreported = nicht gemeldet
 
 windows.ui.notyet = noch nicht
 
-windows.ui.nousagedataiseversentupdate = es werden nie Nutzungsdaten gesendet. bei der Suche nach Aktualisierungen wird nur das Versionsmanifest abgerufen.
+windows.ui.nousagedataiseversentupdate = bei der Suche nach Aktualisierungen werden signierte Aktualisierungsdateien von updates.solstone.app abgerufen, und es entstehen gewöhnliche Serverprotokolle, wie beim Besuch jeder Website. es werden keine Nutzungsdaten gesendet.
 
 windows.ui.november = November
 
@@ -1585,7 +1585,7 @@ windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = Bildschirmfotos im
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = Bildschirmfotos aus der Pause kommen nicht ins Journal.
 
-windows.ui.segmentsthathavenotreachedyourjournal = Segmente, die dein Journal noch nicht erreicht haben, werden nie gelöscht.
+windows.ui.segmentsthathavenotreachedyourjournal = Segmente, die dein Journal noch nicht erreicht haben, bleiben auf diesem PC, bis dein Journal den Erhalt bestätigt oder du ein zurückgehaltenes Element in den technischen Details entfernst.
 
 windows.ui.selecteddevice = ausgewähltes Gerät
 
@@ -1599,15 +1599,15 @@ windows.ui.set = festlegen
 
 windows.ui.settingupword = wird eingerichtet
 
-windows.ui.setupconnectionchanged = die Verbindung der Ersteinrichtung hat sich geändert
+windows.ui.setupconnectionchanged = die Verbindung hat sich während der Ersteinrichtung geändert. beginne erneut von deinem Journal aus.
 
 windows.ui.setupisbusytryagainina = die Einrichtung läuft gerade. versuch es gleich noch einmal.
 
-windows.ui.setupprogresscouldnotbesaved = der Fortschritt der Ersteinrichtung konnte nicht gespeichert werden
+windows.ui.setupprogresscouldnotbesaved = der Fortschritt der Ersteinrichtung konnte auf diesem PC nicht gespeichert werden. prüfe den freien Speicherplatz und versuch es noch einmal.
 
-windows.ui.setupsequenceisunavailableinthisbuild = die Sequenz der Ersteinrichtung ist in diesem Build nicht verfügbar
+windows.ui.setupsequenceisunavailableinthisbuild = die geführte Ersteinrichtung ist in dieser Version der solstone-App nicht verfügbar. verbinde dich stattdessen über dein Journal.
 
-windows.ui.setupunavailable = Ersteinrichtung nicht verfügbar
+windows.ui.setupunavailable = die Ersteinrichtung ist gerade nicht verfügbar. starte die solstone-App neu und versuch es noch einmal.
 
 windows.ui.sharesoundfromthiscomputer = Ton von diesem PC teilen
 
@@ -1641,13 +1641,13 @@ windows.ui.somenotescouldntgointo = einige Notizen konnten nicht in dein Journal
 
 windows.ui.somethingansweredpcatisnt = etwas hat diesem PC an { $value } geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das kann ein anderes Gerät sein, das diese Adresse jetzt nutzt, oder dein Journal, falls seine Identität zurückgesetzt wurde. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple diesen PC erneut.
 
-windows.ui.somethingansweredpcthroughrelayisn = etwas hat diesem PC über das Relay geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. diese Feststellung ist weniger sicher als bei einer direkten Verbindung.
+windows.ui.somethingansweredpcthroughrelayisn = etwas hat diesem PC über das Relay geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das ist weniger sicher als eine direkte Verbindung. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple diesen PC erneut; kopple ihn sonst nicht damit.
 
 windows.ui.somethingotherthanyourjournalansweredcompare = etwas hat statt deines Journals geantwortet
 
 windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = etwas wurde nicht ganz gespeichert. füge es erneut hinzu.
 
-windows.ui.sourcesetupisunfinished = die Ersteinrichtung der Quelle ist nicht fertig
+windows.ui.sourcesetupisunfinished = schließe die Ersteinrichtung deiner Quellen ab und versuch es dann noch einmal.
 
 windows.ui.startfromtoday = ab heute starten
 
@@ -1873,7 +1873,7 @@ windows.ui.yourjournal = dein · Journal
 
 windows.ui.yourjournalcanttakethiskindoffile = dein Journal kann diese Art von Datei nicht entgegennehmen
 
-windows.ui.yourjournalcouldntacceptthis = dein Journal konnte das nicht annehmen.
+windows.ui.yourjournalcouldntacceptthis = dein Journal konnte dieses Element nicht annehmen. prüfe dein Journal, oder entferne es und versuche, es erneut zu importieren.
 
 windows.ui.yourjournaldoesntsupportthismove = dein Journal unterstützt diesen Wechsel noch nicht. alles, was noch gesendet werden muss, bleibt auf diesem PC. aktualisiere dein Journal und versuch es dann noch einmal.
 
@@ -2849,3 +2849,12 @@ windows.tray.connectedwaiting = verbunden · wartend: { $display }
 windows.ui.syncingtoyourjournal = wird mit deinem Journal abgeglichen…
 windows.ui.takeoutphotos.interrupted.journalerror.title = Import braucht Aufmerksamkeit
 windows.ui.whatiswaiting = was wartet
+
+windows.addmore.needsjournal = braucht ein Journal
+windows.local.connectsubmit = verbinden
+windows.local.doorcreate = Journal einrichten
+windows.local.doorhaveone = ich habe schon eins
+windows.local.doorhaveonesub = Kopplungslink aus deinem Journal einfügen
+windows.local.pairinglink = Kopplungslink
+windows.local.pasteplaceholder = Kopplungslink einfügen
+windows.ui.amountsince = { $total }, seit { $date }

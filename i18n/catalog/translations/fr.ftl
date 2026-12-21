@@ -68,7 +68,7 @@ windows.desktop.shared.copy.offlinebody = ce qui est en attente d’envoi reste 
 
 windows.desktop.shared.copy.pickerempty = aucun autre appareil associé
 
-windows.desktop.shared.copy.replaceconfirmbody = ce PC reprend son nom et son historique. l’appareil sélectionné perdra l’accès à ton journal.
+windows.desktop.shared.copy.replaceconfirmbody = ce PC reprend le nom et l’historique de l’appareil sélectionné dans ton journal. l’appareil sélectionné perdra l’accès à ton journal.
 
 windows.desktop.shared.copy.replaceconfirmtitle = remplacer "{ $selecteddevicelabel }" ?
 
@@ -110,7 +110,7 @@ windows.desktop.shared.copy.setupwelcomebody2 = ton journal est toujours privé,
 
 windows.desktop.shared.copy.setupwindowtitle = configurer solstone
 
-windows.desktop.shared.copy.sourcesbrowserconnectednow = connexion active
+windows.desktop.shared.copy.sourcesbrowserconnectednow = activé
 
 windows.desktop.shared.copy.sourcesbrowserdiscard = supprimer les pages web en attente
 
@@ -344,7 +344,7 @@ windows.ui.couldntinstallupdate = impossible d’installer la mise à jour
 
 windows.ui.couldntloadthesolstoneapps = impossible de charger l’état de l’app solstone pour l’instant.
 
-windows.ui.couldntopenthestorepagein = impossible d’ouvrir la page de la boutique dans { $value }.
+windows.ui.couldntopenthestorepagein = impossible d’ouvrir la page de la boutique dans { $value }. réessaie dans un instant.
 
 windows.ui.couldntopenyourjournaltryagain = impossible d’ouvrir ton journal. réessaie.
 
@@ -492,7 +492,7 @@ windows.ui.notreported = non signalé
 
 windows.ui.notyet = pas encore
 
-windows.ui.nousagedataiseversentupdate = aucune donnée d’usage n’est envoyée. la vérification des mises à jour récupère uniquement le manifeste de version.
+windows.ui.nousagedataiseversentupdate = les vérifications de mise à jour récupèrent des fichiers de mise à jour signés depuis updates.solstone.app et laissent des logs serveur ordinaires, comme lors de la visite de n’importe quel site web. aucune donnée d’usage n’est envoyée.
 
 windows.ui.openfolder = ouvrir le dossier
 
@@ -552,7 +552,7 @@ windows.ui.screenalsoaddstheappsyouuse = la source écran ajoute aussi à ton jo
 
 windows.ui.screenpreview = aperçu de l’écran
 
-windows.ui.segmentsthathavenotreachedyourjournal = les segments qui ne sont pas encore arrivés dans ton journal ne sont jamais supprimés.
+windows.ui.segmentsthathavenotreachedyourjournal = les segments qui ne sont pas encore arrivés dans ton journal restent sur ce PC jusqu’à ce que ton journal confirme leur réception, ou jusqu’à ce que tu choisisses de retirer un élément retenu dans les détails techniques.
 
 windows.ui.selecteddevice = appareil sélectionné
 
@@ -584,7 +584,7 @@ windows.ui.somenotescouldntgointo = certaines notes n’ont pas pu être ajouté
 
 windows.ui.somethingansweredpcatisnt = quelque chose a répondu à ce PC à l’adresse { $value }, et ce n’est pas le journal auquel il est associé. il peut s’agir d’un autre appareil qui utilise maintenant cette adresse, ou de ton journal si son identité a été réinitialisée. si la marque sous "ce qui a répondu" correspond à celle que ton journal affiche maintenant, associe à nouveau ce PC.
 
-windows.ui.somethingansweredpcthroughrelayisn = quelque chose a répondu à ce PC via le relais, et ce n’est pas le journal auquel il est associé. c’est moins certain qu’avec une connexion directe.
+windows.ui.somethingansweredpcthroughrelayisn = quelque chose a répondu à ce PC via le relais, et ce n’est pas le journal auquel ce PC est associé. c’est moins certain qu’avec une connexion directe. si la marque sous "ce qui a répondu" correspond à celle que ton journal affiche maintenant, associe de nouveau ce PC ; sinon, ne l’associe pas.
 
 windows.ui.somethingotherthanyourjournalansweredcompare = quelque chose a répondu à la place de ton journal
 
@@ -934,7 +934,7 @@ windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = l’enregistrement
 
 windows.ui.onthisdevice = sur cet appareil
 
-windows.ui.yourjournalcouldntacceptthis = ton journal n’a pas pu accepter cet élément.
+windows.ui.yourjournalcouldntacceptthis = ton journal n’a pas pu accepter cet élément. vérifie ton journal, ou retire-le et essaie de l’importer à nouveau.
 
 windows.ui.trynow = essayer maintenant
 
@@ -1325,23 +1325,23 @@ windows.ui.enable = activer
 
 windows.ui.disable = désactiver
 
-windows.ui.nocredentialaccess = aucun accès aux identifiants
+windows.ui.nocredentialaccess = ce PC n’a pas pu lire sa connexion enregistrée. redémarre l’app solstone et réessaie.
 
-windows.ui.setupconnectionchanged = la connexion de configuration a changé
+windows.ui.setupconnectionchanged = la connexion a changé pendant la configuration. recommence depuis ton journal.
 
-windows.ui.setupunavailable = configuration indisponible
+windows.ui.setupunavailable = la configuration n’est pas disponible pour l’instant. redémarre l’app solstone et réessaie.
 
-windows.ui.sourcesetupisunfinished = configuration de la source inachevée
+windows.ui.sourcesetupisunfinished = termine la configuration de tes sources, puis réessaie.
 
-windows.ui.browserstateunavailable = état du navigateur indisponible
+windows.ui.browserstateunavailable = l’état du navigateur n’est pas disponible pour l’instant. réessaie dans un instant.
 
-windows.ui.setupprogresscouldnotbesaved = impossible d’enregistrer la progression de la configuration
+windows.ui.setupprogresscouldnotbesaved = impossible d’enregistrer la progression de la configuration sur ce PC. vérifie l’espace disponible et réessaie.
 
-windows.ui.nolocaljournaltoconnectto = aucun journal local auquel se connecter
+windows.ui.nolocaljournaltoconnectto = aucun journal n’a été trouvé sur ce PC. ouvre ton journal ou colle un lien d’association.
 
-windows.ui.failedtoacquiresetuplock = impossible d’obtenir le verrou de configuration
+windows.ui.failedtoacquiresetuplock = la configuration n’est pas disponible pour l’instant. redémarre l’app solstone et réessaie.
 
-windows.ui.setupsequenceisunavailableinthisbuild = le parcours de configuration initiale est indisponible dans cette version
+windows.ui.setupsequenceisunavailableinthisbuild = la configuration guidée n’est pas disponible dans cette version de l’app solstone. connecte-toi plutôt depuis ton journal.
 
 windows.ui.thisdevicecantconvertthisphoto = cet appareil ne peut pas convertir cette photo
 
@@ -2946,3 +2946,12 @@ windows.tray.connectedwaiting = connecté · { $display } en attente
 windows.ui.syncingtoyourjournal = synchronisation vers ton journal…
 windows.ui.takeoutphotos.interrupted.journalerror.title = importation à vérifier
 windows.ui.whatiswaiting = ce qui attend
+
+windows.addmore.needsjournal = nécessite un journal
+windows.local.connectsubmit = connecter
+windows.local.doorcreate = configurer un journal
+windows.local.doorhaveone = j’en ai déjà un
+windows.local.doorhaveonesub = coller un lien d’association depuis ton journal
+windows.local.pairinglink = lien d’association
+windows.local.pasteplaceholder = coller le lien d’association
+windows.ui.amountsince = { $total }, depuis { $date }

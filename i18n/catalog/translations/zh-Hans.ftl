@@ -68,7 +68,7 @@ windows.desktop.shared.copy.offlinebody = 等待发送的内容会留在这台�
 
 windows.desktop.shared.copy.pickerempty = 没有其他已配对的设备
 
-windows.desktop.shared.copy.replaceconfirmbody = 这台电脑会沿用所选设备的名称和历史。所选设备将无法再访问你的 journal。
+windows.desktop.shared.copy.replaceconfirmbody = 这台 PC 会接管所选设备在你的 journal 中的名称和历史。所选设备将失去对你的 journal 的访问权限。
 
 windows.desktop.shared.copy.replaceconfirmtitle = 替换“{ $selecteddevicelabel }”？
 
@@ -110,7 +110,7 @@ windows.desktop.shared.copy.setupwelcomebody2 = 你的 journal 始终是私密�
 
 windows.desktop.shared.copy.setupwindowtitle = 设置 solstone
 
-windows.desktop.shared.copy.sourcesbrowserconnectednow = 当前已连接
+windows.desktop.shared.copy.sourcesbrowserconnectednow = 开
 
 windows.desktop.shared.copy.sourcesbrowserdiscard = 丢弃等待中的浏览器页面
 
@@ -344,7 +344,7 @@ windows.ui.couldntinstallupdate = 无法安装更新
 
 windows.ui.couldntloadthesolstoneapps = 刚刚无法加载 solstone 应用的状态。
 
-windows.ui.couldntopenthestorepagein = 无法在 { $value } 中打开商店页面。
+windows.ui.couldntopenthestorepagein = 无法在 { $value } 中打开商店页面。稍后重试。
 
 windows.ui.couldntopenyourjournaltryagain = 无法打开你的 journal。再试一次。
 
@@ -486,7 +486,7 @@ windows.ui.notreported = 未报告
 
 windows.ui.notyet = 还没有
 
-windows.ui.nousagedataiseversentupdate = 绝不会发送使用数据。更新检查只获取版本清单。
+windows.ui.nousagedataiseversentupdate = 更新检查会从 updates.solstone.app 获取已签名的更新文件，并像访问任何网站一样留下普通的服务器日志。不会发送使用数据。
 
 windows.ui.openfolder = 打开文件夹
 
@@ -546,7 +546,7 @@ windows.ui.screenalsoaddstheappsyouuse = 屏幕也会把你使用的应用，连
 
 windows.ui.screenpreview = 屏幕预览
 
-windows.ui.segmentsthathavenotreachedyourjournal = 尚未进入你的 journal 的内容段永远不会被删除。
+windows.ui.segmentsthathavenotreachedyourjournal = 尚未送到你的 journal 的段会留在这台 PC 上，直到你的 journal 确认收到，或你在技术详细信息中选择移除暂留项。
 
 windows.ui.selecteddevice = 已选设备
 
@@ -578,7 +578,7 @@ windows.ui.somenotescouldntgointo = 有些笔记未能进入你的 journal。sol
 
 windows.ui.somethingansweredpcatisnt = 有东西在 { $value } 应答了这台 PC，而且它不是这台 PC 所配对的 journal。这可能是另一台设备正在使用该地址，也可能是你的 journal，如果它的身份被重置过。如果“应答方”下面的标记与你的 journal 现在显示的一致，就重新配对这台 PC。
 
-windows.ui.somethingansweredpcthroughrelayisn = 有东西通过中继应答了这台 PC，而且它不是这台 PC 所配对的 journal。这比直接连接更不确定。
+windows.ui.somethingansweredpcthroughrelayisn = 有不明对象通过中继应答了这台 PC，但它不是这台 PC 配对的 journal。这不如直接连接那么确定。如果“应答方”下的标记与你的 journal 当前显示的一致，重新配对这台 PC；否则不要与它配对。
 
 windows.ui.somethingotherthanyourjournalansweredcompare = 应答的不是你的 journal
 
@@ -928,7 +928,7 @@ windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = 你正在添加的
 
 windows.ui.onthisdevice = 在这台设备上
 
-windows.ui.yourjournalcouldntacceptthis = 你的 journal 无法接收这项内容。
+windows.ui.yourjournalcouldntacceptthis = 你的 journal 无法接受这项内容。检查你的 journal，或将其移除后重新导入。
 
 windows.ui.trynow = 立即重试
 
@@ -1293,23 +1293,23 @@ windows.ui.enable = 启用
 
 windows.ui.disable = 停用
 
-windows.ui.nocredentialaccess = 无凭据访问权限
+windows.ui.nocredentialaccess = 这台 PC 无法读取保存的连接。重新启动 solstone 应用后重试。
 
-windows.ui.setupconnectionchanged = 设置连接已变化
+windows.ui.setupconnectionchanged = 首次设置期间连接发生了变化。从你的 journal 重新开始。
 
-windows.ui.setupunavailable = 设置不可用
+windows.ui.setupunavailable = 首次设置目前不可用。重新启动 solstone 应用后重试。
 
-windows.ui.sourcesetupisunfinished = 来源设置未完成
+windows.ui.sourcesetupisunfinished = 先完成来源设置，再重试。
 
-windows.ui.browserstateunavailable = 浏览器状态不可用
+windows.ui.browserstateunavailable = 浏览器状态目前不可用。稍后重试。
 
-windows.ui.setupprogresscouldnotbesaved = 无法保存设置进度
+windows.ui.setupprogresscouldnotbesaved = 无法在这台 PC 上保存首次设置进度。检查可用空间后重试。
 
-windows.ui.nolocaljournaltoconnectto = 没有可连接的本地 journal
+windows.ui.nolocaljournaltoconnectto = 在这台 PC 上找不到 journal。打开你的 journal 或粘贴配对链接。
 
-windows.ui.failedtoacquiresetuplock = 无法获取首次设置锁
+windows.ui.failedtoacquiresetuplock = 首次设置目前不可用。重新启动 solstone 应用后重试。
 
-windows.ui.setupsequenceisunavailableinthisbuild = 此构建中的首次设置顺序不可用
+windows.ui.setupsequenceisunavailableinthisbuild = 此版本的 solstone 应用暂不支持引导式首次设置。改为从你的 journal 连接。
 
 windows.ui.thisdevicecantconvertthisphoto = 这台设备无法转换这张照片
 
@@ -2762,3 +2762,12 @@ windows.tray.connectedwaiting = 已连接 · { $display } 项等待
 windows.ui.syncingtoyourjournal = 正在同步到你的 journal…
 windows.ui.takeoutphotos.interrupted.journalerror.title = 导入需要处理
 windows.ui.whatiswaiting = 等待中的内容
+
+windows.addmore.needsjournal = 需要 journal
+windows.local.connectsubmit = 连接
+windows.local.doorcreate = 设置 journal
+windows.local.doorhaveone = 我已有一个
+windows.local.doorhaveonesub = 粘贴来自 journal 的配对链接
+windows.local.pairinglink = 配对链接
+windows.local.pasteplaceholder = 粘贴配对链接
+windows.ui.amountsince = { $total }，自 { $date } 起

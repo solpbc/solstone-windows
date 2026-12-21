@@ -68,7 +68,7 @@ windows.desktop.shared.copy.offlinebody = भेजे जाने की प�
 
 windows.desktop.shared.copy.pickerempty = किसी और डिवाइस की जोड़ी नहीं बनी है
 
-windows.desktop.shared.copy.replaceconfirmbody = यह PC चुने गए डिवाइस का नाम और इतिहास बनाए रखेगा। उस डिवाइस की आपके जर्नल तक पहुँच खत्म हो जाएगी।
+windows.desktop.shared.copy.replaceconfirmbody = यह PC आपके जर्नल में चुने गए डिवाइस का नाम और उसका इतिहास ले लेता है। चुने गए डिवाइस की आपके जर्नल तक पहुँच खत्म हो जाएगी।
 
 windows.desktop.shared.copy.replaceconfirmtitle = "{ $selecteddevicelabel }" की जगह यह डिवाइस रखें?
 
@@ -110,7 +110,7 @@ windows.desktop.shared.copy.setupwelcomebody2 = आपका जर्नल ह
 
 windows.desktop.shared.copy.setupwindowtitle = solstone सेट अप करें
 
-windows.desktop.shared.copy.sourcesbrowserconnectednow = अभी कनेक्शन है
+windows.desktop.shared.copy.sourcesbrowserconnectednow = चालू
 
 windows.desktop.shared.copy.sourcesbrowserdiscard = भेजने की प्रतीक्षा वाले ब्राउज़र पेज हटाएँ
 
@@ -344,7 +344,7 @@ windows.ui.couldntinstallupdate = अपडेट इंस्टॉल नह�
 
 windows.ui.couldntloadthesolstoneapps = अभी solstone ऐप की स्थिति लोड नहीं हो सकी।
 
-windows.ui.couldntopenthestorepagein = { $value } में स्टोर पेज नहीं खुल सका।
+windows.ui.couldntopenthestorepagein = { $value } में स्टोर पेज नहीं खुल सका। थोड़ी देर में फिर कोशिश करें।
 
 windows.ui.couldntopenyourjournaltryagain = आपका जर्नल नहीं खुल सका। फिर कोशिश करें।
 
@@ -489,7 +489,7 @@ windows.ui.notreported = रिपोर्ट नहीं हुई
 
 windows.ui.notyet = अभी तक नहीं
 
-windows.ui.nousagedataiseversentupdate = इस्तेमाल का डेटा कभी नहीं भेजा जाता। अपडेट की जाँच के लिए सिर्फ़ वर्शन मैनिफ़ेस्ट लिया जाता है।
+windows.ui.nousagedataiseversentupdate = अपडेट की जाँच के दौरान updates.solstone.app से हस्ताक्षरित अपडेट फ़ाइलें ली जाती हैं और किसी भी वेबसाइट पर जाने की तरह सामान्य सर्वर लॉग बनते हैं। इस्तेमाल का कोई डेटा नहीं भेजा जाता।
 
 windows.ui.openfolder = फ़ोल्डर खोलें
 
@@ -549,7 +549,7 @@ windows.ui.screenalsoaddstheappsyouuse = स्क्रीन आपके इ�
 
 windows.ui.screenpreview = स्क्रीन का प्रीव्यू
 
-windows.ui.segmentsthathavenotreachedyourjournal = जो खंड अभी आपके जर्नल तक नहीं पहुँचे हैं, वे कभी नहीं मिटाए जाते।
+windows.ui.segmentsthathavenotreachedyourjournal = जो खंड अभी आपके जर्नल तक नहीं पहुँचे हैं, वे तब तक इस PC पर रहते हैं जब तक आपका जर्नल उनके मिलने की पुष्टि न कर दे, या जब तक आप तकनीकी विवरण में जाकर रोका गया कोई आइटम हटाने का विकल्प न चुनें।
 
 windows.ui.selecteddevice = चुना गया डिवाइस
 
@@ -581,7 +581,7 @@ windows.ui.somenotescouldntgointo = कुछ नोट आपके जर्�
 
 windows.ui.somethingansweredpcatisnt = इस PC को { $value } पर जवाब मिला, लेकिन उस जर्नल से नहीं जिससे इसकी जोड़ी बनी है। उस पते का इस्तेमाल अब कोई दूसरा डिवाइस कर रहा हो सकता है। अगर आपके जर्नल की पहचान रीसेट हुई है, तो वह आपका जर्नल भी हो सकता है। अगर "किससे जवाब मिला" के नीचे का निशान आपके जर्नल में अभी दिख रहे निशान से मेल खाता है, तो इस PC की फिर जोड़ी बनाएँ।
 
-windows.ui.somethingansweredpcthroughrelayisn = इस PC को रिले के ज़रिए जवाब मिला, लेकिन उस जर्नल से नहीं जिससे इसकी जोड़ी बनी है। सीधे कनेक्शन के मुकाबले इसमें कम भरोसा है।
+windows.ui.somethingansweredpcthroughrelayisn = रिले के ज़रिए किसी ने इस PC को जवाब दिया, और वह वह जर्नल नहीं है जिससे इस PC की जोड़ी बनी है। सीधे कनेक्शन के मुकाबले इसमें कम भरोसा है। अगर "किससे जवाब मिला" के नीचे दिखने वाला निशान अभी आपके जर्नल में दिख रहे निशान से मेल खाता है, तो इस PC की फिर जोड़ी बनाएँ; वरना इसके साथ जोड़ी न बनाएँ।
 
 windows.ui.somethingotherthanyourjournalansweredcompare = आपके जर्नल की जगह कहीं और से जवाब मिला
 
@@ -931,7 +931,7 @@ windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = आप जो ज�
 
 windows.ui.onthisdevice = इस डिवाइस पर
 
-windows.ui.yourjournalcouldntacceptthis = आपका जर्नल इसे स्वीकार नहीं कर सका।
+windows.ui.yourjournalcouldntacceptthis = आपका जर्नल यह आइटम स्वीकार नहीं कर सका। अपना जर्नल जाँचें, या इसे हटाकर फिर इंपोर्ट करने की कोशिश करें।
 
 windows.ui.trynow = अभी कोशिश करें
 
@@ -1309,23 +1309,23 @@ windows.ui.enable = चालू करें
 
 windows.ui.disable = बंद करें
 
-windows.ui.nocredentialaccess = क्रेडेंशियल तक पहुँच नहीं
+windows.ui.nocredentialaccess = यह PC अपना सहेजा हुआ कनेक्शन नहीं पढ़ सका। solstone ऐप रीस्टार्ट करके फिर कोशिश करें।
 
-windows.ui.setupconnectionchanged = सेटअप का कनेक्शन बदला
+windows.ui.setupconnectionchanged = सेटअप के दौरान कनेक्शन बदल गया। अपने जर्नल से फिर शुरू करें।
 
-windows.ui.setupunavailable = सेटअप उपलब्ध नहीं
+windows.ui.setupunavailable = सेटअप अभी उपलब्ध नहीं है। solstone ऐप रीस्टार्ट करके फिर कोशिश करें।
 
-windows.ui.sourcesetupisunfinished = डेटा स्रोत का सेटअप अधूरा है
+windows.ui.sourcesetupisunfinished = अपने डेटा स्रोतों का सेटअप पूरा करें, फिर कोशिश करें।
 
-windows.ui.browserstateunavailable = ब्राउज़र की स्थिति उपलब्ध नहीं
+windows.ui.browserstateunavailable = ब्राउज़र की स्थिति अभी उपलब्ध नहीं है। थोड़ी देर में फिर कोशिश करें।
 
-windows.ui.setupprogresscouldnotbesaved = सेटअप की प्रगति सहेजी नहीं जा सकी
+windows.ui.setupprogresscouldnotbesaved = इस PC पर सेटअप की प्रगति सहेजी नहीं जा सकी। खाली जगह जाँचें और फिर कोशिश करें।
 
-windows.ui.nolocaljournaltoconnectto = कनेक्ट करने के लिए कोई स्थानीय जर्नल नहीं है
+windows.ui.nolocaljournaltoconnectto = इस PC पर कोई जर्नल नहीं मिला। अपना जर्नल खोलें या जोड़ी बनाने का लिंक पेस्ट करें।
 
-windows.ui.failedtoacquiresetuplock = सेटअप लॉक लिया नहीं जा सका
+windows.ui.failedtoacquiresetuplock = सेटअप अभी उपलब्ध नहीं है। solstone ऐप रीस्टार्ट करके फिर कोशिश करें।
 
-windows.ui.setupsequenceisunavailableinthisbuild = इस बिल्ड में सेटअप का क्रम उपलब्ध नहीं है
+windows.ui.setupsequenceisunavailableinthisbuild = solstone ऐप के इस वर्शन में गाइडेड सेटअप उपलब्ध नहीं है। इसके बजाय अपने जर्नल से कनेक्ट करें।
 
 windows.ui.thisdevicecantconvertthisphoto = यह डिवाइस इस फ़ोटो का फ़ॉर्मैट नहीं बदल सकता
 
@@ -2706,7 +2706,7 @@ windows.audio.soundfaulttile = कंप्यूटर की आवाज़ �
 windows.browser.storagefailed = इस PC पर ब्राउज़र पेज पढ़े नहीं जा सके। कुछ भी हटाया नहीं गया है।
 windows.glow.close.a11y = ग्लो बंद करें
 windows.glow.editor.placeholder.a11y = टाइप किया गया विचार
-windows.glow.guide.desktop.body = वॉइस मोड में आपका माइक्रोफ़ोन चालू रहता है, और आप जो साझा करें, वह सीधे आपके जर्नल में जाता है। ग्लो आपके जर्नल को आपकी अपनी आवाज़ भी सिखाते हैं।
+windows.glow.guide.desktop.body = आवाज़ मोड में आपका माइक्रोफ़ोन चालू रहता है, और आप जो साझा करें, वह सीधे आपके जर्नल में जाता है। ग्लो आपके जर्नल को आपकी अपनी आवाज़ भी सिखाते हैं।
 windows.glow.guide.desktop.cta = समझ आ गया
 windows.glow.guide.desktop.title = ग्लो कैसे काम करता है
 windows.glow.guide.footer.desktop = टाइप करने पर माइक्रोफ़ोन म्यूट हो जाता है। दूसरी विंडो पर जाने, मिनिमाइज़ करने या स्क्रीन लॉक करने पर भी ग्लो बंद हो जाता है।
@@ -2720,10 +2720,10 @@ windows.glow.guide.tile.open.title = ग्लो खोलें
 windows.glow.guide.tile.type.caption.desktop = बीच में क्लिक करें या टाइप करना शुरू करें
 windows.glow.guide.tile.type.title = इसके बजाय टाइप करें
 windows.glow.guide.tile.voice.caption.winlinux = किनारे पर क्लिक करें या Ctrl+Shift+M
-windows.glow.guide.tile.voice.title = वॉइस मोड पर लौटें
+windows.glow.guide.tile.voice.title = आवाज़ मोड पर लौटें
 windows.glow.menu.item = ग्लो खोलें
 windows.glow.mode.type.a11y = टाइपिंग पर जाएँ
-windows.glow.mode.voice.a11y = वॉइस मोड पर जाएँ
+windows.glow.mode.voice.a11y = आवाज़ मोड पर जाएँ
 windows.glow.name = ग्लो
 windows.glow.settings.guide.button = दिखाएँ कि ग्लो कैसे काम करता है
 windows.glow.settings.inputs.heading = इनपुट
@@ -2853,3 +2853,12 @@ windows.tray.connectedwaiting = कनेक्शन है · { $display } प
 windows.ui.syncingtoyourjournal = आपके जर्नल में सिंक हो रहा है…
 windows.ui.takeoutphotos.interrupted.journalerror.title = इंपोर्ट पर ध्यान देने की ज़रूरत
 windows.ui.whatiswaiting = क्या प्रतीक्षा में है
+
+windows.addmore.needsjournal = जर्नल चाहिए
+windows.local.connectsubmit = कनेक्ट करें
+windows.local.doorcreate = जर्नल सेट अप करें
+windows.local.doorhaveone = मेरे पास पहले से एक है
+windows.local.doorhaveonesub = अपने जर्नल से जोड़ी बनाने का लिंक पेस्ट करें
+windows.local.pairinglink = जोड़ी बनाने का लिंक
+windows.local.pasteplaceholder = जोड़ी बनाने का लिंक पेस्ट करें
+windows.ui.amountsince = { $total }, { $date } से

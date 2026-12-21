@@ -68,7 +68,7 @@ windows.desktop.shared.copy.offlinebody = పంపడానికి వేచ�
 
 windows.desktop.shared.copy.pickerempty = పెయిర్ అయిన ఇతర పరికరాలు లేవు
 
-windows.desktop.shared.copy.replaceconfirmbody = ఈ PC అదే పేరుతో, అదే చరిత్రతో కొనసాగుతుంది. ఎంచుకున్న పరికరం ఇక మీ జర్నల్‌ను యాక్సెస్ చేయదు.
+windows.desktop.shared.copy.replaceconfirmbody = మీ జర్నల్‌లో ఎంచుకున్న పరికరం పేరు, చరిత్ర ఈ PCకి వస్తాయి. ఆ పరికరం మీ జర్నల్ యాక్సెస్‌ను కోల్పోతుంది.
 
 windows.desktop.shared.copy.replaceconfirmtitle = "{ $selecteddevicelabel }" భర్తీ చేయాలా?
 
@@ -110,7 +110,7 @@ windows.desktop.shared.copy.setupwelcomebody2 = మీ జర్నల్ ఎప
 
 windows.desktop.shared.copy.setupwindowtitle = solstone సెటప్ చేయండి
 
-windows.desktop.shared.copy.sourcesbrowserconnectednow = ఇప్పుడు కనెక్ట్ అయి ఉంది
+windows.desktop.shared.copy.sourcesbrowserconnectednow = ఆన్
 
 windows.desktop.shared.copy.sourcesbrowserdiscard = వేచి ఉన్న బ్రౌజర్ పేజీలను వదలండి
 
@@ -344,7 +344,7 @@ windows.ui.couldntinstallupdate = అప్‌డేట్ ఇన్‌స్ట
 
 windows.ui.couldntloadthesolstoneapps = solstone యాప్ స్థితి ఇప్పుడే లోడ్ కాలేదు.
 
-windows.ui.couldntopenthestorepagein = { $value } బ్రౌజర్‌లో స్టోర్ పేజీని తెరవడం సాధ్యం కాలేదు.
+windows.ui.couldntopenthestorepagein = { $value } బ్రౌజర్‌లో స్టోర్ పేజీని తెరవడం సాధ్యం కాలేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
 
 windows.ui.couldntopenyourjournaltryagain = మీ జర్నల్ తెరవలేకపోయింది. మళ్ళీ ప్రయత్నించండి.
 
@@ -489,7 +489,7 @@ windows.ui.notreported = నివేదించబడలేదు
 
 windows.ui.notyet = ఇంకా కాదు
 
-windows.ui.nousagedataiseversentupdate = వినియోగ డేటా ఎప్పుడూ పంపబడదు. అప్‌డేట్‌ల కోసం సరిచూసేటప్పుడు వెర్షన్ మానిఫెస్ట్ మాత్రమే తెస్తుంది.
+windows.ui.nousagedataiseversentupdate = అప్‌డేట్ సరిచూసేటప్పుడు updates.solstone.app నుండి సంతకం చేసిన అప్‌డేట్ ఫైల్‌లను తెస్తుంది; ఏ వెబ్‌సైట్‌ను సందర్శించినట్లే సాధారణ సర్వర్ లాగ్‌లు ఉంటాయి. ఇది వినియోగ డేటా ఏదీ పంపదు.
 
 windows.ui.openfolder = ఫోల్డర్ తెరవండి
 
@@ -549,7 +549,7 @@ windows.ui.screenalsoaddstheappsyouuse = స్క్రీన్ మూలం �
 
 windows.ui.screenpreview = స్క్రీన్ ప్రివ్యూ
 
-windows.ui.segmentsthathavenotreachedyourjournal = మీ జర్నల్‌కు ఇంకా చేరని సెగ్మెంట్‌లు ఎప్పుడూ తొలగించబడవు.
+windows.ui.segmentsthathavenotreachedyourjournal = మీ జర్నల్‌కు ఇంకా చేరని సెగ్మెంట్‌లు, మీ జర్నల్ స్వీకరించినట్లు నిర్ధారించే వరకు లేదా సాంకేతిక వివరాలలో నిలిచి ఉన్న అంశాన్ని మీరు తీసివేయాలని ఎంచుకునే వరకు ఈ PCలోనే ఉంటాయి.
 
 windows.ui.selecteddevice = ఎంచుకున్న పరికరం
 
@@ -581,7 +581,7 @@ windows.ui.somenotescouldntgointo = కొన్ని నోట్‌లు మ
 
 windows.ui.somethingansweredpcatisnt = { $value } వద్ద ఈ PC‌కు ఏదో సమాధానం ఇచ్చింది, అది ఈ PC పెయిర్ అయిన జర్నల్ కాదు. అది ఆ చిరునామా వాడుతున్న ఇంకో పరికరం కావచ్చు, లేదా గుర్తింపు రీసెట్ అయి ఉంటే మీ జర్నల్ కావచ్చు. "ఏది సమాధానం ఇచ్చింది" కింద మార్క్ మీ జర్నల్ ఇప్పుడు చూపించే దానితో సరిపోతే, ఈ PC‌ను మళ్ళీ పెయిరింగ్ చేయండి.
 
-windows.ui.somethingansweredpcthroughrelayisn = రిలే ద్వారా ఈ PC‌కు ఏదో సమాధానం ఇచ్చింది. అది ఈ PC పెయిర్ అయిన జర్నల్ కాదు. నేరుగా కనెక్ట్ అయినప్పుడు ఉన్నంత నిశ్చయంగా ఇక్కడ చెప్పలేం.
+windows.ui.somethingansweredpcthroughrelayisn = రిలే ద్వారా ఈ PCకి ఏదో సమాధానం ఇచ్చింది, కానీ అది ఈ PC పెయిర్ అయిన జర్నల్ కాదు. నేరుగా కనెక్ట్ అయినప్పుడు ఉన్నంత ఖచ్చితం ఇక్కడ ఉండదు. "ఏది సమాధానం ఇచ్చింది" కింద ఉన్న మార్క్ మీ జర్నల్ ఇప్పుడు చూపుతున్నదానితో సరిపోలితే, ఈ PCని మళ్ళీ పెయిరింగ్ చేయండి; లేకపోతే దాంతో పెయిరింగ్ చేయకండి.
 
 windows.ui.somethingotherthanyourjournalansweredcompare = మీ జర్నల్ బదులు ఏదో సమాధానం ఇచ్చింది
 
@@ -931,7 +931,7 @@ windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = మీరు చ�
 
 windows.ui.onthisdevice = ఈ పరికరంలో
 
-windows.ui.yourjournalcouldntacceptthis = మీ జర్నల్ దీన్ని అంగీకరించలేకపోయింది.
+windows.ui.yourjournalcouldntacceptthis = మీ జర్నల్ ఈ అంశాన్ని అంగీకరించలేకపోయింది. మీ జర్నల్‌ను సరిచూడండి, లేదా దాన్ని తీసివేసి మళ్ళీ దిగుమతి చేయడానికి ప్రయత్నించండి.
 
 windows.ui.trynow = ఇప్పుడు ప్రయత్నించండి
 
@@ -1309,23 +1309,23 @@ windows.ui.enable = ఎనేబుల్ చేయండి
 
 windows.ui.disable = డిసేబుల్ చేయండి
 
-windows.ui.nocredentialaccess = క్రెడెన్షియల్ యాక్సెస్ లేదు
+windows.ui.nocredentialaccess = ఈ PC తన సేవ్ చేసిన కనెక్షన్‌ను చదవలేకపోయింది. solstone యాప్‌ను రీస్టార్ట్ చేసి మళ్ళీ ప్రయత్నించండి.
 
-windows.ui.setupconnectionchanged = సెటప్ కనెక్షన్ మారింది
+windows.ui.setupconnectionchanged = సెటప్ చేస్తున్నప్పుడు కనెక్షన్ మారింది. మీ జర్నల్ నుండి మళ్ళీ ప్రారంభించండి.
 
-windows.ui.setupunavailable = సెటప్ అందుబాటులో లేదు
+windows.ui.setupunavailable = ప్రస్తుతం సెటప్ అందుబాటులో లేదు. solstone యాప్‌ను రీస్టార్ట్ చేసి మళ్ళీ ప్రయత్నించండి.
 
-windows.ui.sourcesetupisunfinished = మూల సెటప్ పూర్తి కాలేదు
+windows.ui.sourcesetupisunfinished = మీ మూలాల సెటప్ పూర్తి చేసి, మళ్ళీ ప్రయత్నించండి.
 
-windows.ui.browserstateunavailable = బ్రౌజర్ స్థితి అందుబాటులో లేదు
+windows.ui.browserstateunavailable = ప్రస్తుతం బ్రౌజర్ స్థితి అందుబాటులో లేదు. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
 
-windows.ui.setupprogresscouldnotbesaved = సెటప్ ప్రోగ్రెస్ సేవ్ కాలేదు
+windows.ui.setupprogresscouldnotbesaved = ఈ PCలో సెటప్ ప్రోగ్రెస్ సేవ్ కాలేదు. ఖాళీ చోటు సరిచూసి మళ్ళీ ప్రయత్నించండి.
 
-windows.ui.nolocaljournaltoconnectto = కనెక్ట్ చేయడానికి లోకల్ జర్నల్ లేదు
+windows.ui.nolocaljournaltoconnectto = ఈ PCలో జర్నల్ ఏదీ కనిపించలేదు. మీ జర్నల్‌ను తెరవండి లేదా పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి.
 
-windows.ui.failedtoacquiresetuplock = సెటప్ లాక్ సాధ్యం కాలేదు
+windows.ui.failedtoacquiresetuplock = ప్రస్తుతం సెటప్ అందుబాటులో లేదు. solstone యాప్‌ను రీస్టార్ట్ చేసి మళ్ళీ ప్రయత్నించండి.
 
-windows.ui.setupsequenceisunavailableinthisbuild = ఈ బిల్డ్‌లో సెటప్ క్రమం అందుబాటులో లేదు
+windows.ui.setupsequenceisunavailableinthisbuild = solstone యాప్ ఈ వెర్షన్‌లో గైడెడ్ సెటప్ అందుబాటులో లేదు. బదులుగా మీ జర్నల్ నుండి కనెక్ట్ చేయండి.
 
 windows.ui.thisdevicecantconvertthisphoto = ఈ పరికరం ఈ ఫోటోను కన్వర్ట్ చేయలేకపోయింది
 
@@ -2853,3 +2853,12 @@ windows.tray.connectedwaiting = కనెక్ట్ అయి ఉంది · 
 windows.ui.syncingtoyourjournal = మీ జర్నల్‌కు సింక్ అవుతోంది…
 windows.ui.takeoutphotos.interrupted.journalerror.title = దిగుమతిపై దృష్టి అవసరం
 windows.ui.whatiswaiting = ఏది వేచి ఉంది
+
+windows.addmore.needsjournal = జర్నల్ అవసరం
+windows.local.connectsubmit = కనెక్ట్ చేయండి
+windows.local.doorcreate = జర్నల్‌ను సెటప్ చేయండి
+windows.local.doorhaveone = నా వద్ద ఇప్పటికే ఒకటి ఉంది
+windows.local.doorhaveonesub = మీ జర్నల్ నుండి పెయిరింగ్ లింక్‌ను పేస్ట్ చేయండి
+windows.local.pairinglink = పెయిరింగ్ లింక్
+windows.local.pasteplaceholder = పెయిరింగ్ లింక్ పేస్ట్ చేయండి
+windows.ui.amountsince = { $total }, { $date } నుండి

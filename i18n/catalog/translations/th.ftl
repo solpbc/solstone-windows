@@ -198,7 +198,7 @@ windows.desktop.shared.copy.offlinebody = ข้อมูลที่รอส�
 
 windows.desktop.shared.copy.pickerempty = ไม่มีอุปกรณ์อื่นที่จับคู่แล้ว
 
-windows.desktop.shared.copy.replaceconfirmbody = พีซีเครื่องนี้จะใช้ชื่อและประวัติเดิมต่อ อุปกรณ์ที่เลือกจะเข้าถึง journal ของคุณไม่ได้อีก
+windows.desktop.shared.copy.replaceconfirmbody = พีซีเครื่องนี้จะรับช่วงชื่อและประวัติของอุปกรณ์ที่เลือกใน journal ของคุณ ส่วนอุปกรณ์ที่เลือกจะเข้าถึง journal ของคุณไม่ได้อีก
 
 windows.desktop.shared.copy.replaceconfirmtitle = แทนที่ "{ $selecteddevicelabel }" ไหม?
 
@@ -240,7 +240,7 @@ windows.desktop.shared.copy.setupwelcomebody2 = journal ของคุณเป
 
 windows.desktop.shared.copy.setupwindowtitle = ตั้งค่า solstone
 
-windows.desktop.shared.copy.sourcesbrowserconnectednow = เชื่อมต่ออยู่ตอนนี้
+windows.desktop.shared.copy.sourcesbrowserconnectednow = เปิดอยู่
 
 windows.desktop.shared.copy.sourcesbrowserdiscard = ละทิ้งหน้าเว็บที่รอส่ง
 
@@ -1037,7 +1037,7 @@ windows.ui.backgrounddatauserestricted = จำกัดการใช้ข้
 
 windows.ui.browsers = เบราว์เซอร์
 
-windows.ui.browserstateunavailable = ไม่มีข้อมูลสถานะของเบราว์เซอร์
+windows.ui.browserstateunavailable = ตอนนี้ไม่มีข้อมูลสถานะของเบราว์เซอร์ ลองอีกครั้งในอีกสักครู่
 
 windows.ui.change = เปลี่ยน
 
@@ -1143,7 +1143,7 @@ windows.ui.couldntinstallupdate = ติดตั้งการอัปเด�
 
 windows.ui.couldntloadthesolstoneapps = โหลดสถานะของแอป solstone เมื่อสักครู่ไม่ได้
 
-windows.ui.couldntopenthestorepagein = เปิดหน้าร้านค้าใน { $value } ไม่ได้
+windows.ui.couldntopenthestorepagein = เปิดหน้าร้านค้าใน { $value } ไม่ได้ ลองอีกครั้งในอีกสักครู่
 
 windows.ui.couldntopenyourjournal = เปิด journal ของคุณไม่ได้
 
@@ -1211,7 +1211,7 @@ windows.ui.exclude = เว้นไว้
 
 windows.ui.exclusionactivity = กิจกรรมการเว้น
 
-windows.ui.failedtoacquiresetuplock = ขอล็อกสำหรับการตั้งค่าครั้งแรกไม่สำเร็จ
+windows.ui.failedtoacquiresetuplock = ตอนนี้ตั้งค่าครั้งแรกไม่ได้ รีสตาร์ตแอป solstone แล้วลองอีกครั้ง
 
 windows.ui.february = กุมภาพันธ์
 
@@ -1369,7 +1369,7 @@ windows.ui.nextsave = บันทึกครั้งถัดไป
 
 windows.ui.nobrowserconnectednow = ตอนนี้ไม่มีเบราว์เซอร์เชื่อมต่ออยู่
 
-windows.ui.nocredentialaccess = ไม่มีสิทธิ์เข้าถึงข้อมูลยืนยันตัวตน
+windows.ui.nocredentialaccess = พีซีเครื่องนี้อ่านการเชื่อมต่อที่บันทึกไว้ไม่ได้ รีสตาร์ตแอป solstone แล้วลองอีกครั้ง
 
 windows.ui.noexclusionsactive = ไม่มีการเว้นที่ใช้งานอยู่
 
@@ -1379,7 +1379,7 @@ windows.ui.noinputdevice = ไม่มีอุปกรณ์รับข้�
 
 windows.ui.nokeywordsyet = ยังไม่มีคำสำคัญ
 
-windows.ui.nolocaljournaltoconnectto = ไม่มี journal บนเครื่องนี้ให้เชื่อมต่อ
+windows.ui.nolocaljournaltoconnectto = ไม่พบ journal บนพีซีเครื่องนี้ เปิด journal ของคุณหรือวางลิงก์จับคู่
 
 windows.ui.nomicrophonefound = ไม่พบไมโครโฟน
 
@@ -1431,7 +1431,7 @@ windows.ui.notreported = ยังไม่มีรายงาน
 
 windows.ui.notyet = ยังไม่มี
 
-windows.ui.nousagedataiseversentupdate = ไม่มีการส่งข้อมูลการใช้งาน การตรวจสอบการอัปเดตจะดึงเฉพาะแมนิเฟสต์เวอร์ชัน
+windows.ui.nousagedataiseversentupdate = การตรวจสอบการอัปเดตจะดึงไฟล์อัปเดตที่ลงนามแล้วจาก updates.solstone.app และทิ้งบันทึกระบบของเซิร์ฟเวอร์ตามปกติเหมือนการเข้าเว็บไซต์ทั่วไป โดยไม่มีการส่งข้อมูลการใช้งาน
 
 windows.ui.november = พฤศจิกายน
 
@@ -1557,7 +1557,7 @@ windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = ภาพหน้
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = ภาพหน้าจอที่คุณถ่ายขณะพักจะไม่ถูกนำเข้า
 
-windows.ui.segmentsthathavenotreachedyourjournal = ช่วงที่ยังส่งไม่ถึง journal ของคุณจะไม่ถูกลบ
+windows.ui.segmentsthathavenotreachedyourjournal = ช่วงที่ยังส่งไม่ถึง journal ของคุณจะยังอยู่บนพีซีเครื่องนี้จนกว่า journal จะยืนยันว่าได้รับแล้ว หรือจนกว่าคุณจะเลือกนำรายการที่พักไว้ออกในรายละเอียดทางเทคนิค
 
 windows.ui.selecteddevice = อุปกรณ์ที่เลือก
 
@@ -1571,15 +1571,15 @@ windows.ui.set = ตั้งค่า
 
 windows.ui.settingupword = กำลังตั้งค่า
 
-windows.ui.setupconnectionchanged = การเชื่อมต่อระหว่างตั้งค่าเปลี่ยนไป
+windows.ui.setupconnectionchanged = การเชื่อมต่อเปลี่ยนไปขณะตั้งค่า เริ่มใหม่จาก journal ของคุณ
 
 windows.ui.setupisbusytryagainina = กำลังตั้งค่าอยู่ ลองอีกครั้งในอีกสักครู่
 
-windows.ui.setupprogresscouldnotbesaved = บันทึกความคืบหน้าการตั้งค่าไม่ได้
+windows.ui.setupprogresscouldnotbesaved = บันทึกความคืบหน้าการตั้งค่าบนพีซีเครื่องนี้ไม่ได้ ตรวจสอบพื้นที่ว่างแล้วลองอีกครั้ง
 
-windows.ui.setupsequenceisunavailableinthisbuild = บิลด์นี้ใช้ขั้นตอนการตั้งค่าครั้งแรกไม่ได้
+windows.ui.setupsequenceisunavailableinthisbuild = แอป solstone เวอร์ชันนี้ไม่มีขั้นตอนการตั้งค่าที่มีคำแนะนำ ให้เชื่อมต่อจาก journal ของคุณแทน
 
-windows.ui.setupunavailable = ใช้การตั้งค่าครั้งแรกไม่ได้
+windows.ui.setupunavailable = ตอนนี้ตั้งค่าครั้งแรกไม่ได้ รีสตาร์ตแอป solstone แล้วลองอีกครั้ง
 
 windows.ui.sharesoundfromthiscomputer = แชร์เสียงจากพีซีเครื่องนี้
 
@@ -1613,13 +1613,13 @@ windows.ui.somenotescouldntgointo = ส่งโน้ตบางรายก�
 
 windows.ui.somethingansweredpcatisnt = มีสิ่งหนึ่งตอบพีซีเครื่องนี้ที่ { $value } และสิ่งนั้นไม่ใช่ journal ที่จับคู่กับเครื่องนี้ อาจเป็นอุปกรณ์อื่นที่ใช้ที่อยู่นั้นอยู่ตอนนี้ หรือเป็น journal ของคุณหากมีการรีเซ็ตข้อมูลระบุตัว ถ้าเครื่องหมายใต้ "สิ่งที่ตอบกลับ" ตรงกับเครื่องหมายที่ journal ของคุณแสดงตอนนี้ ให้จับคู่พีซีเครื่องนี้อีกครั้ง
 
-windows.ui.somethingansweredpcthroughrelayisn = มีสิ่งหนึ่งตอบพีซีเครื่องนี้ผ่านรีเลย์ และสิ่งนั้นไม่ใช่ journal ที่จับคู่กับเครื่องนี้ ผลนี้มีความแน่นอนน้อยกว่าการเชื่อมต่อโดยตรง
+windows.ui.somethingansweredpcthroughrelayisn = มีบางอย่างตอบกลับพีซีเครื่องนี้ผ่านรีเลย์ และไม่ใช่ journal ที่พีซีเครื่องนี้จับคู่ไว้ ผลนี้มีความแน่นอนน้อยกว่าการเชื่อมต่อโดยตรง หากเครื่องหมายใต้ "สิ่งที่ตอบกลับ" ตรงกับที่ journal ของคุณแสดงอยู่ตอนนี้ ให้จับคู่พีซีเครื่องนี้อีกครั้ง มิฉะนั้นอย่าจับคู่
 
 windows.ui.somethingotherthanyourjournalansweredcompare = มีบางอย่างตอบกลับแทน journal ของคุณ
 
 windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = เก็บบางรายการที่คุณกำลังเพิ่มไม่เสร็จ เพิ่มอีกครั้ง
 
-windows.ui.sourcesetupisunfinished = ยังตั้งค่าแหล่งข้อมูลไม่เสร็จ
+windows.ui.sourcesetupisunfinished = ตั้งค่าแหล่งข้อมูลให้เสร็จก่อน แล้วลองอีกครั้ง
 
 windows.ui.startfromtoday = เริ่มตั้งแต่วันนี้
 
@@ -1845,7 +1845,7 @@ windows.ui.yourjournal = journal · ของคุณ
 
 windows.ui.yourjournalcanttakethiskindoffile = journal ของคุณรับไฟล์ประเภทนี้ไม่ได้
 
-windows.ui.yourjournalcouldntacceptthis = journal ของคุณรับรายการนี้ไม่ได้
+windows.ui.yourjournalcouldntacceptthis = journal ของคุณรับรายการนี้ไม่ได้ ตรวจสอบ journal ของคุณ หรือนำรายการนี้ออกแล้วลองนำเข้าอีกครั้ง
 
 windows.ui.yourjournaldoesntsupportthismove = journal ของคุณยังไม่รองรับการย้ายนี้ ข้อมูลที่รอส่งจะยังอยู่บนพีซีเครื่องนี้ อัปเดต journal ของคุณแล้วลองอีกครั้ง
 
@@ -2762,3 +2762,12 @@ windows.tray.connectedwaiting = เชื่อมต่อแล้ว · ร�
 windows.ui.syncingtoyourjournal = กำลังซิงก์ไปยัง journal ของคุณ…
 windows.ui.takeoutphotos.interrupted.journalerror.title = การนำเข้าต้องตรวจสอบ
 windows.ui.whatiswaiting = รายการที่รออยู่
+
+windows.addmore.needsjournal = ต้องมี journal
+windows.local.connectsubmit = เชื่อมต่อ
+windows.local.doorcreate = ตั้งค่า journal
+windows.local.doorhaveone = มีอยู่แล้ว
+windows.local.doorhaveonesub = วางลิงก์จับคู่จาก journal ของคุณ
+windows.local.pairinglink = ลิงก์จับคู่
+windows.local.pasteplaceholder = วางลิงก์จับคู่
+windows.ui.amountsince = { $total } ตั้งแต่ { $date }
