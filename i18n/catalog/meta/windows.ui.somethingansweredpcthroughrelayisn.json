@@ -1,5 +1,5 @@
 {
-  "description": "Windows app. something answered this PC through the relay, and it isn't the journal this PC is paire\u2026",
+  "description": "Windows app. something answered this PC through the relay, and it isn't the journal this PC is paire…",
   "context": "The Windows app, speaking to the owner. Present at origin/main and absent from the 11-03 census.",
   "surfaces": [
     "windows-app"
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 282,
-  "source_revision": "c412940df2d924ea5fcb68bf228304f3aefd0329ce91578ca382f1fe6d2058a8",
+  "source_revision": "7d6f418cd69e0dcc301f41fd5a7e250e7aea001e8e8c94b728aefead9da4cf0c",
   "risk": "routine",
   "auto_merge": true
 }

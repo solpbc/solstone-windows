@@ -137,6 +137,15 @@ fn pairing_notice(sync: &SyncSnapshot) -> Option<String> {
 /// The disabled menu row. While paused it is the time left. Otherwise it is
 /// the journal pill.
 pub fn menu_status_line(dump: &crate::HealthDump) -> String {
+    if dump.storage.is_some() {
+        return message("windows.tray.storagefaultforowner", &[]);
+    }
+    if dump.app_state == AppPhase::Error {
+        return owner_fault_detail(&dump.sources, dump.storage.as_ref(), |k| {
+            dump.setup.is_enabled(k)
+        })
+        .unwrap_or_else(|| message("windows.tray.needsarestart", &[]));
+    }
     if dump.app_state == AppPhase::Paused {
         let seconds = dump
             .pause
@@ -174,8 +183,16 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
                 message("windows.ui.onthisdevice", &[])
             }
         }
-        PairingPhase::NotPaired | PairingPhase::Failed => {
-            message("windows.desktop.shared.app.notpaired", &[])
+        PairingPhase::NotPaired => message("windows.desktop.shared.app.notpaired", &[]),
+        PairingPhase::Failed => {
+            if waiting == 0 {
+                message("windows.pill.refused", &[])
+            } else {
+                message(
+                    "windows.pill.refusedwaiting",
+                    &[("waiting", Value::String(&waiting.to_string()))],
+                )
+            }
         }
         PairingPhase::Pairing => message("windows.ui.connecting", &[]),
         PairingPhase::AwaitingConfirmation => {
@@ -496,10 +513,22 @@ fn classify_phase(
                 TrayVisual::Paused,
                 message("windows.tray.solstonewaitingforyoutoconfirmyour", &[]),
             ),
-            PairingPhase::NotPaired | PairingPhase::Failed => (
+            PairingPhase::NotPaired => (
                 TrayVisual::Paused,
                 message("windows.tray.onnotconnectedtoajournal", &[]),
             ),
+            PairingPhase::Failed => {
+                let waiting = sync.total_waiting();
+                let line = if waiting == 0 {
+                    message("windows.pill.refused", &[])
+                } else {
+                    message(
+                        "windows.pill.refusedwaiting",
+                        &[("waiting", Value::String(&waiting.to_string()))],
+                    )
+                };
+                (TrayVisual::Paused, line)
+            }
             // The presented link, never the upload counters: see `journal_link`.
             PairingPhase::Paired => match sync.journal_link {
                 Some(JournalLink::Connected) => (
@@ -1359,6 +1388,34 @@ mod tests {
         assert_ne!(
             menu_status_line(&local),
             menu_status_line(&dump_with(PairingPhase::Failed, None, 4))
+        );
+        let failed_idle = dump_with(PairingPhase::Failed, None, 0);
+        assert_eq!(
+            menu_status_line(&failed_idle),
+            message("windows.pill.refused", &[])
+        );
+        let failed_waiting = dump_with(PairingPhase::Failed, None, 4);
+        assert_eq!(
+            menu_status_line(&failed_waiting),
+            message(
+                "windows.pill.refusedwaiting",
+                &[("waiting", Value::String("4"))]
+            )
+        );
+        let mut storage_fault =
+            dump_with(PairingPhase::Paired, Some(crate::JournalLink::Connected), 0);
+        storage_fault.storage = Some(StorageHealth {
+            detail: "disk full".into(),
+        });
+        assert_eq!(
+            menu_status_line(&storage_fault),
+            message("windows.tray.storagefaultforowner", &[])
+        );
+        let mut app_error = dump_with(PairingPhase::Paired, Some(crate::JournalLink::Connected), 0);
+        app_error.app_state = AppPhase::Error;
+        assert_eq!(
+            menu_status_line(&app_error),
+            message("windows.tray.needsarestart", &[])
         );
 
         let mut paused = dump_with(PairingPhase::Paired, Some(crate::JournalLink::Connected), 0);

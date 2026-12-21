@@ -115,7 +115,7 @@ windows.desktop.shared.copy.setupwelcomebody2 = your journal is always private, 
 
 windows.desktop.shared.copy.setupwindowtitle = set up solstone
 
-windows.desktop.shared.copy.sourcesbrowserconnectednow = connected now
+windows.desktop.shared.copy.sourcesbrowserconnectednow = on
 
 windows.desktop.shared.copy.sourcesbrowserdiscard = discard waiting browser pages
 
@@ -381,7 +381,7 @@ windows.ui.couldntinstallupdate = couldn't install update
 
 windows.ui.couldntloadthesolstoneapps = couldn't load the solstone app's status just now.
 
-windows.ui.couldntopenthestorepagein = couldn't open the store page in { $value }.
+windows.ui.couldntopenthestorepagein = couldn't open the store page in { $value }. try again in a moment.
 
 windows.ui.couldntopenyourjournaltryagain = couldn't open your journal. try again.
 
@@ -546,7 +546,7 @@ windows.ui.notreported = not reported
 
 windows.ui.notyet = not yet
 
-windows.ui.nousagedataiseversentupdate = no usage data is ever sent. update checks only fetch the version manifest.
+windows.ui.nousagedataiseversentupdate = update checks fetch signed update files from updates.solstone.app and leave ordinary server logs, like visiting any website. no usage data is sent.
 
 windows.ui.openfolder = open folder
 
@@ -608,7 +608,7 @@ windows.ui.screenalsoaddstheappsyouuse = screen also adds the apps you use, with
 windows.ui.screenpreview = screen preview
 
 
-windows.ui.segmentsthathavenotreachedyourjournal = segments that have not reached your journal yet are never deleted.
+windows.ui.segmentsthathavenotreachedyourjournal = segments that have not reached your journal stay on this PC until your journal confirms receipt, or until you choose to remove a held item in technical details.
 
 windows.ui.selecteddevice = selected device
 
@@ -643,7 +643,7 @@ windows.ui.somenotescouldntgointo = some notes couldn't go into your journal. th
 
 windows.ui.somethingansweredpcatisnt = something answered this PC at { $value }, and it isn't the journal this PC is paired with. this could be another device now using that address, or your journal, if its identity was reset. if the mark under "what answered" matches the one your journal shows now, pair this PC again.
 
-windows.ui.somethingansweredpcthroughrelayisn = something answered this PC through the relay, and it isn't the journal this PC is paired with. this is less certain than a direct connection.
+windows.ui.somethingansweredpcthroughrelayisn = something answered this PC through the relay, and it isn't the journal this PC is paired with. this is less certain than a direct connection. if the mark under "what answered" matches the one your journal shows now, pair this PC again; otherwise don't pair with it.
 
 windows.ui.somethingotherthanyourjournalansweredcompare = something answered instead of your journal
 
@@ -1007,7 +1007,7 @@ windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = something you were
 
 windows.ui.onthisdevice = on this device
 
-windows.ui.yourjournalcouldntacceptthis = your journal couldn't accept this.
+windows.ui.yourjournalcouldntacceptthis = your journal couldn't accept this item. check your journal, or remove it and try importing it again.
 
 windows.ui.trynow = try now
 
@@ -1394,23 +1394,23 @@ windows.ui.enable = enable
 
 windows.ui.disable = disable
 
-windows.ui.nocredentialaccess = no credential access
+windows.ui.nocredentialaccess = this PC couldn't read its saved connection. restart the solstone app and try again.
 
-windows.ui.setupconnectionchanged = setup connection changed
+windows.ui.setupconnectionchanged = the connection changed while setting up. start again from your journal.
 
-windows.ui.setupunavailable = setup unavailable
+windows.ui.setupunavailable = setup isn't available right now. restart the solstone app and try again.
 
-windows.ui.sourcesetupisunfinished = source setup is unfinished
+windows.ui.sourcesetupisunfinished = finish setting up your sources, then try again.
 
-windows.ui.browserstateunavailable = browser state unavailable
+windows.ui.browserstateunavailable = browser status isn't available right now. try again in a moment.
 
-windows.ui.setupprogresscouldnotbesaved = setup progress could not be saved
+windows.ui.setupprogresscouldnotbesaved = setup progress couldn't be saved on this PC. check free space and try again.
 
-windows.ui.nolocaljournaltoconnectto = no local journal to connect to
+windows.ui.nolocaljournaltoconnectto = no journal was found on this PC. open your journal or paste a pairing link.
 
-windows.ui.failedtoacquiresetuplock = failed to acquire setup lock
+windows.ui.failedtoacquiresetuplock = setup isn't available right now. restart the solstone app and try again.
 
-windows.ui.setupsequenceisunavailableinthisbuild = setup sequence is unavailable in this build
+windows.ui.setupsequenceisunavailableinthisbuild = guided setup isn't available in this version of the solstone app. connect from your journal instead.
 
 windows.ui.thisdevicecantconvertthisphoto = this device can't convert this photo
 

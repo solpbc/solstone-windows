@@ -1350,6 +1350,11 @@ pub fn handoff_status_json(
                 "size_bytes": item.size,
             });
         }
+        let detail_key = if review.kind == "body_confirmation_required" {
+            "windows.import.reviewdetailbody"
+        } else {
+            "windows.import.reviewdetail"
+        };
         return json!({
             "state": "attention",
             "review_required": true,
@@ -1358,7 +1363,7 @@ pub fn handoff_status_json(
             "kind": review.kind,
             "import_id": review.import_id,
             "retryable": false,
-            "reason": message("windows.import.reviewdetail", &[]),
+            "reason": message(detail_key, &[]),
             "device_noun": "PC",
             "size_bytes": item.size,
         });
@@ -1425,7 +1430,7 @@ where
     let name = source
         .file_name()
         .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "file".into());
+        .unwrap_or_else(|| message("windows.ui.file", &[]));
     let refuse = |reason| IntakeRefusal {
         name: name.clone(),
         reason,
@@ -2263,7 +2268,7 @@ mod tests {
         assert_eq!(ready["size_bytes"], 42_000);
         assert_eq!(
             ready["reason"],
-            "saved in your journal. preview and confirm to start."
+            "saved in your journal. review within an hour before your journal removes the waiting copy."
         );
 
         item.review.as_mut().unwrap().expired = true;

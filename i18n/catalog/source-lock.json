@@ -8876,7 +8876,7 @@
     },
     {
       "id": "windows.desktop.shared.copy.sourcesbrowserconnectednow",
-      "source": "46feaac0e51afd5b2b236c00afa3a8b228dfb272be21a25689f87d74191483a5",
+      "source": "40d611c1c8b58aebd4ae5eef8a0723365b0d1bcaa7cba752d40a13221a70bdca",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -54550,7 +54550,7 @@
     },
     {
       "id": "windows.ui.browserstateunavailable",
-      "source": "7741c3b52dc4f81f1d5fc8003aa2ff6e3724dbd2db93256f7c1b110063d2e4ac",
+      "source": "1af51b356ce73c87b54d42d5880b4e44beefa5b93bfa1307742140a0087dceb3",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -57836,7 +57836,7 @@
     },
     {
       "id": "windows.ui.couldntopenthestorepagein",
-      "source": "a7a56261f842d3daf45760fa8e1a6c86dcd543c0551529120451d0a87f43c615",
+      "source": "e16fe25b0c09f327654b803a9055b8c8fd5be5845872ff95913598957084ff85",
       "contract": "9cf396ba34ede9eab732feebd7a1d0477ae59ea3abe03341b4db03d24af554fd",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -59882,7 +59882,7 @@
     },
     {
       "id": "windows.ui.failedtoacquiresetuplock",
-      "source": "b539940dbdb041e1bb9623e6ec37f657a949f78a9c8ce418af5bf43b236e6f23",
+      "source": "71ce8097987da563782dda9a8fb6d1d5ea048df368a3de7a33699357e46de523",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -64656,7 +64656,7 @@
     },
     {
       "id": "windows.ui.nocredentialaccess",
-      "source": "1aece4bd004baca0fcfeb564872c06d922e5a73a08f7edfcf987a5d8b2e7eccb",
+      "source": "8962cdcb2311638d2b329d14729af3093995b6f47c1acb4a224afcc1791b0a23",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -64966,7 +64966,7 @@
     },
     {
       "id": "windows.ui.nolocaljournaltoconnectto",
-      "source": "e25fc17073908341bc79bc96b4970f66ccb2420e8f159f8b5c859248f698a946",
+      "source": "c31e3f1d03e76993541e8aed617917a633e2bf94a533c3d91fec8a98e4fd009e",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -66578,7 +66578,7 @@
     },
     {
       "id": "windows.ui.nousagedataiseversentupdate",
-      "source": "ae15a1b56d7c4ade015069e83e306714a5e7e8ddf0a6b8842a415ffabb5f2b36",
+      "source": "1ca886b17a7ce4321220ed8800ec0566c33990e62b0bce23d6d5d33185e291ba",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -70484,7 +70484,7 @@
     },
     {
       "id": "windows.ui.segmentsthathavenotreachedyourjournal",
-      "source": "f8b43ac0a450c39166e73746d097425856f8af872876aad400ed5d2f07c13df0",
+      "source": "dc06fb93cbbcf0eab9792af7f792a05919fea340273fdc531b7f6fe4c7db7f00",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -70918,7 +70918,7 @@
     },
     {
       "id": "windows.ui.setupconnectionchanged",
-      "source": "6b8f2976a7c8f97455093810a112c58d2b2566bd240615e8c7b752ff68ea99e9",
+      "source": "1b9d72d80d0e6e27f820284cf8ac65f42bfb5d28a3d651b76ab2296c0366e200",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -71042,7 +71042,7 @@
     },
     {
       "id": "windows.ui.setupprogresscouldnotbesaved",
-      "source": "253bdce3adf275b81b1e850af7c55414afa6ddf707a4d074a9df69449152f2ef",
+      "source": "909269ecf7b1b960e8de6d63c502c2c3086efbd644c28026abfb6353cf971fa9",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -71104,7 +71104,7 @@
     },
     {
       "id": "windows.ui.setupsequenceisunavailableinthisbuild",
-      "source": "605e077d4434ebcec627c334a0f8ffc211344f63be81c729b7203fbca0513f5d",
+      "source": "905bae9c72e62f62dd61a0d0ea503e15ac7c57cc4b4543ec563537803dee4988",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -71166,7 +71166,7 @@
     },
     {
       "id": "windows.ui.setupunavailable",
-      "source": "b7f23b04d82982e9534f56be9b12f1604fb535a2499fc2827f31555dcbba1d20",
+      "source": "71ce8097987da563782dda9a8fb6d1d5ea048df368a3de7a33699357e46de523",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -72220,7 +72220,7 @@
     },
     {
       "id": "windows.ui.somethingansweredpcthroughrelayisn",
-      "source": "c412940df2d924ea5fcb68bf228304f3aefd0329ce91578ca382f1fe6d2058a8",
+      "source": "7d6f418cd69e0dcc301f41fd5a7e250e7aea001e8e8c94b728aefead9da4cf0c",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -72406,7 +72406,7 @@
     },
     {
       "id": "windows.ui.sourcesetupisunfinished",
-      "source": "c64d168511c6435c464e7259277b16efbb2181afb5400ed796bbf1ed18abc0b7",
+      "source": "48794564dbd875fa25682ed20752f3daf903dddb76d55e3991fab6a28d0b0852",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -91440,7 +91440,7 @@
     },
     {
       "id": "windows.ui.yourjournalcouldntacceptthis",
-      "source": "d435c8631acda1d4319822137cb42e685b303dbbcb653f4fd2928cb8c3fae451",
+      "source": "9094dc9feec6e25b47de86eb773b8b107274a4bd59ef53aabb691e92d82ead78",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [

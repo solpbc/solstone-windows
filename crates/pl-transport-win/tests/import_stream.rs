@@ -324,7 +324,7 @@ async fn an_early_http_refusal_stops_a_large_body_and_preserves_the_copy() {
     assert_eq!(
         reply,
         ImportReply::Refused {
-            sentence: "your journal couldn't accept this.".into(),
+            sentence: "your journal couldn't accept this item. check your journal, or remove it and try importing it again.".into(),
             retryable: false,
             clear_saved: false,
             reason_code: None,

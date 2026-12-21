@@ -681,6 +681,7 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
   let currentDoc: TakeoutPhotosDocument = failClosedDocument();
   let currentCtx: TakeoutPhotosContext = {};
   let confirmingCancel = false;
+  let confirmingCancelRunId: string | null = null;
   let lastAnnouncedPhase: string | null = null;
 
   function dispatch(action: string, id?: string): void {
@@ -836,7 +837,7 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
     };
     box.append(createText(doc, "p", tr(keyByAvail[avail as keyof typeof keyByAvail] ?? "windows.ui.takeoutphotos.availability.serviceunavailable"), "tp-body"));
 
-    if (avail === "journal_offline" || avail === "service_unavailable") {
+    if (avail === "journal_offline" || avail === "service_unavailable" || avail === "store_unreadable") {
       const actions = createEl(doc, "div", "tp-actions");
       actions.append(
         makeButton(tr("windows.ui.takeoutphotos.action.tryagain"), "secondary", "retry_run", Boolean(currentCtx.busy), () =>
@@ -1104,9 +1105,7 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
           createText(
             doc,
             "p",
-            issue.suggested_ordinary_kind
-              ? tr("windows.ui.takeoutphotos.issue.notphotos.bodysuggested", { kind: issue.suggested_ordinary_kind })
-              : tr("windows.ui.takeoutphotos.issue.notphotos.body"),
+            tr("windows.ui.takeoutphotos.issue.notphotos.body"),
             "tp-body",
           ),
         );
@@ -1282,6 +1281,9 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
     );
 
     const openAllowed = canOpenTakeoutReview(currentDoc) && !currentCtx.busy;
+    if (!canOpenTakeoutReview(currentDoc)) {
+      renderAvailabilityBanner(card);
+    }
     const actions = createEl(doc, "div", "tp-actions");
     actions.append(
       makeButton(tr("windows.ui.takeoutphotos.action.openreview"), "primary", "open_review", !openAllowed, () => {
@@ -1416,7 +1418,7 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
       );
     }
 
-    if (confirmingCancel && hasAnyReceipt(phase)) {
+    if (phase.can_cancel && confirmingCancel && hasAnyReceipt(phase)) {
       const confirmBox = createEl(doc, "div", "tp-notice tp-notice--attention", {
         role: "alertdialog",
         "data-tp-cancel-confirm": "true",
@@ -1513,6 +1515,7 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
         makeButton(tr("windows.ui.takeoutphotos.action.cancelimport"), "quiet", "cancel_run", Boolean(currentCtx.busy), () => {
           if (hasAnyReceipt(phase)) {
             confirmingCancel = true;
+            confirmingCancelRunId = phase.run_id ?? null;
             render();
           } else {
             dispatch("cancel_run");
@@ -1706,34 +1709,18 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
       case "journal_error":
         card.append(createText(doc, "h3", tr("windows.ui.takeoutphotos.interrupted.journalerror.title"), "tp-heading"));
         appendRecapLines(card, phase, true);
-        if (phase.error_message) {
-          card.append(
-            createText(
-              doc,
-              "p",
-              tr(
-                phase.can_resume_in_place
-                  ? "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg"
-                  : "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-                { errorMessage: phase.error_message },
-              ),
-              "tp-body",
+        card.append(
+          createText(
+            doc,
+            "p",
+            tr(
+              phase.can_resume_in_place
+                ? "windows.ui.takeoutphotos.interrupted.errorbodyinplace"
+                : "windows.ui.takeoutphotos.interrupted.errorbodyrechoose",
             ),
-          );
-        } else {
-          card.append(
-            createText(
-              doc,
-              "p",
-              tr(
-                phase.can_resume_in_place
-                  ? "windows.ui.takeoutphotos.interrupted.errorbodyinplace"
-                  : "windows.ui.takeoutphotos.interrupted.errorbodyrechoose",
-              ),
-              "tp-body",
-            ),
-          );
-        }
+            "tp-body",
+          ),
+        );
         if (phase.can_resume_in_place) {
           actions.append(
             makeButton(tr("windows.ui.takeoutphotos.action.rescantoresume"), "secondary", "rescan_to_resume", busy, () =>
@@ -2413,33 +2400,39 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
           ),
         );
         break;
+      case "source_changed": {
+        card.append(createText(doc, "h3", tr("windows.ui.takeoutphotos.interrupted.changedheading"), "tp-heading"));
+        if (partial) {
+          appendRecapLines(card, phase, false);
+          card.append(createText(doc, "p", tr("windows.ui.takeoutphotos.interrupted.changedtransferbody"), "tp-body"));
+        } else {
+          card.append(createText(doc, "p", tr("windows.ui.takeoutphotos.interrupted.changedscanbody"), "tp-body"));
+        }
+        const freshAction = phase.input_kind === "folder" ? "pick_folder" : "pick_archives";
+        actions.append(
+          makeButton(tr("windows.ui.takeoutphotos.action.startfreshscan"), "secondary", freshAction, busy, () =>
+            dispatch(freshAction),
+          ),
+        );
+        addViewImportIfPresent();
+        actions.append(
+          makeButton(tr("windows.ui.takeoutphotos.action.close"), "quiet", "dismiss_run", busy, () =>
+            dispatch("dismiss_run"),
+          ),
+        );
+        break;
+      }
       default:
         card.append(createText(doc, "h3", tr("windows.ui.takeoutphotos.failed.generic.heading"), "tp-heading"));
         if (partial) appendRecapLines(card, phase, false);
-        if (phase.error_message) {
-          card.append(
-            createText(
-              doc,
-              "p",
-              tr(
-                partial
-                  ? "windows.ui.takeoutphotos.failed.generic.bodypartialmsg"
-                  : "windows.ui.takeoutphotos.failed.generic.bodymsg",
-                { errorMessage: phase.error_message },
-              ),
-              "tp-body",
-            ),
-          );
-        } else {
-          card.append(
-            createText(
-              doc,
-              "p",
-              tr(partial ? "windows.ui.takeoutphotos.failed.generic.bodypartial" : "windows.ui.takeoutphotos.failed.generic.body"),
-              "tp-body",
-            ),
-          );
-        }
+        card.append(
+          createText(
+            doc,
+            "p",
+            tr(partial ? "windows.ui.takeoutphotos.failed.generic.bodypartial" : "windows.ui.takeoutphotos.failed.generic.body"),
+            "tp-body",
+          ),
+        );
         if (phase.can_retry) {
           actions.append(
             makeButton(tr("windows.ui.takeoutphotos.action.tryagain"), "secondary", "retry_run", busy, () =>
@@ -2513,7 +2506,13 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
     if (phase.kind === "ready_to_review") {
       opts.announce(tr("windows.ui.takeoutphotos.review.heading"));
     } else if (phase.kind === "completed") {
-      opts.announce(tr("windows.ui.takeoutphotos.completed.received.heading"));
+      const headingKey =
+        phase.received_count > 0
+          ? "windows.ui.takeoutphotos.completed.received.heading"
+          : phase.matched_on_receipt > 0
+            ? "windows.ui.takeoutphotos.completed.matched.heading"
+            : "windows.ui.takeoutphotos.completed.stayedout.heading";
+      opts.announce(tr(headingKey));
     } else if (phase.kind === "failed") {
       opts.announce(tr("windows.ui.takeoutphotos.failed.generic.heading"));
     }
@@ -2521,8 +2520,12 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
 
   function update(raw: unknown, ctx?: TakeoutPhotosContext): void {
     const next = parseTakeoutPhotosDocument(raw);
-    if (next.phase.kind !== "transferring") {
+    if (
+      next.phase.kind !== "transferring" ||
+      (next.phase.run_id ?? null) !== confirmingCancelRunId
+    ) {
       confirmingCancel = false;
+      confirmingCancelRunId = null;
     }
     currentDoc = next;
     currentCtx = ctx ?? {};

@@ -1105,7 +1105,8 @@ function renderCandidateRow(
     const destRow = el("div", "desk-discovery-dest");
     destRow.append(el("span", "desk-discovery-dest-label", t("windows.import.discovery.confirmdestination")));
     const destVal = el("span", "desk-discovery-dest-value");
-    if (markMatchesDestination(ctx.localMark, confirmation.destination) && ctx.localMark?.chips) {
+    const markOk = markMatchesDestination(ctx.localMark, confirmation.destination);
+    if (markOk && ctx.localMark?.chips) {
       for (const chip of ctx.localMark.chips) {
         const markEl = el("span", "desk-mark-chip");
         markEl.setAttribute("aria-hidden", "true");
@@ -1128,7 +1129,7 @@ function renderCandidateRow(
         "desk-connect desk-import-primary",
         `confirm:${confirmation.id}`,
         "confirm",
-        ctx.busy,
+        ctx.busy || !markOk,
         () => callbacks.onAction("confirm", confirmation.id),
       ),
       makeButton(
@@ -1831,6 +1832,8 @@ export function patchDiscoverySection(
       ),
     );
     children.push(actions);
+  } else if (!hasChecks && (!state || state.locked === true)) {
+    children.push(el("p", "desk-discovery-copy", t("windows.ui.notavailablerightnow")));
   } else if (!hasChecks) {
     // Approved 1A idle entry card
     const defaultLoc = state?.default_location ?? null;

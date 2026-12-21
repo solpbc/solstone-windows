@@ -301,7 +301,7 @@ describe("failed pairing status sentences", () => {
       app.__test__.renderSettings(dumpHome);
 
       const homeButtons = Array.from(document.querySelectorAll("button"));
-      const homePairButtons = homeButtons.filter((b) => b.textContent === "pair");
+      const homePairButtons = homeButtons.filter((b) => b.textContent === "connect");
       expect(homePairButtons.length).toBe(1);
 
       resetRoot();
@@ -311,7 +311,7 @@ describe("failed pairing status sentences", () => {
       app.__test__.renderSettings(dumpJournal);
 
       const journalButtons = Array.from(document.querySelectorAll("button"));
-      const journalPairButtons = journalButtons.filter((b) => b.textContent === "pair");
+      const journalPairButtons = journalButtons.filter((b) => b.textContent === "connect");
       expect(journalPairButtons.length).toBe(1);
       expect(present(ids["settings.pairing.submit"])).not.toBeNull();
       expect(present(ids["settings.pairing.input"])).not.toBeNull();

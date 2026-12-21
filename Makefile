@@ -43,7 +43,7 @@ WIN_SCP ?= scp -o ControlMaster=auto -o ControlPath=/tmp/sw-%r@%h:%p -o ControlP
 TRANSPARENCY_ACTIVATED ?= 0
 
 .PHONY: install ui-deps-update rust-toolchain preflight-toolchain preflight-cargo-deny \
-	        provision-cargo-deny provision-advisory-cargo-home preflight-release-tools build test ui-test \
+	        provision-cargo-deny provision-advisory-cargo-home preflight-release-tools build test ui-test pseudo-locale \
 	        test-scripts gate-minisign ci ci-full i18n-dev check-windows-target audit contract purity-check rust-notices-check check-observer-contract check-rust-release-manifest check-release-advisory-config package prove-rust-release-native publish-transparency resign-transparency-pointer publish-origin publish publish-r2 \
 	        publish-winget publish-scoop publish-packages check-channels \
 	        pull-releases require-win-remote-host sync-win-host win-host-ci \
@@ -151,6 +151,12 @@ test-scripts:
 ui-test:
 	npm --prefix ui ci --offline
 	npm --prefix ui run test
+
+# Dev/test-only en-XA pseudo-locale sweep across ESM and Rust catalog templates
+# and reachable UI states without mutating production catalog snapshots.
+pseudo-locale:
+	npm --prefix ui ci --offline
+	node scripts/pseudo-locale.mjs --strict
 
 # Code-landing gate: repository-local, fast, deterministic. fmt/deny/contract/
 # purity are host-independent; clippy + test cover the cross-platform crates

@@ -2229,7 +2229,7 @@ describe("setup recovery and proof lifetimes", () => {
       present(ids[other]).click();
       expect(invokeMock.mock.calls.filter(([called]) => called === command)).toHaveLength(1);
       reject(new Error("link could not be saved"));
-      await vi.waitFor(() => expect(document.querySelector('[data-setup-error="deferred"]')?.textContent).toBe("link could not be saved"));
+      await vi.waitFor(() => expect(document.querySelector('[data-setup-error="deferred"]')?.textContent).toBe("that did not finish"));
       expect(present(ids[id])).not.toBeNull();
       expect(byId(ids["settings.setup.linkRetry"])).toBeNull();
     });

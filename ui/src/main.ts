@@ -685,6 +685,8 @@ let lastSyncedEl: HTMLElement | null = null;
 // from the DOM) so a health re-render never loses it.
 let pairingDraft = "";
 let pairInputError: "insecure_relay" | "storage_unavailable" | "generic" | null = null;
+let pairingAnswerError = "";
+let pairingAnswerBinding: string | null = null;
 let pairingPromptBinding: string | null = null;
 let pairFieldDirty = false;
 let pairingBusy = false;
@@ -751,10 +753,10 @@ const SETUP_LINK_ERRORS: Record<string, string> = {
 
 function errorText(error: unknown): string {
   if (error instanceof Error && error.message) {
-    return SETUP_LINK_ERRORS[error.message] ?? error.message;
+    return SETUP_LINK_ERRORS[error.message] ?? t("windows.ui.thatdidnotfinish");
   }
   if (typeof error === "string" && error) {
-    return SETUP_LINK_ERRORS[error] ?? error;
+    return SETUP_LINK_ERRORS[error] ?? t("windows.ui.thatdidnotfinish");
   }
   return t("windows.ui.thatdidnotfinish");
 }
@@ -893,7 +895,7 @@ async function connectFoundJournal(found: FoundJournal): Promise<void> {
     foundJournalConnectedAt = foundJournalConnected ? Date.now() : null;
     foundJournal = null;
   } catch (error) {
-    if (error === "storage_unavailable") pairInputError = error;
+    pairInputError = error === "storage_unavailable" ? "storage_unavailable" : "generic";
   } finally {
     foundJournalConnecting = false;
     retryHealth();
@@ -1030,6 +1032,8 @@ async function refreshMigrationState(force = false): Promise<void> {
     if (nextBinding !== migrationOfferBinding) {
       migrationOfferBinding = nextBinding;
       migrationPromptHidden = false;
+      migrationFlow = null;
+      selectedMigrationDevice = null;
     }
   } catch {
     latestMigration = {
@@ -2219,7 +2223,7 @@ function sourcePill(
   const severity: Severity =
     status === "on" ? "ok" : status === "error" || status === "unavailable" ? "attention" : "neutral";
   const word = status === "unavailable" && needsPermission ? t("windows.ui.needspermission") : stateWord(status);
-  const el = pill(stateWord(word), severity);
+  const el = pill(word, severity);
   el.style.flexShrink = "0";
   el.style.whiteSpace = "nowrap";
   el.style.maxWidth = "100%";
@@ -2939,6 +2943,11 @@ function renderAwaitingConfirmationCard(pane: HTMLElement, dump: HealthDump): vo
     return;
   }
 
+  const currentBinding = pairing.binding ?? "";
+  if (pairingAnswerBinding !== currentBinding) {
+    pairingAnswerBinding = currentBinding;
+    pairingAnswerError = "";
+  }
   const card = document.createElement("div");
   card.style.marginTop = "12px";
 
@@ -2973,12 +2982,15 @@ function renderAwaitingConfirmationCard(pane: HTMLElement, dump: HealthDump): vo
       async () => {
         if (pairingBusy) return;
         pairingBusy = true;
+        pairingAnswerError = "";
         try {
           await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "reject" });
-        } catch {
-          // Handled via pairing status updates
+        } catch (error) {
+          pairingAnswerError = errorText(error);
         } finally {
           pairingBusy = false;
+          retryHealth();
+          rerender();
         }
       },
       pairingBusy,
@@ -2992,12 +3004,15 @@ function renderAwaitingConfirmationCard(pane: HTMLElement, dump: HealthDump): vo
       async () => {
         if (pairingBusy) return;
         pairingBusy = true;
+        pairingAnswerError = "";
         try {
           await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "confirm" });
-        } catch {
-          // Handled via pairing status updates
+        } catch (error) {
+          pairingAnswerError = errorText(error);
         } finally {
           pairingBusy = false;
+          retryHealth();
+          rerender();
         }
       },
       pairingBusy,
@@ -3037,12 +3052,15 @@ function renderAwaitingConfirmationCard(pane: HTMLElement, dump: HealthDump): vo
       async () => {
         if (pairingBusy) return;
         pairingBusy = true;
+        pairingAnswerError = "";
         try {
           await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "cancel" });
-        } catch {
-          // Handled via pairing status updates
+        } catch (error) {
+          pairingAnswerError = errorText(error);
         } finally {
           pairingBusy = false;
+          retryHealth();
+          rerender();
         }
       },
       pairingBusy,
@@ -3056,12 +3074,15 @@ function renderAwaitingConfirmationCard(pane: HTMLElement, dump: HealthDump): vo
       async () => {
         if (pairingBusy) return;
         pairingBusy = true;
+        pairingAnswerError = "";
         try {
           await invoke("answer_pairing", { binding: pairing.binding ?? "", action: "confirm" });
-        } catch {
-          // Handled via pairing status updates
+        } catch (error) {
+          pairingAnswerError = errorText(error);
         } finally {
           pairingBusy = false;
+          retryHealth();
+          rerender();
         }
       },
       pairingBusy,
@@ -3070,6 +3091,13 @@ function renderAwaitingConfirmationCard(pane: HTMLElement, dump: HealthDump): vo
 
     btnRow.append(cancelBtn, continueBtn);
     card.append(markRow, emphasis, subtle, btnRow);
+  }
+
+  if (pairingAnswerError) {
+    const errEl = text("div", pairingAnswerError);
+    errEl.setAttribute("role", "alert");
+    errEl.classList.add("connect-error");
+    card.append(errEl);
   }
 
   pane.append(card);
@@ -3388,7 +3416,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   {
     const button = document.createElement("button");
     const busy = pairingBusy || foundJournalConnecting || pairing.phase === "pairing";
-    button.textContent = busy ? t("windows.ui.textcontent2") : t("windows.desktop.shared.setup.pair");
+    button.textContent = busy ? t("windows.ui.textcontent2") : t("windows.local.connectsubmit");
     button.disabled = busy;
     button.dataset.automationId = ids["settings.pairing.submit"];
     // Beside an offer the connect button is the screen's one primary.
@@ -3426,7 +3454,8 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
         // Refusals before a ceremony leave the existing snapshot intact.
         if (pairingDraft.trim() === link) {
           if (error === "already_paired") pairingPromptBinding = pairing.binding ?? "";
-          if (error === "insecure_relay" || error === "storage_unavailable") pairInputError = error;
+          else if (error === "insecure_relay" || error === "storage_unavailable") pairInputError = error;
+          else pairInputError = "generic";
         }
       } finally {
         pairingBusy = false;
@@ -4514,7 +4543,8 @@ function browserStateText(status: BrowserStatus): string {
         return BROWSER_COPY.none;
       }
       const names = [...new Set(status.connected.map((c) => BROWSER_NAMES[c.brand] ?? c.brand))];
-      return t("windows.desktop.shared.copy.text", { "value": String(BROWSER_COPY.connected), "value2": String(names.join(", ")) });
+      const joined = new Intl.ListFormat(formatLocale, { style: "long", type: "conjunction" }).format(names);
+      return t("windows.desktop.shared.copy.text", { "value": String(BROWSER_COPY.connected), "value2": joined });
     }
     case "intake_off":
     case "unavailable":
@@ -5189,14 +5219,27 @@ function sourceGlanceToken(source: SourceReport | undefined, isMic: boolean): st
   }
 }
 
+function isSourceGlanceOn(source: SourceReport | undefined): boolean {
+  return Boolean(source && !isAccessDenied(source) && source.status === "active");
+}
+
 function sourcesGlance(dump: HealthDump): string {
-  const screen = sourceGlanceToken(sourceByKind(dump, "screen"), false);
-  const systemAudio = sourceGlanceToken(sourceByKind(dump, "system_audio"), false);
-  const mic = sourceGlanceToken(sourceByKind(dump, "mic"), true);
-  const activity = sourceGlanceToken(sourceByKind(dump, "desktop_activity"), false);
-  if (screen === "on" && systemAudio === "on" && mic === "on" && activity === "on") {
+  const screenReport = sourceByKind(dump, "screen");
+  const systemAudioReport = sourceByKind(dump, "system_audio");
+  const micReport = sourceByKind(dump, "mic");
+  const activityReport = sourceByKind(dump, "desktop_activity");
+  if (
+    isSourceGlanceOn(screenReport) &&
+    isSourceGlanceOn(systemAudioReport) &&
+    isSourceGlanceOn(micReport) &&
+    isSourceGlanceOn(activityReport)
+  ) {
     return t("windows.ui.allsourceson");
   }
+  const screen = sourceGlanceToken(screenReport, false);
+  const systemAudio = sourceGlanceToken(systemAudioReport, false);
+  const mic = sourceGlanceToken(micReport, true);
+  const activity = sourceGlanceToken(activityReport, false);
   return t("windows.ui.screenarg0computersoundarg1micarg2desktopactivit", { "arg0": String(screen), "arg1": String(systemAudio), "arg2": String(mic), "arg3": String(activity) });
 }
 
@@ -5424,7 +5467,7 @@ function renderPauseCard(dump: HealthDump): HTMLElement {
 
 function renderJournalCard(dump: HealthDump): HTMLElement {
   const phase = dump.sync.pairing.phase;
-  const labelText = phase === "not_paired" || phase === "failed" ? t("windows.desktop.shared.setup.pair") : t("windows.ui.journaldetails");
+  const labelText = phase === "not_paired" || phase === "failed" ? t("windows.local.connectsubmit") : t("windows.ui.journaldetails");
   return homeCard(
     t("windows.desktop.shared.about.pendingsettingstab"),
     text("div", pairingPhaseLabel(dump.sync.pairing)),
@@ -5592,9 +5635,10 @@ function fillProofNode(node: HTMLElement, kind: SourceKind, preview: PreviewSnap
         ? ACCESS_DENIED_LINE
         : undefined;
     const noDevice = reason === NO_MICROPHONE_LINE || reason === NO_OUTPUT_LINE;
-    const textEl = text("span", reason ?? status);
+    const textEl = text("span", reason ?? stateWord(status));
     textEl.classList.add("proof-status");
-    // A missing device is picked up on its own, so there is nothing to retry.
+    // A missing device is picked up on its own; access denial keeps retry so the
+    // owner can re-check after changing Windows privacy settings.
     if (noDevice) {
       node.replaceChildren(textEl);
       return;
@@ -8022,7 +8066,7 @@ function deskFactBlock(source: CounterSourceName): HTMLElement | null {
     "span",
     fact.nothingYet
       ? t("windows.ui.nothingyet")
-      : `${totalWords(source, fact.total)}, since ${startedLabel(fact.started ?? "", new Date().getFullYear())}`,
+      : `${totalWords(source, fact.total)}, since ${startedLabel(fact.started ?? "", new Date().getUTCFullYear())}`,
   );
   soFarValue.className = "desk-fact-value";
   soFar.append(soFarLabel, soFarValue);
@@ -8390,7 +8434,12 @@ function importFailedSvg(): SVGSVGElement {
 
 async function refreshImportStatus(): Promise<void> {
   if (label !== "settings") return;
-  const next = await invoke<ImportDocument | null>("import_status").catch(() => null);
+  let next: ImportDocument | null;
+  try {
+    next = await invoke<ImportDocument | null>("import_status");
+  } catch {
+    return;
+  }
   if (JSON.stringify(next) !== JSON.stringify(latestImport)) {
     latestImport = next;
     countersFor = null;
@@ -9990,13 +10039,15 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
           dump.setup?.desktop_activity_through_pause === true &&
           !(screenOn && isAccessDenied(screenReport)) &&
           Boolean(activityOn && isAccessDenied(activityReport));
-        body.append(
-          deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
-            void invoke(pausedActivityOnly ? "retry_desktop_activity" : "resume").then(() =>
-              retryHealth(),
-            );
-          }),
-        );
+        if (pausedActivityOnly) {
+          body.append(
+            deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
+              void invoke("retry_desktop_activity")
+                .catch(() => undefined)
+                .then(() => retryHealth());
+            }),
+          );
+        }
       } else if (activityFault && !screenFault && dump.pump_degraded) {
         body.append(
           deskAction(t("windows.screen.turnoffactivity"), () => {
@@ -12178,7 +12229,7 @@ function updateProgressBar(determinate: boolean, pct: number | null): HTMLElemen
   fill.style.borderRadius = "3px";
   if (determinate) {
     fill.style.left = "0";
-    fill.style.width = t("windows.ui.arg0x211b8ba1", { "arg0": String(pct ?? 0) });
+    fill.style.width = `${pct ?? 0}%`;
     fill.style.transition = "width .2s";
   } else {
     fill.style.width = "35%";
@@ -12639,7 +12690,12 @@ async function refreshBrowserStatus(render = true): Promise<void> {
   }
   browserFetching = true;
   try {
-    const next = await invoke<BrowserStatus | null>("browser_status").catch(() => null);
+    let next: BrowserStatus | null;
+    try {
+      next = await invoke<BrowserStatus | null>("browser_status");
+    } catch {
+      return;
+    }
     const changed = JSON.stringify(next) !== JSON.stringify(latestBrowser);
     latestBrowser = next;
     if (changed && render) {
@@ -12669,7 +12725,12 @@ async function refreshObsidianStatus(): Promise<void> {
   }
   obsidianFetching = true;
   try {
-    const doc = await invoke<ObsidianDocument | null>("obsidian_status").catch(() => null);
+    let doc: ObsidianDocument | null;
+    try {
+      doc = await invoke<ObsidianDocument | null>("obsidian_status");
+    } catch {
+      return;
+    }
     const next = doc ? doc.status : null;
     const changed = JSON.stringify(next) !== JSON.stringify(latestObsidian);
     latestObsidian = next;
@@ -12934,7 +12995,12 @@ async function refreshScreenshotsStatus(): Promise<void> {
   if (screenshotsFetching) return;
   screenshotsFetching = true;
   try {
-    const doc = await invoke<ScreenshotsDocument | null>("screenshots_status").catch(() => null);
+    let doc: ScreenshotsDocument | null;
+    try {
+      doc = await invoke<ScreenshotsDocument | null>("screenshots_status");
+    } catch {
+      return;
+    }
     const next = doc ? doc.status : null;
     const changed = JSON.stringify(next) !== JSON.stringify(latestScreenshots);
     latestScreenshots = next;
@@ -13006,9 +13072,9 @@ function screenshotsTileLine(status: ScreenshotsStatus | null): { companion: str
     setup: status?.state === "choosing" ? SCREENSHOTS_COPY.S11 : "",
     attention:
       status?.state === "folder_missing"
-        ? SCREENSHOTS_COPY.D9(status.folder_name ?? "Screenshots")
+        ? SCREENSHOTS_COPY.D9(status.folder_name ?? t("windows.ui.screenshots"))
         : status?.state === "folder_unreadable"
-          ? SCREENSHOTS_COPY.unreadable(status.folder_name ?? "Screenshots")
+          ? SCREENSHOTS_COPY.unreadable(status.folder_name ?? t("windows.ui.screenshots"))
           : "",
   };
 }
@@ -13050,7 +13116,7 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
   });
   // The reason, and the state's one action.
   if (page.reason) {
-    const folderName = status.folder_name ?? "Screenshots";
+    const folderName = status.folder_name ?? t("windows.ui.screenshots");
     const sentence =
       page.reason === "noFolder"
         ? copy.D8
@@ -13123,7 +13189,7 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
   const facts = document.createElement("div");
   facts.className = "desk-facts";
   facts.append(screenshotsLine(copy.S14), screenshotsLine(copy.S15));
-  facts.append(screenshotsLine(page.everyPicture ? copy.D16(status.folder_name ?? "Screenshots") : copy.S23));
+  facts.append(screenshotsLine(page.everyPicture ? copy.D16(status.folder_name ?? t("windows.ui.screenshots")) : copy.S23));
   const choose = deskAction(copy.chooseFolder, () => screenshotsCommand("screenshots_choose_folder"), ids["settings.sources.screenshots.chooseFolder"]);
   choose.disabled = screenshotsBusy || (!historyAvailable() &&
     status.state !== "folder_missing" && status.state !== "folder_unreadable");
@@ -13132,7 +13198,7 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
   if (status.last_checked_ms !== null) {
     facts.append(screenshotsFact(copy.S18, lastSyncedLabel(status.last_checked_ms, nowSecs())));
   }
-  if (status.waiting > 0) facts.append(screenshotsFact(copy.S19, String(status.waiting)));
+  if (status.waiting > 0) facts.append(screenshotsFact(copy.S19, number(status.waiting)));
   body.append(facts);
   // What can't come in, and what couldn't be read.
   if (page.finalLine && status.cant_come_in > 0) body.append(deskReason(copy.D12(status.cant_come_in)));
@@ -13276,7 +13342,7 @@ async function pickAndAddFolder(): Promise<void> {
   try {
     check = await invoke<PathCheckResultValue | null>("folders_check_path", { path: chosen });
   } catch {
-    check = { status: "refused", path: chosen };
+    check = null;
   } finally {
     foldersBusy = false;
   }
@@ -13336,7 +13402,7 @@ function renderFolderPreviewCard(
 
   if (preview.first_date) {
     card.append(screenshotsLine(t("windows.ui.from", {
-      value: startedLabel(preview.first_date, new Date().getFullYear()),
+      value: startedLabel(preview.first_date, new Date().getUTCFullYear()),
     })));
   }
   if (preview.total_items === 0) {
@@ -13660,8 +13726,8 @@ function renderFolderDetail(
       const onBtn = deskAction(
         t("windows.ui.turnon", { accessiblename: folder.name }),
         () => {
-          void applyFoldersAction({ op: "turn_on", id: folder.id }).then(() => {
-            void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
+          void applyFoldersAction({ op: "turn_on", id: folder.id }).then((next) => {
+            if (next) void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
           });
         },
         ids["settings.sources.folders.enabled"],
@@ -13758,8 +13824,8 @@ function renderFolderDetail(
     input.disabled = foldersBusy || (!historyAvailable() && folder.mode === "setting_up");
     input.onchange = () => {
       const nextKinds: FolderKindsValue = { ...folder.kinds, [def.key]: input.checked };
-      void applyFoldersAction({ op: "set_kinds", id: folder.id, kinds: nextKinds }).then(() => {
-        if (folder.mode === "setting_up" || folderBringingOlder) {
+      void applyFoldersAction({ op: "set_kinds", id: folder.id, kinds: nextKinds }).then((next) => {
+        if (next && (folder.mode === "setting_up" || folderBringingOlder)) {
           void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
         }
       });
@@ -14045,8 +14111,8 @@ function renderFolderDetail(
         op: "set_downloads_from_cloud",
         id: folder.id,
         enabled: false,
-      }).then(() => {
-        if (folder.mode === "setting_up" || folderBringingOlder) {
+      }).then((next) => {
+        if (next && (folder.mode === "setting_up" || folderBringingOlder)) {
           void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
         }
       });
@@ -14080,8 +14146,8 @@ function renderFolderDetail(
           op: "set_downloads_from_cloud",
           id: folder.id,
           enabled: true,
-        }).then(() => {
-          if (folder.mode === "setting_up" || folderBringingOlder) {
+        }).then((next) => {
+          if (next && (folder.mode === "setting_up" || folderBringingOlder)) {
             void applyFoldersAction({ op: "preview", id: folder.id, span: folderSpan });
           }
         });
@@ -14346,9 +14412,13 @@ function renderFolderDetail(
     const confirmRemove = deskAction(
       t("windows.folders.remove"),
       () => {
-        folderConfirmRemoveId = null;
-        selectedFolderId = null;
-        void applyFoldersAction({ op: "remove", id: folder.id });
+        void applyFoldersAction({ op: "remove", id: folder.id }).then((next) => {
+          if (next && !next.folders.some((f) => f.id === folder.id)) {
+            folderConfirmRemoveId = null;
+            selectedFolderId = null;
+            requestRerender();
+          }
+        });
       },
       ids["settings.sources.folders.remove"],
     );

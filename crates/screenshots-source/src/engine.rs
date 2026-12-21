@@ -918,7 +918,10 @@ impl Engine {
         let frozen: Vec<&Item> = ledger.items.iter().filter(|item| item.frozen).collect();
         let open = frozen.iter().any(|item| item.outcome.waiting());
         let backlog = (ledger.confirmed && open).then(|| Backlog {
-            done: frozen.iter().filter(|item| !item.outcome.waiting()).count() as u32,
+            done: frozen
+                .iter()
+                .filter(|item| item.outcome == Outcome::Delivered)
+                .count() as u32,
             total: frozen.len() as u32,
         });
         let state = if folder.is_none() {

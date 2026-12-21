@@ -1,5 +1,5 @@
 {
-  "description": "Windows app. couldn't open the store page in \u2026.",
+  "description": "Windows app. couldn't open the store page in ….",
   "context": "The Windows app, speaking to the owner.",
   "surfaces": [
     "windows-app"
@@ -15,7 +15,7 @@
   ],
   "format_intent": "text",
   "max_length": 80,
-  "source_revision": "a7a56261f842d3daf45760fa8e1a6c86dcd543c0551529120451d0a87f43c615",
+  "source_revision": "e16fe25b0c09f327654b803a9055b8c8fd5be5845872ff95913598957084ff85",
   "risk": "routine",
   "auto_merge": true
 }

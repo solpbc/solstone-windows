@@ -1153,6 +1153,32 @@ export function statusLead(input: JournalPillInput): StatusLead {
     input.waiting === 0 &&
     !input.waitingToSync &&
     !input.syncingLingers;
+  if (input.paired && input.needsNewLink) {
+    return {
+      headline: t("windows.ui.yourjournalneedsanewlink"),
+      lines: [],
+    };
+  }
+  if (input.paired && !input.refused && !input.heldForAuth && input.syncPaused) {
+    const display = number(input.waiting, { useGrouping: false });
+    return {
+      headline:
+        input.waiting === 0
+          ? t("windows.pill.syncpaused")
+          : t("windows.pill.syncpausedwaiting", { waiting: display }),
+      lines: [],
+    };
+  }
+  if (input.paired && !input.refused && !input.heldForAuth && input.held) {
+    const display = number(input.waiting, { useGrouping: false });
+    return {
+      headline:
+        input.waiting === 0
+          ? t("windows.pill.held")
+          : t("windows.pill.heldwaiting", { waiting: display }),
+      lines: [],
+    };
+  }
   if (input.paired && !input.needsNewLink && input.heldForAuth) {
     return {
       headline: t("windows.pill.refused"),
@@ -1213,7 +1239,12 @@ export function statusLead(input: JournalPillInput): StatusLead {
   }
   if (input.paired && input.offline) {
     if (input.waiting > 0) {
-      return { headline: t("windows.ui.offlinearg0waiting", { "arg0": String(input.waiting) }), lines: [t("windows.ui.onthisdevice")] };
+      return {
+        headline: t("windows.ui.offlinearg0waiting", {
+          "arg0": number(input.waiting, { useGrouping: false }),
+        }),
+        lines: [t("windows.ui.onthisdevice")],
+      };
     }
     return { headline: t("windows.ui.offline"), lines: [] };
   }
@@ -1644,7 +1675,7 @@ export function importTileView(input: ImportTileInput): ImportTileView {
     if (isResumableRow(head)) {
       if (head.phase === "checking") {
         sub = t("windows.import.tilechecking");
-      } else {
+      } else if ((head.bytes_total ?? 0) > 0) {
         const sent = formatTransferSize(head.bytes_sent ?? 0);
         const total = formatTransferSize(head.bytes_total ?? 0);
         const queued = sendingRows.length - 1 + pausedRows.length + waitingRows.length;
@@ -1656,6 +1687,15 @@ export function importTileView(input: ImportTileInput): ImportTileView {
                 display: number(queued, { useGrouping: false }),
               })
             : t("windows.import.tilesendingbytes", { sent, total });
+      } else {
+        const totalActive = sendingRows.length + pausedRows.length + waitingRows.length;
+        sub =
+          totalActive === 1
+            ? head.name
+            : t("windows.import.tilesendingcount", {
+                count: totalActive,
+                display: number(totalActive, { useGrouping: false }),
+              });
       }
     } else {
       const totalActive = sendingRows.length + pausedRows.length + waitingRows.length;
@@ -1705,17 +1745,29 @@ export function importTileView(input: ImportTileInput): ImportTileView {
       };
     }
     const head = pausedRows[0];
-    const sent = formatTransferSize(head.bytes_sent ?? 0);
-    const total = formatTransferSize(head.bytes_total ?? 0);
     const queued = pausedRows.length - 1 + waitingRows.length;
-    const sub =
-      queued > 0
-        ? t("windows.import.tilesendingbytesmore", {
-            sent,
-            total,
-            display: number(queued, { useGrouping: false }),
-          })
-        : t("windows.import.tilesendingbytes", { sent, total });
+    let sub: string;
+    if (isResumableRow(head) && (head.bytes_total ?? 0) > 0) {
+      const sent = formatTransferSize(head.bytes_sent ?? 0);
+      const total = formatTransferSize(head.bytes_total ?? 0);
+      sub =
+        queued > 0
+          ? t("windows.import.tilesendingbytesmore", {
+              sent,
+              total,
+              display: number(queued, { useGrouping: false }),
+            })
+          : t("windows.import.tilesendingbytes", { sent, total });
+    } else {
+      const totalPaused = pausedRows.length + waitingRows.length;
+      sub =
+        totalPaused === 1
+          ? head.name
+          : t("windows.import.tilesendingcount", {
+              count: totalPaused,
+              display: number(totalPaused, { useGrouping: false }),
+            });
+    }
     return {
       word,
       sub,

@@ -710,6 +710,39 @@ async fn a_second_backfill_counts_only_its_own_screenshots() {
 }
 
 #[tokio::test]
+async fn backlog_done_counts_only_delivered_items() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut ledger = Ledger {
+        consented: true,
+        enabled: true,
+        confirmed: true,
+        ..Ledger::default()
+    };
+    for (id, outcome) in [
+        ("delivered", Outcome::Delivered),
+        ("refused", Outcome::Refused),
+        ("unreadable", Outcome::Unreadable),
+        ("deleted", Outcome::Deleted),
+        ("pending", Outcome::Pending),
+    ] {
+        let mut item = crate::ledger::Item {
+            frozen: true,
+            outcome,
+            ..Default::default()
+        };
+        item.shot.id = id.into();
+        item.shot.path = format!(r"{OWN}\{id}.png");
+        ledger.items.push(item);
+    }
+    ledger.save(dir.path()).unwrap();
+    let fs: Arc<dyn Platform> = Arc::new(Arc::new(Fs::default()));
+    let engine = Engine::open(dir.path().to_path_buf(), fs, None).unwrap();
+    let s = engine.status(false, false);
+    let backlog = s.backlog.unwrap();
+    assert_eq!((backlog.done, backlog.total), (1, 5));
+}
+
+#[tokio::test]
 async fn turning_off_clears_the_pause_so_a_new_span_can_bring_it() {
     let mut f = fixture();
     turn_on(&mut f).await;

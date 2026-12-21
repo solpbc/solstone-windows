@@ -39,6 +39,7 @@ fn escape_xml(text: &str) -> String {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&apos;"),
+            '\u{00}'..='\u{08}' | '\u{0B}' | '\u{0C}' | '\u{0E}'..='\u{1F}' => {}
             _ => out.push(ch),
         }
     }
@@ -315,6 +316,13 @@ mod tests {
         assert!(xml.contains("<text>&lt;c&gt; &quot;d&quot; &apos;e&apos;</text>"));
         assert!(!xml.contains("launch="));
         assert!(!xml.contains("activationType"));
+    }
+
+    #[test]
+    fn toast_xml_strips_illegal_xml10_control_chars() {
+        let xml = toast_xml("hi\u{00}\u{07}\u{0B}there", "ok\t\n\r\u{0C}\u{1F}end");
+        assert!(xml.contains("<text>hithere</text>"));
+        assert!(xml.contains("<text>ok\t\n\rend</text>"));
     }
 
     #[test]

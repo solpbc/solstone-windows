@@ -253,7 +253,7 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   if (view.width !== "full") {
     const opener = el("button", "desk-shelf-button");
     opener.type = "button";
-    opener.setAttribute("aria-label", t("windows.ui.home"));
+    opener.setAttribute("aria-label", t("windows.ui.opennavigation"));
     opener.append(glyph("side"));
     // The tucked-away shelf hides its rows' badges, so the button carries their dot.
     if (!view.shelfOpen && view.badges.length > 0) {
@@ -391,7 +391,7 @@ function journalFoot(view: DeskView, actions: DeskActions): HTMLButtonElement {
   const foot = el("button", "desk-journal");
   foot.type = "button";
   // Placeholders are the unpaired pill. A pair already has its name.
-  if (view.journalName === "your \u00B7 journal") {
+  if (view.journalName === t("windows.ui.yourjournal")) {
     const first = el("span", "desk-mark-slot");
     const second = el("span", "desk-mark-slot");
     first.setAttribute("aria-hidden", "true");
@@ -623,7 +623,7 @@ export function patchDeskJournalFoot(
   const currentChips = [...foot.querySelectorAll<HTMLElement>(".desk-mark-chip")].map((c) => c.style.borderColor);
   const nextChips = view.journalChips?.map((c) => c.hex) ?? [];
   const hasPlaceholder = foot.querySelector(".desk-mark-slot") !== null;
-  const wantsPlaceholder = view.journalName === "your \u00B7 journal";
+  const wantsPlaceholder = view.journalName === t("windows.ui.yourjournal");
   if (
     name &&
     name.textContent === view.journalName &&
@@ -689,7 +689,7 @@ function renderPane(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
   if (closable && view.width !== "phone") {
     const close = el("button", "desk-close", "×");
     close.type = "button";
-    close.setAttribute("aria-label", t("windows.ui.status"));
+    close.setAttribute("aria-label", t("windows.share.close"));
     close.onclick = () => actions.onClosePane();
     titleRow.append(close);
   }

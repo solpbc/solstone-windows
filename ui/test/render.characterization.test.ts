@@ -296,7 +296,7 @@ describe("settings renderer characterization", () => {
     const dirEl = present(ids["settings.status.segmentDir"]);
     expect(dirEl.textContent).toBe("C:\\Users\\me\\AppData\\Local\\Solstone\\segments");
     expect(document.body.textContent).toContain(
-      "segments that have not reached your journal yet are never deleted.",
+      "segments that have not reached your journal stay on this PC until your journal confirms receipt, or until you choose to remove a held item in technical details.",
     );
     expect(document.body.textContent).toContain(
       "a segment is a 5-minute local bundle that stays here until your journal receives it.",
