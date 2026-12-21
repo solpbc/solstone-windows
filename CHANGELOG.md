@@ -4,11 +4,11 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.81] - 2026-12-21
 
 ### Changed
 
-- the welcome screen now uses a plain background, and "i already have a journal" now opens a dedicated connect screen with a back button instead of settings.
+- the welcome screen now uses a plain background, and "i already have a journal" now opens a dedicated connect screen with a back button.
 - before you connect a journal, wide home windows now open to options to create or connect your journal until memories are waiting, screenshots lives under "add more", and turned-off sources show what each source takes in for your journal.
 
 ### Fixed
@@ -18,8 +18,8 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - the connect button is now easier to read in light mode, and the "show me where" preview now adapts to dark mode.
 - before you connect a journal, glow stays hidden and disabled folder details no longer appear on the screenshots screen.
 - the update progress bar now fills accurately in every language, narrow home windows wrap the status pill instead of overlapping the greeting, and status rows give ready-to-review imports room to read cleanly.
-- bringing in older screenshots now counts only delivered screenshots, failed pairing and storage errors show accurately in the tray menu, and notifications no longer drop when text contains certain invisible characters.
-- error and disclosure messages now give clearer next steps, note that update checks leave ordinary server logs, and match held-item removal in technical details.
+- bringing in older screenshots now counts only delivered screenshots, the tray menu now shows when a journal has stopped accepting this PC or this PC can't save, and notifications no longer drop when text contains certain invisible characters.
+- error and disclosure messages now give clearer next steps and note that update checks leave ordinary server logs.
 
 ## [2.0.80] - 2026-12-20
 

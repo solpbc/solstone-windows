@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: solpbc.Solstone
-PackageVersion: 2.0.80
+PackageVersion: 2.0.81
 PackageLocale: en-US
 Publisher: sol pbc
 PublisherUrl: https://solpbc.org
@@ -23,7 +23,16 @@ Tags:
   - solstone
 ReleaseNotes: |-
   Changed
-  - you can start using the solstone app before you connect a journal.
-ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.80
+  - the welcome screen now uses a plain background, and "i already have a journal" now opens a dedicated connect screen with a back button.
+  - before you connect a journal, wide home windows now open to options to create or connect your journal until memories are waiting, screenshots lives under "add more", and turned-off sources show what each source takes in for your journal.
+  Fixed
+  - before you connect a journal, home now shows how many memories are waiting on this PC and how much space they take. before, it could say "nothing yet" after your screen or audio was saved, and the count left them out.
+  - the welcome screen now fits narrow and small windows cleanly, narrow home windows no longer show duplicate journal buttons, and the "so far" and "last taken in" headers in status now line up.
+  - the connect button is now easier to read in light mode, and the "show me where" preview now adapts to dark mode.
+  - before you connect a journal, glow stays hidden and disabled folder details no longer appear on the screenshots screen.
+  - the update progress bar now fills accurately in every language, narrow home windows wrap the status pill instead of overlapping the greeting, and status rows give ready-to-review imports room to read cleanly.
+  - bringing in older screenshots now counts only delivered screenshots, the tray menu now shows when a journal has stopped accepting this PC or this PC can't save, and notifications no longer drop when text contains certain invisible characters.
+  - error and disclosure messages now give clearer next steps and note that update checks leave ordinary server logs.
+ReleaseNotesUrl: https://github.com/solpbc/solstone-windows/releases/tag/v2.0.81
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
