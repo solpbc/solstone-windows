@@ -4,6 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- the solstone icon on your taskbar, in the start menu, in notifications and in the share window now has a see-through center instead of a cream one, and its sun is slightly larger.
+
 ## [2.0.81] - 2026-12-21
 
 ### Changed
