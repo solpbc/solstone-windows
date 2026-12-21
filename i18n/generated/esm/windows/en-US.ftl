@@ -1494,7 +1494,7 @@ m77696e646f77732e706169722e616c7265616479706169726564 = this PC is already paire
 
 m77696e646f77732e706169722e636865636b696e67 = checking the connection…
 
-m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
 
 m77696e646f77732e706169722e64657461696c73 = full mark
 
@@ -1528,7 +1528,7 @@ m77696e646f77732e706169722e6c696e6b = use a new link
 
 m77696e646f77732e706169722e6c6f63616c = pair with the journal on this computer?
 
-m77696e646f77732e706169722e6c6f63616c636865636b = check the mark in your journal's network app before you pair.
+m77696e646f77732e706169722e6c6f63616c636865636b = check the mark in your journal's network view before you pair.
 
 m77696e646f77732e706169722e6c6f63616c6661696c = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
 

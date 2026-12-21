@@ -2996,10 +2996,10 @@ windows.agents.troublesub = couldn't finish
 windows.agents.trouble = trouble with your { $agent } sessions. check that your { $agent } session logs are readable and your journal is reachable and up to date, then try again.
 
 windows.agents.staysinjournal = what's already in your journal stays if you turn this off.
-windows.pair.compare = compare both pictures, their colors and angles, and both words with the mark in your journal's network app.
+windows.pair.compare = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
 windows.pair.mismatch = the marks don't match. get a new pairing link from your journal.
 windows.pair.local = pair with the journal on this computer?
-windows.pair.localcheck = check the mark in your journal's network app before you pair.
+windows.pair.localcheck = check the mark in your journal's network view before you pair.
 windows.pair.localfail = couldn't verify the journal on this computer. open your journal under the same computer login and try again.
 windows.pair.localmismatch = the journal on this computer doesn't match the pairing link. start again from your journal.
 windows.pair.details = full mark

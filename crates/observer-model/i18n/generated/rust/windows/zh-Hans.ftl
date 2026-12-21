@@ -1464,7 +1464,7 @@ m77696e646f77732e706169722e616c7265616479706169726564 = 这台 PC 已配对。�
 
 m77696e646f77732e706169722e636865636b696e67 = 正在检查连接…
 
-m77696e646f77732e706169722e636f6d70617265 = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络应用中的标记比对。
+m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
 
 m77696e646f77732e706169722e64657461696c73 = 完整标记
 
@@ -1498,7 +1498,7 @@ m77696e646f77732e706169722e6c696e6b = 使用新链接
 
 m77696e646f77732e706169722e6c6f63616c = 与这台电脑上的 journal 配对？
 
-m77696e646f77732e706169722e6c6f63616c636865636b = 配对前，检查你的 journal 网络应用中的标记。
+m77696e646f77732e706169722e6c6f63616c636865636b = check the mark in your journal's network view before you pair.
 
 m77696e646f77732e706169722e6c6f63616c6661696c = 无法验证这台电脑上的 journal。在同一个电脑登录账户下打开你的 journal，然后重试。
 

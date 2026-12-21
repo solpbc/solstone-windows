@@ -1526,7 +1526,7 @@ m77696e646f77732e706169722e616c7265616479706169726564 = questo PC è già abbina
 
 m77696e646f77732e706169722e636865636b696e67 = controllo della connessione in corso…
 
-m77696e646f77732e706169722e636f6d70617265 = confronta entrambe le immagini, i loro colori e angoli, ed entrambe le parole con la marca nell'app di rete del tuo diario.
+m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
 
 m77696e646f77732e706169722e64657461696c73 = marca completa
 
@@ -1560,7 +1560,7 @@ m77696e646f77732e706169722e6c696e6b = usa un nuovo link
 
 m77696e646f77732e706169722e6c6f63616c = effettuare l'abbinamento con il diario su questo computer?
 
-m77696e646f77732e706169722e6c6f63616c636865636b = controlla la marca nell'app di rete del tuo diario prima dell'abbinamento.
+m77696e646f77732e706169722e6c6f63616c636865636b = check the mark in your journal's network view before you pair.
 
 m77696e646f77732e706169722e6c6f63616c6661696c = non è stato possibile verificare il diario su questo computer. apri il tuo diario con lo stesso account di accesso al computer e riprova.
 
