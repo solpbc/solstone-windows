@@ -76,7 +76,7 @@ m77696e646f77732e6164646d6f72652e6c6f63616c73637265656e64657363 = schermo e atti
 
 m77696e646f77732e6164646d6f72652e6c6f63616c73637265656e73686f747364657363 = screenshot salvati su questo PC
 
-m77696e646f77732e6164646d6f72652e6e656564736a6f75726e616c = needs a journal
+m77696e646f77732e6164646d6f72652e6e656564736a6f75726e616c = serve un diario
 
 m77696e646f77732e6164646d6f72652e6f66666c696e656e6f7465 = non è stato possibile connettersi al tuo diario ora. le fonti su questo PC e le importazioni di file funzionano ancora.
 
@@ -260,7 +260,7 @@ m77696e646f77732e6465736b746f702e7368617265642e636f70792e6f66666c696e65626f6479 
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e7069636b6572656d707479 = nessun altro dispositivo abbinato
 
-m77696e646f77732e6465736b746f702e7368617265642e636f70792e7265706c616365636f6e6669726d626f6479 = this PC takes over the selected device's name and history in your journal. the selected device will lose access to your journal.
+m77696e646f77732e6465736b746f702e7368617265642e636f70792e7265706c616365636f6e6669726d626f6479 = questo PC assume il nome e la cronologia del dispositivo selezionato nel tuo diario. il dispositivo selezionato perderà l'accesso al tuo diario.
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e7265706c616365636f6e6669726d7469746c65 = sostituisci "{ $selecteddevicelabel }"?
 
@@ -302,7 +302,7 @@ m77696e646f77732e6465736b746f702e7368617265642e636f70792e736574757077656c636f6d6
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e736574757077696e646f777469746c65 = configura solstone
 
-m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f77736572636f6e6e65637465646e6f77 = on
+m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f77736572636f6e6e65637465646e6f77 = attivo
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264 = scarta le pagine del browser in attesa
 
@@ -1352,7 +1352,7 @@ m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = in attesa 
 
 m77696e646f77732e6c6f63616c2e636f6e6669726d = quando confermi, i ricordi in attesa andranno in questo diario.
 
-m77696e646f77732e6c6f63616c2e636f6e6e6563747375626d6974 = connect
+m77696e646f77732e6c6f63616c2e636f6e6e6563747375626d6974 = connetti
 
 m77696e646f77732e6c6f63616c2e637265617465 = crea il tuo diario
 
@@ -1366,11 +1366,11 @@ m77696e646f77732e6c6f63616c2e64656d6f7768657265 = mostrami dove
 
 m77696e646f77732e6c6f63616c2e646570656e64656e6379 = connetti il tuo diario per configurarlo. nel frattempo puoi continuare a salvare ricordi su questo dispositivo.
 
-m77696e646f77732e6c6f63616c2e646f6f72637265617465 = set up a journal
+m77696e646f77732e6c6f63616c2e646f6f72637265617465 = configura un diario
 
-m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65 = i already have one
+m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65 = ne ho già uno
 
-m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65737562 = paste a pairing link from your journal
+m77696e646f77732e6c6f63616c2e646f6f72686176656f6e65737562 = incolla un link di abbinamento dal tuo diario
 
 m77696e646f77732e6c6f63616c2e6578697374696e67 = ho già un diario
 
@@ -1392,9 +1392,9 @@ m77696e646f77732e6c6f63616c2e6c6567656e64706c6179 = riproduci di nuovo l'animazi
 
 m77696e646f77732e6c6f63616c2e6c696e6b = connetti il tuo diario per aprire questo link.
 
-m77696e646f77732e6c6f63616c2e70616972696e676c696e6b = pairing link
+m77696e646f77732e6c6f63616c2e70616972696e676c696e6b = link di abbinamento
 
-m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572 = paste pairing link
+m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572 = incolla il link di abbinamento
 
 m77696e646f77732e6c6f63616c2e73617665 = questo dispositivo non ha potuto salvare la tua scelta. riprova.
 
@@ -1872,7 +1872,7 @@ m77696e646f77732e75692e616c6f75646572696e707574666f7271756965746d6963726f70686f6
 
 m77696e646f77732e75692e616c72656164796f6e686f6d65 = già nella schermata di inizio
 
-m77696e646f77732e75692e616d6f756e7473696e6365 = { $total }, since { $date }
+m77696e646f77732e75692e616d6f756e7473696e6365 = { $total }, dal { $date }
 
 m77696e646f77732e75692e616e65776c696e6b66726f6d796f75726a6f75726e616c63616e626570617374656468657265 = qui puoi incollare un nuovo link dal tuo diario.
 
@@ -1940,7 +1940,7 @@ m77696e646f77732e75692e6261636b67726f756e646461746175736572657374726963746564 = 
 
 m77696e646f77732e75692e62726f7773657273 = browser
 
-m77696e646f77732e75692e62726f777365727374617465756e617661696c61626c65 = browser status isn't available right now. try again in a moment.
+m77696e646f77732e75692e62726f777365727374617465756e617661696c61626c65 = lo stato del browser non è disponibile ora. riprova tra un momento.
 
 m77696e646f77732e75692e6368616e6765 = cambia
 
@@ -2046,7 +2046,7 @@ m77696e646f77732e75692e636f756c646e74696e7374616c6c757064617465 = non è stato p
 
 m77696e646f77732e75692e636f756c646e746c6f6164746865736f6c73746f6e6561707073 = non è stato possibile caricare lo stato dell'app di solstone proprio ora.
 
-m77696e646f77732e75692e636f756c646e746f70656e74686573746f726570616765696e = couldn't open the store page in { $value }. try again in a moment.
+m77696e646f77732e75692e636f756c646e746f70656e74686573746f726570616765696e = non è stato possibile aprire la pagina dello store in { $value }. riprova tra un momento.
 
 m77696e646f77732e75692e636f756c646e746f70656e796f75726a6f75726e616c = non è stato possibile aprire il tuo diario.
 
@@ -2116,7 +2116,7 @@ m77696e646f77732e75692e6578636c756465 = escludi
 
 m77696e646f77732e75692e6578636c7573696f6e6163746976697479 = attività di esclusione
 
-m77696e646f77732e75692e6661696c6564746f6163717569726573657475706c6f636b = setup isn't available right now. restart the solstone app and try again.
+m77696e646f77732e75692e6661696c6564746f6163717569726573657475706c6f636b = la configurazione iniziale non è disponibile ora. riavvia l'app di solstone e riprova.
 
 m77696e646f77732e75692e6665627275617279 = febbraio
 
@@ -2278,7 +2278,7 @@ m77696e646f77732e75692e6e65787473617665 = prossimo salvataggio
 
 m77696e646f77732e75692e6e6f62726f77736572636f6e6e65637465646e6f77 = nessun browser connesso ora
 
-m77696e646f77732e75692e6e6f63726564656e7469616c616363657373 = this PC couldn't read its saved connection. restart the solstone app and try again.
+m77696e646f77732e75692e6e6f63726564656e7469616c616363657373 = questo PC non ha potuto leggere la connessione salvata. riavvia l'app di solstone e riprova.
 
 m77696e646f77732e75692e6e6f6578636c7573696f6e73616374697665 = nessuna esclusione attiva
 
@@ -2288,7 +2288,7 @@ m77696e646f77732e75692e6e6f696e707574646576696365 = nessun dispositivo di ingres
 
 m77696e646f77732e75692e6e6f6b6579776f726473796574 = ancora nessuna parola chiave
 
-m77696e646f77732e75692e6e6f6c6f63616c6a6f75726e616c746f636f6e6e656374746f = no journal was found on this PC. open your journal or paste a pairing link.
+m77696e646f77732e75692e6e6f6c6f63616c6a6f75726e616c746f636f6e6e656374746f = non è stato trovato alcun diario su questo PC. apri il tuo diario o incolla un link di abbinamento.
 
 m77696e646f77732e75692e6e6f6d6963726f70686f6e65666f756e64 = nessun microfono trovato.
 
@@ -2340,7 +2340,7 @@ m77696e646f77732e75692e6e6f747265706f72746564 = non segnalato
 
 m77696e646f77732e75692e6e6f74796574 = non ancora
 
-m77696e646f77732e75692e6e6f75736167656461746169736576657273656e74757064617465 = update checks fetch signed update files from updates.solstone.app and leave ordinary server logs, like visiting any website. no usage data is sent.
+m77696e646f77732e75692e6e6f75736167656461746169736576657273656e74757064617465 = i controlli degli aggiornamenti scaricano i file di aggiornamento firmati da updates.solstone.app e lasciano normali registri del server, come visitare qualsiasi sito. non viene inviato alcun dato di utilizzo.
 
 m77696e646f77732e75692e6e6f76656d626572 = novembre
 
@@ -2466,7 +2466,7 @@ m77696e646f77732e75692e73637265656e73686f7473616c7265616479696e796f75726a6f75726
 
 m77696e646f77732e75692e73637265656e73686f7473796f7574616b657768696c65697473706175736564646f6e74636f6d65696e = gli screenshot che fai durante la pausa non arrivano nel tuo diario.
 
-m77696e646f77732e75692e7365676d656e747374686174686176656e6f7472656163686564796f75726a6f75726e616c = segments that have not reached your journal stay on this PC until your journal confirms receipt, or until you choose to remove a held item in technical details.
+m77696e646f77732e75692e7365676d656e747374686174686176656e6f7472656163686564796f75726a6f75726e616c = i segmenti che non sono ancora arrivati nel tuo diario restano su questo PC finché il tuo diario non conferma la ricezione, o finché non scegli di rimuovere un elemento trattenuto nei dettagli tecnici.
 
 m77696e646f77732e75692e73656c6563746564646576696365 = dispositivo selezionato
 
@@ -2480,15 +2480,15 @@ m77696e646f77732e75692e736574 = imposta
 
 m77696e646f77732e75692e73657474696e677570776f7264 = configurazione in corso
 
-m77696e646f77732e75692e7365747570636f6e6e656374696f6e6368616e676564 = the connection changed while setting up. start again from your journal.
+m77696e646f77732e75692e7365747570636f6e6e656374696f6e6368616e676564 = la connessione è cambiata durante la configurazione iniziale. ricomincia dal tuo diario.
 
 m77696e646f77732e75692e7365747570697362757379747279616761696e696e61 = la configurazione è già in corso. riprova tra poco.
 
-m77696e646f77732e75692e736574757070726f6772657373636f756c646e6f7462657361766564 = setup progress couldn't be saved on this PC. check free space and try again.
+m77696e646f77732e75692e736574757070726f6772657373636f756c646e6f7462657361766564 = non è stato possibile salvare l'avanzamento della configurazione iniziale su questo PC. controlla lo spazio libero e riprova.
 
-m77696e646f77732e75692e736574757073657175656e63656973756e617661696c61626c65696e746869736275696c64 = guided setup isn't available in this version of the solstone app. connect from your journal instead.
+m77696e646f77732e75692e736574757073657175656e63656973756e617661696c61626c65696e746869736275696c64 = la configurazione guidata non è disponibile in questa versione dell'app di solstone. connettiti invece dal tuo diario.
 
-m77696e646f77732e75692e7365747570756e617661696c61626c65 = setup isn't available right now. restart the solstone app and try again.
+m77696e646f77732e75692e7365747570756e617661696c61626c65 = la configurazione iniziale non è disponibile ora. riavvia l'app di solstone e riprova.
 
 m77696e646f77732e75692e7368617265736f756e6466726f6d74686973636f6d7075746572 = condividi l'audio di questo PC
 
@@ -2522,13 +2522,13 @@ m77696e646f77732e75692e736f6d656e6f746573636f756c646e74676f696e746f = alcune not
 
 m77696e646f77732e75692e736f6d657468696e67616e7377657265647063617469736e74 = qualcosa ha risposto a questo PC a { $value }, e non è il diario con cui questo PC è abbinato. può essere un altro dispositivo che ora usa quell'indirizzo, oppure il tuo diario, se la sua identità è stata reimpostata. se la marca sotto "che cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, abbina di nuovo questo PC.
 
-m77696e646f77732e75692e736f6d657468696e67616e73776572656470637468726f75676872656c617969736e = something answered this PC through the relay, and it isn't the journal this PC is paired with. this is less certain than a direct connection. if the mark under "what answered" matches the one your journal shows now, pair this PC again; otherwise don't pair with it.
+m77696e646f77732e75692e736f6d657468696e67616e73776572656470637468726f75676872656c617969736e = qualcosa ha risposto a questo PC tramite il relay, e non è il diario con cui questo PC è abbinato. qui la certezza è minore rispetto a una connessione diretta. se la marca sotto "che cosa ha risposto" corrisponde a quella che il tuo diario mostra ora, abbina di nuovo questo PC; altrimenti non abbinarlo.
 
 m77696e646f77732e75692e736f6d657468696e676f746865727468616e796f75726a6f75726e616c616e737765726564636f6d70617265 = qualcosa ha risposto al posto del tuo diario
 
 m77696e646f77732e75692e736f6d657468696e67796f7577657265616464696e676469646e7466696e697368736176696e67616464697461676169 = qualcosa che stavi aggiungendo non è stato salvato del tutto. aggiungilo di nuovo.
 
-m77696e646f77732e75692e736f7572636573657475706973756e66696e6973686564 = finish setting up your sources, then try again.
+m77696e646f77732e75692e736f7572636573657475706973756e66696e6973686564 = completa la configurazione iniziale delle tue fonti, poi riprova.
 
 m77696e646f77732e75692e737461727466726f6d746f646179 = inizia da oggi
 
@@ -3322,7 +3322,7 @@ m77696e646f77732e75692e796f75726a6f75726e616c = tuo · diario
 
 m77696e646f77732e75692e796f75726a6f75726e616c63616e7474616b65746869736b696e646f6666696c65 = il tuo diario non può accettare questo tipo di file
 
-m77696e646f77732e75692e796f75726a6f75726e616c636f756c646e7461636365707474686973 = your journal couldn't accept this item. check your journal, or remove it and try importing it again.
+m77696e646f77732e75692e796f75726a6f75726e616c636f756c646e7461636365707474686973 = il tuo diario non ha potuto accettare questo elemento. controlla il tuo diario, oppure rimuovilo e prova a importarlo di nuovo.
 
 m77696e646f77732e75692e796f75726a6f75726e616c646f65736e74737570706f7274746869736d6f7665 = il tuo diario non supporta ancora questa operazione. tutto ciò che è in attesa di invio resta su questo PC. aggiorna il tuo diario, poi riprova.
 
