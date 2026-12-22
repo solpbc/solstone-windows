@@ -104,7 +104,7 @@ windows.desktop.shared.copy.setupmicrophoneheadline = 分享你的对话
 
 windows.desktop.shared.copy.setupopenyourjournal = 打开你的 journal
 
-windows.desktop.shared.copy.setupscreenframecaption = 你的屏幕，刚才
+windows.desktop.shared.copy.setupscreenframecaption = 你刚才的屏幕
 
 windows.desktop.shared.copy.setupwelcomebody2 = 你的 journal 始终是私密的，而且只属于你。
 
@@ -118,7 +118,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscardcommit = 丢弃页面
 
 windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = 仍在等待发送的浏览器页面会从这台电脑上移除。
 
-windows.desktop.shared.copy.sourcesbrowserheld = 现在没有在收下新的浏览器页面。
+windows.desktop.shared.copy.sourcesbrowserheld = 现在不会收下新的浏览器页面。
 
 windows.desktop.shared.copy.sourcesbrowserpages = 浏览器页面
 
@@ -200,11 +200,11 @@ windows.logs.nologfilesareavailableyettry = 还没有可用的日志文件。使
 
 windows.logs.norecentlogsareavailableyettry = 还没有可用的近期日志。使用应用后再重试。
 
-windows.logs.readthelogsbelowthenchoosewhether = 阅读下方的日志，然后选择是否保存副本。
+windows.logs.readthelogsbelowthenchoosewhether = 查看下方的日志，然后选择是否保存副本。
 
 windows.logs.textcontent = 保存副本用于支持报告前，先查看 solstone 应用的近期日志。这里不会发送任何内容。
 
-windows.logs.textcontent2 = 阅读最近的日志
+windows.logs.textcontent2 = 查看最近的日志
 
 windows.logs.textcontent3 = 正在读取日志…
 
@@ -250,7 +250,7 @@ windows.tray.onconnectedtoyourjournal = 已开启，已连接到你的 journal
 
 windows.tray.onnotconnectedtoajournal = 已开启，未连接到 journal
 
-windows.tray.onsavedonthispc = 已开启，已保存在这台电脑
+windows.tray.onsavedonthispc = 已开启，已保存在这台电脑上
 
 windows.tray.updateready = 更新已就绪 · 退出并重新打开时会安装
 
@@ -508,7 +508,7 @@ windows.ui.pairinglinkfromyourjournal = 来自你的 journal 的配对链接
 
 windows.ui.pairthispctoyourjournalto = 把这台 PC 配对到你的 journal，才能打开
 
-windows.ui.pairtodelivertoyourjournal = 配对后即可交到你的 journal
+windows.ui.pairtodelivertoyourjournal = 配对后即可送到你的 journal
 
 windows.ui.pairwithyourjournalfirst = 先与你的 journal 配对
 
@@ -588,7 +588,7 @@ windows.ui.storeappsallappsfromthemicrosoft = 商店应用（全部）。来自 
 
 windows.ui.storedlocally = { $value } 已存储在本地
 
-windows.ui.storedonthispc = 已存储在这台 PC
+windows.ui.storedonthispc = 已存储在这台 PC 上
 
 windows.ui.text = { $name }。{ $value2 }
 
@@ -642,7 +642,7 @@ windows.ui.thisonlytakesamoment = 这只需要一会儿
 
 windows.ui.thispccantconnecttoyour = 这台 PC 无法用已保存的配对连接到你的 journal。从你的 journal 获取一条新的配对链接，然后重新配对。
 
-windows.ui.thispccouldntworkoutyour = 这台 PC 无法得出你的 journal 的标记，因此没有可比对的内容。只有确定链接来自你的 journal，再继续。
+windows.ui.thispccouldntworkoutyour = 这台 PC 无法得出你的 journal 的标记，因此没有可比对的内容。只有确定链接来自你的 journal，才继续。
 
 windows.ui.thisreadsthewindowtitleandmatches = 这里会读取窗口标题，并匹配 Edge 和 Firefox 中的隐私窗口。这曾在 Edge 153 和 Firefox 156 上核对过，两者都设为英语；浏览器更新或另一种语言可能改变标题，那时那里的隐私窗口可能会进入你的 journal。Chrome 153 和 Brave 153 不会在标题里显示隐私模式，其他浏览器也不会被匹配，因此它们的隐私窗口会进入你的 journal。若要不让某个浏览器的所有窗口进入你的 journal，把该浏览器加到下方排除的应用里。
 
@@ -792,9 +792,9 @@ windows.ui.waitingforyouranswer = 正在等你的回答
 
 windows.ui.screenshots = 截图
 
-windows.ui.arg0ofarg1inyourjournal = { $arg0 } / { $arg1 } 已在你的 journal 中
+windows.ui.arg0ofarg1inyourjournal = 你的 journal 里已有 { $arg0 } / { $arg1 } 项
 
-windows.ui.arg0ofarg1screenshotsinyourjournal = { $arg0 } / { $arg1 } 张截图已在你的 journal 中
+windows.ui.arg0ofarg1screenshotsinyourjournal = 你的 journal 里已有 { $arg0 } / { $arg1 } 张截图
 
 windows.ui.frombeforetoday = 今天之前
 
@@ -1669,9 +1669,9 @@ windows.folders.cloud.previewonone = 其中 1 个会先下载到这台电脑（{
 
 windows.folders.cloud.previewonmany = 其中 { $count } 个会先下载到这台电脑（{ $size }）。
 
-windows.folders.cloud.waitingoffone = 1 个仅联机文件，所以现在还不能收下。
+windows.folders.cloud.waitingoffone = 1 个文件仅联机可用，所以现在还不能收下。
 
-windows.folders.cloud.waitingoffmany = { $count } 个仅联机文件，所以现在还不能收下。
+windows.folders.cloud.waitingoffmany = { $count } 个文件仅联机可用，所以现在还不能收下。
 
 windows.folders.cloud.downloadingone = 1 个仅联机文件正在等待下载。
 
@@ -2035,9 +2035,9 @@ windows.import.discovery.confirmregularkeepablesized = 这个 { $size } 文件�
 
 windows.import.discovery.confirmregularkeepableunsized = 这个文件会传到你的 journal 进行导入处理。你的 journal 会检查它，除非你的 journal 为此格式开启了保留原始文件，否则导入完成后会自动删除上传的副本。
 
-windows.import.discovery.defermark = 请先确认你的 journal 标记再查找导出。你仍可手动选择文件。
+windows.import.discovery.defermark = 先确认你的 journal 标记再查找导出。你仍可手动选择文件。
 
-windows.import.discovery.deferoffline = 目前无法连接你的 journal，因此此应用无法确认支持哪些导出格式。请手动选择文件，或在连接后重试。
+windows.import.discovery.deferoffline = 目前无法连接你的 journal，因此此应用无法确认支持哪些导出格式。手动选择文件，或在连接后重试。
 
 windows.import.discovery.deferunpaired = 连接 journal 即可在这里查找导出。你的 journal 会告诉此应用支持哪些格式。你仍可手动选择文件。
 
@@ -2061,15 +2061,15 @@ windows.import.discovery.emptypartial = 在 { $folder } 中未找到支持的导
 
 windows.import.discovery.heading = 查找导出
 
-windows.import.discovery.issueaccess = solstone 应用无法打开此项目。请检查文件夹权限或选择其他文件夹。
+windows.import.discovery.issueaccess = solstone 应用无法打开此项目。检查文件夹权限或选择其他文件夹。
 
-windows.import.discovery.issuechanged = 此项目自上次检查后已发生变化。请查看更新后的详情并重新选择。
+windows.import.discovery.issuechanged = 此项目自上次检查后已发生变化。查看更新后的详细信息并重新选择。
 
-windows.import.discovery.issuefailed = 无法为此项目做好导入准备。请再次检查后再试一次。
+windows.import.discovery.issuefailed = 无法为此项目做好导入准备。再次检查后再试一次。
 
-windows.import.discovery.issuegone = 该项目已不在 { $folder } 中。请再次检查以刷新列表。
+windows.import.discovery.issuegone = 该项目已不在 { $folder } 中。再次检查以刷新列表。
 
-windows.import.discovery.issueunavailable = 无法为此次导入确认你的 journal。请检查 journal 连接后重试。
+windows.import.discovery.issueunavailable = 无法为此次导入确认你的 journal。检查 journal 连接后重试。
 
 windows.import.discovery.kindblogger = 可能的 Blogger 导出
 
@@ -2117,9 +2117,9 @@ windows.import.discovery.confirmwithphotoskeepbloggersized = 整个 { $size } �
 windows.import.discovery.confirmwithphotoskeepbloggerunsized = 整个文件（包括 Google Photos）都会传到你的 journal 进行导入处理。本次导入只会接收 Google Keep 和 Blogger，绝不导入 Google Photos。你的 journal 会检查它，并在导入完成后自动删除上传的副本。
 windows.import.discovery.confirmbtnsendentire = 发送整个文件
 
-windows.import.discovery.onetimeaccess = solstone 应用无法打开 { $folder }。请检查文件夹权限，或选择其他文件夹。
+windows.import.discovery.onetimeaccess = solstone 应用无法打开 { $folder }。检查文件夹权限，或选择其他文件夹。
 
-windows.import.discovery.onetimecloudbody = 请尝试这台电脑上的其他文件夹，或手动选择导出文件。
+windows.import.discovery.onetimecloudbody = 尝试这台电脑上的其他文件夹，或手动选择导出文件。
 
 windows.import.discovery.onetimecloudheadline = solstone 应用无法检查 { $folder }
 
@@ -2133,15 +2133,15 @@ windows.import.discovery.overlaprepeat = { $folder } 也在“文件夹”中同
 
 windows.import.discovery.oversizechip = 过大
 
-windows.import.discovery.oversizedetailsized = { $size } · 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，请改为申请较小的导出。
+windows.import.discovery.oversizedetailsized = { $size } · 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，就改为申请较小的导出。
 
-windows.import.discovery.oversizedetailunsized = 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，请改为申请较小的导出。
+windows.import.discovery.oversizedetailunsized = 此文件超过 { $limit } 导入上限。如果该服务提供较小的导出，就改为申请较小的导出。
 
 windows.import.discovery.pausedaccessbody = 之前的建议已隐藏。恢复访问权限或选择其他文件夹即可继续检查。
 
 windows.import.discovery.pausedaccessheadline = 检查已暂停 · solstone 应用无法访问 { $folder }
 
-windows.import.discovery.pausedcloudbody = 请尝试这台电脑上的其他文件夹，或手动选择 { $folder } 中的导出文件。
+windows.import.discovery.pausedcloudbody = 尝试这台电脑上的其他文件夹，或手动选择 { $folder } 中的导出文件。
 
 windows.import.discovery.pausedcloudheadline = 检查已暂停 · solstone 应用无法检查 { $folder }
 
@@ -2205,7 +2205,7 @@ windows.import.discovery.splitgap = { $count ->
    *[other] 此处缺少第 { $missing } 卷，且总卷数未知。solstone 应用不会自动合并分卷。
 }
 
-windows.import.discovery.splitguidance = 为了顺畅导入，请重新申请只包含所需产品的较小 Google Takeout 导出。
+windows.import.discovery.splitguidance = 要顺畅导入，就重新申请只包含所需产品的较小 Google Takeout 导出。
 
 windows.import.discovery.splitheading = { $count ->
    *[other] 可能的分卷导出 · 找到 { $count } 个分卷
