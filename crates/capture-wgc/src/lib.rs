@@ -22,9 +22,12 @@
 //! stub so the Linux dev host can compile the workspace.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::RwLock;
+use std::sync::{Arc, Mutex, RwLock};
 
-use observer_exclusion::ExclusionRules;
+use observer_exclusion::{
+    apply_redaction, evaluate, ExclusionDecision, ExclusionRules, WindowInfo,
+};
+use observer_model::{normalize_even, CaptureSink, ScreenFrame, ScreenPixelFormat, SourceState};
 
 /// Per-frame capture-exclusion counters, shared between the WGC capture thread
 /// (which increments them) and the health reporter (which snapshots them). It
@@ -69,6 +72,95 @@ fn resolve_rules_or_drop(
     }
 }
 
+/// Core WGC admission, pre-readback exclusion evaluation, single-copy `Pass`,
+/// and `redact_buf`-backed `Redact` flow. Shared directly by
+/// `WgcHandler::on_frame_arrived` on Windows and host unit tests on all targets.
+#[allow(clippy::too_many_arguments)]
+#[cfg_attr(not(windows), allow(dead_code))]
+fn process_wgc_frame<E, FEnum, FRead>(
+    rules_lock: &RwLock<ExclusionRules>,
+    policy_available: &AtomicBool,
+    stats: &ExclusionStats,
+    sink: &dyn CaptureSink,
+    state: &Mutex<SourceState>,
+    seq: &AtomicU64,
+    width: u32,
+    height: u32,
+    arrival_100ns: i64,
+    pixel_format: ScreenPixelFormat,
+    scratch: &mut Vec<u8>,
+    redact_buf: &mut Vec<u8>,
+    enumerate_windows: FEnum,
+    read_nopad_pixels: FRead,
+) -> Result<(), E>
+where
+    FEnum: FnOnce(u32, u32) -> Result<Vec<WindowInfo>, ()>,
+    FRead: FnOnce(&mut Vec<u8>, &mut dyn FnMut(&[u8])) -> Result<(), E>,
+{
+    // Unreadable saved policy must never become default-policy capture.
+    // Resolve admission before mapping or copying any frame pixels.
+    let Some(rules) = resolve_rules_or_drop(rules_lock, policy_available, stats) else {
+        *state.lock().unwrap() = SourceState::Active;
+        return Ok(());
+    };
+
+    // Capture exclusions, evaluated before mapping or copying GPU pixels.
+    // Anything that cannot be safely redacted drops the whole frame (fail
+    // closed) without touching frame.buffer(). Skipped entirely when no rule
+    // is configured.
+    let decision = if rules.is_active() {
+        match enumerate_windows(width, height) {
+            Ok(windows) => evaluate(&rules, &windows),
+            Err(()) => ExclusionDecision::Drop,
+        }
+    } else {
+        ExclusionDecision::Pass
+    };
+
+    if matches!(decision, ExclusionDecision::Drop) {
+        // A frame that merely stops arriving is not a hold.
+        // Only an exclusion drop voids the open interval.
+        stats.frames_dropped.fetch_add(1, Ordering::Relaxed);
+        sink.note_screen_held();
+        *state.lock().unwrap() = SourceState::Active;
+        return Ok(());
+    }
+
+    let mut pixels_arc: Option<Arc<[u8]>> = None;
+    let mut redacted = false;
+    read_nopad_pixels(scratch, &mut |nopad_slice| match &decision {
+        ExclusionDecision::Pass => {
+            pixels_arc = Some(Arc::from(nopad_slice));
+        }
+        ExclusionDecision::Redact(rects) => {
+            redact_buf.clear();
+            redact_buf.extend_from_slice(nopad_slice);
+            apply_redaction(redact_buf, width, height, pixel_format, rects);
+            pixels_arc = Some(Arc::from(redact_buf.as_slice()));
+            redacted = true;
+        }
+        ExclusionDecision::Drop => unreachable!("dropped before readback"),
+    })?;
+
+    if redacted {
+        stats.frames_redacted.fetch_add(1, Ordering::Relaxed);
+    }
+
+    let pixels = pixels_arc.expect("read_nopad_pixels invoked consumer on Ok");
+    let frame_seq = seq.fetch_add(1, Ordering::Relaxed);
+    let screen_frame = normalize_even(&ScreenFrame {
+        seq: frame_seq,
+        arrival_100ns,
+        width,
+        height,
+        pixel_format,
+        pixels,
+    });
+    sink.emit_screen_frame(screen_frame);
+    *state.lock().unwrap() = SourceState::Active;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,6 +197,326 @@ mod tests {
         assert!(resolve_rules_or_drop(&rules, &AtomicBool::new(true), &stats).is_none());
         assert_eq!(stats.snapshot(false).frames_dropped, 1);
     }
+
+    struct RecordingSink {
+        frames: Mutex<Vec<ScreenFrame>>,
+        held_calls: AtomicU64,
+    }
+
+    impl RecordingSink {
+        fn new() -> Self {
+            Self {
+                frames: Mutex::new(Vec::new()),
+                held_calls: AtomicU64::new(0),
+            }
+        }
+    }
+
+    impl CaptureSink for RecordingSink {
+        fn emit(&self, _chunk: observer_model::CaptureChunk) {}
+
+        fn emit_screen_frame(&self, frame: ScreenFrame) {
+            self.frames.lock().unwrap().push(frame);
+        }
+
+        fn note_screen_held(&self) {
+            self.held_calls.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    #[test]
+    fn process_wgc_frame_evaluates_exclusions_before_readback_and_isolates_redact_buf() {
+        let mut active_rules = ExclusionRules::default();
+        active_rules.excluded_exes.push("secret.exe".into());
+
+        // (a1) ExclusionDecision::Drop never invokes pixel readback, increments frames_dropped,
+        // calls note_screen_held(), sets SourceState::Active, and keeps seq/frames unchanged.
+        let rules_lock = RwLock::new(active_rules.clone());
+        let policy_available = AtomicBool::new(true);
+        let stats = ExclusionStats::default();
+        let sink = RecordingSink::new();
+        let state = Mutex::new(SourceState::Inactive);
+        let seq = AtomicU64::new(0);
+        let mut scratch = vec![0x5Au8; 16];
+        let mut redact_buf = Vec::new();
+        let readback_calls = AtomicU64::new(0);
+
+        process_wgc_frame::<String, _, _>(
+            &rules_lock,
+            &policy_available,
+            &stats,
+            &sink,
+            &state,
+            &seq,
+            4,
+            4,
+            100,
+            ScreenPixelFormat::Rgba8,
+            &mut scratch,
+            &mut redact_buf,
+            |_w, _h| {
+                // Excluded exe with bounds: None forces ExclusionDecision::Drop.
+                Ok(vec![WindowInfo {
+                    exe_name: "secret.exe".into(),
+                    title: "Vault".into(),
+                    bounds: None,
+                    identity_uncertain: false,
+                }])
+            },
+            |_scratch, _consume| {
+                readback_calls.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(readback_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(stats.snapshot(true).frames_dropped, 1);
+        assert_eq!(sink.held_calls.load(Ordering::SeqCst), 1);
+        assert_eq!(*state.lock().unwrap(), SourceState::Active);
+        assert_eq!(seq.load(Ordering::SeqCst), 0);
+        assert!(sink.frames.lock().unwrap().is_empty());
+
+        // (a2) Enumeration Err(()) fails closed without invoking pixel readback.
+        *state.lock().unwrap() = SourceState::Inactive;
+        process_wgc_frame::<String, _, _>(
+            &rules_lock,
+            &policy_available,
+            &stats,
+            &sink,
+            &state,
+            &seq,
+            4,
+            4,
+            200,
+            ScreenPixelFormat::Rgba8,
+            &mut scratch,
+            &mut redact_buf,
+            |_w, _h| Err(()),
+            |_scratch, _consume| {
+                readback_calls.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(readback_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(stats.snapshot(true).frames_dropped, 2);
+        assert_eq!(sink.held_calls.load(Ordering::SeqCst), 2);
+        assert_eq!(*state.lock().unwrap(), SourceState::Active);
+        assert_eq!(seq.load(Ordering::SeqCst), 0);
+
+        // (b) !rules.is_active() skips window enumeration and passes exact pixels through.
+        let inactive = ExclusionRules {
+            excluded_exes: Vec::new(),
+            title_patterns: Vec::new(),
+            exclude_private_browsing: false,
+        };
+        assert!(!inactive.is_active());
+        let inactive_rules = RwLock::new(inactive);
+        let enum_calls = AtomicU64::new(0);
+        let src_4x4: Vec<u8> = (0..(4 * 4 * 4)).map(|i| (i % 251) as u8).collect();
+        process_wgc_frame::<String, _, _>(
+            &inactive_rules,
+            &policy_available,
+            &stats,
+            &sink,
+            &state,
+            &seq,
+            4,
+            4,
+            300,
+            ScreenPixelFormat::Rgba8,
+            &mut scratch,
+            &mut redact_buf,
+            |_w, _h| {
+                enum_calls.fetch_add(1, Ordering::SeqCst);
+                Ok(vec![])
+            },
+            |_scratch, consume| {
+                consume(&src_4x4);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(enum_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(seq.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            sink.frames.lock().unwrap()[0].pixels.as_ref(),
+            src_4x4.as_slice()
+        );
+
+        // (c) Active rules with non-matching window -> Pass emits byte-identical pixels.
+        process_wgc_frame::<String, _, _>(
+            &rules_lock,
+            &policy_available,
+            &stats,
+            &sink,
+            &state,
+            &seq,
+            4,
+            4,
+            400,
+            ScreenPixelFormat::Rgba8,
+            &mut scratch,
+            &mut redact_buf,
+            |_w, _h| {
+                Ok(vec![WindowInfo {
+                    exe_name: "notes.exe".into(),
+                    title: "Notes".into(),
+                    bounds: Some(observer_exclusion::Rect {
+                        x: 0,
+                        y: 0,
+                        width: 2,
+                        height: 2,
+                    }),
+                    identity_uncertain: false,
+                }])
+            },
+            |_scratch, consume| {
+                consume(&src_4x4);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(seq.load(Ordering::SeqCst), 2);
+        assert_eq!(
+            sink.frames.lock().unwrap()[1].pixels.as_ref(),
+            src_4x4.as_slice()
+        );
+
+        // (d1) Redact on 8x8 frame preserves scratch contents/len, blacks out excluded rect
+        // to [0, 0, 0, 255], leaves unexcluded pixels intact, and increments frames_redacted.
+        let src_8x8 = [10u8, 20, 30, 255].repeat(8 * 8);
+        scratch = src_8x8.clone();
+        process_wgc_frame::<String, _, _>(
+            &rules_lock,
+            &policy_available,
+            &stats,
+            &sink,
+            &state,
+            &seq,
+            8,
+            8,
+            500,
+            ScreenPixelFormat::Rgba8,
+            &mut scratch,
+            &mut redact_buf,
+            |_w, _h| {
+                Ok(vec![WindowInfo {
+                    exe_name: "secret.exe".into(),
+                    title: "Vault".into(),
+                    bounds: Some(observer_exclusion::Rect {
+                        x: 0,
+                        y: 0,
+                        width: 2,
+                        height: 2,
+                    }),
+                    identity_uncertain: false,
+                }])
+            },
+            |s, consume| {
+                consume(s.as_slice());
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(stats.snapshot(true).frames_redacted, 1);
+        assert_eq!(
+            scratch, src_8x8,
+            "scratch must never be mutated by redaction"
+        );
+        assert_eq!(redact_buf.len(), src_8x8.len());
+        {
+            let frames = sink.frames.lock().unwrap();
+            let f = &frames[2];
+            assert_eq!(f.pixels.len(), 8 * 8 * 4);
+            // Pixel (0, 0) inside [0..2, 0..2] -> blacked out.
+            assert_eq!(&f.pixels[0..4], &[0, 0, 0, 255]);
+            // Pixel (3, 3) outside excluded rect -> unchanged source pixel.
+            let off = (3 * 8 + 3) * 4;
+            assert_eq!(&f.pixels[off..off + 4], &[10, 20, 30, 255]);
+        }
+
+        // (d2) Resolution shrink 8x8 -> 4x4 shrinks redact_buf.len() == nopad_slice.len().
+        let src_4x4_solid = [44u8, 55, 66, 255].repeat(4 * 4);
+        scratch = src_4x4_solid.clone();
+        process_wgc_frame::<String, _, _>(
+            &rules_lock,
+            &policy_available,
+            &stats,
+            &sink,
+            &state,
+            &seq,
+            4,
+            4,
+            600,
+            ScreenPixelFormat::Rgba8,
+            &mut scratch,
+            &mut redact_buf,
+            |_w, _h| {
+                Ok(vec![WindowInfo {
+                    exe_name: "secret.exe".into(),
+                    title: "Vault".into(),
+                    bounds: Some(observer_exclusion::Rect {
+                        x: 0,
+                        y: 0,
+                        width: 2,
+                        height: 2,
+                    }),
+                    identity_uncertain: false,
+                }])
+            },
+            |s, consume| {
+                consume(s.as_slice());
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(stats.snapshot(true).frames_redacted, 2);
+        assert_eq!(redact_buf.len(), src_4x4_solid.len());
+        assert_eq!(scratch, src_4x4_solid);
+        {
+            let frames = sink.frames.lock().unwrap();
+            let f = &frames[3];
+            assert_eq!(f.pixels.len(), 4 * 4 * 4);
+            assert_eq!(&f.pixels[0..4], &[0, 0, 0, 255]);
+            let off = (2 * 4 + 2) * 4;
+            assert_eq!(&f.pixels[off..off + 4], &[44, 55, 66, 255]);
+        }
+
+        // (d3) Readback Err during Redact leaves frames_redacted unchanged and emits no frame.
+        let frames_before = sink.frames.lock().unwrap().len();
+        let err = process_wgc_frame::<String, _, _>(
+            &rules_lock,
+            &policy_available,
+            &stats,
+            &sink,
+            &state,
+            &seq,
+            4,
+            4,
+            700,
+            ScreenPixelFormat::Rgba8,
+            &mut scratch,
+            &mut redact_buf,
+            |_w, _h| {
+                Ok(vec![WindowInfo {
+                    exe_name: "secret.exe".into(),
+                    title: "Vault".into(),
+                    bounds: Some(observer_exclusion::Rect {
+                        x: 0,
+                        y: 0,
+                        width: 2,
+                        height: 2,
+                    }),
+                    identity_uncertain: false,
+                }])
+            },
+            |_s, _consume| Err("gpu surface lost".to_string()),
+        );
+        assert!(err.is_err());
+        assert_eq!(stats.snapshot(true).frames_redacted, 2);
+        assert_eq!(sink.frames.lock().unwrap().len(), frames_before);
+    }
 }
 
 #[cfg(windows)]
@@ -114,10 +526,10 @@ mod imp {
     use std::sync::{Arc, Mutex, RwLock};
     use std::time::Duration;
 
-    use observer_exclusion::{apply_redaction, evaluate, ExclusionDecision, ExclusionRules};
+    use observer_exclusion::ExclusionRules;
     use observer_model::{
-        normalize_even, CaptureSink, ErrorReason, ExclusionHealth, ScreenFrame, ScreenPixelFormat,
-        ScreenSource, SourceError, SourceState,
+        CaptureSink, ErrorReason, ExclusionHealth, ScreenPixelFormat, ScreenSource, SourceError,
+        SourceState,
     };
     use windows_capture::capture::{CaptureControl, Context, GraphicsCaptureApiHandler};
     use windows_capture::frame::Frame;
@@ -128,7 +540,7 @@ mod imp {
         MinimumUpdateIntervalSettings, SecondaryWindowSettings, Settings,
     };
 
-    use super::{resolve_rules_or_drop, ExclusionStats};
+    use super::{process_wgc_frame, ExclusionStats};
 
     mod window_enum;
 
@@ -161,6 +573,7 @@ mod imp {
         policy_available: Arc<AtomicBool>,
         stats: Arc<ExclusionStats>,
         scratch: Vec<u8>,
+        redact_buf: Vec<u8>,
     }
 
     impl WgcHandler {
@@ -183,6 +596,7 @@ mod imp {
                 policy_available: ctx.flags.policy_available,
                 stats: ctx.flags.stats,
                 scratch: Vec::new(),
+                redact_buf: Vec::new(),
             })
         }
 
@@ -191,14 +605,6 @@ mod imp {
             frame: &mut Frame,
             _capture_control: InternalCaptureControl,
         ) -> Result<(), Self::Error> {
-            // Unreadable saved policy must never become default-policy capture.
-            // Resolve admission before mapping or copying any frame pixels.
-            let Some(rules) =
-                resolve_rules_or_drop(&self.rules, &self.policy_available, &self.stats)
-            else {
-                self.set_state(SourceState::Active);
-                return Ok(());
-            };
             let pixel_format = match self.color_format {
                 ColorFormat::Rgba8 => ScreenPixelFormat::Rgba8,
                 ColorFormat::Bgra8 => ScreenPixelFormat::Bgra8,
@@ -209,54 +615,28 @@ mod imp {
             let width = frame.width();
             let height = frame.height();
             let arrival_100ns = frame.timestamp().map(|ts| ts.Duration).unwrap_or(0);
-            let frame_buffer = frame.buffer().map_err(|err| err.to_string())?;
-            let mut data = frame_buffer.as_nopadding_buffer(&mut self.scratch).to_vec();
 
-            // Capture exclusions, applied before the frame can become a segment.
-            // The owner's rules drive an enumerate -> evaluate -> redact/drop pass;
-            // anything that can't be redacted safely drops the whole frame (fail
-            // closed). Skipped entirely when no rule is configured (no per-frame
-            // cost). A dropped frame still keeps the source `Active` — the observer
-            // is healthy, just excluding — and is counted into health.
-            if rules.is_active() {
-                match window_enum::enumerate_primary_monitor_windows(width, height) {
-                    Ok(windows) => match evaluate(&rules, &windows) {
-                        ExclusionDecision::Pass => {}
-                        ExclusionDecision::Redact(rects) => {
-                            apply_redaction(&mut data, width, height, pixel_format, &rects);
-                            self.stats.frames_redacted.fetch_add(1, Ordering::Relaxed);
-                        }
-                        ExclusionDecision::Drop => {
-                            // A frame that merely stops arriving is not a hold.
-                            // Only an exclusion drop voids the open interval.
-                            self.stats.frames_dropped.fetch_add(1, Ordering::Relaxed);
-                            self.sink.note_screen_held();
-                            self.set_state(SourceState::Active);
-                            return Ok(());
-                        }
-                    },
-                    Err(()) => {
-                        // We can't prove the frame is clean — fail closed.
-                        self.stats.frames_dropped.fetch_add(1, Ordering::Relaxed);
-                        self.sink.note_screen_held();
-                        self.set_state(SourceState::Active);
-                        return Ok(());
-                    }
-                }
-            }
-
-            let seq = self.seq.fetch_add(1, Ordering::Relaxed);
-            let frame = normalize_even(&ScreenFrame {
-                seq,
-                arrival_100ns,
+            process_wgc_frame(
+                &self.rules,
+                &self.policy_available,
+                &self.stats,
+                self.sink.as_ref(),
+                &self.state,
+                &self.seq,
                 width,
                 height,
+                arrival_100ns,
                 pixel_format,
-                pixels: Arc::from(data),
-            });
-            self.sink.emit_screen_frame(frame);
-            self.set_state(SourceState::Active);
-            Ok(())
+                &mut self.scratch,
+                &mut self.redact_buf,
+                window_enum::enumerate_primary_monitor_windows,
+                |scratch, consume| {
+                    let frame_buffer = frame.buffer().map_err(|err| err.to_string())?;
+                    let slice = frame_buffer.as_nopadding_buffer(scratch);
+                    consume(slice);
+                    Ok(())
+                },
+            )
         }
 
         fn on_closed(&mut self) -> Result<(), Self::Error> {
@@ -414,7 +794,7 @@ mod imp {
         impl CaptureSink for FakeSink {
             fn emit(&self, _chunk: observer_model::CaptureChunk) {}
 
-            fn emit_screen_frame(&self, _frame: ScreenFrame) {}
+            fn emit_screen_frame(&self, _frame: observer_model::ScreenFrame) {}
         }
 
         #[test]
@@ -429,6 +809,7 @@ mod imp {
                 policy_available: Arc::new(AtomicBool::new(true)),
                 stats: Arc::new(ExclusionStats::default()),
                 scratch: Vec::new(),
+                redact_buf: Vec::new(),
             };
 
             handler.on_closed().unwrap();

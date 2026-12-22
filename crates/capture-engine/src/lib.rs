@@ -1782,6 +1782,8 @@ where
                 self.note_storage_fault(format!("{error:?}"));
             } else {
                 self.pending_seals.remove(&segment.key);
+                self.committed_activity_lens
+                    .retain(|(entry_key, _), _| *entry_key != segment.key);
                 self.renew_artifact_id();
                 self.attempt_clear_storage();
             }
@@ -1814,6 +1816,8 @@ where
                 match self.segment_fs.finalize(key, video_end) {
                     Ok(()) => {
                         self.pending_seals.remove(&key);
+                        self.committed_activity_lens
+                            .retain(|(entry_key, _), _| *entry_key != key);
                         self.renew_artifact_id();
                     }
                     Err(error) => {
@@ -7069,6 +7073,83 @@ mod tests {
                 health_rx.has_changed().unwrap(),
                 "timed pause countdown tick must still update health_watch"
             );
+        }
+
+        #[test]
+        fn committed_activity_lens_prunes_on_finalize_and_retry_only_for_finalized_key() {
+            let (sources, _) = active_sources();
+            let clock = FakeClock::new(100);
+            let segment_fs = FakeSegmentFs::default();
+            let mut engine = engine_with(
+                clock.clone(),
+                segment_fs.clone(),
+                EngineConfig::default(),
+                sources,
+            );
+
+            let k1 = segment_for(0, DEFAULT_SEGMENT_SECS);
+            let k2 = segment_for(DEFAULT_SEGMENT_SECS, DEFAULT_SEGMENT_SECS);
+            let k3 = segment_for(DEFAULT_SEGMENT_SECS * 2, DEFAULT_SEGMENT_SECS);
+            engine
+                .committed_activity_lens
+                .insert((k1, "a1.jsonl".into()), 100);
+            engine
+                .committed_activity_lens
+                .insert((k2, "a2.jsonl".into()), 200);
+            engine
+                .committed_activity_lens
+                .insert((k3, "a3.jsonl".into()), 300);
+
+            // (1) Failed finalize in seal_segment retains k1's entry and queues pending_seals.
+            segment_fs.fail_next_finalizes(1);
+            engine.seal_segment(OpenSegment {
+                key: k1,
+                dir: "0.incomplete".into(),
+                opened_epoch_secs: 0,
+                opened_monotonic_us: 0,
+                boundary_offset_us: 0,
+                screen_chunks: 0,
+                screen_encoder_open: false,
+                screen_dimension_mismatch_detail: None,
+            });
+            assert!(engine.pending_seals.contains_key(&k1));
+            assert!(engine
+                .committed_activity_lens
+                .contains_key(&(k1, "a1.jsonl".into())));
+            assert!(engine
+                .committed_activity_lens
+                .contains_key(&(k2, "a2.jsonl".into())));
+
+            // (2) service_storage retry succeeds for k1 -> prunes k1 only, leaves k2 and k3 intact.
+            engine.service_storage();
+            assert!(!engine.pending_seals.contains_key(&k1));
+            assert!(!engine
+                .committed_activity_lens
+                .contains_key(&(k1, "a1.jsonl".into())));
+            assert!(engine
+                .committed_activity_lens
+                .contains_key(&(k2, "a2.jsonl".into())));
+            assert!(engine
+                .committed_activity_lens
+                .contains_key(&(k3, "a3.jsonl".into())));
+
+            // (3) Direct seal_segment success for k2 -> prunes k2 only, leaves k3 intact.
+            engine.seal_segment(OpenSegment {
+                key: k2,
+                dir: "1.incomplete".into(),
+                opened_epoch_secs: DEFAULT_SEGMENT_SECS,
+                opened_monotonic_us: 0,
+                boundary_offset_us: 0,
+                screen_chunks: 0,
+                screen_encoder_open: false,
+                screen_dimension_mismatch_detail: None,
+            });
+            assert!(!engine
+                .committed_activity_lens
+                .contains_key(&(k2, "a2.jsonl".into())));
+            assert!(engine
+                .committed_activity_lens
+                .contains_key(&(k3, "a3.jsonl".into())));
         }
     }
 }

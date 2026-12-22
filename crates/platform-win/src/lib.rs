@@ -326,14 +326,30 @@ fn seal_audio_flac(dir: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Read only the 42-byte FLAC magic + STREAMINFO header to compute duration
+/// without loading multi-megabyte sealed `audio.flac` payloads into memory.
+fn read_flac_duration<R: io::Read>(mut reader: R) -> io::Result<Option<f64>> {
+    let mut buf = [0u8; 42];
+    let mut filled = 0;
+    while filled < buf.len() {
+        match reader.read(&mut buf[filled..]) {
+            Ok(0) => break,
+            Ok(n) => filled += n,
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => continue,
+            Err(err) => return Err(err),
+        }
+    }
+    Ok(observer_audio::flac_duration_secs(&buf[..filled]))
+}
+
 /// Compute and durably persist the honest LEN sidecar for a sealed segment.
 /// Reads the sealed audio.flac duration if present; else uses the video end
 /// hint (normal seal) or the ceiling (recovery, hint None). Written BEFORE the
 /// atomic rename so a persist failure fails the seal visibly (dir stays
 /// .incomplete for recovery) rather than falling through to a nominal LEN.
 fn persist_seal_len(dir: &Path, video_end_secs: Option<f64>, period_secs: u64) -> io::Result<u64> {
-    let audio_secs = match fs::read(dir.join(AUDIO_FILE_NAME)) {
-        Ok(bytes) => observer_audio::flac_duration_secs(&bytes),
+    let audio_secs = match File::open(dir.join(AUDIO_FILE_NAME)) {
+        Ok(file) => read_flac_duration(file)?,
         Err(err) if err.kind() == io::ErrorKind::NotFound => None,
         Err(err) => return Err(err),
     };
@@ -1557,13 +1573,17 @@ mod notification_pump {
 pub use notification_pump::{NotificationPump, PumpWaker};
 
 const FLUSH_INTERVAL: Duration = Duration::from_secs(1);
+/// 512 KiB accommodates >1 s of 48 kHz stereo f32 PCM (384 KB/s) per source so
+/// steady-state chunks flush cleanly on the 1 s `FLUSH_INTERVAL` cadence.
+const AUDIO_PCM_BUF_CAPACITY: usize = 512 * 1024;
+const AUDIO_TIMELINE_BUF_CAPACITY: usize = 8 * 1024;
 
 #[derive(Debug)]
 struct SegmentHandle {
-    file: File,
-    /// The open timeline, kept for the segment's chunks. Dropped before a
-    /// reconcile, which replaces the file.
-    timeline: Option<File>,
+    file: io::BufWriter<File>,
+    /// The open timeline, kept for the segment's chunks. Flushed and dropped
+    /// before a reconcile, which replaces the file.
+    timeline: Option<io::BufWriter<File>>,
     last_flush: Option<Instant>,
     timeline_valid: bool,
 }
@@ -1827,7 +1847,7 @@ impl SegmentFs for LocalSegmentFs {
             let path = dir.join(source_file_name(chunk.source));
             let file = OpenOptions::new().create(true).append(true).open(path)?;
             entry.insert(SegmentHandle {
-                file,
+                file: io::BufWriter::with_capacity(AUDIO_PCM_BUF_CAPACITY, file),
                 timeline: None,
                 last_flush: None,
                 timeline_valid: false,
@@ -1835,35 +1855,52 @@ impl SegmentFs for LocalSegmentFs {
         }
         let handle = self.handles.get_mut(&handle_key).expect("handle inserted");
         if chunk.at_us.is_some() && !handle.timeline_valid {
+            // Flush both buffered writers before dropping the timeline handle
+            // and reading file metadata so buffered PCM bytes and timed rows
+            // survive reconciliation and no open handle blocks rename on Windows.
+            handle.file.flush()?;
+            if let Some(timeline) = handle.timeline.as_mut() {
+                timeline.flush()?;
+            }
             handle.timeline = None;
-            reconcile_audio_timeline(&dir, chunk.source, handle.file.metadata()?.len())?;
+            reconcile_audio_timeline(&dir, chunk.source, handle.file.get_ref().metadata()?.len())?;
         }
         handle.timeline_valid = false;
         handle.file.write_all(&chunk.data)?;
         if let Some(us) = chunk.at_us {
             let timeline = match &mut handle.timeline {
                 Some(timeline) => timeline,
-                None => handle.timeline.insert(
-                    OpenOptions::new()
+                None => {
+                    let file = OpenOptions::new()
                         .create(true)
                         .append(true)
-                        .open(dir.join(source_timeline_file_name(chunk.source)))?,
-                ),
+                        .open(dir.join(source_timeline_file_name(chunk.source)))?;
+                    handle.timeline.insert(io::BufWriter::with_capacity(
+                        AUDIO_TIMELINE_BUF_CAPACITY,
+                        file,
+                    ))
+                }
             };
-            timeline.write_all(format!("{us} {}\n", chunk.data.len()).as_bytes())?;
+            writeln!(timeline, "{us} {}", chunk.data.len())?;
             handle.timeline_valid = true;
         }
         // Commit durability on a ~1s per-handle cadence, not per chunk. Audio
         // flows here at the 100ms WASAPI pull cadence from two sources, so
-        // per-chunk fsync was ~10-20/sec. The first chunk syncs immediately so
-        // recovery's file-length check sees nonzero promptly; steady state is
-        // ~1 fsync/sec/source, capping crash exposure to <=~1s of audio per
-        // source. finalize flushes+syncs every handle at seal.
+        // per-chunk writes were ~200-400 syscalls/sec. The first chunk flushes
+        // and syncs immediately so recovery's file-length check sees nonzero
+        // promptly; steady state flushes+syncs both PCM and timeline ~1/sec per
+        // source, capping crash exposure to <=~1s of audio per source.
+        // finalize flushes+syncs every handle at seal.
         let elapsed = handle
             .last_flush
             .map(|last_flush| Instant::now().duration_since(last_flush));
         if flush_due(elapsed) {
-            handle.file.sync_all()?;
+            handle.file.flush()?;
+            handle.file.get_ref().sync_all()?;
+            if let Some(timeline) = handle.timeline.as_mut() {
+                timeline.flush()?;
+                timeline.get_ref().sync_all()?;
+            }
             handle.last_flush = Some(Instant::now());
         }
         Ok(())
@@ -1933,11 +1970,21 @@ impl SegmentFs for LocalSegmentFs {
             .copied()
             .filter(|(handle_key, _)| *handle_key == key)
             .collect();
-        for handle_key in to_drop {
-            if let Some(mut handle) = self.handles.remove(&handle_key) {
+        // Flush and sync every matching handle in place before removing any
+        // entry from self.handles so an I/O failure never loses the handle or
+        // lets BufWriter::drop swallow the error.
+        for &handle_key in &to_drop {
+            if let Some(handle) = self.handles.get_mut(&handle_key) {
                 handle.file.flush()?;
-                handle.file.sync_all()?;
+                handle.file.get_ref().sync_all()?;
+                if let Some(timeline) = handle.timeline.as_mut() {
+                    timeline.flush()?;
+                    timeline.get_ref().sync_all()?;
+                }
             }
+        }
+        for handle_key in to_drop {
+            self.handles.remove(&handle_key);
         }
         let dir = incomplete_dir(&self.root, key);
         forget_sealed(self.counters.as_ref(), &self.root, key);
@@ -2319,8 +2366,10 @@ mod tests {
             !timeline.exists(),
             "the second chunk opened the timeline again"
         );
-        assert_eq!(fs::read(&moved).unwrap(), b"0 3200\n100000 3200\n");
+        // Drop the buffered SegmentHandle so the second chunk's timeline line
+        // flushes through the reused handle before reading `moved.timeline`.
         drop(fs_impl);
+        assert_eq!(fs::read(&moved).unwrap(), b"0 3200\n100000 3200\n");
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -3543,5 +3592,220 @@ mod tests {
         assert!(connectivity_changed(INTERNET, NONE, UNKNOWN));
         assert!(connectivity_changed(NONE, INTERNET, UNKNOWN));
         assert!(connectivity_changed(LOCAL, INTERNET, UNKNOWN));
+    }
+
+    #[test]
+    fn audio_bufwriter_buffers_between_flushes_reconciles_and_flushes_on_finalize() {
+        // (a) Chunk 1 flushes+syncs immediately; chunk 2 stays buffered in userspace
+        // until flush_due fires (tested by backdating handle.last_flush).
+        let root_a = temp_root("audio-buf-flush-due");
+        let _ = fs::remove_dir_all(&root_a);
+        let mut fs_a = LocalSegmentFs::new(root_a.clone());
+        let ka = key(40);
+        fs_a.open_incomplete(ka).unwrap();
+        let mut c1 = audio_chunk(SourceKind::Mic, &[1200; 1600]);
+        c1.at_us = Some(0);
+        fs_a.write_chunk(ka, &c1).unwrap();
+        let pcm_path = root_a.join("40.incomplete/mic.pcm");
+        let tl_path = root_a.join("40.incomplete/mic.timeline");
+        let pcm_len_1 = fs::metadata(&pcm_path).unwrap().len();
+        let tl_len_1 = fs::metadata(&tl_path).unwrap().len();
+        assert_eq!(pcm_len_1, 3200);
+        assert_eq!(tl_len_1, b"0 3200\n".len() as u64);
+
+        let mut c2 = audio_chunk(SourceKind::Mic, &[1400; 1600]);
+        c2.at_us = Some(100_000);
+        fs_a.write_chunk(ka, &c2).unwrap();
+        // Within < FLUSH_INTERVAL: both .pcm and .timeline remain buffered in userspace.
+        assert_eq!(fs::metadata(&pcm_path).unwrap().len(), pcm_len_1);
+        assert_eq!(fs::metadata(&tl_path).unwrap().len(), tl_len_1);
+
+        // Backdate last_flush so chunk 3 triggers flush_due on both .pcm and .timeline.
+        fs_a.handles
+            .get_mut(&(ka, SourceKind::Mic))
+            .unwrap()
+            .last_flush = Some(Instant::now() - FLUSH_INTERVAL - Duration::from_millis(10));
+        let mut c3 = audio_chunk(SourceKind::Mic, &[1600; 1600]);
+        c3.at_us = Some(200_000);
+        fs_a.write_chunk(ka, &c3).unwrap();
+        assert_eq!(fs::metadata(&pcm_path).unwrap().len(), 9600);
+        assert_eq!(
+            fs::read(&tl_path).unwrap(),
+            b"0 3200\n100000 3200\n200000 3200\n"
+        );
+        drop(fs_a);
+        let _ = fs::remove_dir_all(&root_a);
+
+        // (b) timed -> buffered timed (non-contiguous timestamp) -> untimed -> timed
+        // flushes both file and timeline before reconcile_audio_timeline, preserving the
+        // buffered timed row and producing the exact combined audio.flac byte-for-byte.
+        let root_b = temp_root("audio-buf-reconcile");
+        let _ = fs::remove_dir_all(&root_b);
+        let mut fs_b = LocalSegmentFs::new(root_b.clone());
+        let kb = key(41);
+        fs_b.open_incomplete(kb).unwrap();
+        let s1 = [500i16; 1600];
+        let s2 = [600i16; 1600];
+        let s3 = [700i16; 1600];
+        let s4 = [800i16; 1600];
+        let mut t1 = audio_chunk(SourceKind::Mic, &s1);
+        t1.at_us = Some(0);
+        fs_b.write_chunk(kb, &t1).unwrap();
+        let mut t2 = audio_chunk(SourceKind::Mic, &s2);
+        // Non-contiguous offset (250 ms, 150 ms gap after t1) falsifies a missing
+        // timeline.flush() before reconcile_audio_timeline (which would collapse
+        // t2 + u3 into `100000 6400` instead of preserving `250000 3200`).
+        t2.at_us = Some(250_000);
+        fs_b.write_chunk(kb, &t2).unwrap();
+        // Untimed chunk (buffered), followed by timed chunk that triggers reconcile_audio_timeline.
+        let u3 = audio_chunk(SourceKind::Mic, &s3);
+        fs_b.write_chunk(kb, &u3).unwrap();
+        let mut t4 = audio_chunk(SourceKind::Mic, &s4);
+        t4.at_us = Some(500_000);
+        fs_b.write_chunk(kb, &t4).unwrap();
+        // Reconcile flushed t2 + synthesized u3 at 250000 + 100000 = 350000 before opening t4's buffer.
+        assert_eq!(
+            fs::read(root_b.join("41.incomplete/mic.timeline")).unwrap(),
+            b"0 3200\n250000 3200\n350000 3200\n"
+        );
+        fs_b.finalize(kb, None).unwrap();
+        let sealed_b = root_b.join("41");
+        let flac_b = fs::read(sealed_b.join(AUDIO_FILE_NAME)).unwrap();
+        let mut combined_pcm = Vec::new();
+        combined_pcm.extend_from_slice(&pcm_i16(&s1));
+        combined_pcm.extend_from_slice(&pcm_i16(&s2));
+        combined_pcm.extend_from_slice(&pcm_i16(&s3));
+        combined_pcm.extend_from_slice(&pcm_i16(&s4));
+        let expected_flac = observer_audio::combine_timed_to_flac(
+            Some((
+                &combined_pcm,
+                audio_format(),
+                Some(b"0 3200\n250000 3200\n350000 3200\n500000 3200\n"),
+            )),
+            None,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(flac_b, expected_flac);
+        assert_eq!(observer_audio::flac_duration_secs(&flac_b), Some(0.6));
+        let _ = fs::remove_dir_all(&root_b);
+
+        // (c) >= 2 timed chunks of >= 1 s each (16_000 mono i16 samples = 32 KB << 512 KiB)
+        // within < FLUSH_INTERVAL followed by finalize with SharedCounters attached flushes+syncs
+        // both buffers before seal_audio_counters / seal_audio_flac so .len == "2",
+        // counters.audio_seconds() == 2, and audio.flac has exact 2.0 s duration.
+        let root_c = temp_root("audio-buf-finalize-counters");
+        let _ = fs::remove_dir_all(&root_c);
+        let counters_dir = root_c.join("counters");
+        fs::create_dir_all(&counters_dir).unwrap();
+        let counters = source_counters::SharedCounters::open(&counters_dir, "2026-12-22").unwrap();
+        let mut fs_c = LocalSegmentFs::new(root_c.clone());
+        fs_c.set_counters(counters.clone());
+        let kc = key(42);
+        fs_c.open_incomplete(kc).unwrap();
+        let one_sec_samples: Vec<i16> = (0..16_000).map(|i| ((i * 17) % 10_000) as i16).collect();
+        let mut s1 = audio_chunk(SourceKind::Mic, &one_sec_samples);
+        s1.at_us = Some(0);
+        fs_c.write_chunk(kc, &s1).unwrap();
+        let mut s2 = audio_chunk(SourceKind::Mic, &one_sec_samples);
+        s2.at_us = Some(1_000_000);
+        fs_c.write_chunk(kc, &s2).unwrap();
+        // Verify chunk 2 was still buffered prior to finalize.
+        assert_eq!(
+            fs::metadata(root_c.join("42.incomplete/mic.pcm"))
+                .unwrap()
+                .len(),
+            32_000
+        );
+        fs_c.finalize(kc, None).unwrap();
+
+        let sealed_c = root_c.join("42");
+        assert_eq!(
+            fs::read_to_string(sealed_c.join(LEN_FILE_NAME)).unwrap(),
+            "2"
+        );
+        assert_eq!(counters.audio_seconds(), 2);
+        let flac_c = fs::read(sealed_c.join(AUDIO_FILE_NAME)).unwrap();
+        assert_eq!(observer_audio::flac_duration_secs(&flac_c), Some(2.0));
+        let _ = fs::remove_dir_all(&root_c);
+    }
+
+    #[test]
+    fn read_flac_duration_reads_at_most_42_bytes_and_persist_seal_len_propagates_errors() {
+        struct ChunkedInterruptedReader {
+            data: Vec<u8>,
+            pos: usize,
+            bytes_read: usize,
+            interrupt_next: bool,
+        }
+
+        impl io::Read for ChunkedInterruptedReader {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                if self.interrupt_next {
+                    self.interrupt_next = false;
+                    return Err(io::Error::new(io::ErrorKind::Interrupted, "eintr"));
+                }
+                self.interrupt_next = true;
+                if self.pos >= self.data.len() {
+                    return Ok(0);
+                }
+                let take = buf.len().min(7).min(self.data.len() - self.pos);
+                buf[..take].copy_from_slice(&self.data[self.pos..self.pos + take]);
+                self.pos += take;
+                self.bytes_read += take;
+                Ok(take)
+            }
+        }
+
+        // Produce a genuine multi-KB FLAC file to verify exact parity reading <= 42 bytes.
+        let samples: Vec<i16> = (0..16_000).map(|i| ((i * 29) % 12_000) as i16).collect();
+        let root = temp_root("flac-header-42b");
+        let _ = fs::remove_dir_all(&root);
+        let mut fs_impl = LocalSegmentFs::new(root.clone());
+        let k = key(43);
+        fs_impl.open_incomplete(k).unwrap();
+        let mut chunk = audio_chunk(SourceKind::Mic, &samples);
+        chunk.at_us = Some(0);
+        fs_impl.write_chunk(k, &chunk).unwrap();
+        fs_impl.finalize(k, None).unwrap();
+        let flac_bytes = fs::read(root.join("43").join(AUDIO_FILE_NAME)).unwrap();
+        assert!(flac_bytes.len() > 1000, "test FLAC must be >> 42 bytes");
+        let full_duration = observer_audio::flac_duration_secs(&flac_bytes);
+        assert_eq!(full_duration, Some(1.0));
+
+        let mut reader = ChunkedInterruptedReader {
+            data: flac_bytes,
+            pos: 0,
+            bytes_read: 0,
+            interrupt_next: true,
+        };
+        let header_duration = read_flac_duration(&mut reader).unwrap();
+        assert_eq!(header_duration, full_duration);
+        assert!(
+            reader.bytes_read <= 42,
+            "expected <= 42 bytes read, read {}",
+            reader.bytes_read
+        );
+
+        // Short (< 42 bytes) file returns Ok(None) without UnexpectedEof.
+        let mut short_reader = ChunkedInterruptedReader {
+            data: b"fLaC\x00short".to_vec(),
+            pos: 0,
+            bytes_read: 0,
+            interrupt_next: false,
+        };
+        assert_eq!(read_flac_duration(&mut short_reader).unwrap(), None);
+
+        // persist_seal_len: NotFound -> falls back to hint (None audio_secs).
+        let not_found_dir = root.join("not-found-audio");
+        fs::create_dir_all(&not_found_dir).unwrap();
+        assert_eq!(persist_seal_len(&not_found_dir, Some(7.0), 300).unwrap(), 7);
+
+        // persist_seal_len: portable non-NotFound error (directory at audio.flac) propagates Err.
+        let bad_dir = root.join("dir-as-audio");
+        fs::create_dir_all(bad_dir.join(AUDIO_FILE_NAME)).unwrap();
+        assert!(persist_seal_len(&bad_dir, Some(7.0), 300).is_err());
+
+        let _ = fs::remove_dir_all(&root);
     }
 }

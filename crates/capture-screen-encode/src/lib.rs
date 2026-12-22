@@ -6,6 +6,69 @@
 //! The Windows implementation owns the Media Foundation sink-writer worker; the
 //! non-Windows implementation is an inert compile-time stub.
 
+/// Double-buffered NV12 storage owned by an active segment (`SegmentState`) so
+/// consecutive frames alternate between two backing `Vec<u8>` buffers with zero
+/// steady-state heap reallocations, while dropping the segment releases both
+/// buffers when capture pauses or stops.
+#[derive(Default)]
+#[cfg_attr(not(windows), allow(dead_code))]
+struct Nv12DoubleBuffer {
+    pending: Option<Vec<u8>>,
+    spare: Vec<u8>,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl Nv12DoubleBuffer {
+    /// Convert `frame` into `spare`, submit `pending` if `emit_prev` is true
+    /// (leaving `pending` untouched if `submit` returns `Err`), then swap the
+    /// submitted buffer back into `spare` and install the new frame as `pending`.
+    fn push_frame<F>(
+        &mut self,
+        frame: &observer_model::ScreenFrame,
+        emit_prev: bool,
+        submit: F,
+    ) -> Result<(), observer_model::EncoderError>
+    where
+        F: FnOnce(&[u8]) -> Result<(), observer_model::EncoderError>,
+    {
+        observer_nv12::rgba_or_bgra_to_nv12_into(frame, &mut self.spare).map_err(|error| {
+            observer_model::EncoderError::new(
+                observer_model::EncoderErrorKind::EncodeFailed,
+                format!("NV12 conversion failed: {error}"),
+            )
+        })?;
+
+        if emit_prev {
+            let prev = self
+                .pending
+                .as_deref()
+                .expect("pending nv12 present when push emits");
+            submit(prev)?;
+        }
+
+        let next = std::mem::take(&mut self.spare);
+        if let Some(old) = self.pending.replace(next) {
+            self.spare = old;
+        }
+        Ok(())
+    }
+
+    /// Submit the final pending frame if present, leaving `pending` untouched
+    /// if `submit` returns `Err` and recycling it back into `spare` on `Ok`.
+    fn flush_pending<F>(&mut self, submit: F) -> Result<(), observer_model::EncoderError>
+    where
+        F: FnOnce(&[u8]) -> Result<(), observer_model::EncoderError>,
+    {
+        if let Some(prev) = self.pending.as_deref() {
+            submit(prev)?;
+            if let Some(done) = self.pending.take() {
+                self.spare = done;
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod imp {
@@ -113,7 +176,7 @@ mod imp {
         config: EncoderConfig,
         writer: Option<ActiveWriter>,
         timer: Option<SampleTimer>,
-        pending_nv12: Option<Vec<u8>>,
+        buffers: super::Nv12DoubleBuffer,
         failure: Option<EncoderError>,
     }
 
@@ -286,7 +349,7 @@ mod imp {
                             config,
                             writer: None,
                             timer: None,
-                            pending_nv12: None,
+                            buffers: super::Nv12DoubleBuffer::default(),
                             failure: None,
                         });
                         accounting.clear_error();
@@ -420,16 +483,16 @@ mod imp {
             None
         };
         if let Some(sample) = flushed {
-            if let Some(pending) = segment.pending_nv12.take() {
-                if let Some(active) = segment.writer.as_ref() {
+            if let Some(active) = segment.writer.as_ref() {
+                segment.buffers.flush_pending(|pending| {
                     write_mf_sample(
                         active,
-                        &pending,
+                        pending,
                         sample.sample_time_100ns,
                         sample.sample_duration_100ns,
                         accounting,
-                    )?;
-                }
+                    )
+                })?;
             }
         }
 
@@ -663,13 +726,6 @@ mod imp {
         frame: &ScreenFrame,
         accounting: &Accounting,
     ) -> Result<(), EncoderError> {
-        let nv12 = observer_nv12::rgba_or_bgra_to_nv12(frame).map_err(|error| {
-            EncoderError::new(
-                EncoderErrorKind::EncodeFailed,
-                format!("NV12 conversion failed: {error}"),
-            )
-        })?;
-
         if segment.timer.is_none() {
             segment.timer = Some(SampleTimer::new(
                 frame.arrival_100ns,
@@ -685,27 +741,22 @@ mod imp {
                 .fetch_add(timer.clamp_events() - before, Ordering::Relaxed);
             finished
         };
-        if let Some(sample) = finished {
-            let prev = segment
-                .pending_nv12
-                .take()
-                .expect("pending nv12 present when push emits");
-            {
-                let active = segment
-                    .writer
-                    .as_ref()
-                    .expect("writer exists before write_frame");
+        let active = segment
+            .writer
+            .as_ref()
+            .expect("writer exists before write_frame");
+        segment
+            .buffers
+            .push_frame(frame, finished.is_some(), |prev| {
+                let sample = finished.expect("sample present when emit_prev is true");
                 write_mf_sample(
                     active,
-                    &prev,
+                    prev,
                     sample.sample_time_100ns,
                     sample.sample_duration_100ns,
                     accounting,
-                )?;
-            }
-        }
-        segment.pending_nv12 = Some(nv12.bytes);
-        Ok(())
+                )
+            })
     }
 
     fn write_mf_sample(
@@ -1148,3 +1199,123 @@ mod imp {
 }
 
 pub use imp::MfScreenEncoder;
+
+#[cfg(test)]
+mod double_buffer_tests {
+    use super::Nv12DoubleBuffer;
+    use observer_model::{EncoderError, EncoderErrorKind, ScreenFrame, ScreenPixelFormat};
+    use std::sync::Arc;
+
+    fn solid_frame(seq: u64, r: u8, g: u8, b: u8) -> ScreenFrame {
+        let width = 8u32;
+        let height = 6u32;
+        let pixels = [r, g, b, 255].repeat((width * height) as usize);
+        ScreenFrame {
+            seq,
+            arrival_100ns: (seq as i64) * 10_000_000,
+            width,
+            height,
+            pixel_format: ScreenPixelFormat::Rgba8,
+            pixels: Arc::from(pixels),
+        }
+    }
+
+    #[test]
+    fn double_buffer_preserves_order_stabilizes_allocations_and_keeps_pending_on_error() {
+        let frames = [
+            solid_frame(0, 10, 20, 30),
+            solid_frame(1, 60, 120, 180),
+            solid_frame(2, 200, 50, 90),
+            solid_frame(3, 250, 240, 10),
+        ];
+        let expected: Vec<Vec<u8>> = frames
+            .iter()
+            .map(|f| observer_nv12::rgba_or_bgra_to_nv12(f).unwrap().bytes)
+            .collect();
+
+        let mut db = Nv12DoubleBuffer::default();
+        let mut emitted: Vec<Vec<u8>> = Vec::new();
+
+        // Frame 0: fills pending, emits nothing.
+        db.push_frame(&frames[0], false, |_| panic!("frame 0 must not emit"))
+            .unwrap();
+        assert!(emitted.is_empty());
+
+        // Frame 1: emits frame 0, swaps buffers so both slots are allocated.
+        db.push_frame(&frames[1], true, |bytes| {
+            emitted.push(bytes.to_vec());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(emitted, vec![expected[0].clone()]);
+
+        // Record the two stable buffer allocations after frame 1.
+        let mut stable_slots = [
+            (
+                db.pending.as_ref().unwrap().as_ptr(),
+                db.pending.as_ref().unwrap().capacity(),
+            ),
+            (db.spare.as_ptr(), db.spare.capacity()),
+        ];
+        stable_slots.sort_by_key(|(ptr, _)| *ptr as usize);
+
+        // Frames 2 and 3 reuse the exact two backing allocations with zero reallocs.
+        for idx in 2..4 {
+            db.push_frame(&frames[idx], true, |bytes| {
+                emitted.push(bytes.to_vec());
+                Ok(())
+            })
+            .unwrap();
+            let mut cur_slots = [
+                (
+                    db.pending.as_ref().unwrap().as_ptr(),
+                    db.pending.as_ref().unwrap().capacity(),
+                ),
+                (db.spare.as_ptr(), db.spare.capacity()),
+            ];
+            cur_slots.sort_by_key(|(ptr, _)| *ptr as usize);
+            assert_eq!(
+                cur_slots, stable_slots,
+                "frame {idx} must reuse existing NV12 buffers without reallocating"
+            );
+        }
+        assert_eq!(
+            emitted,
+            vec![
+                expected[0].clone(),
+                expected[1].clone(),
+                expected[2].clone()
+            ]
+        );
+
+        // Submit error during push preserves pending_nv12 (frame 3) untouched.
+        let extra = solid_frame(4, 1, 2, 3);
+        let err = db.push_frame(&extra, true, |_| {
+            Err(EncoderError::new(
+                EncoderErrorKind::EncodeFailed,
+                "injected failure",
+            ))
+        });
+        assert!(err.is_err());
+        assert_eq!(db.pending.as_deref(), Some(expected[3].as_slice()));
+
+        // Submit error during flush also leaves pending_nv12 intact.
+        let flush_err = db.flush_pending(|_| {
+            Err(EncoderError::new(
+                EncoderErrorKind::EncodeFailed,
+                "flush failure",
+            ))
+        });
+        assert!(flush_err.is_err());
+        assert_eq!(db.pending.as_deref(), Some(expected[3].as_slice()));
+
+        // Final flush emits frame 3 cleanly.
+        db.flush_pending(|bytes| {
+            emitted.push(bytes.to_vec());
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(emitted, expected);
+        assert!(db.pending.is_none());
+    }
+}

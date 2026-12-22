@@ -148,9 +148,72 @@ pub fn mark_pump_registration_finished(ready: bool) {
     PUMP_READY.store(ready, std::sync::atomic::Ordering::SeqCst);
 }
 
-/// Query FileDescription from an executable's version resource.
+#[cfg_attr(not(windows), allow(dead_code))]
+const FILE_DESC_CACHE_MAX_ENTRIES: usize = 256;
+#[cfg_attr(not(windows), allow(dead_code))]
+const FILE_DESC_CACHE_TTL: Duration = Duration::from_secs(600);
+
+/// Bounded TTL cache for PE `FileDescription` lookups keyed on lowercased
+/// executable path (negative results cached too so executables without a
+/// version resource are not repeatedly probed on disk).
+#[cfg_attr(not(windows), allow(dead_code))]
+struct FileDescriptionCache {
+    entries: std::collections::HashMap<String, (Option<String>, Instant)>,
+    max_entries: usize,
+    ttl: Duration,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl FileDescriptionCache {
+    fn new(max_entries: usize, ttl: Duration) -> Self {
+        Self {
+            entries: std::collections::HashMap::new(),
+            max_entries: max_entries.max(1),
+            ttl,
+        }
+    }
+
+    fn normalize_key(exe_path: &str) -> String {
+        exe_path.to_lowercase()
+    }
+
+    fn get(&mut self, exe_path: &str, now: Instant) -> Option<Option<String>> {
+        let key = Self::normalize_key(exe_path);
+        if let Some((value, expires_at)) = self.entries.get(&key) {
+            if now < *expires_at {
+                return Some(value.clone());
+            }
+            self.entries.remove(&key);
+        }
+        None
+    }
+
+    fn insert(&mut self, exe_path: &str, value: Option<String>, now: Instant) {
+        let key = Self::normalize_key(exe_path);
+        if !self.entries.contains_key(&key) && self.entries.len() >= self.max_entries {
+            self.entries.retain(|_, (_, expires_at)| now < *expires_at);
+            if self.entries.len() >= self.max_entries {
+                if let Some(oldest_key) = self
+                    .entries
+                    .iter()
+                    .min_by_key(|(_, (_, expires_at))| *expires_at)
+                    .map(|(k, _)| k.clone())
+                {
+                    self.entries.remove(&oldest_key);
+                }
+            }
+        }
+        self.entries.insert(key, (value, now + self.ttl));
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.entries.len()
+    }
+}
+
 #[cfg(windows)]
-pub fn get_file_description(exe_path: &str) -> Option<String> {
+fn query_file_description_win32(exe_path: &str) -> Option<String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
     use windows::core::PCWSTR;
@@ -209,6 +272,33 @@ pub fn get_file_description(exe_path: &str) -> Option<String> {
 
         None
     }
+}
+
+/// Query FileDescription from an executable's version resource, backed by a
+/// bounded TTL cache. Drops the cache mutex guard before invoking Win32 file
+/// version I/O.
+#[cfg(windows)]
+pub fn get_file_description(exe_path: &str) -> Option<String> {
+    static CACHE: std::sync::OnceLock<Mutex<FileDescriptionCache>> = std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| {
+        Mutex::new(FileDescriptionCache::new(
+            FILE_DESC_CACHE_MAX_ENTRIES,
+            FILE_DESC_CACHE_TTL,
+        ))
+    });
+    let now = Instant::now();
+    {
+        let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(hit) = guard.get(exe_path, now) {
+            return hit;
+        }
+    }
+    let result = query_file_description_win32(exe_path);
+    {
+        let mut guard = cache.lock().unwrap_or_else(|e| e.into_inner());
+        guard.insert(exe_path, result.clone(), Instant::now());
+    }
+    result
 }
 
 #[cfg(not(windows))]
@@ -2716,5 +2806,63 @@ mod tests {
         );
 
         drop(write_file);
+    }
+
+    #[test]
+    fn file_description_cache_hits_misses_negative_case_insensitive_ttl_and_257_eviction() {
+        let mut cache = FileDescriptionCache::new(FILE_DESC_CACHE_MAX_ENTRIES, FILE_DESC_CACHE_TTL);
+        let t0 = Instant::now();
+
+        // Miss -> insert positive -> hit with mixed Windows path casing.
+        assert_eq!(cache.get(r"C:\Program Files\App\Tool.exe", t0), None);
+        cache.insert(
+            r"C:\Program Files\App\Tool.exe",
+            Some("My Tool".to_string()),
+            t0,
+        );
+        assert_eq!(
+            cache.get(
+                r"c:\program files\app\TOOL.EXE",
+                t0 + Duration::from_secs(1)
+            ),
+            Some(Some("My Tool".to_string()))
+        );
+
+        // Negative result (None) is cached too.
+        cache.insert(r"C:\Tools\NoVer.exe", None, t0);
+        assert_eq!(
+            cache.get(r"c:\tools\nover.exe", t0 + Duration::from_secs(1)),
+            Some(None)
+        );
+
+        // TTL expiry forces miss and reload.
+        let expired = t0 + FILE_DESC_CACHE_TTL;
+        assert_eq!(cache.get(r"C:\Program Files\App\Tool.exe", expired), None);
+        assert_eq!(cache.get(r"C:\Tools\NoVer.exe", expired), None);
+
+        // Bounded 256-entry capacity: inserting 257 distinct keys keeps len <= 256
+        // and caches the 257th key cleanly on re-lookup.
+        let mut bounded =
+            FileDescriptionCache::new(FILE_DESC_CACHE_MAX_ENTRIES, FILE_DESC_CACHE_TTL);
+        for i in 0..256 {
+            bounded.insert(
+                &format!(r"C:\Apps\app_{i}.exe"),
+                Some(format!("App {i}")),
+                t0 + Duration::from_millis(i as u64),
+            );
+        }
+        assert_eq!(bounded.len(), 256);
+        let t_new = t0 + Duration::from_secs(10);
+        bounded.insert(r"C:\Apps\app_256.exe", Some("App 256".to_string()), t_new);
+        assert!(bounded.len() <= 256);
+        assert_eq!(
+            bounded.get(r"C:\Apps\APP_256.EXE", t_new + Duration::from_secs(1)),
+            Some(Some("App 256".to_string()))
+        );
+        // Oldest entry (app_0) was evicted to admit app_256.
+        assert_eq!(
+            bounded.get(r"C:\Apps\app_0.exe", t_new + Duration::from_secs(1)),
+            None
+        );
     }
 }
