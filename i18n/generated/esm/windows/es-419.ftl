@@ -1526,7 +1526,7 @@ m77696e646f77732e706169722e616c7265616479706169726564 = esta PC ya está vincula
 
 m77696e646f77732e706169722e636865636b696e67 = revisando la conexión…
 
-m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
+m77696e646f77732e706169722e636f6d70617265 = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la vista de red de tu diario.
 
 m77696e646f77732e706169722e64657461696c73 = marca completa
 
@@ -1560,7 +1560,7 @@ m77696e646f77732e706169722e6c696e6b = usar un nuevo enlace
 
 m77696e646f77732e706169722e6c6f63616c = ¿vincular con el diario de esta computadora?
 
-m77696e646f77732e706169722e6c6f63616c636865636b = check the mark in your journal's network view before you pair.
+m77696e646f77732e706169722e6c6f63616c636865636b = revisa la marca en la vista de red de tu diario antes de vincular.
 
 m77696e646f77732e706169722e6c6f63616c6661696c = no se pudo verificar el diario de esta computadora. abre tu diario con el mismo usuario de la computadora y vuelve a intentarlo.
 

@@ -1526,7 +1526,7 @@ m77696e646f77732e706169722e616c7265616479706169726564 = ce PC est déjà associ�
 
 m77696e646f77732e706169722e636865636b696e67 = vérification de la connexion en cours…
 
-m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
+m77696e646f77732e706169722e636f6d70617265 = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans la vue réseau de ton journal.
 
 m77696e646f77732e706169722e64657461696c73 = marque complète
 
@@ -1560,7 +1560,7 @@ m77696e646f77732e706169722e6c696e6b = utiliser un nouveau lien
 
 m77696e646f77732e706169722e6c6f63616c = associer le journal présent sur cet ordinateur ?
 
-m77696e646f77732e706169722e6c6f63616c636865636b = check the mark in your journal's network view before you pair.
+m77696e646f77732e706169722e6c6f63616c636865636b = vérifie la marque dans la vue réseau de ton journal avant l’association.
 
 m77696e646f77732e706169722e6c6f63616c6661696c = impossible de vérifier le journal sur cet ordinateur. ouvre ton journal sous le même compte utilisateur sur cet ordinateur, puis réessaie.
 

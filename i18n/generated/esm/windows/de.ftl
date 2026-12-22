@@ -1494,7 +1494,7 @@ m77696e646f77732e706169722e616c7265616479706169726564 = dieser PC ist schon geko
 
 m77696e646f77732e706169722e636865636b696e67 = Verbindung wird geprüft…
 
-m77696e646f77732e706169722e636f6d70617265 = compare both pictures, their colors and angles, and both words with the mark in your journal's network view.
+m77696e646f77732e706169722e636f6d70617265 = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Ansicht Netzwerk deines Journals.
 
 m77696e646f77732e706169722e64657461696c73 = vollständige mark
 
@@ -1528,7 +1528,7 @@ m77696e646f77732e706169722e6c696e6b = neuen Link verwenden
 
 m77696e646f77732e706169722e6c6f63616c = mit dem Journal auf diesem Computer koppeln?
 
-m77696e646f77732e706169722e6c6f63616c636865636b = check the mark in your journal's network view before you pair.
+m77696e646f77732e706169722e6c6f63616c636865636b = prüfe die mark in der Ansicht Netzwerk deines Journals, bevor du koppelst.
 
 m77696e646f77732e706169722e6c6f63616c6661696c = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
 
