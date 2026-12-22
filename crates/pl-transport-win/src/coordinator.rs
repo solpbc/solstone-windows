@@ -15,7 +15,7 @@
 //! diagnostics-only health beacon fields: consecutive failure code and last
 //! successful sync epoch milliseconds.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -43,9 +43,24 @@ use crate::slot::SlotExit;
 use crate::{cancelled, transport_error_code, TransportError, DEFAULT_UPLOAD_INTERVAL_SECS};
 
 const MAX_BACKOFF_SECS: u64 = 300;
-/// How often the check loop looks at whether a status check is due.
-const CHECK_POLL: Duration = Duration::from_secs(1);
+/// Idle backstop interval when no actionable unheld segments remain on disk.
+const IDLE_UPLOAD_BACKSTOP_SECS: u64 = 300;
+/// Initial startup delay before the first liveness status check goes out.
+const CHECK_INITIAL_DELAY: Duration = Duration::from_secs(1);
 const QUARANTINE_AFTER_REJECTS: u32 = 5;
+
+#[derive(Default)]
+struct LocalFinishSummary {
+    mutated: bool,
+    removed_any_segment: bool,
+    had_work: bool,
+    unactionable_confirmed: HashSet<u64>,
+}
+
+struct TickOutcome {
+    witnesses: Vec<ConfirmedUpload>,
+    next_sleep_secs: u64,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DeleteGate {
@@ -417,6 +432,8 @@ pub struct UploadCoordinator {
     liveness: Arc<Liveness>,
     /// When the journal last answered any request from this coordinator.
     heard: Mutex<Option<tokio::time::Instant>>,
+    #[cfg(test)]
+    check_loop_wakeups: Arc<std::sync::atomic::AtomicUsize>,
     #[cfg(feature = "awaiting-hold")]
     awaiting_hold: Option<AwaitingHold>,
 }
@@ -459,6 +476,8 @@ impl UploadCoordinator {
             tombstone: Arc::new(Mutex::new(None)),
             liveness: Default::default(),
             heard: Mutex::new(None),
+            #[cfg(test)]
+            check_loop_wakeups: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         }
@@ -499,6 +518,8 @@ impl UploadCoordinator {
             tombstone,
             liveness: Default::default(),
             heard: Mutex::new(None),
+            #[cfg(test)]
+            check_loop_wakeups: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         }
@@ -533,9 +554,16 @@ impl UploadCoordinator {
             tombstone: Arc::new(Mutex::new(None)),
             liveness: Default::default(),
             heard: Mutex::new(None),
+            #[cfg(test)]
+            check_loop_wakeups: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         }
+    }
+
+    #[cfg(test)]
+    fn check_loop_wakeups(&self) -> Arc<std::sync::atomic::AtomicUsize> {
+        Arc::clone(&self.check_loop_wakeups)
     }
 
     /// Share the app's status-check cadence and wake signals.
@@ -694,17 +722,15 @@ impl UploadCoordinator {
         );
     }
 
-    /// Recompute sealed waiting segment count, refusal-bounded count, quarantined
-    /// media count, and canonical deduped primary sources from current store + bounds.
-    fn recompute_upload_counts(&self, now: u64) {
-        let quarantined = self.store.quarantined_media_dirs().ok();
-        let scanned = match self.store.scan() {
-            Ok(segments) => Some(segments),
-            Err(error) => {
-                tracing::warn!(%error, "sealed segment scan failed; preserving prior upload counts");
-                None
-            }
-        };
+    /// Publish sealed waiting segment count, refusal-bounded count, quarantined
+    /// media count, and canonical deduped primary sources from already-scanned
+    /// slices without issuing additional directory scans.
+    fn publish_upload_counts(
+        &self,
+        scanned: Option<&[SealedSegment]>,
+        quarantined: Option<u64>,
+        now: u64,
+    ) {
         let identity = self.client.journal_identity();
         let bounds = self
             .segment_bounds
@@ -739,11 +765,31 @@ impl UploadCoordinator {
         }
     }
 
+    /// Recompute sealed waiting segment count, refusal-bounded count, quarantined
+    /// media count, and canonical deduped primary sources from current store + bounds.
+    fn recompute_upload_counts(&self, now: u64) {
+        let quarantined = self.store.quarantined_media_dirs().ok();
+        let scanned = match self.store.scan() {
+            Ok(segments) => Some(segments),
+            Err(error) => {
+                tracing::warn!(%error, "sealed segment scan failed; preserving prior upload counts");
+                None
+            }
+        };
+        self.publish_upload_counts(scanned.as_deref(), quarantined, now);
+    }
+
     /// The journal reports the owner removed this segment: remove the local copy.
     /// It counts as delivered only once the gate actually removes files; a gate
     /// that cannot remove them holds the segment for an hour instead of posting
-    /// it again on the next tick.
-    fn finish_segment_removed(&self, index: u64, local_files: &[(String, String, u64)], now: u64) {
+    /// it again on the next tick. Returns `true` when the segment directory was
+    /// removed completely.
+    fn finish_segment_removed(
+        &self,
+        index: u64,
+        local_files: &[(String, String, u64)],
+        now: u64,
+    ) -> bool {
         let ack_files: Vec<AckFile> = local_files
             .iter()
             .map(|(name, sha, size)| AckFile {
@@ -756,9 +802,17 @@ impl UploadCoordinator {
             })
             .collect();
         match self.try_gate_delete(index, &ack_files) {
-            Ok(DeleteGate::Deleted | DeleteGate::Partial) => self.on_segment_removed(),
+            Ok(DeleteGate::Deleted) => {
+                self.on_segment_removed();
+                true
+            }
+            Ok(DeleteGate::Partial) => {
+                self.on_segment_removed();
+                false
+            }
             Ok(DeleteGate::Blocked | DeleteGate::Stopped) => {
-                self.set_hold(index, now.saturating_add(3600))
+                self.set_hold(index, now.saturating_add(3600));
+                false
             }
             Err(e) => {
                 self.set_hold(index, now.saturating_add(3600));
@@ -768,6 +822,7 @@ impl UploadCoordinator {
                     error = %e,
                     "segment_removed try_gate_delete failed"
                 );
+                false
             }
         }
     }
@@ -890,17 +945,40 @@ impl UploadCoordinator {
         }
     }
 
+    #[cfg(test)]
     fn local_finish(&self, now: u64) {
-        let mut segments = HashMap::new();
-        if let Ok(scanned) = self.store.scan() {
-            for s in scanned {
-                segments.insert(s.index, s);
+        if let Ok((pending, confirmed)) = self.store.scan_all() {
+            let _ = self.local_finish_scanned(&pending, &confirmed, now);
+        }
+        if let Ok(count) = self.store.quarantined_media_dirs() {
+            if let Ok(mut snap) = self.sync.lock() {
+                snap.upload.quarantined_segments = count;
             }
         }
-        if let Ok(confirmed) = self.store.confirmed() {
-            for s in confirmed {
-                segments.insert(s.index, s);
+    }
+
+    fn local_finish_scanned(
+        &self,
+        pending: &[SealedSegment],
+        confirmed: &[SealedSegment],
+        now: u64,
+    ) -> LocalFinishSummary {
+        let mut summary = LocalFinishSummary::default();
+        if pending.is_empty() && confirmed.is_empty() {
+            return summary;
+        }
+        let mut segments: HashMap<u64, (&SealedSegment, bool)> =
+            HashMap::with_capacity(pending.len() + confirmed.len());
+        for s in pending {
+            if s.files.is_empty() {
+                segments.insert(s.index, (s, false));
             }
+        }
+        for s in confirmed {
+            segments.insert(s.index, (s, true));
+        }
+        if segments.is_empty() {
+            return summary;
         }
         let mut indices: Vec<_> = segments.keys().copied().collect();
         indices.sort_unstable();
@@ -909,44 +987,50 @@ impl UploadCoordinator {
             if self.is_held(index, now) {
                 continue;
             }
+            let (segment, is_confirmed) = segments[&index];
+            summary.had_work = true;
+
+            if !is_confirmed {
+                let entries = match self.store.list_entries(index) {
+                    Ok(e) => e,
+                    Err(_) => continue,
+                };
+                let has_media = entries.iter().any(|e| is_media(&e.name));
+                if !has_media {
+                    // Remove sidecars and remove_dir
+                    let remove_sidecar = |name: &str| -> Result<(), ()> {
+                        match self.store.remove_entry(index, name) {
+                            Ok(()) => Ok(()),
+                            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                            Err(_) => Err(()),
+                        }
+                    };
+                    if remove_sidecar(observer_model::LEN_FILE_NAME).is_err()
+                        || remove_sidecar(observer_model::AUDIO_SOURCES_FILE_NAME).is_err()
+                    {
+                        self.set_hold(index, now.saturating_add(3600));
+                        summary.mutated = true;
+                        continue;
+                    }
+                    if remove_sidecar(UPLOADED_TMP_MARKER).is_err() {
+                        self.set_hold(index, now.saturating_add(3600));
+                        summary.mutated = true;
+                        continue;
+                    }
+                    if self.store.remove_dir(index).is_err() {
+                        self.set_hold(index, now.saturating_add(3600));
+                        summary.mutated = true;
+                    } else {
+                        summary.mutated = true;
+                        summary.removed_any_segment = true;
+                    }
+                }
+                continue;
+            }
 
             let marker_bytes = match self.store.read_file(index, UPLOADED_MARKER) {
                 Ok(bytes) => bytes,
-                Err(e) => {
-                    if e.kind() == std::io::ErrorKind::NotFound {
-                        let entries = match self.store.list_entries(index) {
-                            Ok(e) => e,
-                            Err(_) => continue,
-                        };
-                        let has_media = entries.iter().any(|e| is_media(&e.name));
-                        if !has_media {
-                            // Remove sidecars and remove_dir
-                            let remove_sidecar = |name: &str| -> Result<(), ()> {
-                                match self.store.remove_entry(index, name) {
-                                    Ok(()) => Ok(()),
-                                    Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-                                        Ok(())
-                                    }
-                                    Err(_) => Err(()),
-                                }
-                            };
-                            if remove_sidecar(observer_model::LEN_FILE_NAME).is_err()
-                                || remove_sidecar(observer_model::AUDIO_SOURCES_FILE_NAME).is_err()
-                            {
-                                self.set_hold(index, now.saturating_add(3600));
-                                continue;
-                            }
-                            if remove_sidecar(UPLOADED_TMP_MARKER).is_err() {
-                                self.set_hold(index, now.saturating_add(3600));
-                                continue;
-                            }
-                            if self.store.remove_dir(index).is_err() {
-                                self.set_hold(index, now.saturating_add(3600));
-                            }
-                        }
-                    }
-                    continue;
-                }
+                Err(_) => continue,
             };
 
             match UploadAck::from_bytes(&marker_bytes) {
@@ -968,10 +1052,7 @@ impl UploadCoordinator {
                     } else if legacy_ack {
                         Ok(true)
                     } else {
-                        match segments.get(&index) {
-                            Some(segment) => self.ack_matches_physical(index, segment, &ack),
-                            None => Ok(false),
-                        }
+                        self.ack_matches_physical(index, segment, &ack)
                     };
                     match physical_match {
                         Ok(true) => {
@@ -979,6 +1060,7 @@ impl UploadCoordinator {
                                 Ok(e) => e,
                                 Err(_) => {
                                     self.set_hold(index, now.saturating_add(3600));
+                                    summary.mutated = true;
                                     continue;
                                 }
                             };
@@ -996,21 +1078,35 @@ impl UploadCoordinator {
 
                             if has_unacked_activity {
                                 // An acknowledgement that does not list a later immutable activity file is stale, so the marker is removed and that file stays on disk.
-                                if let Err(e) = self.store.remove_entry(index, UPLOADED_MARKER) {
-                                    if e.kind() != std::io::ErrorKind::NotFound {
+                                match self.store.remove_entry(index, UPLOADED_MARKER) {
+                                    Ok(()) => summary.mutated = true,
+                                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                                    Err(_) => {
                                         self.set_hold(index, now.saturating_add(3600));
+                                        summary.mutated = true;
                                     }
                                 }
                                 continue;
                             }
 
                             match self.try_gate_delete(index, &ack.files) {
+                                Ok(DeleteGate::Deleted) => {
+                                    summary.mutated = true;
+                                    summary.removed_any_segment = true;
+                                }
+                                Ok(DeleteGate::Partial) => {
+                                    summary.mutated = true;
+                                }
+                                Ok(DeleteGate::Stopped) => {
+                                    summary.unactionable_confirmed.insert(index);
+                                }
                                 Ok(DeleteGate::Blocked) => {
                                     self.set_hold(index, now.saturating_add(3600));
+                                    summary.mutated = true;
                                 }
-                                Ok(_) => {}
                                 Err(e) => {
                                     self.set_hold(index, now.saturating_add(3600));
+                                    summary.mutated = true;
                                     tracing::warn!(
                                         target: "pl_upload",
                                         index,
@@ -1020,21 +1116,23 @@ impl UploadCoordinator {
                                 }
                             }
                         }
-                        Ok(false) => {
-                            if let Err(e) = self.store.remove_entry(index, UPLOADED_MARKER) {
-                                if e.kind() != std::io::ErrorKind::NotFound {
-                                    self.set_hold(index, now.saturating_add(3600));
-                                    tracing::warn!(
-                                        target: "pl_upload",
-                                        index,
-                                        error = %e,
-                                        "failed to remove foreign or incomplete uploaded marker"
-                                    );
-                                }
+                        Ok(false) => match self.store.remove_entry(index, UPLOADED_MARKER) {
+                            Ok(()) => summary.mutated = true,
+                            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                            Err(e) => {
+                                self.set_hold(index, now.saturating_add(3600));
+                                summary.mutated = true;
+                                tracing::warn!(
+                                    target: "pl_upload",
+                                    index,
+                                    error = %e,
+                                    "failed to remove foreign or incomplete uploaded marker"
+                                );
                             }
-                        }
+                        },
                         Err(error) => {
                             self.set_hold(index, now.saturating_add(3600));
+                            summary.mutated = true;
                             tracing::warn!(
                                 target: "pl_upload",
                                 index,
@@ -1055,6 +1153,7 @@ impl UploadCoordinator {
                         .find(|byte| !byte.is_ascii_whitespace())
                         == Some(b'{')
                     {
+                        summary.unactionable_confirmed.insert(index);
                         continue;
                     }
                     // Mtime rule
@@ -1088,10 +1187,11 @@ impl UploadCoordinator {
                     for (name, mtime) in media_mtimes {
                         if mtime <= marker_mtime {
                             match self.store.remove_entry(index, &name) {
-                                Ok(()) => {}
+                                Ok(()) => summary.mutated = true,
                                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                                 Err(_) => {
                                     self.set_hold(index, now.saturating_add(3600));
+                                    summary.mutated = true;
                                     media_delete_blocked = true;
                                     break;
                                 }
@@ -1114,30 +1214,32 @@ impl UploadCoordinator {
                         || remove_sidecar(observer_model::AUDIO_SOURCES_FILE_NAME).is_err()
                     {
                         self.set_hold(index, now.saturating_add(3600));
+                        summary.mutated = true;
                         continue;
                     }
                     if remove_sidecar(UPLOADED_MARKER).is_err() {
                         self.set_hold(index, now.saturating_add(3600));
+                        summary.mutated = true;
                         continue;
                     }
+                    summary.mutated = true;
                     if remove_sidecar(UPLOADED_TMP_MARKER).is_err() {
                         self.set_hold(index, now.saturating_add(3600));
                         continue;
                     }
 
                     let remaining = self.store.list_entries(index).unwrap_or_default();
-                    if remaining.is_empty() && self.store.remove_dir(index).is_err() {
-                        self.set_hold(index, now.saturating_add(3600));
+                    if remaining.is_empty() {
+                        if self.store.remove_dir(index).is_err() {
+                            self.set_hold(index, now.saturating_add(3600));
+                        } else {
+                            summary.removed_any_segment = true;
+                        }
                     }
                 }
             }
         }
-
-        if let Ok(count) = self.store.quarantined_media_dirs() {
-            if let Ok(mut snap) = self.sync.lock() {
-                snap.upload.quarantined_segments = count;
-            }
-        }
+        summary
     }
 
     fn ack_matches_physical(
@@ -1179,7 +1281,7 @@ impl UploadCoordinator {
         }))
     }
 
-    fn register_reject(&self, index: u64) {
+    fn register_reject(&self, index: u64) -> bool {
         let should_quarantine = {
             let mut counts = self
                 .quarantine_counts
@@ -1191,7 +1293,7 @@ impl UploadCoordinator {
         };
 
         if !should_quarantine {
-            return;
+            return false;
         }
 
         let refused_by = self.client.journal_identity().instance_id;
@@ -1206,14 +1308,18 @@ impl UploadCoordinator {
                         snap.upload.quarantined_segments = count;
                     }
                 }
+                true
             }
-            Err(error) => tracing::warn!(
-                target: "pl_upload",
-                index,
-                reason = "quarantine_failed",
-                kind = ?error.kind(),
-                "quarantine failed"
-            ),
+            Err(error) => {
+                tracing::warn!(
+                    target: "pl_upload",
+                    index,
+                    reason = "quarantine_failed",
+                    kind = ?error.kind(),
+                    "quarantine failed"
+                );
+                false
+            }
         }
     }
 
@@ -1243,7 +1349,10 @@ impl UploadCoordinator {
         wake: Arc<tokio::sync::Notify>,
     ) -> SlotExit {
         let tick_cancel = cancel.clone();
-        let mut backoff = DEFAULT_UPLOAD_INTERVAL_SECS;
+        // Keep transport failure backoff strictly separate from idle/deadline sleep
+        // so a transport error after an idle park starts backoff at 5 s (not 300 s).
+        let mut transport_backoff = DEFAULT_UPLOAD_INTERVAL_SECS;
+        let mut next_sleep = DEFAULT_UPLOAD_INTERVAL_SECS;
         loop {
             tokio::select! {
                 biased;
@@ -1251,13 +1360,23 @@ impl UploadCoordinator {
                 _ = wake.notified() => {}
                 // Back from sleep, or the journal answered again after a
                 // failure: an outage's backoff no longer applies.
-                _ = self.liveness.recovered.notified() => backoff = DEFAULT_UPLOAD_INTERVAL_SECS,
-                _ = tokio::time::sleep(Duration::from_secs(backoff)) => {}
+                _ = self.liveness.recovered.notified() => {
+                    transport_backoff = DEFAULT_UPLOAD_INTERVAL_SECS;
+                }
+                _ = tokio::time::sleep(Duration::from_secs(next_sleep)) => {}
             }
-            match self.tick_with_cancel(&tick_cancel).await {
-                Ok(_) => backoff = DEFAULT_UPLOAD_INTERVAL_SECS,
-                Err(RouteError::AwaitingConfirmation) => {}
-                Err(RouteError::Transport(_)) => backoff = (backoff * 2).min(MAX_BACKOFF_SECS),
+            match self.tick_outcome_with_cancel(&tick_cancel).await {
+                Ok(outcome) => {
+                    transport_backoff = DEFAULT_UPLOAD_INTERVAL_SECS;
+                    next_sleep = outcome.next_sleep_secs;
+                }
+                Err(RouteError::AwaitingConfirmation) => {
+                    next_sleep = IDLE_UPLOAD_BACKSTOP_SECS;
+                }
+                Err(RouteError::Transport(_)) => {
+                    next_sleep = transport_backoff;
+                    transport_backoff = (transport_backoff * 2).min(MAX_BACKOFF_SECS);
+                }
             }
         }
     }
@@ -1266,35 +1385,97 @@ impl UploadCoordinator {
     /// cadence the app set, never more than once per [`MIN_CHECK_SPACING`].
     /// Runs beside uploads so a long upload never starves the evidence.
     async fn check_loop(&self, mut cancel: watch::Receiver<SlotExit>) {
+        let started = tokio::time::Instant::now();
+        let first_allowed = started + CHECK_INITIAL_DELAY;
+        let mut cadence_rx = self.liveness.subscribe_cadence();
         let mut last_check: Option<tokio::time::Instant> = None;
         let mut resume_pending = false;
         let mut failing = false;
         loop {
-            tokio::select! {
-                biased;
-                _ = cancelled(&mut cancel) => return,
-                _ = self.liveness.resumed.notified() => resume_pending = true,
-                _ = tokio::time::sleep(CHECK_POLL) => {}
+            if *cancel.borrow() != SlotExit::Run {
+                return;
             }
-            let now = tokio::time::Instant::now();
-            let Some(cadence) = self.liveness.cadence() else {
+            let cadence_secs = *cadence_rx.borrow_and_update();
+            let Some(cadence) = (cadence_secs != 0).then(|| Duration::from_secs(cadence_secs))
+            else {
                 resume_pending = false;
+                tokio::select! {
+                    biased;
+                    _ = cancelled(&mut cancel) => return,
+                    _ = self.liveness.resumed.notified() => {
+                        resume_pending = true;
+                    }
+                    changed = cadence_rx.changed() => {
+                        if changed.is_err() {
+                            return;
+                        }
+                    }
+                }
+                #[cfg(test)]
+                self.check_loop_wakeups
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 continue;
             };
-            let spaced = last_check.is_none_or(|at| now.duration_since(at) >= MIN_CHECK_SPACING);
-            let quiet = self
-                .last_heard()
-                .is_none_or(|at| now.duration_since(at) >= cadence);
-            if !spaced || !(quiet || resume_pending) {
+
+            if let Some(slot) = &self.client_slot {
+                let client = slot.load();
+                let gate_notify = client.gate_notify();
+                let gate_fut = gate_notify.notified();
+                tokio::pin!(gate_fut);
+                // Register waiter BEFORE reading the atomic gate flag so an
+                // open_gate() call racing this park cannot lose a wakeup.
+                gate_fut.as_mut().enable();
+                if !client.gate_open() {
+                    tokio::select! {
+                        biased;
+                        _ = cancelled(&mut cancel) => return,
+                        _ = &mut gate_fut => {}
+                        _ = self.liveness.resumed.notified() => {
+                            resume_pending = true;
+                        }
+                        changed = cadence_rx.changed() => {
+                            if changed.is_err() {
+                                return;
+                            }
+                        }
+                    }
+                    #[cfg(test)]
+                    self.check_loop_wakeups
+                        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    continue;
+                }
+            }
+
+            let now = tokio::time::Instant::now();
+            let mut next_at = first_allowed;
+            if let Some(at) = last_check {
+                next_at = next_at.max(at + MIN_CHECK_SPACING);
+            }
+            if !resume_pending {
+                if let Some(heard_at) = self.last_heard() {
+                    next_at = next_at.max(heard_at + cadence);
+                }
+            }
+            if next_at > now {
+                tokio::select! {
+                    biased;
+                    _ = cancelled(&mut cancel) => return,
+                    _ = self.liveness.resumed.notified() => {
+                        resume_pending = true;
+                    }
+                    changed = cadence_rx.changed() => {
+                        if changed.is_err() {
+                            return;
+                        }
+                    }
+                    _ = tokio::time::sleep_until(next_at) => {}
+                }
+                #[cfg(test)]
+                self.check_loop_wakeups
+                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 continue;
             }
-            let gate_open = self
-                .client_slot
-                .as_ref()
-                .is_none_or(|slot| slot.load().gate_open());
-            if !gate_open {
-                continue;
-            }
+
             last_check = Some(now);
             resume_pending = false;
             let answered = tokio::select! {
@@ -1302,6 +1483,16 @@ impl UploadCoordinator {
                 _ = cancelled(&mut cancel) => return,
                 answered = self.client.check() => answered,
             };
+            if let Some(slot) = &self.client_slot {
+                if let Ok(mut snapshot) = self.sync.lock() {
+                    let client = slot.load();
+                    crate::unknown_journals::publish_unknown_journals(
+                        &mut snapshot,
+                        client.transport_client(),
+                        &crate::answer::mark_jid(client.credential()),
+                    );
+                }
+            }
             if answered {
                 self.note_heard();
                 if failing {
@@ -1342,34 +1533,25 @@ impl UploadCoordinator {
     /// One pass returning confirmed uploads.
     pub async fn tick_with_witness(&self) -> Result<Vec<ConfirmedUpload>, RouteError> {
         let (_tx, rx) = watch::channel(SlotExit::Run);
-        let result = self.tick_inner(&rx).await;
-        match &result {
-            Ok(_) => self.note_tick_success(),
-            Err(RouteError::AwaitingConfirmation) => {
-                if let Ok(mut snapshot) = self.sync.lock() {
-                    if let Some(slot) = &self.client_slot {
-                        let client = slot.load();
-                        crate::unknown_journals::publish_unknown_journals(
-                            &mut snapshot,
-                            client.transport_client(),
-                            &crate::answer::mark_jid(client.credential()),
-                        );
-                    }
-                }
-            }
-            Err(RouteError::Transport(error)) => self.note_tick_failure(error),
-        }
-        result
+        self.tick_outcome_with_cancel(&rx)
+            .await
+            .map(|outcome| outcome.witnesses)
     }
 
     async fn tick_with_cancel(
         &self,
         cancel: &watch::Receiver<SlotExit>,
     ) -> Result<usize, RouteError> {
-        let result = self
-            .tick_inner(cancel)
+        self.tick_outcome_with_cancel(cancel)
             .await
-            .map(|witnesses| witnesses.len());
+            .map(|outcome| outcome.witnesses.len())
+    }
+
+    async fn tick_outcome_with_cancel(
+        &self,
+        cancel: &watch::Receiver<SlotExit>,
+    ) -> Result<TickOutcome, RouteError> {
+        let result = self.tick_inner(cancel).await;
         match &result {
             Ok(_) => self.note_tick_success(),
             Err(RouteError::AwaitingConfirmation) => {
@@ -1392,16 +1574,124 @@ impl UploadCoordinator {
     async fn tick_inner(
         &self,
         cancel: &watch::Receiver<SlotExit>,
-    ) -> Result<Vec<ConfirmedUpload>, RouteError> {
+    ) -> Result<TickOutcome, RouteError> {
         let result = self.tick_body(cancel).await;
-        self.recompute_upload_counts(self.monotonic_now_epoch_secs());
+        if matches!(result, Err(RouteError::AwaitingConfirmation)) {
+            self.recompute_upload_counts(self.monotonic_now_epoch_secs());
+        }
         result
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn compute_next_sleep_secs(
+        &self,
+        pending: &[SealedSegment],
+        confirmed: &[SealedSegment],
+        unactionable_confirmed: &HashSet<u64>,
+        released: u64,
+        removed_any_segment: bool,
+        quarantined_after_nonzero: bool,
+        day_bounds_skipped_days: &HashSet<String>,
+        now: u64,
+    ) -> u64 {
+        if (released > 0 || removed_any_segment) && quarantined_after_nonzero {
+            return DEFAULT_UPLOAD_INTERVAL_SECS;
+        }
+
+        let identity = self.client.journal_identity();
+        // Acquire segment_bounds before delete_holds to match publish_upload_counts lock order.
+        let segment_bounds = self
+            .segment_bounds
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let delete_holds = self.delete_holds.lock().unwrap_or_else(|e| e.into_inner());
+        let day_bounds = self.day_bounds.lock().unwrap_or_else(|e| e.into_inner());
+
+        let mut earliest_until: Option<u64> = None;
+        let mut note_hold = |until: u64| {
+            earliest_until = Some(match earliest_until {
+                Some(prev) => prev.min(until),
+                None => until,
+            });
+        };
+
+        for seg in pending {
+            if seg.files.is_empty() {
+                continue;
+            }
+            if let Some(&until) = delete_holds.get(&seg.index) {
+                if until > now {
+                    note_hold(until);
+                    continue;
+                }
+            }
+            let day_and_key = self
+                .local_offset
+                .local_zone(seg.boundary_epoch_secs)
+                .ok()
+                .map(|zone| {
+                    let day =
+                        civil::day_string_local(seg.boundary_epoch_secs, zone.utc_offset_seconds);
+                    let key = civil::segment_key_string_local(
+                        seg.boundary_epoch_secs,
+                        zone.utc_offset_seconds,
+                        seg.len_secs.unwrap_or(self.period_secs),
+                    );
+                    (day, key)
+                });
+            if let Some((ref day, ref segment_key)) = day_and_key {
+                let bound_key = (identity.clone(), day.clone(), segment_key.clone());
+                if let Some(bound) = segment_bounds.get(&bound_key) {
+                    if bound.until_epoch > now {
+                        note_hold(bound.until_epoch);
+                        continue;
+                    }
+                }
+                if day_bounds_skipped_days.contains(day) {
+                    if let Some(db) = day_bounds.get(day) {
+                        if db.until_epoch > now {
+                            note_hold(db.until_epoch);
+                            continue;
+                        }
+                    }
+                }
+            }
+            return DEFAULT_UPLOAD_INTERVAL_SECS;
+        }
+
+        for seg in confirmed {
+            if unactionable_confirmed.contains(&seg.index) {
+                continue;
+            }
+            if let Some(&until) = delete_holds.get(&seg.index) {
+                if until > now {
+                    note_hold(until);
+                    continue;
+                }
+            }
+            return DEFAULT_UPLOAD_INTERVAL_SECS;
+        }
+
+        for day in day_bounds_skipped_days {
+            if let Some(db) = day_bounds.get(day) {
+                if db.until_epoch > now {
+                    note_hold(db.until_epoch);
+                }
+            }
+        }
+
+        match earliest_until {
+            Some(until) => until
+                .saturating_sub(now)
+                .clamp(1, IDLE_UPLOAD_BACKSTOP_SECS),
+            None => IDLE_UPLOAD_BACKSTOP_SECS,
+        }
     }
 
     async fn tick_body(
         &self,
         cancel: &watch::Receiver<SlotExit>,
-    ) -> Result<Vec<ConfirmedUpload>, RouteError> {
+    ) -> Result<TickOutcome, RouteError> {
         if let Some(slot) = &self.client_slot {
             if !slot.load().gate_open() {
                 #[cfg(feature = "awaiting-hold")]
@@ -1423,43 +1713,74 @@ impl UploadCoordinator {
 
         let now = self.monotonic_now_epoch_secs();
 
-        // A refusal binds only the journal that made it. Once the owner has
-        // confirmed this journal, segments another journal refused get their
-        // chance here; this journal's own refusals stay set aside.
-        match self
-            .store
-            .release_refused(&self.client.journal_identity().instance_id)
-        {
-            Ok(0) => {}
-            Ok(released) => tracing::info!(
-                target: "pl_upload",
-                released,
-                "segments another journal refused are pending again"
-            ),
-            Err(error) => tracing::warn!(
-                target: "pl_upload",
-                reason = "release_refused_failed",
-                kind = ?error.kind(),
-                "could not return refused segments to pending"
-            ),
-        }
-
-        // Recount quarantined media dirs first
-        if let Ok(count) = self.store.quarantined_media_dirs() {
-            if let Ok(mut snap) = self.sync.lock() {
-                snap.upload.quarantined_segments = count;
+        // Check quarantined media dirs FIRST so an empty/absent quarantine/
+        // directory incurs at most 1 quarantine read per tick (including Tick 1).
+        let mut quarantined_opt = self.store.quarantined_media_dirs().ok();
+        let mut released = 0u64;
+        if matches!(quarantined_opt, Some(n) if n > 0) {
+            // A refusal binds only the journal that made it. Once the owner has
+            // confirmed this journal, segments another journal refused get their
+            // chance here; this journal's own refusals stay set aside.
+            match self
+                .store
+                .release_refused(&self.client.journal_identity().instance_id)
+            {
+                Ok(0) => {}
+                Ok(n) => {
+                    released = n;
+                    tracing::info!(
+                        target: "pl_upload",
+                        released,
+                        "segments another journal refused are pending again"
+                    );
+                }
+                Err(error) => tracing::warn!(
+                    target: "pl_upload",
+                    reason = "release_refused_failed",
+                    kind = ?error.kind(),
+                    "could not return refused segments to pending"
+                ),
             }
         }
+        let mut quarantined_after_nonzero = if released > 0 {
+            match self.store.quarantined_media_dirs() {
+                Ok(q) => {
+                    quarantined_opt = Some(q);
+                    q > 0
+                }
+                Err(_) => {
+                    // Preserve prior snapshot count on error; treat as conservatively non-zero.
+                    quarantined_opt = None;
+                    true
+                }
+            }
+        } else {
+            matches!(quarantined_opt, Some(n) if n > 0)
+        };
 
-        // Run local finish pass
-        self.local_finish(now);
-
-        let segments = self
+        let (mut pending, mut confirmed) = self
             .store
-            .scan()
+            .scan_all()
             .map_err(|e| RouteError::Transport(TransportError::Io(e)))?;
-        self.recompute_upload_counts(now);
+
+        // Run local finish pass over the already-scanned slices.
+        let lf = self.local_finish_scanned(&pending, &confirmed, now);
+        if lf.mutated || lf.had_work {
+            let (p2, c2) = self
+                .store
+                .scan_all()
+                .map_err(|e| RouteError::Transport(TransportError::Io(e)))?;
+            pending = p2;
+            confirmed = c2;
+        }
+
+        // Publish pre-upload counts in memory without redundant directory scans.
+        self.publish_upload_counts(Some(&pending), quarantined_opt, now);
+
         let mut witnesses = Vec::new();
+        let mut processed_any = false;
+        let mut removed_any_segment = lf.removed_any_segment;
+        let mut day_bounds_skipped_days: HashSet<String> = HashSet::new();
 
         struct UnknownSegmentFact {
             index: u64,
@@ -1469,495 +1790,520 @@ impl UploadCoordinator {
 
         let mut unknown_by_day: HashMap<String, Vec<UnknownSegmentFact>> = HashMap::new();
 
-        'segments: for segment in segments {
-            if *cancel.borrow() != SlotExit::Run {
-                break 'segments;
-            }
-
-            if self.is_held(segment.index, now) {
-                continue 'segments;
-            }
-
-            if segment.files.is_empty() {
-                if let Ok(DeleteGate::Blocked) = self.try_gate_delete(segment.index, &[]) {
-                    self.set_hold(segment.index, now.saturating_add(3600));
+        let upload_res: Result<(), RouteError> = 'tick_work: {
+            'segments: for segment in &pending {
+                if *cancel.borrow() != SlotExit::Run {
+                    break 'segments;
                 }
-                continue 'segments;
-            }
 
-            let offset_started = Instant::now();
-            // This attempt's lookup names the keys and the envelope together.
-            // A retry calls the provider again; the zone is not stored at seal.
-            let zone = match self.local_offset.local_zone(segment.boundary_epoch_secs) {
-                Ok(zone) => zone,
-                Err(_) => {
-                    let error = TransportError::LocalOffset;
-                    UploadEvent::new(
-                        format!("idx_{}", segment.index),
-                        0,
-                        elapsed_ms(offset_started),
-                        UploadOutcome::Failed,
-                        None,
-                        Some(transport_error_code(&error)),
-                    )
-                    .emit();
-                    self.on_error(&error);
-                    return Err(RouteError::Transport(error));
-                }
-            };
-            let offset = zone.utc_offset_seconds;
-            let day = civil::day_string_local(segment.boundary_epoch_secs, offset);
-            let segment_key = civil::segment_key_string_local(
-                segment.boundary_epoch_secs,
-                offset,
-                segment.len_secs.unwrap_or(self.period_secs),
-            );
-
-            // Check if segment is currently bound
-            let bound_key = (
-                self.client.journal_identity(),
-                day.clone(),
-                segment_key.clone(),
-            );
-            if let Some(bound) = self.segment_bounds.lock().unwrap().get(&bound_key) {
-                if bound.until_epoch > now {
+                if self.is_held(segment.index, now) {
                     continue 'segments;
                 }
-            }
 
-            // Read the per-source files + compute their sha256 for receipt validation.
-            let read_started = Instant::now();
-            let mut parts = Vec::with_capacity(segment.files.len());
-            let mut local_files = Vec::with_capacity(segment.files.len());
-            for name in &segment.files {
-                let bytes = match self.store.read_file(segment.index, name) {
-                    Ok(bytes) => bytes,
-                    Err(error) => {
-                        let error = TransportError::Io(error);
+                if segment.files.is_empty() {
+                    processed_any = true;
+                    match self.try_gate_delete(segment.index, &[]) {
+                        Ok(DeleteGate::Deleted) => removed_any_segment = true,
+                        Ok(DeleteGate::Blocked) => {
+                            self.set_hold(segment.index, now.saturating_add(3600));
+                        }
+                        _ => {}
+                    }
+                    continue 'segments;
+                }
+
+                let offset_started = Instant::now();
+                // This attempt's lookup names the keys and the envelope together.
+                // A retry calls the provider again; the zone is not stored at seal.
+                let zone = match self.local_offset.local_zone(segment.boundary_epoch_secs) {
+                    Ok(zone) => zone,
+                    Err(_) => {
+                        let error = TransportError::LocalOffset;
                         UploadEvent::new(
-                            &segment_key,
+                            format!("idx_{}", segment.index),
                             0,
-                            elapsed_ms(read_started),
+                            elapsed_ms(offset_started),
                             UploadOutcome::Failed,
                             None,
                             Some(transport_error_code(&error)),
                         )
                         .emit();
                         self.on_error(&error);
-                        continue 'segments;
+                        break 'tick_work Err(RouteError::Transport(error));
                     }
                 };
-                local_files.push((name.clone(), ca::sha256_hex(&bytes), bytes.len() as u64));
-                parts.push(FilePart {
-                    filename: name.clone(),
-                    content_type: content_type_for(name),
-                    bytes,
-                });
-            }
-            if parts.is_empty() {
-                continue 'segments;
-            }
-            let bytes = parts.iter().map(|part| part.bytes.len() as u64).sum();
+                let offset = zone.utc_offset_seconds;
+                let day = civil::day_string_local(segment.boundary_epoch_secs, offset);
+                let segment_key = civil::segment_key_string_local(
+                    segment.boundary_epoch_secs,
+                    offset,
+                    segment.len_secs.unwrap_or(self.period_secs),
+                );
 
-            let started = Instant::now();
-            let ingest = self.client.ingest(
-                &segment_key,
-                &day,
-                parts,
-                Some(&zone),
-                &segment.audio_sources,
-            );
-            let ingest = ingest.await;
-            if journal_answered(&ingest) {
-                self.note_heard();
-            }
-            match ingest {
-                Ok((response, metadata)) if response.status.is_accepted() => {
-                    let duration_ms = elapsed_ms(started);
-                    let local = local_files
-                        .iter()
-                        .map(|(name, sha256, size)| LocalFile {
-                            name,
-                            sha256,
-                            size: *size,
-                        })
-                        .collect::<Vec<_>>();
-
-                    match validate_receipt(&response, &local) {
-                        Ok(receipt) => {
-                            self.clear_reject(segment.index);
-                            self.segment_bounds.lock().unwrap().remove(&bound_key);
-
-                            let status_str = match response.status {
-                                IngestStatus::Ok => "ok",
-                                IngestStatus::Duplicate => "duplicate",
-                                IngestStatus::Collision => "collision",
-                                _ => "unknown",
-                            };
-
-                            let ack = UploadAck::new_upload(
-                                self.client.journal_identity(),
-                                &day,
-                                &segment_key,
-                                receipt.server_segment(),
-                                status_str,
-                                receipt.files(),
-                            )
-                            .with_physical_identity(
-                                segment.index,
-                                &segment_key,
-                                "_default",
-                                &segment_key,
-                            );
-                            if let Err(e) = self.store.write_ack(segment.index, &ack) {
-                                tracing::warn!(
-                                    target: "pl_upload",
-                                    segment = segment_key.as_str(),
-                                    reason = "write_ack_failed",
-                                    kind = ?e.kind(),
-                                    "ack write failed"
-                                );
-                            } else {
-                                match self.try_gate_delete(segment.index, &ack.files) {
-                                    Ok(DeleteGate::Blocked) => {
-                                        self.set_hold(segment.index, now.saturating_add(3600));
-                                    }
-                                    Ok(_) => {}
-                                    Err(e) => {
-                                        self.set_hold(segment.index, now.saturating_add(3600));
-                                        tracing::warn!(
-                                            target: "pl_upload",
-                                            index = segment.index,
-                                            error = %e,
-                                            "try_gate_delete failed"
-                                        );
-                                    }
-                                }
-                            }
-                            UploadEvent::new(
-                                &segment_key,
-                                bytes,
-                                duration_ms,
-                                UploadOutcome::Confirmed,
-                                Some(metadata.path),
-                                None,
-                            )
-                            .emit();
-                            self.on_confirmed(
-                                &segment_key,
-                                receipt.server_segment(),
-                                bytes,
-                                duration_ms,
-                                metadata.path,
-                                metadata.attempts,
-                            );
-                            self.recompute_upload_counts(now);
-                            witnesses.push(ConfirmedUpload {
-                                server_segment: receipt.server_segment().to_string(),
-                                files: ack.files,
-                                metadata,
-                            });
-                        }
-                        Err(ReceiptFault::Absent) => {
-                            // Unknown track: absent file_descriptors
-                            UploadEvent::new(
-                                &segment_key,
-                                bytes,
-                                duration_ms,
-                                UploadOutcome::AcceptedUnconfirmed,
-                                Some(metadata.path),
-                                None,
-                            )
-                            .emit();
-                            unknown_by_day.entry(day.clone()).or_default().push(
-                                UnknownSegmentFact {
-                                    index: segment.index,
-                                    segment_key,
-                                    local_files,
-                                },
-                            );
-                        }
-                        Err(ReceiptFault::ReceivedNotWritten { .. }) => {
-                            self.register_received_not_written(
-                                segment.index,
-                                &day,
-                                &segment_key,
-                                now,
-                            );
-                            UploadEvent::new(
-                                &segment_key,
-                                bytes,
-                                duration_ms,
-                                UploadOutcome::Failed,
-                                Some(metadata.path),
-                                Some("received_not_written".to_string()),
-                            )
-                            .emit();
-                            continue 'segments;
-                        }
-                        Err(fault) => {
-                            self.on_invalid_receipt();
-                            self.register_segment_error(
-                                segment.index,
-                                &day,
-                                &segment_key,
-                                "invalid_receipt",
-                                now,
-                                true,
-                            );
-                            UploadEvent::new(
-                                &segment_key,
-                                bytes,
-                                duration_ms,
-                                UploadOutcome::Failed,
-                                Some(metadata.path),
-                                Some("invalid_receipt".to_string()),
-                            )
-                            .emit();
-                            self.on_error(&TransportError::Rejected {
-                                status: 200,
-                                body: format!("invalid receipt: {fault:?}"),
-                            });
-                            continue 'segments;
-                        }
+                // Check if segment is currently bound
+                let bound_key = (
+                    self.client.journal_identity(),
+                    day.clone(),
+                    segment_key.clone(),
+                );
+                if let Some(bound) = self.segment_bounds.lock().unwrap().get(&bound_key) {
+                    if bound.until_epoch > now {
+                        continue 'segments;
                     }
                 }
-                Ok((response, metadata)) => {
-                    let duration_ms = elapsed_ms(started);
-                    let reason_code =
-                        response
-                            .reason_code
-                            .as_deref()
-                            .unwrap_or(match response.status {
-                                IngestStatus::Conflict => "conflict",
-                                IngestStatus::Failed => "failed",
-                                _ => "rejected",
-                            });
 
-                    if reason_code == "segment_removed" {
+                processed_any = true;
+
+                // Read the per-source files + compute their sha256 for receipt validation.
+                let read_started = Instant::now();
+                let mut parts = Vec::with_capacity(segment.files.len());
+                let mut local_files = Vec::with_capacity(segment.files.len());
+                for name in &segment.files {
+                    let bytes = match self.store.read_file(segment.index, name) {
+                        Ok(bytes) => bytes,
+                        Err(error) => {
+                            let error = TransportError::Io(error);
+                            UploadEvent::new(
+                                &segment_key,
+                                0,
+                                elapsed_ms(read_started),
+                                UploadOutcome::Failed,
+                                None,
+                                Some(transport_error_code(&error)),
+                            )
+                            .emit();
+                            self.on_error(&error);
+                            continue 'segments;
+                        }
+                    };
+                    local_files.push((name.clone(), ca::sha256_hex(&bytes), bytes.len() as u64));
+                    parts.push(FilePart {
+                        filename: name.clone(),
+                        content_type: content_type_for(name),
+                        bytes,
+                    });
+                }
+                if parts.is_empty() {
+                    continue 'segments;
+                }
+                let bytes = parts.iter().map(|part| part.bytes.len() as u64).sum();
+
+                let started = Instant::now();
+                let ingest = self.client.ingest(
+                    &segment_key,
+                    &day,
+                    parts,
+                    Some(&zone),
+                    &segment.audio_sources,
+                );
+                let ingest = ingest.await;
+                if journal_answered(&ingest) {
+                    self.note_heard();
+                }
+                match ingest {
+                    Ok((response, metadata)) if response.status.is_accepted() => {
+                        let duration_ms = elapsed_ms(started);
+                        let local = local_files
+                            .iter()
+                            .map(|(name, sha256, size)| LocalFile {
+                                name,
+                                sha256,
+                                size: *size,
+                            })
+                            .collect::<Vec<_>>();
+
+                        match validate_receipt(&response, &local) {
+                            Ok(receipt) => {
+                                self.clear_reject(segment.index);
+                                self.segment_bounds.lock().unwrap().remove(&bound_key);
+
+                                let status_str = match response.status {
+                                    IngestStatus::Ok => "ok",
+                                    IngestStatus::Duplicate => "duplicate",
+                                    IngestStatus::Collision => "collision",
+                                    _ => "unknown",
+                                };
+
+                                let ack = UploadAck::new_upload(
+                                    self.client.journal_identity(),
+                                    &day,
+                                    &segment_key,
+                                    receipt.server_segment(),
+                                    status_str,
+                                    receipt.files(),
+                                )
+                                .with_physical_identity(
+                                    segment.index,
+                                    &segment_key,
+                                    "_default",
+                                    &segment_key,
+                                );
+                                if let Err(e) = self.store.write_ack(segment.index, &ack) {
+                                    tracing::warn!(
+                                        target: "pl_upload",
+                                        segment = segment_key.as_str(),
+                                        reason = "write_ack_failed",
+                                        kind = ?e.kind(),
+                                        "ack write failed"
+                                    );
+                                } else {
+                                    match self.try_gate_delete(segment.index, &ack.files) {
+                                        Ok(DeleteGate::Deleted) => {
+                                            removed_any_segment = true;
+                                        }
+                                        Ok(DeleteGate::Blocked) => {
+                                            self.set_hold(segment.index, now.saturating_add(3600));
+                                        }
+                                        Ok(_) => {}
+                                        Err(e) => {
+                                            self.set_hold(segment.index, now.saturating_add(3600));
+                                            tracing::warn!(
+                                                target: "pl_upload",
+                                                index = segment.index,
+                                                error = %e,
+                                                "try_gate_delete failed"
+                                            );
+                                        }
+                                    }
+                                }
+                                UploadEvent::new(
+                                    &segment_key,
+                                    bytes,
+                                    duration_ms,
+                                    UploadOutcome::Confirmed,
+                                    Some(metadata.path),
+                                    None,
+                                )
+                                .emit();
+                                self.on_confirmed(
+                                    &segment_key,
+                                    receipt.server_segment(),
+                                    bytes,
+                                    duration_ms,
+                                    metadata.path,
+                                    metadata.attempts,
+                                );
+                                self.recompute_upload_counts(now);
+                                witnesses.push(ConfirmedUpload {
+                                    server_segment: receipt.server_segment().to_string(),
+                                    files: ack.files,
+                                    metadata,
+                                });
+                            }
+                            Err(ReceiptFault::Absent) => {
+                                // Unknown track: absent file_descriptors
+                                UploadEvent::new(
+                                    &segment_key,
+                                    bytes,
+                                    duration_ms,
+                                    UploadOutcome::AcceptedUnconfirmed,
+                                    Some(metadata.path),
+                                    None,
+                                )
+                                .emit();
+                                unknown_by_day.entry(day.clone()).or_default().push(
+                                    UnknownSegmentFact {
+                                        index: segment.index,
+                                        segment_key,
+                                        local_files,
+                                    },
+                                );
+                            }
+                            Err(ReceiptFault::ReceivedNotWritten { .. }) => {
+                                self.register_received_not_written(
+                                    segment.index,
+                                    &day,
+                                    &segment_key,
+                                    now,
+                                );
+                                UploadEvent::new(
+                                    &segment_key,
+                                    bytes,
+                                    duration_ms,
+                                    UploadOutcome::Failed,
+                                    Some(metadata.path),
+                                    Some("received_not_written".to_string()),
+                                )
+                                .emit();
+                                continue 'segments;
+                            }
+                            Err(fault) => {
+                                self.on_invalid_receipt();
+                                self.register_segment_error(
+                                    segment.index,
+                                    &day,
+                                    &segment_key,
+                                    "invalid_receipt",
+                                    now,
+                                    true,
+                                );
+                                UploadEvent::new(
+                                    &segment_key,
+                                    bytes,
+                                    duration_ms,
+                                    UploadOutcome::Failed,
+                                    Some(metadata.path),
+                                    Some("invalid_receipt".to_string()),
+                                )
+                                .emit();
+                                self.on_error(&TransportError::Rejected {
+                                    status: 200,
+                                    body: format!("invalid receipt: {fault:?}"),
+                                });
+                                continue 'segments;
+                            }
+                        }
+                    }
+                    Ok((response, metadata)) => {
+                        let duration_ms = elapsed_ms(started);
+                        let reason_code = response.reason_code.as_deref().unwrap_or(match response
+                            .status
+                        {
+                            IngestStatus::Conflict => "conflict",
+                            IngestStatus::Failed => "failed",
+                            _ => "rejected",
+                        });
+
+                        if reason_code == "segment_removed" {
+                            UploadEvent::new(
+                                &segment_key,
+                                bytes,
+                                duration_ms,
+                                UploadOutcome::Failed,
+                                Some(metadata.path),
+                                Some("segment_removed".to_string()),
+                            )
+                            .emit();
+                            if self.finish_segment_removed(segment.index, &local_files, now) {
+                                removed_any_segment = true;
+                            }
+                            continue 'segments;
+                        }
+
+                        let refusal_bounded = !matches!(response.status, IngestStatus::Failed);
+                        self.register_segment_error(
+                            segment.index,
+                            &day,
+                            &segment_key,
+                            reason_code,
+                            now,
+                            refusal_bounded,
+                        );
+                        let error = TransportError::Rejected {
+                            status: match response.status {
+                                IngestStatus::Conflict => 409,
+                                IngestStatus::Failed => 500,
+                                _ => 400,
+                            },
+                            body: format!("ingest response: {:?}", response.status),
+                        };
                         UploadEvent::new(
                             &segment_key,
                             bytes,
                             duration_ms,
                             UploadOutcome::Failed,
                             Some(metadata.path),
-                            Some("segment_removed".to_string()),
+                            Some(reason_code.to_string()),
                         )
                         .emit();
-                        self.finish_segment_removed(segment.index, &local_files, now);
+                        self.on_error(&error);
                         continue 'segments;
                     }
-
-                    let refusal_bounded = !matches!(response.status, IngestStatus::Failed);
-                    self.register_segment_error(
-                        segment.index,
-                        &day,
-                        &segment_key,
-                        reason_code,
-                        now,
-                        refusal_bounded,
-                    );
-                    let error = TransportError::Rejected {
-                        status: match response.status {
-                            IngestStatus::Conflict => 409,
-                            IngestStatus::Failed => 500,
-                            _ => 400,
-                        },
-                        body: format!("ingest response: {:?}", response.status),
-                    };
-                    UploadEvent::new(
-                        &segment_key,
-                        bytes,
-                        duration_ms,
-                        UploadOutcome::Failed,
-                        Some(metadata.path),
-                        Some(reason_code.to_string()),
-                    )
-                    .emit();
-                    self.on_error(&error);
-                    continue 'segments;
-                }
-                Err(RouteError::AwaitingConfirmation) => {
-                    return Err(RouteError::AwaitingConfirmation);
-                }
-                Err(RouteError::Transport(e)) => {
-                    if let TransportError::Rejected { status, ref body } = e {
-                        let reason = serde_json::from_str::<serde_json::Value>(body)
-                            .ok()
-                            .and_then(|v| v.get("reason_code")?.as_str().map(str::to_string))
-                            .unwrap_or_else(|| format!("http_{status}"));
-                        if reason == "segment_removed" {
-                            let duration_ms = elapsed_ms(started);
-                            UploadEvent::new(
-                                &segment_key,
-                                bytes,
-                                duration_ms,
-                                UploadOutcome::Failed,
-                                None,
-                                Some("segment_removed".to_string()),
-                            )
-                            .emit();
-                            self.finish_segment_removed(segment.index, &local_files, now);
-                            continue 'segments;
-                        }
+                    Err(RouteError::AwaitingConfirmation) => {
+                        break 'tick_work Err(RouteError::AwaitingConfirmation);
                     }
-
-                    let duration_ms = elapsed_ms(started);
-                    UploadEvent::new(
-                        &segment_key,
-                        bytes,
-                        duration_ms,
-                        UploadOutcome::Failed,
-                        None,
-                        Some(transport_error_code(&e)),
-                    )
-                    .emit();
-                    self.on_error(&e);
-
-                    if is_device_scoped_refusal(&e) {
-                        return Err(RouteError::Transport(e));
-                    }
-                    if is_attributable_rejection(&e) {
-                        self.register_reject(segment.index);
-                        self.register_segment_error(
-                            segment.index,
-                            &day,
-                            &segment_key,
-                            &transport_error_code(&e),
-                            now,
-                            true,
-                        );
-                        continue 'segments;
-                    }
-                    if matches!(
-                        e,
-                        TransportError::Io(_)
-                            | TransportError::Tls(_)
-                            | TransportError::NoEndpoint
-                            | TransportError::Json(_)
-                    ) {
-                        return Err(RouteError::Transport(e));
-                    }
-                    if let TransportError::Rejected { status, ref body } = e {
-                        let reason = serde_json::from_str::<serde_json::Value>(body)
-                            .ok()
-                            .and_then(|v| v.get("reason_code")?.as_str().map(str::to_string))
-                            .unwrap_or_else(|| format!("http_{status}"));
-                        let refusal_bounded = (400..=499).contains(&status)
-                            && !matches!(status, 401 | 403 | 408 | 425 | 429);
-                        self.register_segment_error(
-                            segment.index,
-                            &day,
-                            &segment_key,
-                            &reason,
-                            now,
-                            refusal_bounded,
-                        );
-                        continue 'segments;
-                    }
-                    return Err(RouteError::Transport(e));
-                }
-            }
-        }
-
-        // Listing pass: after pending segment POSTs
-        let mut candidate_days: Vec<String> = unknown_by_day.keys().cloned().collect();
-        candidate_days.sort();
-
-        let eligible_day = candidate_days.into_iter().find(|d| {
-            let bounds = self.day_bounds.lock().unwrap();
-            bounds.get(d).is_none_or(|b| b.until_epoch <= now)
-        });
-
-        if let Some(day) = eligible_day {
-            let listing = self.client.list_segments(&day).await;
-            if journal_answered(&listing) {
-                self.note_heard();
-            }
-            match listing {
-                Ok((envelope, _metadata)) => {
-                    self.day_bounds.lock().unwrap().insert(
-                        day.clone(),
-                        DayListingBound {
-                            until_epoch: now.saturating_add(3600),
-                        },
-                    );
-
-                    if let Some(unknown_list) = unknown_by_day.get(&day) {
-                        let listing_is_valid =
-                            observer_pl::ingest::validate_segments_envelope(&envelope).is_ok();
-                        // Construct the complete candidate graph before writing
-                        // any ack. A listing fact and a physical segment can
-                        // each participate in at most one accepted edge.
-                        let mut local_edges = vec![Vec::new(); unknown_list.len()];
-                        let mut listing_degrees = vec![0usize; envelope.items.len()];
-                        if listing_is_valid {
-                            for (local_index, unk) in unknown_list.iter().enumerate() {
-                                for (listing_index, item) in envelope.items.iter().enumerate() {
-                                    let physical_match =
-                                        match (item.segment.as_deref(), item.stream.as_deref()) {
-                                            (Some(segment), Some(stream)) => {
-                                                segment == unk.segment_key && stream == "_default"
-                                            }
-                                            (None, None) => item.key == unk.segment_key,
-                                            _ => false,
-                                        };
-                                    // The journal populates `original_key` only for
-                                    // some collision groups; when present it must
-                                    // agree with the local upload key.
-                                    if !physical_match
-                                        || item
-                                            .original_key
-                                            .as_deref()
-                                            .is_some_and(|key| key != unk.segment_key)
-                                        || item.files.len() != unk.local_files.len()
-                                    {
-                                        continue;
-                                    }
-                                    let local_names = unk
-                                        .local_files
-                                        .iter()
-                                        .map(|(name, _, _)| name.as_str())
-                                        .collect::<std::collections::HashSet<_>>();
-                                    let listed_names = item
-                                        .files
-                                        .iter()
-                                        .map(|file| file.name.as_str())
-                                        .collect::<std::collections::HashSet<_>>();
-                                    if local_names.len() != unk.local_files.len()
-                                        || listed_names.len() != item.files.len()
-                                    {
-                                        continue;
-                                    }
-                                    let files_match =
-                                        unk.local_files.iter().all(|(name, sha, size)| {
-                                            item.files.iter().any(|listed| {
-                                                listed.name == *name
-                                                    && listed.size == *size
-                                                    && listed.sha256 == *sha
-                                                    && listed.status.is_held()
-                                            })
-                                        });
-                                    if files_match {
-                                        local_edges[local_index].push(listing_index);
-                                        listing_degrees[listing_index] += 1;
-                                    }
+                    Err(RouteError::Transport(e)) => {
+                        if let TransportError::Rejected { status, ref body } = e {
+                            let reason = serde_json::from_str::<serde_json::Value>(body)
+                                .ok()
+                                .and_then(|v| v.get("reason_code")?.as_str().map(str::to_string))
+                                .unwrap_or_else(|| format!("http_{status}"));
+                            if reason == "segment_removed" {
+                                let duration_ms = elapsed_ms(started);
+                                UploadEvent::new(
+                                    &segment_key,
+                                    bytes,
+                                    duration_ms,
+                                    UploadOutcome::Failed,
+                                    None,
+                                    Some("segment_removed".to_string()),
+                                )
+                                .emit();
+                                if self.finish_segment_removed(segment.index, &local_files, now) {
+                                    removed_any_segment = true;
                                 }
+                                continue 'segments;
                             }
                         }
 
-                        for (local_index, edges) in local_edges.iter().enumerate() {
-                            let unk = &unknown_list[local_index];
-                            let selected_listing =
-                                if edges.len() == 1 && listing_degrees[edges[0]] == 1 {
-                                    Some(edges[0])
-                                } else {
-                                    None
-                                };
-                            if let Some(listing_index) = selected_listing {
-                                let item = &envelope.items[listing_index];
-                                let ack_files: Vec<AckFile> =
-                                    unk.local_files
+                        let duration_ms = elapsed_ms(started);
+                        UploadEvent::new(
+                            &segment_key,
+                            bytes,
+                            duration_ms,
+                            UploadOutcome::Failed,
+                            None,
+                            Some(transport_error_code(&e)),
+                        )
+                        .emit();
+                        self.on_error(&e);
+
+                        if is_device_scoped_refusal(&e) {
+                            break 'tick_work Err(RouteError::Transport(e));
+                        }
+                        if is_attributable_rejection(&e) {
+                            if self.register_reject(segment.index) {
+                                removed_any_segment = true;
+                            }
+                            self.register_segment_error(
+                                segment.index,
+                                &day,
+                                &segment_key,
+                                &transport_error_code(&e),
+                                now,
+                                true,
+                            );
+                            continue 'segments;
+                        }
+                        if matches!(
+                            e,
+                            TransportError::Io(_)
+                                | TransportError::Tls(_)
+                                | TransportError::NoEndpoint
+                                | TransportError::Json(_)
+                        ) {
+                            break 'tick_work Err(RouteError::Transport(e));
+                        }
+                        if let TransportError::Rejected { status, ref body } = e {
+                            let reason = serde_json::from_str::<serde_json::Value>(body)
+                                .ok()
+                                .and_then(|v| v.get("reason_code")?.as_str().map(str::to_string))
+                                .unwrap_or_else(|| format!("http_{status}"));
+                            let refusal_bounded = (400..=499).contains(&status)
+                                && !matches!(status, 401 | 403 | 408 | 425 | 429);
+                            self.register_segment_error(
+                                segment.index,
+                                &day,
+                                &segment_key,
+                                &reason,
+                                now,
+                                refusal_bounded,
+                            );
+                            continue 'segments;
+                        }
+                        break 'tick_work Err(RouteError::Transport(e));
+                    }
+                }
+            }
+
+            // Listing pass: after pending segment POSTs
+            let mut candidate_days: Vec<String> = unknown_by_day.keys().cloned().collect();
+            candidate_days.sort();
+
+            let mut eligible_day = None;
+            for d in &candidate_days {
+                let bounds = self.day_bounds.lock().unwrap();
+                if bounds.get(d).is_none_or(|b| b.until_epoch <= now) {
+                    if eligible_day.is_none() {
+                        eligible_day = Some(d.clone());
+                    }
+                } else {
+                    day_bounds_skipped_days.insert(d.clone());
+                }
+            }
+
+            if let Some(day) = eligible_day {
+                processed_any = true;
+                let listing = self.client.list_segments(&day).await;
+                if journal_answered(&listing) {
+                    self.note_heard();
+                }
+                match listing {
+                    Ok((envelope, _metadata)) => {
+                        self.day_bounds.lock().unwrap().insert(
+                            day.clone(),
+                            DayListingBound {
+                                until_epoch: now.saturating_add(3600),
+                            },
+                        );
+
+                        if let Some(unknown_list) = unknown_by_day.get(&day) {
+                            let listing_is_valid =
+                                observer_pl::ingest::validate_segments_envelope(&envelope).is_ok();
+                            // Construct the complete candidate graph before writing
+                            // any ack. A listing fact and a physical segment can
+                            // each participate in at most one accepted edge.
+                            let mut local_edges = vec![Vec::new(); unknown_list.len()];
+                            let mut listing_degrees = vec![0usize; envelope.items.len()];
+                            if listing_is_valid {
+                                for (local_index, unk) in unknown_list.iter().enumerate() {
+                                    for (listing_index, item) in envelope.items.iter().enumerate() {
+                                        let physical_match =
+                                            match (item.segment.as_deref(), item.stream.as_deref())
+                                            {
+                                                (Some(segment), Some(stream)) => {
+                                                    segment == unk.segment_key
+                                                        && stream == "_default"
+                                                }
+                                                (None, None) => item.key == unk.segment_key,
+                                                _ => false,
+                                            };
+                                        // The journal populates `original_key` only for
+                                        // some collision groups; when present it must
+                                        // agree with the local upload key.
+                                        if !physical_match
+                                            || item
+                                                .original_key
+                                                .as_deref()
+                                                .is_some_and(|key| key != unk.segment_key)
+                                            || item.files.len() != unk.local_files.len()
+                                        {
+                                            continue;
+                                        }
+                                        let local_names = unk
+                                            .local_files
+                                            .iter()
+                                            .map(|(name, _, _)| name.as_str())
+                                            .collect::<std::collections::HashSet<_>>();
+                                        let listed_names = item
+                                            .files
+                                            .iter()
+                                            .map(|file| file.name.as_str())
+                                            .collect::<std::collections::HashSet<_>>();
+                                        if local_names.len() != unk.local_files.len()
+                                            || listed_names.len() != item.files.len()
+                                        {
+                                            continue;
+                                        }
+                                        let files_match =
+                                            unk.local_files.iter().all(|(name, sha, size)| {
+                                                item.files.iter().any(|listed| {
+                                                    listed.name == *name
+                                                        && listed.size == *size
+                                                        && listed.sha256 == *sha
+                                                        && listed.status.is_held()
+                                                })
+                                            });
+                                        if files_match {
+                                            local_edges[local_index].push(listing_index);
+                                            listing_degrees[listing_index] += 1;
+                                        }
+                                    }
+                                }
+                            }
+
+                            for (local_index, edges) in local_edges.iter().enumerate() {
+                                let unk = &unknown_list[local_index];
+                                let selected_listing =
+                                    if edges.len() == 1 && listing_degrees[edges[0]] == 1 {
+                                        Some(edges[0])
+                                    } else {
+                                        None
+                                    };
+                                if let Some(listing_index) = selected_listing {
+                                    let item = &envelope.items[listing_index];
+                                    let ack_files: Vec<AckFile> = unk
+                                        .local_files
                                         .iter()
                                         .map(|(name, sha, size)| {
                                             let sf =
@@ -1975,91 +2321,130 @@ impl UploadCoordinator {
                                         })
                                         .collect();
 
-                                let ack = UploadAck::new_listing(
-                                    self.client.journal_identity(),
-                                    &day,
-                                    &unk.segment_key,
-                                    &item.key,
-                                    ack_files,
-                                )
-                                .with_physical_identity(
-                                    unk.index,
-                                    item.segment.as_deref().unwrap_or(&unk.segment_key),
-                                    item.stream.as_deref().unwrap_or("_default"),
-                                    item.original_key.as_deref().unwrap_or(&unk.segment_key),
-                                );
-                                if let Err(e) = self.store.write_ack(unk.index, &ack) {
-                                    tracing::warn!(
-                                        target: "pl_upload",
-                                        index = unk.index,
-                                        error = %e,
-                                        "listing write_ack failed"
+                                    let ack = UploadAck::new_listing(
+                                        self.client.journal_identity(),
+                                        &day,
+                                        &unk.segment_key,
+                                        &item.key,
+                                        ack_files,
+                                    )
+                                    .with_physical_identity(
+                                        unk.index,
+                                        item.segment.as_deref().unwrap_or(&unk.segment_key),
+                                        item.stream.as_deref().unwrap_or("_default"),
+                                        item.original_key.as_deref().unwrap_or(&unk.segment_key),
                                     );
-                                } else {
-                                    match self.try_gate_delete(unk.index, &ack.files) {
-                                        Ok(DeleteGate::Blocked) => {
-                                            self.set_hold(unk.index, now.saturating_add(3600));
-                                        }
-                                        Ok(_) => {}
-                                        Err(e) => {
-                                            self.set_hold(unk.index, now.saturating_add(3600));
-                                            tracing::warn!(
-                                                target: "pl_upload",
-                                                index = unk.index,
-                                                error = %e,
-                                                "listing try_gate_delete failed"
-                                            );
+                                    if let Err(e) = self.store.write_ack(unk.index, &ack) {
+                                        tracing::warn!(
+                                            target: "pl_upload",
+                                            index = unk.index,
+                                            error = %e,
+                                            "listing write_ack failed"
+                                        );
+                                    } else {
+                                        match self.try_gate_delete(unk.index, &ack.files) {
+                                            Ok(DeleteGate::Deleted) => {
+                                                removed_any_segment = true;
+                                            }
+                                            Ok(DeleteGate::Blocked) => {
+                                                self.set_hold(unk.index, now.saturating_add(3600));
+                                            }
+                                            Ok(_) => {}
+                                            Err(e) => {
+                                                self.set_hold(unk.index, now.saturating_add(3600));
+                                                tracing::warn!(
+                                                    target: "pl_upload",
+                                                    index = unk.index,
+                                                    error = %e,
+                                                    "listing try_gate_delete failed"
+                                                );
+                                            }
                                         }
                                     }
+                                } else {
+                                    self.on_unknown_kept();
+                                    self.register_segment_bound(
+                                        unk.index,
+                                        &day,
+                                        &unk.segment_key,
+                                        "unknown_kept",
+                                        now,
+                                        86400,
+                                        true,
+                                    );
                                 }
-                            } else {
-                                self.on_unknown_kept();
-                                self.register_segment_bound(
-                                    unk.index,
-                                    &day,
-                                    &unk.segment_key,
-                                    "unknown_kept",
-                                    now,
-                                    86400,
-                                    true,
-                                );
                             }
                         }
                     }
-                }
-                Err(RouteError::AwaitingConfirmation) => {
-                    return Err(RouteError::AwaitingConfirmation);
-                }
-                Err(RouteError::Transport(e)) => {
-                    self.on_error(&e);
-                    if is_device_scoped_refusal(&e) {
-                        return Err(RouteError::Transport(e));
+                    Err(RouteError::AwaitingConfirmation) => {
+                        break 'tick_work Err(RouteError::AwaitingConfirmation);
                     }
-                    if matches!(
-                        e,
-                        TransportError::Io(_)
-                            | TransportError::Tls(_)
-                            | TransportError::NoEndpoint
-                            | TransportError::Json(_)
-                    ) {
-                        return Err(RouteError::Transport(e));
-                    }
-                    if let TransportError::Rejected { .. } = e {
-                        self.on_listing_refusal();
-                        self.day_bounds.lock().unwrap().insert(
-                            day.clone(),
-                            DayListingBound {
-                                until_epoch: now.saturating_add(3600),
-                            },
-                        );
-                    } else {
-                        return Err(RouteError::Transport(e));
+                    Err(RouteError::Transport(e)) => {
+                        self.on_error(&e);
+                        if is_device_scoped_refusal(&e) {
+                            break 'tick_work Err(RouteError::Transport(e));
+                        }
+                        if matches!(
+                            e,
+                            TransportError::Io(_)
+                                | TransportError::Tls(_)
+                                | TransportError::NoEndpoint
+                                | TransportError::Json(_)
+                        ) {
+                            break 'tick_work Err(RouteError::Transport(e));
+                        }
+                        if let TransportError::Rejected { .. } = e {
+                            self.on_listing_refusal();
+                            self.day_bounds.lock().unwrap().insert(
+                                day.clone(),
+                                DayListingBound {
+                                    until_epoch: now.saturating_add(3600),
+                                },
+                            );
+                        } else {
+                            break 'tick_work Err(RouteError::Transport(e));
+                        }
                     }
                 }
             }
+            Ok(())
+        };
+
+        let post_now = self.monotonic_now_epoch_secs();
+        if lf.mutated || processed_any {
+            let post_quarantined = self.store.quarantined_media_dirs().ok();
+            match self.store.scan_all() {
+                Ok((p2, c2)) => {
+                    self.publish_upload_counts(Some(&p2), post_quarantined, post_now);
+                    pending = p2;
+                    confirmed = c2;
+                }
+                Err(error) => {
+                    tracing::warn!(%error, "post-tick sealed segment scan failed; preserving prior upload counts");
+                    self.publish_upload_counts(None, post_quarantined, post_now);
+                }
+            }
+            if let Some(q) = post_quarantined {
+                quarantined_after_nonzero = q > 0;
+            }
         }
 
-        Ok(witnesses)
+        upload_res?;
+
+        let next_sleep_secs = self.compute_next_sleep_secs(
+            &pending,
+            &confirmed,
+            &lf.unactionable_confirmed,
+            released,
+            removed_any_segment,
+            quarantined_after_nonzero,
+            &day_bounds_skipped_days,
+            post_now,
+        );
+        Ok(TickOutcome {
+            witnesses,
+            next_sleep_secs,
+        })
     }
 
     fn on_confirmed(
@@ -3342,6 +3727,8 @@ mod tests {
             tombstone: Arc::new(Mutex::new(None)),
             liveness: Default::default(),
             heard: Mutex::new(None),
+            #[cfg(test)]
+            check_loop_wakeups: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             #[cfg(feature = "awaiting-hold")]
             awaiting_hold: None,
         }
@@ -6861,5 +7248,673 @@ mod tests {
         assert_eq!(after.upload.refused_segments, 1);
         assert_eq!(after.upload.waiting_primary_sources, vec!["screen"]);
         assert_eq!(after.upload.quarantined_segments, 2);
+    }
+
+    struct CountingStore {
+        inner: crate::sealed::LocalSealedStore,
+        segments_reads: Arc<AtomicUsize>,
+        quarantine_reads: Arc<AtomicUsize>,
+    }
+
+    impl CountingStore {
+        fn new(
+            root: &std::path::Path,
+            period_secs: u64,
+        ) -> (Self, Arc<AtomicUsize>, Arc<AtomicUsize>) {
+            let seg = Arc::new(AtomicUsize::new(0));
+            let quar = Arc::new(AtomicUsize::new(0));
+            (
+                Self {
+                    inner: crate::sealed::LocalSealedStore::new(root, period_secs),
+                    segments_reads: Arc::clone(&seg),
+                    quarantine_reads: Arc::clone(&quar),
+                },
+                seg,
+                quar,
+            )
+        }
+    }
+
+    impl SealedStore for CountingStore {
+        fn scan(&self) -> std::io::Result<Vec<SealedSegment>> {
+            self.segments_reads.fetch_add(1, Ordering::SeqCst);
+            self.inner.scan()
+        }
+        fn scan_all(&self) -> std::io::Result<(Vec<SealedSegment>, Vec<SealedSegment>)> {
+            self.segments_reads.fetch_add(1, Ordering::SeqCst);
+            self.inner.scan_all()
+        }
+        fn read_file(&self, index: u64, name: &str) -> std::io::Result<Vec<u8>> {
+            self.inner.read_file(index, name)
+        }
+        fn remove(&self, index: u64) -> std::io::Result<()> {
+            self.inner.remove(index)
+        }
+        fn quarantine(&self, index: u64, refused_by: &str) -> std::io::Result<()> {
+            self.inner.quarantine(index, refused_by)
+        }
+        fn release_refused(&self, journal: &str) -> std::io::Result<u64> {
+            self.quarantine_reads.fetch_add(1, Ordering::SeqCst);
+            self.inner.release_refused(journal)
+        }
+        fn mark_confirmed(&self, index: u64) -> std::io::Result<()> {
+            self.inner.mark_confirmed(index)
+        }
+        fn confirmed(&self) -> std::io::Result<Vec<SealedSegment>> {
+            self.segments_reads.fetch_add(1, Ordering::SeqCst);
+            self.inner.confirmed()
+        }
+        fn list_entries(&self, index: u64) -> std::io::Result<Vec<DirEntryFact>> {
+            self.inner.list_entries(index)
+        }
+        fn remove_entry(&self, index: u64, name: &str) -> std::io::Result<()> {
+            self.inner.remove_entry(index, name)
+        }
+        fn remove_dir(&self, index: u64) -> std::io::Result<()> {
+            self.inner.remove_dir(index)
+        }
+        fn read_ack(&self, index: u64) -> std::io::Result<Option<UploadAck>> {
+            self.inner.read_ack(index)
+        }
+        fn write_ack(&self, index: u64, ack: &UploadAck) -> std::io::Result<()> {
+            self.inner.write_ack(index, ack)
+        }
+        fn modified(&self, index: u64, name: &str) -> std::io::Result<std::time::SystemTime> {
+            self.inner.modified(index, name)
+        }
+        fn quarantined_media_dirs(&self) -> std::io::Result<u64> {
+            self.quarantine_reads.fetch_add(1, Ordering::SeqCst);
+            self.inner.quarantined_media_dirs()
+        }
+    }
+
+    fn write_sealed_audio_dir(root: &std::path::Path, index: u64, bytes: &[u8]) {
+        let dir = root.join(index.to_string());
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("audio.flac"), bytes).unwrap();
+    }
+
+    fn ok_receipt_for(
+        segment_key: &str,
+        name: &str,
+        bytes: &[u8],
+    ) -> Result<(IngestResponse, SendMetadata), TransportError> {
+        accepted_ingest(segment_key, name, bytes, 1)
+    }
+
+    #[tokio::test]
+    async fn single_pass_scan_counts_non_idle_twins_and_quarantine_collisions() {
+        // (a) Idle tick on empty store performs <= 1 segments/ read and <= 1 quarantine/ read
+        // (including Tick 1) and clears seeded non-zero prior SyncSnapshot counts to 0.
+        let dir = tempfile::tempdir().unwrap();
+        let (store, seg_reads, quar_reads) = CountingStore::new(dir.path(), 300);
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        {
+            let mut s = sync.lock().unwrap();
+            s.upload.pending_segments = 2;
+            s.upload.quarantined_segments = 1;
+        }
+        let client = FakeClient::new(vec![], vec![]);
+        let coordinator = coordinator_with_client(client, Box::new(store), sync.clone());
+        let (_tx, rx) = watch::channel(SlotExit::Run);
+        let out = coordinator.tick_outcome_with_cancel(&rx).await.unwrap();
+        assert_eq!(out.witnesses.len(), 0);
+        assert_eq!(out.next_sleep_secs, IDLE_UPLOAD_BACKSTOP_SECS);
+        assert!(
+            seg_reads.load(Ordering::SeqCst) <= 1,
+            "idle tick must scan segments/ at most once, got {}",
+            seg_reads.load(Ordering::SeqCst)
+        );
+        assert!(
+            quar_reads.load(Ordering::SeqCst) <= 1,
+            "idle tick must scan quarantine/ at most once, got {}",
+            quar_reads.load(Ordering::SeqCst)
+        );
+        {
+            let s = sync.lock().unwrap();
+            assert_eq!(s.upload.pending_segments, 0);
+            assert_eq!(s.upload.quarantined_segments, 0);
+        }
+
+        // (b) Non-idle twin: foreign .uploaded marker stripped by local_finish discovers
+        // and uploads the uncovered segment in the SAME tick.
+        let dir_b = tempfile::tempdir().unwrap();
+        let idx = 5_666_667u64;
+        let payload = b"audio-bytes-foreign-ack";
+        write_sealed_audio_dir(dir_b.path(), idx, payload);
+        let foreign_ack = UploadAck::new_upload(
+            JournalIdentity {
+                instance_id: "other-journal".into(),
+                ca_fp_prefix: "bbbbbbbb".into(),
+                client_cert_sha256: "cccc".into(),
+            },
+            "20231114",
+            "221500_300",
+            "221500_300",
+            "ok",
+            &[],
+        );
+        let local_b = crate::sealed::LocalSealedStore::new(dir_b.path(), 300);
+        local_b.write_ack(idx, &foreign_ack).unwrap();
+        let seg_key = civil::segment_key_string_local(idx * 300, 0, 300);
+        let client_b = FakeClient::new(
+            vec![ok_receipt_for(&seg_key, "audio.flac", payload)],
+            vec![],
+        );
+        let sync_b = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let coord_b = coordinator_with_client(client_b, Box::new(local_b), sync_b);
+        assert_eq!(coord_b.tick().await.unwrap(), 1);
+        assert!(!dir_b.path().join(idx.to_string()).exists());
+
+        // (c) Non-confirmed mutation + early TransportError::Io twin:
+        // segment 1 returns Conflict (refusal_bounded), segment 2 returns Io error (0 confirmed) ->
+        // SyncSnapshot still reflects refused_segments == 1.
+        let dir_c = tempfile::tempdir().unwrap();
+        write_sealed_audio_dir(dir_c.path(), idx, b"seg1");
+        write_sealed_audio_dir(dir_c.path(), idx + 1, b"seg2");
+        let client_c = FakeClient::new(
+            vec![
+                Ok((
+                    IngestResponse {
+                        status: IngestStatus::Conflict,
+                        segment: None,
+                        reason_code: Some("conflict".into()),
+                        file_descriptors: observer_pl::ingest::FileDescriptors::Absent,
+                        existing_segment: None,
+                        refused_files: vec![],
+                    },
+                    SendMetadata {
+                        path: TransportPath::Direct,
+                        attempts: 1,
+                    },
+                )),
+                Err(TransportError::Io(std::io::Error::other("reset"))),
+            ],
+            vec![],
+        );
+        let sync_c = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let coord_c = coordinator_with_client(
+            client_c,
+            Box::new(crate::sealed::LocalSealedStore::new(dir_c.path(), 300)),
+            sync_c.clone(),
+        );
+        assert!(matches!(
+            coord_c.tick().await,
+            Err(RouteError::Transport(TransportError::Io(_)))
+        ));
+        {
+            let s = sync_c.lock().unwrap();
+            assert_eq!(s.upload.refused_segments, 1);
+            assert_eq!(s.upload.pending_segments, 1);
+            assert_eq!(s.upload.waiting_primary_sources, vec!["audio"]);
+        }
+
+        // (d1) Collided-index quarantine twin: quarantine/{7, 7-2} refused by "journal-a"
+        // releases 7 on Tick 1, schedules 5 s follow-up (not 300 s), and uploads 7-2 on Tick 2.
+        let dir_d1 = tempfile::tempdir().unwrap();
+        let q7 = dir_d1.path().join("quarantine").join("7");
+        let q7_2 = dir_d1.path().join("quarantine").join("7-2");
+        std::fs::create_dir_all(&q7).unwrap();
+        std::fs::create_dir_all(&q7_2).unwrap();
+        std::fs::write(q7.join("audio.flac"), b"q7-a").unwrap();
+        std::fs::write(q7.join(crate::sealed::REFUSED_BY_MARKER), "journal-a").unwrap();
+        std::fs::write(q7_2.join("audio.flac"), b"q7-b").unwrap();
+        std::fs::write(q7_2.join(crate::sealed::REFUSED_BY_MARKER), "journal-a").unwrap();
+        let key7 = civil::segment_key_string_local(7 * 300, 0, 300);
+        let client_d1 = FakeClient::new(
+            vec![
+                ok_receipt_for(&key7, "audio.flac", b"q7-a"),
+                ok_receipt_for(&key7, "audio.flac", b"q7-b"),
+            ],
+            vec![],
+        );
+        let coord_d1 = coordinator_with_client(
+            client_d1,
+            Box::new(crate::sealed::LocalSealedStore::new(dir_d1.path(), 300)),
+            Arc::new(Mutex::new(SyncSnapshot::default())),
+        );
+        let out1 = coord_d1.tick_outcome_with_cancel(&rx).await.unwrap();
+        assert_eq!(out1.witnesses.len(), 1);
+        assert_eq!(out1.next_sleep_secs, DEFAULT_UPLOAD_INTERVAL_SECS);
+        let out2 = coord_d1.tick_outcome_with_cancel(&rx).await.unwrap();
+        assert_eq!(out2.witnesses.len(), 1);
+        assert_eq!(out2.next_sleep_secs, IDLE_UPLOAD_BACKSTOP_SECS);
+
+        // (d2) Pre-existing segments/7 + quarantine/7 refused by "journal-a":
+        // Tick 1 uploads/deletes segments/7 (released == 0, removed_any_segment == true,
+        // quarantined_after == 1) -> schedules 5 s follow-up, Tick 2 releases and uploads quarantine/7.
+        let dir_d2 = tempfile::tempdir().unwrap();
+        write_sealed_audio_dir(dir_d2.path(), 7, b"pending-7");
+        let q7_d2 = dir_d2.path().join("quarantine").join("7");
+        std::fs::create_dir_all(&q7_d2).unwrap();
+        std::fs::write(q7_d2.join("audio.flac"), b"quar-7").unwrap();
+        std::fs::write(q7_d2.join(crate::sealed::REFUSED_BY_MARKER), "journal-a").unwrap();
+        let client_d2 = FakeClient::new(
+            vec![
+                ok_receipt_for(&key7, "audio.flac", b"pending-7"),
+                ok_receipt_for(&key7, "audio.flac", b"quar-7"),
+            ],
+            vec![],
+        );
+        let coord_d2 = coordinator_with_client(
+            client_d2,
+            Box::new(crate::sealed::LocalSealedStore::new(dir_d2.path(), 300)),
+            Arc::new(Mutex::new(SyncSnapshot::default())),
+        );
+        let o1 = coord_d2.tick_outcome_with_cancel(&rx).await.unwrap();
+        assert_eq!(o1.witnesses.len(), 1);
+        assert_eq!(o1.next_sleep_secs, DEFAULT_UPLOAD_INTERVAL_SECS);
+        let o2 = coord_d2.tick_outcome_with_cancel(&rx).await.unwrap();
+        assert_eq!(o2.witnesses.len(), 1);
+        assert_eq!(o2.next_sleep_secs, IDLE_UPLOAD_BACKSTOP_SECS);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn upload_loop_idle_quiescence_unactionable_residuals_wake_backstop_and_backoff() {
+        let dir = tempfile::tempdir().unwrap();
+        let (store, seg_reads, quar_reads) = CountingStore::new(dir.path(), 300);
+        let idx = 5_666_667u64;
+        let seg_key = civil::segment_key_string_local(idx * 300, 0, 300);
+        let client = FakeClient::new(
+            vec![
+                ok_receipt_for(&seg_key, "audio.flac", b"woken"),
+                Err(TransportError::Io(std::io::Error::other("transient"))),
+                ok_receipt_for(&seg_key, "audio.flac", b"after-backoff"),
+            ],
+            vec![],
+        );
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let liveness = Arc::new(Liveness::default());
+        liveness.set_cadence(0);
+        let coord = Arc::new(
+            coordinator_with_client(client.clone(), Box::new(store), sync).with_liveness(liveness),
+        );
+        let (cancel_tx, cancel_rx) = watch::channel(SlotExit::Run);
+        let wake = Arc::new(tokio::sync::Notify::new());
+        let task = tokio::spawn({
+            let coord = Arc::clone(&coord);
+            let wake = Arc::clone(&wake);
+            async move { coord.run(cancel_rx, wake).await }
+        });
+
+        // Let the spawned task register its initial 5 s sleep before advancing virtual time.
+        tokio::task::yield_now().await;
+        tokio::time::advance(Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        let s1 = seg_reads.load(Ordering::SeqCst);
+        let q1 = quar_reads.load(Ordering::SeqCst);
+        assert_eq!(s1, 1);
+        assert_eq!(q1, 1);
+
+        // Next 240 s idle: 0 segments/ scans and 0 quarantine/ reads.
+        tokio::time::advance(Duration::from_secs(240)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(seg_reads.load(Ordering::SeqCst), s1);
+        assert_eq!(quar_reads.load(Ordering::SeqCst), q1);
+
+        // Remaining 60 s hits the 300 s backstop tick.
+        tokio::time::advance(Duration::from_secs(60)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(seg_reads.load(Ordering::SeqCst), s1 + 1);
+
+        // Seal a new segment and notify wake -> uploads immediately without waiting 300 s.
+        write_sealed_audio_dir(dir.path(), idx, b"woken");
+        wake.notify_one();
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        assert!(!dir.path().join(idx.to_string()).exists());
+
+        // Advance 200 s into the next 300 s idle park, then write a segment that hits
+        // TransportError::Io on wake -> first backoff MUST sleep 5 s (not 10 s and not 300 s).
+        tokio::time::advance(Duration::from_secs(200)).await;
+        tokio::task::yield_now().await;
+        write_sealed_audio_dir(dir.path(), idx, b"after-backoff");
+        wake.notify_one();
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        // Failed once, still on disk.
+        assert!(dir.path().join(idx.to_string()).exists());
+        // After 4 s: still waiting on 5 s backoff.
+        tokio::time::advance(Duration::from_secs(4)).await;
+        tokio::task::yield_now().await;
+        assert!(dir.path().join(idx.to_string()).exists());
+        // At 5 s: retries and succeeds!
+        tokio::time::advance(Duration::from_secs(1)).await;
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        assert!(!dir.path().join(idx.to_string()).exists());
+
+        // Unactionable residuals: 0-byte desktop_activity.jsonl pending dir + malformed '{' .uploaded dir.
+        let zero_dir = dir.path().join("900");
+        std::fs::create_dir_all(&zero_dir).unwrap();
+        std::fs::write(zero_dir.join("1_desktop_activity.jsonl"), b"").unwrap();
+        let bad_ack_dir = dir.path().join("901");
+        std::fs::create_dir_all(&bad_ack_dir).unwrap();
+        std::fs::write(bad_ack_dir.join("audio.flac"), b"kept").unwrap();
+        std::fs::write(bad_ack_dir.join(UPLOADED_MARKER), b"{truncated-ack").unwrap();
+        wake.notify_one();
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        let s_res = seg_reads.load(Ordering::SeqCst);
+        tokio::time::advance(Duration::from_secs(240)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(
+            seg_reads.load(Ordering::SeqCst),
+            s_res,
+            "unactionable residuals must park at 300 s backstop instead of 5 s spinning"
+        );
+
+        let _ = cancel_tx.send(SlotExit::Shutdown);
+        task.await.unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn held_segment_short_hold_and_http_503_sleep_without_5s_polling() {
+        // (a) Short 60 s hold wakes once at expiry with 0 polls in between.
+        let dir = tempfile::tempdir().unwrap();
+        let idx = 5_666_667u64;
+        let seg_key = civil::segment_key_string_local(idx * 300, 0, 300);
+        write_sealed_audio_dir(dir.path(), idx, b"held-60");
+        let (store, seg_reads, _) = CountingStore::new(dir.path(), 300);
+        let client = FakeClient::new(
+            vec![ok_receipt_for(&seg_key, "audio.flac", b"held-60")],
+            vec![],
+        );
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let liveness = Arc::new(Liveness::default());
+        liveness.set_cadence(0);
+        let coord = Arc::new(
+            coordinator_with_client(client, Box::new(store), sync).with_liveness(liveness),
+        );
+        let hold_until = coord.monotonic_now_epoch_secs() + 65;
+        coord.set_hold(idx, hold_until);
+        let (cancel_tx, cancel_rx) = watch::channel(SlotExit::Run);
+        let wake = Arc::new(tokio::sync::Notify::new());
+        let task = tokio::spawn({
+            let coord = Arc::clone(&coord);
+            let wake = Arc::clone(&wake);
+            async move { coord.run(cancel_rx, wake).await }
+        });
+        // Let the spawned task register its initial 5 s sleep, then Tick 1 sees hold expiring
+        // in 60 s -> sleeps 60 s (no 5 s polling).
+        tokio::task::yield_now().await;
+        tokio::time::advance(Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        let after_t1 = seg_reads.load(Ordering::SeqCst);
+        assert_eq!(after_t1, 1);
+        tokio::time::advance(Duration::from_secs(55)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(seg_reads.load(Ordering::SeqCst), after_t1);
+        assert!(dir.path().join(idx.to_string()).exists());
+        // Advancing the remaining 5 s wakes and uploads at expiry!
+        tokio::time::advance(Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        assert!(!dir.path().join(idx.to_string()).exists());
+        let _ = cancel_tx.send(SlotExit::Shutdown);
+        task.await.unwrap();
+
+        // (b) Non-refusal-bounded HTTP 503 segment_bounds (where pending_segments == 1)
+        // AND production-length 3600 s delete_holds sleep at 300 s backstop (not 5 s),
+        // then both upload and clear once their holds expire.
+        let dir2 = tempfile::tempdir().unwrap();
+        let seg_key_next = civil::segment_key_string_local((idx + 1) * 300, 0, 300);
+        write_sealed_audio_dir(dir2.path(), idx, b"http-503");
+        write_sealed_audio_dir(dir2.path(), idx + 1, b"del-hold");
+        let (store2, seg_reads2, _) = CountingStore::new(dir2.path(), 300);
+        let client2 = FakeClient::new(
+            vec![
+                Err(TransportError::Rejected {
+                    status: 503,
+                    body: "busy".into(),
+                }),
+                ok_receipt_for(&seg_key_next, "audio.flac", b"del-hold"),
+                ok_receipt_for(&seg_key, "audio.flac", b"http-503"),
+            ],
+            vec![],
+        );
+        let sync2 = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let liveness2 = Arc::new(Liveness::default());
+        liveness2.set_cadence(0);
+        let coord2 = Arc::new(
+            coordinator_with_client(client2, Box::new(store2), sync2.clone())
+                .with_liveness(liveness2),
+        );
+        coord2.set_hold(idx + 1, coord2.monotonic_now_epoch_secs() + 3600);
+        let (cancel_tx2, cancel_rx2) = watch::channel(SlotExit::Run);
+        let wake2 = Arc::new(tokio::sync::Notify::new());
+        let task2 = tokio::spawn({
+            let coord2 = Arc::clone(&coord2);
+            let wake2 = Arc::clone(&wake2);
+            async move { coord2.run(cancel_rx2, wake2).await }
+        });
+        tokio::task::yield_now().await;
+        tokio::time::advance(Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        // HTTP 503 is non-refusal-bounded so pending_segments == 1, yet next_sleep MUST be 300 s!
+        assert_eq!(sync2.lock().unwrap().upload.pending_segments, 1);
+        let after_503 = seg_reads2.load(Ordering::SeqCst);
+        tokio::time::advance(Duration::from_secs(240)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(
+            seg_reads2.load(Ordering::SeqCst),
+            after_503,
+            "HTTP 503 segment_bounds and 3600 s delete_holds must not poll every 5 s"
+        );
+        // Advancing 60 s hits the 300 s backstop tick.
+        tokio::time::advance(Duration::from_secs(60)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(seg_reads2.load(Ordering::SeqCst), after_503 + 1);
+        // Step 10 × 300 s backstop ticks to t=3305 s (still held); at t=3305 s earliest
+        // hold expires in 295 s (t=3600 s), then the HTTP 503 bound expires 5 s later (t=3605 s).
+        for _ in 0..10 {
+            tokio::time::advance(Duration::from_secs(300)).await;
+            tokio::task::yield_now().await;
+            tokio::task::yield_now().await;
+        }
+        assert!(dir2.path().join((idx + 1).to_string()).exists());
+        assert!(dir2.path().join(idx.to_string()).exists());
+        // Exact deadline wake at t=3600 s uploads idx+1 while idx stays held for 5 s.
+        tokio::time::advance(Duration::from_secs(295)).await;
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        assert!(!dir2.path().join((idx + 1).to_string()).exists());
+        assert!(dir2.path().join(idx.to_string()).exists());
+        // Exact deadline wake at t=3605 s uploads idx and clears pending_segments.
+        tokio::time::advance(Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        assert!(!dir2.path().join(idx.to_string()).exists());
+        assert_eq!(sync2.lock().unwrap().upload.pending_segments, 0);
+        let _ = cancel_tx2.send(SlotExit::Shutdown);
+        task2.await.unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn check_loop_wakeup_counter_and_unchanged_set_cadence() {
+        // (a) cadence == 0 (set from Liveness::default() before run()) -> 0 loop wakeups over 60 s.
+        let client0 = CheckingClient::new(true);
+        let (coord0, _, _live0) = checking_coordinator(client0.clone(), Box::new(EmptyStore), 0);
+        let wakeups0 = coord0.check_loop_wakeups();
+        run_for(coord0, 61, |_| {}).await;
+        assert_eq!(client0.checks.load(Ordering::SeqCst), 0);
+        assert_eq!(wakeups0.load(Ordering::Relaxed), 0);
+
+        // cadence == 300 -> <= 2 wakeups over 60 s (1 initial check at t=1 s, then sleeps until 301 s).
+        let client300 = CheckingClient::new(true);
+        let (coord300, _, _live300) =
+            checking_coordinator(client300.clone(), Box::new(EmptyStore), 300);
+        let wakeups300 = coord300.check_loop_wakeups();
+        run_for(coord300, 61, |_| {}).await;
+        assert_eq!(client300.checks.load(Ordering::SeqCst), 1);
+        assert!(
+            wakeups300.load(Ordering::Relaxed) <= 2,
+            "expected <= 2 check_loop wakeups at cadence=300 over 60 s, got {}",
+            wakeups300.load(Ordering::Relaxed)
+        );
+
+        // (b) Repeated unchanged set_cadence(15) produces 0 extra wakeups; 0 -> 15 and 300 -> 15 wake immediately.
+        let client15 = CheckingClient::new(true);
+        let (coord15, _, live15) = checking_coordinator(client15.clone(), Box::new(EmptyStore), 15);
+        let wakeups15 = coord15.check_loop_wakeups();
+        let live_cb = Arc::clone(&live15);
+        run_for(coord15, 61, move |sec| {
+            if sec % 2 == 0 {
+                live_cb.set_cadence(15);
+            }
+        })
+        .await;
+        assert_eq!(client15.checks.load(Ordering::SeqCst), 4);
+        // Only the 4 scheduled timer expiries (1, 16, 31, 46 s) woke check_loop, 0 from set_cadence(15).
+        assert_eq!(wakeups15.load(Ordering::Relaxed), 4);
+
+        // 0 -> 15 transition wakes immediately (at t=20 s) and sends a check without waiting.
+        let client_tr = CheckingClient::new(true);
+        let (coord_tr, _, live_tr) =
+            checking_coordinator(client_tr.clone(), Box::new(EmptyStore), 0);
+        let live_tr_cb = Arc::clone(&live_tr);
+        let c_obs = Arc::clone(&client_tr);
+        run_for(coord_tr, 45, move |sec| {
+            if sec == 10 {
+                assert_eq!(c_obs.checks.load(Ordering::SeqCst), 0);
+                live_tr_cb.set_cadence(15);
+            }
+            if sec == 11 {
+                assert_eq!(c_obs.checks.load(Ordering::SeqCst), 1);
+                live_tr_cb.set_cadence(300);
+            }
+            if sec == 30 {
+                assert_eq!(c_obs.checks.load(Ordering::SeqCst), 1);
+                live_tr_cb.set_cadence(15);
+            }
+            if sec == 31 {
+                assert_eq!(c_obs.checks.load(Ordering::SeqCst), 2);
+            }
+        })
+        .await;
+
+        // (c) Production resume pattern: 300 -> 0 -> (set_cadence(300); resumed())
+        // with last_heard populated checks immediately after MIN_CHECK_SPACING instead
+        // of sleeping ~285 s until last_heard + 300 s.
+        let client_res = CheckingClient::new(true);
+        let (coord_res, _, live_res) =
+            checking_coordinator(client_res.clone(), Box::new(EmptyStore), 300);
+        let live_res_cb = Arc::clone(&live_res);
+        let c_res_obs = Arc::clone(&client_res);
+        run_for(coord_res, 40, move |sec| {
+            if sec == 2 {
+                // Initial check succeeded at t=1 s so last_heard is populated.
+                assert_eq!(c_res_obs.checks.load(Ordering::SeqCst), 1);
+                live_res_cb.set_cadence(0);
+            }
+            if sec == 20 {
+                // Past MIN_CHECK_SPACING (10 s); mirror app.rs calling set_cadence + resumed back-to-back.
+                assert_eq!(c_res_obs.checks.load(Ordering::SeqCst), 1);
+                live_res_cb.set_cadence(300);
+                live_res_cb.resumed();
+            }
+            if sec == 22 {
+                assert_eq!(
+                    c_res_obs.checks.load(Ordering::SeqCst),
+                    2,
+                    "set_cadence(300) + resumed() out of cadence=0 must check immediately"
+                );
+            }
+        })
+        .await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn local_segment_fs_on_sealed_wakes_parked_coordinator_for_fresh_and_merge_not_err() {
+        use observer_model::SegmentKey;
+        use observer_segment::SegmentFs;
+
+        let dir = tempfile::tempdir().unwrap();
+        let (store, seg_reads, _) = CountingStore::new(dir.path(), 300);
+        let idx = 5_666_667u64;
+        let seg_key = civil::segment_key_string_local(idx * 300, 0, 300);
+        let act_line = br#"{"ts":1700000100000,"app":"Test"}"#;
+        let act_line2 = br#"{"ts":1700000200000,"app":"Test2"}"#;
+        // 1st upload: fresh seal; 2nd upload: late desktop-activity merge into sealed dir.
+        let client = FakeClient::new(
+            vec![
+                ok_receipt_for(&seg_key, "1_desktop_activity.jsonl", act_line),
+                ok_receipt_for(&seg_key, "2_desktop_activity.jsonl", act_line2),
+            ],
+            vec![],
+        );
+        let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+        let liveness = Arc::new(Liveness::default());
+        liveness.set_cadence(0);
+        let coord = Arc::new(
+            coordinator_with_client(client, Box::new(store), sync).with_liveness(liveness),
+        );
+        let (cancel_tx, cancel_rx) = watch::channel(SlotExit::Run);
+        let wake = Arc::new(tokio::sync::Notify::new());
+        let sealed_calls = Arc::new(AtomicUsize::new(0));
+        let mut fs = platform_win::LocalSegmentFs::new(dir.path().to_path_buf());
+        let wake_cb = Arc::clone(&wake);
+        let sealed_cb = Arc::clone(&sealed_calls);
+        fs.set_on_sealed(Arc::new(move || {
+            sealed_cb.fetch_add(1, Ordering::SeqCst);
+            wake_cb.notify_one();
+        }));
+
+        let task = tokio::spawn({
+            let coord = Arc::clone(&coord);
+            let wake = Arc::clone(&wake);
+            async move { coord.run(cancel_rx, wake).await }
+        });
+        // Park on empty store after Tick 1.
+        tokio::task::yield_now().await;
+        tokio::time::advance(Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        let parked_reads = seg_reads.load(Ordering::SeqCst);
+        assert_eq!(parked_reads, 1);
+
+        // 1. Fresh finalize wakes parked coordinator immediately.
+        let key = SegmentKey {
+            boundary_epoch_secs: idx * 300,
+            index: idx,
+        };
+        let inc = fs.open_incomplete(key).unwrap();
+        std::fs::write(
+            std::path::Path::new(&inc).join("1_desktop_activity.jsonl"),
+            act_line,
+        )
+        .unwrap();
+        fs.finalize(key, None).unwrap();
+        assert_eq!(sealed_calls.load(Ordering::SeqCst), 1);
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        assert!(seg_reads.load(Ordering::SeqCst) > parked_reads);
+        assert!(!dir.path().join(idx.to_string()).exists());
+
+        // 2. Late desktop-activity merge into an already-sealed directory wakes too.
+        let pre_sealed = dir.path().join(idx.to_string());
+        std::fs::create_dir_all(&pre_sealed).unwrap();
+        let inc2 = fs.open_incomplete(key).unwrap();
+        std::fs::write(
+            std::path::Path::new(&inc2).join("2_desktop_activity.jsonl"),
+            act_line2,
+        )
+        .unwrap();
+        fs.finalize(key, None).unwrap();
+        assert_eq!(sealed_calls.load(Ordering::SeqCst), 2);
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        assert!(!dir.path().join(idx.to_string()).exists());
+
+        // 3. Failed finalize (nonexistent incomplete dir) does NOT fire on_sealed.
+        let missing_key = SegmentKey {
+            boundary_epoch_secs: (idx + 50) * 300,
+            index: idx + 50,
+        };
+        assert!(fs.finalize(missing_key, None).is_err());
+        assert_eq!(sealed_calls.load(Ordering::SeqCst), 2);
+
+        let _ = cancel_tx.send(SlotExit::Shutdown);
+        task.await.unwrap();
     }
 }

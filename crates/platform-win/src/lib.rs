@@ -1679,13 +1679,24 @@ fn forget_sealed(
 }
 
 /// Real `%LocalAppData%`-backed segment filesystem.
-#[derive(Debug)]
 pub struct LocalSegmentFs {
     root: PathBuf,
     handles: BTreeMap<(SegmentKey, SourceKind), SegmentHandle>,
     counters: Option<source_counters::SharedCounters>,
+    on_sealed: Option<std::sync::Arc<dyn Fn() + Send + Sync>>,
     #[cfg(test)]
     pub fail_set_len: bool,
+}
+
+impl std::fmt::Debug for LocalSegmentFs {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LocalSegmentFs")
+            .field("root", &self.root)
+            .field("handles", &self.handles)
+            .field("counters", &self.counters)
+            .field("has_on_sealed", &self.on_sealed.is_some())
+            .finish()
+    }
 }
 
 impl LocalSegmentFs {
@@ -1694,6 +1705,7 @@ impl LocalSegmentFs {
             root,
             handles: BTreeMap::new(),
             counters: None,
+            on_sealed: None,
             #[cfg(test)]
             fail_set_len: false,
         }
@@ -1701,6 +1713,12 @@ impl LocalSegmentFs {
 
     pub fn set_counters(&mut self, counters: source_counters::SharedCounters) {
         self.counters = Some(counters);
+    }
+
+    /// Register a callback invoked once whenever `finalize` seals or merges a
+    /// segment directory cleanly (`Ok(())`). Never invoked on `Err`.
+    pub fn set_on_sealed(&mut self, hook: std::sync::Arc<dyn Fn() + Send + Sync>) {
+        self.on_sealed = Some(hook);
     }
 }
 
@@ -1926,7 +1944,11 @@ impl SegmentFs for LocalSegmentFs {
         seal_audio_counters(self.counters.as_ref(), key, &dir, true)?;
         seal_audio_flac(&dir)?;
         persist_seal_len(&dir, video_end_secs, DEFAULT_SEGMENT_SECS)?;
-        seal_or_merge(&dir, &sealed_dir(&self.root, key), DEFAULT_SEGMENT_SECS)
+        seal_or_merge(&dir, &sealed_dir(&self.root, key), DEFAULT_SEGMENT_SECS)?;
+        if let Some(on_sealed) = &self.on_sealed {
+            on_sealed();
+        }
+        Ok(())
     }
 }
 

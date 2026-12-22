@@ -125,6 +125,11 @@ pub trait SealedStore: Send + Sync {
     /// Sealed segments still pending upload (those **without** the confirmed
     /// marker). Confirmed segments are excluded — they are not re-uploaded.
     fn scan(&self) -> std::io::Result<Vec<SealedSegment>>;
+    /// Partition sealed segments into `(pending, confirmed)` in a single pass
+    /// where supported. Default falls back to `(self.scan()?, self.confirmed()?)`.
+    fn scan_all(&self) -> std::io::Result<(Vec<SealedSegment>, Vec<SealedSegment>)> {
+        Ok((self.scan()?, self.confirmed()?))
+    }
     fn read_file(&self, index: u64, name: &str) -> std::io::Result<Vec<u8>>;
     fn remove(&self, index: u64) -> std::io::Result<()>;
     /// Move a segment the journal refused aside without deleting it, recording
@@ -382,19 +387,15 @@ impl LocalSealedStore {
         self.scan_filtered(false, false)
     }
 
-    /// Scan sealed dirs, yielding each as `(index, files)`; the caller filters by
-    /// confirmed marker. Shared by `scan` (pending) and `confirmed` (retained).
-    /// `tidy` clears the uploader's stale markers on the way; only the uploader's
-    /// own scans pass it.
-    fn scan_filtered(
+    fn scan_partition(
         &self,
-        want_confirmed: bool,
         tidy: bool,
-    ) -> std::io::Result<Vec<SealedSegment>> {
-        let mut out = Vec::new();
+    ) -> std::io::Result<(Vec<SealedSegment>, Vec<SealedSegment>)> {
+        let mut pending = Vec::new();
+        let mut confirmed = Vec::new();
         let dir = match std::fs::read_dir(&self.root) {
             Ok(d) => d,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(out),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((pending, confirmed)),
             Err(e) => return Err(e),
         };
         for entry in dir {
@@ -422,9 +423,6 @@ impl LocalSealedStore {
             }
             let files = list_files(&entry.path())?;
             let is_confirmed = files.iter().any(|f| f == UPLOADED_MARKER);
-            if is_confirmed != want_confirmed {
-                continue;
-            }
             let len_secs = std::fs::read_to_string(entry.path().join(LEN_FILE_NAME))
                 .ok()
                 .and_then(|s| s.trim().parse::<u64>().ok());
@@ -432,7 +430,7 @@ impl LocalSealedStore {
                 .ok()
                 .and_then(|bytes| serde_json::from_slice::<Vec<String>>(&bytes).ok())
                 .unwrap_or_default();
-            out.push(SealedSegment {
+            let segment = SealedSegment {
                 index,
                 boundary_epoch_secs: index.saturating_mul(self.period_secs),
                 len_secs,
@@ -448,16 +446,39 @@ impl LocalSealedStore {
                             && f != REFUSED_BY_MARKER
                     })
                     .collect(),
-            });
+            };
+            if is_confirmed {
+                confirmed.push(segment);
+            } else {
+                pending.push(segment);
+            }
         }
-        out.sort_by_key(|s| s.index);
-        Ok(out)
+        pending.sort_by_key(|s| s.index);
+        confirmed.sort_by_key(|s| s.index);
+        Ok((pending, confirmed))
+    }
+
+    /// Scan sealed dirs, yielding each as `(index, files)`; the caller filters by
+    /// confirmed marker. Shared by `scan` (pending) and `confirmed` (retained).
+    /// `tidy` clears the uploader's stale markers on the way; only the uploader's
+    /// own scans pass it.
+    fn scan_filtered(
+        &self,
+        want_confirmed: bool,
+        tidy: bool,
+    ) -> std::io::Result<Vec<SealedSegment>> {
+        let (pending, confirmed) = self.scan_partition(tidy)?;
+        Ok(if want_confirmed { confirmed } else { pending })
     }
 }
 
 impl SealedStore for LocalSealedStore {
     fn scan(&self) -> std::io::Result<Vec<SealedSegment>> {
         self.scan_filtered(false, true)
+    }
+
+    fn scan_all(&self) -> std::io::Result<(Vec<SealedSegment>, Vec<SealedSegment>)> {
+        self.scan_partition(true)
     }
 
     fn read_file(&self, index: u64, name: &str) -> std::io::Result<Vec<u8>> {

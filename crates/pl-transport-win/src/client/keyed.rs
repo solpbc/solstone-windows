@@ -105,6 +105,7 @@ impl ObserverClient {
             post_connect_lan_transports: Vec::new(),
             refusals: Arc::new(std::sync::Mutex::new(RefusalTracker::new())),
             gate: Arc::new(AtomicBool::new(true)),
+            gate_notify: Arc::new(tokio::sync::Notify::new()),
             transfer_activity: Arc::new(TransferActivityWindow::new()),
         })
     }

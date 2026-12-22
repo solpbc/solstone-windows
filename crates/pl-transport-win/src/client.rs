@@ -943,6 +943,7 @@ pub struct ObserverClient {
     /// Handshake refusals for this pairing, kept across access rebuilds.
     refusals: Arc<std::sync::Mutex<RefusalTracker>>,
     gate: Arc<AtomicBool>,
+    gate_notify: Arc<tokio::sync::Notify>,
     transfer_activity: Arc<TransferActivityWindow>,
 }
 
@@ -976,6 +977,7 @@ impl ObserverClient {
             Arc::new(std::sync::Mutex::new(RefusalTracker::new())),
             watch::channel(None).0,
             gate,
+            Arc::new(tokio::sync::Notify::new()),
             Arc::new(TransferActivityWindow::new()),
         )
     }
@@ -991,6 +993,11 @@ impl ObserverClient {
 
     pub fn open_gate(&self) {
         self.gate.store(true, Ordering::Release);
+        self.gate_notify.notify_waiters();
+    }
+
+    pub(crate) fn gate_notify(&self) -> Arc<tokio::sync::Notify> {
+        Arc::clone(&self.gate_notify)
     }
 
     pub fn gate_open(&self) -> bool {
@@ -1020,6 +1027,7 @@ impl ObserverClient {
         refusals: Arc<std::sync::Mutex<RefusalTracker>>,
         source_advert: watch::Sender<Option<SourceAdvert>>,
         gate: Arc<AtomicBool>,
+        gate_notify: Arc<tokio::sync::Notify>,
         transfer_activity: Arc<TransferActivityWindow>,
     ) -> Result<Self, TransportError> {
         let transaction = Arc::new(WindowsTokenTransaction::new(
@@ -1105,6 +1113,7 @@ impl ObserverClient {
             post_connect_lan_transports,
             refusals,
             gate,
+            gate_notify,
             transfer_activity,
         })
     }
@@ -1135,6 +1144,7 @@ impl ObserverClient {
             incumbent.refusals.clone(),
             incumbent.source_advert.clone(),
             incumbent.gate.clone(),
+            incumbent.gate_notify.clone(),
             incumbent.transfer_activity.clone(),
         )
     }

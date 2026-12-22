@@ -1120,9 +1120,14 @@ pub fn run(
             if let Some(counters) = source_counters.clone() {
                 recovery.set_counters(counters);
             }
+            let mut slot = UploaderSlot::new();
             let mut segment_fs = platform_win::LocalSegmentFs::default();
             if let Some(counters) = source_counters.clone() {
                 segment_fs.set_counters(counters);
+            }
+            {
+                let upload_wake = slot.wake();
+                segment_fs.set_on_sealed(Arc::new(move || upload_wake.notify_one()));
             }
             tracing::info!(target: "engine", operation = "start", "engine start");
             let (mut engine, _outcomes) = CaptureEngine::new(
@@ -1221,7 +1226,6 @@ pub fn run(
             }
             let liveness = sync_config.liveness.clone();
             let transfer_activity = sync_config.transfer_activity.clone();
-            let mut slot = UploaderSlot::new();
             #[cfg(all(windows, feature = "spl2"))]
             let mut link_setup = pl_transport_win::enrollment::setup::Setup::default();
             #[cfg(all(windows, feature = "spl2"))]

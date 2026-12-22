@@ -9,6 +9,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - the solstone app does less background work when Obsidian, folders, or both Claude Code and Codex are off.
+- when connected to your journal with nothing waiting to upload, the solstone app does less background work while keeping your connection up to date.
 
 ## [2.0.82] - 2026-12-22
 

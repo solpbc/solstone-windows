@@ -2934,3 +2934,290 @@ async fn native_saved_activation_without_answer_resumes_held_for_finish() {
     slot.stop().await;
     access.retire();
 }
+
+/// Gate-open notification survives `ClientSlot::replace_from_incumbent` and
+/// wakes both `upload_loop` and `check_loop` with zero permit stealing.
+#[tokio::test]
+async fn gate_open_after_client_slot_rebuild_wakes_both_upload_and_check_loops() {
+    let (cert, key) = self_signed();
+    let pin = spl_core::ca::sha256(cert.as_ref())[..16].to_vec();
+    let acceptor = TlsAcceptor::from(Arc::new(server_config(cert, key)));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+
+    let ingest_hits = Arc::new(AtomicUsize::new(0));
+    let status_hits = Arc::new(AtomicUsize::new(0));
+    let ingest_hits_srv = Arc::clone(&ingest_hits);
+    let status_hits_srv = Arc::clone(&status_hits);
+
+    let server = tokio::spawn(async move {
+        while let Ok((tcp, _)) = listener.accept().await {
+            let acceptor = acceptor.clone();
+            let ingest_hits = Arc::clone(&ingest_hits_srv);
+            let status_hits = Arc::clone(&status_hits_srv);
+            tokio::spawn(async move {
+                let Ok(mut tls) = acceptor.accept(tcp).await else {
+                    return;
+                };
+                let (stream_id, raw_req) = read_framed_request(&mut tls).await;
+                let req_head = String::from_utf8_lossy(&raw_req);
+                if req_head.contains("/ingest") {
+                    ingest_hits.fetch_add(1, Ordering::SeqCst);
+                    // Drop without answering so upload_loop does not call note_heard()
+                    // and suppress check_loop's immediate check.
+                } else if req_head.contains("/status") {
+                    status_hits.fetch_add(1, Ordering::SeqCst);
+                    let body = b"{\"status\":\"ok\",\"version\":\"2.0.0\"}";
+                    let resp = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+                        body.len()
+                    );
+                    let mut raw = resp.into_bytes();
+                    raw.extend_from_slice(body);
+                    write_response(&mut tls, stream_id, raw).await;
+                }
+            });
+        }
+    });
+
+    let dir = TempDir::new("gate-rebuild");
+    let seg_root = dir.path().join("segments");
+    let seg_dir = seg_root.join("5666667");
+    std::fs::create_dir_all(&seg_dir).unwrap();
+    std::fs::write(seg_dir.join("audio.flac"), b"gate-wake-bytes").unwrap();
+
+    let cred = direct_credential(pin, port);
+    let gate = Arc::new(AtomicBool::new(false));
+    let client = Arc::new(ObserverClient::new(cred.clone(), Arc::clone(&gate)).unwrap());
+    let cas = client.current_cas_key().unwrap();
+    let slot = pl_transport_win::client::ClientSlot::new(client);
+    let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+    let liveness = Arc::new(pl_transport_win::Liveness::default());
+    liveness.set_cadence(15);
+    let jv = Arc::new(JournalVersionController::new(dir.path().join("jv.json")));
+    let jv_token = jv.begin_session(&cred, &sync);
+    let coord = Arc::new(
+        UploadCoordinator::new_with_slot(
+            slot.clone(),
+            Box::new(LocalSealedStore::new(&seg_root, 300)),
+            Arc::clone(&sync),
+            300,
+            Arc::new(UtcOffset),
+            jv,
+            None,
+            jv_token,
+            None,
+            Arc::new(Mutex::new(String::new())),
+            Arc::new(Mutex::new(None)),
+        )
+        .with_liveness(liveness),
+    );
+    let (cancel_tx, cancel_rx) = tokio::sync::watch::channel(pl_transport_win::SlotExit::Run);
+    let wake = Arc::new(tokio::sync::Notify::new());
+    let task = tokio::spawn({
+        let coord = Arc::clone(&coord);
+        let wake = Arc::clone(&wake);
+        async move { coord.run(cancel_rx, wake).await }
+    });
+
+    // Wait past CHECK_INITIAL_DELAY (1 s) while !gate_open so check_loop parks on gate_notify.
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+    assert_eq!(ingest_hits.load(Ordering::SeqCst), 0);
+    assert_eq!(status_hits.load(Ordering::SeqCst), 0);
+
+    // Replace the client via ClientSlot::replace_from_incumbent while check_loop is parked,
+    // then open the gate on the replacement client + wake upload_loop.
+    assert!(slot
+        .replace_from_incumbent(
+            cred,
+            cas,
+            pl_transport_win::client::RelayEligibility::Preserve,
+        )
+        .is_ok());
+    slot.load().open_gate();
+    wake.notify_one();
+
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while ingest_hits.load(Ordering::SeqCst) == 0 || status_hits.load(Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await
+    .expect("both upload_loop (ingest) and check_loop (/status) must wake promptly after rebuild + open_gate");
+
+    let _ = cancel_tx.send(pl_transport_win::SlotExit::Shutdown);
+    task.await.unwrap();
+    server.abort();
+}
+
+/// While upload_loop is parked in 300 s idle sleep on an empty store, a CA-pin
+/// mismatch observed by check_loop populates `SyncSnapshot.unknown_journals` immediately
+/// without waking `upload_loop`.
+#[tokio::test]
+async fn idle_check_loop_publishes_unknown_journals_while_upload_loop_parked() {
+    struct CountingSealedStore {
+        inner: LocalSealedStore,
+        scans: Arc<AtomicUsize>,
+    }
+
+    impl SealedStore for CountingSealedStore {
+        fn scan(&self) -> std::io::Result<Vec<pl_transport_win::sealed::SealedSegment>> {
+            self.scans.fetch_add(1, Ordering::SeqCst);
+            self.inner.scan()
+        }
+        fn confirmed(&self) -> std::io::Result<Vec<pl_transport_win::sealed::SealedSegment>> {
+            self.scans.fetch_add(1, Ordering::SeqCst);
+            self.inner.confirmed()
+        }
+        fn scan_all(
+            &self,
+        ) -> std::io::Result<(
+            Vec<pl_transport_win::sealed::SealedSegment>,
+            Vec<pl_transport_win::sealed::SealedSegment>,
+        )> {
+            self.scans.fetch_add(1, Ordering::SeqCst);
+            self.inner.scan_all()
+        }
+        fn read_file(&self, index: u64, name: &str) -> std::io::Result<Vec<u8>> {
+            self.inner.read_file(index, name)
+        }
+        fn remove(&self, index: u64) -> std::io::Result<()> {
+            self.inner.remove(index)
+        }
+        fn quarantine(&self, index: u64, refused_by: &str) -> std::io::Result<()> {
+            self.inner.quarantine(index, refused_by)
+        }
+        fn release_refused(&self, journal: &str) -> std::io::Result<u64> {
+            self.inner.release_refused(journal)
+        }
+        fn mark_confirmed(&self, index: u64) -> std::io::Result<()> {
+            self.inner.mark_confirmed(index)
+        }
+        fn list_entries(
+            &self,
+            index: u64,
+        ) -> std::io::Result<Vec<pl_transport_win::sealed::DirEntryFact>> {
+            self.inner.list_entries(index)
+        }
+        fn remove_entry(&self, index: u64, name: &str) -> std::io::Result<()> {
+            self.inner.remove_entry(index, name)
+        }
+        fn remove_dir(&self, index: u64) -> std::io::Result<()> {
+            self.inner.remove_dir(index)
+        }
+        fn read_ack(
+            &self,
+            index: u64,
+        ) -> std::io::Result<Option<pl_transport_win::ack::UploadAck>> {
+            self.inner.read_ack(index)
+        }
+        fn write_ack(
+            &self,
+            index: u64,
+            ack: &pl_transport_win::ack::UploadAck,
+        ) -> std::io::Result<()> {
+            self.inner.write_ack(index, ack)
+        }
+        fn modified(&self, index: u64, name: &str) -> std::io::Result<std::time::SystemTime> {
+            self.inner.modified(index, name)
+        }
+        fn quarantined_media_dirs(&self) -> std::io::Result<u64> {
+            self.inner.quarantined_media_dirs()
+        }
+    }
+
+    let expected_key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
+    let expected_params = rcgen::CertificateParams::new(vec!["spl.local".to_string()]).unwrap();
+    let expected_cert = expected_params.self_signed(&expected_key).unwrap();
+    let expected_pin = spl_core::ca::sha256(expected_cert.der().as_ref())[..16].to_vec();
+    let (wrong_cert, wrong_key) = self_signed();
+    let acceptor = TlsAcceptor::from(Arc::new(server_config(wrong_cert, wrong_key)));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+
+    let server = tokio::spawn(async move {
+        while let Ok((tcp, _)) = listener.accept().await {
+            let acceptor = acceptor.clone();
+            tokio::spawn(async move {
+                let _ = acceptor.accept(tcp).await;
+            });
+        }
+    });
+
+    let dir = TempDir::new("idle-unknown-journals");
+    let seg_root = dir.path().join("segments");
+    std::fs::create_dir_all(&seg_root).unwrap();
+
+    let mut cred = direct_credential(expected_pin, port);
+    cred.ca_chain_pem = vec![expected_cert.pem()];
+    let gate = Arc::new(AtomicBool::new(true));
+    let client = Arc::new(ObserverClient::new(cred.clone(), gate).unwrap());
+    let slot = pl_transport_win::client::ClientSlot::new(client);
+    let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+    let liveness = Arc::new(pl_transport_win::Liveness::default());
+    liveness.set_cadence(15);
+    let jv = Arc::new(JournalVersionController::new(dir.path().join("jv.json")));
+    let jv_token = jv.begin_session(&cred, &sync);
+    let scans = Arc::new(AtomicUsize::new(0));
+    let store = CountingSealedStore {
+        inner: LocalSealedStore::new(&seg_root, 300),
+        scans: Arc::clone(&scans),
+    };
+    let coord = Arc::new(
+        UploadCoordinator::new_with_slot(
+            slot,
+            Box::new(store),
+            Arc::clone(&sync),
+            300,
+            Arc::new(UtcOffset),
+            jv,
+            None,
+            jv_token,
+            None,
+            Arc::new(Mutex::new(String::new())),
+            Arc::new(Mutex::new(None)),
+        )
+        .with_liveness(liveness),
+    );
+    let (cancel_tx, cancel_rx) = tokio::sync::watch::channel(pl_transport_win::SlotExit::Run);
+    let wake = Arc::new(tokio::sync::Notify::new());
+    let task = tokio::spawn({
+        let coord = Arc::clone(&coord);
+        let wake = Arc::clone(&wake);
+        async move { coord.run(cancel_rx, wake).await }
+    });
+
+    // Force Tick 1 immediately on the empty store so upload_loop parks in 300 s idle sleep.
+    tokio::task::yield_now().await;
+    wake.notify_one();
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while scans.load(Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let scans_after_t1 = scans.load(Ordering::SeqCst);
+
+    // check_loop dials at t ~ 1 s and must publish the mismatched journal into unknown_journals
+    // without waking upload_loop.
+    tokio::time::timeout(Duration::from_secs(4), async {
+        loop {
+            if !sync.lock().unwrap().unknown_journals.is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("check_loop must publish unknown_journals while upload_loop is parked");
+    assert_eq!(
+        scans.load(Ordering::SeqCst),
+        scans_after_t1,
+        "upload_loop must stay parked while check_loop publishes unknown_journals"
+    );
+
+    let _ = cancel_tx.send(pl_transport_win::SlotExit::Shutdown);
+    task.await.unwrap();
+    server.abort();
+}
