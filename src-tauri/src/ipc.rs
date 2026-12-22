@@ -2138,6 +2138,14 @@ pub enum SourcesCatalogOutcome {
     },
 }
 
+/// Report whether the Settings window is currently minimized so startup UI
+/// gating stays accurate if the window was minimized before initial render.
+#[tauri::command]
+pub fn settings_is_minimized(window: tauri::WebviewWindow) -> Result<bool, String> {
+    crate::logs::require_settings(&window)?;
+    Ok(window.is_minimized().unwrap_or(false))
+}
+
 /// Fetch the read-only journal sources & importers catalog over the ordinary
 /// authenticated transport, returning this PC's `self_cid` so cross-device rows
 /// exclude the local machine.

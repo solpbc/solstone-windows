@@ -114,12 +114,42 @@ export function displayableMark(mark: MarkRenderSpec | null | undefined): mark i
   return validMark(mark) && glyphShapes(mark.icon1.svg).length > 0 && glyphShapes(mark.icon2.svg).length > 0;
 }
 
-// The glyph markup, read as shapes rather than inserted as markup: only the
-// drawing elements a glyph uses are kept.
-function glyphShapes(svg: string): Element[] {
+interface CachedShape {
+  readonly tag: string;
+  readonly attrs: ReadonlyArray<readonly [string, string]>;
+}
+
+const SHAPE_CACHE_MAX = 64;
+const shapeDescriptorCache = new Map<string, readonly CachedShape[]>();
+
+// The glyph markup, read as sanitized shape descriptors rather than inserted as
+// markup: only the drawing elements and allowed geometry attributes are kept.
+function glyphShapes(svg: string): readonly CachedShape[] {
+  const cached = shapeDescriptorCache.get(svg);
+  if (cached !== undefined) return cached;
+
   const doc = new DOMParser().parseFromString(`<svg xmlns="${SVG_NS}">${svg}</svg>`, "image/svg+xml");
-  if (doc.querySelector("parsererror")) return [];
-  return [...doc.documentElement.children].filter((el) => ALLOWED_SHAPES.has(el.localName) && hasGeometry(el));
+  let shapes: CachedShape[];
+  if (doc.querySelector("parsererror")) {
+    shapes = [];
+  } else {
+    shapes = [];
+    for (const el of [...doc.documentElement.children]) {
+      if (!ALLOWED_SHAPES.has(el.localName) || !hasGeometry(el)) continue;
+      const attrs: Array<readonly [string, string]> = [];
+      for (const name of SHAPE_ATTRIBUTES) {
+        const attribute = el.getAttribute(name);
+        if (attribute !== null) attrs.push([name, attribute]);
+      }
+      shapes.push({ tag: el.localName, attrs });
+    }
+  }
+  if (shapeDescriptorCache.size >= SHAPE_CACHE_MAX) {
+    const oldest = shapeDescriptorCache.keys().next().value;
+    if (oldest !== undefined) shapeDescriptorCache.delete(oldest);
+  }
+  shapeDescriptorCache.set(svg, shapes);
+  return shapes;
 }
 
 function hasGeometry(el: Element): boolean {
@@ -167,10 +197,9 @@ function glyphSvgElement(svg: string, hex: string): SVGSVGElement {
   el.setAttribute("stroke-linejoin", "round");
   el.setAttribute("aria-hidden", "true");
   for (const shape of glyphShapes(svg)) {
-    const copy = document.createElementNS(SVG_NS, shape.localName);
-    for (const name of SHAPE_ATTRIBUTES) {
-      const attribute = shape.getAttribute(name);
-      if (attribute !== null) copy.setAttribute(name, attribute);
+    const copy = document.createElementNS(SVG_NS, shape.tag);
+    for (const [name, attribute] of shape.attrs) {
+      copy.setAttribute(name, attribute);
     }
     el.appendChild(copy);
   }

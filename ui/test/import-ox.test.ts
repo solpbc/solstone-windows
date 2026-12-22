@@ -870,7 +870,7 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     expect(document.activeElement).toBe(importTileBtn);
   });
 
-  it("triggers import_reconcile when the settings window receives focus", async () => {
+  it("relies on native WindowEvent::Focused for import_reconcile instead of duplicating it from JS focus handlers", async () => {
     const dump = deskDump();
     invokeMock.mockImplementation(async (cmd: string) => {
       if (cmd === "get_health") return dump;
@@ -882,7 +882,7 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     invokeMock.mockClear();
 
     window.dispatchEvent(new Event("focus"));
-    expect(invokeMock).toHaveBeenCalledWith("import_reconcile");
+    expect(invokeMock).not.toHaveBeenCalledWith("import_reconcile");
   });
 
   it("derives resumable tile progress, checking, paused non-fault, and row sort rank", () => {

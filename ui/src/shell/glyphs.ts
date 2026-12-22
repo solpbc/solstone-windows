@@ -66,12 +66,20 @@ export function glyphForTile(id: string): GlyphName {
   return "plus";
 }
 
+const glyphTemplateCache = new Map<GlyphName, SVGElement>();
+const catalogGlyphTemplateCache = new Map<string, SVGElement>();
+
 export function glyph(name: GlyphName): SVGElement {
-  const parsed = new DOMParser().parseFromString(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="desk-glyph">${PATHS[name]}</svg>`,
-    "image/svg+xml",
-  );
-  return document.importNode(parsed.documentElement, true) as unknown as SVGElement;
+  let template = glyphTemplateCache.get(name);
+  if (!template) {
+    const parsed = new DOMParser().parseFromString(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="desk-glyph">${PATHS[name]}</svg>`,
+      "image/svg+xml",
+    );
+    template = parsed.documentElement as unknown as SVGElement;
+    glyphTemplateCache.set(name, template);
+  }
+  return document.importNode(template, true) as unknown as SVGElement;
 }
 
 const CATALOG_PATHS: Record<string, string> = {
@@ -121,12 +129,15 @@ const CATALOG_PATHS: Record<string, string> = {
 };
 
 export function catalogGlyph(icon: string): SVGElement {
-  const path = Object.prototype.hasOwnProperty.call(CATALOG_PATHS, icon)
-    ? CATALOG_PATHS[icon]
-    : CATALOG_PATHS["file-text"];
-  const parsed = new DOMParser().parseFromString(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="desk-glyph">${path}</svg>`,
-    "image/svg+xml",
-  );
-  return document.importNode(parsed.documentElement, true) as unknown as SVGElement;
+  const key = Object.prototype.hasOwnProperty.call(CATALOG_PATHS, icon) ? icon : "file-text";
+  let template = catalogGlyphTemplateCache.get(key);
+  if (!template) {
+    const parsed = new DOMParser().parseFromString(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="desk-glyph">${CATALOG_PATHS[key]}</svg>`,
+      "image/svg+xml",
+    );
+    template = parsed.documentElement as unknown as SVGElement;
+    catalogGlyphTemplateCache.set(key, template);
+  }
+  return document.importNode(template, true) as unknown as SVGElement;
 }

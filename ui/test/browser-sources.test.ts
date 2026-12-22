@@ -314,7 +314,7 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     }
   });
 
-  it("polls browser_status and transitions from ready to set up to on when an extension connects", async () => {
+  it("skips idle polling and updates from ready to set up to on on refresh or active browser status", async () => {
     let current = browserStatus({ connected: [], capture: "permitted" });
     invokeMock.mockImplementation(async (cmd: string) => {
       if (cmd === "browser_status") return current;
@@ -336,11 +336,17 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     );
     expect(document.querySelector(".desk-pane .desk-actions")).not.toBeNull();
 
+    // Idle status (held_bytes == 0, delivery == "idle") skips the 2.5 s timer poll.
+    invokeMock.mockClear();
+    await app.__test__.pollBrowserStatus();
+    expect(invokeMock).not.toHaveBeenCalledWith("browser_status");
+
+    // Push/explicit refresh transitions from "ready to set up" to "on" immediately.
     current = browserStatus({
       connected: [{ brand: "chrome", connected_at_ms: 1_000 }],
       capture: "permitted",
     });
-    await app.__test__.pollBrowserStatus();
+    await app.__test__.refreshBrowserStatus();
 
     await vi.waitFor(() => {
       expect(document.querySelector('[data-tile="browsers"] .desk-tile-word')?.textContent).toBe("on");
@@ -348,6 +354,18 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     expect(document.querySelector('[data-tile="browsers"] .desk-tile-sub')?.textContent).toBe("Chrome");
     expect(document.querySelector(".desk-pane .desk-actions")).toBeNull();
     expect(document.querySelector(".desk-pane")?.textContent).toContain("Chrome");
+
+    // Active custody (held_bytes > 0) still polls on the 2.5 s timer.
+    app.__test__.setBrowser(
+      browserStatus({
+        connected: [{ brand: "chrome", connected_at_ms: 1_000 }],
+        capture: "permitted",
+        custody: { held_bytes: 256, waiting: true, full: false },
+      }),
+    );
+    invokeMock.mockClear();
+    await app.__test__.pollBrowserStatus();
+    expect(invokeMock).toHaveBeenCalledWith("browser_status");
   });
 
   it("surfaces full custody and storage failure with working actions while keeping retryable delivery failures calm", async () => {

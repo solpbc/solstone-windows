@@ -358,11 +358,23 @@ describe("desktop import discovery — DOM wiring, IPC guards, polling, and focu
     expect(invokeMock).not.toHaveBeenCalledWith("import_discovery_state");
 
     app.__test__.setLabel("settings");
+    app.__test__.setImportDiscovery(
+      makeState({ one_time: makeCheck({ phase: "checking" }) }),
+    );
     Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
     await app.__test__.pollImportDiscoveryStatus();
     expect(invokeMock).not.toHaveBeenCalledWith("import_discovery_state");
 
+    // Idle discovery skips the 2.5 s timer poll even while visible.
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    app.__test__.setImportDiscovery(makeState());
+    await app.__test__.pollImportDiscoveryStatus();
+    expect(invokeMock).not.toHaveBeenCalledWith("import_discovery_state");
+
+    // Active checking phase polls while visible.
+    app.__test__.setImportDiscovery(
+      makeState({ one_time: makeCheck({ phase: "checking" }) }),
+    );
     await app.__test__.pollImportDiscoveryStatus();
     expect(invokeMock).toHaveBeenCalledWith("import_discovery_state");
   });

@@ -414,8 +414,30 @@ fn on_ui_thread(
         .map_err(|_| tauri::Error::FailedToReceiveMessage)?
 }
 
+/// Per-window minimized-state transition tracker so `settings://minimized` emits
+/// only on genuine `false <-> true` transitions, ignores transient query errors,
+/// and never leaks state across recreated Settings windows.
+#[derive(Debug, Default)]
+pub(crate) struct MinimizedTracker {
+    minimized: bool,
+}
+
+impl MinimizedTracker {
+    pub(crate) fn update<E>(&mut self, query: Result<bool, E>) -> Option<bool> {
+        let Ok(next) = query else {
+            return None;
+        };
+        if next == self.minimized {
+            return None;
+        }
+        self.minimized = next;
+        Some(next)
+    }
+}
+
 fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window("settings") {
+        let _ = window.unminimize();
         window.set_focus()?;
         // Focus alone is not navigation. The same event opens the deck or a source page.
         let _ = window.emit("settings://navigate", destination);
@@ -464,11 +486,26 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
     bind_caption(&window);
 
     let teardown_app = app.clone();
+    let minimized_tracker = std::sync::Mutex::new(MinimizedTracker::default());
     window.on_window_event(move |event| {
         if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
             crate::import::add_paths(teardown_app.clone(), paths.clone());
             if let Some(window) = teardown_app.get_webview_window("settings") {
                 let _ = window.emit("settings://navigate", "import");
+            }
+        }
+        if matches!(
+            event,
+            tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(_)
+        ) {
+            if let Some(settings_win) = teardown_app.get_webview_window("settings") {
+                let transition = minimized_tracker
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .update(settings_win.is_minimized());
+                if let Some(minimized) = transition {
+                    let _ = teardown_app.emit_to("settings", "settings://minimized", minimized);
+                }
             }
         }
         if matches!(event, tauri::WindowEvent::Focused(true)) {
@@ -2379,5 +2416,27 @@ mod tests {
         );
         assert_ne!(journal_masked_window_title(), rendered);
         assert_ne!(journal_masked_window_title().to_lowercase(), "solstone");
+    }
+
+    #[test]
+    fn minimized_tracker_emits_only_on_transitions_ignores_errors_and_is_per_window() {
+        let mut tracker = MinimizedTracker::default();
+        // Starts unminimized: repeated false and Err are silent.
+        assert_eq!(tracker.update::<&str>(Ok(false)), None);
+        assert_eq!(tracker.update::<&str>(Err("transient")), None);
+
+        // Transition false -> true emits once; repeated true and Err stay silent.
+        assert_eq!(tracker.update::<&str>(Ok(true)), Some(true));
+        assert_eq!(tracker.update::<&str>(Ok(true)), None);
+        assert_eq!(tracker.update::<&str>(Err("transient")), None);
+
+        // Transition true -> false emits once; repeated false stays silent.
+        assert_eq!(tracker.update::<&str>(Ok(false)), Some(false));
+        assert_eq!(tracker.update::<&str>(Ok(false)), None);
+
+        // A new window gets a fresh tracker starting unminimized (no global leak).
+        let mut second_window = MinimizedTracker::default();
+        assert_eq!(second_window.update::<&str>(Ok(false)), None);
+        assert_eq!(second_window.update::<&str>(Ok(true)), Some(true));
     }
 }

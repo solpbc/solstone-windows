@@ -76,7 +76,6 @@ import {
   greeting,
   formatTransferSize,
   importTileView,
-  isAgentSessionVisible,
   isValidImportId,
   journalFacts,
   journalPill,
@@ -666,6 +665,24 @@ let markCardFocused = false;
 // interactive control is active; the next flush or any direct rerender consumes it,
 // coalescing many deferred events into a single repaint.
 let pendingRerender = false;
+let windowMinimized = false;
+let minimizedEventSeen = false;
+let renderDirtyWhileInactive = false;
+let forceRerenderWhileInactive = false;
+let browserLoaded = false;
+let browserRefreshPending = false;
+let agentSessionsActionSeq = 0;
+let syncGlowGuideLoop: (() => void) | null = null;
+let lastSettingsFocusOrRestoreAt = 0;
+const SETTINGS_FOCUS_COALESCE_MS = 250;
+
+function windowHiddenOrMinimized(): boolean {
+  return document.visibilityState === "hidden" || document.hidden || windowMinimized;
+}
+
+function settingsInactive(): boolean {
+  return label !== "settings" || windowHiddenOrMinimized();
+}
 // The last-checked line node, refreshed each render; a 1s interval rewrites its
 // text so the relative clock ticks live — the JS analog of the macOS TimelineView.
 let lastCheckedEl: HTMLElement | null = null;
@@ -835,7 +852,7 @@ function openJournalPaneForWaitingLink(dump: HealthDump): void {
 }
 
 function foundJournalLookApplies(dump: HealthDump): boolean {
-  if (label !== "settings" || document.visibilityState === "hidden") return false;
+  if (settingsInactive()) return false;
   const phase = dump.sync.pairing.phase;
   if (phase !== "not_paired" && phase !== "failed") return false;
   if (dump.sync.pairing.detail === "keyed_retained") return false;
@@ -5313,10 +5330,16 @@ function updateStatusClocks(): void {
   const elapsed = healthReceivedAt == null ? 0 : now - healthReceivedAt;
   const secs = latestHealth?.segment_seconds_remaining;
   if (nextSaveEl && secs != null) {
-    nextSaveEl.textContent = nextSaveLabel(nextSaveRemaining(secs, elapsed));
+    const nextText = nextSaveLabel(nextSaveRemaining(secs, elapsed));
+    if (nextSaveEl.textContent !== nextText) {
+      nextSaveEl.textContent = nextText;
+    }
   }
   if (lastSyncedEl && latestHealth) {
-    lastSyncedEl.textContent = lastSyncedLabel(latestHealth.sync.upload.last_successful_sync, now);
+    const syncedText = lastSyncedLabel(latestHealth.sync.upload.last_successful_sync, now);
+    if (lastSyncedEl.textContent !== syncedText) {
+      lastSyncedEl.textContent = syncedText;
+    }
   }
 }
 
@@ -5566,7 +5589,7 @@ function proofEligible(kind: SourceKind, dump: HealthDump | null = latestHealth)
 }
 
 function ensureProofConsumer(step: WizardStep): void {
-  const target: ProofConsumerState = proofWindowActive && document.visibilityState !== "hidden" &&
+  const target: ProofConsumerState = proofWindowActive && !windowHiddenOrMinimized() &&
     (step === "mic" || step === "system_audio" || step === "screen") && proofEligible(step) ? step : "closed";
   if (openProofKind === target) return;
   if (target === "closed") {
@@ -5603,7 +5626,7 @@ function handleProofInactive(): void {
   setProofWindowActive(false);
   // A native notice may arrive after focus returned and a newer open completed.
   // Clear that proof, then ask native authority afresh instead of latching stale inactivity.
-  if (document.hasFocus() && document.visibilityState !== "hidden") {
+  if (document.hasFocus() && !windowHiddenOrMinimized()) {
     setProofWindowActive(true);
   }
 }
@@ -5620,7 +5643,7 @@ function fillProofNode(node: HTMLElement, kind: SourceKind, preview: PreviewSnap
     return;
   }
 
-  if (status === "off" || isPaused || !proofWindowActive || document.visibilityState === "hidden") {
+  if (status === "off" || isPaused || !proofWindowActive || windowHiddenOrMinimized()) {
     const withheldEl = text("span", isPaused ? t("windows.ui.pausedword") : t("windows.ui.previewpaused"));
     withheldEl.classList.add("proof-status");
     node.replaceChildren(withheldEl);
@@ -5720,7 +5743,7 @@ function renderProofNode(kind: SourceKind, preview: PreviewSnapshot): HTMLElemen
 
 function applyPreview(preview: PreviewSnapshot): void {
   if (
-    !proofWindowActive || document.visibilityState === "hidden" ||
+    !proofWindowActive || windowHiddenOrMinimized() ||
     typeof preview.consumer_generation !== "number" ||
     preview.consumer_generation === 0 ||
     preview.consumer_generation !== currentAcceptedProofGeneration
@@ -6769,7 +6792,7 @@ let helloFailed = false;
 
 async function refreshHello(render = true): Promise<void> {
   helloStatus = await invoke<HelloStatus>("dashboard_hello_status").catch(() => null);
-  if (render) rerender();
+  if (render && latestHealth) requestRerender();
 }
 
 async function setHelloEnabled(enabled: boolean): Promise<void> {
@@ -6884,7 +6907,7 @@ async function refreshNotices(render = true): Promise<void> {
   for (const id of [...openedPendingDeviceIds]) {
     if (!currentIds.has(id)) openedPendingDeviceIds.delete(id);
   }
-  if (render) rerender();
+  if (render && latestHealth) requestRerender();
 }
 
 function renderPendingDeviceNotices(door: NoticeDoor): HTMLElement | null {
@@ -7615,6 +7638,9 @@ function openDeskSource(id: string): void {
     void maybeMarkDiscoverySeen();
   } else {
     discoveryImportVisibleCycle = false;
+  }
+  if (deskPane === "addMore" || deskPane === "claude_code" || deskPane === "codex") {
+    void refreshAgentSessionsStatus();
   }
   if ((deskPane === "addMore" || deskPane === "import") && latestHealth?.sync.pairing.phase === "paired") {
     void refreshSourcesCatalog(false);
@@ -8533,7 +8559,18 @@ function refreshImportDiscoveryStatus(): Promise<void> {
 }
 
 function pollImportDiscoveryStatus(): Promise<void> {
-  if (label !== "settings" || document.visibilityState === "hidden") {
+  if (settingsInactive()) {
+    return Promise.resolve();
+  }
+  const active =
+    importDiscoveryInFlight > 0 ||
+    discoveryEnterInFlight ||
+    takeoutPhotosBusy ||
+    latestImportDiscovery?.one_time?.phase === "checking" ||
+    latestImportDiscovery?.repeat_check?.phase === "checking" ||
+    latestTakeoutPhotos?.phase.kind === "scanning" ||
+    latestTakeoutPhotos?.phase.kind === "transferring";
+  if (!active) {
     return Promise.resolve();
   }
   return refreshImportDiscoveryStatus();
@@ -8603,8 +8640,7 @@ async function runTakeoutPhotosAction(action: string, id?: string): Promise<void
 async function maybeEnterDiscoveryPane(): Promise<void> {
   const prePairingKey = currentDiscoveryPairingKey();
   const visibleOnImport =
-    label === "settings" &&
-    document.visibilityState !== "hidden" &&
+    !settingsInactive() &&
     deskRow === "home" &&
     deskPane === "import" &&
     prePairingKey !== null &&
@@ -8645,7 +8681,7 @@ async function maybeEnterDiscoveryPane(): Promise<void> {
 
 async function maybeMarkDiscoverySeen(): Promise<void> {
   const prePairingKey = currentDiscoveryPairingKey();
-  if (label !== "settings" || document.visibilityState === "hidden") return;
+  if (settingsInactive()) return;
   if (deskRow !== "home" || deskPane !== "import") return;
   if (prePairingKey === null || isDiscoveryStateLockedOrCleared(latestImportDiscovery)) return;
   const repeatCheckId = discoverySeenCheckId(latestImportDiscovery);
@@ -8684,7 +8720,7 @@ async function maybeMarkDiscoverySeen(): Promise<void> {
 function syncImportDiscoveryVisibility(): void {
   if (label !== "settings") return;
   if (deskRow === "home" && deskPane === "import") {
-    if (document.visibilityState !== "hidden") {
+    if (!windowHiddenOrMinimized()) {
       void maybeEnterDiscoveryPane();
       void maybeMarkDiscoverySeen();
     } else {
@@ -10554,7 +10590,7 @@ function syncTileIcons(view: TilesView | null): void {
 function syncTilesWatch(force = false): void {
   if (label !== "settings") return;
   const home =
-    document.visibilityState !== "hidden" && showsDesktopShell(latestHealth) && deskRow === "home";
+    !windowHiddenOrMinimized() && showsDesktopShell(latestHealth) && deskRow === "home";
   if (!force && home === tilesWatchSent) return;
   tilesWatchSent = home;
   void Promise.resolve(invoke("tiles_watch", { home })).catch(() => undefined);
@@ -10856,7 +10892,7 @@ function showGlowGuideDialog(trigger?: HTMLElement | null): void {
     !closed &&
     dialog.isConnected &&
     dialog.hasAttribute("open") &&
-    !document.hidden &&
+    !windowHiddenOrMinimized() &&
     !reducedMotion &&
     !userPaused;
 
@@ -10962,12 +10998,16 @@ function showGlowGuideDialog(trigger?: HTMLElement | null): void {
     document.removeEventListener("visibilitychange", onVisibilityChange);
     reducedMql?.removeEventListener("change", onReducedChange);
     darkMql?.removeEventListener("change", onDarkChange);
+    if (syncGlowGuideLoop === syncLoop) {
+      syncGlowGuideLoop = null;
+    }
     if (disposeGlowGuideDialog === cleanup) {
       disposeGlowGuideDialog = null;
     }
   };
   disposeGlowGuideDialog?.();
   disposeGlowGuideDialog = cleanup;
+  syncGlowGuideLoop = syncLoop;
 
   runners.forEach((runner, i) => {
     runner.button.addEventListener("click", () => {
@@ -12565,6 +12605,8 @@ function rerender(): void {
   // Any full render satisfies a deferred background request, so direct callers
   // (commits, hotkey-capture end, boot) auto-flush a pending coalesced rerender.
   pendingRerender = false;
+  renderDirtyWhileInactive = false;
+  forceRerenderWhileInactive = false;
   if (!latestHealth) {
     renderUnavailable();
   } else if (label === "about") {
@@ -12606,6 +12648,10 @@ function refreshPairingPrefillOnFocus(): void {
 }
 
 function requestRerender(): void {
+  if (label === "settings" && windowHiddenOrMinimized()) {
+    renderDirtyWhileInactive = true;
+    return;
+  }
   if (isInteractiveControlActive()) {
     pendingRerender = true;
     return;
@@ -12683,33 +12729,47 @@ function scheduleRenderBeacon(): void {
 
 let browserFetching = false;
 
-// The browser row: fetched with the heartbeat and on the open-window poll.
-// Re-renders and re-reads counters only when the status changes.
+// The browser row: fetched with the heartbeat, on push updates, and while
+// browser intake is active. Coalesces overlapping refreshes so push events
+// arriving mid-fetch are never dropped.
 async function refreshBrowserStatus(render = true): Promise<void> {
   if (browserFetching) {
+    browserRefreshPending = true;
     return;
   }
   browserFetching = true;
   try {
-    let next: BrowserStatus | null;
-    try {
-      next = await invoke<BrowserStatus | null>("browser_status");
-    } catch {
-      return;
-    }
-    const changed = JSON.stringify(next) !== JSON.stringify(latestBrowser);
-    latestBrowser = next;
-    if (changed && render) {
-      countersFor = null;
-      requestRerender();
-    }
+    do {
+      browserRefreshPending = false;
+      let next: BrowserStatus | null;
+      try {
+        next = await invoke<BrowserStatus | null>("browser_status");
+      } catch {
+        return;
+      }
+      browserLoaded = true;
+      const changed = JSON.stringify(next) !== JSON.stringify(latestBrowser);
+      latestBrowser = next;
+      if (changed && render) {
+        countersFor = null;
+        requestRerender();
+      }
+    } while (browserRefreshPending && label === "settings");
   } finally {
     browserFetching = false;
   }
 }
 
 function pollBrowserStatus(): Promise<void> {
-  if (label !== "settings" || document.visibilityState === "hidden" || browserDiscard === "busy") {
+  if (settingsInactive() || browserDiscard === "busy") {
+    return Promise.resolve();
+  }
+  if (
+    browserLoaded &&
+    (latestBrowser === null ||
+      (latestBrowser.custody.held_bytes === 0 &&
+        (latestBrowser.delivery === "idle" || latestBrowser.delivery === "unknown")))
+  ) {
     return Promise.resolve();
   }
   return refreshBrowserStatus();
@@ -12788,8 +12848,12 @@ function parseAgentSessionsStatus(raw: unknown): AgentSessionsStatus | null {
 async function refreshAgentSessionsStatus(): Promise<void> {
   if (agentSessionsFetching) return;
   agentSessionsFetching = true;
+  const gen = agentSessionsActionSeq;
   try {
     const raw = await invoke<unknown>("agent_sessions_status");
+    if (gen !== agentSessionsActionSeq) {
+      return;
+    }
     const parsed = parseAgentSessionsStatus(raw);
     if (!parsed) {
       if (!hasHealthyAgentSessions) {
@@ -12810,6 +12874,9 @@ async function refreshAgentSessionsStatus(): Promise<void> {
       requestRerender();
     }
   } catch {
+    if (gen !== agentSessionsActionSeq) {
+      return;
+    }
     if (!hasHealthyAgentSessions) {
       latestAgentSessions = EMPTY_AGENT_SESSIONS_STATUS;
     }
@@ -12819,18 +12886,23 @@ async function refreshAgentSessionsStatus(): Promise<void> {
 }
 
 function pollAgentSessionsStatus(): Promise<void> {
-  if (label !== "settings" || document.visibilityState === "hidden") {
+  if (settingsInactive()) {
     return Promise.resolve();
   }
   if (agentSessionsInFlight.claude_code || agentSessionsInFlight.codex) {
     return Promise.resolve();
   }
   const active =
-    deskPane === "claude_code" ||
-    deskPane === "codex" ||
-    deskPane === "addMore" ||
-    isAgentSessionVisible(latestAgentSessions.claude_code, agentSessionsRpcError.claude_code) ||
-    isAgentSessionVisible(latestAgentSessions.codex, agentSessionsRpcError.codex);
+    agentSessionsRpcError.claude_code ||
+    agentSessionsRpcError.codex ||
+    latestAgentSessions.claude_code.enabled ||
+    latestAgentSessions.claude_code.busy ||
+    latestAgentSessions.claude_code.pending > 0 ||
+    latestAgentSessions.claude_code.error ||
+    latestAgentSessions.codex.enabled ||
+    latestAgentSessions.codex.busy ||
+    latestAgentSessions.codex.pending > 0 ||
+    latestAgentSessions.codex.error;
   if (!active) return Promise.resolve();
   return refreshAgentSessionsStatus();
 }
@@ -12840,6 +12912,7 @@ async function runAgentSessionAction(
   action: "once" | "on" | "off",
 ): Promise<void> {
   if (agentSessionsInFlight[agent]) return;
+  agentSessionsActionSeq += 1;
   agentSessionsInFlight[agent] = true;
   agentSessionsRpcError[agent] = false;
   requestRerender();
@@ -12856,6 +12929,7 @@ async function runAgentSessionAction(
   } catch {
     agentSessionsRpcError[agent] = true;
   } finally {
+    agentSessionsActionSeq += 1;
     agentSessionsInFlight[agent] = false;
     requestRerender();
   }
@@ -13015,7 +13089,7 @@ async function refreshScreenshotsStatus(): Promise<void> {
 }
 
 function pollScreenshotsStatus(): Promise<void> {
-  if (label !== "settings" || document.visibilityState === "hidden" || screenshotsBusy) {
+  if (settingsInactive() || screenshotsBusy) {
     return Promise.resolve();
   }
   if (
@@ -13261,7 +13335,7 @@ async function refreshFoldersStatus(): Promise<void> {
 }
 
 function pollFoldersStatus(): Promise<void> {
-  if (label !== "settings" || document.visibilityState === "hidden" || foldersBusy) {
+  if (settingsInactive() || foldersBusy) {
     return Promise.resolve();
   }
   if (!latestFolders || latestFolders.folders.length === 0) {
@@ -14450,7 +14524,7 @@ function renderFolderDetail(
 }
 
 function pollObsidianStatus(): Promise<void> {
-  if (label !== "settings" || document.visibilityState === "hidden" || obsidianBusy) {
+  if (settingsInactive() || obsidianBusy) {
     return Promise.resolve();
   }
   if (!latestObsidian || latestObsidian.state === "off") {
@@ -14459,20 +14533,91 @@ function pollObsidianStatus(): Promise<void> {
   return refreshObsidianStatus();
 }
 
+function handleSettingsInactiveTransition(): void {
+  discoveryImportVisibleCycle = false;
+  setProofWindowActive(false);
+  syncGlowGuideLoop?.();
+  syncTilesWatch();
+}
+
+function runSettingsFocusOrRestore(kind: "restore" | "focus"): void {
+  if (settingsInactive() || !latestHealth) return;
+  const now = Date.now();
+  if (kind === "focus" && now - lastSettingsFocusOrRestoreAt < SETTINGS_FOCUS_COALESCE_MS) {
+    return;
+  }
+  lastSettingsFocusOrRestoreAt = now;
+  if (kind === "restore") {
+    setProofWindowActive(true);
+    syncGlowGuideLoop?.();
+    syncTilesWatch(true);
+    const phase = latestHealth?.sync.pairing.phase;
+    if (!latestHealth || (phase !== "paired" && phase !== "awaiting_confirmation")) {
+      void refreshStorage();
+    }
+    void refreshBrowserStatus();
+    void refreshObsidianStatus();
+    void refreshScreenshotsStatus();
+    void refreshFoldersStatus();
+    void refreshAgentSessionsStatus();
+    void refreshImportStatus();
+    void refreshImportDiscoveryStatus();
+    void refreshMigrationState(true);
+    void refreshRemotes("focus");
+    void refreshSourcesCatalog(false);
+    refreshPairingPrefillOnFocus();
+    if (glowEnabled) void refreshGlow();
+    void refreshTiles();
+    void refreshNotices();
+    void refreshHello();
+    if (deskPane === "technical") {
+      void refreshQuarantinedSegments();
+    }
+    void maybeEnterDiscoveryPane();
+    void maybeMarkDiscoverySeen();
+    if (forceRerenderWhileInactive) {
+      rerender();
+    } else if (renderDirtyWhileInactive || pendingRerender) {
+      renderDirtyWhileInactive = false;
+      requestRerender();
+    }
+    return;
+  }
+  void refreshHello();
+  void refreshNotices();
+  void refreshRemotes("focus");
+  void refreshSourcesCatalog(false);
+  void refreshImportDiscoveryStatus();
+  void refreshAgentSessionsStatus();
+  refreshPairingPrefillOnFocus();
+  syncTilesWatch(true);
+}
+
 async function boot(): Promise<void> {
   if (label === "about") {
     setLatestHealth(await invoke<HealthDump>("get_health").catch(() => null));
     rerender();
     return;
   }
-  window.addEventListener("focus", () => {
-    if (latestHealth) {
-      void refreshHello();
-      void refreshNotices();
+  // Register the native minimize listener BEFORE querying initial state and
+  // BEFORE initial rerender -> syncTilesWatch so an early minimize event wins
+  // over a stale query response.
+  await listen<boolean>("settings://minimized", (event) => {
+    const next = Boolean(event.payload);
+    minimizedEventSeen = true;
+    const wasInactive = windowHiddenOrMinimized();
+    windowMinimized = next;
+    const isInactive = windowHiddenOrMinimized();
+    if (!wasInactive && isInactive) {
+      handleSettingsInactiveTransition();
+    } else if (wasInactive && !isInactive) {
+      runSettingsFocusOrRestore("restore");
     }
-  });
-  const [health, storage, update, exclusions, apps, hotkey, micCfg, mics, migration, counters] =
+  }).catch(() => undefined);
+
+  const [initialMinimized, health, storage, update, exclusions, apps, hotkey, micCfg, mics, migration, counters] =
     await Promise.all([
+      invoke<boolean>("settings_is_minimized").catch(() => false),
       invoke<HealthDump>("get_health").catch(() => null),
       invoke<StorageInfo>("storage_info").catch(() => null),
       invoke<UpdateView>("update_get").catch(() => null),
@@ -14488,6 +14633,9 @@ async function boot(): Promise<void> {
       refreshHello(false),
       refreshNotices(false),
     ]);
+  if (!minimizedEventSeen) {
+    windowMinimized = Boolean(initialMinimized);
+  }
   setLatestHealth(health);
   latestCounters = counters ?? null;
   countersFor = latestHealth;
@@ -14526,7 +14674,9 @@ function updatePauseLabels(): void {
   const remaining = Math.max(0, secs - (nowSecs() - healthReceivedAt));
   const labelText = pausedStatusText(remaining);
   for (const el of pauseStatusEls) {
-    el.textContent = labelText;
+    if (el.textContent !== labelText) {
+      el.textContent = labelText;
+    }
   }
 }
 
@@ -14609,7 +14759,12 @@ export function start(): void {
     () => {
       queueMicrotask(() => {
         if (pendingRerender && !isInteractiveControlActive()) {
-          rerender();
+          if (label === "settings" && windowHiddenOrMinimized()) {
+            renderDirtyWhileInactive = true;
+            pendingRerender = false;
+          } else {
+            rerender();
+          }
         }
       });
     },
@@ -14660,6 +14815,14 @@ export function start(): void {
   label = getCurrentWindow().label;
 
   void boot();
+  if (label === "about") {
+    void listen<HealthDump>("health://changed", (event) => {
+      setLatestHealth(event.payload);
+      requestRerender();
+    });
+    return;
+  }
+
   void listen<string>("settings://navigate", (event) => {
     if (event.payload === "dashboard-lock") {
       activeRoute = "journal";
@@ -14695,13 +14858,29 @@ export function start(): void {
       remoteRequest++;
       remoteBinding = "";
       remoteDevices = [];
+    }
+    const phase = event.payload.sync.pairing.phase;
+    const connectShouldYield = (welcomeConnectOpen || homeConnectOpen) && !dedicatedConnectActive(event.payload);
+    const handoffToggled = homeShowsPairing(event.payload) !== prevHomeShowsPairing;
+    const requiresForcedRerender =
+      lostPair ||
+      connectShouldYield ||
+      handoffToggled ||
+      (phase !== prevPhase && dedicatedConnectActive(event.payload));
+    if (settingsInactive()) {
+      renderDirtyWhileInactive = true;
+      if (requiresForcedRerender) {
+        forceRerenderWhileInactive = true;
+      }
+      return;
+    }
+    if (lostPair) {
       rerender();
     }
     if (deskPane === "technical" && nextQuarantined !== prevQuarantined) {
       void refreshQuarantinedSegments();
     }
     // Before a journal is connected, home shows what this PC keeps; it grows as segments seal.
-    const phase = event.payload.sync.pairing.phase;
     if (phase !== "paired" && phase !== "awaiting_confirmation" &&
         event.payload.sync.upload.pending_segments !== prevHeld) void refreshStorage();
     void refreshBrowserStatus();
@@ -14712,64 +14891,70 @@ export function start(): void {
     void refreshImportStatus();
     void refreshImportDiscoveryStatus();
     void refreshMigrationState();
-    const connectShouldYield = (welcomeConnectOpen || homeConnectOpen) && !dedicatedConnectActive(event.payload);
-    const handoffToggled = homeShowsPairing(event.payload) !== prevHomeShowsPairing;
     if (connectShouldYield || handoffToggled || (phase !== prevPhase && dedicatedConnectActive(event.payload))) {
       rerender();
     } else {
       requestRerender();
     }
   });
+  void listen("browser://changed", () => {
+    if (!settingsInactive()) void refreshBrowserStatus();
+  });
+  void listen("import-discovery://changed", () => {
+    if (!settingsInactive()) void refreshImportDiscoveryStatus();
+  });
   void listen("folders://changed", () => {
-    if (document.visibilityState !== "hidden") void refreshFoldersStatus();
+    if (!settingsInactive()) void refreshFoldersStatus();
   });
   void listen<ImportDocument>("import://changed", (event) => {
     latestImport = event.payload;
     countersFor = null;
+    if (settingsInactive()) {
+      renderDirtyWhileInactive = true;
+      return;
+    }
     requestRerender();
   });
   void listen<UpdateView>("update://changed", (event) => {
     latestUpdate = event.payload;
+    if (settingsInactive()) {
+      renderDirtyWhileInactive = true;
+      return;
+    }
     requestRerender();
   });
-  void listen("shared-sources://changed", () => { void refreshRemotes("cached"); });
-  if (glowEnabled) void listen("glow://changed", () => { void refreshGlow(); });
-  void listen("tiles://changed", () => { void refreshTiles(); });
-  void listen("notices://changed", () => { void refreshNotices(); });
-  window.addEventListener("blur", () => setProofWindowActive(false));
-  window.addEventListener("focus", () => {
-    if (label === "settings") {
-      void refreshRemotes("focus");
-      void refreshSourcesCatalog(false);
-      void invoke("import_reconcile").catch(() => undefined);
-      void refreshImportDiscoveryStatus();
-      syncTilesWatch(true);
-    }
-    setProofWindowActive(true);
-    refreshPairingPrefillOnFocus();
+  void listen("shared-sources://changed", () => {
+    if (!settingsInactive()) void refreshRemotes("cached");
   });
+  if (glowEnabled) {
+    void listen("glow://changed", () => {
+      if (!settingsInactive()) void refreshGlow();
+    });
+  }
+  void listen("tiles://changed", () => {
+    if (!settingsInactive()) void refreshTiles();
+  });
+  void listen("notices://changed", () => {
+    if (!settingsInactive()) void refreshNotices();
+  });
+  window.addEventListener("blur", () => setProofWindowActive(false));
+  const onSettingsFocus = (): void => {
+    setProofWindowActive(!windowHiddenOrMinimized());
+    if (!settingsInactive()) {
+      runSettingsFocusOrRestore("focus");
+    }
+  };
+  window.addEventListener("focus", onSettingsFocus);
   document.addEventListener("visibilitychange", () => {
-    setProofWindowActive(document.visibilityState !== "hidden");
-    syncTilesWatch();
-    if (document.visibilityState === "hidden") {
-      discoveryImportVisibleCycle = false;
+    if (windowHiddenOrMinimized()) {
+      handleSettingsInactiveTransition();
     } else {
-      void maybeEnterDiscoveryPane();
-      void pollImportDiscoveryStatus();
-      void maybeMarkDiscoverySeen();
+      runSettingsFocusOrRestore("restore");
     }
   });
   window.addEventListener("pagehide", () => setProofWindowActive(false));
   void listen("proof://inactive", handleProofInactive);
-  void listen("tauri://focus", () => {
-    if (label === "settings") {
-      void refreshSourcesCatalog(false);
-      void invoke("import_reconcile").catch(() => undefined);
-      void refreshImportDiscoveryStatus();
-    }
-    setProofWindowActive(true);
-    refreshPairingPrefillOnFocus();
-  });
+  void listen("tauri://focus", onSettingsFocus);
   void listen<PreviewSnapshot>("preview://changed", (event) => {
     applyPreview(event.payload ?? {});
   });
@@ -14777,8 +14962,12 @@ export function start(): void {
   // Live last-checked clock: tick the relative string once a second without a full
   // re-render (the JS analog of the macOS TimelineView; <60s -> "just now").
   setInterval(() => {
+    if (settingsInactive()) return;
     if (lastCheckedEl && latestUpdate) {
-      lastCheckedEl.textContent = lastCheckedRelative(latestUpdate.last_checked_at, nowSecs());
+      const nextText = lastCheckedRelative(latestUpdate.last_checked_at, nowSecs());
+      if (lastCheckedEl.textContent !== nextText) {
+        lastCheckedEl.textContent = nextText;
+      }
     }
     updatePauseLabels();
     updateStatusClocks();
@@ -14787,6 +14976,7 @@ export function start(): void {
     lapseFoundJournalPress();
   }, 1000);
   setInterval(() => {
+    if (settingsInactive()) return;
     void pollBrowserStatus();
     void pollObsidianStatus();
     void pollScreenshotsStatus();
@@ -14909,6 +15099,7 @@ export const __test__ = {
   },
   setBrowser(status: BrowserStatus | null) {
     latestBrowser = status;
+    browserLoaded = true;
   },
   pollBrowserStatus,
   refreshBrowserStatus,
@@ -15051,7 +15242,9 @@ export const __test__ = {
     micDevices = [];
     runningApps = [];
     latestBrowser = null;
+    browserLoaded = false;
     browserFetching = false;
+    browserRefreshPending = false;
     latestObsidian = null;
     remoteRequest++;
     remoteDevices = [];
@@ -15085,6 +15278,7 @@ export const __test__ = {
     latestAgentSessions = EMPTY_AGENT_SESSIONS_STATUS;
     hasHealthyAgentSessions = false;
     agentSessionsFetching = false;
+    agentSessionsActionSeq = 0;
     agentSessionsInFlight.claude_code = false;
     agentSessionsInFlight.codex = false;
     agentSessionsRpcError.claude_code = false;
@@ -15149,6 +15343,12 @@ export const __test__ = {
     focusPaneTitleOnRender = false;
     markCardFocused = false;
     pendingRerender = false;
+    windowMinimized = false;
+    minimizedEventSeen = false;
+    renderDirtyWhileInactive = false;
+    forceRerenderWhileInactive = false;
+    syncGlowGuideLoop = null;
+    lastSettingsFocusOrRestoreAt = 0;
     lastCheckedEl = null;
     pauseStatusEls = [];
     nextSaveEl = null;

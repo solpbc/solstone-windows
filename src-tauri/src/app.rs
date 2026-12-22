@@ -868,6 +868,7 @@ pub fn run(
             crate::logs::read_recent_logs,
             crate::logs::save_recent_logs,
             crate::ipc::open_settings,
+            crate::ipc::settings_is_minimized,
             crate::ipc::open_about,
             crate::ipc::open_journal,
             crate::ipc::log_frontend_error,
@@ -1582,6 +1583,7 @@ pub fn run(
                         let mut contended =
                             crate::shared_sources::observe(&app, &dump, link_watch.had_network);
                         contended |= crate::tiles::observe(&app, &dump, link_watch.had_network);
+                        crate::import_discovery::observe(&dump.sync.pairing);
                         // Classify and record lasting local problems/recoveries on the
                         // pre-frame dump before waking `notices::observe`, so an
                         // `Offline -> Connected` recovery attaches `recovered_at` before
@@ -1727,7 +1729,9 @@ pub fn run(
                                     }
                                     None => std::future::pending::<()>().await,
                                 }
-                            } => {}
+                            } => {
+                                let _ = app.emit_to("settings", "browser://changed", ());
+                            }
                             _ = async {
                                 match screenshots_changes.as_mut() {
                                     Some(changes) => {
@@ -1764,7 +1768,9 @@ pub fn run(
                                 if discovery_changes.changed().await.is_err() {
                                     std::future::pending::<()>().await;
                                 }
-                            } => {}
+                            } => {
+                                let _ = app.emit_to("settings", "import-discovery://changed", ());
+                            }
                             _ = async {
                                 if glow_changes.changed().await.is_err() {
                                     std::future::pending::<()>().await;

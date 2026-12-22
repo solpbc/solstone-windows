@@ -110,6 +110,9 @@ struct Photos {
 static PHOTOS: Mutex<Option<Photos>> = Mutex::new(None);
 static ENGINE: OnceLock<Discovery> = OnceLock::new();
 static CHANGES: OnceLock<tokio::sync::watch::Sender<u64>> = OnceLock::new();
+static WAKE: OnceLock<tokio::sync::Notify> = OnceLock::new();
+static OBSERVED_PAIRING: Mutex<PairingObservationState> =
+    Mutex::new(PairingObservationState::new());
 
 fn changes_tx() -> &'static tokio::sync::watch::Sender<u64> {
     CHANGES.get_or_init(|| tokio::sync::watch::channel(0u64).0)
@@ -121,6 +124,134 @@ fn notify_changes() {
 
 pub fn on_changes() -> tokio::sync::watch::Receiver<u64> {
     changes_tx().subscribe()
+}
+
+fn wake() -> &'static tokio::sync::Notify {
+    WAKE.get_or_init(tokio::sync::Notify::new)
+}
+
+#[derive(Debug, Default)]
+struct PairingObservationState {
+    last: Option<(PairingPhase, String, bool)>,
+}
+
+impl PairingObservationState {
+    const fn new() -> Self {
+        Self { last: None }
+    }
+
+    /// Record a pairing snapshot and return `true` iff `(phase, binding, has_mark)`
+    /// changed since the previous observation.
+    fn record(&mut self, pairing: &observer_model::PairingState) -> bool {
+        let next = (
+            pairing.phase,
+            pairing.binding.clone(),
+            pairing.mark.is_some(),
+        );
+        if self.last.as_ref() == Some(&next) {
+            return false;
+        }
+        self.last = Some(next);
+        true
+    }
+}
+
+/// Observe pairing transitions from the app health loop (before screenshot-frame
+/// overrides) and wake `import_discovery`'s private `Notify` only when the
+/// pairing tuple actually changes.
+pub fn observe(pairing: &observer_model::PairingState) {
+    let changed = OBSERVED_PAIRING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .record(pairing);
+    if changed {
+        wake().notify_one();
+    }
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+struct StartStepOutcome {
+    retired_binding: Option<String>,
+    state_changed: bool,
+    run_tick: bool,
+}
+
+/// Pure pairing/unlock reconciliation step for `import_discovery::start()`.
+/// Handles unpairing, binding changes, and unsubscribed lock -> unlock recovery
+/// when `last == pairing.binding` and `!discovery.subscribed()`.
+fn apply_start_pairing_step(
+    discovery: &Discovery,
+    last: &mut String,
+    pairing: &observer_model::PairingState,
+    session: Option<(&str, &str)>,
+    session_active: bool,
+) -> StartStepOutcome {
+    if pairing.phase != PairingPhase::Paired || pairing.mark.is_none() {
+        if !last.is_empty() {
+            discovery.update("", "", None, true);
+            let retired = std::mem::take(last);
+            return StartStepOutcome {
+                retired_binding: Some(retired),
+                state_changed: true,
+                run_tick: false,
+            };
+        }
+        return StartStepOutcome::default();
+    }
+
+    let Some((binding, words)) = session else {
+        return StartStepOutcome::default();
+    };
+
+    let mut retired_binding = None;
+    let binding_changed = last.as_str() != binding;
+    if binding_changed {
+        if !last.is_empty() {
+            retired_binding = Some(std::mem::take(last));
+        }
+        *last = binding.to_string();
+    }
+
+    let before = discovery.state_for(last);
+    discovery.update(last, words, None, !session_active);
+    let after = discovery.state_for(last);
+    let state_changed = binding_changed || before != after;
+    let run_tick = discovery.subscribed() && session_active;
+
+    StartStepOutcome {
+        retired_binding,
+        state_changed,
+        run_tick,
+    }
+}
+
+fn apply_discovery_suspend(discovery: &Discovery) {
+    discovery.suspend();
+    notify_changes();
+}
+
+fn apply_discovery_offline(discovery: &Discovery, binding: &str) {
+    let _ = discovery.action(binding, "offline", "");
+    notify_changes();
+}
+
+fn apply_discovery_action(
+    discovery: &Discovery,
+    binding: &str,
+    op: &str,
+    id: &str,
+) -> Result<Effect, ()> {
+    let before = discovery.state_for(binding);
+    let result = discovery.action(binding, op, id).map_err(|_| ());
+    if discovery.state_for(binding) != before {
+        notify_changes();
+    }
+    result
+}
+
+fn apply_discovery_finish(discovery: &Discovery, choice: &discovery::Choice, accepted: bool) {
+    let _ = discovery.finish(choice, accepted);
+    notify_changes();
 }
 
 fn takeout_photos_phase_needs_attention(phase: &Value) -> bool {
@@ -213,8 +344,26 @@ pub fn start(app: AppHandle) {
         let mut last = String::new();
         let mut timer = tokio::time::interval(Duration::from_secs(60));
         timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+        let mut first = true;
+        let mut was_subscribed = false;
         loop {
-            let periodic = tokio::select! {_=timer.tick()=>true,_=tokio::time::sleep(Duration::from_secs(5))=>false};
+            if !first {
+                let subscribed = engine().subscribed();
+                if subscribed {
+                    if !was_subscribed {
+                        timer.reset();
+                    }
+                    tokio::select! {
+                        _ = timer.tick() => {}
+                        _ = wake().notified() => {}
+                    }
+                } else {
+                    wake().notified().await;
+                }
+                was_subscribed = subscribed;
+            }
+            first = false;
+
             let pairing = app
                 .state::<crate::app::AppState>()
                 .sync
@@ -222,44 +371,44 @@ pub fn start(app: AppHandle) {
                 .ok()
                 .map(|s| s.pairing.clone())
                 .unwrap_or_default();
-            if pairing.phase != PairingPhase::Paired || pairing.mark.is_none() {
-                if !last.is_empty() {
-                    engine().update("", "", None, true);
-                    retire(&last);
-                    last.clear()
-                }
-                continue;
+            let session = if pairing.phase == PairingPhase::Paired && pairing.mark.is_some() {
+                Session::get(&app).await
+            } else {
+                None
+            };
+            let session_ref = session.as_ref().map(|s| {
+                (
+                    s.binding.as_str(),
+                    s.mark["words"].as_str().unwrap_or_default(),
+                )
+            });
+            let outcome =
+                apply_start_pairing_step(engine(), &mut last, &pairing, session_ref, active());
+            if let Some(old_binding) = outcome.retired_binding {
+                retire(&old_binding);
             }
-            if last != pairing.binding || periodic {
-                if let Some(s) = Session::get(&app).await {
-                    if last != s.binding {
-                        if !last.is_empty() {
-                            retire(&last);
-                        }
-                        last = s.binding.clone()
-                    }
-                    engine().update(
-                        &last,
-                        s.mark["words"].as_str().unwrap_or_default(),
-                        None,
-                        !active(),
-                    );
-                    if engine().subscribed() && active() {
-                        run(&app, "tick", "").await;
-                    }
-                }
+            if outcome.state_changed {
+                notify_changes();
+            }
+            if outcome.run_tick {
+                run(&app, "tick", "").await;
             }
         }
     });
 }
 pub fn power(app: &AppHandle, resume: bool) {
     if !resume {
-        engine().suspend();
-    } else if engine().subscribed() {
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            run(&app, "wake", "").await;
-        });
+        apply_discovery_suspend(engine());
+    } else {
+        // Wake `start()` so an unsubscribed paired session still unlocks via
+        // `engine().update(..., !active())` and notifies listeners.
+        wake().notify_one();
+        if engine().subscribed() {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                run(&app, "wake", "").await;
+            });
+        }
     }
 }
 fn record_authority(s: &Session) {
@@ -296,7 +445,7 @@ async fn refresh(app: &AppHandle, mandatory: bool) -> Option<Arc<Session>> {
         SourcesCatalogReply::Offline => None,
         SourcesCatalogReply::Unsupported => Some(Value::Null),
         SourcesCatalogReply::Refused => {
-            engine().suspend();
+            apply_discovery_suspend(engine());
             retire(&s.binding);
             return None;
         }
@@ -364,7 +513,7 @@ async fn refresh(app: &AppHandle, mandatory: bool) -> Option<Arc<Session>> {
     notify_changes();
     record_authority(&s);
     if mandatory && catalog.is_none() {
-        let _ = engine().action(&s.binding, "offline", "");
+        apply_discovery_offline(engine(), &s.binding);
         return None;
     }
     Some(s)
@@ -396,14 +545,20 @@ async fn run(app: &AppHandle, op: &str, id: &str) {
     };
     record_authority(&s);
     let (binding, op, id) = (s.binding.clone(), op.to_owned(), id.to_owned());
-    let Ok(Ok(effect)) =
-        tauri::async_runtime::spawn_blocking(move || engine().action(&binding, &op, &id)).await
+    let op_for_wake = op.clone();
+    let Ok(Ok(effect)) = tauri::async_runtime::spawn_blocking(move || {
+        apply_discovery_action(engine(), &binding, &op, &id)
+    })
+    .await
     else {
         return;
     };
+    if matches!(op_for_wake.as_str(), "enable_repeat" | "stop") {
+        wake().notify_one();
+    }
     if !s.valid() || !active() {
         if let Effect::Import(c) = effect {
-            let _ = engine().finish(&c, false);
+            apply_discovery_finish(engine(), &c, false);
         }
         return;
     }
@@ -442,7 +597,7 @@ async fn run(app: &AppHandle, op: &str, id: &str) {
             } else {
                 false
             };
-            let _ = engine().finish(&choice, accepted);
+            apply_discovery_finish(engine(), &choice, accepted);
         }
         Effect::Photos(files) => {
             if let Some(c) = controller(false).filter(|_| s.valid()) {
@@ -534,10 +689,13 @@ pub async fn import_discovery_action(
         record_authority(&session);
         let binding = session.binding.clone();
         let stopped = matches!(
-            tauri::async_runtime::spawn_blocking(move || engine().action(&binding, "stop", &id))
-                .await,
+            tauri::async_runtime::spawn_blocking(move || {
+                apply_discovery_action(engine(), &binding, "stop", &id)
+            })
+            .await,
             Ok(Ok(Effect::None))
         );
+        wake().notify_one();
         let mut result = checked_view(&app).await;
         if stopped
             && active()
@@ -1093,5 +1251,198 @@ mod tests {
                 "expected 0 for {non_transferring}"
             );
         }
+    }
+
+    #[test]
+    fn pairing_observation_dedups_and_wakes_only_on_tuple_change() {
+        use observer_model::PairingState;
+
+        let mut obs = PairingObservationState::new();
+        let unpaired = PairingState::default();
+        assert!(obs.record(&unpaired), "first snapshot registers");
+        assert!(!obs.record(&unpaired), "identical snapshot dedups");
+
+        let mut paired_no_mark = PairingState {
+            phase: PairingPhase::Paired,
+            binding: "bind-a".into(),
+            ..Default::default()
+        };
+        assert!(obs.record(&paired_no_mark));
+        assert!(!obs.record(&paired_no_mark));
+
+        let mark = pl_transport_win::unknown_journals::mark_spec_for_jid(
+            "f30ed159-ef46-8e9c-913f-e49f0fe7d201",
+        )
+        .expect("mark spec");
+        paired_no_mark.mark = Some(mark.clone());
+        assert!(
+            obs.record(&paired_no_mark),
+            "mark.is_some() flip triggers wake"
+        );
+        assert!(!obs.record(&paired_no_mark));
+
+        let paired_b = PairingState {
+            phase: PairingPhase::Paired,
+            binding: "bind-b".into(),
+            mark: Some(mark),
+            ..Default::default()
+        };
+        assert!(obs.record(&paired_b), "binding change triggers wake");
+        assert!(obs.record(&unpaired), "unpair triggers wake");
+
+        // Also verify `observe()` delivers a permit on `wake()` iff the tuple changes.
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        rt.block_on(async {
+            // Drain any permit left by earlier tests.
+            let _ = tokio::time::timeout(Duration::from_millis(5), wake().notified()).await;
+            let unique_a = PairingState {
+                phase: PairingPhase::Paired,
+                binding: "observe-wake-test-a".into(),
+                ..Default::default()
+            };
+            observe(&unique_a);
+            assert!(
+                tokio::time::timeout(Duration::from_millis(50), wake().notified())
+                    .await
+                    .is_ok(),
+                "new pairing tuple must wake import_discovery::wake()"
+            );
+            observe(&unique_a);
+            assert!(
+                tokio::time::timeout(Duration::from_millis(20), wake().notified())
+                    .await
+                    .is_err(),
+                "identical pairing tuple must NOT wake import_discovery::wake()"
+            );
+        });
+    }
+
+    #[test]
+    fn discovery_mutations_notify_and_unsubscribed_lock_unlock_recovers() {
+        use observer_model::PairingState;
+
+        // AppData is hidden on Windows; use a temp directory under current_dir like
+        // `discovery_native_repeat_loss_and_late_cancellation`.
+        let temp = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
+        let home = temp.path();
+        let downloads = home.join("dl");
+        fs::create_dir(&downloads).unwrap();
+        let sample = downloads.join("note.enex");
+        fs::write(&sample, b"source").unwrap();
+        fs::File::options()
+            .write(true)
+            .open(&sample)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(30))
+            .unwrap();
+
+        let d = Discovery::new(home, home.to_owned(), Some(downloads));
+        let mark = pl_transport_win::unknown_journals::mark_spec_for_jid(
+            "f30ed159-ef46-8e9c-913f-e49f0fe7d201",
+        )
+        .expect("mark spec");
+        let paired = PairingState {
+            phase: PairingPhase::Paired,
+            binding: "bind-1".into(),
+            mark: Some(mark),
+            ..Default::default()
+        };
+
+        let mut rx = on_changes();
+        let before_ver = *rx.borrow_and_update();
+
+        // 1. Initial paired step unlocks discovery (unsubscribed); unlocked state omits "locked".
+        let mut last = String::new();
+        let step1 =
+            apply_start_pairing_step(&d, &mut last, &paired, Some(("bind-1", "a · b")), true);
+        assert_eq!(last, "bind-1");
+        assert!(step1.state_changed);
+        assert!(!step1.run_tick);
+        assert!(!d.subscribed());
+        assert!(d.state_for("bind-1").get("locked").is_none());
+
+        // 2. Suspend (`power(false)` / `Refused`) increments `on_changes()` and sets `locked: true`.
+        apply_discovery_suspend(&d);
+        let v_suspend = *rx.borrow_and_update();
+        assert!(v_suspend > before_ver);
+        assert_eq!(d.state_for("bind-1")["locked"], json!(true));
+
+        // 3. Subsequent wake step while paired & unsubscribed with `last == pairing.binding`
+        // runs `update(..., !active)` and unlocks discovery cleanly.
+        let step_unlock =
+            apply_start_pairing_step(&d, &mut last, &paired, Some(("bind-1", "a · b")), true);
+        assert!(
+            step_unlock.state_changed,
+            "unsubscribed lock -> unlock must report state_changed so notify_changes fires"
+        );
+        assert!(d.state_for("bind-1").get("locked").is_none());
+
+        // 4. `apply_discovery_offline` increments `on_changes()`.
+        apply_discovery_offline(&d, "bind-1");
+        let v_offline = *rx.borrow_and_update();
+        assert!(v_offline > v_suspend);
+
+        // 5. Real action lifecycle: check_downloads -> enable_repeat -> choose -> confirm ->
+        // finish -> error mutation -> stale_stop no-op -> real stop.
+        let cat = json!({"version":1,"import_discovery":{"version":1,"formats":["enex"]}});
+        d.update("bind-1", "a · b", Some(&cat), false);
+        d.authority("bind-1", (1, 0));
+
+        assert!(apply_discovery_action(&d, "bind-1", "check_downloads", "").is_ok());
+        let v_check = *rx.borrow_and_update();
+        assert!(v_check > v_offline);
+
+        let one_time_id = d.state_for("bind-1")["one_time"]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(apply_discovery_action(&d, "bind-1", "enable_repeat", &one_time_id).is_ok());
+        assert!(d.subscribed());
+        let v_repeat = *rx.borrow_and_update();
+        assert!(v_repeat > v_check);
+
+        // Real error that mutates `s.issue` (non-stale_stop) must still notify.
+        assert!(apply_discovery_action(&d, "bind-1", "choose", "nonexistent-row-id").is_err());
+        let v_err = *rx.borrow_and_update();
+        assert!(v_err > v_repeat);
+        assert!(!d.state_for("bind-1")["issue"].is_null());
+
+        // No-op `stale_stop` must NOT fire a spurious change notification.
+        assert!(apply_discovery_action(&d, "bind-1", "stop", "wrong-repeat-id").is_err());
+        assert_eq!(*rx.borrow_and_update(), v_err);
+
+        // Full choose -> confirm -> apply_discovery_finish notifies on finish.
+        let row_id = d.state_for("bind-1")["repeat_check"]["rows"][0]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(apply_discovery_action(&d, "bind-1", "choose", &row_id).is_ok());
+        let confirm_id = d.state_for("bind-1")["confirmation"]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let Effect::Import(choice) =
+            apply_discovery_action(&d, "bind-1", "confirm", &confirm_id).unwrap()
+        else {
+            panic!("expected Effect::Import");
+        };
+        let v_confirm = *rx.borrow_and_update();
+        assert!(v_confirm > v_err);
+        apply_discovery_finish(&d, &choice, true);
+        let v_finish = *rx.borrow_and_update();
+        assert!(v_finish > v_confirm);
+
+        // Real `stop` with matching repeat_check id unsubscribes and notifies.
+        let repeat_id = d.state_for("bind-1")["repeat_check"]["id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        assert!(apply_discovery_action(&d, "bind-1", "stop", &repeat_id).is_ok());
+        assert!(!d.subscribed());
+        let v_stop = *rx.borrow_and_update();
+        assert!(v_stop > v_finish);
     }
 }
