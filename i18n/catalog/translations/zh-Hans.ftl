@@ -250,7 +250,7 @@ windows.tray.onconnectedtoyourjournal = 已开启，已连接到你的 journal
 
 windows.tray.onnotconnectedtoajournal = 已开启，未连接到 journal
 
-windows.tray.onsavedonthispc = 已开启，已保存在这台电脑上
+windows.tray.onsavedonthispc = 已开启，已保存在这台 PC 上
 
 windows.tray.updateready = 更新已就绪 · 退出并重新打开时会安装
 
@@ -2037,7 +2037,7 @@ windows.import.discovery.confirmregularkeepableunsized = 这个文件会传到�
 
 windows.import.discovery.defermark = 先确认你的 journal 标记再查找导出。你仍可手动选择文件。
 
-windows.import.discovery.deferoffline = 目前无法连接你的 journal，因此此应用无法确认支持哪些导出格式。手动选择文件，或在连接后重试。
+windows.import.discovery.deferoffline = 目前连不上你的 journal，所以这个应用无法确认你的 journal 支持哪些导出格式。手动选择文件，或在连接后重试。
 
 windows.import.discovery.deferunpaired = 连接 journal 即可在这里查找导出。你的 journal 会告诉此应用支持哪些格式。你仍可手动选择文件。
 
@@ -2061,13 +2061,13 @@ windows.import.discovery.emptypartial = 在 { $folder } 中未找到支持的导
 
 windows.import.discovery.heading = 查找导出
 
-windows.import.discovery.issueaccess = solstone 应用无法打开此项目。检查文件夹权限或选择其他文件夹。
+windows.import.discovery.issueaccess = solstone 应用无法打开此项。检查文件夹权限或选择其他文件夹。
 
-windows.import.discovery.issuechanged = 此项目自上次检查后已发生变化。查看更新后的详细信息并重新选择。
+windows.import.discovery.issuechanged = 此项自上次检查后已发生变化。查看更新后的详细信息并重新选择。
 
-windows.import.discovery.issuefailed = 无法为此项目做好导入准备。再次检查后再试一次。
+windows.import.discovery.issuefailed = 无法为此项做好导入准备。再次检查后再试一次。
 
-windows.import.discovery.issuegone = 该项目已不在 { $folder } 中。再次检查以刷新列表。
+windows.import.discovery.issuegone = 该项已不在 { $folder } 中。再次检查以刷新列表。
 
 windows.import.discovery.issueunavailable = 无法为此次导入确认你的 journal。检查 journal 连接后重试。
 
@@ -2205,7 +2205,7 @@ windows.import.discovery.splitgap = { $count ->
    *[other] 此处缺少第 { $missing } 卷，且总卷数未知。solstone 应用不会自动合并分卷。
 }
 
-windows.import.discovery.splitguidance = 要顺畅导入，就重新申请只包含所需产品的较小 Google Takeout 导出。
+windows.import.discovery.splitguidance = 要顺畅导入，就重新申请只包含所需产品的较小的 Google Takeout 导出。
 
 windows.import.discovery.splitheading = { $count ->
    *[other] 可能的分卷导出 · 找到 { $count } 个分卷
@@ -2225,7 +2225,7 @@ windows.import.discovery.switchheading = 将重复检查切换到 { $newfolder }
 
 windows.import.discovery.switchkeep = 保留 { $oldfolder }
 
-windows.import.discovery.xdghome = 这台电脑未设置单独的下载文件夹。solstone 应用不会检查你的整个主文件夹；请改为选择特定文件夹。
+windows.import.discovery.xdghome = 这台电脑未设置单独的下载文件夹。solstone 应用不会检查你的整个主文件夹；改为选择特定文件夹。
 
 windows.import.tilediscovery = { $count ->
    *[other] { $count } 个可能的导出
@@ -2667,7 +2667,7 @@ windows.glow.state.savefailed.storagefull = 存储空间已满，无法保存 gl
 windows.glow.state.sendconflict = 无法将 glow 添加到你的 journal，已留在这台设备上。
 windows.home.tile.a11y.hint = 打开这张卡片
 windows.home.tile.a11y.kind = 卡片
-windows.home.tile.a11y.moved = 已移动到第 { $position } 位，共 { $count } 位
+windows.home.tile.a11y.moved = 已移到第 { $position } 位，共 { $count } 张
 windows.home.tile.menu.earlier = 往前移
 windows.home.tile.menu.later = 往后移
 windows.home.tile.menu.unpin = 从主页移除
