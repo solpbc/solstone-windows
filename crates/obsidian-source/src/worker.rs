@@ -21,6 +21,7 @@ pub const SOURCE: &str = "obsidian";
 pub const CAPABILITY: &str = "obsidian_notes";
 
 const TICK: Duration = Duration::from_secs(2);
+const IDLE_WAIT: Duration = Duration::from_secs(3600);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(30);
 const VAULT_CHECK_RETRY: Duration = Duration::from_secs(30);
 const CLOSE_BATCH: usize = 500;
@@ -212,6 +213,8 @@ pub(crate) struct Worker<J: Journal> {
     capability: CapabilityCache,
     was_paused: bool,
     last_scan_ok: bool,
+    #[cfg(test)]
+    close_dispatches: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl<J: Journal> Worker<J> {
@@ -255,12 +258,19 @@ impl<J: Journal> Worker<J> {
             capability: CapabilityCache::default(),
             was_paused: false,
             last_scan_ok: true,
+            #[cfg(test)]
+            close_dispatches: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         };
         (handle, worker)
     }
 
     pub(crate) fn set_engine(&mut self, engine: Engine) {
         self.engine = Some(engine);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn close_dispatch_counter(&self) -> Arc<std::sync::atomic::AtomicUsize> {
+        Arc::clone(&self.close_dispatches)
     }
 
     /// Run the engine off the async runtime.
@@ -282,6 +292,9 @@ impl<J: Journal> Worker<J> {
     }
 
     pub(crate) async fn run(mut self) {
+        if self.engine.is_some() {
+            self.publish();
+        }
         loop {
             if self.engine.is_none() {
                 break;
@@ -290,12 +303,24 @@ impl<J: Journal> Worker<J> {
             while let Ok(command) = self.commands.try_recv() {
                 self.handle(command).await;
             }
-            let busy = self.step().await;
-            self.publish();
+            let is_on = self.engine.as_ref().is_some_and(Engine::is_on);
+            let busy = if is_on {
+                let b = self.step().await;
+                self.publish();
+                b
+            } else {
+                false
+            };
             if self.engine.is_none() {
                 break;
             }
-            let wait = if busy { Duration::ZERO } else { TICK };
+            let wait = if !self.engine.as_ref().is_some_and(Engine::is_on) {
+                IDLE_WAIT
+            } else if busy {
+                Duration::ZERO
+            } else {
+                TICK
+            };
             let event = folder_worker::wait(&mut self.commands, &self.wake, wait).await;
             match event {
                 Event::Command(command) => self.handle(command).await,
@@ -487,7 +512,14 @@ impl<J: Journal> Worker<J> {
             self.was_paused = true;
         }
         if !paused && !paused_now {
-            if self.last_scan_ok {
+            if self.last_scan_ok
+                && self
+                    .engine
+                    .as_ref()
+                    .is_some_and(|e| e.has_pending_windows() || e.needs_recovery())
+            {
+                #[cfg(test)]
+                self.close_dispatches.fetch_add(1, Ordering::Relaxed);
                 let closed = self
                     .with_engine(|engine| engine.close_due_windows(CLOSE_BATCH))
                     .await;

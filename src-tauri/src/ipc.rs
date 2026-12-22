@@ -2279,5 +2279,7 @@ pub async fn agent_sessions_set(
     if !matches!(action.as_str(), "on" | "once" | "off") {
         return Err("invalid_action".to_owned());
     }
-    crate::obsidian::sessions(&action, agent, String::new()).await
+    let out = crate::obsidian::sessions(&action, agent, String::new()).await?;
+    crate::obsidian::wake_sessions();
+    Ok(out)
 }

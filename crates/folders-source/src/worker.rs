@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use solstone_folder_sync::photo_contract::{FolderPhotoConfigureRequest, WantedNonCopyStatus};
 use solstone_folder_sync::photo_sync::{
@@ -20,6 +20,7 @@ use solstone_folder_sync::worker::{
 };
 use source_counters::SharedCounters;
 use tokio::sync::{mpsc, oneshot, watch};
+use tokio::time::Instant;
 
 use crate::engine::{
     CLOUD_RELEASE_MAX_PER_PASS, DeliveryOutcome, Engine, OverlapContext,
@@ -33,6 +34,7 @@ use crate::types::{
 use crate::wire::{FolderTransport, PhotoRouteOutcome, PhotoUploadOutcome};
 
 const LOOK_EVERY: Duration = Duration::from_secs(5);
+const IDLE_WAIT: Duration = Duration::from_secs(3600);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(60);
 const CLOUD_RELEASE_PASS_BUDGET: Duration = Duration::from_secs(10);
 
@@ -340,9 +342,39 @@ async fn run_loop<T: FolderTransport>(
         cap_cache.listed(),
     )
     .await;
+    // If paired on boot with zero active folders, hydrate journal capabilities
+    // once so `journal_lists` / `journal_lists_folder_photos` are honest before
+    // parking at IDLE_WAIT (no filesystem scans or repeated polls).
+    if transport.is_paired() && !state.as_ref().is_some_and(|eng| eng.has_active_work(true)) {
+        let _ = hydrate_journal_metadata(
+            &mut state,
+            &transport,
+            &generation,
+            &mut cap_cache,
+            &mut photo_cap,
+            &mut supported_check,
+        )
+        .await;
+        let computer_paused = paused();
+        let _ = publish_snapshot(
+            &mut state,
+            &published,
+            &changes_tx,
+            &mut rev,
+            &facets,
+            facets_state,
+            computer_paused,
+            &*transport,
+            cap_cache.listed(),
+        )
+        .await;
+    }
+    let mut last_idle_net = (transport.is_paired(), transport.is_offline());
 
     loop {
+        let mut restarted = false;
         if wake.take_restart() {
+            restarted = true;
             cap_cache.clear();
             photo_cap = None;
             supported_check.defer(Duration::ZERO);
@@ -359,176 +391,196 @@ async fn run_loop<T: FolderTransport>(
             .await;
         }
 
-        if schedule.due() {
-            let paired = transport.is_paired();
-            let listed = paired && cap_cache.check(&*transport, CAPABILITY_RETRY).await;
-            let photo_listed = if paired {
-                let now_inst = Instant::now();
-                let need_photo_cap = match photo_cap {
-                    Some((Capability::Supported, _)) => false,
-                    Some((_, until)) => now_inst >= until,
-                    None => true,
+        let paired_now = transport.is_paired();
+        let can_drain_photo_turn_offs =
+            paired_now && !matches!(photo_cap, Some((Capability::NotListed, _)));
+        let active_work = state
+            .as_ref()
+            .is_some_and(|eng| eng.has_active_work(can_drain_photo_turn_offs));
+
+        if active_work {
+            if schedule.due() {
+                let (listed, photo_listed) = hydrate_journal_metadata(
+                    &mut state,
+                    &transport,
+                    &generation,
+                    &mut cap_cache,
+                    &mut photo_cap,
+                    &mut supported_check,
+                )
+                .await;
+                let paused_now = paused();
+                let offline_now = transport.is_offline();
+                let has_pending_cmd = !commands.is_empty();
+                let allow_cloud_fetch = !paused_now && listed && !offline_now && !has_pending_cmd;
+                let extra_pause = if offline_now {
+                    CloudDownloadPauseReason::Offline
+                } else {
+                    CloudDownloadPauseReason::None
                 };
-                if need_photo_cap {
-                    let gen_cap = generation.load(Ordering::Acquire);
-                    let cap = transport.folder_photos_capability().await;
-                    if generation.load(Ordering::Acquire) == gen_cap {
-                        let listed_photos = match cap {
-                            Capability::Supported => Some(true),
-                            Capability::NotListed => Some(false),
-                            Capability::Unknown => None,
-                        };
-                        photo_cap = Some((cap, now_inst + CAPABILITY_RETRY));
-                        let _ = folder_worker::with_state(&mut state, move |eng| {
-                            eng.set_journal_lists_folder_photos(listed_photos);
+                if !has_pending_cmd {
+                    stop_cloud.store(false, Ordering::Release);
+                }
+                let stop_flag = Arc::clone(&stop_cloud);
+                let _ = folder_worker::with_state(&mut state, move |eng| {
+                    eng.scan_all_with_options(allow_cloud_fetch, extra_pause, Some(&stop_flag));
+                })
+                .await;
+                let interrupted_probes = drain_pending_photo_probes(
+                    &mut state,
+                    &platform,
+                    &photo_counters,
+                    &stop_cloud,
+                    &wake,
+                    &commands,
+                )
+                .await;
+                drain_due_cloud_releases(&mut state, &platform, &stop_cloud, &commands).await;
+                if listed {
+                    // Offer queued owner actions a turn between uploads, including commands
+                    // arriving while the previous receipt is being published.
+                    while !wake.restart_pending() && !commands.is_closed() && commands.is_empty() {
+                        let paused_now = paused();
+                        let gen_before = generation.load(Ordering::Acquire);
+                        let next = folder_worker::with_state(&mut state, move |eng| {
+                            eng.next_delivery(paused_now)
                         })
+                        .await
+                        .ok()
+                        .flatten()
+                        .flatten();
+                        let Some(delivery) = next else {
+                            break;
+                        };
+                        if generation.load(Ordering::Acquire) != gen_before
+                            || paused()
+                            || !commands.is_empty()
+                            || commands.is_closed()
+                        {
+                            break;
+                        }
+                        let reply = folder_worker::deliver(&*transport, &delivery, None)
+                            .await
+                            .flatten();
+                        // Discard late outcome if pairing restarted while upload was in flight.
+                        if generation.load(Ordering::Acquire) != gen_before {
+                            break;
+                        }
+                        let outcome = reply.unwrap_or(DeliveryOutcome::Hold);
+                        let held = matches!(outcome, DeliveryOutcome::Hold);
+                        let _ = folder_worker::with_state(&mut state, move |eng| {
+                            eng.record_outcome(&delivery, outcome);
+                        })
+                        .await;
+                        if held {
+                            break;
+                        }
+                        drain_due_cloud_releases(&mut state, &platform, &stop_cloud, &commands)
+                            .await;
+                        let _ = publish_snapshot(
+                            &mut state,
+                            &published,
+                            &changes_tx,
+                            &mut rev,
+                            &facets,
+                            facets_state,
+                            paused_now,
+                            &*transport,
+                            cap_cache.listed(),
+                        )
                         .await;
                     }
                 }
-                matches!(photo_cap, Some((Capability::Supported, _)))
-            } else {
-                false
-            };
-            if listed && supported_check.due() {
-                if let Some(sup) = transport.fetch_supported().await {
-                    let _ = folder_worker::with_state(&mut state, move |eng| {
-                        eng.set_supported_list(sup);
-                    })
-                    .await;
-                    supported_check.defer(Duration::from_secs(300));
-                } else {
-                    supported_check.defer(CAPABILITY_RETRY);
-                }
-            }
-            let paused_now = paused();
-            let offline_now = transport.is_offline();
-            let has_pending_cmd = !commands.is_empty();
-            let allow_cloud_fetch = !paused_now && listed && !offline_now && !has_pending_cmd;
-            let extra_pause = if offline_now {
-                CloudDownloadPauseReason::Offline
-            } else {
-                CloudDownloadPauseReason::None
-            };
-            if !has_pending_cmd {
-                stop_cloud.store(false, Ordering::Release);
-            }
-            let stop_flag = Arc::clone(&stop_cloud);
-            let _ = folder_worker::with_state(&mut state, move |eng| {
-                eng.scan_all_with_options(allow_cloud_fetch, extra_pause, Some(&stop_flag));
-            })
-            .await;
-            let interrupted_probes = drain_pending_photo_probes(
-                &mut state,
-                &platform,
-                &photo_counters,
-                &stop_cloud,
-                &wake,
-                &commands,
-            )
-            .await;
-            drain_due_cloud_releases(&mut state, &platform, &stop_cloud, &commands).await;
-            if listed {
-                // Offer queued owner actions a turn between uploads, including commands
-                // arriving while the previous receipt is being published.
-                while !wake.restart_pending() && !commands.is_closed() && commands.is_empty() {
-                    let paused_now = paused();
-                    let gen_before = generation.load(Ordering::Acquire);
-                    let next = folder_worker::with_state(&mut state, move |eng| {
-                        eng.next_delivery(paused_now)
-                    })
-                    .await
-                    .ok()
-                    .flatten()
-                    .flatten();
-                    let Some(delivery) = next else {
-                        break;
-                    };
-                    if generation.load(Ordering::Acquire) != gen_before
-                        || paused()
-                        || !commands.is_empty()
-                        || commands.is_closed()
-                    {
-                        break;
-                    }
-                    let reply = folder_worker::deliver(&*transport, &delivery, None)
-                        .await
-                        .flatten();
-                    // Discard late outcome if pairing restarted while upload was in flight.
-                    if generation.load(Ordering::Acquire) != gen_before {
-                        break;
-                    }
-                    let outcome = reply.unwrap_or(DeliveryOutcome::Hold);
-                    let held = matches!(outcome, DeliveryOutcome::Hold);
-                    let _ = folder_worker::with_state(&mut state, move |eng| {
-                        eng.record_outcome(&delivery, outcome);
-                    })
-                    .await;
-                    if held {
-                        break;
-                    }
-                    drain_due_cloud_releases(&mut state, &platform, &stop_cloud, &commands).await;
-                    let _ = publish_snapshot(
+                if photo_listed
+                    && !wake.restart_pending()
+                    && !commands.is_closed()
+                    && commands.is_empty()
+                {
+                    sync_folder_photos(
                         &mut state,
+                        &state_dir,
+                        &platform,
+                        &photo_counters,
+                        &transport,
                         &published,
                         &changes_tx,
                         &mut rev,
                         &facets,
                         facets_state,
-                        paused_now,
-                        &*transport,
+                        &generation,
+                        &wake,
+                        &stop_cloud,
+                        &commands,
+                        &paused,
                         cap_cache.listed(),
+                        &mut photo_cap,
                     )
                     .await;
                 }
+                if interrupted_probes {
+                    schedule.defer(Duration::ZERO);
+                } else {
+                    schedule.defer(LOOK_EVERY);
+                }
             }
-            if photo_listed
-                && !wake.restart_pending()
-                && !commands.is_closed()
-                && commands.is_empty()
-            {
-                sync_folder_photos(
+
+            let computer_paused = paused();
+            let _ = publish_snapshot(
+                &mut state,
+                &published,
+                &changes_tx,
+                &mut rev,
+                &facets,
+                facets_state,
+                computer_paused,
+                &*transport,
+                cap_cache.listed(),
+            )
+            .await;
+            last_idle_net = (transport.is_paired(), transport.is_offline());
+        } else {
+            let current_net = (transport.is_paired(), transport.is_offline());
+            let should_hydrate_idle =
+                current_net == (true, false) && (restarted || !last_idle_net.0 || last_idle_net.1);
+            if should_hydrate_idle {
+                let _ = hydrate_journal_metadata(
                     &mut state,
-                    &state_dir,
-                    &platform,
-                    &photo_counters,
                     &transport,
+                    &generation,
+                    &mut cap_cache,
+                    &mut photo_cap,
+                    &mut supported_check,
+                )
+                .await;
+            }
+            if restarted || current_net != last_idle_net {
+                let computer_paused = paused();
+                let _ = publish_snapshot(
+                    &mut state,
                     &published,
                     &changes_tx,
                     &mut rev,
                     &facets,
                     facets_state,
-                    &generation,
-                    &wake,
-                    &stop_cloud,
-                    &commands,
-                    &paused,
+                    computer_paused,
+                    &*transport,
                     cap_cache.listed(),
-                    &mut photo_cap,
                 )
                 .await;
-            }
-            if interrupted_probes {
-                schedule.defer(Duration::ZERO);
-            } else {
-                schedule.defer(LOOK_EVERY);
+                last_idle_net = current_net;
             }
         }
 
-        let computer_paused = paused();
-        let _ = publish_snapshot(
-            &mut state,
-            &published,
-            &changes_tx,
-            &mut rev,
-            &facets,
-            facets_state,
-            computer_paused,
-            &*transport,
-            cap_cache.listed(),
-        )
-        .await;
-
-        let delay = schedule.remaining().min(LOOK_EVERY);
+        let still_active = state.as_ref().is_some_and(|eng| {
+            let can_drain =
+                transport.is_paired() && !matches!(photo_cap, Some((Capability::NotListed, _)));
+            eng.has_active_work(can_drain)
+        });
+        let delay = if still_active {
+            schedule.remaining().min(LOOK_EVERY)
+        } else {
+            IDLE_WAIT
+        };
         match folder_worker::wait(&mut commands, &wake, delay).await {
             Event::Closed => break,
             Event::Wake => continue,
@@ -548,11 +600,45 @@ async fn run_loop<T: FolderTransport>(
             Event::Command(Command::Action { req, reply }) => {
                 match req {
                     FolderActionRequest::RefreshFacets => {
+                        let _ = hydrate_journal_metadata(
+                            &mut state,
+                            &transport,
+                            &generation,
+                            &mut cap_cache,
+                            &mut photo_cap,
+                            &mut supported_check,
+                        )
+                        .await;
                         let (st, list) = transport.fetch_facets().await;
                         facets_state = st;
                         facets = list;
                     }
+                    FolderActionRequest::BeginSetup { path, overlap } => {
+                        let _ = hydrate_journal_metadata(
+                            &mut state,
+                            &transport,
+                            &generation,
+                            &mut cap_cache,
+                            &mut photo_cap,
+                            &mut supported_check,
+                        )
+                        .await;
+                        let _ = folder_worker::with_state(&mut state, move |eng| {
+                            let _ = eng.begin_setup(PathBuf::from(path).as_path(), overlap);
+                        })
+                        .await;
+                        schedule.defer(Duration::ZERO);
+                    }
                     FolderActionRequest::Preview { id, span } => {
+                        let _ = hydrate_journal_metadata(
+                            &mut state,
+                            &transport,
+                            &generation,
+                            &mut cap_cache,
+                            &mut photo_cap,
+                            &mut supported_check,
+                        )
+                        .await;
                         let id_clone = id.clone();
                         let preview = folder_worker::with_state(&mut state, move |eng| {
                             eng.preview_folder_with_items(&id_clone, span)
@@ -636,10 +722,71 @@ async fn run_loop<T: FolderTransport>(
                     cap_cache.listed(),
                 )
                 .await;
+                last_idle_net = (transport.is_paired(), transport.is_offline());
                 let _ = reply.send(snap);
             }
         }
     }
+}
+
+/// Hydrate folder capability, photo capability, and supported-extension list
+/// from the paired journal. Skips `folder_photos_capability` and
+/// `fetch_supported` when offline or when the initial capability probe returned
+/// `Unknown` (`cap_cache.listed().is_none()`), avoiding double offline dials.
+async fn hydrate_journal_metadata<T: FolderTransport>(
+    state: &mut Option<Engine>,
+    transport: &Arc<T>,
+    generation: &Arc<AtomicU64>,
+    cap_cache: &mut CapabilityCache,
+    photo_cap: &mut Option<(Capability, Instant)>,
+    supported_check: &mut CheckSchedule,
+) -> (bool, bool) {
+    let paired = transport.is_paired();
+    if !paired {
+        return (false, false);
+    }
+    let listed = cap_cache.check(&**transport, CAPABILITY_RETRY).await;
+    if cap_cache.listed().is_none() || transport.is_offline() {
+        return (
+            listed,
+            matches!(photo_cap, Some((Capability::Supported, _))),
+        );
+    }
+    let now_inst = Instant::now();
+    let need_photo_cap = match photo_cap {
+        Some((Capability::Supported, _)) => false,
+        Some((_, until)) => now_inst >= *until,
+        None => true,
+    };
+    if need_photo_cap {
+        let gen_cap = generation.load(Ordering::Acquire);
+        let cap = transport.folder_photos_capability().await;
+        if generation.load(Ordering::Acquire) == gen_cap {
+            let listed_photos = match cap {
+                Capability::Supported => Some(true),
+                Capability::NotListed => Some(false),
+                Capability::Unknown => None,
+            };
+            *photo_cap = Some((cap, now_inst + CAPABILITY_RETRY));
+            let _ = folder_worker::with_state(state, move |eng| {
+                eng.set_journal_lists_folder_photos(listed_photos);
+            })
+            .await;
+        }
+    }
+    let photo_listed = matches!(photo_cap, Some((Capability::Supported, _)));
+    if listed && supported_check.due() {
+        if let Some(sup) = transport.fetch_supported().await {
+            let _ = folder_worker::with_state(state, move |eng| {
+                eng.set_supported_list(sup);
+            })
+            .await;
+            supported_check.defer(Duration::from_secs(300));
+        } else {
+            supported_check.defer(CAPABILITY_RETRY);
+        }
+    }
+    (listed, photo_listed)
 }
 
 /// Execute due cloud-file releases OFF the engine lock, bounded by item count

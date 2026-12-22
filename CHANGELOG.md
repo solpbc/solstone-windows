@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- the solstone app does less background work when Obsidian, folders, or both Claude Code and Codex are off.
+
 ## [2.0.82] - 2026-12-22
 
 ### Changed

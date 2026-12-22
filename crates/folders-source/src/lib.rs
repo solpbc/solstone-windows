@@ -7122,4 +7122,345 @@ mod tests {
         assert_eq!(recorded.len(), 1);
         assert_eq!(recorded[0], vec![accepted_id]);
     }
+
+    struct IdleTestTransport {
+        paired: std::sync::atomic::AtomicBool,
+        offline: std::sync::atomic::AtomicBool,
+        cap: Mutex<Capability>,
+        photo_cap: Mutex<Capability>,
+        supported: Mutex<Option<SupportedList>>,
+        cap_calls: std::sync::atomic::AtomicUsize,
+        photo_cap_calls: std::sync::atomic::AtomicUsize,
+        supported_calls: std::sync::atomic::AtomicUsize,
+        facets_calls: std::sync::atomic::AtomicUsize,
+    }
+
+    impl IdleTestTransport {
+        fn new(paired: bool, offline: bool, cap: Capability, photo_cap: Capability) -> Arc<Self> {
+            Arc::new(Self {
+                paired: std::sync::atomic::AtomicBool::new(paired),
+                offline: std::sync::atomic::AtomicBool::new(offline),
+                cap: Mutex::new(cap),
+                photo_cap: Mutex::new(photo_cap),
+                supported: Mutex::new(Some(SupportedList::default())),
+                cap_calls: std::sync::atomic::AtomicUsize::new(0),
+                photo_cap_calls: std::sync::atomic::AtomicUsize::new(0),
+                supported_calls: std::sync::atomic::AtomicUsize::new(0),
+                facets_calls: std::sync::atomic::AtomicUsize::new(0),
+            })
+        }
+    }
+
+    impl Journal for IdleTestTransport {
+        type Upload = SegmentDelivery;
+        type Reply = Option<DeliveryOutcome>;
+
+        fn capability(&self) -> BoxFuture<'_, Capability> {
+            Box::pin(async move {
+                self.cap_calls.fetch_add(1, Ordering::SeqCst);
+                *self.cap.lock().unwrap()
+            })
+        }
+
+        fn pairing_unchanged(&self) -> BoxFuture<'_, bool> {
+            Box::pin(async { true })
+        }
+
+        fn deliver<'a>(&'a self, _: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
+            Box::pin(async { Some(DeliveryOutcome::Delivered) })
+        }
+    }
+
+    impl FolderTransport for IdleTestTransport {
+        fn is_paired(&self) -> bool {
+            self.paired.load(Ordering::Acquire)
+        }
+
+        fn is_offline(&self) -> bool {
+            self.offline.load(Ordering::Acquire)
+        }
+
+        fn fetch_facets(&self) -> BoxFuture<'_, (FacetsAvailability, Vec<FacetOption>)> {
+            Box::pin(async move {
+                self.facets_calls.fetch_add(1, Ordering::SeqCst);
+                (FacetsAvailability::Ready, vec![])
+            })
+        }
+
+        fn fetch_supported(&self) -> BoxFuture<'_, Option<SupportedList>> {
+            Box::pin(async move {
+                self.supported_calls.fetch_add(1, Ordering::SeqCst);
+                self.supported.lock().unwrap().clone()
+            })
+        }
+
+        fn fetch_estimate(
+            &self,
+            _: String,
+            _: Vec<EstimateItem>,
+        ) -> BoxFuture<'_, Option<BackfillEstimate>> {
+            Box::pin(async { None })
+        }
+
+        fn folder_photos_capability(&self) -> BoxFuture<'_, Capability> {
+            Box::pin(async move {
+                self.photo_cap_calls.fetch_add(1, Ordering::SeqCst);
+                *self.photo_cap.lock().unwrap()
+            })
+        }
+    }
+
+    async fn settle_blocking() {
+        for _ in 0..8 {
+            tokio::task::yield_now().await;
+            let _ = tokio::task::spawn_blocking(|| {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            })
+            .await;
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn zero_folders_worker_parks_and_hydrates_on_demand_without_double_offline_dial() {
+        use std::time::Duration;
+        let temp = tempfile::tempdir().unwrap();
+        let state = temp.path().join("state");
+        let home = temp.path().join("home");
+        let folder = home.join("docs");
+        fs::create_dir_all(&folder).unwrap();
+        write_settled(&folder.join("custom.xnote"), b"custom note body");
+        let platform = FakePlatform::new(1_790_000_000_000, 0, home);
+        // Boot unpaired so boot performs 0 transport calls, then transition to paired.
+        let transport =
+            IdleTestTransport::new(false, false, Capability::NotListed, Capability::NotListed);
+        let paused_calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let paused_cb = Arc::clone(&paused_calls);
+        let (handle, worker) = start(
+            state.clone(),
+            platform.clone(),
+            Arc::clone(&transport),
+            Arc::new(move || {
+                paused_cb.fetch_add(1, Ordering::SeqCst);
+                false
+            }),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let task = tokio::spawn(worker);
+        settle_blocking().await;
+
+        let boot_publishes = paused_calls.load(Ordering::SeqCst);
+        // 0 folders: 60 s passes with 0 scans, 0 transport calls, and 0 post-boot publishes.
+        for _ in 0..12 {
+            tokio::time::advance(Duration::from_secs(5)).await;
+            settle_blocking().await;
+        }
+        assert_eq!(transport.cap_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(transport.photo_cap_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(transport.supported_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(paused_calls.load(Ordering::SeqCst), boot_publishes);
+
+        // Become paired while parked (0 folders): RefreshFacets against an older journal
+        // (NotListed) hydrates cap_cache on demand and returns journal_lists == Some(false).
+        transport.paired.store(true, Ordering::Release);
+        let doc = handle.action(FolderActionRequest::RefreshFacets).await;
+        assert_eq!(doc.journal_lists, Some(false));
+        assert_eq!(transport.cap_calls.load(Ordering::SeqCst), 1);
+
+        // Switch journal to capable + photo-capable with a custom supported extension;
+        // restart_setup clears caches; BeginSetup + Preview hydrates before classifying!
+        *transport.cap.lock().unwrap() = Capability::Supported;
+        *transport.photo_cap.lock().unwrap() = Capability::Supported;
+        let mut custom_sup = SupportedList::default();
+        custom_sup.note_extensions.insert("xnote".to_owned());
+        *transport.supported.lock().unwrap() = Some(custom_sup);
+        handle.restart_setup();
+        settle_blocking().await;
+
+        let setup_doc = handle
+            .action(FolderActionRequest::BeginSetup {
+                path: folder.to_string_lossy().into_owned(),
+                overlap: None,
+            })
+            .await;
+        assert_eq!(setup_doc.journal_lists, Some(true));
+        assert_eq!(setup_doc.journal_lists_folder_photos, Some(true));
+        let fid = setup_doc.folders[0].id.clone();
+
+        let prev_doc = handle
+            .action(FolderActionRequest::Preview {
+                id: fid.clone(),
+                span: Span::All,
+            })
+            .await;
+        let preview = prev_doc.folders[0]
+            .preview
+            .as_ref()
+            .expect("preview present");
+        assert!(
+            preview.notes >= 1,
+            "custom supported extension xnote must be classified in Preview reply: {:?}",
+            preview
+        );
+
+        // Negative twin: confirm 1 On folder -> >= 10 active scan cycles over 60 s.
+        let _ = handle
+            .action(FolderActionRequest::Confirm {
+                id: fid.clone(),
+                span: Span::All,
+            })
+            .await;
+        settle_blocking().await;
+        let active_before = paused_calls.load(Ordering::SeqCst);
+        for _ in 0..12 {
+            let before_step = paused_calls.load(Ordering::SeqCst);
+            tokio::time::advance(Duration::from_secs(5)).await;
+            for _ in 0..40 {
+                settle_blocking().await;
+                if paused_calls.load(Ordering::SeqCst) > before_step {
+                    break;
+                }
+            }
+        }
+        assert!(
+            paused_calls.load(Ordering::SeqCst) - active_before >= 10,
+            "1 On folder should keep 5 s polling cadence, got delta {}",
+            paused_calls.load(Ordering::SeqCst) - active_before
+        );
+
+        drop(handle);
+        let _ = task.await;
+
+        // Offline hydration check: paired + offline issues at most 1 capability probe (no double-dial).
+        let state2 = temp.path().join("state2");
+        let off_transport =
+            IdleTestTransport::new(true, true, Capability::Unknown, Capability::Unknown);
+        let (h2, w2) = start(
+            state2,
+            platform.clone(),
+            Arc::clone(&off_transport),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let t2 = tokio::spawn(w2);
+        settle_blocking().await;
+        let _ = h2.action(FolderActionRequest::RefreshFacets).await;
+        assert!(off_transport.cap_calls.load(Ordering::SeqCst) <= 1);
+        assert_eq!(off_transport.photo_cap_calls.load(Ordering::SeqCst), 0);
+        assert_eq!(off_transport.supported_calls.load(Ordering::SeqCst), 0);
+        drop(h2);
+        let _ = t2.await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn off_folder_drains_retrying_cloud_release_and_undrainable_photo_turnoff_parks() {
+        use std::time::{Duration, UNIX_EPOCH};
+        let temp = tempfile::tempdir().unwrap();
+        let state = temp.path().join("state");
+        let home = temp.path().join("home");
+        let folder = home.join("cloud");
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("doc.txt");
+        write_settled(&file, b"hello cloud");
+        fs::File::options()
+            .write(true)
+            .open(&file)
+            .unwrap()
+            .set_modified(UNIX_EPOCH + Duration::from_secs(1_789_000_000))
+            .unwrap();
+
+        let platform = FakePlatform::new(1_790_000_000_000, 0, home);
+        let cloud_key = classify::normalize_path(&folder);
+        platform.cloud_folders.lock().unwrap().insert(cloud_key);
+        let file_key = classify::normalize_path(&file);
+        platform
+            .placeholders
+            .lock()
+            .unwrap()
+            .insert(file_key.clone());
+        platform
+            .busy_releases
+            .lock()
+            .unwrap()
+            .insert(file_key.clone());
+
+        // Seed an Off folder with a pending_cloud_releases item and a pending_photo_turn_off.
+        {
+            let mut eng = Engine::open(state.clone(), platform.clone());
+            eng.set_journal_lists_folder_photos(Some(true));
+            let id = eng.begin_setup(&folder, None).unwrap();
+            eng.set_downloads_from_cloud(&id, true);
+            eng.set_photo_path(&id, true, false);
+            eng.confirm_folder(&id, Span::All).unwrap();
+            eng.scan_all_with_options(true, CloudDownloadPauseReason::None, None);
+            let d = eng.next_delivery(false).expect("closed window delivery");
+            eng.record_outcome(&d, DeliveryOutcome::Delivered);
+            eng.turn_off_folder(&id);
+            assert!(
+                eng.has_active_work(false),
+                "pending_cloud_releases must keep has_active_work(false) true"
+            );
+            assert!(!eng.pending_photo_turn_offs().is_empty());
+        }
+
+        // Pair to a journal where folder_photos is NotListed so pending_photo_turn_offs is undrainable.
+        let transport =
+            IdleTestTransport::new(true, false, Capability::Supported, Capability::NotListed);
+        let paused_calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let paused_cb = Arc::clone(&paused_calls);
+        let (handle, worker) = start(
+            state,
+            platform.clone(),
+            Arc::clone(&transport),
+            Arc::new(move || {
+                paused_cb.fetch_add(1, Ordering::SeqCst);
+                false
+            }),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let task = tokio::spawn(worker);
+        settle_blocking().await;
+        // First pass hits Busy on the cloud release (setting retry_after_ms = +5 min) and sees photo_cap = NotListed.
+        tokio::time::advance(Duration::from_secs(5)).await;
+        settle_blocking().await;
+        assert!(platform.released_paths.lock().unwrap().is_empty());
+
+        // Clear Busy and advance platform clock past CLOUD_RELEASE_RETRY_MS (5 min): worker drains release!
+        platform.busy_releases.lock().unwrap().clear();
+        platform.ms.fetch_add(6 * 60 * 1000, Ordering::SeqCst);
+        for _ in 0..3 {
+            tokio::time::advance(Duration::from_secs(5)).await;
+            settle_blocking().await;
+            if !platform.released_paths.lock().unwrap().is_empty() {
+                break;
+            }
+        }
+        assert!(
+            !platform.released_paths.lock().unwrap().is_empty(),
+            "Off folder retrying pending_cloud_releases should drain once retry cooldown expires"
+        );
+
+        // Wait until the worker finishes `finish_cloud_release` and returns to `wait()`
+        // (a CheckPath command can only be handled once the active pass has completed).
+        let _ = handle
+            .check_path(folder.to_string_lossy().into_owned())
+            .await;
+        settle_blocking().await;
+        // Once cloud release drained and photo_cap == NotListed, worker must park (0 further turns over 60 s).
+        let parked_count = paused_calls.load(Ordering::SeqCst);
+        for _ in 0..12 {
+            tokio::time::advance(Duration::from_secs(5)).await;
+            settle_blocking().await;
+        }
+        assert_eq!(
+            paused_calls.load(Ordering::SeqCst),
+            parked_count,
+            "after cloud release drains and folder_photos is NotListed, worker must park without 5 s spinning"
+        );
+
+        drop(handle);
+        let _ = task.await;
+    }
 }

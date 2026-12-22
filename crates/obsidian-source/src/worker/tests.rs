@@ -827,3 +827,127 @@ async fn failed_cancelled_and_try_again_scans_skip_close_but_deliver_packed_outb
     assert!(f.worker.last_scan_ok);
     assert_eq!(f.journal.delivered_count(), 2);
 }
+
+#[tokio::test(start_paused = true)]
+async fn off_state_parks_without_polling_and_restart_flips_first_send_done() {
+    let temp = tempfile::tempdir().unwrap();
+    let vault = temp.path().join("vault");
+    fs::create_dir_all(vault.join(".obsidian")).unwrap();
+    write_note(&vault, "note.md", "body", T0 - 600_000);
+
+    let clock = Arc::new(AtomicI64::new(T0));
+    let state_dir = temp.path().join("state");
+    // Seed a vault table with first_send_done = true, then turn off so State::Off has persisted table.
+    {
+        let mut eng =
+            Engine::open(state_dir.clone(), Arc::new(TestClock(Arc::clone(&clock)))).unwrap();
+        eng.turn_on(&vault).unwrap();
+        eng.apply_vault_list(&[]).unwrap();
+        eng.scan(&AtomicBool::new(false)).unwrap();
+        clock.fetch_add(600_000, Ordering::SeqCst);
+        let _ = eng.close_due_windows(10).unwrap();
+        if let Some(d) = eng.next_delivery() {
+            eng.record_answer(&d, Answer::Delivered).unwrap();
+        }
+        eng.turn_off().unwrap();
+    }
+
+    let paused_calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let paused_calls_cb = Arc::clone(&paused_calls);
+    let paused: Paused = Arc::new(move || {
+        paused_calls_cb.fetch_add(1, Ordering::Relaxed);
+        false
+    });
+    let eng = Engine::open(state_dir.clone(), Arc::new(TestClock(Arc::clone(&clock)))).unwrap();
+    let journal = FakeJournal::named("j1");
+    let (handle, worker) = Worker::new(Some(eng), Arc::clone(&journal), paused);
+    let task = tokio::spawn(worker.run());
+
+    // Initial boot publish runs once; afterward 60 s passes with 0 paused/publish calls.
+    tokio::task::yield_now().await;
+    let after_boot = paused_calls.load(Ordering::Relaxed);
+    tokio::time::advance(Duration::from_secs(60)).await;
+    tokio::task::yield_now().await;
+    assert_eq!(paused_calls.load(Ordering::Relaxed), after_boot);
+
+    // restart_send() while State::Off runs Engine::restart_send (flipping persisted
+    // first_send_done to false), publishes, and returns to IDLE_WAIT.
+    handle.restart_send();
+    for _ in 0..200 {
+        tokio::task::yield_now().await;
+        if paused_calls.load(Ordering::Relaxed) > after_boot {
+            break;
+        }
+        let _ = tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(5))).await;
+    }
+    let after_restart = paused_calls.load(Ordering::Relaxed);
+    assert!(after_restart > after_boot);
+    // Verify persisted table's first_send_done actually flipped to false on disk.
+    let tables_dir = state_dir.join("tables");
+    let table_json: serde_json::Value = fs::read_dir(&tables_dir)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .find(|e| e.path().extension().and_then(|s| s.to_str()) == Some("json"))
+        .map(|e| serde_json::from_slice(&fs::read(e.path()).unwrap()).unwrap())
+        .expect("persisted vault table json");
+    assert_eq!(
+        table_json["first_send_done"], false,
+        "restart_send while Off must flip persisted first_send_done to false"
+    );
+    tokio::time::advance(Duration::from_secs(60)).await;
+    tokio::task::yield_now().await;
+    assert_eq!(paused_calls.load(Ordering::Relaxed), after_restart);
+
+    // Turning on wakes immediately and runs scheduled steps (negative twin).
+    let doc = handle.turn_on(vault.to_string_lossy().into_owned()).await;
+    assert_ne!(doc.status.state, State::Off);
+    let after_turn_on = paused_calls.load(Ordering::Relaxed);
+    for _ in 0..5 {
+        tokio::time::advance(Duration::from_secs(2)).await;
+        for _ in 0..40 {
+            tokio::task::yield_now().await;
+            if paused_calls.load(Ordering::Relaxed) > after_turn_on {
+                break;
+            }
+            let _ =
+                tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(5))).await;
+        }
+    }
+    assert!(paused_calls.load(Ordering::Relaxed) > after_turn_on);
+
+    drop(handle);
+    let _ = task.await;
+}
+
+#[tokio::test]
+async fn clean_idle_on_worker_skips_close_dispatches_until_new_pending_windows() {
+    let mut f = fixture();
+    write_note(&f.vault, "a.md", "hello", T0 - 600_000);
+    let vault_path = f.vault.clone();
+    f.worker
+        .with_engine(move |e| {
+            e.turn_on(&vault_path).unwrap();
+            e.apply_vault_list(&[]).unwrap();
+        })
+        .await;
+    let dispatches = f.worker.close_dispatch_counter();
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+    // Advance clock past window close so pending closes.
+    f.clock.fetch_add(600_000, Ordering::SeqCst);
+    f.worker.step().await;
+    let after_close = dispatches.load(Ordering::Relaxed);
+    assert!(after_close >= 1);
+
+    // Now clean & idle with zero pending windows: subsequent idle steps perform 0 close dispatches.
+    for _ in 0..5 {
+        f.worker.step().await;
+    }
+    assert_eq!(dispatches.load(Ordering::Relaxed), after_close);
+
+    // Creating a new note makes pending non-empty and re-arms close dispatch.
+    write_note(&f.vault, "b.md", "world", T0 + 600_000);
+    f.worker.next_scan.defer(Duration::ZERO);
+    f.worker.step().await;
+    assert!(dispatches.load(Ordering::Relaxed) > after_close);
+}

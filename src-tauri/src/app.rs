@@ -1444,6 +1444,14 @@ pub fn run(
                 let mut rx = watch_rx;
                 let mut previous_pairing = shared_sync.lock().ok().map(|s| s.pairing.phase);
                 let mut previous_link = shared_sync.lock().ok().and_then(|s| s.journal_link);
+                let mut prev_sessions_pairing = shared_sync
+                    .lock()
+                    .ok()
+                    .map(|s| (s.pairing.phase, s.pairing.binding.clone()));
+                let mut prev_operator_paused = health
+                    .lock()
+                    .ok()
+                    .is_some_and(|h| is_operator_paused(&h));
                 let mut suppress_initial_held_link_binding = arm_cold_notice_boot_suppression(
                     notice_on_launch.as_deref(),
                     resumed_confirmed_binding.as_deref(),
@@ -1542,6 +1550,31 @@ pub fn run(
                             h.sync.actively_transferring = actively_transferring;
                             h.sync.syncing_lingers = syncing_lingers;
                         }
+                        let pairing_changed_for_folders = prev_sessions_pairing
+                            .as_ref()
+                            .map(|(p, b)| (*p, b.as_str()))
+                            != Some((
+                                dump.sync.pairing.phase,
+                                dump.sync.pairing.binding.as_str(),
+                            ));
+                        let link_changed_for_folders = link != previous_link;
+                        if should_wake_sessions_on_health_tick(
+                            prev_sessions_pairing
+                                .as_ref()
+                                .map(|(p, b)| (*p, b.as_str())),
+                            prev_operator_paused,
+                            &dump,
+                        ) {
+                            crate::obsidian::wake_sessions();
+                        }
+                        if pairing_changed_for_folders || link_changed_for_folders {
+                            crate::folders::wake();
+                        }
+                        prev_sessions_pairing = Some((
+                            dump.sync.pairing.phase,
+                            dump.sync.pairing.binding.clone(),
+                        ));
+                        prev_operator_paused = is_operator_paused(&dump);
                         let mut contended =
                             crate::shared_sources::observe(&app, &dump, link_watch.had_network);
                         contended |= crate::tiles::observe(&app, &dump, link_watch.had_network);
@@ -2025,6 +2058,34 @@ fn should_resume_held_link_on_pair(
         return false;
     }
     !notice_pending_for_binding()
+}
+
+fn is_operator_paused(dump: &observer_model::HealthDump) -> bool {
+    matches!(
+        dump.pause,
+        Some(ref pause) if pause.reason == observer_model::PauseReason::Operator
+    )
+}
+
+fn should_wake_on_pairing_ready(
+    previous: Option<(observer_model::PairingPhase, &str)>,
+    dump: &observer_model::HealthDump,
+) -> bool {
+    dump.sync.pairing.phase == observer_model::PairingPhase::Paired
+        && previous
+            != Some((
+                observer_model::PairingPhase::Paired,
+                dump.sync.pairing.binding.as_str(),
+            ))
+}
+
+fn should_wake_sessions_on_health_tick(
+    previous_pairing: Option<(observer_model::PairingPhase, &str)>,
+    previous_operator_paused: bool,
+    dump: &observer_model::HealthDump,
+) -> bool {
+    should_wake_on_pairing_ready(previous_pairing, dump)
+        || (previous_operator_paused && !is_operator_paused(dump))
 }
 
 fn verified_device_notice_binding(dump: &observer_model::HealthDump) -> Option<&str> {
@@ -2651,5 +2712,60 @@ mod tests {
         assert_eq!(remaining, 0);
         assert_eq!(sync.lock().unwrap().upload.quarantined_segments, 0);
         assert_eq!(health.lock().unwrap().sync.upload.quarantined_segments, 0);
+    }
+
+    #[test]
+    fn sessions_wake_transition_covers_boot_unpause_and_pairing_changes() {
+        let mut dump = paired_ready_dump(AppPhase::Observing);
+        dump.sync.pairing.binding = "binding-a".into();
+        // Same paired binding and never paused -> no wake.
+        assert!(!should_wake_sessions_on_health_tick(
+            Some((PairingPhase::Paired, "binding-a")),
+            false,
+            &dump,
+        ));
+        // Boot-pause clearance before iteration 1 (None or SessionLocked) wakes.
+        assert!(should_wake_sessions_on_health_tick(
+            Some((PairingPhase::Paired, "binding-a")),
+            true,
+            &dump,
+        ));
+        let mut locked = dump.clone();
+        locked.pause = Some(observer_model::PauseSnapshot {
+            reason: observer_model::PauseReason::SessionLocked,
+            seconds_remaining: None,
+            away: true,
+        });
+        assert!(should_wake_sessions_on_health_tick(
+            Some((PairingPhase::Paired, "binding-a")),
+            true,
+            &locked,
+        ));
+        // Still operator-paused -> no wake.
+        let mut op_paused = dump.clone();
+        op_paused.pause = Some(observer_model::PauseSnapshot {
+            reason: observer_model::PauseReason::Operator,
+            seconds_remaining: None,
+            away: false,
+        });
+        assert!(!should_wake_sessions_on_health_tick(
+            Some((PairingPhase::Paired, "binding-a")),
+            true,
+            &op_paused,
+        ));
+        // Phase transition NotPaired / AwaitingConfirmation -> Paired wakes.
+        assert!(should_wake_sessions_on_health_tick(
+            Some((PairingPhase::AwaitingConfirmation, "binding-a")),
+            false,
+            &dump,
+        ));
+        // Binding change Paired(A) -> Paired(B) wakes.
+        let mut dump_b = dump.clone();
+        dump_b.sync.pairing.binding = "binding-b".into();
+        assert!(should_wake_sessions_on_health_tick(
+            Some((PairingPhase::Paired, "binding-a")),
+            false,
+            &dump_b,
+        ));
     }
 }

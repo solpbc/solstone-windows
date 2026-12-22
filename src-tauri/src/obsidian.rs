@@ -22,8 +22,20 @@ use obsidian_source::{
 use pl_transport_win::source_upload::{upload_source_file_for_reply, SourceFile, SourceFileReply};
 use pl_transport_win::{ObserverClient, TransportError};
 use tauri::Manager;
+use tokio::sync::Notify;
 
 static HANDLE: OnceLock<ObsidianHandle> = OnceLock::new();
+static SESSIONS_WAKE: OnceLock<Arc<Notify>> = OnceLock::new();
+
+fn sessions_wake_handle() -> Arc<Notify> {
+    Arc::clone(SESSIONS_WAKE.get_or_init(|| Arc::new(Notify::new())))
+}
+
+/// Wake the coding-sessions background worker immediately (permit-retaining so
+/// a wake arriving mid-pass is never lost).
+pub(crate) fn wake_sessions() {
+    sessions_wake_handle().notify_one();
+}
 
 const FILE_CONTENT_TYPE: &str = "application/jsonl";
 
@@ -231,25 +243,212 @@ pub(crate) async fn sessions(
 
 /// How often to ask a journal that has not yet listed final replies.
 const FINALS_RETRY: std::time::Duration = std::time::Duration::from_secs(600);
+/// Base poll cadence while at least one coding-session source is active.
+const SESSION_BASE_POLL: std::time::Duration = std::time::Duration::from_secs(5);
+/// Maximum exponential backoff cap on capability/delivery/local errors.
+const SESSION_MAX_BACKOFF: std::time::Duration = std::time::Duration::from_secs(300);
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum PassOutcome {
+    /// Unpaired, awaiting confirmation, or operator-paused: park until woken.
+    ParkedNotReady,
+    /// Current pairing settled with both agents off, not busy, no pending, no error.
+    ParkedIdle,
+    /// Pairing changed mid-pass to a new gate-open client: re-run immediately.
+    RunAgain,
+    /// Active pass completed cleanly: keep normal 5 s cadence.
+    ActiveOk,
+    /// Missing capability, trouble write, offline capability check, errored off/once, or local error.
+    BackedOff,
+}
+
+fn agents_fully_idle(val: &serde_json::Value) -> bool {
+    ["codex", "claude_code"].iter().all(|a| {
+        val[*a]["enabled"] != true
+            && val[*a]["busy"] != true
+            && val[*a]["pending"].as_u64().unwrap_or_default() == 0
+            && val[*a]["error"] != true
+    })
+}
+
+trait SessionsClient: Send + Sync + 'static {
+    fn gate_open(&self) -> bool;
+    fn pairing_id(&self) -> String;
+    fn same_client(&self, other: &Self) -> bool;
+    fn system_capabilities(&self) -> BoxFuture<'_, Result<Vec<String>, ()>>;
+    fn upload_file<'a>(
+        &'a self,
+        source: &'a str,
+        day: &'a str,
+        segment: &'a str,
+        zone: &'a LocalZone,
+        filename: &'a str,
+        bytes: Vec<u8>,
+    ) -> BoxFuture<'a, SourceFileReply>;
+}
+
+trait SessionsEnv: Send + Sync + 'static {
+    type Client: SessionsClient;
+
+    fn paused(&self) -> bool;
+    fn heard(&self);
+    fn load_client(&self) -> BoxFuture<'_, Option<Self::Client>>;
+    fn sessions_op(
+        &self,
+        action: &str,
+        agent: String,
+        token: String,
+    ) -> BoxFuture<'_, Result<serde_json::Value, String>>;
+    fn read_file(&self, path: std::path::PathBuf) -> BoxFuture<'_, Result<Vec<u8>, ()>>;
+    fn local_zone(&self) -> Option<LocalZone>;
+}
+
+struct ProdClient(Arc<ObserverClient>);
+
+impl SessionsClient for ProdClient {
+    fn gate_open(&self) -> bool {
+        self.0.gate_open()
+    }
+
+    fn pairing_id(&self) -> String {
+        self.0.journal_identity().client_cert_sha256
+    }
+
+    fn same_client(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
+    fn system_capabilities(&self) -> BoxFuture<'_, Result<Vec<String>, ()>> {
+        Box::pin(async move { self.0.system_capabilities().await.map_err(|_| ()) })
+    }
+
+    fn upload_file<'a>(
+        &'a self,
+        source: &'a str,
+        day: &'a str,
+        segment: &'a str,
+        zone: &'a LocalZone,
+        filename: &'a str,
+        bytes: Vec<u8>,
+    ) -> BoxFuture<'a, SourceFileReply> {
+        Box::pin(async move {
+            upload_source_file_for_reply(
+                &self.0,
+                SourceFile {
+                    source,
+                    day,
+                    segment,
+                    zone,
+                    filename,
+                    content_type: "application/json",
+                    bytes,
+                },
+            )
+            .await
+        })
+    }
+}
+
+struct ProdSessionsEnv {
+    load: LoadClient,
+    paused: Arc<dyn Fn() -> bool + Send + Sync>,
+    heard: Heard,
+}
+
+impl SessionsEnv for ProdSessionsEnv {
+    type Client = ProdClient;
+
+    fn paused(&self) -> bool {
+        (self.paused)()
+    }
+
+    fn heard(&self) {
+        (self.heard)();
+    }
+
+    fn load_client(&self) -> BoxFuture<'_, Option<Self::Client>> {
+        Box::pin(async move { (self.load)().await.map(ProdClient) })
+    }
+
+    fn sessions_op(
+        &self,
+        action: &str,
+        agent: String,
+        token: String,
+    ) -> BoxFuture<'_, Result<serde_json::Value, String>> {
+        let action = action.to_owned();
+        Box::pin(async move { sessions(&action, agent, token).await })
+    }
+
+    fn read_file(&self, path: std::path::PathBuf) -> BoxFuture<'_, Result<Vec<u8>, ()>> {
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || std::fs::read(path))
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .ok_or(())
+        })
+    }
+
+    fn local_zone(&self) -> Option<LocalZone> {
+        local_zone()
+    }
+}
 
 async fn sessions_worker(
     load: LoadClient,
     paused: Arc<dyn Fn() -> bool + Send + Sync>,
     heard: Heard,
 ) {
-    let mut asked_finals = None;
+    let env = ProdSessionsEnv {
+        load,
+        paused,
+        heard,
+    };
+    sessions_worker_loop(&env, sessions_wake_handle()).await;
+}
+
+async fn sessions_worker_loop<E: SessionsEnv>(env: &E, wake: Arc<Notify>) {
+    let mut asked_finals: Option<tokio::time::Instant> = None;
+    let mut settled_pairing: Option<String> = None;
+    let mut backoff = SESSION_BASE_POLL;
+
     loop {
-        if !paused() {
-            let _ = send_sessions(&load, &*paused, &heard, &mut asked_finals).await;
+        let outcome = send_sessions_pass(env, &mut asked_finals, &mut settled_pairing).await;
+        match outcome {
+            PassOutcome::ParkedNotReady | PassOutcome::ParkedIdle => {
+                backoff = SESSION_BASE_POLL;
+                wake.notified().await;
+            }
+            PassOutcome::RunAgain => {
+                backoff = SESSION_BASE_POLL;
+            }
+            PassOutcome::ActiveOk => {
+                backoff = SESSION_BASE_POLL;
+                tokio::select! {
+                    () = wake.notified() => {}
+                    () = tokio::time::sleep(SESSION_BASE_POLL) => {}
+                }
+            }
+            PassOutcome::BackedOff => {
+                let wait = backoff;
+                backoff = backoff.saturating_mul(2).min(SESSION_MAX_BACKOFF);
+                tokio::select! {
+                    () = wake.notified() => {
+                        backoff = SESSION_BASE_POLL;
+                    }
+                    () = tokio::time::sleep(wait) => {}
+                }
+            }
         }
-        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
     }
 }
 
 /// Turns last replies on or off by what the journal listed. Only a list the
 /// journal returned decides.
-async fn settle<E>(
-    listed: &Result<Vec<String>, E>,
+async fn settle_env<E: SessionsEnv, Err>(
+    env: &E,
+    listed: &Result<Vec<String>, Err>,
     status: &serde_json::Value,
     pairing: &str,
 ) -> Option<()> {
@@ -260,127 +459,192 @@ async fn settle<E>(
         .iter()
         .any(|c| c == solstone_agent_sessions::FINALS_CAPABILITY);
     if takes && status["finals"] != true {
-        sessions("finals", String::new(), pairing.to_owned())
+        env.sessions_op("finals", String::new(), pairing.to_owned())
             .await
             .ok()?;
     } else if !takes && status["finals"] == true {
-        sessions("finals", String::new(), String::new())
+        env.sessions_op("finals", String::new(), String::new())
             .await
             .ok()?;
     }
     Some(())
 }
 
-async fn send_sessions(
-    load: &LoadClient,
-    paused: &(dyn Fn() -> bool + Send + Sync),
-    heard: &Heard,
-    asked_finals: &mut Option<std::time::Instant>,
-) -> Option<()> {
-    let client = load().await?;
-    if !client.gate_open() {
-        return None;
+async fn send_sessions_pass<E: SessionsEnv>(
+    env: &E,
+    asked_finals: &mut Option<tokio::time::Instant>,
+    settled_pairing: &mut Option<String>,
+) -> PassOutcome {
+    if env.paused() {
+        return PassOutcome::ParkedNotReady;
     }
-    let pairing = client.journal_identity().client_cert_sha256;
+    let Some(client) = env.load_client().await else {
+        *settled_pairing = None;
+        *asked_finals = None;
+        return PassOutcome::ParkedNotReady;
+    };
+    if !client.gate_open() {
+        return PassOutcome::ParkedNotReady;
+    }
+    let pairing = client.pairing_id();
+    let pairing_changed = settled_pairing.as_deref() != Some(pairing.as_str());
+    if pairing_changed {
+        *asked_finals = None;
+    }
+
     // Settle last replies before reading, so that a one-time import that
     // finishes in one pass is read with them. Asked again only after the
     // journal last answered or last replies were last on a while ago.
     let mut fetched = None;
     if asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY) {
-        let before = sessions("status", String::new(), String::new())
+        let Ok(before) = env
+            .sessions_op("status", String::new(), String::new())
             .await
-            .ok()?;
+        else {
+            return PassOutcome::BackedOff;
+        };
+        if !pairing_changed && agents_fully_idle(&before) {
+            return PassOutcome::ParkedIdle;
+        }
         let any_on = ["codex", "claude_code"]
             .iter()
             .any(|a| before[*a]["enabled"] == true || before[*a]["busy"] == true);
         if any_on && before["finals"] != true {
             let listed = client.system_capabilities().await;
-            settle(&listed, &before, &pairing).await?;
+            if settle_env(env, &listed, &before, &pairing).await.is_none() {
+                return PassOutcome::BackedOff;
+            }
             if listed.is_ok() {
-                *asked_finals = Some(std::time::Instant::now());
+                *asked_finals = Some(tokio::time::Instant::now());
             }
             fetched = Some(listed);
         }
     }
-    let state = sessions("scan", String::new(), pairing.clone())
+
+    let Ok(state) = env
+        .sessions_op("scan", String::new(), pairing.clone())
         .await
-        .ok()?;
+    else {
+        return PassOutcome::BackedOff;
+    };
+    *settled_pairing = Some(pairing.clone());
     if state["finals"] == true {
-        *asked_finals = Some(std::time::Instant::now());
+        *asked_finals = Some(tokio::time::Instant::now());
     }
-    if !["codex", "claude_code"]
+    let any_pending = ["codex", "claude_code"]
         .iter()
-        .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0)
-    {
-        return Some(());
+        .any(|a| state[*a]["pending"].as_u64().unwrap_or_default() > 0);
+    if !any_pending {
+        if matches!(fetched, Some(Err(()))) {
+            return PassOutcome::BackedOff;
+        }
+        if agents_fully_idle(&state) {
+            return PassOutcome::ParkedIdle;
+        }
+        let any_on = ["codex", "claude_code"]
+            .iter()
+            .any(|a| state[*a]["enabled"] == true || state[*a]["busy"] == true);
+        let any_error = ["codex", "claude_code"]
+            .iter()
+            .any(|a| state[*a]["error"] == true);
+        if !any_on && any_error {
+            return PassOutcome::BackedOff;
+        }
+        return PassOutcome::ActiveOk;
     }
+
     let fetched = match fetched {
         Some(listed) => listed,
         None => client.system_capabilities().await,
     };
-    settle(&fetched, &state, &pairing).await?;
+    if settle_env(env, &fetched, &state, &pairing).await.is_none() {
+        return PassOutcome::BackedOff;
+    }
     if !fetched
         .unwrap_or_default()
         .iter()
         .any(|c| c == solstone_agent_sessions::CAPABILITY)
     {
         for source in ["claude_code", "codex"] {
-            if state[source]["pending"].as_u64().unwrap_or_default() > 0 {
-                sessions("trouble", source.to_owned(), String::new())
+            if state[source]["pending"].as_u64().unwrap_or_default() > 0
+                && env
+                    .sessions_op("trouble", source.to_owned(), String::new())
                     .await
-                    .ok()?;
+                    .is_err()
+            {
+                return PassOutcome::BackedOff;
             }
         }
-        return None;
+        return PassOutcome::BackedOff;
     }
+
+    let mut had_trouble = false;
     loop {
-        let d: solstone_agent_sessions::Delivery =
-            serde_json::from_value(sessions("next", String::new(), String::new()).await.ok()?)
-                .ok()?;
-        let path = d.path.clone();
-        let bytes = tokio::task::spawn_blocking(move || std::fs::read(path))
-            .await
-            .ok()?
-            .ok()?;
-        let zone = local_zone()?;
-        if !Arc::ptr_eq(&client, &load().await?) {
-            return None;
+        let Ok(next_val) = env.sessions_op("next", String::new(), String::new()).await else {
+            return PassOutcome::BackedOff;
+        };
+        if next_val.is_null() {
+            return if had_trouble {
+                PassOutcome::BackedOff
+            } else {
+                PassOutcome::ActiveOk
+            };
+        }
+        let Ok(d) = serde_json::from_value::<solstone_agent_sessions::Delivery>(next_val) else {
+            return PassOutcome::BackedOff;
+        };
+        let Ok(bytes) = env.read_file(d.path.clone()).await else {
+            return PassOutcome::BackedOff;
+        };
+        let Some(zone) = env.local_zone() else {
+            return PassOutcome::BackedOff;
+        };
+        match env.load_client().await {
+            Some(cur) if client.same_client(&cur) => {}
+            Some(cur) if cur.gate_open() => return PassOutcome::RunAgain,
+            _ => return PassOutcome::ParkedNotReady,
         }
         // Final admission and Off use the same reader lock. Do not await
         // another client lookup between admission and starting the upload.
-        if sessions("ready", d.source.clone(), String::new())
+        let Ok(ready) = env
+            .sessions_op("ready", d.source.clone(), String::new())
             .await
-            .ok()?
-            != true
-        {
+        else {
+            return PassOutcome::BackedOff;
+        };
+        if ready != true {
             continue;
         }
-        if paused() || !client.gate_open() {
-            return None;
+        if env.paused() || !client.gate_open() {
+            return PassOutcome::ParkedNotReady;
         }
-        let reply = upload_source_file_for_reply(
-            &client,
-            SourceFile {
-                source: &d.source,
-                day: &d.day,
-                segment: &d.segment,
-                zone: &zone,
-                filename: d.path.file_name()?.to_str()?,
-                content_type: "application/json",
-                bytes,
-            },
-        )
-        .await;
-        if !Arc::ptr_eq(&client, &load().await?) {
-            return None;
+        let Some(filename) = d.path.file_name().and_then(|n| n.to_str()) else {
+            return PassOutcome::BackedOff;
+        };
+        let reply = client
+            .upload_file(&d.source, &d.day, &d.segment, &zone, filename, bytes)
+            .await;
+        match env.load_client().await {
+            Some(cur) if client.same_client(&cur) => {}
+            Some(cur) if cur.gate_open() => return PassOutcome::RunAgain,
+            _ => return PassOutcome::ParkedNotReady,
         }
-        if !matches!(reply,SourceFileReply::Answered{status:Some(ref s),..} if matches!(s.as_str(),"ok"|"duplicate"|"collision"))
+        if !matches!(reply, SourceFileReply::Answered { status: Some(ref s), .. } if matches!(s.as_str(), "ok" | "duplicate" | "collision"))
         {
-            sessions("trouble", d.source, String::new()).await.ok()?;
+            had_trouble = true;
+            if env
+                .sessions_op("trouble", d.source, String::new())
+                .await
+                .is_err()
+            {
+                return PassOutcome::BackedOff;
+            }
             continue;
         }
-        heard();
-        sessions("ack", d.source, d.token).await.ok()?;
+        env.heard();
+        if env.sessions_op("ack", d.source, d.token).await.is_err() {
+            return PassOutcome::BackedOff;
+        }
     }
 }
 
@@ -1014,5 +1278,513 @@ mod tests {
             )),
             0
         );
+    }
+
+    type UploadHook = Box<dyn Fn() + Send + Sync>;
+    type ScanGate = (
+        tokio::sync::oneshot::Sender<()>,
+        tokio::sync::oneshot::Receiver<()>,
+    );
+
+    #[derive(Clone)]
+    struct MockSessionClient {
+        id: usize,
+        pairing: String,
+        gate: Arc<std::sync::atomic::AtomicBool>,
+        caps: Arc<Mutex<Result<Vec<String>, ()>>>,
+        upload_replies: Arc<Mutex<std::collections::VecDeque<SourceFileReply>>>,
+        on_upload: Arc<Mutex<Option<UploadHook>>>,
+    }
+
+    impl MockSessionClient {
+        fn new(id: usize, pairing: &str, gate_open: bool) -> Self {
+            Self {
+                id,
+                pairing: pairing.to_owned(),
+                gate: Arc::new(std::sync::atomic::AtomicBool::new(gate_open)),
+                caps: Arc::new(Mutex::new(Ok(vec![
+                    solstone_agent_sessions::CAPABILITY.to_owned(),
+                    solstone_agent_sessions::FINALS_CAPABILITY.to_owned(),
+                ]))),
+                upload_replies: Arc::new(Mutex::new(std::collections::VecDeque::new())),
+                on_upload: Arc::new(Mutex::new(None)),
+            }
+        }
+    }
+
+    impl SessionsClient for MockSessionClient {
+        fn gate_open(&self) -> bool {
+            self.gate.load(std::sync::atomic::Ordering::Acquire)
+        }
+
+        fn pairing_id(&self) -> String {
+            self.pairing.clone()
+        }
+
+        fn same_client(&self, other: &Self) -> bool {
+            self.id == other.id
+        }
+
+        fn system_capabilities(&self) -> BoxFuture<'_, Result<Vec<String>, ()>> {
+            Box::pin(async move { self.caps.lock().unwrap().clone() })
+        }
+
+        fn upload_file<'a>(
+            &'a self,
+            _source: &'a str,
+            _day: &'a str,
+            _segment: &'a str,
+            _zone: &'a LocalZone,
+            _filename: &'a str,
+            _bytes: Vec<u8>,
+        ) -> BoxFuture<'a, SourceFileReply> {
+            Box::pin(async move {
+                if let Some(cb) = self.on_upload.lock().unwrap().take() {
+                    cb();
+                }
+                self.upload_replies.lock().unwrap().pop_front().unwrap_or(
+                    SourceFileReply::Answered {
+                        status: Some("ok".to_owned()),
+                        reason_code: None,
+                    },
+                )
+            })
+        }
+    }
+
+    struct MockSessionsEnv {
+        paused: std::sync::atomic::AtomicBool,
+        client: Mutex<Option<MockSessionClient>>,
+        ops_log: Mutex<Vec<(String, String, String)>>,
+        status_json: Mutex<serde_json::Value>,
+        scan_json: Mutex<serde_json::Value>,
+        next_queue: Mutex<std::collections::VecDeque<serde_json::Value>>,
+        fail_op: Mutex<Option<String>>,
+        heard_count: std::sync::atomic::AtomicUsize,
+        scan_gate: Mutex<Option<ScanGate>>,
+    }
+
+    impl MockSessionsEnv {
+        fn idle_json() -> serde_json::Value {
+            serde_json::json!({
+                "finals": false,
+                "claude_code": { "enabled": false, "busy": false, "pending": 0, "error": false },
+                "codex": { "enabled": false, "busy": false, "pending": 0, "error": false },
+            })
+        }
+
+        fn new(client: Option<MockSessionClient>) -> Arc<Self> {
+            Arc::new(Self {
+                paused: std::sync::atomic::AtomicBool::new(false),
+                client: Mutex::new(client),
+                ops_log: Mutex::new(Vec::new()),
+                status_json: Mutex::new(Self::idle_json()),
+                scan_json: Mutex::new(Self::idle_json()),
+                next_queue: Mutex::new(std::collections::VecDeque::new()),
+                fail_op: Mutex::new(None),
+                heard_count: std::sync::atomic::AtomicUsize::new(0),
+                scan_gate: Mutex::new(None),
+            })
+        }
+
+        fn op_count(&self, action: &str) -> usize {
+            self.ops_log
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|(a, _, _)| a == action)
+                .count()
+        }
+    }
+
+    impl SessionsEnv for Arc<MockSessionsEnv> {
+        type Client = MockSessionClient;
+
+        fn paused(&self) -> bool {
+            self.paused.load(std::sync::atomic::Ordering::Acquire)
+        }
+
+        fn heard(&self) {
+            self.heard_count
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+
+        fn load_client(&self) -> BoxFuture<'_, Option<Self::Client>> {
+            Box::pin(async move { self.client.lock().unwrap().clone() })
+        }
+
+        fn sessions_op(
+            &self,
+            action: &str,
+            agent: String,
+            token: String,
+        ) -> BoxFuture<'_, Result<serde_json::Value, String>> {
+            let action = action.to_owned();
+            Box::pin(async move {
+                self.ops_log
+                    .lock()
+                    .unwrap()
+                    .push((action.clone(), agent.clone(), token.clone()));
+                if self.fail_op.lock().unwrap().as_deref() == Some(action.as_str()) {
+                    return Err("simulated_local_error".to_owned());
+                }
+                match action.as_str() {
+                    "status" => Ok(self.status_json.lock().unwrap().clone()),
+                    "scan" => {
+                        let gate = self.scan_gate.lock().unwrap().take();
+                        if let Some((entered_tx, release_rx)) = gate {
+                            let _ = entered_tx.send(());
+                            let _ = release_rx.await;
+                        }
+                        Ok(self.scan_json.lock().unwrap().clone())
+                    }
+                    "next" => Ok(self
+                        .next_queue
+                        .lock()
+                        .unwrap()
+                        .pop_front()
+                        .unwrap_or(serde_json::Value::Null)),
+                    "ready" => Ok(serde_json::Value::Bool(true)),
+                    "finals" | "ack" | "trouble" => Ok(serde_json::json!({ "ok": true })),
+                    _ => Ok(serde_json::Value::Null),
+                }
+            })
+        }
+
+        fn read_file(&self, _path: std::path::PathBuf) -> BoxFuture<'_, Result<Vec<u8>, ()>> {
+            Box::pin(async move { Ok(b"{}".to_vec()) })
+        }
+
+        fn local_zone(&self) -> Option<LocalZone> {
+            Some(LocalZone {
+                utc_offset_seconds: 0,
+                tz: Some("UTC".to_owned()),
+            })
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn sessions_worker_parks_when_unpaired_gated_paused_or_idle_and_wakes_immediately() {
+        let env = MockSessionsEnv::new(None);
+        let wake = Arc::new(Notify::new());
+        let task = tokio::spawn({
+            let env = Arc::clone(&env);
+            let wake = Arc::clone(&wake);
+            async move { sessions_worker_loop(&env, wake).await }
+        });
+
+        // Unpaired: 0 status/scan calls over 60 s.
+        tokio::time::advance(std::time::Duration::from_secs(60)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(env.op_count("status"), 0);
+        assert_eq!(env.op_count("scan"), 0);
+
+        // Paired but !gate_open: still 0 calls over 60 s.
+        let c1 = MockSessionClient::new(1, "pair-1", false);
+        *env.client.lock().unwrap() = Some(c1.clone());
+        wake.notify_one();
+        tokio::time::advance(std::time::Duration::from_secs(60)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(env.op_count("status"), 0);
+        assert_eq!(env.op_count("scan"), 0);
+
+        // Operator-paused with gate open: still 0 calls over 60 s.
+        env.paused.store(true, std::sync::atomic::Ordering::Release);
+        c1.gate.store(true, std::sync::atomic::Ordering::Release);
+        wake.notify_one();
+        tokio::time::advance(std::time::Duration::from_secs(60)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(env.op_count("status"), 0);
+
+        // Unpause + wake: runs 1 initial sync pass for pair-1, then parks idle for 60 s.
+        env.paused
+            .store(false, std::sync::atomic::Ordering::Release);
+        wake.notify_one();
+        tokio::task::yield_now().await;
+        tokio::time::advance(std::time::Duration::from_secs(60)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(env.op_count("status"), 1);
+        assert_eq!(env.op_count("scan"), 1);
+
+        // Switching to pair-2 resets asked_finals and runs a sync pass for pair-2.
+        let c2 = MockSessionClient::new(2, "pair-2", true);
+        *env.client.lock().unwrap() = Some(c2);
+        wake.notify_one();
+        tokio::task::yield_now().await;
+        tokio::time::advance(std::time::Duration::from_secs(60)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(env.op_count("scan"), 2);
+        let last_scan_token = env
+            .ops_log
+            .lock()
+            .unwrap()
+            .iter()
+            .rev()
+            .find(|(a, _, _)| a == "scan")
+            .unwrap()
+            .2
+            .clone();
+        assert_eq!(last_scan_token, "pair-2");
+
+        // Negative twin: enabling an agent resumes 5 s passes (>= 10 over 60 s).
+        let active = serde_json::json!({
+            "finals": true,
+            "claude_code": { "enabled": true, "busy": false, "pending": 0, "error": false },
+            "codex": { "enabled": false, "busy": false, "pending": 0, "error": false },
+        });
+        *env.status_json.lock().unwrap() = active.clone();
+        *env.scan_json.lock().unwrap() = active;
+        let before_active = env.op_count("scan");
+        wake.notify_one();
+        for _ in 0..12 {
+            tokio::time::advance(std::time::Duration::from_secs(5)).await;
+            tokio::task::yield_now().await;
+        }
+        assert!(env.op_count("scan") - before_active >= 10);
+
+        // Mid-pass wake (permit-retaining notify_one): a wake arriving while an idle
+        // scan is in flight is not dropped when that scan finishes with ParkedIdle.
+        let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+        let (release_tx, release_rx) = tokio::sync::oneshot::channel();
+        *env.status_json.lock().unwrap() = MockSessionsEnv::idle_json();
+        *env.scan_json.lock().unwrap() = MockSessionsEnv::idle_json();
+        *env.scan_gate.lock().unwrap() = Some((entered_tx, release_rx));
+        let c3 = MockSessionClient::new(3, "pair-3", true);
+        *env.client.lock().unwrap() = Some(c3);
+        wake.notify_one();
+        entered_rx.await.unwrap();
+        let scans_at_mid = env.op_count("scan");
+        let reenabled = serde_json::json!({
+            "finals": false,
+            "claude_code": { "enabled": true, "busy": false, "pending": 0, "error": false },
+            "codex": { "enabled": false, "busy": false, "pending": 0, "error": false },
+        });
+        *env.status_json.lock().unwrap() = reenabled.clone();
+        *env.scan_json.lock().unwrap() = reenabled;
+        wake.notify_one();
+        let _ = release_tx.send(());
+        tokio::task::yield_now().await;
+        tokio::task::yield_now().await;
+        assert!(
+            env.op_count("scan") > scans_at_mid,
+            "mid-pass notify_one must trigger an immediate follow-up pass instead of parking"
+        );
+
+        task.abort();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn sessions_worker_backoff_clean_delivery_once_error_and_mid_upload_switch() {
+        let c1 = MockSessionClient::new(1, "pair-1", true);
+        let env = MockSessionsEnv::new(Some(c1.clone()));
+        let mut asked_finals = None;
+        let mut settled = None;
+
+        // Clean delivery (ack then next -> Null) returns ActiveOk (no spurious backoff).
+        let with_pending = serde_json::json!({
+            "finals": true,
+            "claude_code": { "enabled": true, "busy": false, "pending": 1, "error": false },
+            "codex": { "enabled": false, "busy": false, "pending": 0, "error": false },
+        });
+        *env.status_json.lock().unwrap() = with_pending.clone();
+        *env.scan_json.lock().unwrap() = with_pending.clone();
+        env.next_queue.lock().unwrap().push_back(serde_json::json!({
+            "source": "claude_code",
+            "day": "20261222",
+            "segment": "100000_300",
+            "path": "/tmp/a.json",
+            "token": "tok-1"
+        }));
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked_finals, &mut settled).await,
+            PassOutcome::ActiveOk
+        );
+        assert_eq!(env.op_count("ack"), 1);
+        assert_eq!(
+            env.heard_count.load(std::sync::atomic::Ordering::Relaxed),
+            1
+        );
+
+        // Enabled agent with finals=false, pending=0, and offline system_capabilities()
+        // must back off rather than re-dialing every 5 s.
+        let active_no_pending = serde_json::json!({
+            "finals": false,
+            "claude_code": { "enabled": true, "busy": false, "pending": 0, "error": false },
+            "codex": { "enabled": false, "busy": false, "pending": 0, "error": false },
+        });
+        *env.status_json.lock().unwrap() = active_no_pending.clone();
+        *env.scan_json.lock().unwrap() = active_no_pending;
+        *c1.caps.lock().unwrap() = Err(());
+        asked_finals = None;
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked_finals, &mut settled).await,
+            PassOutcome::BackedOff
+        );
+        *c1.caps.lock().unwrap() = Ok(vec![
+            solstone_agent_sessions::CAPABILITY.to_owned(),
+            solstone_agent_sessions::FINALS_CAPABILITY.to_owned(),
+        ]);
+        *env.status_json.lock().unwrap() = with_pending.clone();
+        *env.scan_json.lock().unwrap() = with_pending;
+
+        // Mixed-agent (ack + trouble) returns BackedOff.
+        env.next_queue.lock().unwrap().push_back(serde_json::json!({
+            "source": "claude_code",
+            "day": "20261222",
+            "segment": "100000_300",
+            "path": "/tmp/a.json",
+            "token": "tok-2"
+        }));
+        env.next_queue.lock().unwrap().push_back(serde_json::json!({
+            "source": "codex",
+            "day": "20261222",
+            "segment": "100000_300",
+            "path": "/tmp/b.json",
+            "token": "tok-3"
+        }));
+        c1.upload_replies
+            .lock()
+            .unwrap()
+            .push_back(SourceFileReply::Answered {
+                status: Some("ok".to_owned()),
+                reason_code: None,
+            });
+        c1.upload_replies
+            .lock()
+            .unwrap()
+            .push_back(SourceFileReply::Answered {
+                status: None,
+                reason_code: Some("server_error".to_owned()),
+            });
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked_finals, &mut settled).await,
+            PassOutcome::BackedOff
+        );
+
+        // Missing capability returns BackedOff and writes trouble.
+        *c1.caps.lock().unwrap() = Ok(vec![]);
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked_finals, &mut settled).await,
+            PassOutcome::BackedOff
+        );
+        // Offline system_capabilities() returns BackedOff.
+        *c1.caps.lock().unwrap() = Err(());
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked_finals, &mut settled).await,
+            PassOutcome::BackedOff
+        );
+        *c1.caps.lock().unwrap() = Ok(vec![
+            solstone_agent_sessions::CAPABILITY.to_owned(),
+            solstone_agent_sessions::FINALS_CAPABILITY.to_owned(),
+        ]);
+
+        // Local error returns BackedOff rather than parking.
+        *env.fail_op.lock().unwrap() = Some("scan".to_owned());
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked_finals, &mut settled).await,
+            PassOutcome::BackedOff
+        );
+        *env.fail_op.lock().unwrap() = None;
+
+        // Settled pairing + errored `once` (enabled=false, busy=false, pending=0, error=true)
+        // STILL executes `scan` (clearing dir/retry) and returns BackedOff, not ParkedIdle.
+        let once_err = serde_json::json!({
+            "finals": false,
+            "claude_code": { "enabled": false, "busy": false, "pending": 0, "error": true },
+            "codex": { "enabled": false, "busy": false, "pending": 0, "error": false },
+        });
+        *env.status_json.lock().unwrap() = once_err.clone();
+        *env.scan_json.lock().unwrap() = once_err;
+        asked_finals = None;
+        let scans_before = env.op_count("scan");
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked_finals, &mut settled).await,
+            PassOutcome::BackedOff
+        );
+        assert_eq!(env.op_count("scan"), scans_before + 1);
+
+        // Settled pairing + post-trouble `once` (enabled=false, busy=false, pending=1, error=true)
+        // STILL executes `scan` and delivers the queued file.
+        let once_post_trouble = serde_json::json!({
+            "finals": false,
+            "claude_code": { "enabled": false, "busy": false, "pending": 1, "error": true },
+            "codex": { "enabled": false, "busy": false, "pending": 0, "error": false },
+        });
+        *env.status_json.lock().unwrap() = once_post_trouble.clone();
+        *env.scan_json.lock().unwrap() = once_post_trouble;
+        env.next_queue.lock().unwrap().push_back(serde_json::json!({
+            "source": "claude_code",
+            "day": "20261222",
+            "segment": "100000_300",
+            "path": "/tmp/c.json",
+            "token": "tok-4"
+        }));
+        asked_finals = None;
+        let scans_before2 = env.op_count("scan");
+        let acks_before = env.op_count("ack");
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked_finals, &mut settled).await,
+            PassOutcome::ActiveOk
+        );
+        assert_eq!(env.op_count("scan"), scans_before2 + 1);
+        assert_eq!(env.op_count("ack"), acks_before + 1);
+
+        // Mid-upload switch to a new gate-open client P2 returns RunAgain rather than ParkedNotReady.
+        let env_clone = Arc::clone(&env);
+        *c1.on_upload.lock().unwrap() = Some(Box::new(move || {
+            *env_clone.client.lock().unwrap() = Some(MockSessionClient::new(2, "pair-2", true));
+        }));
+        env.next_queue.lock().unwrap().push_back(serde_json::json!({
+            "source": "claude_code",
+            "day": "20261222",
+            "segment": "100000_300",
+            "path": "/tmp/d.json",
+            "token": "tok-5"
+        }));
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked_finals, &mut settled).await,
+            PassOutcome::RunAgain
+        );
+
+        // Verify exponential backoff progression (5 -> 10 -> 20 -> ...) and wake reset in worker loop.
+        let c3 = MockSessionClient::new(3, "pair-3", true);
+        *c3.caps.lock().unwrap() = Err(());
+        let bo_env = MockSessionsEnv::new(Some(c3));
+        *bo_env.status_json.lock().unwrap() = once_err_backoff();
+        *bo_env.scan_json.lock().unwrap() = once_err_backoff();
+        let wake = Arc::new(Notify::new());
+        let task = tokio::spawn({
+            let bo_env = Arc::clone(&bo_env);
+            let wake = Arc::clone(&wake);
+            async move { sessions_worker_loop(&bo_env, wake).await }
+        });
+        tokio::task::yield_now().await;
+        assert_eq!(bo_env.op_count("scan"), 1);
+        // After 5 s: 2nd scan; after +5 s (t=10): still 2 (backed off to 10 s); at t=15: 3rd scan.
+        tokio::time::advance(std::time::Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(bo_env.op_count("scan"), 2);
+        tokio::time::advance(std::time::Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(bo_env.op_count("scan"), 2);
+        tokio::time::advance(std::time::Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(bo_env.op_count("scan"), 3);
+        // Waking resets backoff back to 5 s.
+        wake.notify_one();
+        tokio::task::yield_now().await;
+        assert_eq!(bo_env.op_count("scan"), 4);
+        tokio::time::advance(std::time::Duration::from_secs(5)).await;
+        tokio::task::yield_now().await;
+        assert_eq!(bo_env.op_count("scan"), 5);
+        task.abort();
+    }
+
+    fn once_err_backoff() -> serde_json::Value {
+        serde_json::json!({
+            "finals": false,
+            "claude_code": { "enabled": false, "busy": false, "pending": 0, "error": true },
+            "codex": { "enabled": false, "busy": false, "pending": 0, "error": false },
+        })
     }
 }

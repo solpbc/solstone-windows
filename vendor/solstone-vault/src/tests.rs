@@ -3248,6 +3248,7 @@ fn close_crash_recovery_rolls_forward_idempotently_and_handles_damaged_and_none_
         serde_json::to_vec(&commit).unwrap(),
     )
     .unwrap();
+    h.engine.arm_close_recovery_for_test();
     assert_eq!(h.scan(), ScanOutcome::Done);
     assert!(!h.root.join("close-commit.json").exists());
     assert!(!h.root.join("close-staging").exists());

@@ -700,6 +700,23 @@ impl Engine {
         &self.ledger.folders
     }
 
+    /// Whether any folder is active or has drainable background work queued.
+    /// `can_drain_photo_turn_offs` should be `true` only when paired to a
+    /// journal that has not reported `folder_photos` as `NotListed`, so
+    /// undrainable turn-offs cannot spin an otherwise idle worker forever.
+    #[must_use]
+    pub fn has_active_work(&self, can_drain_photo_turn_offs: bool) -> bool {
+        if can_drain_photo_turn_offs && !self.ledger.pending_photo_turn_offs.is_empty() {
+            return true;
+        }
+        self.ledger.folders.iter().any(|f| {
+            f.mode != FolderMode::Off
+                || !f.pending_cloud_releases.is_empty()
+                || f.pending_photo_walk.is_some()
+                || !f.pending.is_empty()
+        })
+    }
+
     #[must_use]
     pub fn platform(&self) -> &Arc<dyn FolderPlatform> {
         &self.platform

@@ -150,6 +150,7 @@ async fn install(
     })
     .await;
     slot.kick();
+    crate::obsidian::wake_sessions();
     Some(installed_binding)
 }
 

@@ -320,6 +320,7 @@ pub struct Engine {
     listing_paths: Option<BTreeSet<String>>,
     intake_buf: Vec<Intake>,
     intake_hook: Option<IntakeHook>,
+    close_recovery_needed: bool,
 }
 
 impl Engine {
@@ -347,6 +348,7 @@ impl Engine {
             listing_paths: None,
             intake_buf: Vec::new(),
             intake_hook: None,
+            close_recovery_needed: true,
         };
         engine.recover_close_commit()?;
         engine.outbox.restore_aside()?;
@@ -2008,8 +2010,28 @@ impl Engine {
     fn ensure_recovered(&mut self) -> io::Result<()> {
         if self.pending.needs_rollback() {
             self.rollback_pending()?;
+            self.close_recovery_needed = true;
+            return self.recover_close_commit();
         }
-        self.recover_close_commit()
+        if self.close_recovery_needed {
+            return self.recover_close_commit();
+        }
+        Ok(())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn arm_close_recovery_for_test(&mut self) {
+        self.close_recovery_needed = true;
+    }
+
+    /// Whether the pending window log holds any entries waiting to close.
+    pub fn has_pending_windows(&self) -> bool {
+        !self.pending.is_empty()
+    }
+
+    /// Whether an unfinished rollback or window-close commit still needs recovery.
+    pub fn needs_recovery(&self) -> bool {
+        self.close_recovery_needed || self.pending.needs_rollback()
     }
 
     /// Roll forward an interrupted `close-commit.json` or clean up leftover
@@ -2019,7 +2041,9 @@ impl Engine {
         let bytes = match std::fs::read(&path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                return remove_dir_if_exists(&self.close_staging_dir());
+                remove_dir_if_exists(&self.close_staging_dir())?;
+                self.close_recovery_needed = false;
+                return Ok(());
             }
             Err(error) => return Err(error),
         };
@@ -2130,6 +2154,7 @@ impl Engine {
         store::sync_dir(&self.root);
         remove_dir_if_exists(&staging)?;
         store::sync_dir(&self.root);
+        self.close_recovery_needed = false;
         Ok(())
     }
 
@@ -2314,6 +2339,7 @@ impl Engine {
             return Ok(0);
         }
         let staging = self.close_staging_dir();
+        self.close_recovery_needed = true;
         remove_dir_if_exists(&staging)?;
         let staged = match self.stage_due_windows(&due, max_windows, &staging) {
             Ok(staged) => staged,
@@ -2323,7 +2349,9 @@ impl Engine {
             }
         };
         if staged.closed == 0 {
-            let _ = remove_dir_if_exists(&staging);
+            if remove_dir_if_exists(&staging).is_ok() {
+                self.close_recovery_needed = false;
+            }
             return Ok(0);
         }
         let (table_id, close_tx) = match &self.table {
@@ -3266,5 +3294,109 @@ mod tests {
         assert_eq!(engine.status(false, Some(false)).sealed_waiting, 0);
         engine.turn_off().unwrap();
         assert_eq!(engine.status(false, Some(true)).sealed_waiting, 0);
+    }
+
+    #[test]
+    fn clean_idle_skips_close_commit_reads_and_faults_keep_recovery_armed() {
+        struct StepClock(std::sync::atomic::AtomicI64);
+        impl crate::Clock for StepClock {
+            fn now_ms(&self) -> i64 {
+                self.0.load(std::sync::atomic::Ordering::SeqCst)
+            }
+            fn offset_s_at(&self, _ms: i64) -> i32 {
+                0
+            }
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("state");
+        let vault = temp.path().join("vault");
+        std::fs::create_dir_all(vault.join(".obsidian")).unwrap();
+        let clock = Arc::new(StepClock(std::sync::atomic::AtomicI64::new(
+            1_760_000_000_000,
+        )));
+
+        // 1. Clean open clears recovery flag; planting a sentinel close-commit.json
+        // afterward is untouched by close_due_windows (zero disk reads).
+        let mut engine = Engine::open(root.clone(), clock.clone()).unwrap();
+        assert!(!engine.needs_recovery());
+        assert!(!engine.has_pending_windows());
+        let sentinel_commit = root.join("close-commit.json");
+        let sentinel_staging = root.join("close-staging");
+        std::fs::write(&sentinel_commit, b"{invalid-json-sentinel").unwrap();
+        std::fs::create_dir_all(&sentinel_staging).unwrap();
+        assert_eq!(engine.close_due_windows(10).unwrap(), 0);
+        assert!(sentinel_commit.exists());
+        assert!(sentinel_staging.exists());
+        std::fs::remove_file(&sentinel_commit).unwrap();
+        std::fs::remove_dir_all(&sentinel_staging).unwrap();
+
+        // 2. Fault inside apply_close_commit BEFORE remove_keys (table.save fails;
+        // runtime.storage_fault stays false) leaves needs_recovery() == true and rolls forward on retry.
+        engine.turn_on(&vault).unwrap();
+        engine.apply_vault_list(&[]).unwrap();
+        std::fs::write(vault.join("a.md"), "hello").unwrap();
+        engine.scan(&AtomicBool::new(false)).unwrap();
+        assert!(engine.has_pending_windows());
+        clock
+            .0
+            .fetch_add(600_000, std::sync::atomic::Ordering::SeqCst);
+        let tid = table_id_for(engine.source.vault_root.as_deref().unwrap());
+        let table_tmp = root.join("tables").join(format!(".{tid}.json.tmp"));
+        std::fs::create_dir_all(&table_tmp).unwrap();
+        assert!(engine.close_due_windows(10).is_err());
+        assert!(!engine.runtime.storage_fault);
+        assert!(engine.needs_recovery());
+        assert!(sentinel_commit.exists());
+        std::fs::remove_dir(&table_tmp).unwrap();
+        assert_eq!(engine.close_due_windows(10).unwrap(), 0);
+        assert!(!engine.has_pending_windows());
+        assert!(!engine.needs_recovery());
+        assert!(!sentinel_commit.exists());
+        assert!(engine.next_delivery().is_some());
+
+        // 3. Fault AFTER remove_keys (close-commit.json removal fails because it is a directory):
+        // has_pending_windows() becomes false while needs_recovery() remains true.
+        std::fs::write(vault.join("b.md"), "world").unwrap();
+        engine.scan(&AtomicBool::new(false)).unwrap();
+        assert!(engine.has_pending_windows());
+        clock
+            .0
+            .fetch_add(600_000, std::sync::atomic::Ordering::SeqCst);
+        let keys = engine.pending.due_windows(clock.now_ms(), WINDOW_GRACE_MS);
+        let staged = engine
+            .stage_due_windows(&keys, 10, &sentinel_staging)
+            .unwrap();
+        let commit = CloseCommit {
+            close_tx: engine.table.as_ref().unwrap().close_tx + 1,
+            table_id: Some(tid),
+            vault_name: engine.source.vault_name.clone(),
+            files: staged.files,
+            sent: staged.sent,
+            damaged: staged.damaged,
+            closed_keys: staged.closed_keys,
+        };
+        engine.close_recovery_needed = true;
+        std::fs::create_dir_all(&sentinel_commit).unwrap();
+        assert!(engine.apply_close_commit(&commit).is_err());
+        assert!(!engine.has_pending_windows());
+        assert!(engine.needs_recovery());
+        std::fs::remove_dir(&sentinel_commit).unwrap();
+        assert_eq!(engine.close_due_windows(10).unwrap(), 0);
+        assert!(!engine.needs_recovery());
+        assert!(!sentinel_staging.exists());
+
+        // 4. Double-fault: rollback_pending() succeeds (clearing needs_rollback) and
+        // recover_close_commit() fails when close_recovery_needed started false ->
+        // needs_recovery() stays true so the next call retries recovery cleanly.
+        engine.close_recovery_needed = false;
+        engine.pending.discard_writer();
+        assert!(engine.pending.needs_rollback());
+        std::fs::write(&sentinel_commit, b"{").unwrap();
+        assert!(engine.ensure_recovered().is_err());
+        assert!(!engine.pending.needs_rollback());
+        assert!(engine.needs_recovery());
+        std::fs::remove_file(&sentinel_commit).unwrap();
+        engine.ensure_recovered().unwrap();
+        assert!(!engine.needs_recovery());
     }
 }
