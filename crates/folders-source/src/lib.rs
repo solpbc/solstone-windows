@@ -7421,21 +7421,38 @@ mod tests {
             None,
         );
         let task = tokio::spawn(worker);
-        settle_blocking().await;
-        // First pass hits Busy on the cloud release (setting retry_after_ms = +5 min) and sees photo_cap = NotListed.
-        tokio::time::advance(Duration::from_secs(5)).await;
-        settle_blocking().await;
+        // Wait for the initial publish + first active pass (which hits Busy on the cloud
+        // release, setting retry_after_ms = +5 min, and caches photo_cap = NotListed) WITHOUT
+        // sending any command that would preempt `drain_due_cloud_releases`.
+        for _ in 0..200 {
+            tokio::task::yield_now().await;
+            if paused_calls.load(Ordering::SeqCst) >= 3 {
+                break;
+            }
+            let _ = tokio::task::spawn_blocking(|| {
+                std::thread::sleep(Duration::from_millis(5));
+            })
+            .await;
+        }
+        // Now Pass 1 has completed `drain_due_cloud_releases`; CheckPath synchronizes to `wait()`.
+        let _ = handle
+            .check_path(folder.to_string_lossy().into_owned())
+            .await;
         assert!(platform.released_paths.lock().unwrap().is_empty());
 
         // Clear Busy and advance platform clock past CLOUD_RELEASE_RETRY_MS (5 min): worker drains release!
         platform.busy_releases.lock().unwrap().clear();
         platform.ms.fetch_add(6 * 60 * 1000, Ordering::SeqCst);
-        for _ in 0..3 {
-            tokio::time::advance(Duration::from_secs(5)).await;
-            settle_blocking().await;
+        tokio::time::advance(Duration::from_secs(5)).await;
+        for _ in 0..200 {
+            tokio::task::yield_now().await;
             if !platform.released_paths.lock().unwrap().is_empty() {
                 break;
             }
+            let _ = tokio::task::spawn_blocking(|| {
+                std::thread::sleep(Duration::from_millis(5));
+            })
+            .await;
         }
         assert!(
             !platform.released_paths.lock().unwrap().is_empty(),
