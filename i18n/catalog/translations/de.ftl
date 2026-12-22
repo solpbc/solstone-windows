@@ -2617,7 +2617,7 @@ windows.pair.alreadypaired = dieser PC ist schon gekoppelt. deine aktuelle Koppl
 
 windows.pair.checking = Verbindung wird geprüft…
 
-windows.pair.compare = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Netzwerk-App deines Journals.
+windows.pair.compare = vergleiche beide Bilder, ihre Farben und Winkel sowie beide Wörter mit der mark in der Ansicht Netzwerk deines Journals.
 
 windows.pair.details = vollständige mark
 
@@ -2651,7 +2651,7 @@ windows.pair.link = neuen Link verwenden
 
 windows.pair.local = mit dem Journal auf diesem Computer koppeln?
 
-windows.pair.localcheck = prüfe die mark in der Netzwerk-App deines Journals, bevor du koppelst.
+windows.pair.localcheck = prüfe die mark in der Ansicht Netzwerk deines Journals, bevor du koppelst.
 
 windows.pair.localfail = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
 

@@ -2532,7 +2532,7 @@ windows.pair.alreadypaired = 这台 PC 已配对。你当前的配对未更改�
 
 windows.pair.checking = 正在检查连接…
 
-windows.pair.compare = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络应用中的标记比对。
+windows.pair.compare = 将两张图片、它们的颜色和角度以及两个词，与你的 journal 网络视图中的标记比对。
 
 windows.pair.details = 完整标记
 
@@ -2566,7 +2566,7 @@ windows.pair.link = 使用新链接
 
 windows.pair.local = 与这台电脑上的 journal 配对？
 
-windows.pair.localcheck = 配对前，检查你的 journal 网络应用中的标记。
+windows.pair.localcheck = 配对前，检查你的 journal 网络视图中的标记。
 
 windows.pair.localfail = 无法验证这台电脑上的 journal。在同一个电脑登录账户下打开你的 journal，然后重试。
 

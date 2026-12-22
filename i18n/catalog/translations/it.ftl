@@ -2712,7 +2712,7 @@ windows.pair.alreadypaired = questo PC è già abbinato. il tuo abbinamento attu
 
 windows.pair.checking = controllo della connessione in corso…
 
-windows.pair.compare = confronta entrambe le immagini, i loro colori e angoli, ed entrambe le parole con la marca nell'app di rete del tuo diario.
+windows.pair.compare = confronta entrambe le immagini, i loro colori e angoli, ed entrambe le parole con la marca nella vista rete del tuo diario.
 
 windows.pair.details = marca completa
 
@@ -2746,7 +2746,7 @@ windows.pair.link = usa un nuovo link
 
 windows.pair.local = effettuare l'abbinamento con il diario su questo computer?
 
-windows.pair.localcheck = controlla la marca nell'app di rete del tuo diario prima dell'abbinamento.
+windows.pair.localcheck = controlla la marca nella vista rete del tuo diario prima dell'abbinamento.
 
 windows.pair.localfail = non è stato possibile verificare il diario su questo computer. apri il tuo diario con lo stesso account di accesso al computer e riprova.
 

@@ -2712,7 +2712,7 @@ windows.pair.alreadypaired = ce PC est déjà associé. ton association actuelle
 
 windows.pair.checking = vérification de la connexion en cours…
 
-windows.pair.compare = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans l’app réseau de ton journal.
+windows.pair.compare = compare les deux images, leurs couleurs et leurs angles, ainsi que les deux mots avec la marque dans la vue réseau de ton journal.
 
 windows.pair.details = marque complète
 
@@ -2746,7 +2746,7 @@ windows.pair.link = utiliser un nouveau lien
 
 windows.pair.local = associer le journal présent sur cet ordinateur ?
 
-windows.pair.localcheck = vérifie la marque dans l’app réseau de ton journal avant l’association.
+windows.pair.localcheck = vérifie la marque dans la vue réseau de ton journal avant l’association.
 
 windows.pair.localfail = impossible de vérifier le journal sur cet ordinateur. ouvre ton journal sous le même compte utilisateur sur cet ordinateur, puis réessaie.
 

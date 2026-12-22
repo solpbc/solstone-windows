@@ -2712,7 +2712,7 @@ windows.pair.alreadypaired = esta PC ya está vinculada. tu vinculación actual 
 
 windows.pair.checking = revisando la conexión…
 
-windows.pair.compare = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la app de red de tu diario.
+windows.pair.compare = compara ambas imágenes, sus colores y ángulos, y ambas palabras con la marca en la vista de red de tu diario.
 
 windows.pair.details = marca completa
 
@@ -2746,7 +2746,7 @@ windows.pair.link = usar un nuevo enlace
 
 windows.pair.local = ¿vincular con el diario de esta computadora?
 
-windows.pair.localcheck = revisa la marca en la app de red de tu diario antes de vincular.
+windows.pair.localcheck = revisa la marca en la vista de red de tu diario antes de vincular.
 
 windows.pair.localfail = no se pudo verificar el diario de esta computadora. abre tu diario con el mismo usuario de la computadora y vuelve a intentarlo.
 
