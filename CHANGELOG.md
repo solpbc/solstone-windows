@@ -6,9 +6,16 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.0.82] - 2026-12-22
+
 ### Changed
 
 - the solstone icon on your taskbar, in the start menu, in notifications and in the share window now has a see-through center instead of a cream one, and its sun is slightly larger.
+- when you pair, the line asking you to check your journal's mark now names your journal's network view (previously called the network app). for now, that line appears in English in every language.
+
+### Fixed
+
+- if you use the solstone app in a language other than English, text that 2.0.81 showed in English, including on the connect screen and in several error messages, now appears in your language.
 
 ## [2.0.81] - 2026-12-21
 
