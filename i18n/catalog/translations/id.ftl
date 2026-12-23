@@ -80,7 +80,7 @@ windows.addmore.openimports = buka impor di jurnal Anda
 
 windows.addmore.opensources = buka sumber di jurnal Anda
 
-windows.addmore.refusednote = jurnal Anda tidak lagi menerima PC ini. pasangkan lagi untuk melihat sumber yang terhubung ke jurnal itu, pengimpor aplikasi, dan sumber di perangkat Anda yang lain.
+windows.addmore.refusednote = jurnal Anda tidak lagi menerima PC ini. pasangkan PC ini lagi untuk melihat sumber yang terhubung ke jurnal itu, pengimpor aplikasi, dan sumber di perangkat Anda yang lain.
 
 windows.addmore.searcharia = cari sumber, aplikasi, dan impor
 
@@ -704,7 +704,7 @@ windows.folders.removeheading = keluarkan { $folder } dari aplikasi solstone?
 
 windows.folders.resumelabel = lanjutkan sinkronisasi
 
-windows.folders.scopenote = mencakup subfolder. unduhan yang belum selesai menunggu sampai selesai; file tersembunyi dilewati.
+windows.folders.scopenote = subfolder ikut disertakan. unduhan yang belum selesai menunggu sampai selesai; file tersembunyi dilewati.
 
 windows.folders.spanall = semuanya
 
@@ -1024,13 +1024,13 @@ windows.import.discovery.deferunpaired = hubungkan jurnal untuk menemukan ekspor
 
 windows.import.discovery.deferunsupported = perbarui jurnal Anda untuk menemukan ekspor yang didukung di sini. Anda tetap dapat memilih file secara manual.
 
-windows.import.discovery.detailsb1 = hanya melihat file yang ada langsung di dalam folder yang Anda pilih dan daftar file di dalam file ZIP lokal di sana.
+windows.import.discovery.detailsb1 = pemeriksaan hanya melihat file yang ada langsung di dalam folder yang Anda pilih dan daftar file di dalam file ZIP lokal di sana.
 
-windows.import.discovery.detailsb2 = tidak pernah membaca isi entri, mengekstrak arsip, atau mengirim nama file, jalur, atau kecocokan ke luar komputer ini.
+windows.import.discovery.detailsb2 = pemeriksaan tidak pernah membaca isi entri, mengekstrak arsip, atau mengirim nama file, jalur, atau kecocokan ke luar komputer ini.
 
-windows.import.discovery.detailsb3 = melewati placeholder khusus cloud, unduhan aktif, file tersembunyi, tautan, serta arsip terenkripsi atau tidak dapat dibaca.
+windows.import.discovery.detailsb3 = pemeriksaan melewati placeholder khusus cloud, unduhan aktif, file tersembunyi, tautan, serta arsip terenkripsi atau tidak dapat dibaca.
 
-windows.import.discovery.detailsb4 = terpisah dari folder yang disinkronkan; menonaktifkan pemeriksaan tidak mengubahnya.
+windows.import.discovery.detailsb4 = pemeriksaan terpisah dari folder yang disinkronkan; menonaktifkan pemeriksaan tidak mengubahnya.
 
 windows.import.discovery.detailstoggle = apa yang diperiksa
 
@@ -1240,7 +1240,7 @@ windows.import.recentfailedplaina11y = { $name }, impor gagal, { $relative }.
 
 windows.import.recentmeta = sampai di jurnal Anda · { $relative }
 
-windows.import.removereadybody = ini menghapus salinan di perangkat ini. salinan yang menunggu di jurnal Anda tetap ada di sana sampai Anda membuangnya atau kedaluwarsa.
+windows.import.removereadybody = ini menghapus salinan di perangkat ini. salinan yang menunggu di jurnal Anda tetap ada di sana sampai Anda membuangnya atau salinan itu kedaluwarsa.
 
 windows.import.reviewaction = tinjau di jurnal Anda
 
@@ -1530,7 +1530,7 @@ windows.pair.link = gunakan tautan baru
 
 windows.pair.local = pasangkan dengan jurnal di komputer ini?
 
-windows.pair.localcheck = periksa tanda di tampilan jaringan jurnal Anda sebelum memasangkan.
+windows.pair.localcheck = periksa tanda di tampilan jaringan jurnal Anda sebelum memasangkan PC ini.
 
 windows.pair.localfail = tidak dapat memverifikasi jurnal di komputer ini. buka jurnal Anda menggunakan akun komputer yang sama lalu coba lagi.
 
@@ -1550,7 +1550,7 @@ windows.pair.unfinished = pemasangan belum dikonfirmasi
 
 windows.pair.unknown = tidak dapat memverifikasi koneksi
 
-windows.pair.unreadable = tidak dapat menampilkan tanda jurnal Anda. coba lagi sebelum memasangkan.
+windows.pair.unreadable = tidak dapat menampilkan tanda jurnal Anda. coba lagi sebelum memasangkan PC ini.
 
 windows.pill.held = konfirmasi tanda
 
@@ -1658,7 +1658,7 @@ windows.share.one = masukkan ini ke jurnal Anda?
 
 windows.share.text = teks yang dibagikan
 
-windows.share.uncertain = periksa impor di aplikasi solstone untuk melihat apa yang disimpan sebelum membagikan lagi.
+windows.share.uncertain = periksa impor di aplikasi solstone untuk melihat apa yang disimpan sebelum berbagi lagi.
 
 windows.share.unsupported = bagikan teks, gambar, atau file.
 
@@ -1724,7 +1724,7 @@ windows.tile.notice.busy = terlalu banyak petak yang terbuka di jurnal Anda. tut
 
 windows.tile.notice.caption = petak
 
-windows.tile.notice.closed = petak ini ditutup. buka lagi dari beranda jika masih ada.
+windows.tile.notice.closed = petak ini ditutup. buka lagi petak itu dari beranda jika masih ada.
 
 windows.tile.notice.gate = petak memerlukan versi Microsoft Edge WebView2 yang lebih baru untuk dibuka.
 
@@ -1957,7 +1957,7 @@ windows.ui.continuethisconnection = lanjutkan koneksi ini
 
 windows.ui.copied = disalin
 
-windows.ui.copythefulllinkfromyourchatandopenitagain = salin tautan lengkap dari obrolan Anda lalu buka lagi.
+windows.ui.copythefulllinkfromyourchatandopenitagain = salin tautan lengkap dari obrolan Anda lalu buka lagi tautan itu.
 
 windows.ui.couldnotpausetryagain = tidak dapat menjeda. coba lagi.
 
@@ -2369,7 +2369,7 @@ windows.ui.pausedxa7a9dc5b = dijeda
 
 windows.ui.pauseresume = jeda / lanjutkan
 
-windows.ui.pausesallsources = menjeda semua sumber.
+windows.ui.pausesallsources = tombol ini menjeda semua sumber.
 
 windows.ui.pendingcount = { $count ->
    *[other] { $count } menunggu
@@ -2493,7 +2493,7 @@ windows.ui.somethingansweredpcthroughrelayisn = sesuatu menjawab PC ini melalui 
 
 windows.ui.somethingotherthanyourjournalansweredcompare = sesuatu selain jurnal Anda yang menjawab
 
-windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = sesuatu yang Anda tambahkan tidak selesai disimpan. tambahkan lagi.
+windows.ui.somethingyouwereaddingdidntfinishsavingadditagai = sesuatu yang Anda tambahkan tidak selesai disimpan. tambahkan lagi item itu.
 
 windows.ui.sourcesetupisunfinished = selesaikan penyiapan sumber Anda, lalu coba lagi.
 
@@ -2839,7 +2839,7 @@ windows.ui.takeoutphotos.interrupted.scanbody = tidak ada yang masuk ke jurnal A
 
 windows.ui.takeoutphotos.interrupted.scanheading = pemindaian tidak selesai
 
-windows.ui.takeoutphotos.issue.cloud.body = aplikasi solstone tidak akan membuka placeholder khusus cloud agar tidak memicu unduhan. unduh ekspor lengkap secara lokal terlebih dulu, lalu pilih lagi.
+windows.ui.takeoutphotos.issue.cloud.body = aplikasi solstone tidak akan membuka placeholder khusus cloud agar tidak memicu unduhan. unduh ekspor lengkap secara lokal terlebih dulu, lalu pilih lagi ekspor itu.
 
 windows.ui.takeoutphotos.issue.cloud.heading = { $count ->
    *[other] { $display } file belum diunduh ke PC ini
@@ -3053,11 +3053,11 @@ windows.ui.thisconnectioncouldnotfinishtryagain = koneksi ini tidak dapat selesa
 
 windows.ui.thisconnectioncouldnotfinishtryagain2 = koneksi ini tidak dapat selesai. coba lagi.
 
-windows.ui.thiscouldntbereadadditagain = ini tidak dapat dibaca. tambahkan lagi
+windows.ui.thiscouldntbereadadditagain = ini tidak dapat dibaca. tambahkan lagi item itu
 
 windows.ui.thisdevicecantconvertthisphoto = perangkat ini tidak dapat mengonversi foto ini
 
-windows.ui.thisdevicecouldntopenitssaved = PC ini tidak dapat membuka koneksi tersimpan ke jurnal Anda. apa pun yang menunggu dikirim masih ada di sini. pasangkan lagi untuk menghubungkan kembali.
+windows.ui.thisdevicecouldntopenitssaved = PC ini tidak dapat membuka koneksi tersimpan ke jurnal Anda. apa pun yang menunggu dikirim masih ada di sini. pasangkan PC ini lagi untuk terhubung kembali.
 
 windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = perangkat ini belum dipasangkan dengan jurnal Anda. impor menunggu di sini sampai Anda menghubungkan jurnal.
 
@@ -3075,7 +3075,7 @@ windows.ui.thisonlytakesamoment = ini hanya sebentar
 
 windows.ui.thispc = PC ini
 
-windows.ui.thispccantconnecttoyour = PC ini tidak dapat terhubung ke jurnal Anda dengan pemasangan yang tersimpan. dapatkan tautan pemasangan baru dari jurnal Anda lalu pasangkan lagi.
+windows.ui.thispccantconnecttoyour = PC ini tidak dapat terhubung ke jurnal Anda dengan pemasangan yang tersimpan. dapatkan tautan pemasangan baru dari jurnal Anda lalu pasangkan PC ini lagi.
 
 windows.ui.thispccouldntworkoutyour = PC ini tidak dapat menentukan tanda jurnal Anda, jadi tidak ada yang dapat dibandingkan. lanjutkan hanya jika Anda yakin tautan itu berasal dari jurnal Anda.
 
@@ -3201,7 +3201,7 @@ windows.ui.yourjournal = jurnal · Anda
 
 windows.ui.yourjournalcanttakethiskindoffile = jurnal Anda tidak dapat menerima jenis file ini
 
-windows.ui.yourjournalcouldntacceptthis = jurnal Anda tidak dapat menerima item ini. periksa jurnal Anda, atau keluarkan lalu coba mengimpornya lagi.
+windows.ui.yourjournalcouldntacceptthis = jurnal Anda tidak dapat menerima item ini. periksa jurnal Anda, atau keluarkan item itu lalu coba mengimpornya lagi.
 
 windows.ui.yourjournaldoesntsupportthismove = jurnal Anda belum mendukung pemindahan ini. apa pun yang menunggu dikirim tetap ada di PC ini. perbarui jurnal Anda, lalu coba lagi.
 
@@ -3215,7 +3215,7 @@ windows.ui.yourjournalshowsthissamemarkbeside = jurnal Anda menampilkan tanda ya
 
 windows.ui.yourjournalsmarkunavailablerightnow = tanda jurnal Anda, tidak tersedia saat ini
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = jurnal Anda berhenti menerima perangkat ini. impor menunggu di sini sampai Anda memasangkan lagi.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = jurnal Anda berhenti menerima perangkat ini. impor menunggu di sini sampai Anda memasangkan perangkat ini lagi.
 
 windows.ui.yourshortcut = pintasan Anda
 
