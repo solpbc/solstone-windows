@@ -188,7 +188,7 @@ windows.desktop.shared.about.opensourcelocalfirst = sumber terbuka, mengutamakan
 
 windows.desktop.shared.about.pendingsettingstab = jurnal
 
-windows.desktop.shared.about.setupwelcomebody1 = aplikasi solstone menerima apa yang Anda bagikan, dan semuanya masuk ke jurnal Anda.
+windows.desktop.shared.about.setupwelcomebody1 = aplikasi solstone menerima apa yang Anda bagikan dengannya, dan semuanya masuk ke jurnal Anda.
 
 windows.desktop.shared.about.textcontent = salin
 
@@ -516,7 +516,7 @@ windows.folders.kind.notes.desc = catatan Markdown dan teks. perubahan masuk saa
 
 windows.folders.kind.other = file lain (hanya nama dan detail)
 
-windows.folders.kind.other.desc = penginstal, audio, video, dan file lain. hanya nama, ukuran, dan detail file yang masuk, tidak pernah isi file.
+windows.folders.kind.other.desc = penginstal, audio, video, dan file lain. hanya nama, ukuran, dan detail file yang masuk, isi file tidak pernah masuk.
 
 windows.folders.kind.photos = foto
 
