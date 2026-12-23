@@ -4019,6 +4019,7 @@ interface MicView {
 const MIC_GAIN_LEVELS = [1, 2, 4, 8];
 
 // VK options the owner can pick as the main key (the backend validates the combo).
+// The space bar is one too; `vkLabel` names it, because its name is translated.
 const HOTKEY_KEYS: ReadonlyArray<readonly [number, string]> = (() => {
   const out: Array<[number, string]> = [];
   for (let v = 0x41; v <= 0x5a; v++) {
@@ -4030,7 +4031,6 @@ const HOTKEY_KEYS: ReadonlyArray<readonly [number, string]> = (() => {
   for (let n = 1; n <= 12; n++) {
     out.push([0x70 + n - 1, `F${n}`]); // F1-F12
   }
-  out.push([0x20, "Space"]);
   return out;
 })();
 
@@ -4071,24 +4071,26 @@ function hotkeyStatusDisplay(view: HotkeyView): [string, string] {
 }
 
 function vkLabel(vk: number): string {
+  if (vk === 0x20) return t("windows.ui.key.space");
   const found = HOTKEY_KEYS.find(([v]) => v === vk);
   return found ? found[1] : "";
 }
 
-// "Ctrl + Alt + P" from a config; "" when there's no real combo to show.
+// "Ctrl + Alt + P" from a config, with each key named as the owner's language
+// names it; "" when there's no real combo to show.
 function hotkeyComboString(cfg: HotkeyConfig): string {
   const parts: string[] = [];
-  if (cfg.ctrl) parts.push("Ctrl");
-  if (cfg.alt) parts.push("Alt");
-  if (cfg.shift) parts.push("Shift");
-  if (cfg.win) parts.push("Win");
+  if (cfg.ctrl) parts.push(t("windows.ui.key.ctrl"));
+  if (cfg.alt) parts.push(t("windows.ui.key.alt"));
+  if (cfg.shift) parts.push(t("windows.ui.key.shift"));
+  if (cfg.win) parts.push(t("windows.ui.key.win"));
   const key = vkLabel(cfg.vk);
   if (key) parts.push(key);
   return parts.join(" + ");
 }
 
 // Map a keydown to one of the allowed virtual-key codes (A–Z, 0–9, F1–F12,
-// Space) — exactly the HOTKEY_KEYS set. Returns 0 for a modifier-only or
+// Space) — exactly the keys `vkLabel` names. Returns 0 for a modifier-only or
 // unsupported key, so the capture keeps waiting for a real key.
 function vkFromKeydown(event: KeyboardEvent): number {
   const code = event.code;

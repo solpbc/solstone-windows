@@ -17552,6 +17552,66 @@
       }
     },
     {
+      "id": "windows.ui.key.alt",
+      "resource": "m77696e646f77732e75692e6b65792e616c74",
+      "namespace": "windows.ui.key",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.key.ctrl",
+      "resource": "m77696e646f77732e75692e6b65792e6374726c",
+      "namespace": "windows.ui.key",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.key.shift",
+      "resource": "m77696e646f77732e75692e6b65792e7368696674",
+      "namespace": "windows.ui.key",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.key.space",
+      "resource": "m77696e646f77732e75692e6b65792e7370616365",
+      "namespace": "windows.ui.key",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.key.win",
+      "resource": "m77696e646f77732e75692e6b65792e77696e",
+      "namespace": "windows.ui.key",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.ui.label",
       "resource": "m77696e646f77732e75692e6c6162656c",
       "namespace": "windows.ui",

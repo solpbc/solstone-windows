@@ -853,6 +853,16 @@ windows.ui.activex96879611 = active
 
 windows.ui.change = change
 
+windows.ui.key.ctrl = Ctrl
+
+windows.ui.key.alt = Alt
+
+windows.ui.key.shift = Shift
+
+windows.ui.key.win = Win
+
+windows.ui.key.space = Space
+
 windows.ui.set = set
 
 windows.ui.microphones = microphones

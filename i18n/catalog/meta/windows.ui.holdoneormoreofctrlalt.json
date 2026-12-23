@@ -1,6 +1,6 @@
 {
   "description": "Windows app. hold one or more of Ctrl, Alt, Shift, or Win and press a key.",
-  "context": "The Windows app, speaking to the owner.",
+  "context": "The Windows app, speaking to the owner. The shortcut they press shows beside this line, with its keys named by windows.ui.key.ctrl, .alt, .shift and .win. Name them the same way here.",
   "surfaces": [
     "windows-app"
   ],

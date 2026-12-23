@@ -68935,6 +68935,41 @@
       ]
     },
     {
+      "id": "windows.ui.key.alt",
+      "source": "f3f1e9c58176bf535cf0e42def910f422941c12b592ff4451f20efa448446b2a",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.ui.key.ctrl",
+      "source": "f1e3f2f04b13c3846c0e94bfcf902a7b06528951e6df958bb552137786ebbbb5",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.ui.key.shift",
+      "source": "ff940faceeedd45fa1e0c3686504a4f92292e8eb517f1f8a88efdb06064ebc79",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.ui.key.space",
+      "source": "c07af6187426ddd6ad011203d685aa7dc1419c81eb462a7aeae227ab1bb2e13f",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
+      "id": "windows.ui.key.win",
+      "source": "629ae4e34aabda7bd3001c3fe1496028eb52390b52f2119e0422094ace76e8fe",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.ui.label",
       "source": "93ce5aaf8021e7ed71012e36cb5c5478782a4165abf662e7501d00f77f8f36bd",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",

@@ -11,6 +11,13 @@ import { WINDOWS_GUIDE_SCENES } from "../src/glow-guide-anims";
 import * as app from "../src/main";
 import { observingDump, sampleMarkSpec } from "./fixtures";
 
+// Messages a test words itself, to show that text comes from the catalog.
+const worded = vi.hoisted(() => new Map<string, string>());
+vi.mock("../src/i18n", async (original) => {
+  const real = await original<typeof import("../src/i18n")>();
+  return { ...real, t: ((id, args) => worded.get(id) ?? real.t(id, args)) as typeof real.t };
+});
+
 const invokeMock = vi.mocked(invoke);
 
 function pairedDeskDump() {
@@ -421,6 +428,28 @@ describe("Glow settings behavior", () => {
     expect(keyCalls).toHaveLength(1);
     expect(keyCalls[0][1]).toEqual({ retry: false });
     expect("guide" in (keyCalls[0][1] as Record<string, unknown>)).toBe(false);
+  });
+
+  it("names the shortcut's keys the way the owner's language does", () => {
+    const shown = () => {
+      const view = sampleGlowView({ ready: true, shortcutEnabled: true, registration: "registered" });
+      Object.assign(view.settings.shortcut, { ctrl: true, alt: true, shift: true, win: true, vk: 0x20 });
+      app.__test__.setHealth(pairedDeskDump());
+      app.__test__.setGlow(view, { devices: [{ id: "mic-1", name: "USB Microphone" }], denied: false });
+      app.__test__.setDeskRow("glow");
+      app.__test__.rerender();
+      return document.querySelector("#glow-shortcut .glow-shortcut-combo")!.textContent;
+    };
+    expect(shown()).toBe("Ctrl + Alt + Shift + Win + Space");
+
+    worded.set("windows.ui.key.ctrl", "Strg");
+    worded.set("windows.ui.key.shift", "Umschalt");
+    worded.set("windows.ui.key.space", "Leertaste");
+    try {
+      expect(shown()).toBe("Strg + Alt + Umschalt + Win + Leertaste");
+    } finally {
+      worded.clear();
+    }
   });
 
   it("restores styled idle shortcut children on Escape and blur, and saves on valid combo", () => {

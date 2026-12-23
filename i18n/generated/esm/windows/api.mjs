@@ -6581,6 +6581,36 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.ui.key.alt": {
+    resourceKey: "m77696e646f77732e75692e6b65792e616c74",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.key.ctrl": {
+    resourceKey: "m77696e646f77732e75692e6b65792e6374726c",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.key.shift": {
+    resourceKey: "m77696e646f77732e75692e6b65792e7368696674",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.key.space": {
+    resourceKey: "m77696e646f77732e75692e6b65792e7370616365",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.ui.key.win": {
+    resourceKey: "m77696e646f77732e75692e6b65792e77696e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.ui.label": {
     resourceKey: "m77696e646f77732e75692e6c6162656c",
     formatIntent: "text",
