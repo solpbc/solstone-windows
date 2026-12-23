@@ -1376,7 +1376,7 @@ m77696e646f77732e6c6f63616c2e6578697374696e67 = ho già un diario
 
 m77696e646f77732e6c6f63616c2e6661696c6564 = questo computer non ha potuto aprire la pagina di configurazione iniziale. puoi copiare il link qui sotto.
 
-m77696e646f77732e6c6f63616c2e68656c70 = apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato. su uno schermo stretto, inizia da altro. nella vista rete, scorri fino a dispositivi e scegli abbina un dispositivo.
+m77696e646f77732e6c6f63616c2e68656c70 = apri il pannello del tuo diario sul computer su cui è in esecuzione o su qualsiasi dispositivo già abbinato. su uno schermo stretto, inizia da "altro". nella vista rete, scorri fino a dispositivi e scegli abbina un dispositivo.
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = connetti prima il tuo diario, così dovrai scegliere una sola volta fino a quanto indietro andare.
 

@@ -3061,7 +3061,7 @@ windows.local.dependency = connect your journal to set this up. you can keep gat
 
 windows.local.history = connect your journal first so you only have to choose how far back to go once.
 
-windows.local.help = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a narrow screen, start with more. in the network view, scroll to devices and choose pair a device.
+windows.local.help = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a narrow screen, start with "more". in the network view, scroll to devices and choose pair a device.
 
 windows.local.failed = this computer couldn't open the setup page. you can copy the link below.
 

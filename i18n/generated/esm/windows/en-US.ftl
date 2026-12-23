@@ -1345,7 +1345,7 @@ m77696e646f77732e6c6f63616c2e6578697374696e67 = i already have a journal
 
 m77696e646f77732e6c6f63616c2e6661696c6564 = this computer couldn't open the setup page. you can copy the link below.
 
-m77696e646f77732e6c6f63616c2e68656c70 = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a narrow screen, start with more. in the network view, scroll to devices and choose pair a device.
+m77696e646f77732e6c6f63616c2e68656c70 = open your journal's dashboard on the computer where it runs or on any device already paired with it. on a narrow screen, start with "more". in the network view, scroll to devices and choose pair a device.
 
 m77696e646f77732e6c6f63616c2e686973746f7279 = connect your journal first so you only have to choose how far back to go once.
 

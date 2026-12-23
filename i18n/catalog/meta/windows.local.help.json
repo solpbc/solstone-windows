@@ -1,6 +1,6 @@
 {
-  "description": "windows.local.help",
-  "context": "Windows app first use and local sources before connecting a journal.",
+  "description": "Help for finding where to pair a device in the journal's own screens: open the dashboard, on a narrow screen start with the journal's navigation button named \"more\", then open the network view.",
+  "context": "Windows app first use and local sources before connecting a journal. \"more\" is the name of a button in the journal's own navigation, not a word to translate by meaning: use exactly the word the journal shows for that button in your language (journal.window.shared.shell.boot.visible.text.more) and set it off in quotation marks, as the pairing help quotes the journal's other labels.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 600,
-  "source_revision": "fefc83a727d8fe7ccabcbbef6b33fded012d6dd23c89f6d4b2bb4117fba3778a",
+  "source_revision": "83a3df719f90eacfc3293075a57bff229559189a456d200c78390036be882d26",
   "risk": "routine",
   "auto_merge": true
 }
