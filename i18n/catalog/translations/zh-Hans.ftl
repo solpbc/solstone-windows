@@ -2699,3 +2699,127 @@ windows.local.doorhaveonesub = 粘贴来自 journal 的配对链接
 windows.local.pairinglink = 配对链接
 windows.local.pasteplaceholder = 粘贴配对链接
 windows.ui.amountsince = { $total }，自 { $date } 起
+
+windows.exclusions.redactedcount = { $count ->
+   *[other] 另有 { $display } 帧在涂黑排除窗口后已送到你的 journal
+    }
+
+windows.folders.oncount = { $count ->
+   *[other] { $count } 个已开启
+    }
+
+windows.folders.pageprogresscount = { $count ->
+   *[other] 你的 journal 中已有 { $done }/{ $total } 项
+    }
+
+windows.folders.pausedcount = { $count ->
+   *[other] { $count } 个已暂停
+    }
+
+windows.folders.tileprogresscount = { $count ->
+   *[other] { $folder } · 你的 journal 中已有 { $done }/{ $total }
+    }
+
+windows.folders.waitingcount = { $count ->
+   *[other] { $display } 项等待同步
+    }
+
+windows.home.allpausedcount = { $count ->
+   *[other] 已暂停（{ $display }）
+    }
+
+windows.home.allrunningcount = { $count ->
+   *[other] 安静运行（{ $display }）
+    }
+
+windows.home.pausedcount = { $count ->
+   *[other] { $display } 项已暂停
+    }
+
+windows.home.runningcount = { $count ->
+   *[other] { $display } 项安静运行
+    }
+
+windows.home.runningpausedpair = { $running }，{ $paused }
+
+windows.import.tilesendingqueued = { $count ->
+   *[other] { $sent }/{ $total } · 另有 { $count } 项等待
+    }
+
+windows.import.waitingcount = { $count ->
+   *[other] { $count } 项等待
+    }
+
+windows.pill.heldwaitingcount = { $count ->
+   *[other] 确认标记 · { $count } 项等待
+    }
+
+windows.pill.offlinewaitingcount = { $count ->
+   *[other] 离线 · { $count } 项等待
+    }
+
+windows.pill.readytoreviewcount = { $count ->
+   *[other] { $count } 项可以检查了
+    }
+
+windows.pill.refusedwaitingcount = { $count ->
+   *[other] 重新配对 · { $count } 项等待
+    }
+
+windows.pill.syncingcount = { $count ->
+   *[other] { $count } 项正在同步
+    }
+
+windows.pill.syncpausedwaitingcount = { $count ->
+   *[other] 同步已暂停 · { $count } 项等待
+    }
+
+windows.pill.waitingcount = { $count ->
+   *[other] { $count } 项等待
+    }
+
+windows.technical.refusedcount = { $count ->
+   *[other] { $count } 份副本正在等待更长时间后再重试。
+    }
+
+windows.tray.connectedwaitingcount = { $count ->
+   *[other] 已连接 · { $count } 项等待
+    }
+
+windows.ui.deliveredcount = { $count ->
+   *[other] { $count } 段已送达
+    }
+
+windows.ui.hourscount = { $count ->
+   *[other] { $count } 小时
+    }
+
+windows.ui.minutescount = { $count ->
+   *[other] { $count } 分钟
+    }
+
+windows.ui.notesinjournal = { $count ->
+   *[other] 你的 journal 中已有 { $sent }/{ $found } 条笔记
+    }
+
+windows.ui.pausedhoursleft = { $count ->
+   *[other] 已暂停，剩余 { $count } 小时
+    }
+
+windows.ui.pausedhoursminutesleft = 已暂停，剩余 { $hours } { $minutes }
+
+windows.ui.pausedminutesleft = { $count ->
+   *[other] 已暂停，剩余 { $count } 分钟
+    }
+
+windows.ui.pendingcount = { $count ->
+   *[other] { $count } 段待处理
+    }
+
+windows.ui.screenshotsinjournal = { $count ->
+   *[other] 你的 journal 中已有 { $done }/{ $total } 张截图
+    }
+
+windows.ui.waitingsynccount = { $count ->
+   *[other] { $count } 项等待同步
+    }

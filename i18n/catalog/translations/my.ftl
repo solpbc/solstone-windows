@@ -2723,3 +2723,127 @@ windows.local.doorhaveonesub = သင့်ဂျာနယ်မှ တွဲခ
 windows.local.pairinglink = တွဲချိတ်လင့်ခ်
 windows.local.pasteplaceholder = တွဲချိတ်လင့်ခ် ကူးထည့်
 windows.ui.amountsince = { $total }၊ { $date } မှစ၍
+
+windows.exclusions.redactedcount = { $count ->
+   *[other] နောက်ထပ် { $display } ခုတွင် ချန်ထားသည့် ဝင်းဒိုးကို အမည်းဖြင့် ဖုံးပြီး သင့်ဂျာနယ်ထဲ ရောက်ရှိခဲ့သည်
+    }
+
+windows.folders.oncount = { $count ->
+   *[other] { $count } ခု ဖွင့်ထားသည်
+    }
+
+windows.folders.pageprogresscount = { $count ->
+   *[other] { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+windows.folders.pausedcount = { $count ->
+   *[other] { $count } ခု ခဏရပ်ထားသည်
+    }
+
+windows.folders.tileprogresscount = { $count ->
+   *[other] { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+windows.folders.waitingcount = { $count ->
+   *[other] { $display } ခု ထပ်တူညှိရန် စောင့်နေသည်
+    }
+
+windows.home.allpausedcount = { $count ->
+   *[other] ခဏရပ်ထားသည် ({ $display })
+    }
+
+windows.home.allrunningcount = { $count ->
+   *[other] တိတ်တဆိတ် လည်ပတ်နေသည် ({ $display })
+    }
+
+windows.home.pausedcount = { $count ->
+   *[other] { $display } ခု ခဏရပ်ထား
+    }
+
+windows.home.runningcount = { $count ->
+   *[other] { $display } ခု တိတ်တဆိတ် လည်ပတ်နေသည်
+    }
+
+windows.home.runningpausedpair = { $running }၊ { $paused }
+
+windows.import.tilesendingqueued = { $count ->
+   *[other] { $total } အနက် { $sent } · နောက်ထပ် { $count } ခု စောင့်နေသည်
+    }
+
+windows.import.waitingcount = { $count ->
+   *[other] { $count } ခု စောင့်နေသည်
+    }
+
+windows.pill.heldwaitingcount = { $count ->
+   *[other] အမှတ်အသား အတည်ပြု · { $count } ခု စောင့်နေသည်
+    }
+
+windows.pill.offlinewaitingcount = { $count ->
+   *[other] အော့ဖ်လိုင်း · { $count } ခု စောင့်နေသည်
+    }
+
+windows.pill.readytoreviewcount = { $count ->
+   *[other] { $count } ခု ပြန်စစ်နိုင်ပြီ
+    }
+
+windows.pill.refusedwaitingcount = { $count ->
+   *[other] ပြန်တွဲချိတ် · { $count } ခု စောင့်နေသည်
+    }
+
+windows.pill.syncingcount = { $count ->
+   *[other] { $count } ခု ဂျာနယ်ထဲ ပို့နေသည်
+    }
+
+windows.pill.syncpausedwaitingcount = { $count ->
+   *[other] ထပ်တူညှိမှု ခဏရပ်ထားသည် · { $count } ခု စောင့်နေသည်
+    }
+
+windows.pill.waitingcount = { $count ->
+   *[other] { $count } ခု စောင့်နေသည်
+    }
+
+windows.technical.refusedcount = { $count ->
+   *[other] ထပ်မစမ်းမီ { $count } ခု ပိုကြာအောင် စောင့်နေသည်။
+    }
+
+windows.tray.connectedwaitingcount = { $count ->
+   *[other] ချိတ်ဆက်ထားသည် · { $count } ခု စောင့်နေသည်
+    }
+
+windows.ui.deliveredcount = { $count ->
+   *[other] { $count } ခု ပို့ပြီး
+    }
+
+windows.ui.hourscount = { $count ->
+   *[other] { $count } နာရီ
+    }
+
+windows.ui.minutescount = { $count ->
+   *[other] { $count } မိနစ်
+    }
+
+windows.ui.notesinjournal = { $count ->
+   *[other] မှတ်စု { $found } ခုအနက် { $sent } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+windows.ui.pausedhoursleft = { $count ->
+   *[other] ခဏရပ်ထားသည်၊ { $count } နာရီ ကျန်သည်
+    }
+
+windows.ui.pausedhoursminutesleft = ခဏရပ်ထားသည်၊ { $hours } { $minutes } ကျန်သည်
+
+windows.ui.pausedminutesleft = { $count ->
+   *[other] ခဏရပ်ထားသည်၊ { $count } မိနစ် ကျန်သည်
+    }
+
+windows.ui.pendingcount = { $count ->
+   *[other] { $count } ခု ပို့ရန် စောင့်နေသည်
+    }
+
+windows.ui.screenshotsinjournal = { $count ->
+   *[other] မျက်နှာပြင်ပုံ { $total } ပုံအနက် { $done } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
+    }
+
+windows.ui.waitingsynccount = { $count ->
+   *[other] { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
+    }

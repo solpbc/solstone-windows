@@ -2785,3 +2785,157 @@ windows.local.doorhaveonesub = Kopplungslink aus deinem Journal einfügen
 windows.local.pairinglink = Kopplungslink
 windows.local.pasteplaceholder = Kopplungslink einfügen
 windows.ui.amountsince = { $total }, seit { $date }
+
+windows.exclusions.redactedcount = { $count ->
+    [one] { $display } weiteres hat dein Journal mit geschwärztem ausgeschlossenem Fenster erreicht
+   *[other] { $display } weitere haben dein Journal mit geschwärztem ausgeschlossenem Fenster erreicht
+    }
+
+windows.folders.oncount = { $count ->
+    [one] { $count } an
+   *[other] { $count } an
+    }
+
+windows.folders.pageprogresscount = { $count ->
+    [one] { $done } von { $total } Element in deinem Journal
+   *[other] { $done } von { $total } Elementen in deinem Journal
+    }
+
+windows.folders.pausedcount = { $count ->
+    [one] { $count } pausiert
+   *[other] { $count } pausiert
+    }
+
+windows.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $done } von { $total } in deinem Journal
+   *[other] { $folder } · { $done } von { $total } in deinem Journal
+    }
+
+windows.folders.waitingcount = { $count ->
+    [one] { $display } wartet auf den Abgleich
+   *[other] { $display } warten auf den Abgleich
+    }
+
+windows.home.allpausedcount = { $count ->
+    [one] pausiert ({ $display })
+   *[other] pausiert ({ $display })
+    }
+
+windows.home.allrunningcount = { $count ->
+    [one] ruhig laufend ({ $display })
+   *[other] ruhig laufend ({ $display })
+    }
+
+windows.home.pausedcount = { $count ->
+    [one] { $display } pausiert
+   *[other] { $display } pausiert
+    }
+
+windows.home.runningcount = { $count ->
+    [one] { $display } läuft ruhig
+   *[other] { $display } laufen ruhig
+    }
+
+windows.home.runningpausedpair = { $running }, { $paused }
+
+windows.import.tilesendingqueued = { $count ->
+    [one] { $sent } von { $total } · { $count } weitere wartet
+   *[other] { $sent } von { $total } · { $count } weitere warten
+    }
+
+windows.import.waitingcount = { $count ->
+    [one] { $count } wartet
+   *[other] { $count } warten
+    }
+
+windows.pill.heldwaitingcount = { $count ->
+    [one] die mark bestätigen · { $count } wartet
+   *[other] die mark bestätigen · { $count } warten
+    }
+
+windows.pill.offlinewaitingcount = { $count ->
+    [one] offline · { $count } wartet
+   *[other] offline · { $count } warten
+    }
+
+windows.pill.readytoreviewcount = { $count ->
+    [one] { $count } bereit zum Prüfen
+   *[other] { $count } bereit zum Prüfen
+    }
+
+windows.pill.refusedwaitingcount = { $count ->
+    [one] erneut koppeln · { $count } wartet
+   *[other] erneut koppeln · { $count } warten
+    }
+
+windows.pill.syncingcount = { $count ->
+    [one] { $count } wird abgeglichen
+   *[other] { $count } werden abgeglichen
+    }
+
+windows.pill.syncpausedwaitingcount = { $count ->
+    [one] Abgleich pausiert · { $count } wartet
+   *[other] Abgleich pausiert · { $count } warten
+    }
+
+windows.pill.waitingcount = { $count ->
+    [one] { $count } wartet
+   *[other] { $count } warten
+    }
+
+windows.technical.refusedcount = { $count ->
+    [one] { $count } wartet länger vor dem nächsten Versuch.
+   *[other] { $count } warten länger vor dem nächsten Versuch.
+    }
+
+windows.tray.connectedwaitingcount = { $count ->
+    [one] verbunden · { $count } wartet
+   *[other] verbunden · { $count } warten
+    }
+
+windows.ui.deliveredcount = { $count ->
+    [one] { $count } zugestellt
+   *[other] { $count } zugestellt
+    }
+
+windows.ui.hourscount = { $count ->
+    [one] { $count } h
+   *[other] { $count } h
+    }
+
+windows.ui.minutescount = { $count ->
+    [one] { $count } min
+   *[other] { $count } min
+    }
+
+windows.ui.notesinjournal = { $count ->
+    [one] { $sent } von { $found } Notiz in deinem Journal
+   *[other] { $sent } von { $found } Notizen in deinem Journal
+    }
+
+windows.ui.pausedhoursleft = { $count ->
+    [one] pausiert, noch { $count } h
+   *[other] pausiert, noch { $count } h
+    }
+
+windows.ui.pausedhoursminutesleft = pausiert, noch { $hours } { $minutes }
+
+windows.ui.pausedminutesleft = { $count ->
+    [one] pausiert, noch { $count } min
+   *[other] pausiert, noch { $count } min
+    }
+
+windows.ui.pendingcount = { $count ->
+    [one] { $count } ausstehend
+   *[other] { $count } ausstehend
+    }
+
+windows.ui.screenshotsinjournal = { $count ->
+    [one] { $done } von { $total } Bildschirmfoto in deinem Journal
+   *[other] { $done } von { $total } Bildschirmfotos in deinem Journal
+    }
+
+windows.ui.waitingsynccount = { $count ->
+    [one] { $count } wartet auf den Abgleich
+   *[other] { $count } warten auf den Abgleich
+    }

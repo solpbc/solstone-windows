@@ -2699,3 +2699,127 @@ windows.local.doorhaveonesub = วางลิงก์จับคู่จา�
 windows.local.pairinglink = ลิงก์จับคู่
 windows.local.pasteplaceholder = วางลิงก์จับคู่
 windows.ui.amountsince = { $total } ตั้งแต่ { $date }
+
+windows.exclusions.redactedcount = { $count ->
+   *[other] อีก { $display } เฟรมส่งถึง journal ของคุณโดยปิดทับหน้าต่างที่เว้นไว้เป็นสีดำ
+    }
+
+windows.folders.oncount = { $count ->
+   *[other] เปิดอยู่ { $count } โฟลเดอร์
+    }
+
+windows.folders.pageprogresscount = { $count ->
+   *[other] { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
+    }
+
+windows.folders.pausedcount = { $count ->
+   *[other] พักอยู่ { $count } โฟลเดอร์
+    }
+
+windows.folders.tileprogresscount = { $count ->
+   *[other] { $folder } · { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
+    }
+
+windows.folders.waitingcount = { $count ->
+   *[other] รอซิงก์ { $display } รายการ
+    }
+
+windows.home.allpausedcount = { $count ->
+   *[other] พักอยู่ ({ $display })
+    }
+
+windows.home.allrunningcount = { $count ->
+   *[other] ทำงานเงียบ ๆ ({ $display })
+    }
+
+windows.home.pausedcount = { $count ->
+   *[other] { $display } พักอยู่
+    }
+
+windows.home.runningcount = { $count ->
+   *[other] { $display } ทำงานเงียบ ๆ
+    }
+
+windows.home.runningpausedpair = { $running } · { $paused }
+
+windows.import.tilesendingqueued = { $count ->
+   *[other] { $sent } จาก { $total } · รออีก { $count } ไฟล์
+    }
+
+windows.import.waitingcount = { $count ->
+   *[other] รอส่ง { $count } ไฟล์
+    }
+
+windows.pill.heldwaitingcount = { $count ->
+   *[other] ยืนยันเครื่องหมาย · รอส่ง { $count } รายการ
+    }
+
+windows.pill.offlinewaitingcount = { $count ->
+   *[other] ออฟไลน์ · รอส่ง { $count } รายการ
+    }
+
+windows.pill.readytoreviewcount = { $count ->
+   *[other] พร้อมให้ตรวจทาน { $count } รายการ
+    }
+
+windows.pill.refusedwaitingcount = { $count ->
+   *[other] จับคู่อีกครั้ง · รอส่ง { $count } รายการ
+    }
+
+windows.pill.syncingcount = { $count ->
+   *[other] กำลังซิงก์ { $count } รายการ
+    }
+
+windows.pill.syncpausedwaitingcount = { $count ->
+   *[other] พักการซิงก์ · รอส่ง { $count } รายการ
+    }
+
+windows.pill.waitingcount = { $count ->
+   *[other] รอส่ง { $count } รายการ
+    }
+
+windows.technical.refusedcount = { $count ->
+   *[other] รอเวลานานขึ้นก่อนลองอีกครั้ง { $count } รายการ
+    }
+
+windows.tray.connectedwaitingcount = { $count ->
+   *[other] เชื่อมต่อแล้ว · รอส่ง { $count } รายการ
+    }
+
+windows.ui.deliveredcount = { $count ->
+   *[other] ส่งถึงแล้ว { $count } ช่วง
+    }
+
+windows.ui.hourscount = { $count ->
+   *[other] { $count } ชม.
+    }
+
+windows.ui.minutescount = { $count ->
+   *[other] { $count } นาที
+    }
+
+windows.ui.notesinjournal = { $count ->
+   *[other] โน้ต { $sent } จาก { $found } รายการอยู่ใน journal ของคุณ
+    }
+
+windows.ui.pausedhoursleft = { $count ->
+   *[other] พักอยู่ เหลือ { $count } ชม.
+    }
+
+windows.ui.pausedhoursminutesleft = พักอยู่ เหลือ { $hours } { $minutes }
+
+windows.ui.pausedminutesleft = { $count ->
+   *[other] พักอยู่ เหลือ { $count } นาที
+    }
+
+windows.ui.pendingcount = { $count ->
+   *[other] รอส่ง { $count } ช่วง
+    }
+
+windows.ui.screenshotsinjournal = { $count ->
+   *[other] ภาพหน้าจอ { $done } จาก { $total } ภาพอยู่ใน journal ของคุณ
+    }
+
+windows.ui.waitingsynccount = { $count ->
+   *[other] รอซิงก์ { $count } รายการ
+    }

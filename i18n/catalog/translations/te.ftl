@@ -2789,3 +2789,157 @@ windows.local.doorhaveonesub = మీ జర్నల్ నుండి పె�
 windows.local.pairinglink = పెయిరింగ్ లింక్
 windows.local.pasteplaceholder = పెయిరింగ్ లింక్ పేస్ట్ చేయండి
 windows.ui.amountsince = { $total }, { $date } నుండి
+
+windows.exclusions.redactedcount = { $count ->
+    [one] మినహాయించిన విండో నల్లగా ఉంచి మరో { $display } మీ జర్నల్‌కు చేరింది
+   *[other] మినహాయించిన విండో నల్లగా ఉంచి మరో { $display } మీ జర్నల్‌కు చేరాయి
+    }
+
+windows.folders.oncount = { $count ->
+    [one] { $count } ఆన్‌లో
+   *[other] { $count } ఆన్‌లో
+    }
+
+windows.folders.pageprogresscount = { $count ->
+    [one] { $total } అంశంలో { $done } మీ జర్నల్‌లో
+   *[other] { $total } అంశాలలో { $done } మీ జర్నల్‌లో
+    }
+
+windows.folders.pausedcount = { $count ->
+    [one] { $count } పాజ్‌లో
+   *[other] { $count } పాజ్‌లో
+    }
+
+windows.folders.tileprogresscount = { $count ->
+    [one] { $folder } · మొత్తం { $total } లో { $done } మీ జర్నల్‌లో ఉంది
+   *[other] { $folder } · మొత్తం { $total } లో { $done } మీ జర్నల్‌లో ఉన్నాయి
+    }
+
+windows.folders.waitingcount = { $count ->
+    [one] { $display } సింక్ కోసం వేచి ఉంది
+   *[other] { $display } సింక్ కోసం వేచి ఉన్నాయి
+    }
+
+windows.home.allpausedcount = { $count ->
+    [one] పాజ్ అయింది ({ $display })
+   *[other] పాజ్ అయ్యాయి ({ $display })
+    }
+
+windows.home.allrunningcount = { $count ->
+    [one] నిశ్శబ్దంగా నడుస్తోంది ({ $display })
+   *[other] నిశ్శబ్దంగా నడుస్తున్నాయి ({ $display })
+    }
+
+windows.home.pausedcount = { $count ->
+    [one] { $display } పాజ్ అయింది
+   *[other] { $display } పాజ్ అయ్యాయి
+    }
+
+windows.home.runningcount = { $count ->
+    [one] { $display } నిశ్శబ్దంగా నడుస్తోంది
+   *[other] { $display } నిశ్శబ్దంగా నడుస్తున్నాయి
+    }
+
+windows.home.runningpausedpair = { $running }, { $paused }
+
+windows.import.tilesendingqueued = { $count ->
+    [one] మొత్తం { $total } లో { $sent } · మరో { $count } వేచి ఉంది
+   *[other] మొత్తం { $total } లో { $sent } · మరో { $count } వేచి ఉన్నాయి
+    }
+
+windows.import.waitingcount = { $count ->
+    [one] { $count } వేచి ఉంది
+   *[other] { $count } వేచి ఉన్నాయి
+    }
+
+windows.pill.heldwaitingcount = { $count ->
+    [one] మార్క్‌ను నిర్ధారించండి · { $count } వేచి ఉంది
+   *[other] మార్క్‌ను నిర్ధారించండి · { $count } వేచి ఉన్నాయి
+    }
+
+windows.pill.offlinewaitingcount = { $count ->
+    [one] ఆఫ్‌లైన్ · { $count } వేచి ఉంది
+   *[other] ఆఫ్‌లైన్ · { $count } వేచి ఉన్నాయి
+    }
+
+windows.pill.readytoreviewcount = { $count ->
+    [one] { $count } సమీక్షించడానికి సిద్ధంగా ఉంది
+   *[other] { $count } సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
+    }
+
+windows.pill.refusedwaitingcount = { $count ->
+    [one] మళ్ళీ పెయిరింగ్ చేయండి · { $count } వేచి ఉంది
+   *[other] మళ్ళీ పెయిరింగ్ చేయండి · { $count } వేచి ఉన్నాయి
+    }
+
+windows.pill.syncingcount = { $count ->
+    [one] { $count } సింక్ అవుతోంది
+   *[other] { $count } సింక్ అవుతున్నాయి
+    }
+
+windows.pill.syncpausedwaitingcount = { $count ->
+    [one] సింక్ పాజ్ అయి ఉంది · { $count } వేచి ఉంది
+   *[other] సింక్ పాజ్ అయి ఉంది · { $count } వేచి ఉన్నాయి
+    }
+
+windows.pill.waitingcount = { $count ->
+    [one] { $count } వేచి ఉంది
+   *[other] { $count } వేచి ఉన్నాయి
+    }
+
+windows.technical.refusedcount = { $count ->
+    [one] మళ్ళీ ప్రయత్నించడానికి ముందు { $count } ఎక్కువ సేపు వేచి ఉంది.
+   *[other] మళ్ళీ ప్రయత్నించడానికి ముందు { $count } ఎక్కువ సేపు వేచి ఉన్నాయి.
+    }
+
+windows.tray.connectedwaitingcount = { $count ->
+    [one] కనెక్ట్ అయి ఉంది · { $count } వేచి ఉంది
+   *[other] కనెక్ట్ అయి ఉంది · { $count } వేచి ఉన్నాయి
+    }
+
+windows.ui.deliveredcount = { $count ->
+    [one] { $count } చేరింది
+   *[other] { $count } చేరాయి
+    }
+
+windows.ui.hourscount = { $count ->
+    [one] { $count } గం
+   *[other] { $count } గం
+    }
+
+windows.ui.minutescount = { $count ->
+    [one] { $count } ని
+   *[other] { $count } ని
+    }
+
+windows.ui.notesinjournal = { $count ->
+    [one] { $found } నోట్‌లో { $sent } మీ జర్నల్‌లో
+   *[other] { $found } నోట్‌లలో { $sent } మీ జర్నల్‌లో
+    }
+
+windows.ui.pausedhoursleft = { $count ->
+    [one] పాజ్ అయి ఉంది, { $count } గం మిగిలి ఉంది
+   *[other] పాజ్ అయి ఉంది, { $count } గం మిగిలి ఉంది
+    }
+
+windows.ui.pausedhoursminutesleft = పాజ్ అయి ఉంది, { $hours } { $minutes } మిగిలి ఉంది
+
+windows.ui.pausedminutesleft = { $count ->
+    [one] పాజ్ అయి ఉంది, { $count } ని మిగిలి ఉంది
+   *[other] పాజ్ అయి ఉంది, { $count } ని మిగిలి ఉంది
+    }
+
+windows.ui.pendingcount = { $count ->
+    [one] { $count } వేచి ఉంది
+   *[other] { $count } వేచి ఉన్నాయి
+    }
+
+windows.ui.screenshotsinjournal = { $count ->
+    [one] { $total } స్క్రీన్‌షాట్‌లో { $done } మీ జర్నల్‌లో
+   *[other] { $total } స్క్రీన్‌షాట్‌లలో { $done } మీ జర్నల్‌లో
+    }
+
+windows.ui.waitingsynccount = { $count ->
+    [one] { $count } సింక్ కోసం వేచి ఉంది
+   *[other] { $count } సింక్ కోసం వేచి ఉన్నాయి
+    }

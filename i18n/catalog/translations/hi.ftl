@@ -2789,3 +2789,157 @@ windows.local.doorhaveonesub = अपने जर्नल से जोड़�
 windows.local.pairinglink = जोड़ी बनाने का लिंक
 windows.local.pasteplaceholder = जोड़ी बनाने का लिंक पेस्ट करें
 windows.ui.amountsince = { $total }, { $date } से
+
+windows.exclusions.redactedcount = { $count ->
+    [one] { $display } और फ़्रेम आपके जर्नल तक पहुँचा, जिसमें शामिल न की गई विंडो काली कर दी गई थी
+   *[other] { $display } और फ़्रेम आपके जर्नल तक पहुँचे, जिनमें शामिल न की गई विंडो काली कर दी गई थी
+    }
+
+windows.folders.oncount = { $count ->
+    [one] { $count } चालू
+   *[other] { $count } चालू
+    }
+
+windows.folders.pageprogresscount = { $count ->
+    [one] { $total } में से { $done } आइटम आपके जर्नल में
+   *[other] { $total } में से { $done } आइटम आपके जर्नल में
+    }
+
+windows.folders.pausedcount = { $count ->
+    [one] { $count } रुका है
+   *[other] { $count } रुके हैं
+    }
+
+windows.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $total } में से { $done } आपके जर्नल में
+   *[other] { $folder } · { $total } में से { $done } आपके जर्नल में
+    }
+
+windows.folders.waitingcount = { $count ->
+    [one] { $display } सिंक होने की प्रतीक्षा में
+   *[other] { $display } सिंक होने की प्रतीक्षा में
+    }
+
+windows.home.allpausedcount = { $count ->
+    [one] रुका ({ $display })
+   *[other] रुके ({ $display })
+    }
+
+windows.home.allrunningcount = { $count ->
+    [one] चुपचाप सक्रिय ({ $display })
+   *[other] चुपचाप सक्रिय ({ $display })
+    }
+
+windows.home.pausedcount = { $count ->
+    [one] { $display } रुका
+   *[other] { $display } रुके
+    }
+
+windows.home.runningcount = { $count ->
+    [one] { $display } चुपचाप सक्रिय
+   *[other] { $display } चुपचाप सक्रिय
+    }
+
+windows.home.runningpausedpair = { $running }, { $paused }
+
+windows.import.tilesendingqueued = { $count ->
+    [one] { $total } में से { $sent } · { $count } और प्रतीक्षा में
+   *[other] { $total } में से { $sent } · { $count } और प्रतीक्षा में
+    }
+
+windows.import.waitingcount = { $count ->
+    [one] { $count } प्रतीक्षा में
+   *[other] { $count } प्रतीक्षा में
+    }
+
+windows.pill.heldwaitingcount = { $count ->
+    [one] निशान की पुष्टि करें · { $count } प्रतीक्षा में
+   *[other] निशान की पुष्टि करें · { $count } प्रतीक्षा में
+    }
+
+windows.pill.offlinewaitingcount = { $count ->
+    [one] ऑफ़लाइन · { $count } प्रतीक्षा में
+   *[other] ऑफ़लाइन · { $count } प्रतीक्षा में
+    }
+
+windows.pill.readytoreviewcount = { $count ->
+    [one] { $count } समीक्षा के लिए तैयार
+   *[other] { $count } समीक्षा के लिए तैयार
+    }
+
+windows.pill.refusedwaitingcount = { $count ->
+    [one] फिर जोड़ी बनाएँ · { $count } प्रतीक्षा में
+   *[other] फिर जोड़ी बनाएँ · { $count } प्रतीक्षा में
+    }
+
+windows.pill.syncingcount = { $count ->
+    [one] { $count } सिंक हो रहा है
+   *[other] { $count } सिंक हो रहे हैं
+    }
+
+windows.pill.syncpausedwaitingcount = { $count ->
+    [one] सिंक रुका है · { $count } प्रतीक्षा में
+   *[other] सिंक रुका है · { $count } प्रतीक्षा में
+    }
+
+windows.pill.waitingcount = { $count ->
+    [one] { $count } प्रतीक्षा में
+   *[other] { $count } प्रतीक्षा में
+    }
+
+windows.technical.refusedcount = { $count ->
+    [one] फिर कोशिश करने से पहले { $count } ज़्यादा देर प्रतीक्षा कर रही है।
+   *[other] फिर कोशिश करने से पहले { $count } ज़्यादा देर प्रतीक्षा कर रही हैं।
+    }
+
+windows.tray.connectedwaitingcount = { $count ->
+    [one] कनेक्शन है · { $count } प्रतीक्षा में
+   *[other] कनेक्शन है · { $count } प्रतीक्षा में
+    }
+
+windows.ui.deliveredcount = { $count ->
+    [one] { $count } पहुँच गया
+   *[other] { $count } पहुँच गए
+    }
+
+windows.ui.hourscount = { $count ->
+    [one] { $count } घंटा
+   *[other] { $count } घंटे
+    }
+
+windows.ui.minutescount = { $count ->
+    [one] { $count } मिनट
+   *[other] { $count } मिनट
+    }
+
+windows.ui.notesinjournal = { $count ->
+    [one] { $found } में से { $sent } नोट आपके जर्नल में
+   *[other] { $found } में से { $sent } नोट आपके जर्नल में
+    }
+
+windows.ui.pausedhoursleft = { $count ->
+    [one] रुका है, { $count } घंटा बाकी
+   *[other] रुका है, { $count } घंटे बाकी
+    }
+
+windows.ui.pausedhoursminutesleft = रुका है, { $hours } { $minutes } बाकी
+
+windows.ui.pausedminutesleft = { $count ->
+    [one] रुका है, { $count } मिनट बाकी
+   *[other] रुका है, { $count } मिनट बाकी
+    }
+
+windows.ui.pendingcount = { $count ->
+    [one] { $count } बाकी
+   *[other] { $count } बाकी
+    }
+
+windows.ui.screenshotsinjournal = { $count ->
+    [one] { $total } में से { $done } स्क्रीनशॉट आपके जर्नल में
+   *[other] { $total } में से { $done } स्क्रीनशॉट आपके जर्नल में
+    }
+
+windows.ui.waitingsynccount = { $count ->
+    [one] { $count } सिंक होने की प्रतीक्षा में
+   *[other] { $count } सिंक होने की प्रतीक्षा में
+    }

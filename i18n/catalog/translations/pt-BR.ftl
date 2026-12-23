@@ -1352,7 +1352,7 @@ windows.local.existing = já tenho um diário
 
 windows.local.failed = não foi possível abrir a página de configuração neste computador. você pode copiar o link abaixo.
 
-windows.local.help = abra o painel do seu diário no computador em que ele roda, ou em qualquer dispositivo já pareado com ele. numa tela estreita, comece em mais. na página de rede, role até dispositivos e escolha parear um dispositivo.
+windows.local.help = abra o painel do seu diário no computador em que ele roda, ou em qualquer dispositivo já pareado com ele. numa tela estreita, comece por "mais". na página de rede, role até dispositivos e escolha parear um dispositivo.
 
 windows.local.history = conecte o seu diário primeiro, para você escolher só uma vez até onde voltar.
 
@@ -3264,3 +3264,187 @@ windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = o seu diário paro
 windows.ui.yourshortcut = o seu atalho
 
 windows.ui.yousaidthismarkdoesntmatch = você disse que esta marca não corresponde à que o seu diário mostra, então este PC não está pareado. você pode ter colado o link errado, ou algo não está certo. cole um link novo do seu diário, ou escreva para support@solstone.app e a gente ajuda.
+
+windows.exclusions.redactedcount = { $count ->
+    [one] mais { $display } chegou ao seu diário com uma janela deixada de fora escurecida
+    [many] mais { $display } chegaram ao seu diário com uma janela deixada de fora escurecida
+   *[other] mais { $display } chegaram ao seu diário com uma janela deixada de fora escurecida
+    }
+
+windows.folders.oncount = { $count ->
+    [one] { $count } ativada
+    [many] { $count } ativadas
+   *[other] { $count } ativadas
+    }
+
+windows.folders.pageprogresscount = { $count ->
+    [one] { $done } de { $total } item no seu diário
+    [many] { $done } de { $total } de itens no seu diário
+   *[other] { $done } de { $total } itens no seu diário
+    }
+
+windows.folders.pausedcount = { $count ->
+    [one] { $count } em pausa
+    [many] { $count } em pausa
+   *[other] { $count } em pausa
+    }
+
+windows.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $done } de { $total } no seu diário
+    [many] { $folder } · { $done } de { $total } no seu diário
+   *[other] { $folder } · { $done } de { $total } no seu diário
+    }
+
+windows.folders.waitingcount = { $count ->
+    [one] { $display } aguardando sincronizar
+    [many] { $display } aguardando sincronizar
+   *[other] { $display } aguardando sincronizar
+    }
+
+windows.home.allpausedcount = { $count ->
+    [one] em pausa ({ $display })
+    [many] em pausa ({ $display })
+   *[other] em pausa ({ $display })
+    }
+
+windows.home.allrunningcount = { $count ->
+    [one] em execução silenciosa ({ $display })
+    [many] em execução silenciosa ({ $display })
+   *[other] em execução silenciosa ({ $display })
+    }
+
+windows.home.pausedcount = { $count ->
+    [one] { $display } em pausa
+    [many] { $display } em pausa
+   *[other] { $display } em pausa
+    }
+
+windows.home.runningcount = { $count ->
+    [one] { $display } em execução silenciosa
+    [many] { $display } em execução silenciosa
+   *[other] { $display } em execução silenciosa
+    }
+
+windows.home.runningpausedpair = { $running }, { $paused }
+
+windows.import.tilesendingqueued = { $count ->
+    [one] { $sent } de { $total } · mais { $count } aguardando
+    [many] { $sent } de { $total } · mais { $count } aguardando
+   *[other] { $sent } de { $total } · mais { $count } aguardando
+    }
+
+windows.import.waitingcount = { $count ->
+    [one] { $count } aguardando
+    [many] { $count } aguardando
+   *[other] { $count } aguardando
+    }
+
+windows.pill.heldwaitingcount = { $count ->
+    [one] confirmar a marca · { $count } aguardando
+    [many] confirmar a marca · { $count } aguardando
+   *[other] confirmar a marca · { $count } aguardando
+    }
+
+windows.pill.offlinewaitingcount = { $count ->
+    [one] offline · { $count } aguardando
+    [many] offline · { $count } aguardando
+   *[other] offline · { $count } aguardando
+    }
+
+windows.pill.readytoreviewcount = { $count ->
+    [one] { $count } pronta para revisar
+    [many] { $count } prontas para revisar
+   *[other] { $count } prontas para revisar
+    }
+
+windows.pill.refusedwaitingcount = { $count ->
+    [one] parear de novo · { $count } aguardando
+    [many] parear de novo · { $count } aguardando
+   *[other] parear de novo · { $count } aguardando
+    }
+
+windows.pill.syncingcount = { $count ->
+    [one] { $count } sincronizando
+    [many] { $count } sincronizando
+   *[other] { $count } sincronizando
+    }
+
+windows.pill.syncpausedwaitingcount = { $count ->
+    [one] sincronização em pausa · { $count } aguardando
+    [many] sincronização em pausa · { $count } aguardando
+   *[other] sincronização em pausa · { $count } aguardando
+    }
+
+windows.pill.waitingcount = { $count ->
+    [one] { $count } aguardando
+    [many] { $count } aguardando
+   *[other] { $count } aguardando
+    }
+
+windows.technical.refusedcount = { $count ->
+    [one] { $count } aguardando mais tempo antes de tentar novamente.
+    [many] { $count } aguardando mais tempo antes de tentar novamente.
+   *[other] { $count } aguardando mais tempo antes de tentar novamente.
+    }
+
+windows.tray.connectedwaitingcount = { $count ->
+    [one] conectado · { $count } aguardando
+    [many] conectado · { $count } aguardando
+   *[other] conectado · { $count } aguardando
+    }
+
+windows.ui.deliveredcount = { $count ->
+    [one] { $count } entregue
+    [many] { $count } entregues
+   *[other] { $count } entregues
+    }
+
+windows.ui.hourscount = { $count ->
+    [one] { $count } h
+    [many] { $count } h
+   *[other] { $count } h
+    }
+
+windows.ui.minutescount = { $count ->
+    [one] { $count } min
+    [many] { $count } min
+   *[other] { $count } min
+    }
+
+windows.ui.notesinjournal = { $count ->
+    [one] { $sent } de { $found } nota no seu diário
+    [many] { $sent } de { $found } de notas no seu diário
+   *[other] { $sent } de { $found } notas no seu diário
+    }
+
+windows.ui.pausedhoursleft = { $count ->
+    [one] em pausa, { $count } h restante
+    [many] em pausa, { $count } h restantes
+   *[other] em pausa, { $count } h restantes
+    }
+
+windows.ui.pausedhoursminutesleft = em pausa, { $hours } { $minutes } restantes
+
+windows.ui.pausedminutesleft = { $count ->
+    [one] em pausa, { $count } min restante
+    [many] em pausa, { $count } min restantes
+   *[other] em pausa, { $count } min restantes
+    }
+
+windows.ui.pendingcount = { $count ->
+    [one] { $count } pendente
+    [many] { $count } pendentes
+   *[other] { $count } pendentes
+    }
+
+windows.ui.screenshotsinjournal = { $count ->
+    [one] { $done } de { $total } captura de tela no seu diário
+    [many] { $done } de { $total } de capturas de tela no seu diário
+   *[other] { $done } de { $total } capturas de tela no seu diário
+    }
+
+windows.ui.waitingsynccount = { $count ->
+    [one] { $count } aguardando sincronizar
+    [many] { $count } aguardando sincronizar
+   *[other] { $count } aguardando sincronizar
+    }

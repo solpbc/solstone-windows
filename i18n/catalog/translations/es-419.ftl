@@ -2881,3 +2881,187 @@ windows.local.doorhaveonesub = pega un enlace de vinculación de tu diario
 windows.local.pairinglink = enlace de vinculación
 windows.local.pasteplaceholder = pega el enlace de vinculación
 windows.ui.amountsince = { $total }, desde { $date }
+
+windows.exclusions.redactedcount = { $count ->
+    [one] { $display } más llegó a tu diario con una ventana excluida en negro
+    [many] { $display } más llegaron a tu diario con una ventana excluida en negro
+   *[other] { $display } más llegaron a tu diario con una ventana excluida en negro
+    }
+
+windows.folders.oncount = { $count ->
+    [one] { $count } activada
+    [many] { $count } activadas
+   *[other] { $count } activadas
+    }
+
+windows.folders.pageprogresscount = { $count ->
+    [one] { $done } de { $total } elemento en tu diario
+    [many] { $done } de { $total } de elementos en tu diario
+   *[other] { $done } de { $total } elementos en tu diario
+    }
+
+windows.folders.pausedcount = { $count ->
+    [one] { $count } en pausa
+    [many] { $count } en pausa
+   *[other] { $count } en pausa
+    }
+
+windows.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $done } de { $total } en tu diario
+    [many] { $folder } · { $done } de { $total } en tu diario
+   *[other] { $folder } · { $done } de { $total } en tu diario
+    }
+
+windows.folders.waitingcount = { $count ->
+    [one] { $display } en espera de sincronizarse
+    [many] { $display } en espera de sincronizarse
+   *[other] { $display } en espera de sincronizarse
+    }
+
+windows.home.allpausedcount = { $count ->
+    [one] en pausa ({ $display })
+    [many] en pausa ({ $display })
+   *[other] en pausa ({ $display })
+    }
+
+windows.home.allrunningcount = { $count ->
+    [one] en curso discretamente ({ $display })
+    [many] en curso discretamente ({ $display })
+   *[other] en curso discretamente ({ $display })
+    }
+
+windows.home.pausedcount = { $count ->
+    [one] { $display } en pausa
+    [many] { $display } en pausa
+   *[other] { $display } en pausa
+    }
+
+windows.home.runningcount = { $count ->
+    [one] { $display } en curso discretamente
+    [many] { $display } en curso discretamente
+   *[other] { $display } en curso discretamente
+    }
+
+windows.home.runningpausedpair = { $running }, { $paused }
+
+windows.import.tilesendingqueued = { $count ->
+    [one] { $sent } de { $total } · { $count } más en espera
+    [many] { $sent } de { $total } · { $count } más en espera
+   *[other] { $sent } de { $total } · { $count } más en espera
+    }
+
+windows.import.waitingcount = { $count ->
+    [one] { $count } en espera
+    [many] { $count } en espera
+   *[other] { $count } en espera
+    }
+
+windows.pill.heldwaitingcount = { $count ->
+    [one] confirma la marca · { $count } en espera
+    [many] confirma la marca · { $count } en espera
+   *[other] confirma la marca · { $count } en espera
+    }
+
+windows.pill.offlinewaitingcount = { $count ->
+    [one] sin conexión · { $count } en espera
+    [many] sin conexión · { $count } en espera
+   *[other] sin conexión · { $count } en espera
+    }
+
+windows.pill.readytoreviewcount = { $count ->
+    [one] { $count } lista para revisar
+    [many] { $count } listas para revisar
+   *[other] { $count } listas para revisar
+    }
+
+windows.pill.refusedwaitingcount = { $count ->
+    [one] vuelve a vincular · { $count } en espera
+    [many] vuelve a vincular · { $count } en espera
+   *[other] vuelve a vincular · { $count } en espera
+    }
+
+windows.pill.syncingcount = { $count ->
+    [one] { $count } sincronizándose
+    [many] { $count } sincronizándose
+   *[other] { $count } sincronizándose
+    }
+
+windows.pill.syncpausedwaitingcount = { $count ->
+    [one] sincronización en pausa · { $count } en espera
+    [many] sincronización en pausa · { $count } en espera
+   *[other] sincronización en pausa · { $count } en espera
+    }
+
+windows.pill.waitingcount = { $count ->
+    [one] { $count } en espera
+    [many] { $count } en espera
+   *[other] { $count } en espera
+    }
+
+windows.technical.refusedcount = { $count ->
+    [one] { $count } esperando más antes de volver a intentarlo.
+    [many] { $count } esperando más antes de volver a intentarlo.
+   *[other] { $count } esperando más antes de volver a intentarlo.
+    }
+
+windows.tray.connectedwaitingcount = { $count ->
+    [one] conectado · { $count } en espera
+    [many] conectado · { $count } en espera
+   *[other] conectado · { $count } en espera
+    }
+
+windows.ui.deliveredcount = { $count ->
+    [one] { $count } entregado
+    [many] { $count } entregados
+   *[other] { $count } entregados
+    }
+
+windows.ui.hourscount = { $count ->
+    [one] { $count } h
+    [many] { $count } h
+   *[other] { $count } h
+    }
+
+windows.ui.minutescount = { $count ->
+    [one] { $count } min
+    [many] { $count } min
+   *[other] { $count } min
+    }
+
+windows.ui.notesinjournal = { $count ->
+    [one] { $sent } de { $found } nota en tu diario
+    [many] { $sent } de { $found } de notas en tu diario
+   *[other] { $sent } de { $found } notas en tu diario
+    }
+
+windows.ui.pausedhoursleft = { $count ->
+    [one] en pausa, queda { $count } h
+    [many] en pausa, quedan { $count } h
+   *[other] en pausa, quedan { $count } h
+    }
+
+windows.ui.pausedhoursminutesleft = en pausa, quedan { $hours } { $minutes }
+
+windows.ui.pausedminutesleft = { $count ->
+    [one] en pausa, queda { $count } min
+    [many] en pausa, quedan { $count } min
+   *[other] en pausa, quedan { $count } min
+    }
+
+windows.ui.pendingcount = { $count ->
+    [one] { $count } pendiente
+    [many] { $count } pendientes
+   *[other] { $count } pendientes
+    }
+
+windows.ui.screenshotsinjournal = { $count ->
+    [one] { $done } de { $total } captura de pantalla en tu diario
+    [many] { $done } de { $total } de capturas de pantalla en tu diario
+   *[other] { $done } de { $total } capturas de pantalla en tu diario
+    }
+
+windows.ui.waitingsynccount = { $count ->
+    [one] { $count } en espera de sincronizarse
+    [many] { $count } en espera de sincronizarse
+   *[other] { $count } en espera de sincronizarse
+    }
