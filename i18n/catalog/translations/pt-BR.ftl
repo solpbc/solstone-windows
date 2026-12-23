@@ -112,7 +112,7 @@ windows.addmore.unsupportednote = atualize o seu diário para ver aqui as fontes
 
 windows.addmore.usedon = em uso em { $devices }
 
-windows.agents.automationwarning = use isto só para sessões em que quem digita é você. evite isto se outra ferramenta controla ou encapsula { $agent } aqui, porque uma entrada automática parece igual à sua.
+windows.agents.automationwarning = use isto só para sessões em que quem digita é você. evite se outra ferramenta conduz ou encapsula { $agent } aqui, porque uma entrada automática parece igual à sua.
 
 windows.agents.checking = verificando as sessões…
 
@@ -164,7 +164,7 @@ windows.browser.discarded = descartadas
 
 windows.browser.storagefailed = não foi possível ler as páginas do navegador neste PC. nada foi removido.
 
-windows.dashboardlock.heading = trava do painel
+windows.dashboardlock.heading = bloqueio do painel
 
 windows.dashboardlock.locked = o painel do seu diário está bloqueado
 
@@ -172,9 +172,9 @@ windows.dashboardlock.on = ativada para a janela do diário no app solstone nest
 
 windows.dashboardlock.options = abrir as configurações do dispositivo
 
-windows.dashboardlock.paused = a trava do painel está ativada, mas o Windows Hello não está configurado agora, então este app não consegue bloquear o seu painel. o PIN do diário ainda bloqueia, se você definir um. configure o Windows Hello em Configurações, em Opções de entrada, ou desative a trava do painel aqui.
+windows.dashboardlock.paused = o bloqueio do painel está ativado, mas o Windows Hello não está configurado agora, então este app não consegue bloquear o seu painel. o PIN do diário ainda bloqueia, se você definir um. configure o Windows Hello em Configurações, em Opções de entrada, ou desative o bloqueio do painel aqui.
 
-windows.dashboardlock.pausedunavailable = a trava do painel está ativada, mas o desbloqueio do dispositivo não está disponível neste PC agora, então este app não consegue bloquear o seu painel. um PIN do diário ainda bloqueia. defina um nas configurações do seu diário, se ainda não definiu, ou desative a trava do painel aqui.
+windows.dashboardlock.pausedunavailable = o bloqueio do painel está ativado, mas o desbloqueio do dispositivo não está disponível neste PC agora, então este app não consegue bloquear o seu painel. um PIN do diário ainda bloqueia. defina um nas configurações do seu diário, se ainda não definiu, ou desative o bloqueio do painel aqui.
 
 windows.dashboardlock.pin = usar o PIN do diário
 
@@ -186,7 +186,7 @@ windows.dashboardlock.setup = configure o Windows Hello nas Opções de entrada 
 
 windows.dashboardlock.toggle = desbloquear com o Windows Hello
 
-windows.dashboardlock.turnoff = desativar a trava do painel
+windows.dashboardlock.turnoff = desativar o bloqueio do painel
 
 windows.dashboardlock.unavailable = o Windows Hello não está disponível neste PC. para bloquear o seu painel, defina um PIN do diário nas configurações do seu diário.
 
@@ -240,9 +240,9 @@ windows.desktop.shared.copy.deferchoice = agora não
 
 windows.desktop.shared.copy.journalmarkconfirmbutton = sim, este é o meu diário
 
-windows.desktop.shared.copy.journalmarkconfirmquestion = este é o seu diário?
+windows.desktop.shared.copy.journalmarkconfirmquestion = corresponde ao seu diário?
 
-windows.desktop.shared.copy.journalmarkmismatchbutton = não é o seu diário
+windows.desktop.shared.copy.journalmarkmismatchbutton = não corresponde
 
 windows.desktop.shared.copy.journalmarkunverifiedcancelbutton = cancelar o pareamento
 
@@ -470,7 +470,7 @@ windows.folders.estdaysmany = { $count } dias
 
 windows.folders.estdaysone = 1 dia
 
-windows.folders.estgloss = arquivos alterados em até 5 minutos ficam no mesmo segmento. arquivos só de detalhes não geram pensamentos.
+windows.folders.estgloss = arquivos alterados em até 5 minutos compartilham um segmento. arquivos só de detalhes não consomem pensamentos.
 
 windows.folders.estheading = trabalho estimado no seu diário
 
@@ -568,11 +568,11 @@ windows.folders.overlapbody = arquivos que estão nos dois lugares podem chegar 
 
 windows.folders.overlapchoose = escolher outra pasta
 
-windows.folders.overlapfact = sobrepõe { $other }.
+windows.folders.overlapfact = sobrepõe-se a { $other }.
 
 windows.folders.overlapfolder = sua pasta { $name }
 
-windows.folders.overlapheading = esta pasta sobrepõe { $other }.
+windows.folders.overlapheading = esta pasta se sobrepõe a { $other }.
 
 windows.folders.overlapobsidian = seu cofre do Obsidian ({ $name })
 
@@ -606,7 +606,7 @@ windows.folders.photos.interpretationnote = coleções pessoais de fotos deixam 
 
 windows.folders.photos.keeporiginals = manter os arquivos originais das fotos
 
-windows.folders.photos.keeporiginalsnote = por padrão, chegam cópias pequenas das fotos escolhidas. ativar isto mantém os arquivos originais (até 64 MB, em formatos aceitos) daqui para a frente, para fotos escolhidas a partir de agora. as fotos que já estão no seu diário continuam como estão.
+windows.folders.photos.keeporiginalsnote = cópias pequenas das fotos escolhidas entram por padrão. ativar isto mantém os arquivos originais (até 64 MB, em formatos aceitos) daqui para a frente, para fotos escolhidas a partir de agora. as fotos que já estão no seu diário continuam como estão.
 
 windows.folders.photos.mixed = pasta mista
 
@@ -616,7 +616,7 @@ windows.folders.photos.personal = coleção pessoal de fotos
 
 windows.folders.photos.scanolder = analisar fotos mais antigas
 
-windows.folders.photos.setupintro = o app solstone analisa primeiro os detalhes das fotos para o seu diário contar o que há aqui. fotos novas que correspondem chegam daqui para a frente, e as fotos mais antigas continuam como estão até você escolher até onde voltar no seu diário.
+windows.folders.photos.setupintro = o app solstone analisa primeiro os detalhes das fotos para o seu diário contar o que há aqui. fotos novas correspondentes chegam daqui para a frente, e as fotos mais antigas continuam como estão até você escolher até onde voltar no seu diário.
 
 windows.folders.photos.spanactivityonly = este intervalo cobre todo o resto desta pasta. as fotos mais antigas continuam como estão.
 
@@ -626,7 +626,7 @@ windows.folders.photos.status = { $count ->
    *[other] { $inJournal } de { $selected } fotos escolhidas no seu diário
 }
 
-windows.folders.photos.statuschoose = análise concluída. abra o seu diário para ver as contagens e escolher o que chega.
+windows.folders.photos.statuschoose = análise concluída. abra o seu diário para ver as contagens e escolher o que entra.
 
 windows.folders.photos.statusinjournal = { $count ->
     [one] { $display } foto no seu diário
@@ -708,7 +708,7 @@ windows.folders.refused = o app solstone não consegue abrir esta pasta. escolha
 
 windows.folders.remove = remover a pasta
 
-windows.folders.removebody = mais nada desta pasta vai para o seu diário. o que já está no seu diário continua lá, e nada em { $folder } muda.
+windows.folders.removebody = nada mais desta pasta vai entrar no seu diário. o que já está no seu diário continua lá, e nada em { $folder } muda.
 
 windows.folders.removeheading = remover { $folder } do app solstone?
 
@@ -726,7 +726,7 @@ windows.folders.spanthirty = os últimos 30 dias
 
 windows.folders.spanyear = o último ano
 
-windows.folders.split = { $on } ativadas · { $paused } em pausa
+windows.folders.split = ativadas: { $on } · em pausa: { $paused }
 
 windows.folders.startfromtoday = começar a partir de hoje
 
@@ -756,7 +756,7 @@ windows.glow.guide.desktop.cta = entendi
 
 windows.glow.guide.desktop.title = como o glow funciona
 
-windows.glow.guide.footer.desktop = digitar desativa o microfone. trocar de janela, minimizar ou bloquear a tela também encerra o glow.
+windows.glow.guide.footer.desktop = digitar silencia o microfone. trocar de janela, minimizar ou bloquear a tela também encerra o glow.
 
 windows.glow.guide.footer.shortcuts.desktop = você também pode definir um atalho de teclado nas configurações do glow para abrir um glow de qualquer lugar.
 
@@ -888,7 +888,7 @@ windows.home.tile.menu.later = mover para depois
 
 windows.home.tile.menu.unpin = remover do início
 
-windows.home.tile.offline = abre quando estiver conectado
+windows.home.tile.offline = abre quando houver conexão
 
 windows.home.tile.origin.agent = feito por { $agent }
 
@@ -960,9 +960,9 @@ windows.import.discovery.alldismissed = todas as sugestões desta verificação 
 
 windows.import.discovery.cancelled = verificação cancelada.
 
-windows.import.discovery.checkedheader = { $folder } verificada · { $when }
+windows.import.discovery.checkedheader = pasta { $folder } verificada · { $when }
 
-windows.import.discovery.checkingdetail = lendo nomes de arquivos e listas de arquivos ZIP locais.
+windows.import.discovery.checkingdetail = lendo nomes de arquivo e listas de arquivos dentro de ZIP locais.
 
 windows.import.discovery.checkingfolder = verificando { $folder }…
 
@@ -1018,7 +1018,7 @@ windows.import.discovery.confirmwithphotoskeepunsized = o arquivo inteiro vai pa
 
 windows.import.discovery.defermark = confirme a marca do seu diário antes de verificar exportações. você ainda pode escolher arquivos manualmente.
 
-windows.import.discovery.deferoffline = não foi possível conectar ao seu diário agora, então este app não pode confirmar quais formatos de exportação ele aceita. escolha arquivos manualmente ou tente novamente quando estiver conectado.
+windows.import.discovery.deferoffline = seu diário não está acessível agora, então este app não consegue confirmar quais formatos de exportação ele aceita. escolha arquivos manualmente ou tente novamente quando houver conexão.
 
 windows.import.discovery.deferunpaired = conecte um diário para encontrar exportações aqui. o seu diário informa a este app quais formatos ele aceita. você ainda pode escolher arquivos manualmente.
 
@@ -1062,7 +1062,7 @@ windows.import.discovery.kindgemini = possível exportação de atividade do Gem
 
 windows.import.discovery.kindhealth = possível exportação do app Saúde
 
-windows.import.discovery.kindjournal = possível exportação do Apple Journal
+windows.import.discovery.kindjournal = possível exportação do Diário da Apple
 
 windows.import.discovery.kindkeep = possível exportação do Google Keep
 
@@ -1074,11 +1074,11 @@ windows.import.discovery.metaunsized = { $folder } · { $date }
 
 windows.import.discovery.mixedcaveatgemini = ZIP misto · escolher isto leva o arquivo inteiro ao seu diário para o processamento da importação. o seu diário remove a cópia enviada quando termina, a menos que manter os originais esteja ativado para o Gemini.
 
-windows.import.discovery.mixedcaveatphotosdualblogger = analisar as fotos funciona no próprio lugar, sem copiar o arquivo inteiro, e só entram as fotos memoráveis. para importar o Blogger, o arquivo inteiro vai para o seu diário para o processamento da importação, com o Google Fotos incluído, e só o Blogger entra.
+windows.import.discovery.mixedcaveatphotosdualblogger = a análise das fotos é feita no próprio lugar, sem copiar o arquivo inteiro, e só entram as fotos memoráveis. para importar o Blogger, o arquivo inteiro vai para o seu diário para o processamento da importação, com o Google Fotos incluído, e só o Blogger entra.
 
-windows.import.discovery.mixedcaveatphotosdualkeep = analisar as fotos funciona no próprio lugar, sem copiar o arquivo inteiro, e só entram as fotos memoráveis. para importar o Google Keep, o arquivo inteiro vai para o seu diário para o processamento da importação, com o Google Fotos incluído, e só o Google Keep entra.
+windows.import.discovery.mixedcaveatphotosdualkeep = a análise das fotos é feita no próprio lugar, sem copiar o arquivo inteiro, e só entram as fotos memoráveis. para importar o Google Keep, o arquivo inteiro vai para o seu diário para o processamento da importação, com o Google Fotos incluído, e só o Google Keep entra.
 
-windows.import.discovery.mixedcaveatphotosdualkeepblogger = analisar as fotos funciona no próprio lugar, sem copiar o arquivo inteiro, e só entram as fotos memoráveis. para importar o Google Keep e o Blogger, o arquivo inteiro vai para o seu diário para o processamento da importação, com o Google Fotos incluído, e só o Google Keep e o Blogger entram.
+windows.import.discovery.mixedcaveatphotosdualkeepblogger = a análise das fotos é feita no próprio lugar, sem copiar o arquivo inteiro, e só entram as fotos memoráveis. para importar o Google Keep e o Blogger, o arquivo inteiro vai para o seu diário para o processamento da importação, com o Google Fotos incluído, e só o Google Keep e o Blogger entram.
 
 windows.import.discovery.mixedcaveatphotosnotesblogger = ZIP misto · se você escolher isto, o arquivo inteiro vai para o seu diário para o processamento da importação, com o Google Fotos incluído. esta importação só importa o Blogger, nunca o Google Fotos, e o seu diário remove a cópia enviada quando termina.
 
@@ -1098,9 +1098,9 @@ windows.import.discovery.otherheader = verificação única · { $folder }
 
 windows.import.discovery.othersubnote = as verificações repetidas continuam em { $repeatfolder }.
 
-windows.import.discovery.overlaponetime = { $folder } também está sincronizando em pastas. verificar exportações aqui é separado e não altera a sincronização em pastas.
+windows.import.discovery.overlaponetime = { $folder } também está sincronizando em pastas. procurar exportações aqui é separado e não altera a sincronização em pastas.
 
-windows.import.discovery.overlaprepeat = { $folder } também está sincronizando em pastas. verificar exportações aqui é separado. desativar isto deixa a sincronização em pastas como está.
+windows.import.discovery.overlaprepeat = { $folder } também está sincronizando em pastas. procurar exportações aqui é separado. desativar isto deixa a sincronização em pastas como está.
 
 windows.import.discovery.oversizechip = grande demais
 
@@ -1126,9 +1126,9 @@ windows.import.discovery.reasongemini = a lista do ZIP corresponde a uma exporta
 
 windows.import.discovery.reasonhealth = a lista do ZIP corresponde a uma exportação do app Saúde.
 
-windows.import.discovery.reasonjournalfolder = a pasta corresponde à estrutura de uma exportação do Apple Journal.
+windows.import.discovery.reasonjournalfolder = a pasta corresponde à estrutura de uma exportação do Diário da Apple.
 
-windows.import.discovery.reasonjournalzip = a lista do ZIP corresponde a uma exportação do Apple Journal.
+windows.import.discovery.reasonjournalzip = a lista do ZIP corresponde a uma exportação do Diário da Apple.
 
 windows.import.discovery.reasonkeep = a lista do ZIP corresponde a uma exportação do Google Keep.
 
@@ -1154,26 +1154,26 @@ windows.import.discovery.repeatmeta = última verificação { $when }
 
 windows.import.discovery.repeatmetapartial = última verificação { $when } · alguns itens ignorados
 
-windows.import.discovery.repeatoptinempty = se você pediu uma exportação que ainda não chegou, o app solstone pode verificar { $folder } de novo quando iniciar, quando este computador despertar, quando você abrir a importação e aproximadamente a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também olham as listas de arquivos dentro dos ZIPs locais aqui, e mostram uma contagem na importação quando uma exportação nova chega.
+windows.import.discovery.repeatoptinempty = se você pediu uma exportação que ainda não chegou, o app solstone pode verificar { $folder } de novo quando iniciar, quando este computador despertar, quando você abrir a importação e aproximadamente a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também inspecionam as listas de arquivos dentro dos arquivos ZIP locais aqui, e mostram uma contagem na importação quando uma nova exportação chega.
 
 windows.import.discovery.repeatoptinenable = continuar verificando { $folder }
 
 windows.import.discovery.repeatoptinheading = continuar verificando { $folder }?
 
-windows.import.discovery.repeatoptinmatches = o app solstone pode verificar { $folder } de novo quando iniciar, quando este computador despertar, quando você abrir a importação e aproximadamente a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também olham as listas de arquivos dentro dos ZIPs locais aqui. os resultados desta verificação continuam como estão. só exportações novas que chegarem depois mostram uma contagem na importação.
+windows.import.discovery.repeatoptinmatches = o app solstone pode verificar { $folder } de novo quando iniciar, quando este computador despertar, quando você abrir a importação e aproximadamente a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também inspecionam as listas de arquivos dentro dos arquivos ZIP locais aqui. os resultados desta verificação permanecem como estão; só exportações novas que chegarem depois mostram uma contagem na importação.
 
 windows.import.discovery.repeatoptinnotnow = agora não
 
 windows.import.discovery.scopedefault = verifique { $folder } em busca de exportações que o seu diário pode importar. a verificação lê nomes de arquivos e as listas de arquivos dentro dos ZIPs locais ali, inclusive ZIPs sem relação. o conteúdo das entradas continua fechado, e nada vai para o seu diário até você escolher um item.
 
-windows.import.discovery.scopemanual = escolha uma pasta local para verificar exportações que o seu diário pode importar. a verificação lê nomes de arquivos e as listas de arquivos dentro dos ZIPs locais ali, inclusive ZIPs sem relação. o conteúdo das entradas continua fechado, e nada vai para o seu diário até você escolher um item.
+windows.import.discovery.scopemanual = escolha uma pasta local para procurar exportações que o seu diário pode importar. a verificação lê nomes de arquivo e as listas de arquivos dentro dos arquivos ZIP locais ali, inclusive arquivos ZIP sem relação; o conteúdo das entradas permanece fechado, e nada vai para o seu diário até você escolher um item.
 
-windows.import.discovery.skippedbody = o app solstone ignora espaços reservados na nuvem para nada baixar sozinho, além de downloads em andamento, links, itens ocultos, arquivos ZIP criptografados ou ilegíveis, arquivos compactados além do limite de listagem, e os itens restantes se uma pasta muito grande atingir o limite da verificação.
+windows.import.discovery.skippedbody = o app solstone ignora espaços reservados na nuvem para que nada seja baixado por conta própria, além de downloads em andamento, links, itens ocultos, arquivos ZIP criptografados ou ilegíveis, arquivos compactados além do limite de listagem, e os itens restantes se uma pasta muito grande atingir o limite da verificação.
 
 windows.import.discovery.skippedcounted = { $count ->
-    [one] ignorou { $count } item em { $folder } que não pôde ser verificado.
-    [many] ignorou { $count } de itens em { $folder } que não puderam ser verificados.
-   *[other] ignorou { $count } itens em { $folder } que não puderam ser verificados.
+    [one] { $count } item em { $folder } não pôde ser verificado e foi ignorado.
+    [many] { $count } de itens em { $folder } não puderam ser verificados e foram ignorados.
+   *[other] { $count } itens em { $folder } não puderam ser verificados e foram ignorados.
 }
 
 windows.import.discovery.skippedlimit = alguns itens em { $folder } não puderam ser verificados.
@@ -1256,7 +1256,7 @@ windows.import.reviewactiona11y = revisar { $name } no seu diário
 
 windows.import.reviewdetail = salva no seu diário. veja a prévia e confirme para começar.
 
-windows.import.reviewdetailbody = salva no seu diário. revise em até uma hora, antes de o seu diário remover a cópia que aguarda.
+windows.import.reviewdetailbody = salvo no seu diário. revise em até uma hora, antes que o seu diário remova a cópia que aguarda.
 
 windows.import.reviewexpired = a cópia que aguardava no seu diário expirou. este dispositivo ainda tem o arquivo.
 
@@ -1268,7 +1268,7 @@ windows.import.rowprogress = { $sent } de { $total } ({ $percent }%)
 
 windows.import.rowsending = enviando para o seu diário…
 
-windows.import.sectionreview = aguardando a sua revisão
+windows.import.sectionreview = aguardando sua revisão
 
 windows.import.sendagainaction = enviar de novo para revisão
 
@@ -1546,7 +1546,7 @@ windows.pair.endedbody = este dispositivo precisa de um pareamento novo para con
 
 windows.pair.full = { $color1 } { $picture1 } { $angle1 }° · { $color2 } { $picture2 } { $angle2 }° · { $word1 } · { $word2 }
 
-windows.pair.insecure = este link usa um endereço de retransmissão sem HTTPS. pegue um novo link de pareamento no seu diário.
+windows.pair.insecure = este link usa um endereço de retransmissor sem HTTPS. obtenha um novo link de pareamento no seu diário.
 
 windows.pair.interrupted = o pareamento parou antes de você conferir a marca. abra um novo link do seu diário.
 
@@ -1760,7 +1760,7 @@ windows.tile.notice.closed = este tile fechou. abra de novo no início, se ainda
 
 windows.tile.notice.gate = os tiles precisam de uma versão mais nova do Microsoft Edge WebView2 para abrir.
 
-windows.tile.notice.offline = não foi possível conectar ao seu diário agora. reconecte para abrir este tile.
+windows.tile.notice.offline = seu diário não está acessível agora. reconecte para abrir este tile.
 
 windows.tile.notice.unpaired = conecte o seu diário para abrir este tile.
 
@@ -1828,7 +1828,7 @@ windows.tray.thestoppedgoingintoyourjournal = { $value } parou de ir para o seu 
 
 windows.tray.unknownjournalseenat = diário desconhecido visto em { $name }
 
-windows.tray.unknownjournalseenthroughtherelay = diário desconhecido visto pelo retransmissor
+windows.tray.unknownjournalseenthroughtherelay = diário desconhecido visto por meio do retransmissor
 
 windows.tray.updateavailable = atualização disponível
 
@@ -1919,7 +1919,7 @@ windows.ui.arg0tb = { $arg0 } TB
 
 windows.ui.arg0x211b8ba1 = { $arg0 }%
 
-windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = uma captura de tela que já está no seu diário continua lá se você a excluir da pasta.
+windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = uma captura de tela que já está no seu diário permanece lá se você a excluir da pasta.
 
 windows.ui.ascreenshotthatsonlycopiedtotheclipboardisntsave = uma captura de tela que só foi copiada para a área de transferência não é salva, então não chega.
 
@@ -1969,7 +1969,7 @@ windows.ui.choosefiles = escolher arquivos…
 
 windows.ui.choosefolder = escolher uma pasta
 
-windows.ui.choosehowfarbacktostartthenbringthemin = escolha até onde voltar e depois importe.
+windows.ui.choosehowfarbacktostartthenbringthemin = escolha até onde voltar e depois importe-as.
 
 windows.ui.choosethefolderyourscreenshotssaveto = escolha a pasta em que as suas capturas de tela são salvas
 
@@ -2171,7 +2171,7 @@ windows.ui.howoftentocheckforupdates = com que frequência buscar atualizações
 
 windows.ui.hrlefthrminleftboth = { $count } h { $count2 } min restantes
 
-windows.ui.idle = sem atividade
+windows.ui.idle = inativo
 
 windows.ui.ifyouhaventyetaddthe = se ainda não fez, adicione a extensão solstone a um navegador neste PC. o que você compartilha vai para o seu diário.
 
@@ -2231,7 +2231,7 @@ windows.ui.lastreached = último contato
 
 windows.ui.lasttakenin = última recepção
 
-windows.ui.leftout = ficou de fora
+windows.ui.leftout = de fora
 
 windows.ui.lessthanaminuteleft = falta menos de um minuto
 
@@ -2353,7 +2353,7 @@ windows.ui.offlinearg0waiting = offline · { $arg0 } aguardando
 
 windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = só entra o que o app solstone consegue reconhecer como captura de tela.
 
-windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = nos sites que você permite, a extensão solstone recebe o texto da página e o layout aproximado, e tudo isso vai para o seu diário.
+windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe = nos sites que você permite, a extensão solstone recebe o texto da página e o layout aproximado, e tudo entra no seu diário.
 
 windows.ui.onthisdevice = neste dispositivo
 
@@ -2465,7 +2465,7 @@ windows.ui.screenshots = capturas de tela
 
 windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = capturas de tela que já estão no seu diário não são importadas de novo.
 
-windows.ui.screenshotsyoutakewhileitspauseddontcomein = capturas de tela que você faz enquanto está em pausa não entram.
+windows.ui.screenshotsyoutakewhileitspauseddontcomein = capturas de tela que você tira enquanto isto está em pausa não entram.
 
 windows.ui.segmentsthathavenotreachedyourjournal = os segmentos que ainda não chegaram ao seu diário ficam neste PC até o seu diário confirmar o recebimento, ou até você escolher remover um item retido nos detalhes técnicos.
 
@@ -2519,7 +2519,7 @@ windows.ui.solstoneisreadytoinstall = o solstone { $v } está pronto para instal
 
 windows.ui.solstonereadyinstall = o solstone está pronto para instalar
 
-windows.ui.somenotescouldntgointo = algumas notas não foram para o seu diário. o app solstone tenta de novo na próxima vez que inicia.
+windows.ui.somenotescouldntgointo = algumas notas não puderam ir para o seu diário. o app solstone tenta de novo na próxima vez que iniciar.
 
 windows.ui.somethingansweredpcatisnt = algo respondeu a este PC em { $value }, e não é o diário com o qual este PC está pareado. pode ser outro dispositivo usando esse endereço agora, ou o seu diário, se a identidade dele foi redefinida. se a marca em "o que respondeu" for a mesma que o seu diário mostra agora, pareie este PC de novo.
 
@@ -2601,7 +2601,7 @@ windows.ui.takeoutphotos.availability.featuredisabled = a análise de fotos do G
 
 windows.ui.takeoutphotos.availability.markunconfirmed = confirme a marca do seu diário antes de analisar uma exportação do Google Takeout. nada vai para o seu diário até você confirmar.
 
-windows.ui.takeoutphotos.availability.offline = o seu diário não está acessível agora. o app solstone precisa do seu diário para escolher quais fotos memoráveis importar. tente novamente quando estiver conectado.
+windows.ui.takeoutphotos.availability.offline = seu diário não está acessível agora. o app solstone precisa do seu diário para escolher quais fotos memoráveis importar. tente novamente quando houver conexão.
 
 windows.ui.takeoutphotos.availability.serviceunavailable = a análise de fotos do Google Takeout não está disponível agora. a sua exportação continua onde está e não é copiada.
 
@@ -2618,9 +2618,9 @@ windows.ui.takeoutphotos.cancelconfirm.matched = { $count ->
 }
 
 windows.ui.takeoutphotos.cancelconfirm.received = { $count ->
-    [one] { $display } foto já chegou ao seu diário e continua lá; você pode revisar esta importação ou excluir fotos individuais no seu diário.
-    [many] { $display } de fotos já chegaram ao seu diário e continuam lá; você pode revisar esta importação ou excluir fotos individuais no seu diário.
-   *[other] { $display } fotos já chegaram ao seu diário e continuam lá; você pode revisar esta importação ou excluir fotos individuais no seu diário.
+    [one] { $display } foto já chegou ao seu diário e permanece lá; você pode revisar esta importação ou excluir fotos individuais no seu diário.
+    [many] { $display } de fotos já chegaram ao seu diário e permanecem lá; você pode revisar esta importação ou excluir fotos individuais no seu diário.
+   *[other] { $display } fotos já chegaram ao seu diário e permanecem lá; você pode revisar esta importação ou excluir fotos individuais no seu diário.
 }
 
 windows.ui.takeoutphotos.cancelconfirm.remaining = { $count ->
@@ -2637,7 +2637,7 @@ windows.ui.takeoutphotos.cancelled.bodynone = nada foi adicionado ao seu diário
 
 windows.ui.takeoutphotos.cancelled.heading = importação cancelada
 
-windows.ui.takeoutphotos.cancelled.nomore = mais nenhuma foto vai chegar. a sua exportação continua onde está.
+windows.ui.takeoutphotos.cancelled.nomore = não vão entrar mais fotos. a sua exportação continua onde está.
 
 windows.ui.takeoutphotos.cancelled.received = { $count ->
     [one] { $display } foto que já chegou continua no seu diário.
@@ -2648,15 +2648,15 @@ windows.ui.takeoutphotos.cancelled.received = { $count ->
 windows.ui.takeoutphotos.cancelled.stoppedheading = importação interrompida
 
 windows.ui.takeoutphotos.completed.availability = { $count ->
-    [one] se o seu diário ficar com ela, ela aparece no dia dela depois que o seu diário a descreve.
-    [many] as fotos com que o seu diário ficar aparecem no dia de cada uma depois que o seu diário as descreve.
-   *[other] as fotos com que o seu diário ficar aparecem no dia de cada uma depois que o seu diário as descreve.
+    [one] se o seu diário a guardar, ela aparece no dia dela depois que o seu diário a descrever.
+    [many] as fotos que o seu diário guardar aparecem nos dias delas depois que o seu diário as descrever.
+   *[other] as fotos que o seu diário guardar aparecem nos dias delas depois que o seu diário as descrever.
 }
 
 windows.ui.takeoutphotos.completed.localdups = { $count ->
-    [one] { $display } cópia duplicada nesta exportação foi unida localmente.
-    [many] { $display } de cópias duplicadas nesta exportação foram unidas localmente.
-   *[other] { $display } cópias duplicadas nesta exportação foram unidas localmente.
+    [one] { $display } cópia duplicada dentro desta exportação foi consolidada neste computador.
+    [many] { $display } de cópias duplicadas dentro desta exportação foram consolidadas neste computador.
+   *[other] { $display } cópias duplicadas dentro desta exportação foram consolidadas neste computador.
 }
 
 windows.ui.takeoutphotos.completed.maincopyplain = a sua exportação continua onde está, como a sua cópia principal.
@@ -2740,9 +2740,9 @@ windows.ui.takeoutphotos.details.linked = { $count ->
 }
 
 windows.ui.takeoutphotos.details.localdups = { $count ->
-    [one] { $display } cópia duplicada unida na exportação
-    [many] { $display } de cópias duplicadas unidas na exportação
-   *[other] { $display } cópias duplicadas unidas na exportação
+    [one] { $display } cópia duplicada consolidada na exportação
+    [many] { $display } de cópias duplicadas consolidadas na exportação
+   *[other] { $display } cópias duplicadas consolidadas na exportação
 }
 
 windows.ui.takeoutphotos.details.otherleftout = { $count ->
@@ -2775,7 +2775,7 @@ windows.ui.takeoutphotos.discovery.a11y.scanphotos = revisar e analisar fotos de
 
 windows.ui.takeoutphotos.discovery.action.scanphotos = analisar fotos…
 
-windows.ui.takeoutphotos.discovery.guarantee = a análise é no próprio lugar. o arquivo compactado inteiro não é copiado, só entram as fotos memoráveis, e a sua exportação continua como a cópia principal.
+windows.ui.takeoutphotos.discovery.guarantee = a análise é feita no próprio lugar. o arquivo compactado inteiro não é copiado, só entram as fotos memoráveis, e a sua exportação continua sendo a cópia principal.
 
 windows.ui.takeoutphotos.discovery.kindphotos = possível exportação do Google Fotos
 
@@ -2811,7 +2811,7 @@ windows.ui.takeoutphotos.empty.nophotos.heading = nenhuma foto encontrada para v
 
 windows.ui.takeoutphotos.failed.archive.body = uma ou mais partes do arquivo compactado parecem danificadas ou incompletas. baixe de novo a parte afetada ou peça uma exportação nova do Google Takeout e tente novamente. nada foi copiado.
 
-windows.ui.takeoutphotos.failed.archive.bodypartial = uma ou mais partes do arquivo compactado parecem danificadas ou incompletas. baixe de novo a parte afetada ou peça uma exportação nova do Google Takeout e analise de novo para importar as fotos que restam. a sua exportação continua onde está.
+windows.ui.takeoutphotos.failed.archive.bodypartial = uma ou mais partes do arquivo compactado parecem danificadas ou incompletas. baixe de novo a parte afetada ou peça ao Google Takeout uma exportação nova e analise de novo para importar as fotos restantes. a sua exportação continua onde está.
 
 windows.ui.takeoutphotos.failed.archive.heading = não foi possível ler este arquivo compactado
 
@@ -2821,7 +2821,7 @@ windows.ui.takeoutphotos.failed.encrypted.heading = não foi possível ler o arq
 
 windows.ui.takeoutphotos.failed.folder.body = o app solstone não conseguiu terminar de ler esta pasta. verifique se ela tem arquivos locais legíveis, sem atalhos, aliases ou espaços reservados somente na nuvem, e tente novamente. nada foi copiado.
 
-windows.ui.takeoutphotos.failed.folder.bodypartial = o app solstone não conseguiu terminar de ler esta pasta. verifique se ela tem arquivos locais legíveis, sem atalhos, aliases ou espaços reservados somente na nuvem, e analise de novo para importar as fotos que restam. a sua exportação continua onde está.
+windows.ui.takeoutphotos.failed.folder.bodypartial = o app solstone não conseguiu terminar de ler esta pasta. verifique se ela contém arquivos locais legíveis, sem atalhos, aliases ou espaços reservados somente na nuvem, e analise de novo para importar as fotos restantes. a sua exportação continua onde está.
 
 windows.ui.takeoutphotos.failed.folder.heading = não foi possível ler esta pasta de exportação
 
@@ -2835,27 +2835,27 @@ windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } a sua
 
 windows.ui.takeoutphotos.failed.generic.heading = não foi possível concluir a importação de fotos do Google Takeout
 
-windows.ui.takeoutphotos.failed.limit.body = esta exportação tem mais arquivos ou dados do que uma importação no próprio lugar consegue conter. peça uma exportação completa mais restrita do Google Takeout, em vez de deixar partes numeradas de fora. nada foi copiado.
+windows.ui.takeoutphotos.failed.limit.body = esta exportação tem mais arquivos ou dados do que uma única importação no próprio lugar consegue conter. peça ao Google Takeout uma exportação completa mais específica, em vez de deixar de fora as partes numeradas. nada foi copiado.
 
-windows.ui.takeoutphotos.failed.limit.bodypartial = esta exportação passou do limite de uma importação no próprio lugar. peça uma exportação completa mais restrita do Google Takeout, em vez de deixar partes numeradas de fora. a sua exportação continua onde está.
+windows.ui.takeoutphotos.failed.limit.bodypartial = esta exportação passou do limite de uma única importação no próprio lugar. peça ao Google Takeout uma exportação completa mais específica, em vez de deixar de fora as partes numeradas. a sua exportação continua onde está.
 
 windows.ui.takeoutphotos.failed.limit.heading = exportação grande demais para importar de uma vez
 
-windows.ui.takeoutphotos.failed.limittgz.body = esta exportação TGZ passou do limite de uma importação TGZ. descompacte primeiro e escolha a pasta, ou peça um ZIP ou uma exportação completa mais restrita do Google Takeout. nada foi copiado.
+windows.ui.takeoutphotos.failed.limittgz.body = esta exportação TGZ passou do limite de uma importação de TGZ. descompacte-a primeiro e escolha a pasta, ou peça ao Google Takeout um ZIP ou uma exportação completa mais específica. nada foi copiado.
 
-windows.ui.takeoutphotos.failed.limittgz.bodypartial = esta exportação TGZ passou do limite de uma importação TGZ. descompacte primeiro e escolha a pasta, ou peça um ZIP ou uma exportação completa mais restrita do Google Takeout para importar as fotos que restam. a sua exportação continua onde está.
+windows.ui.takeoutphotos.failed.limittgz.bodypartial = esta exportação TGZ passou do limite de uma importação de TGZ. descompacte-a primeiro e escolha a pasta, ou peça ao Google Takeout um ZIP ou uma exportação completa mais específica para importar as fotos restantes. a sua exportação continua onde está.
 
 windows.ui.takeoutphotos.failed.limittgz.heading = exportação grande demais para uma importação TGZ
 
 windows.ui.takeoutphotos.failed.space.body = libere espaço onde o seu diário fica e comece de novo. a sua exportação continua onde está.
 
-windows.ui.takeoutphotos.failed.space.bodypartial = libere espaço onde o seu diário fica e analise de novo a exportação sem mudanças para importar o resto. a sua exportação continua onde está.
+windows.ui.takeoutphotos.failed.space.bodypartial = libere espaço onde o seu diário fica e analise de novo a sua exportação sem alterações para importar o restante. a sua exportação continua onde está.
 
 windows.ui.takeoutphotos.failed.space.heading = não há espaço suficiente para o seu diário
 
 windows.ui.takeoutphotos.heading = fotos do Google Takeout
 
-windows.ui.takeoutphotos.how.b1 = o app solstone lê localmente as datas das fotos, os lugares, os favoritos e se um item é captura de tela, compartilhado ou está na lixeira, a partir das partes ZIP ou TGZ ou de uma pasta de exportação descompactada.
+windows.ui.takeoutphotos.how.b1 = o app solstone lê localmente as datas das fotos, os lugares, os favoritos e se um item é uma captura de tela, é compartilhado ou está na lixeira, a partir das suas partes ZIP ou TGZ ou de uma pasta de exportação descompactada.
 
 windows.ui.takeoutphotos.how.b2 = o seu diário escolhe quais fotos memoráveis pertencem aos seus dias só a partir desses detalhes; caminhos de arquivo, nomes de arquivo, nomes de álbuns e listas de pessoas ficam neste PC.
 
@@ -2867,7 +2867,7 @@ windows.ui.takeoutphotos.how.b5 = esta versão lê fotos JPEG e PNG; os vídeos 
 
 windows.ui.takeoutphotos.how.b6 = arquivos compactados TGZ precisam de uma segunda leitura local das fotos escolhidas depois que você confirma.
 
-windows.ui.takeoutphotos.how.b7 = espaços reservados somente na nuvem não são baixados, e isto nunca inicia uma sessão no Google nem continua verificando a sua exportação por conta própria.
+windows.ui.takeoutphotos.how.b7 = espaços reservados somente na nuvem não são baixados, e isto nunca entra numa conta do Google nem continua verificando a sua exportação por conta própria.
 
 windows.ui.takeoutphotos.how.trigger = como a análise funciona
 
@@ -2875,45 +2875,45 @@ windows.ui.takeoutphotos.interrupted.changedheading = em pausa · a exportação
 
 windows.ui.takeoutphotos.interrupted.changedscanbody = como a exportação mudou durante a análise, comece uma análise nova. nada foi para o seu diário.
 
-windows.ui.takeoutphotos.interrupted.changedtransferbody = como a exportação mudou desde a análise, comece uma análise nova para importar as fotos que restam.
+windows.ui.takeoutphotos.interrupted.changedtransferbody = como a exportação mudou desde a análise, comece uma análise nova para importar as fotos restantes.
 
-windows.ui.takeoutphotos.interrupted.errorbodyinplace = algo interrompeu esta importação antes de ela terminar. analise de novo a exportação sem mudanças e confirme outra vez para importar as fotos que restam.
+windows.ui.takeoutphotos.interrupted.errorbodyinplace = algo interrompeu esta importação antes de ela terminar. analise de novo a sua exportação sem alterações e confirme de novo para importar as fotos restantes.
 
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } analise de novo a exportação sem mudanças e confirme outra vez para importar as fotos que restam.
+windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } analise de novo a sua exportação sem alterações e confirme de novo para importar as fotos restantes.
 
-windows.ui.takeoutphotos.interrupted.errorbodyrechoose = algo interrompeu esta importação antes de ela terminar. escolha de novo a exportação sem mudanças para analisar e confirmar a importação das fotos que restam.
+windows.ui.takeoutphotos.interrupted.errorbodyrechoose = algo interrompeu esta importação antes de ela terminar. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
 
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } escolha de novo a exportação sem mudanças para analisar e confirmar a importação das fotos que restam.
+windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
 
 windows.ui.takeoutphotos.interrupted.journalerror.title = a importação precisa de atenção
 
-windows.ui.takeoutphotos.interrupted.missingbody = reconecte a unidade ou localize a exportação sem mudanças para analisar de novo e terminar de importar o resto.
+windows.ui.takeoutphotos.interrupted.missingbody = reconecte a unidade ou localize a exportação sem alterações para analisar de novo e terminar de importar o restante.
 
 windows.ui.takeoutphotos.interrupted.missingheading = não foi possível retomar · exportação não encontrada
 
-windows.ui.takeoutphotos.interrupted.offlineautobody = continua sozinha se o seu diário reconectar antes de esta execução expirar; se não, você pode analisar de novo a exportação sem mudanças para concluir.
+windows.ui.takeoutphotos.interrupted.offlineautobody = retoma automaticamente se o seu diário reconectar antes de esta execução expirar; caso contrário, você pode analisar de novo a sua exportação sem alterações para terminar.
 
 windows.ui.takeoutphotos.interrupted.offlineautoheading = em pausa · aguardando o seu diário
 
-windows.ui.takeoutphotos.interrupted.offlinemanualheading = em pausa · diário fora de alcance
+windows.ui.takeoutphotos.interrupted.offlinemanualheading = em pausa · diário inacessível
 
-windows.ui.takeoutphotos.interrupted.offlinemanualinplacebody = não foi possível conectar ao seu diário. quando ele reconectar, analise de novo a exportação sem mudanças e confirme outra vez para importar as fotos que restam.
+windows.ui.takeoutphotos.interrupted.offlinemanualinplacebody = não foi possível conectar ao seu diário. quando ele reconectar, analise de novo a sua exportação sem alterações e confirme de novo para importar as fotos restantes.
 
-windows.ui.takeoutphotos.interrupted.offlinemanualrechoosebody = não foi possível conectar ao seu diário. quando ele reconectar, escolha de novo a exportação sem mudanças para analisar e confirmar a importação das fotos que restam.
+windows.ui.takeoutphotos.interrupted.offlinemanualrechoosebody = não foi possível conectar ao seu diário. quando ele reconectar, escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
 
 windows.ui.takeoutphotos.interrupted.restartbodyinplace = { $count ->
-    [one] falta importar { $display } foto. analise de novo a exportação sem mudanças e confirme outra vez para importá-la.
-    [many] falta importar { $display } de fotos. analise de novo a exportação sem mudanças e confirme outra vez para importar o resto.
-   *[other] falta importar { $display } fotos. analise de novo a exportação sem mudanças e confirme outra vez para importar o resto.
+    [one] ainda falta importar { $display } foto. analise de novo a sua exportação sem alterações e confirme de novo para importá-la.
+    [many] ainda falta importar { $display } de fotos. analise de novo a sua exportação sem alterações e confirme de novo para importar o restante.
+   *[other] ainda falta importar { $display } fotos. analise de novo a sua exportação sem alterações e confirme de novo para importar o restante.
 }
 
 windows.ui.takeoutphotos.interrupted.restartbodyrechoose = { $count ->
-    [one] falta importar { $display } foto. escolha de novo a exportação sem mudanças para analisar e confirmar a importação dela.
-    [many] falta importar { $display } de fotos. escolha de novo a exportação sem mudanças para analisar e confirmar a importação do resto.
-   *[other] falta importar { $display } fotos. escolha de novo a exportação sem mudanças para analisar e confirmar a importação do resto.
+    [one] ainda falta importar { $display } foto. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação dela.
+    [many] ainda falta importar { $display } de fotos. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação do restante.
+   *[other] ainda falta importar { $display } fotos. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação do restante.
 }
 
-windows.ui.takeoutphotos.interrupted.restartbodyunknown = a importação anterior não terminou. escolha de novo a exportação sem mudanças para analisar e confirmar a importação das fotos que restam.
+windows.ui.takeoutphotos.interrupted.restartbodyunknown = a sua importação anterior não terminou. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
 
 windows.ui.takeoutphotos.interrupted.restartheadingcounts = { $count ->
     [one] importação em pausa em { $doneDisplay } de { $totalDisplay } foto escolhida
@@ -2955,9 +2955,9 @@ windows.ui.takeoutphotos.issue.notphotos.body = o app solstone não encontrou um
 
 windows.ui.takeoutphotos.issue.notphotos.bodysuggested = isto parece { $kind }, e não o Google Fotos. escolha isto com "escolher arquivos…".
 
-windows.ui.takeoutphotos.issue.notphotos.heading = nenhum Google Fotos encontrado aqui
+windows.ui.takeoutphotos.issue.notphotos.heading = nenhuma exportação do Google Fotos encontrada aqui
 
-windows.ui.takeoutphotos.issue.pickerlimit.body = você pode escolher até 128 partes do arquivo compactado por vez, então esta seleção foi limpa, inclusive partes escolhidas antes. escolha todas as partes de novo, em lotes de até 128, usando "adicionar mais partes…" antes de começar uma única análise. este limite não significa que você precise de uma exportação nova, e as importações anteriores e qualquer importação em pausa continuam intactas.
+windows.ui.takeoutphotos.issue.pickerlimit.body = você pode escolher até 128 partes do arquivo compactado por vez, então esta seleção foi limpa, inclusive as partes escolhidas antes. escolha todas as partes de novo, em lotes de até 128, usando "adicionar mais partes…" antes de começar uma única análise. este limite não significa que você precise de uma exportação nova, e as importações anteriores e qualquer importação em pausa permanecem intactas.
 
 windows.ui.takeoutphotos.issue.pickerlimit.heading = partes demais do arquivo compactado escolhidas de uma vez
 
@@ -2978,9 +2978,9 @@ windows.ui.takeoutphotos.preparing.folder = pasta de exportação descompactada:
 windows.ui.takeoutphotos.preparing.tgznote = as partes TGZ são lidas de uma vez, então a análise e a importação das fotos escolhidas leem o arquivo compactado uma vez cada, localmente.
 
 windows.ui.takeoutphotos.preparing.unknowntotal = { $count ->
-    [one] a parte { $parts } está selecionada. o Google Takeout não diz quantas partes há numa exportação, então adicione as partes que restam antes da análise.
-    [many] as partes { $parts } estão selecionadas. o Google Takeout não diz quantas partes há numa exportação, então adicione as partes que restam antes da análise.
-   *[other] as partes { $parts } estão selecionadas. o Google Takeout não diz quantas partes há numa exportação, então adicione as partes que restam antes da análise.
+    [one] a parte { $parts } está selecionada. o Google Takeout não diz quantas partes há numa exportação, então adicione as partes restantes antes de analisar.
+    [many] as partes { $parts } estão selecionadas. o Google Takeout não diz quantas partes há numa exportação, então adicione as partes restantes antes de analisar.
+   *[other] as partes { $parts } estão selecionadas. o Google Takeout não diz quantas partes há numa exportação, então adicione as partes restantes antes de analisar.
 }
 
 windows.ui.takeoutphotos.prescan.disclosure = a sua exportação continua exatamente onde está e segue como a sua cópia principal. o app solstone nunca copia o arquivo compactado inteiro, e só as fotos memoráveis entram, como cópias pequenas. uma exportação grande pode demorar para ser lida localmente.
@@ -3013,13 +3013,13 @@ windows.ui.takeoutphotos.recap.suppressed = { $count ->
 
 windows.ui.takeoutphotos.review.body = a análise terminou. revise as fotos escolhidas, o intervalo de datas e os detalhes no seu diário antes de qualquer coisa entrar. a sua exportação continua onde está.
 
-windows.ui.takeoutphotos.review.bodyresuming = a nova análise da exportação sem mudanças terminou. confirme no seu diário para importar as fotos que restam. a sua exportação continua onde está.
+windows.ui.takeoutphotos.review.bodyresuming = a nova análise da sua exportação sem alterações terminou. confirme no seu diário para importar as fotos restantes. a sua exportação continua onde está.
 
 windows.ui.takeoutphotos.review.heading = pronto para revisar no seu diário
 
 windows.ui.takeoutphotos.review.headingresuming = pronto para confirmar no seu diário
 
-windows.ui.takeoutphotos.scan.localdetail = lendo os detalhes das fotos e comparando as datas neste computador. nenhuma foto importada ainda.
+windows.ui.takeoutphotos.scan.localdetail = lendo os detalhes das fotos e comparando as datas localmente. nenhuma foto importada ainda.
 
 windows.ui.takeoutphotos.scan.localheading = analisando a sua exportação no próprio lugar…
 
@@ -3075,7 +3075,7 @@ windows.ui.takeoutphotos.transfer.arrived = { $count ->
    *[other] { $display } fotos chegaram ao seu diário.
 }
 
-windows.ui.takeoutphotos.transfer.availability = as fotos com que o seu diário ficar aparecem no dia de cada uma depois que o seu diário as descreve.
+windows.ui.takeoutphotos.transfer.availability = as fotos que o seu diário guardar aparecem nos dias delas depois que o seu diário as descrever.
 
 windows.ui.takeoutphotos.transfer.heading = importando as fotos escolhidas…
 
@@ -3145,7 +3145,7 @@ windows.ui.thearg0folderisntonthispcanymore = a pasta { $arg0 } não está mais 
 
 windows.ui.thecopyisalreadygonesothisonlyclearsitfromhere = a cópia já não está aqui, então isto só a tira daqui.
 
-windows.ui.thecopyonthisdeviceismissing = a cópia neste dispositivo está ausente
+windows.ui.thecopyonthisdeviceismissing = a cópia neste dispositivo não foi encontrada
 
 windows.ui.thedownloaddidnotfinish = { $leading }· o download não terminou
 
@@ -3157,7 +3157,7 @@ windows.ui.thelastcheckforupdatesfailed = { $leading }· a última busca de atua
 
 windows.ui.thelastyear = o último ano
 
-windows.ui.thepairingwindowclosedgetanew = a janela de pareamento fechou. pegue um link de pareamento novo no seu diário e tente novamente.
+windows.ui.thepairingwindowclosedgetanew = o tempo para parear acabou. pegue um link de pareamento novo no seu diário e tente novamente.
 
 windows.ui.thereisntenoughroomonthisdevice = não há espaço suficiente neste dispositivo
 
@@ -3227,7 +3227,7 @@ windows.ui.trynowarg0 = tentar agora, { $arg0 }
 
 windows.ui.tryopeningthelinkagain = tente abrir o link de novo.
 
-windows.ui.turningoffstopsbringingchangeswhat = desativar isto interrompe a importação de mudanças. o que já está no seu diário continua lá, e o que aguarda continua neste computador até você ativar de novo.
+windows.ui.turningoffstopsbringingchangeswhat = desativar isto interrompe a importação de alterações. o que já está no seu diário continua lá, e o que aguarda continua neste computador até você ativar de novo.
 
 windows.ui.turnitonanytime = ative quando quiser.
 
