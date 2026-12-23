@@ -1,4 +1,4 @@
-windows.desktop.shared.about.journalunknown = जर्नल की जानकारी नहीं है
+windows.desktop.shared.about.journalunknown = जर्नल का वर्शन मालूम नहीं
 
 windows.desktop.shared.about.opensourcelocalfirst = ओपन सोर्स, मुख्य रूप से डिवाइस पर काम करने वाला।
 
@@ -1199,7 +1199,7 @@ windows.about.journal = जर्नल
 
 windows.about.app = Windows ऐप
 
-windows.about.unknown = जर्नल की जानकारी नहीं है
+windows.about.unknown = जर्नल का वर्शन मालूम नहीं
 
 windows.about.justnow = अभी-अभी
 

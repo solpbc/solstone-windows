@@ -34,7 +34,7 @@ windows.about.minuteago = { $count ->
     *[other] { $count } นาทีก่อน
     }
 
-windows.about.unknown = ไม่ทราบว่าเป็น journal ใด
+windows.about.unknown = ไม่ทราบเวอร์ชันของ journal
 
 windows.addmore.browseall = เลือกดูตัวนำเข้าทั้งหมดใน journal ของคุณ
 
@@ -128,7 +128,7 @@ windows.dashboardlock.turnoff = ปิดการล็อกแดชบอร
 
 windows.dashboardlock.unavailable = Windows Hello ใช้งานไม่ได้บนพีซีเครื่องนี้ หากต้องการล็อกแดชบอร์ด ให้ตั้ง PIN ของ journal ในการตั้งค่าของ journal
 
-windows.desktop.shared.about.journalunknown = ไม่ทราบว่าเป็น journal ใด
+windows.desktop.shared.about.journalunknown = ไม่ทราบเวอร์ชันของ journal
 
 windows.desktop.shared.about.opensourcelocalfirst = โอเพนซอร์ส ทำงานบนเครื่องเป็นหลัก
 

@@ -40,7 +40,7 @@ m77696e646f77732e61626f75742e6d696e75746561676f = { $i18nCategory ->
    *[other] { NUMBER($count, useGrouping: 0) } minuti fa
 }
 
-m77696e646f77732e61626f75742e756e6b6e6f776e = diario sconosciuto
+m77696e646f77732e61626f75742e756e6b6e6f776e = versione del diario sconosciuta
 
 m77696e646f77732e6164646d6f72652e62726f777365616c6c = sfoglia tutti gli importatori nel tuo diario
 
@@ -190,7 +190,7 @@ m77696e646f77732e64617368626f6172646c6f636b2e7475726e6f6666 = disattiva il blocc
 
 m77696e646f77732e64617368626f6172646c6f636b2e756e617661696c61626c65 = Windows Hello non è disponibile su questo PC. per bloccare il pannello, imposta un PIN del diario nelle impostazioni del tuo diario.
 
-m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6a6f75726e616c756e6b6e6f776e = diario sconosciuto
+m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6a6f75726e616c756e6b6e6f776e = versione del diario sconosciuta
 
 m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6f70656e736f757263656c6f63616c6669727374 = open source, local-first.
 

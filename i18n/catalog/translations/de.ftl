@@ -37,7 +37,7 @@ windows.about.minuteago = { $count ->
        *[other] vor { $count } Minuten
     }
 
-windows.about.unknown = Journal unbekannt
+windows.about.unknown = Journalversion unbekannt
 
 windows.addmore.browseall = alle Importer in deinem Journal durchsuchen
 
@@ -131,7 +131,7 @@ windows.dashboardlock.turnoff = Dashboard-Sperre ausschalten
 
 windows.dashboardlock.unavailable = Windows Hello ist auf diesem PC nicht verfügbar. um dein Dashboard zu sperren, leg eine Journal-PIN in den Einstellungen deines Journals fest.
 
-windows.desktop.shared.about.journalunknown = Journal unbekannt
+windows.desktop.shared.about.journalunknown = Journalversion unbekannt
 
 windows.desktop.shared.about.opensourcelocalfirst = quelloffen, lokal zuerst.
 

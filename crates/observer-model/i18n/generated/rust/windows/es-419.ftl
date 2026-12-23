@@ -40,7 +40,7 @@ m77696e646f77732e61626f75742e6d696e75746561676f = { $i18nCategory ->
    *[other] hace { NUMBER($count, useGrouping: 0) } minutos
 }
 
-m77696e646f77732e61626f75742e756e6b6e6f776e = diario desconocido
+m77696e646f77732e61626f75742e756e6b6e6f776e = versión del diario desconocida
 
 m77696e646f77732e6164646d6f72652e62726f777365616c6c = explorar todos los importadores en tu diario
 
@@ -190,7 +190,7 @@ m77696e646f77732e64617368626f6172646c6f636b2e7475726e6f6666 = desactivar bloqueo
 
 m77696e646f77732e64617368626f6172646c6f636b2e756e617661696c61626c65 = Windows Hello no está disponible en esta PC. para bloquear tu panel, configura un PIN del diario en la configuración de tu diario.
 
-m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6a6f75726e616c756e6b6e6f776e = diario desconocido
+m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6a6f75726e616c756e6b6e6f776e = versión del diario desconocida
 
 m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6f70656e736f757263656c6f63616c6669727374 = código abierto, funciona principalmente en tu dispositivo.
 

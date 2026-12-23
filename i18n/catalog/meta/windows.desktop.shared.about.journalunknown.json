@@ -1,6 +1,6 @@
 {
-  "description": "Windows app. journal unknown",
-  "context": "the solstone app, speaking to the owner, on the about surface. This wording is also compared or parsed by code. Branch on an id. The owner's sentence can change without breaking the branch. The same sentence is on macOS as macos.desktop.shared.about.journalunknown.",
+  "description": "Windows app. The journal line on the about surface when the journal's version isn't known yet.",
+  "context": "the solstone app, speaking to the owner, on the about surface. It means the version of the owner's journal isn't known yet, not that the journal itself is unknown, so translate it as \"journal version unknown\". Keep every translation identical to windows.about.unknown: the about row compares the two shown texts and prints its short \"unknown\" only when they match. The same sentence is on macOS as macos.version.journalunknown.",
   "surfaces": [
     "windows-app"
   ],

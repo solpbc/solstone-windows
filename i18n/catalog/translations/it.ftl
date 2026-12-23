@@ -40,11 +40,11 @@ windows.about.minuteago = { $count ->
        *[other] { $count } minuti fa
     }
 
-windows.about.unknown = diario sconosciuto
+windows.about.unknown = versione del diario sconosciuta
 
 windows.browser.discarded = scartato
 
-windows.desktop.shared.about.journalunknown = diario sconosciuto
+windows.desktop.shared.about.journalunknown = versione del diario sconosciuta
 
 windows.desktop.shared.about.opensourcelocalfirst = open source, local-first.
 

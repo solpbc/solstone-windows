@@ -1,6 +1,6 @@
 {
-  "description": "Windows About: windows.about.unknown",
-  "context": "Owner-visible version facts. The native protocol base line is a separate untranslated contract.",
+  "description": "Windows About: the journal line when the journal's version isn't known yet.",
+  "context": "Owner-visible version facts. It means the version of the owner's journal isn't known yet, not that the journal itself is unknown, so translate it as \"journal version unknown\". Keep every translation identical to windows.desktop.shared.about.journalunknown: the about row compares the two shown texts and prints its short \"unknown\" only when they match. The native protocol base line is a separate untranslated contract.",
   "surfaces": [
     "windows-app"
   ],

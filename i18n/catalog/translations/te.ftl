@@ -1,4 +1,4 @@
-windows.desktop.shared.about.journalunknown = జర్నల్ తెలియదు
+windows.desktop.shared.about.journalunknown = జర్నల్ వెర్షన్ తెలియదు
 
 windows.desktop.shared.about.opensourcelocalfirst = ఓపెన్ సోర్స్, లోకల్ ఫస్ట్.
 
@@ -1199,7 +1199,7 @@ windows.about.journal = జర్నల్
 
 windows.about.app = windows యాప్
 
-windows.about.unknown = జర్నల్ తెలియదు
+windows.about.unknown = జర్నల్ వెర్షన్ తెలియదు
 
 windows.about.justnow = ఇప్పుడే
 

@@ -1,4 +1,4 @@
-windows.desktop.shared.about.journalunknown = journal 未知
+windows.desktop.shared.about.journalunknown = journal 版本未知
 
 windows.desktop.shared.about.opensourcelocalfirst = 开源，本地优先。
 
@@ -1187,7 +1187,7 @@ windows.about.journal = journal
 
 windows.about.app = windows 应用
 
-windows.about.unknown = journal 未知
+windows.about.unknown = journal 版本未知
 
 windows.about.justnow = 刚刚
 

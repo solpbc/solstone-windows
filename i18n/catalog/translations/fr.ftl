@@ -1,4 +1,4 @@
-windows.desktop.shared.about.journalunknown = journal inconnu
+windows.desktop.shared.about.journalunknown = version du journal inconnue
 
 windows.desktop.shared.about.opensourcelocalfirst = open source, en local d’abord.
 
@@ -1211,7 +1211,7 @@ windows.about.journal = journal
 
 windows.about.app = app windows
 
-windows.about.unknown = journal inconnu
+windows.about.unknown = version du journal inconnue
 
 windows.about.justnow = à l’instant
 

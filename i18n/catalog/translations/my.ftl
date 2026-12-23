@@ -1,4 +1,4 @@
-windows.desktop.shared.about.journalunknown = ဂျာနယ်ကို မသိရသေးပါ
+windows.desktop.shared.about.journalunknown = ဂျာနယ် ဗားရှင်း မသိရသေးပါ
 
 windows.desktop.shared.about.opensourcelocalfirst = အရင်းကုဒ်ဖွင့်ထားပြီး စက်တွင်းလုပ်ဆောင်မှုကို ဦးစားပေးသည်။
 
@@ -1200,7 +1200,7 @@ windows.about.journal = ဂျာနယ်
 
 windows.about.app = windows အက်ပ်
 
-windows.about.unknown = ဂျာနယ်ကို မသိရသေးပါ
+windows.about.unknown = ဂျာနယ် ဗားရှင်း မသိရသေးပါ
 
 windows.about.justnow = ခုနက
 

@@ -1,4 +1,4 @@
-windows.desktop.shared.about.journalunknown = diario desconocido
+windows.desktop.shared.about.journalunknown = versión del diario desconocida
 
 windows.desktop.shared.about.opensourcelocalfirst = código abierto, funciona principalmente en tu dispositivo.
 
@@ -1211,7 +1211,7 @@ windows.about.journal = diario
 
 windows.about.app = app de windows
 
-windows.about.unknown = diario desconocido
+windows.about.unknown = versión del diario desconocida
 
 windows.about.justnow = justo ahora
 

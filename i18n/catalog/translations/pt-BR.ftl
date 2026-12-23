@@ -40,7 +40,7 @@ windows.about.minuteago = { $count ->
    *[other] há { $count } minutos
 }
 
-windows.about.unknown = diário desconhecido
+windows.about.unknown = versão do diário desconhecida
 
 windows.addmore.browseall = ver todos os importadores no seu diário
 
@@ -190,7 +190,7 @@ windows.dashboardlock.turnoff = desativar o bloqueio do painel
 
 windows.dashboardlock.unavailable = o Windows Hello não está disponível neste PC. para bloquear o seu painel, defina um PIN do diário nas configurações do seu diário.
 
-windows.desktop.shared.about.journalunknown = diário desconhecido
+windows.desktop.shared.about.journalunknown = versão do diário desconhecida
 
 windows.desktop.shared.about.opensourcelocalfirst = open source, local primeiro.
 
