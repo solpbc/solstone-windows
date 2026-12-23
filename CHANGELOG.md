@@ -6,12 +6,18 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.0.83] - 2026-12-23
+
+### Changed
+
+- on the import page, the text about checking a folder again for new exports now says the solstone app can do that checking. before, it read like something you had to do.
+- some wording in Simplified Chinese, Telugu and Burmese is corrected, mostly on import, sync and status screens.
+
 ### Fixed
 
-- the solstone app does less background work when Obsidian, folders, or both Claude Code and Codex are off.
-- when connected to your journal with nothing waiting to upload, the solstone app does less background work while keeping your connection up to date.
-- while your screen and audio are on, the solstone app uses less CPU and writes to disk less often.
-- when the settings window is open or minimized, the solstone app does less background work, and the window refreshes when you bring it back.
+- when you pair, the line asking you to check your journal's mark now appears in your language. before, it appeared in English in every language.
+- opening settings while its window is minimized now brings the window back.
+- the solstone app does less background work, and uses less CPU while audio or screen is on.
 
 ## [2.0.82] - 2026-12-22
 
