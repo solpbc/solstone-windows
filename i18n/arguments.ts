@@ -645,37 +645,43 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.folders.otheron": [],
   "windows.folders.overlapbody": [],
   "windows.folders.overlapchoose": [],
-  "windows.folders.overlapfact": [
-    [
-      "other",
-      "string"
-    ]
-  ],
-  "windows.folders.overlapfolder": [
+  "windows.folders.overlapfact.folder": [
     [
       "name",
       "string"
     ]
   ],
-  "windows.folders.overlapheading": [
+  "windows.folders.overlapfact.obsidian": [
     [
-      "other",
+      "name",
       "string"
     ]
   ],
-  "windows.folders.overlapobsidian": [
+  "windows.folders.overlapfact.screenshots": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.folders.overlapheading.folder": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.folders.overlapheading.obsidian": [
+    [
+      "name",
+      "string"
+    ]
+  ],
+  "windows.folders.overlapheading.screenshots": [
     [
       "name",
       "string"
     ]
   ],
   "windows.folders.overlapoverride": [],
-  "windows.folders.overlapscreenshots": [
-    [
-      "name",
-      "string"
-    ]
-  ],
   "windows.folders.pageprogresscount": [
     [
       "count",
@@ -826,6 +832,12 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   ],
   "windows.folders.previewcountone": [],
   "windows.folders.previewfailed": [],
+  "windows.folders.previewfrom": [
+    [
+      "date",
+      "string"
+    ]
+  ],
   "windows.folders.previewmetaone": [],
   "windows.folders.previewmetaonly": [
     [

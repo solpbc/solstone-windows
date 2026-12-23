@@ -8807,7 +8807,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -8816,12 +8816,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "de",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "en",
@@ -8829,15 +8829,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "de",
-      "logical_expected": "überschneidet sich mit ⁨sample⁩.",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"de\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -8854,12 +8854,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "de",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "en",
@@ -8870,50 +8870,12 @@
         "name": "sample"
       },
       "locale": "de",
-      "logical_expected": "deinem Ordner ⁨sample⁩",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"de\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "de",
-      "logical_expected": "dieser Ordner überschneidet sich mit ⁨sample⁩.",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -8930,12 +8892,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "de",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "en",
@@ -8946,12 +8908,126 @@
         "name": "sample"
       },
       "locale": "de",
-      "logical_expected": "deinem Obsidian-Vault (⁨sample⁩)",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"de\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"de\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"de\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"de\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -8982,44 +9058,6 @@
       "own_reader_call": "render(\"de\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "de",
-      "logical_expected": "deinem Ordner für Bildschirmfotos (⁨sample⁩)",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -10562,6 +10600,44 @@
       "own_reader_call": "render(\"de\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "de",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "de",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"de\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {
@@ -57341,7 +57417,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -57350,12 +57426,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "en-US",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "en",
@@ -57363,15 +57439,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "en-US",
-      "logical_expected": "overlaps with ⁨sample⁩.",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -57388,12 +57464,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "en-US",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "en",
@@ -57404,50 +57480,12 @@
         "name": "sample"
       },
       "locale": "en-US",
-      "logical_expected": "your ⁨sample⁩ folder",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "en-US",
-      "logical_expected": "this folder overlaps with ⁨sample⁩.",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -57464,12 +57502,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "en-US",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "en",
@@ -57480,12 +57518,126 @@
         "name": "sample"
       },
       "locale": "en-US",
-      "logical_expected": "your Obsidian vault (⁨sample⁩)",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -57516,44 +57668,6 @@
       "own_reader_call": "render(\"en-US\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "en-US",
-      "logical_expected": "your screenshots folder (⁨sample⁩)",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -59096,6 +59210,44 @@
       "own_reader_call": "render(\"en-US\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "en-US",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "en-US",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"en-US\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {
@@ -105875,7 +106027,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -105884,12 +106036,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "es-419",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "one-many",
@@ -105897,15 +106049,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "se superpone con ⁨sample⁩.",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -105922,12 +106074,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "es-419",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "one-many",
@@ -105938,50 +106090,12 @@
         "name": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "tu carpeta ⁨sample⁩",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "es-419",
-      "logical_expected": "esta carpeta se superpone con ⁨sample⁩.",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -105998,12 +106112,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "es-419",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "one-many",
@@ -106014,12 +106128,126 @@
         "name": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "tu bóveda de Obsidian (⁨sample⁩)",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -106050,44 +106278,6 @@
       "own_reader_call": "render(\"es-419\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "es-419",
-      "logical_expected": "tu carpeta de capturas de pantalla (⁨sample⁩)",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -107630,6 +107820,44 @@
       "own_reader_call": "render(\"es-419\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "es-419",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "es-419",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"es-419\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {
@@ -154409,7 +154637,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -154418,12 +154646,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "fr",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "one-zero-many",
@@ -154431,15 +154659,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "fr",
-      "logical_expected": "chevauche ⁨sample⁩.",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"fr\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -154456,12 +154684,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "fr",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "one-zero-many",
@@ -154472,50 +154700,12 @@
         "name": "sample"
       },
       "locale": "fr",
-      "logical_expected": "ton dossier ⁨sample⁩",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"fr\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "fr",
-      "logical_expected": "ce dossier chevauche ⁨sample⁩.",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -154532,12 +154722,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "fr",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "one-zero-many",
@@ -154548,12 +154738,126 @@
         "name": "sample"
       },
       "locale": "fr",
-      "logical_expected": "ton coffre Obsidian (⁨sample⁩)",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"fr\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"fr\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"fr\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"fr\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -154584,44 +154888,6 @@
       "own_reader_call": "render(\"fr\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "fr",
-      "logical_expected": "ton dossier de captures d’écran (⁨sample⁩)",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -156164,6 +156430,44 @@
       "own_reader_call": "render(\"fr\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "fr",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "fr",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"fr\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {
@@ -202943,7 +203247,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -202952,12 +203256,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "hi",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "one-zero",
@@ -202965,15 +203269,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ से कुछ हिस्सा साझा है।",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"hi\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -202990,12 +203294,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "hi",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "one-zero",
@@ -203006,50 +203310,12 @@
         "name": "sample"
       },
       "locale": "hi",
-      "logical_expected": "आपका ⁨sample⁩ फ़ोल्डर",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"hi\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "hi",
-      "logical_expected": "इस फ़ोल्डर और ⁨sample⁩ में कुछ हिस्सा साझा है।",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -203066,12 +203332,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "hi",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "one-zero",
@@ -203082,12 +203348,126 @@
         "name": "sample"
       },
       "locale": "hi",
-      "logical_expected": "आपका Obsidian वॉल्ट (⁨sample⁩)",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"hi\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"hi\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"hi\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"hi\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -203118,44 +203498,6 @@
       "own_reader_call": "render(\"hi\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "hi",
-      "logical_expected": "आपका स्क्रीनशॉट फ़ोल्डर (⁨sample⁩)",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -204698,6 +205040,44 @@
       "own_reader_call": "render(\"hi\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "hi",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "one-zero",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "hi",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"hi\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {
@@ -251477,7 +251857,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -251486,12 +251866,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "it",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "one-many",
@@ -251499,15 +251879,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "it",
-      "logical_expected": "si sovrappone con ⁨sample⁩.",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"it\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -251524,12 +251904,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "it",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "one-many",
@@ -251540,50 +251920,12 @@
         "name": "sample"
       },
       "locale": "it",
-      "logical_expected": "la tua cartella ⁨sample⁩",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"it\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "it",
-      "logical_expected": "questa cartella si sovrappone con ⁨sample⁩.",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -251600,12 +251942,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "it",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "one-many",
@@ -251616,12 +251958,126 @@
         "name": "sample"
       },
       "locale": "it",
-      "logical_expected": "il tuo vault di Obsidian (⁨sample⁩)",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"it\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"it\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"it\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"it\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -251652,44 +252108,6 @@
       "own_reader_call": "render(\"it\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "it",
-      "logical_expected": "la tua cartella degli screenshot (⁨sample⁩)",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -253232,6 +253650,44 @@
       "own_reader_call": "render(\"it\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "it",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "one-many",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "it",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"it\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {
@@ -300011,7 +300467,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -300020,12 +300476,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "my",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "other",
@@ -300033,15 +300489,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ နှင့် ထပ်နေသည်။",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"my\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -300058,12 +300514,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "my",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "other",
@@ -300074,50 +300530,12 @@
         "name": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ ဖိုင်တွဲ",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"my\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "my",
-      "logical_expected": "ဤဖိုင်တွဲက ⁨sample⁩ နှင့် ထပ်နေသည်။",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -300134,12 +300552,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "my",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "other",
@@ -300150,12 +300568,126 @@
         "name": "sample"
       },
       "locale": "my",
-      "logical_expected": "Obsidian vault (⁨sample⁩)",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"my\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"my\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"my\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"my\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -300186,44 +300718,6 @@
       "own_reader_call": "render(\"my\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "my",
-      "logical_expected": "မျက်နှာပြင်ပုံ ဖိုင်တွဲ (⁨sample⁩)",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -301766,6 +302260,44 @@
       "own_reader_call": "render(\"my\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "my",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "my",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"my\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {
@@ -348545,7 +349077,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -348554,12 +349086,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "te",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "en",
@@ -348567,15 +349099,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩తో ఉమ్మడి భాగం ఉంది.",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"te\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -348592,12 +349124,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "te",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "en",
@@ -348608,50 +349140,12 @@
         "name": "sample"
       },
       "locale": "te",
-      "logical_expected": "మీ ఫోల్డర్: ⁨sample⁩",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"te\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "te",
-      "logical_expected": "ఈ ఫోల్డర్‌కు ⁨sample⁩తో ఉమ్మడి భాగం ఉంది.",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -348668,12 +349162,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "te",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "en",
@@ -348684,12 +349178,126 @@
         "name": "sample"
       },
       "locale": "te",
-      "logical_expected": "మీ Obsidian వాల్ట్ (⁨sample⁩)",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"te\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"te\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"te\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"te\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -348720,44 +349328,6 @@
       "own_reader_call": "render(\"te\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "te",
-      "logical_expected": "మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్ (⁨sample⁩)",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -350300,6 +350870,44 @@
       "own_reader_call": "render(\"te\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "te",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "en",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "te",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"te\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {
@@ -397079,7 +397687,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -397088,12 +397696,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "th",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "other",
@@ -397101,15 +397709,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "th",
-      "logical_expected": "ทับซ้อนกับ ⁨sample⁩",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"th\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -397126,12 +397734,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "th",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "other",
@@ -397142,50 +397750,12 @@
         "name": "sample"
       },
       "locale": "th",
-      "logical_expected": "โฟลเดอร์ ⁨sample⁩ ของคุณ",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"th\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "th",
-      "logical_expected": "โฟลเดอร์นี้ทับซ้อนกับ ⁨sample⁩",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -397202,12 +397772,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "th",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "other",
@@ -397218,12 +397788,126 @@
         "name": "sample"
       },
       "locale": "th",
-      "logical_expected": "vault ของ Obsidian ของคุณ (⁨sample⁩)",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"th\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"th\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"th\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"th\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -397254,44 +397938,6 @@
       "own_reader_call": "render(\"th\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "th",
-      "logical_expected": "โฟลเดอร์ภาพหน้าจอของคุณ (⁨sample⁩)",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -398834,6 +399480,44 @@
       "own_reader_call": "render(\"th\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "th",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "th",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"th\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {
@@ -445613,7 +446297,7 @@
       "call_contract": {
         "arguments": [
           {
-            "name": "other",
+            "name": "name",
             "type": "string",
             "value": "sample"
           }
@@ -445622,12 +446306,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfact\u0004m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572_plural",
         "gettext_unsigned_quantity": null,
         "locale": "zh-Hans",
-        "message_id": "windows.folders.overlapfact",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+        "message_id": "windows.folders.overlapfact.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
         "signed_quantity": null
       },
       "cardinal": "other",
@@ -445635,15 +446319,15 @@
       "expected": null,
       "folder": null,
       "inputs": {
-        "other": "sample"
+        "name": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "与 ⁨sample⁩ 重叠。",
-      "message_id": "windows.folders.overlapfact",
+      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapfact\", [[\"other\", \"sample\"]])",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
       "target": "esm"
     },
     {
@@ -445660,12 +446344,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapfolder\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e_plural",
         "gettext_unsigned_quantity": null,
         "locale": "zh-Hans",
-        "message_id": "windows.folders.overlapfolder",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+        "message_id": "windows.folders.overlapfact.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
         "signed_quantity": null
       },
       "cardinal": "other",
@@ -445676,50 +446360,12 @@
         "name": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "你的 ⁨sample⁩ 文件夹",
-      "message_id": "windows.folders.overlapfolder",
+      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapfolder\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "other",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapheading\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "windows.folders.overlapheading",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "other": "sample"
-      },
-      "locale": "zh-Hans",
-      "logical_expected": "这个文件夹与 ⁨sample⁩ 重叠。",
-      "message_id": "windows.folders.overlapheading",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapheading\", [[\"other\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
       "target": "esm"
     },
     {
@@ -445736,12 +446382,12 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapobsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e_plural",
+        "gettext_lookup_key": "windows.folders.overlapfact.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473_plural",
         "gettext_unsigned_quantity": null,
         "locale": "zh-Hans",
-        "message_id": "windows.folders.overlapobsidian",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+        "message_id": "windows.folders.overlapfact.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
         "signed_quantity": null
       },
       "cardinal": "other",
@@ -445752,12 +446398,126 @@
         "name": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "你的 Obsidian 仓库（⁨sample⁩）",
-      "message_id": "windows.folders.overlapobsidian",
+      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapobsidian\", [[\"name\", \"sample\"]])",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
       "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.folder\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.folders.overlapheading.folder",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "message_id": "windows.folders.overlapheading.folder",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.obsidian\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.folders.overlapheading.obsidian",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.obsidian",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "name",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.overlapheading.screenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.folders.overlapheading.screenshots",
+        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "name": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "message_id": "windows.folders.overlapheading.screenshots",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -445788,44 +446548,6 @@
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapoverride\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "name",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.folders.overlapscreenshots\u0004m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "gettext_plural_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "windows.folders.overlapscreenshots",
-        "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "name": "sample"
-      },
-      "locale": "zh-Hans",
-      "logical_expected": "你的截图文件夹（⁨sample⁩）",
-      "message_id": "windows.folders.overlapscreenshots",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapscreenshots\", [[\"name\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "target": "esm"
     },
     {
@@ -447368,6 +448090,44 @@
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.previewfailed\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
+      "target": "esm"
+    },
+    {
+      "bundle": "windows",
+      "call_contract": {
+        "arguments": [
+          {
+            "name": "date",
+            "type": "string",
+            "value": "sample"
+          }
+        ],
+        "bundle": "windows",
+        "entry": "render(locale, dotted_id, named_args)",
+        "enum_argument": null,
+        "format_passes": 1,
+        "gettext_lookup_key": "windows.folders.previewfrom\u0004m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "gettext_plural_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d_plural",
+        "gettext_unsigned_quantity": null,
+        "locale": "zh-Hans",
+        "message_id": "windows.folders.previewfrom",
+        "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+        "signed_quantity": null
+      },
+      "cardinal": "other",
+      "expectation_kind": "native-reader-required",
+      "expected": null,
+      "folder": null,
+      "inputs": {
+        "date": "sample"
+      },
+      "locale": "zh-Hans",
+      "logical_expected": "from ⁨sample⁩",
+      "message_id": "windows.folders.previewfrom",
+      "own_reader": "fluent-js",
+      "own_reader_call": "render(\"zh-Hans\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
+      "platform_reader": "pending",
+      "resource_key": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
       "target": "esm"
     },
     {

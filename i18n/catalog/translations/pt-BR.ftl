@@ -562,17 +562,7 @@ windows.folders.overlapbody = arquivos que estão nos dois lugares podem chegar 
 
 windows.folders.overlapchoose = escolher outra pasta
 
-windows.folders.overlapfact = sobrepõe-se a { $other }.
-
-windows.folders.overlapfolder = sua pasta { $name }
-
-windows.folders.overlapheading = esta pasta se sobrepõe a { $other }.
-
-windows.folders.overlapobsidian = seu cofre do Obsidian ({ $name })
-
 windows.folders.overlapoverride = usar esta pasta mesmo assim
-
-windows.folders.overlapscreenshots = sua pasta de capturas de tela ({ $name })
 
 windows.folders.pausedcomputer = as alterações aguardam neste PC.
 

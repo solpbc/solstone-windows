@@ -1479,21 +1479,11 @@ windows.folders.removeheading = retirer { $folder } de l’app solstone ?
 
 windows.folders.removebody = plus rien de ce dossier n’ira dans ton journal. ton journal garde ce qu’il contient déjà, et rien ne change dans { $folder }.
 
-windows.folders.overlapheading = ce dossier chevauche { $other }.
-
 windows.folders.overlapbody = les fichiers présents aux deux endroits peuvent arriver deux fois dans ton journal. tu peux choisir un autre dossier ou utiliser celui-ci quand même.
 
 windows.folders.overlapchoose = choisir un autre dossier
 
 windows.folders.overlapoverride = utiliser ce dossier quand même
-
-windows.folders.overlapfact = chevauche { $other }.
-
-windows.folders.overlapobsidian = ton coffre Obsidian ({ $name })
-
-windows.folders.overlapscreenshots = ton dossier de captures d’écran ({ $name })
-
-windows.folders.overlapfolder = ton dossier { $name }
 
 windows.folders.whatcomesin = ce qui entre dans ton journal
 

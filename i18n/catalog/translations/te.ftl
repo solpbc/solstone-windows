@@ -1456,21 +1456,11 @@ windows.folders.removeheading = solstone యాప్ నుండి ఈ ఫో
 
 windows.folders.removebody = ఈ ఫోల్డర్ నుండి ఇక ఏదీ మీ జర్నల్‌కు చేరదు. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది. { $folder }లో ఏదీ మారదు.
 
-windows.folders.overlapheading = ఈ ఫోల్డర్‌కు { $other }తో ఉమ్మడి భాగం ఉంది.
-
 windows.folders.overlapbody = రెండు చోట్లా ఉన్న ఫైళ్లు మీ జర్నల్‌కు రెండుసార్లు చేరవచ్చు. మీరు మరో ఫోల్డర్‌ను ఎంచుకోవచ్చు లేదా దీన్నే వాడవచ్చు.
 
 windows.folders.overlapchoose = మరో ఫోల్డర్‌ను ఎంచుకోండి
 
 windows.folders.overlapoverride = ఈ ఫోల్డర్‌నే వాడండి
-
-windows.folders.overlapfact = { $other }తో ఉమ్మడి భాగం ఉంది.
-
-windows.folders.overlapobsidian = మీ Obsidian వాల్ట్ ({ $name })
-
-windows.folders.overlapscreenshots = మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్ ({ $name })
-
-windows.folders.overlapfolder = మీ ఫోల్డర్: { $name }
 
 windows.folders.whatcomesin = స్వీకరించేవి
 

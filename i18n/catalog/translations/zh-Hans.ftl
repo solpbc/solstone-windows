@@ -1433,21 +1433,11 @@ windows.folders.removeheading = 从 solstone 应用移除 { $folder }？
 
 windows.folders.removebody = 此文件夹不会再有内容进入你的 journal。已经在你的 journal 里的会留着，{ $folder } 里的内容也不会改变。
 
-windows.folders.overlapheading = 这个文件夹与 { $other } 重叠。
-
 windows.folders.overlapbody = 两处都有的文件可能会进入你的 journal 两次。你可以另选一个文件夹，或仍然使用这个。
 
 windows.folders.overlapchoose = 选择另一个文件夹
 
 windows.folders.overlapoverride = 仍然使用这个文件夹
-
-windows.folders.overlapfact = 与 { $other } 重叠。
-
-windows.folders.overlapobsidian = 你的 Obsidian 仓库（{ $name }）
-
-windows.folders.overlapscreenshots = 你的截图文件夹（{ $name }）
-
-windows.folders.overlapfolder = 你的 { $name } 文件夹
 
 windows.folders.whatcomesin = 会进来的内容
 

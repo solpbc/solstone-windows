@@ -1,0 +1,21 @@
+{
+  "description": "The first day a folder's preview counts from, shown above how many files it found.",
+  "context": "Folder source, while the owner picks how far back to bring files in. Files changed on or after that day are counted. $date is always a calendar date, like \"March 3\" or, in another year, \"February 29, 2024\". It is never a folder. It is written the way the owner's language writes dates, so it can start with the day, like \"3 marzo\" in Italian.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "date",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "a388374e45c2638d57e2cac22eeff4564d15b000147dfcc5803ef16f2f345001",
+  "risk": "routine",
+  "auto_merge": true
+}

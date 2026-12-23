@@ -1760,29 +1760,43 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.folders.overlapfact": {
-    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
-    formatIntent: "text",
-    arguments: [
-      { name: "other", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
-  "windows.folders.overlapfolder": {
-    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
+  "windows.folders.overlapfact.folder": {
+    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
     formatIntent: "text",
     arguments: [
       { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.folders.overlapheading": {
-    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
+  "windows.folders.overlapfact.obsidian": {
+    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
     formatIntent: "text",
     arguments: [
-      { name: "other", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.folders.overlapobsidian": {
-    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
+  "windows.folders.overlapfact.screenshots": {
+    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.overlapheading.folder": {
+    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.overlapheading.obsidian": {
+    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+    formatIntent: "text",
+    arguments: [
+      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.folders.overlapheading.screenshots": {
+    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
     formatIntent: "text",
     arguments: [
       { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
@@ -1792,13 +1806,6 @@ const MESSAGES = {
     resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465",
     formatIntent: "text",
     arguments: [
-    ],
-  },
-  "windows.folders.overlapscreenshots": {
-    resourceKey: "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
-    formatIntent: "text",
-    arguments: [
-      { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.folders.pageprogresscount": {
@@ -2106,6 +2113,13 @@ const MESSAGES = {
     resourceKey: "m77696e646f77732e666f6c646572732e707265766965776661696c6564",
     formatIntent: "text",
     arguments: [
+    ],
+  },
+  "windows.folders.previewfrom": {
+    resourceKey: "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+    formatIntent: "text",
+    arguments: [
+      { name: "date", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.folders.previewmetaone": {

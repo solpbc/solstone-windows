@@ -1667,7 +1667,11 @@ windows.folders.removeheading = remove { $folder } from the solstone app?
 
 windows.folders.removebody = nothing more from this folder will go into your journal. what's already in your journal stays, and nothing in { $folder } changes.
 
-windows.folders.overlapheading = this folder overlaps with { $other }.
+windows.folders.overlapheading.folder = this folder overlaps with your { $name } folder.
+
+windows.folders.overlapheading.obsidian = this folder overlaps with your Obsidian vault ({ $name }).
+
+windows.folders.overlapheading.screenshots = this folder overlaps with your screenshots folder ({ $name }).
 
 windows.folders.overlapbody = files in both places may come into your journal twice. you can pick another folder or use this one anyway.
 
@@ -1675,13 +1679,11 @@ windows.folders.overlapchoose = choose another folder
 
 windows.folders.overlapoverride = use this folder anyway
 
-windows.folders.overlapfact = overlaps with { $other }.
+windows.folders.overlapfact.folder = overlaps with your { $name } folder.
 
-windows.folders.overlapobsidian = your Obsidian vault ({ $name })
+windows.folders.overlapfact.obsidian = overlaps with your Obsidian vault ({ $name }).
 
-windows.folders.overlapscreenshots = your screenshots folder ({ $name })
-
-windows.folders.overlapfolder = your { $name } folder
+windows.folders.overlapfact.screenshots = overlaps with your screenshots folder ({ $name }).
 
 windows.folders.whatcomesin = what comes in
 
@@ -1732,6 +1734,8 @@ windows.folders.facetoffline = couldn't load facets from your journal.
 windows.folders.preview = preview
 
 windows.folders.checkingfolder = checking this folder…
+
+windows.folders.previewfrom = from { $date }
 
 windows.folders.previewspanone = 1 item · { $start } to { $end }
 

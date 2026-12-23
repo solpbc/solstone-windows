@@ -4087,8 +4087,8 @@
       "resource": "m77696e646f77732e666f6c646572732e6f7665726c617066616374",
       "namespace": "windows.folders",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.overlapfact.folder",
       "format_intent": "text",
       "arguments": [
         {
@@ -4103,12 +4103,72 @@
       "selector": null
     },
     {
+      "id": "windows.folders.overlapfact.folder",
+      "resource": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e666f6c646572",
+      "namespace": "windows.folders.overlapfact",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.overlapfact.obsidian",
+      "resource": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e6f6273696469616e",
+      "namespace": "windows.folders.overlapfact",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.overlapfact.screenshots",
+      "resource": "m77696e646f77732e666f6c646572732e6f7665726c6170666163742e73637265656e73686f7473",
+      "namespace": "windows.folders.overlapfact",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.folders.overlapfolder",
       "resource": "m77696e646f77732e666f6c646572732e6f7665726c6170666f6c646572",
       "namespace": "windows.folders",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.overlapheading.folder",
       "format_intent": "text",
       "arguments": [
         {
@@ -4127,8 +4187,8 @@
       "resource": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e67",
       "namespace": "windows.folders",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.overlapheading.folder",
       "format_intent": "text",
       "arguments": [
         {
@@ -4143,12 +4203,72 @@
       "selector": null
     },
     {
+      "id": "windows.folders.overlapheading.folder",
+      "resource": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e666f6c646572",
+      "namespace": "windows.folders.overlapheading",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.overlapheading.obsidian",
+      "resource": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e6f6273696469616e",
+      "namespace": "windows.folders.overlapheading",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.overlapheading.screenshots",
+      "resource": "m77696e646f77732e666f6c646572732e6f7665726c617068656164696e672e73637265656e73686f7473",
+      "namespace": "windows.folders.overlapheading",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "name",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.folders.overlapobsidian",
       "resource": "m77696e646f77732e666f6c646572732e6f7665726c61706f6273696469616e",
       "namespace": "windows.folders",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.overlapheading.obsidian",
       "format_intent": "text",
       "arguments": [
         {
@@ -4179,8 +4299,8 @@
       "resource": "m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473",
       "namespace": "windows.folders",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.overlapheading.screenshots",
       "format_intent": "text",
       "arguments": [
         {
@@ -5049,6 +5169,26 @@
       "replacement": null,
       "format_intent": "text",
       "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.folders.previewfrom",
+      "resource": "m77696e646f77732e666f6c646572732e7072657669657766726f6d",
+      "namespace": "windows.folders",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "date",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
       "protected_slots": [],
       "selector": null
     },

@@ -13292,12 +13292,6 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
   return body;
 }
 
-function overlapName(target: OverlapTargetValue): string {
-  if (target.kind === "obsidian") return t("windows.folders.overlapobsidian", { name: target.name });
-  if (target.kind === "screenshots") return t("windows.folders.overlapscreenshots", { name: target.name });
-  return t("windows.folders.overlapfolder", { name: target.name });
-}
-
 function shortDateForMs(ms: number): string {
   const iso = new Date(ms).toISOString().slice(0, 10);
   return startedLabel(iso, new Date().getUTCFullYear());
@@ -13477,8 +13471,8 @@ function renderFolderPreviewCard(
   }
 
   if (preview.first_date) {
-    card.append(screenshotsLine(t("windows.ui.from", {
-      value: startedLabel(preview.first_date, new Date().getUTCFullYear()),
+    card.append(screenshotsLine(t("windows.folders.previewfrom", {
+      date: startedLabel(preview.first_date, new Date().getUTCFullYear()),
     })));
   }
   if (preview.total_items === 0) {
@@ -13611,9 +13605,8 @@ function renderFoldersPage(body: HTMLElement): HTMLElement {
       );
     } else if (check.status === "overlaps") {
       automation(card, ids["settings.sources.folders.overlap"]);
-      const other = overlapName(check.target);
       card.append(
-        text("h3", t("windows.folders.overlapheading", { other })),
+        text("h3", t(`windows.folders.overlapheading.${check.target.kind}`, { name: check.target.name })),
         screenshotsLine(t("windows.folders.overlapbody")),
       );
       const actions = document.createElement("div");
@@ -14427,7 +14420,9 @@ function renderFolderDetail(
     screenshotsLine(folder.kinds.other ? t("windows.folders.otheron") : t("windows.folders.otheroff")),
   );
   if (folder.overlap) {
-    facts.append(screenshotsLine(t("windows.folders.overlapfact", { other: overlapName(folder.overlap) })));
+    facts.append(
+      screenshotsLine(t(`windows.folders.overlapfact.${folder.overlap.kind}`, { name: folder.overlap.name })),
+    );
   }
   if (folder.attention == null) {
     const repoint = deskAction(

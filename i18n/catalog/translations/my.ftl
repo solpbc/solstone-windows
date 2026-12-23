@@ -1457,21 +1457,11 @@ windows.folders.removeheading = solstone အက်ပ်မှ { $folder } က�
 
 windows.folders.removebody = ဤဖိုင်တွဲမှ ဘာမှ ဂျာနယ်ထဲ ထပ်မရောက်တော့ပါ။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။ { $folder } ထဲတွင် ဘာမှ မပြောင်းလဲပါ။
 
-windows.folders.overlapheading = ဤဖိုင်တွဲက { $other } နှင့် ထပ်နေသည်။
-
 windows.folders.overlapbody = နှစ်နေရာစလုံးတွင်ရှိသည့် ဖိုင်များ ဂျာနယ်ထဲ နှစ်ကြိမ် ရောက်နိုင်သည်။ အခြားဖိုင်တွဲတစ်ခု ရွေးနိုင်သလို ဤဖိုင်တွဲကိုသာ သုံးနိုင်သည်။
 
 windows.folders.overlapchoose = အခြားဖိုင်တွဲ ရွေး
 
 windows.folders.overlapoverride = ဤဖိုင်တွဲကိုသာ ဆက်သုံး
-
-windows.folders.overlapfact = { $other } နှင့် ထပ်နေသည်။
-
-windows.folders.overlapobsidian = Obsidian vault ({ $name })
-
-windows.folders.overlapscreenshots = မျက်နှာပြင်ပုံ ဖိုင်တွဲ ({ $name })
-
-windows.folders.overlapfolder = { $name } ဖိုင်တွဲ
 
 windows.folders.whatcomesin = ဝင်လာမည့် အရာများ
 

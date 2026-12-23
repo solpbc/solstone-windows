@@ -1,6 +1,6 @@
 {
-  "description": "Windows app. from \u2026",
-  "context": "The Windows app, speaking to the owner. Present at origin/main and absent from the 11-03 census.",
+  "description": "The Screenshots tile on Home: the folder screenshots come in from.",
+  "context": "Shown while screenshots are on. $value is always a folder, never a date: the last parts of its path, like \"Pictures › Screenshots\". The folder's name can't change form, so write the phrase around it.",
   "surfaces": [
     "windows-app"
   ],

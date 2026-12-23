@@ -6,6 +6,9 @@ import "./setup";
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// Real messages, with each call recorded.
+vi.mock("../src/i18n", { spy: true });
+
 import { t } from "../src/i18n";
 import { automationContract } from "../src/lib/contract";
 import * as app from "../src/main";
@@ -18,6 +21,7 @@ import {
   journalFolderDetailPath,
   photoSectionPresentation,
   settingsNavigate,
+  startedLabel,
   type FolderSummary,
 } from "../src/shell/derive";
 import { observingDump } from "./fixtures";
@@ -285,6 +289,84 @@ describe("the folders page, detail view, and tile", () => {
         overlap: { kind: "screenshots", name: "Screenshots" },
       },
     });
+  });
+
+  it.each([
+    [
+      { kind: "folder", id: "fld_docs", name: "Documents" },
+      "windows.folders.overlapheading.folder",
+      "windows.folders.overlapfact.folder",
+    ],
+    [
+      { kind: "obsidian", name: "Notes" },
+      "windows.folders.overlapheading.obsidian",
+      "windows.folders.overlapfact.obsidian",
+    ],
+    [
+      { kind: "screenshots", name: "Screenshots" },
+      "windows.folders.overlapheading.screenshots",
+      "windows.folders.overlapfact.screenshots",
+    ],
+  ] as const)("names the overlap with $kind in its own heading and fact", async (target, heading, fact) => {
+    const path = "C:\\Users\\ana\\Shared";
+    invokeMock.mockImplementation(async (cmd) => {
+      if (cmd === "folders_pick_folder") return path;
+      if (cmd === "folders_check_path") return { status: "overlaps", path, name: "Shared", label: "Shared", target };
+      return null;
+    });
+    renderDesk(makeDoc());
+    byId(ids["settings.sources.folders.add"])?.click();
+    await flush();
+    const card = byId(ids["settings.sources.folders.overlap"]);
+    expect(card?.querySelector("h3")?.textContent).toBe(t(heading, { name: target.name }));
+
+    const folder = makeFolder({ overlap: target });
+    renderDesk(makeDoc({ folders: [folder] }), { selected: folder.id });
+    const facts = Array.from(pane().querySelectorAll(".desk-facts > *"), (line) => line.textContent);
+    expect(facts).toContain(t(fact, { name: target.name }));
+  });
+
+  it("introduces a folder and a date with different messages", () => {
+    const messages = vi.mocked(t);
+    const settingUp = makeFolder({
+      mode: "setting_up",
+      preview: {
+        span: "thirty_days",
+        total_items: 0,
+        content_items: 0,
+        metadata_only_items: 0,
+        content_bytes: 0,
+        first_date: "2024-02-29",
+        failed: false,
+      },
+    });
+    messages.mockClear();
+    renderDesk(makeDoc({ folders: [settingUp] }), { selected: settingUp.id });
+    expect(messages).toHaveBeenCalledWith("windows.folders.previewfrom", { date: startedLabel("2024-02-29", 2026) });
+    expect(messages).not.toHaveBeenCalledWith("windows.ui.from", expect.anything());
+
+    app.__test__.setScreenshots({
+      state: "on",
+      folder: "C:\\Users\\ana\\Pictures\\Screenshots",
+      folder_line: "Pictures \u203A Screenshots",
+      folder_name: "Screenshots",
+      windows_folder: true,
+      counting: false,
+      count_failed: false,
+      counts: null,
+      span: "thirty_days",
+      turned_back_on: false,
+      backlog: null,
+      waiting_for_journal: false,
+      waiting: 0,
+      cant_come_in: 0,
+      unreadable: 0,
+      last_checked_ms: null,
+    });
+    messages.mockClear();
+    renderDesk(makeDoc(), { open: false });
+    expect(messages).toHaveBeenCalledWith("windows.ui.from", { value: "Pictures \u203A Screenshots" });
+    expect(messages).not.toHaveBeenCalledWith("windows.folders.previewfrom", expect.anything());
   });
 
   it("handles already_added and refused checks inline without starting setup", async () => {

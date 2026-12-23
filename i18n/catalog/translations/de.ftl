@@ -502,17 +502,7 @@ windows.folders.overlapbody = Dateien, die sich an beiden Orten befinden, könne
 
 windows.folders.overlapchoose = anderen Ordner wählen
 
-windows.folders.overlapfact = überschneidet sich mit { $other }.
-
-windows.folders.overlapfolder = deinem Ordner { $name }
-
-windows.folders.overlapheading = dieser Ordner überschneidet sich mit { $other }.
-
-windows.folders.overlapobsidian = deinem Obsidian-Vault ({ $name })
-
 windows.folders.overlapoverride = diesen Ordner trotzdem verwenden
-
-windows.folders.overlapscreenshots = deinem Ordner für Bildschirmfotos ({ $name })
 
 windows.folders.pausedcomputer = Änderungen warten auf diesem PC.
 

@@ -1479,21 +1479,11 @@ windows.folders.removeheading = vuoi rimuovere { $folder } dall'app di solstone?
 
 windows.folders.removebody = da questa cartella non arriverà più niente nel tuo diario. quello che c'è già nel tuo diario resta e in { $folder } non cambia niente.
 
-windows.folders.overlapheading = questa cartella si sovrappone con { $other }.
-
 windows.folders.overlapbody = i file presenti in entrambe le cartelle potrebbero arrivare due volte nel tuo diario. scegli un'altra cartella o usa comunque questa.
 
 windows.folders.overlapchoose = scegli un'altra cartella
 
 windows.folders.overlapoverride = usa comunque questa cartella
-
-windows.folders.overlapfact = si sovrappone con { $other }.
-
-windows.folders.overlapobsidian = il tuo vault di Obsidian ({ $name })
-
-windows.folders.overlapscreenshots = la tua cartella degli screenshot ({ $name })
-
-windows.folders.overlapfolder = la tua cartella { $name }
 
 windows.folders.whatcomesin = cosa arriva
 

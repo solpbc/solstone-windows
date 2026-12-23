@@ -498,17 +498,7 @@ windows.folders.overlapbody = ไฟล์ในทั้งสองตำแ�
 
 windows.folders.overlapchoose = เลือกโฟลเดอร์อื่น
 
-windows.folders.overlapfact = ทับซ้อนกับ { $other }
-
-windows.folders.overlapfolder = โฟลเดอร์ { $name } ของคุณ
-
-windows.folders.overlapheading = โฟลเดอร์นี้ทับซ้อนกับ { $other }
-
-windows.folders.overlapobsidian = vault ของ Obsidian ของคุณ ({ $name })
-
 windows.folders.overlapoverride = ใช้โฟลเดอร์นี้ต่อ
-
-windows.folders.overlapscreenshots = โฟลเดอร์ภาพหน้าจอของคุณ ({ $name })
 
 windows.folders.pausedcomputer = ข้อมูลที่เปลี่ยนแปลงยังรออยู่บนพีซีเครื่องนี้
 

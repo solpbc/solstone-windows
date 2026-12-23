@@ -1456,21 +1456,11 @@ windows.folders.removeheading = { $folder } को solstone ऐप से हट
 
 windows.folders.removebody = इस फ़ोल्डर से अब आपके जर्नल में कुछ और नहीं जाएगा। आपके जर्नल में पहले से मौजूद डेटा वहीं रहेगा, और { $folder } में कुछ नहीं बदलेगा।
 
-windows.folders.overlapheading = इस फ़ोल्डर और { $other } में कुछ हिस्सा साझा है।
-
 windows.folders.overlapbody = दोनों जगह मौजूद फ़ाइलें आपके जर्नल में दो बार आ सकती हैं। कोई दूसरा फ़ोल्डर चुनें या यही फ़ोल्डर इस्तेमाल करें।
 
 windows.folders.overlapchoose = दूसरा फ़ोल्डर चुनें
 
 windows.folders.overlapoverride = फिर भी यह फ़ोल्डर इस्तेमाल करें
-
-windows.folders.overlapfact = { $other } से कुछ हिस्सा साझा है।
-
-windows.folders.overlapobsidian = आपका Obsidian वॉल्ट ({ $name })
-
-windows.folders.overlapscreenshots = आपका स्क्रीनशॉट फ़ोल्डर ({ $name })
-
-windows.folders.overlapfolder = आपका { $name } फ़ोल्डर
 
 windows.folders.whatcomesin = क्या आता है
 
