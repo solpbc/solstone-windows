@@ -187,9 +187,29 @@ mod tests {
         );
     }
     #[test]
+    fn any_portuguese_preference_reads_brazilian() {
+        for input in [
+            &["pt-BR"][..],
+            &["pt"][..],
+            &["pt-PT"][..],
+            &["pt-AO"][..],
+            &["pt-PT", "en-US"][..],
+        ] {
+            assert_eq!(
+                negotiate(&preferences(input), super::SUPPORTED_LOCALES),
+                "pt-BR",
+                "{input:?}"
+            );
+        }
+        assert_eq!(
+            negotiate(&preferences(&["de-DE", "pt-PT"]), super::SUPPORTED_LOCALES),
+            "de"
+        );
+    }
+    #[test]
     fn ltr_and_rtl_locales_control_bidi_isolation() {
         for ltr in [
-            "en-US", "en-XA", "es-419", "de", "fr", "hi", "it", "my", "te", "te-IN", "th",
+            "en-US", "en-XA", "es-419", "de", "fr", "hi", "it", "my", "pt-BR", "te", "te-IN", "th",
             "zh-Hans", "ja", "ar-Latn", "sd-Deva", "sd-DEVA", "ug-Latn", "pa-Guru", "", "bad_tag",
         ] {
             assert!(!is_rtl_locale(ltr), "expected LTR for {ltr:?}");

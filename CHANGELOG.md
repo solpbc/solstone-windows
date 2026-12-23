@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- if your windows language is Portuguese, the solstone app now shows in Brazilian Portuguese.
+
 ### Changed
 
 - in Spanish, French, German and Italian, wording across the solstone app is corrected and reads more naturally. a few lines in Simplified Chinese are corrected too, mostly on the import page.

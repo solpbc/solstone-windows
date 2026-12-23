@@ -674,8 +674,8 @@ describe("Takeout Photos isolated Windows component — parsing, guards, and DOM
     }
   });
 
-  it("resolves picker_limit and choosearchives across all 10 locales in the compiled ESM catalog and default translator", () => {
-    const locales = ["en-US", "de", "es-419", "fr", "hi", "it", "my", "te", "th", "zh-Hans"];
+  it("resolves picker_limit and choosearchives across all 11 locales in the compiled ESM catalog and default translator", () => {
+    const locales = ["en-US", "de", "es-419", "fr", "hi", "it", "my", "pt-BR", "te", "th", "zh-Hans"];
     const ids = [
       "windows.ui.takeoutphotos.issue.pickerlimit.heading",
       "windows.ui.takeoutphotos.issue.pickerlimit.body",
