@@ -654,7 +654,7 @@ async fn a_changed_pairing_alone_sends_nothing_again() {
     assert_eq!(state(&f).status.state, State::On);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn the_running_source_takes_a_restart_without_a_command() {
     let mut f = fixture();
     write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);
@@ -873,13 +873,9 @@ async fn off_state_parks_without_polling_and_restart_flips_first_send_done() {
     // restart_send() while State::Off runs Engine::restart_send (flipping persisted
     // first_send_done to false), publishes, and returns to IDLE_WAIT.
     handle.restart_send();
-    for _ in 0..200 {
-        tokio::task::yield_now().await;
-        if paused_calls.load(Ordering::Relaxed) > after_boot {
-            break;
-        }
-        let _ = tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(5))).await;
-    }
+    // The paused clock can't move while the worker has work running, so this
+    // sleep ends only once the restart is saved, however slow the disk is.
+    tokio::time::sleep(Duration::from_millis(1)).await;
     let after_restart = paused_calls.load(Ordering::Relaxed);
     assert!(after_restart > after_boot);
     // Verify persisted table's first_send_done actually flipped to false on disk.
@@ -902,17 +898,7 @@ async fn off_state_parks_without_polling_and_restart_flips_first_send_done() {
     let doc = handle.turn_on(vault.to_string_lossy().into_owned()).await;
     assert_ne!(doc.status.state, State::Off);
     let after_turn_on = paused_calls.load(Ordering::Relaxed);
-    for _ in 0..5 {
-        tokio::time::advance(Duration::from_secs(2)).await;
-        for _ in 0..40 {
-            tokio::task::yield_now().await;
-            if paused_calls.load(Ordering::Relaxed) > after_turn_on {
-                break;
-            }
-            let _ =
-                tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(5))).await;
-        }
-    }
+    tokio::time::sleep(5 * TICK).await;
     assert!(paused_calls.load(Ordering::Relaxed) > after_turn_on);
 
     drop(handle);

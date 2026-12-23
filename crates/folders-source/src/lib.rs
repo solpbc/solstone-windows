@@ -509,7 +509,7 @@ mod tests {
         }
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn publishes_each_photo_segment_and_services_pause_before_draining_backfill() {
         use std::time::{Duration, UNIX_EPOCH};
         let temp = tempfile::tempdir().unwrap();
@@ -2523,7 +2523,7 @@ mod tests {
         assert_eq!(platform.take_released().len(), 1);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn production_worker_drives_full_photo_lifecycle_preview_and_original() {
         use solstone_folder_sync::photo_contract::{
             CollectionWantedItem, FolderPhotoConfigureRequest, FolderPhotoNonCopyResponse,
@@ -3026,7 +3026,7 @@ mod tests {
         assert_eq!(counters.snapshot().full_reads, 0);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn photo_worker_rechecks_pause_and_photo_opt_out_after_blocked_prepare_before_upload() {
         use solstone_folder_sync::photo_contract::{
             CollectionWantedItem, FolderPhotoConfigureRequest, FolderPhotoNonCopyResponse,
@@ -3300,7 +3300,7 @@ mod tests {
                 &minimal_jpeg_with_exif_date("2025:06:15 10:20:30"),
             );
 
-            let (entered_tx, entered_rx) = std_mpsc::channel::<()>();
+            let (entered_tx, mut entered_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
             let (release_tx, release_rx) = std_mpsc::channel::<()>();
             let release_rx = Mutex::new(release_rx);
             let entered_tx = Mutex::new(Some(entered_tx));
@@ -3349,13 +3349,10 @@ mod tests {
                 .await;
 
             // Wait until the worker enters prepare_photo_preview_512 inside spawn_blocking.
-            tokio::task::spawn_blocking(move || {
-                entered_rx
-                    .recv_timeout(std::time::Duration::from_secs(10))
-                    .expect("worker must enter prepare_photo_preview_512")
-            })
-            .await
-            .unwrap();
+            tokio::time::timeout(std::time::Duration::from_secs(10), entered_rx.recv())
+                .await
+                .expect("worker must enter prepare_photo_preview_512")
+                .unwrap();
 
             // Flip whole-computer pause ON while preparation is blocked, then release preparation.
             paused_flag.store(true, Ordering::Release);
@@ -3403,7 +3400,7 @@ mod tests {
                 &minimal_jpeg_with_exif_date("2025:06:15 10:20:30"),
             );
 
-            let (entered_tx, entered_rx) = std_mpsc::channel::<()>();
+            let (entered_tx, mut entered_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
             let (release_tx, release_rx) = std_mpsc::channel::<()>();
             let release_rx = Mutex::new(release_rx);
             let entered_tx = Mutex::new(Some(entered_tx));
@@ -3450,13 +3447,10 @@ mod tests {
                 .await;
 
             // Wait until the worker enters prepare_photo_preview_512 inside spawn_blocking.
-            tokio::task::spawn_blocking(move || {
-                entered_rx
-                    .recv_timeout(std::time::Duration::from_secs(10))
-                    .expect("worker must enter prepare_photo_preview_512")
-            })
-            .await
-            .unwrap();
+            tokio::time::timeout(std::time::Duration::from_secs(10), entered_rx.recv())
+                .await
+                .expect("worker must enter prepare_photo_preview_512")
+                .unwrap();
 
             // Enqueue the stop/opt-out action while preparation is blocked.
             let action_req = match opt_out_mode {
@@ -3479,7 +3473,8 @@ mod tests {
                 tokio::spawn(async move { handle_for_action.action(action_req).await });
 
             // Yield so action_task pushes Command::Action into the channel before release.
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            // Not a sleep: the paused clock is stopped while preparation is blocked.
+            tokio::task::yield_now().await;
             let _ = release_tx.send(());
 
             let after_doc = tokio::time::timeout(std::time::Duration::from_secs(5), action_task)
@@ -3528,7 +3523,7 @@ mod tests {
         }
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn production_worker_swapped_receipt_ack_rejects_mismatch_keeps_cloud_copy_and_recovers_on_retry()
      {
         use solstone_folder_sync::photo_contract::{
@@ -4504,7 +4499,7 @@ mod tests {
         assert!(!reopened_b.photo_state(&id).unwrap().activate_on_full_scan);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn production_worker_15_9_0_http_boundary_fails_closed_without_range_fallback() {
         use solstone_folder_sync::photo_contract::{
             FolderPhotoConfigureRequest, FolderPhotoNonCopyResponse, FolderPhotoScanBatchRequest,
@@ -5022,7 +5017,7 @@ mod tests {
         let _ = server_thread.join();
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn production_worker_live_h_confirmation_and_routine_rescan_tombstone_guard() {
         use solstone_folder_sync::photo_contract::{
             CollectionRangeEstimate, CollectionWantedItem, FolderPhotoConfigureRequest,
@@ -5510,7 +5505,7 @@ mod tests {
         let _ = tokio::time::timeout(std::time::Duration::from_secs(2), worker).await;
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn production_worker_spent_activate_lost_reply_legacy_repoint_wanted_pause_and_setup_edit_race()
      {
         use solstone_folder_sync::photo_contract::{
@@ -7210,14 +7205,11 @@ mod tests {
         }
     }
 
+    /// Waits until the worker has nothing left to do before its next timer. The
+    /// paused clock moves only when no task can run and no blocking call is in
+    /// flight, so these tests don't depend on how fast the host is.
     async fn settle_blocking() {
-        for _ in 0..8 {
-            tokio::task::yield_now().await;
-            let _ = tokio::task::spawn_blocking(|| {
-                std::thread::sleep(std::time::Duration::from_millis(1));
-            })
-            .await;
-        }
+        tokio::time::sleep(std::time::Duration::from_millis(1)).await;
     }
 
     #[tokio::test(start_paused = true)]
@@ -7313,14 +7305,8 @@ mod tests {
         settle_blocking().await;
         let active_before = paused_calls.load(Ordering::SeqCst);
         for _ in 0..12 {
-            let before_step = paused_calls.load(Ordering::SeqCst);
             tokio::time::advance(Duration::from_secs(5)).await;
-            for _ in 0..40 {
-                settle_blocking().await;
-                if paused_calls.load(Ordering::SeqCst) > before_step {
-                    break;
-                }
-            }
+            settle_blocking().await;
         }
         assert!(
             paused_calls.load(Ordering::SeqCst) - active_before >= 10,
@@ -7424,16 +7410,7 @@ mod tests {
         // Wait for the initial publish + first active pass (which hits Busy on the cloud
         // release, setting retry_after_ms = +5 min, and caches photo_cap = NotListed) WITHOUT
         // sending any command that would preempt `drain_due_cloud_releases`.
-        for _ in 0..200 {
-            tokio::task::yield_now().await;
-            if paused_calls.load(Ordering::SeqCst) >= 3 {
-                break;
-            }
-            let _ = tokio::task::spawn_blocking(|| {
-                std::thread::sleep(Duration::from_millis(5));
-            })
-            .await;
-        }
+        settle_blocking().await;
         // Now Pass 1 has completed `drain_due_cloud_releases`; CheckPath synchronizes to `wait()`.
         let _ = handle
             .check_path(folder.to_string_lossy().into_owned())
@@ -7444,16 +7421,7 @@ mod tests {
         platform.busy_releases.lock().unwrap().clear();
         platform.ms.fetch_add(6 * 60 * 1000, Ordering::SeqCst);
         tokio::time::advance(Duration::from_secs(5)).await;
-        for _ in 0..200 {
-            tokio::task::yield_now().await;
-            if !platform.released_paths.lock().unwrap().is_empty() {
-                break;
-            }
-            let _ = tokio::task::spawn_blocking(|| {
-                std::thread::sleep(Duration::from_millis(5));
-            })
-            .await;
-        }
+        settle_blocking().await;
         assert!(
             !platform.released_paths.lock().unwrap().is_empty(),
             "Off folder retrying pending_cloud_releases should drain once retry cooldown expires"
