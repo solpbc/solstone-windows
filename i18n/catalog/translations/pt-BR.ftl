@@ -168,7 +168,7 @@ windows.dashboardlock.heading = bloqueio do painel
 
 windows.dashboardlock.locked = o painel do seu diário está bloqueado
 
-windows.dashboardlock.on = ativada para a janela do diário no app solstone neste PC. as páginas abertas no seu navegador só são bloqueadas se você também definir um PIN do diário.
+windows.dashboardlock.on = ativado para a janela do diário no app solstone neste PC. as páginas abertas no seu navegador só são bloqueadas se você também definir um PIN do diário.
 
 windows.dashboardlock.options = abrir as configurações do dispositivo
 
@@ -1054,7 +1054,7 @@ windows.import.discovery.issueunavailable = não foi possível confirmar o seu d
 
 windows.import.discovery.kindblogger = possível exportação do Blogger
 
-windows.import.discovery.kindchat = possível exportação de conversa
+windows.import.discovery.kindchat = possível exportação de chat
 
 windows.import.discovery.kindenex = possível exportação do Evernote
 
@@ -1256,7 +1256,7 @@ windows.import.reviewactiona11y = revisar { $name } no seu diário
 
 windows.import.reviewdetail = salva no seu diário. veja a prévia e confirme para começar.
 
-windows.import.reviewdetailbody = salvo no seu diário. revise em até uma hora, antes que o seu diário remova a cópia que aguarda.
+windows.import.reviewdetailbody = salva no seu diário. revise em até uma hora, antes que o seu diário remova a cópia que aguarda.
 
 windows.import.reviewexpired = a cópia que aguardava no seu diário expirou. este dispositivo ainda tem o arquivo.
 
@@ -1520,7 +1520,7 @@ windows.obsidian.warningdevicedate = o seu diário já tem um cofre chamado { $v
 
 windows.pair.abandon = começar o pareamento de novo?
 
-windows.pair.abandonbody = começar de novo apaga este pareamento incompleto aqui. você vai precisar de um novo link do seu diário.
+windows.pair.abandonbody = começar de novo limpa este pareamento incompleto aqui. você vai precisar de um novo link do seu diário.
 
 windows.pair.alreadypaired = este PC já está pareado. o pareamento atual não mudou.
 
@@ -1834,7 +1834,7 @@ windows.tray.updateavailable = atualização disponível
 
 windows.tray.updatecheckfailed = falha ao buscar atualizações
 
-windows.tray.updateready = atualização pronta · instala ao sair e reabrir
+windows.tray.updateready = atualização pronta · instala ao encerrar e reabrir
 
 windows.ui.accesswasdenied = o acesso foi negado.
 
@@ -1907,7 +1907,7 @@ windows.ui.arg0min = { $arg0 } min
 
 windows.ui.arg0minago = há { $arg0 } min
 
-windows.ui.arg0minleft = { $arg0 } min restantes
+windows.ui.arg0minleft = tempo restante: { $arg0 } min
 
 windows.ui.arg0needsattention = { $arg0 } precisa de atenção
 
@@ -2395,7 +2395,7 @@ windows.ui.partvaultcantberead = não foi possível ler parte deste cofre. verif
 
 windows.ui.paused = em pausa, { $count }
 
-windows.ui.pausedarg0minleft = em pausa, { $arg0 } min restantes
+windows.ui.pausedarg0minleft = em pausa, tempo restante: { $arg0 } min
 
 windows.ui.pausedlessthanaminuteleft = em pausa, falta menos de um minuto
 

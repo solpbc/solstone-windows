@@ -30,7 +30,7 @@ windows.desktop.shared.app.sourcestitle = మూలాలు
 
 windows.desktop.shared.copy.audiosourcesystem = సిస్టమ్ ఆడియో
 
-windows.desktop.shared.copy.checkagain = మళ్ళీ సరిచూడండి
+windows.desktop.shared.copy.checkagain = మళ్ళీ తనిఖీ చేయండి
 
 windows.desktop.shared.copy.choosedevice = ఒక పరికరాన్ని ఎంచుకోండి
 
@@ -42,7 +42,7 @@ windows.desktop.shared.copy.decisionrefusedtitle = ఎంపికకు శ్�
 
 windows.desktop.shared.copy.decisionunknownbody = మీ జర్నల్ ఇంకా ఫలితాన్ని నిర్ధారించలేదు.
 
-windows.desktop.shared.copy.decisionunknowntitle = మీ ఎంపికను సరిచూస్తోంది
+windows.desktop.shared.copy.decisionunknowntitle = మీ ఎంపికను తనిఖీ చేస్తోంది
 
 windows.desktop.shared.copy.deferchoice = ఇప్పుడు కాదు
 
@@ -166,9 +166,9 @@ windows.desktop.shared.setup.wizardpausefailure2 = కొనసాగించ�
 
 windows.desktop.shared.updates.automaticupdates = స్వయంచాలక అప్‌డేట్‌లు
 
-windows.desktop.shared.updates.checkforupdatesautomatically = అప్‌డేట్‌ల కోసం స్వయంచాలకంగా సరిచూడండి
+windows.desktop.shared.updates.checkforupdatesautomatically = అప్‌డేట్‌ల కోసం స్వయంచాలకంగా తనిఖీ చేయండి
 
-windows.desktop.shared.updates.checknow = ఇప్పుడు సరిచూడండి
+windows.desktop.shared.updates.checknow = ఇప్పుడు తనిఖీ చేయండి
 
 windows.desktop.shared.updates.dismiss = వదిలివేయండి
 
@@ -184,7 +184,7 @@ windows.desktop.shared.updates.everyweek = ప్రతి వారం
 
 windows.desktop.shared.updates.howoften = ఎంత తరచుగా
 
-windows.desktop.shared.updates.nevercheckedforupdates = అప్‌డేట్‌ల కోసం ఇప్పటివరకు సరిచూడలేదు
+windows.desktop.shared.updates.nevercheckedforupdates = అప్‌డేట్‌ల కోసం ఇప్పటివరకు తనిఖీ చేయలేదు
 
 windows.desktop.shared.updates.textcontent = పూర్తి రిలీజ్ నోట్స్‌ను ఆన్‌లైన్‌లో చదవండి
 
@@ -256,9 +256,9 @@ windows.tray.updateready = అప్‌డేట్ సిద్ధం · యా
 
 windows.tray.updateavailable = అప్‌డేట్ అందుబాటులో ఉంది
 
-windows.tray.updatecheckfailed = అప్‌డేట్‌లు సరిచూడలేకపోయింది
+windows.tray.updatecheckfailed = అప్‌డేట్‌ల తనిఖీ విఫలమైంది
 
-windows.tray.checkforupdates = అప్‌డేట్‌లు సరిచూడండి…
+windows.tray.checkforupdates = అప్‌డేట్‌ల కోసం తనిఖీ చేయండి…
 
 windows.tray.pausedleft = పాజ్, { $value } మిగిలి ఉంది
 
@@ -300,9 +300,9 @@ windows.ui.awindowthatclosesormovescan = మూసుకుపోయే లే�
 
 windows.ui.backgrounddatauserestricted = నేపథ్య డేటా వినియోగం పరిమితం
 
-windows.ui.checkedjustnow = ఇప్పుడే సరిచూసింది
+windows.ui.checkedjustnow = ఇప్పుడే తనిఖీ చేసింది
 
-windows.ui.checkingforupdates = అప్‌డేట్‌ల కోసం సరిచూస్తోంది…
+windows.ui.checkingforupdates = అప్‌డేట్‌ల కోసం తనిఖీ చేస్తోంది…
 
 windows.ui.chooseanapptoexclude = మినహాయించడానికి ఒక యాప్ ఎంచుకోండి
 
@@ -330,9 +330,9 @@ windows.ui.couldnotsaveyoursetupprogresstry = మీ సెటప్ ప్ర�
 
 windows.ui.couldnotupdatestartatlogin = లాగిన్ అయినప్పుడు స్టార్ట్ అవ్వడం అప్‌డేట్ కాలేదు
 
-windows.ui.couldntcheckforupdates = అప్‌డేట్‌లు సరిచూడలేకపోయింది
+windows.ui.couldntcheckforupdates = అప్‌డేట్‌ల కోసం తనిఖీ చేయలేకపోయింది
 
-windows.ui.couldntcheckforupdatessolstonewas = అప్‌డేట్‌లు సరిచూడలేకపోయింది. solstone { $v } ముందు దొరికింది
+windows.ui.couldntcheckforupdatessolstonewas = అప్‌డేట్‌ల కోసం తనిఖీ చేయలేకపోయింది. solstone { $v } ముందు దొరికింది
 
 windows.ui.couldntdownloadsolstone = solstone { $value } డౌన్‌లోడ్ చేయలేకపోయింది
 
@@ -408,7 +408,7 @@ windows.ui.hourago = { $count ->
    *[other] { $count } గంటల క్రితం
 }
 
-windows.ui.howoftentocheckforupdates = అప్‌డేట్‌లు ఎంత తరచుగా సరిచూడాలి
+windows.ui.howoftentocheckforupdates = అప్‌డేట్‌ల కోసం ఎంత తరచుగా తనిఖీ చేయాలి
 
 windows.ui.hrlefthrminleftboth = { $count } గం { $count2 } ని మిగిలి ఉంది
 
@@ -436,7 +436,7 @@ windows.ui.keptonthispcnotreachingyour = ఈ PC‌లో ఉంచబడిం�
 
 windows.ui.label = పెయిర్ అయి లేదు. జర్నల్ సింక్ చేయడానికి పెయిరింగ్ చేయండి
 
-windows.ui.lastchecked = చివరిసారి సరిచూసింది
+windows.ui.lastchecked = చివరిసారి తనిఖీ చేసింది
 
 windows.ui.lessthanaminuteleft = ఒక నిమిషం కంటే తక్కువ మిగిలి ఉంది
 
@@ -479,7 +479,7 @@ windows.ui.notavailable = అందుబాటులో లేదు
 
 windows.ui.notavailablerightnow = ఇప్పుడు అందుబాటులో లేదు.
 
-windows.ui.notcheckedforupdatesyet = అప్‌డేట్‌ల కోసం ఇంకా సరిచూడలేదు
+windows.ui.notcheckedforupdatesyet = అప్‌డేట్‌ల కోసం ఇంకా తనిఖీ చేయలేదు
 
 windows.ui.notesjournal = మీ జర్నల్‌లో { $value2 } నోట్‌లలో { $value }
 
@@ -489,7 +489,7 @@ windows.ui.notreported = నివేదించబడలేదు
 
 windows.ui.notyet = ఇంకా కాదు
 
-windows.ui.nousagedataiseversentupdate = అప్‌డేట్ సరిచూసేటప్పుడు updates.solstone.app నుండి సంతకం చేసిన అప్‌డేట్ ఫైల్‌లను తెస్తుంది; ఏ వెబ్‌సైట్‌ను సందర్శించినట్లే సాధారణ సర్వర్ లాగ్‌లు ఉంటాయి. ఇది వినియోగ డేటా ఏదీ పంపదు.
+windows.ui.nousagedataiseversentupdate = అప్‌డేట్ తనిఖీ చేసేటప్పుడు updates.solstone.app నుండి సంతకం చేసిన అప్‌డేట్ ఫైల్‌లను తెస్తుంది; ఏ వెబ్‌సైట్‌ను సందర్శించినట్లే సాధారణ సర్వర్ లాగ్‌లు ఉంటాయి. ఇది వినియోగ డేటా ఏదీ పంపదు.
 
 windows.ui.openfolder = ఫోల్డర్ తెరవండి
 
@@ -647,7 +647,7 @@ windows.ui.thispccantconnecttoyour = సేవ్ అయిన పెయిర�
 
 windows.ui.thispccouldntworkoutyour = ఈ PC మీ జర్నల్ మార్క్‌ను గుర్తించలేకపోయింది, కాబట్టి పోల్చడానికి ఏమీ లేదు. లింక్ మీ జర్నల్ నుండి వచ్చిందని మీకు ఖచ్చితంగా తెలిస్తేనే కొనసాగించండి.
 
-windows.ui.thisreadsthewindowtitleandmatches = ఈ ఎంపిక విండో శీర్షికను చదివి Edge, Firefox ప్రైవేట్ విండోలను గుర్తిస్తుంది. ఇంగ్లీష్‌కు సెట్ చేసిన Edge 153, Firefox 156లో దీన్ని సరిచూశారు. బ్రౌజర్ అప్‌డేట్ లేదా వేరే భాష వల్ల శీర్షిక మారవచ్చు. అప్పుడు ప్రైవేట్ విండో మీ జర్నల్‌కు చేరవచ్చు. Chrome 153, Brave 153 శీర్షికల్లో ప్రైవేట్ మోడ్ కనిపించదు. ఇతర బ్రౌజర్‌లను కూడా గుర్తించదు. అందువల్ల Chrome, Brave, ఇతర బ్రౌజర్‌ల ప్రైవేట్ విండోలు మీ జర్నల్‌కు చేరతాయి. ఒక బ్రౌజర్ విండోలన్నీ మీ జర్నల్‌కు రాకుండా ఉండాలంటే ఆ బ్రౌజర్‌ను కింద ఉన్న మినహాయించిన యాప్‌ల జాబితాకు చేర్చండి.
+windows.ui.thisreadsthewindowtitleandmatches = ఈ ఎంపిక విండో శీర్షికను చదివి Edge, Firefox ప్రైవేట్ విండోలను గుర్తిస్తుంది. ఇంగ్లీష్‌కు సెట్ చేసిన Edge 153, Firefox 156లో దీన్ని తనిఖీ చేశారు. బ్రౌజర్ అప్‌డేట్ లేదా వేరే భాష వల్ల శీర్షిక మారవచ్చు. అప్పుడు ప్రైవేట్ విండో మీ జర్నల్‌కు చేరవచ్చు. Chrome 153, Brave 153 శీర్షికల్లో ప్రైవేట్ మోడ్ కనిపించదు. ఇతర బ్రౌజర్‌లను కూడా గుర్తించదు. అందువల్ల Chrome, Brave, ఇతర బ్రౌజర్‌ల ప్రైవేట్ విండోలు మీ జర్నల్‌కు చేరతాయి. ఒక బ్రౌజర్ విండోలన్నీ మీ జర్నల్‌కు రాకుండా ఉండాలంటే ఆ బ్రౌజర్‌ను కింద ఉన్న మినహాయించిన యాప్‌ల జాబితాకు చేర్చండి.
 
 windows.ui.thissetuplinkcouldnotbeused = ఈ సెటప్ లింక్‌ను వాడటం సాధ్యం కాలేదు. కొత్త లింక్ కోసం మీ జర్నల్‌కు వెళ్ళండి, లేదా పెయిరింగ్ లింక్ ఇక్కడ పేస్ట్ చేయండి.
 
@@ -815,7 +815,7 @@ windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = స్క్రీ
 
 windows.ui.startfromtoday = ఈ రోజు నుండి ప్రారంభించండి
 
-windows.ui.checking = సరిచూస్తోంది…
+windows.ui.checking = తనిఖీ చేస్తోంది…
 
 windows.ui.choosehowfarbacktostartthenbringthemin = ఏ తేదీ నుంచి మొదలుపెట్టాలో ఎంచుకుని, స్క్రీన్‌షాట్‌లను చేర్చండి.
 
@@ -955,19 +955,19 @@ windows.ui.installing = ఇన్‌స్టాల్ అవుతోంది�
 
 windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = solstone యాప్ మళ్ళీ తెరుచుకున్నప్పుడు, windows‌లో సైన్ ఇన్ చేసినప్పుడు సహా, అప్‌డేట్ ఇన్‌స్టాల్ అవుతుంది
 
-windows.ui.thelastcheckforupdatesfailed = { $leading }· చివరిసారి అప్‌డేట్‌ల కోసం సరిచూడటం సాధ్యం కాలేదు
+windows.ui.thelastcheckforupdatesfailed = { $leading }· చివరి అప్‌డేట్‌ల తనిఖీ విఫలమైంది
 
 windows.ui.thedownloaddidnotfinish = { $leading }· డౌన్‌లోడ్ పూర్తి కాలేదు
 
 windows.ui.theupdatecouldntbeinstalled = { $leading }· అప్‌డేట్ ఇన్‌స్టాల్ కాలేదు
 
-windows.ui.automaticchecksareon = అప్‌డేట్‌ల కోసం స్వయంచాలకంగా సరిచూడటం ఆన్‌లో ఉంది
+windows.ui.automaticchecksareon = ఆటోమేటిక్ అప్‌డేట్ తనిఖీలు ఆన్‌లో ఉన్నాయి
 
-windows.ui.automaticchecksareoff = అప్‌డేట్‌ల కోసం స్వయంచాలకంగా సరిచూడటం ఆఫ్‌లో ఉంది
+windows.ui.automaticchecksareoff = ఆటోమేటిక్ అప్‌డేట్ తనిఖీలు ఆఫ్‌లో ఉన్నాయి
 
 windows.ui.downloadthelatestfromsolstoneappdownloadwindows = solstone.app/download/windows నుండి తాజాది డౌన్‌లోడ్ చేయండి
 
-windows.ui.checkforupdates = అప్‌డేట్‌ల కోసం సరిచూడండి
+windows.ui.checkforupdates = అప్‌డేట్‌ల కోసం తనిఖీ చేయండి
 
 windows.ui.goodmorning = శుభోదయం
 
@@ -1081,7 +1081,7 @@ windows.ui.settingupword = సెటప్ చేస్తోంది
 
 windows.ui.readytosetupword = సెటప్ చేయడానికి సిద్ధంగా ఉంది
 
-windows.ui.checkingword = సరిచూస్తోంది…
+windows.ui.checkingword = తనిఖీ చేస్తోంది…
 
 windows.ui.needsattentionword = శ్రద్ధ కావాలి
 
@@ -1137,18 +1137,18 @@ windows.exclusions.activity = { $count ->
 }
 
 windows.time.checkedminute = { $count ->
-    [one] { $display } నిమిషం క్రితం సరిచూసింది
-   *[other] { $display } నిమిషాల క్రితం సరిచూసింది
+    [one] { $display } నిమిషం క్రితం తనిఖీ చేసింది
+   *[other] { $display } నిమిషాల క్రితం తనిఖీ చేసింది
 }
 
 windows.time.checkedhour = { $count ->
-    [one] { $display } గంట క్రితం సరిచూసింది
-   *[other] { $display } గంటల క్రితం సరిచూసింది
+    [one] { $display } గంట క్రితం తనిఖీ చేసింది
+   *[other] { $display } గంటల క్రితం తనిఖీ చేసింది
 }
 
 windows.time.checkedday = { $count ->
-    [one] { $display } రోజు క్రితం సరిచూసింది
-   *[other] { $display } రోజుల క్రితం సరిచూసింది
+    [one] { $display } రోజు క్రితం తనిఖీ చేసింది
+   *[other] { $display } రోజుల క్రితం తనిఖీ చేసింది
 }
 
 windows.quantity.pages = { $count ->
@@ -1212,7 +1212,7 @@ windows.ui.importswaituntilyouconfirmyourjournalsmark = మీరు మీ జ�
 
 windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = ఈ పరికరం మీ జర్నల్‌తో పెయిర్ అయి లేదు. మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు దిగుమతులు ఇక్కడ వేచి ఉంటాయి.
 
-windows.ui.checkingyourjournal = మీ జర్నల్‌ను సరిచూస్తోంది.
+windows.ui.checkingyourjournal = మీ జర్నల్‌ను తనిఖీ చేస్తోంది.
 
 windows.ui.importswaituntilyourjournalisupdated = మీ జర్నల్ అప్‌డేట్ అయ్యే వరకు దిగుమతులు వేచి ఉంటాయి.
 
@@ -1443,11 +1443,11 @@ windows.import.tilesendingbytes = మొత్తం { $total }లో { $sent }
 
 windows.import.tilesendingbytesmore = మొత్తం { $total }లో { $sent } · ఇంకా { $display } వేచి ఉన్నాయి
 
-windows.import.tilechecking = ఫైల్‌ను సరిచూస్తోంది
+windows.import.tilechecking = ఫైల్‌ను తనిఖీ చేస్తోంది
 
 windows.import.rowprogress = మొత్తం { $total }లో { $sent } ({ $percent }%)
 
-windows.import.rowchecking = పూర్తి ఫైల్‌ను సరిచూస్తోంది
+windows.import.rowchecking = పూర్తి ఫైల్‌ను తనిఖీ చేస్తోంది
 
 windows.import.rowpaused = మొత్తం { $total }లో { $sent } వద్ద పాజ్ అయింది. కొనసాగగలిగినప్పుడు ఇక్కడి నుండే మొదలవుతుంది.
 
@@ -1583,7 +1583,7 @@ windows.folders.facetoffline = మీ జర్నల్ నుండి ఫా�
 
 windows.folders.preview = ప్రివ్యూ
 
-windows.folders.checkingfolder = ఈ ఫోల్డర్‌ను సరిచూస్తోంది…
+windows.folders.checkingfolder = ఈ ఫోల్డర్‌ను తనిఖీ చేస్తోంది…
 
 windows.folders.previewspanone = 1 అంశం · { $start } నుండి { $end } వరకు
 
@@ -1741,7 +1741,7 @@ windows.addmore.guide = గైడ్
 
 windows.addmore.includesfamily = ఇందులో { $member } ఉంది
 
-windows.addmore.loadingnote = మీ జర్నల్‌ను సరిచూస్తోంది…
+windows.addmore.loadingnote = మీ జర్నల్‌ను తనిఖీ చేస్తోంది…
 
 windows.addmore.localaudiodesc = మైక్రోఫోన్, కంప్యూటర్ ధ్వని
 
@@ -1877,7 +1877,7 @@ windows.share.uncertain = మళ్ళీ పంచుకునే ముంద�
 
 windows.share.unsupported = వచనం, చిత్రం లేదా ఫైల్‌ను పంచుకోండి.
 
-windows.socialjoin.checking = సరిచూస్తోంది…
+windows.socialjoin.checking = తనిఖీ చేస్తోంది…
 
 windows.socialjoin.discardinvite = ఆహ్వానాన్ని వదలండి
 
@@ -1891,11 +1891,11 @@ windows.socialjoin.notreadytitle = మీ జర్నల్ ఇంకా సి
 
 windows.socialjoin.openyourjournal = మీ జర్నల్ తెరవండి
 
-windows.socialjoin.stillneedsupdate = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది.
+windows.socialjoin.stillneedsupdate = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ ఈ ఆహ్వానాన్ని ఇంకా తెరవలేకపోతోంది.
 
-windows.socialjoin.stillnotready = ఇప్పుడే సరిచూసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
+windows.socialjoin.stillnotready = ఇప్పుడే తనిఖీ చేసింది. మీ జర్నల్ ఇంకా సెటప్ అవుతోంది లేదా రీస్టోర్ అవుతోంది.
 
-windows.socialjoin.unreachable = ఇప్పుడు మీ జర్నల్‌ను సరిచూడలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
+windows.socialjoin.unreachable = ఇప్పుడు మీ జర్నల్‌ను తనిఖీ చేయలేకపోయింది. ఆహ్వానం ఇంకా ఈ పరికరంలోనే సేవ్ అయి ఉంది. కాసేపట్లో మళ్ళీ ప్రయత్నించండి.
 
 windows.folders.photos.chooseinjournal = ఏవి రావాలో ఎంచుకోండి
 
@@ -1997,13 +1997,13 @@ windows.import.discovery.a11yreveal = File Explorerలో { $name } చూపం
 
 windows.import.discovery.actioncancel = రద్దు చేయండి
 
-windows.import.discovery.actioncheckagain = మళ్ళీ సరిచూడండి
+windows.import.discovery.actioncheckagain = మళ్ళీ తనిఖీ చేయండి
 
-windows.import.discovery.actioncheckanother = మరో ఫోల్డర్‌ను సరిచూడండి…
+windows.import.discovery.actioncheckanother = మరో ఫోల్డర్‌ను తనిఖీ చేయండి…
 
-windows.import.discovery.actioncheckdefault = { $folder } ఫోల్డర్‌ను సరిచూడండి
+windows.import.discovery.actioncheckdefault = { $folder } ఫోల్డర్‌ను తనిఖీ చేయండి
 
-windows.import.discovery.actionchecknow = ఇప్పుడు సరిచూడండి
+windows.import.discovery.actionchecknow = ఇప్పుడు తనిఖీ చేయండి
 
 windows.import.discovery.actionchooseanother = మరో ఫోల్డర్ ఎంచుకోండి…
 
@@ -2021,21 +2021,21 @@ windows.import.discovery.actionreveal = File Explorerలో చూపండి
 
 windows.import.discovery.actionshowagain = మళ్ళీ చూపండి
 
-windows.import.discovery.actionswitchrepeat = పదేపదే సరిచూడటాన్ని { $folder } ఫోల్డర్‌కు మార్చండి
+windows.import.discovery.actionswitchrepeat = పదేపదే చేసే తనిఖీలను { $folder } ఫోల్డర్‌కు మార్చండి
 
 windows.import.discovery.actiontryagain = మళ్ళీ ప్రయత్నించండి
 
 windows.import.discovery.actionturnoff = ఆఫ్ చేయండి
 
-windows.import.discovery.alldismissed = ఈ సరిచూడటంలో వచ్చిన సూచనలన్నీ వదిలివేయబడ్డాయి.
+windows.import.discovery.alldismissed = ఈ తనిఖీలో వచ్చిన సూచనలన్నీ వదిలివేయబడ్డాయి.
 
-windows.import.discovery.cancelled = సరిచూడటం రద్దు చేయబడింది.
+windows.import.discovery.cancelled = తనిఖీ రద్దు చేయబడింది.
 
-windows.import.discovery.checkedheader = { $folder } సరిచూడబడింది · { $when }
+windows.import.discovery.checkedheader = { $folder } తనిఖీ చేయబడింది · { $when }
 
 windows.import.discovery.checkingdetail = ఫైల్ పేర్లు మరియు లోకల్ ZIP ఫైల్ జాబితాలను చదువుతోంది.
 
-windows.import.discovery.checkingfolder = { $folder } ఫోల్డర్‌ను సరిచూస్తోంది…
+windows.import.discovery.checkingfolder = { $folder } ఫోల్డర్‌ను తనిఖీ చేస్తోంది…
 
 windows.import.discovery.confirmbtnentire = మొత్తం ఫైల్ దిగుమతి చేయండి
 
@@ -2049,31 +2049,31 @@ windows.import.discovery.confirmhealthsized = దిగుమతి ప్రా
 
 windows.import.discovery.confirmhealthunsized = దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. ఏదైనా చేర్చే ముందు మీరు ప్రివ్యూ చేసి నిర్ధారించడానికి మీ జర్నల్ దాన్ని ఒక గంట పాటు ఉంచి, ప్రక్రియ ముగిసిన తర్వాత అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedbloggersized = ఈ దిగుమతి Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedbloggersized = ఈ దిగుమతి Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedbloggerunsized = ఈ దిగుమతి Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedbloggerunsized = ఈ దిగుమతి Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedgeminisized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, మీ జర్నల్‌లో Gemini కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedgeminisized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedgeminiunsized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, మీ జర్నల్‌లో Gemini కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedgeminiunsized = ఈ దిగుమతి Gemini యాక్టివిటీని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో Gemini కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedkeepbloggersized = ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedkeepbloggersized = ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedkeepbloggerunsized = ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedkeepbloggerunsized = ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedkeepsized = ఈ దిగుమతి Google Keepని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedkeepsized = ఈ దిగుమతి Google Keepని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం { $size } ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmmixedkeepunsized = ఈ దిగుమతి Google Keepని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmmixedkeepunsized = ఈ దిగుమతి Google Keepని మాత్రమే తెచ్చినా, దిగుమతి ప్రాసెసింగ్ కోసం మొత్తం ఫైల్ మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmregularautoremovesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmregularautoremovesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmregularautoremoveunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmregularautoremoveunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmregularkeepablesized = ఈ { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని సరిచూసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmregularkeepableunsized = ఈ ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. మీ జర్నల్ దాన్ని తనిఖీ చేసి, మీ జర్నల్‌లో ఈ ఫార్మాట్ కోసం "అసలు ప్రతులను ఉంచండి" ఆన్‌లో లేకుంటే దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 
-windows.import.discovery.defermark = ఎగుమతుల కోసం సరిచూసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
+windows.import.discovery.defermark = ఎగుమతుల కోసం తనిఖీ చేసే ముందు మీ జర్నల్ మార్క్‌ను నిర్ధారించండి. మీరు ఇప్పటికీ ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోవచ్చు.
 
 windows.import.discovery.deferoffline = మీ జర్నల్ ప్రస్తుతం అందుబాటులో లేదు, కాబట్టి ఏ ఎగుమతి ఫార్మాట్‌లకు మద్దతు ఉందో ఈ యాప్ నిర్ధారించలేదు. ఫైల్‌లను మాన్యువల్‌గా ఎంచుకోండి లేదా కనెక్ట్ అయిన తర్వాత మళ్ళీ ప్రయత్నించండి.
 
@@ -2087,25 +2087,25 @@ windows.import.discovery.detailsb2 = ఎంట్రీల కంటెంట్
 
 windows.import.discovery.detailsb3 = క్లౌడ్-మాత్రమే ప్లేస్‌హోల్డర్‌లు, కొనసాగుతున్న డౌన్‌లోడ్‌లు, దాచిన ఫైల్‌లు, లింక్‌లు మరియు ఎన్‌క్రిప్ట్ చేసిన లేదా చదవలేని ఆర్కైవ్‌లను దాటవేస్తుంది.
 
-windows.import.discovery.detailsb4 = మీ సింక్ అవుతున్న ఫోల్డర్‌లకు వేరుగా ఉంటుంది; సరిచూడటాన్ని ఆఫ్ చేసినా అవి అలాగే ఉంటాయి.
+windows.import.discovery.detailsb4 = మీ సింక్ అవుతున్న ఫోల్డర్‌లకు వేరుగా ఉంటుంది; తనిఖీని ఆఫ్ చేసినా అవి అలాగే ఉంటాయి.
 
-windows.import.discovery.detailstoggle = సరిచూడటం ఏమి చూస్తుంది
+windows.import.discovery.detailstoggle = తనిఖీ ఏమి చూస్తుంది
 
 windows.import.discovery.dismissedtoggle = వదిలివేసినవి ({ $count })
 
 windows.import.discovery.emptyclean = { $folder } ఫోల్డర్‌లో మద్దతు ఉన్న ఎగుమతులు ఏవీ కనబడలేదు.
 
-windows.import.discovery.emptypartial = { $folder } ఫోల్డర్‌లో మద్దతు ఉన్న ఎగుమతులు కనబడలేదు, కానీ కొన్ని అంశాలను సరిచూడలేకపోయింది.
+windows.import.discovery.emptypartial = { $folder } ఫోల్డర్‌లో మద్దతు ఉన్న ఎగుమతులు కనబడలేదు, కానీ కొన్ని అంశాలను తనిఖీ చేయలేకపోయింది.
 
 windows.import.discovery.heading = ఎగుమతులను కనుగొనండి
 
 windows.import.discovery.issueaccess = solstone యాప్ ఈ అంశాన్ని తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను సరిచూడండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
-windows.import.discovery.issuechanged = చివరిసారి సరిచూసిన తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను సమీక్షించి మళ్ళీ ఎంచుకోండి.
+windows.import.discovery.issuechanged = చివరి తనిఖీ తర్వాత ఈ అంశం మారింది. అప్‌డేట్ చేసిన వివరాలను సమీక్షించి మళ్ళీ ఎంచుకోండి.
 
-windows.import.discovery.issuefailed = ఈ అంశాన్ని దిగుమతి కోసం సిద్ధం చేయలేకపోయింది. మళ్ళీ సరిచూసి మరోసారి ప్రయత్నించండి.
+windows.import.discovery.issuefailed = ఈ అంశాన్ని దిగుమతి కోసం సిద్ధం చేయలేకపోయింది. మళ్ళీ తనిఖీ చేసి మరోసారి ప్రయత్నించండి.
 
-windows.import.discovery.issuegone = ఆ అంశం ఇక { $folder } ఫోల్డర్‌లో లేదు. జాబితాను రిఫ్రెష్ చేయడానికి మళ్ళీ సరిచూడండి.
+windows.import.discovery.issuegone = ఆ అంశం ఇక { $folder } ఫోల్డర్‌లో లేదు. జాబితాను రిఫ్రెష్ చేయడానికి మళ్ళీ తనిఖీ చేయండి.
 
 windows.import.discovery.issueunavailable = ఈ దిగుమతి కోసం మీ జర్నల్‌ను నిర్ధారించలేకపోయింది. మీ జర్నల్ కనెక్షన్ సరిచూసి మళ్ళీ ప్రయత్నించండి.
 
@@ -2147,27 +2147,27 @@ windows.import.discovery.mixedcaveatphotosdualkeepblogger = మొత్తం �
 windows.import.discovery.mixedcaveatphotosnoteskeep = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
 windows.import.discovery.mixedcaveatphotosnotesblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
 windows.import.discovery.mixedcaveatphotosnoteskeepblogger = మిశ్రమ ZIP · మీరు దీన్ని ఎంచుకుంటే, Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు; పూర్తయ్యాక మీ జర్నల్ అప్‌లోడ్ చేసిన కాపీని తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotoskeepsized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotoskeepunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotosbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotosbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
-windows.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను సరిచూసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotoskeepsized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotoskeepunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keepని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotosbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotosbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotoskeepbloggersized = Google Photosతో సహా మొత్తం { $size } ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
+windows.import.discovery.confirmwithphotoskeepbloggerunsized = Google Photosతో సహా మొత్తం ఫైల్ దిగుమతి ప్రాసెసింగ్ కోసం మీ జర్నల్‌కు వెళ్తుంది. ఈ దిగుమతి Google Keep మరియు Bloggerని మాత్రమే తీసుకువస్తుంది, Google Photosని ఎప్పుడూ తీసుకురాదు. మీ జర్నల్ ఆ ఫైల్‌ను తనిఖీ చేసి, దిగుమతి పూర్తయ్యాక అప్‌లోడ్ చేసిన కాపీని ఆటోమేటిక్‌గా తొలగిస్తుంది.
 windows.import.discovery.confirmbtnsendentire = మొత్తం ఫైల్ పంపండి
 
 windows.import.discovery.onetimeaccess = solstone యాప్ { $folder } ఫోల్డర్‌ను తెరవలేకపోయింది. ఫోల్డర్ అనుమతులను సరిచూడండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
 windows.import.discovery.onetimecloudbody = ఈ కంప్యూటర్‌లోని మరో ఫోల్డర్‌ను ప్రయత్నించండి లేదా ఎగుమతి ఫైల్‌ను మీరే ఎంచుకోండి.
 
-windows.import.discovery.onetimecloudheadline = solstone యాప్ { $folder } ఫోల్డర్‌ను సరిచూడలేకపోతోంది
+windows.import.discovery.onetimecloudheadline = solstone యాప్ { $folder } ఫోల్డర్‌ను తనిఖీ చేయలేకపోతోంది
 
-windows.import.discovery.otherheader = ఒకసారి సరిచూడటం · { $folder }
+windows.import.discovery.otherheader = ఒకసారి తనిఖీ · { $folder }
 
-windows.import.discovery.othersubnote = పదేపదే సరిచూడటం { $repeatfolder } ఫోల్డర్‌లోనే ఉంటుంది.
+windows.import.discovery.othersubnote = పదేపదే చేసే తనిఖీలు { $repeatfolder } ఫోల్డర్‌లోనే కొనసాగుతాయి.
 
-windows.import.discovery.overlaponetime = { $folder } ఫోల్డర్ "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతుల కోసం సరిచూడటం వేరుగా ఉంటుంది మరియు "ఫోల్డర్‌లు"లో సింక్‌ను మార్చదు.
+windows.import.discovery.overlaponetime = { $folder } ఫోల్డర్ "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతుల కోసం తనిఖీ చేయడం వేరుగా ఉంటుంది మరియు "ఫోల్డర్‌లు"లో సింక్‌ను మార్చదు.
 
-windows.import.discovery.overlaprepeat = { $folder } ఫోల్డర్ "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతుల కోసం సరిచూడటం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది "ఫోల్డర్‌లు"లో సింక్ అవుతూనే ఉంటుంది.
+windows.import.discovery.overlaprepeat = { $folder } ఫోల్డర్ "ఫోల్డర్‌లు"లో కూడా సింక్ అవుతోంది. ఇక్కడ ఎగుమతుల కోసం తనిఖీ చేయడం వేరుగా ఉంటుంది; దీన్ని ఆఫ్ చేసినా అది "ఫోల్డర్‌లు"లో సింక్ అవుతూనే ఉంటుంది.
 
 windows.import.discovery.oversizechip = చాలా పెద్దది
 
@@ -2175,13 +2175,13 @@ windows.import.discovery.oversizedetailsized = { $size } · ఈ ఫైల్ { $
 
 windows.import.discovery.oversizedetailunsized = ఈ ఫైల్ { $limit } దిగుమతి పరిమితిని మించి ఉంది. ఆ సేవ చిన్న ఎగుమతులను ఇస్తే, బదులుగా చిన్నదాన్ని అభ్యర్థించండి.
 
-windows.import.discovery.pausedaccessbody = మునుపటి సూచనలు దాచబడ్డాయి. సరిచూడటాన్ని మళ్ళీ ప్రారంభించడానికి యాక్సెస్ పునరుద్ధరించండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
+windows.import.discovery.pausedaccessbody = మునుపటి సూచనలు దాచబడ్డాయి. తనిఖీని మళ్ళీ ప్రారంభించడానికి యాక్సెస్ పునరుద్ధరించండి లేదా మరో ఫోల్డర్ ఎంచుకోండి.
 
-windows.import.discovery.pausedaccessheadline = సరిచూడటం పాజ్ అయి ఉంది · solstone యాప్ { $folder } ఫోల్డర్‌ను యాక్సెస్ చేయలేకపోతోంది
+windows.import.discovery.pausedaccessheadline = తనిఖీ పాజ్ అయి ఉంది · solstone యాప్ { $folder } ఫోల్డర్‌ను యాక్సెస్ చేయలేకపోతోంది
 
 windows.import.discovery.pausedcloudbody = ఈ కంప్యూటర్‌లోని మరో ఫోల్డర్‌ను ప్రయత్నించండి లేదా { $folder } నుండి ఎగుమతి ఫైల్‌ను మీరే ఎంచుకోండి.
 
-windows.import.discovery.pausedcloudheadline = సరిచూడటం పాజ్ అయి ఉంది · solstone యాప్ { $folder } ఫోల్డర్‌ను సరిచూడలేకపోతోంది
+windows.import.discovery.pausedcloudheadline = తనిఖీ పాజ్ అయి ఉంది · solstone యాప్ { $folder } ఫోల్డర్‌ను తనిఖీ చేయలేకపోతోంది
 
 windows.import.discovery.reasonblogger = ZIP జాబితా Blogger ఎగుమతితో సరిపోలుతోంది.
 
@@ -2209,34 +2209,34 @@ windows.import.discovery.reasonmixedkeep = ZIP జాబితా ఇతర ఫ�
 
 windows.import.discovery.reasonmixedkeepblogger = ZIP జాబితా ఇతర ఫైల్‌లతో పాటు Google Keep మరియు Bloggerతో సరిపోలుతోంది.
 
-windows.import.discovery.repeatactiveidle = { $folder } ఫోల్డర్‌ను ఆటోమేటిక్‌గా సరిచూస్తోంది
+windows.import.discovery.repeatactiveidle = { $folder } ఫోల్డర్‌ను ఆటోమేటిక్‌గా తనిఖీ చేస్తోంది
 
-windows.import.discovery.repeatmeta = చివరిసారి సరిచూసింది { $when }
+windows.import.discovery.repeatmeta = చివరిసారి తనిఖీ చేసింది { $when }
 
-windows.import.discovery.repeatmetapartial = చివరిసారి సరిచూసింది { $when } · కొన్ని అంశాలు దాటవేయబడ్డాయి
+windows.import.discovery.repeatmetapartial = చివరిసారి తనిఖీ చేసింది { $when } · కొన్ని అంశాలు దాటవేయబడ్డాయి
 
-windows.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎగుమతిని అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder } ఫోల్డర్‌ను యాప్ మళ్ళీ సరిచూడగలదు. పదేపదే సరిచూడటం ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తుంది మరియు కొత్త ఎగుమతి వచ్చినప్పుడు దిగుమతిపై సంఖ్యను చూపుతుంది.
+windows.import.discovery.repeatoptinempty = మీరు ఇంకా రాని ఎగుమతిని అభ్యర్థించి ఉంటే, solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder } ఫోల్డర్‌ను యాప్ మళ్ళీ తనిఖీ చేయగలదు. పదేపదే చేసే తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి మరియు కొత్త ఎగుమతి వచ్చినప్పుడు దిగుమతిపై సంఖ్యను చూపుతాయి.
 
-windows.import.discovery.repeatoptinenable = { $folder } ఫోల్డర్‌ను సరిచూస్తూ ఉండండి
+windows.import.discovery.repeatoptinenable = { $folder } ఫోల్డర్‌ను తనిఖీ చేస్తూ ఉండండి
 
-windows.import.discovery.repeatoptinheading = { $folder } ఫోల్డర్‌ను సరిచూస్తూ ఉండాలా?
+windows.import.discovery.repeatoptinheading = { $folder } ఫోల్డర్‌ను తనిఖీ చేస్తూ ఉండాలా?
 
-windows.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder } ఫోల్డర్‌ను యాప్ మళ్ళీ సరిచూడగలదు. పదేపదే సరిచూడటం ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తుంది. ఈ సరిచూడటంలో వచ్చిన ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎగుమతులు మాత్రమే దిగుమతిపై సంఖ్యను చూపుతాయి.
+windows.import.discovery.repeatoptinmatches = solstone యాప్ ప్రారంభమైనప్పుడు, ఈ కంప్యూటర్ మేల్కొన్నప్పుడు, మీరు దిగుమతి తెరిచినప్పుడు మరియు యాప్ నడుస్తున్నప్పుడు సుమారు ప్రతి 15 నిమిషాలకు { $folder } ఫోల్డర్‌ను యాప్ మళ్ళీ తనిఖీ చేయగలదు. పదేపదే చేసే తనిఖీలు ఇక్కడి లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను కూడా పరిశీలిస్తాయి. ఈ తనిఖీలో వచ్చిన ఫలితాలు అలాగే ఉంటాయి; తర్వాత వచ్చే కొత్త ఎగుమతులు మాత్రమే దిగుమతిపై సంఖ్యను చూపుతాయి.
 
 windows.import.discovery.repeatoptinnotnow = ఇప్పుడు కాదు
 
-windows.import.discovery.scopedefault = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతుల కోసం { $folder } ఫోల్డర్‌ను సరిచూడండి. సరిచూడటం అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+windows.import.discovery.scopedefault = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతుల కోసం { $folder } ఫోల్డర్‌ను తనిఖీ చేయండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
 
-windows.import.discovery.scopemanual = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతుల కోసం సరిచూడటానికి లోకల్ ఫోల్డర్‌ను ఎంచుకోండి. సరిచూడటం అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
+windows.import.discovery.scopemanual = మీ జర్నల్ దిగుమతి చేయగల ఎగుమతుల కోసం తనిఖీ చేయడానికి లోకల్ ఫోల్డర్‌ను ఎంచుకోండి. తనిఖీ అక్కడి ఫైల్ పేర్లను మరియు సంబంధితం కాని ZIP ఫైల్‌లతో సహా లోకల్ ZIP ఫైల్‌లలోని ఫైల్ జాబితాలను చదువుతుంది; ఎంట్రీల కంటెంట్ మూసే ఉంటుంది మరియు మీరు అంశాన్ని ఎంచుకునే వరకు ఏదీ మీ జర్నల్‌కు వెళ్ళదు.
 
-windows.import.discovery.skippedbody = ఏదీ దానంతట అదే డౌన్‌లోడ్ కాకుండా solstone యాప్ క్లౌడ్ ప్లేస్‌హోల్డర్‌లను దాటవేస్తుంది; అలాగే కొనసాగుతున్న డౌన్‌లోడ్‌లు, లింక్‌లు, దాచిన అంశాలు, ఎన్‌క్రిప్ట్ చేసిన లేదా చదవలేని ZIP ఫైల్‌లు, జాబితా పరిమితికి మించిన ఆర్కైవ్‌లు మరియు చాలా పెద్ద ఫోల్డర్ సరిచూసే పరిమితికి చేరితే మిగిలిన అంశాలను దాటవేస్తుంది.
+windows.import.discovery.skippedbody = ఏదీ దానంతట అదే డౌన్‌లోడ్ కాకుండా solstone యాప్ క్లౌడ్ ప్లేస్‌హోల్డర్‌లను దాటవేస్తుంది; అలాగే కొనసాగుతున్న డౌన్‌లోడ్‌లు, లింక్‌లు, దాచిన అంశాలు, ఎన్‌క్రిప్ట్ చేసిన లేదా చదవలేని ZIP ఫైల్‌లు, జాబితా పరిమితికి మించిన ఆర్కైవ్‌లు మరియు చాలా పెద్ద ఫోల్డర్ తనిఖీ పరిమితికి చేరితే మిగిలిన అంశాలను దాటవేస్తుంది.
 
 windows.import.discovery.skippedcounted = { $count ->
-    [one] సరిచూడలేని { $count } అంశం { $folder } ఫోల్డర్‌లో దాటవేయబడింది.
-   *[other] సరిచూడలేని { $count } అంశాలు { $folder } ఫోల్డర్‌లో దాటవేయబడ్డాయి.
+    [one] తనిఖీ చేయలేని { $count } అంశం { $folder } ఫోల్డర్‌లో దాటవేయబడింది.
+   *[other] తనిఖీ చేయలేని { $count } అంశాలు { $folder } ఫోల్డర్‌లో దాటవేయబడ్డాయి.
 }
 
-windows.import.discovery.skippedlimit = { $folder } ఫోల్డర్‌లోని కొన్ని అంశాలను సరిచూడలేకపోయింది.
+windows.import.discovery.skippedlimit = { $folder } ఫోల్డర్‌లోని కొన్ని అంశాలను తనిఖీ చేయలేకపోయింది.
 
 windows.import.discovery.skippedtoggle = కొన్ని అంశాలు ఎందుకు దాటవేయబడ్డాయి
 
@@ -2257,17 +2257,17 @@ windows.import.discovery.splitunknown = { $count ->
    *[other] ఇక్కడ భాగాలు { $parts } మాత్రమే ఉన్నాయి, మొత్తం భాగాల సంఖ్య తెలియదు. solstone యాప్ భాగాలను దానంతట అదే కలపదు.
 }
 
-windows.import.discovery.stopped = { $folder } ఫోల్డర్‌ను సరిచూడటం ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, వదిలివేసినట్లు సేవ్ చేసినవి తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
+windows.import.discovery.stopped = { $folder } ఫోల్డర్‌ను తనిఖీ చేయడం ఆపివేయబడింది మరియు దాని సేవ్ చేసిన సూచనలు, వదిలివేసినట్లు సేవ్ చేసినవి తొలగించబడ్డాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
-windows.import.discovery.switchbody = { $oldfolder } ఫోల్డర్‌ను సరిచూడటం ఆగిపోతుంది మరియు వదిలివేసినట్లు సేవ్ చేసినవి తొలగించబడతాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
+windows.import.discovery.switchbody = { $oldfolder } ఫోల్డర్‌ను తనిఖీ చేయడం ఆగిపోతుంది మరియు వదిలివేసినట్లు సేవ్ చేసినవి తొలగించబడతాయి. మీరు ఇప్పటికే ఎంచుకున్న దిగుమతులపై ప్రభావం ఉండదు.
 
 windows.import.discovery.switchconfirm = ఫోల్డర్ మార్చండి
 
-windows.import.discovery.switchheading = పదేపదే సరిచూడటాన్ని { $newfolder } ఫోల్డర్‌కు మార్చాలా?
+windows.import.discovery.switchheading = పదేపదే చేసే తనిఖీలను { $newfolder } ఫోల్డర్‌కు మార్చాలా?
 
 windows.import.discovery.switchkeep = { $oldfolder } ఫోల్డర్‌నే ఉంచండి
 
-windows.import.discovery.xdghome = ఈ కంప్యూటర్‌లో ప్రత్యేక Downloads ఫోల్డర్ సెట్ చేయలేదు. solstone యాప్ మీ మొత్తం హోమ్ ఫోల్డర్‌ను సరిచూడదు; బదులుగా నిర్దిష్ట ఫోల్డర్ ఎంచుకోండి.
+windows.import.discovery.xdghome = ఈ కంప్యూటర్‌లో ప్రత్యేక Downloads ఫోల్డర్ సెట్ చేయలేదు. solstone యాప్ మీ మొత్తం హోమ్ ఫోల్డర్‌ను తనిఖీ చేయదు; బదులుగా నిర్దిష్ట ఫోల్డర్ ఎంచుకోండి.
 
 windows.import.tilediscovery = { $count ->
     [one] { $count } సంభావ్య ఎగుమతి
@@ -2411,15 +2411,15 @@ windows.ui.takeoutphotos.details.unsupported = { $count ->
     [one] మద్దతు లేని ఫార్మాట్‌లోని 1 ఫోటోను దాటవేసింది
    *[other] మద్దతు లేని ఫార్మాట్‌లలోని { $display } ఫోటోలను దాటవేసింది
 }
-windows.ui.takeoutphotos.empty.noeligible.body = ఈ ఎగుమతిలో సరిచూడటానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-windows.ui.takeoutphotos.empty.noeligible.heading = సరిచూడటానికి అర్హమైన ఫోటోలు లేవు
+windows.ui.takeoutphotos.empty.noeligible.body = ఈ ఎగుమతిలో తనిఖీ చేయడానికి అర్హమైన JPEG లేదా PNG ఫోటోలేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+windows.ui.takeoutphotos.empty.noeligible.heading = తనిఖీ చేయడానికి అర్హమైన ఫోటోలు లేవు
 windows.ui.takeoutphotos.empty.nomemorable.body = { $count ->
-    [one] సరిచూసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-   *[other] సరిచూసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+    [one] తనిఖీ చేసిన 1 ఫోటో గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+   *[other] తనిఖీ చేసిన { $display } ఫోటోలలో ఏదీ గుర్తుండిపోయే ఫోటోగా ఎంపిక కాలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
 }
 windows.ui.takeoutphotos.empty.nomemorable.heading = తీసుకురావడానికి గుర్తుండిపోయే ఫోటోలు లేవు
-windows.ui.takeoutphotos.empty.nophotos.body = ఈ ఎగుమతిలో సరిచూడటానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
-windows.ui.takeoutphotos.empty.nophotos.heading = సరిచూడటానికి ఫోటోలు కనబడలేదు
+windows.ui.takeoutphotos.empty.nophotos.body = ఈ ఎగుమతిలో తనిఖీ చేయడానికి ఫోటో ఫైల్‌లేవీ solstone యాప్‌కు కనబడలేదు. మీ ఎగుమతి ఏ మార్పూ లేకుండా అలాగే ఉంటుంది.
+windows.ui.takeoutphotos.empty.nophotos.heading = తనిఖీ చేయడానికి ఫోటోలు కనబడలేదు
 windows.ui.takeoutphotos.failed.archive.body = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మళ్ళీ ప్రయత్నించండి. ఏమీ కాపీ కాలేదు.
 windows.ui.takeoutphotos.failed.archive.bodypartial = ఒకటి లేదా అంతకంటే ఎక్కువ ఆర్కైవ్ భాగాలు పాడై ఉన్నట్టు లేదా అసంపూర్తిగా ఉన్నట్టు కనిపిస్తున్నాయి. సమస్య ఉన్న భాగాన్ని మళ్ళీ డౌన్‌లోడ్ చేయండి లేదా Google Takeout నుండి కొత్త ఎగుమతి కోరండి. తర్వాత మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 windows.ui.takeoutphotos.failed.archive.heading = ఈ ఆర్కైవ్‌ను చదవలేకపోయింది
@@ -2449,7 +2449,7 @@ windows.ui.takeoutphotos.how.b3 = మీరు నిర్ధారించే
 windows.ui.takeoutphotos.how.b4 = పంచుకున్న ఫోటోలలో మీరు ఫేవరెట్‌లుగా గుర్తించనివి చేరవు.
 windows.ui.takeoutphotos.how.b5 = ఈ వెర్షన్ JPEG, PNG ఫోటోలను చదువుతుంది; వీడియోలను దాటవేస్తుంది, HEIC లాంటి ఇతర ఫోటో ఫార్మాట్‌లను దాటవేసి లెక్కిస్తుంది.
 windows.ui.takeoutphotos.how.b6 = మీరు నిర్ధారించాక ఎంచుకున్న ఫోటోల కోసం TGZ ఆర్కైవ్‌లను లోకల్‌గా రెండోసారి చదవాల్సి ఉంటుంది.
-windows.ui.takeoutphotos.how.b7 = క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు డౌన్‌లోడ్ కావు. ఇది ఎప్పుడూ Googleలో సైన్ ఇన్ చేయదు, దానంతట అదే మీ ఎగుమతిని సరిచూస్తూ ఉండదు.
+windows.ui.takeoutphotos.how.b7 = క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు డౌన్‌లోడ్ కావు. ఇది ఎప్పుడూ Googleలో సైన్ ఇన్ చేయదు, దానంతట అదే మీ ఎగుమతిని తనిఖీ చేస్తూ ఉండదు.
 windows.ui.takeoutphotos.how.trigger = స్కాన్ ఎలా పని చేస్తుంది
 windows.ui.takeoutphotos.interrupted.changedheading = పాజ్ అయి ఉంది · ఎగుమతి మారింది
 windows.ui.takeoutphotos.interrupted.changedscanbody = స్కాన్ జరుగుతున్నప్పుడు ఎగుమతి మారింది, కాబట్టి కొత్త స్కాన్ మొదలుపెట్టండి. మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు.
@@ -2538,8 +2538,8 @@ windows.ui.takeoutphotos.scan.localdetail = ఫోటో వివరాలన�
 windows.ui.takeoutphotos.scan.localheading = మీ ఎగుమతిని ఉన్న చోటే స్కాన్ చేస్తోంది…
 windows.ui.takeoutphotos.scan.partcounter = మొత్తం { $total } భాగాల్లో భాగం { $done }
 windows.ui.takeoutphotos.scan.photoschecked = { $count ->
-    [one] 1 ఫోటో సరిచూసింది
-   *[other] { $display } ఫోటోలు సరిచూసింది
+    [one] 1 ఫోటో తనిఖీ అయింది
+   *[other] { $display } ఫోటోలు తనిఖీ అయ్యాయి
 }
 windows.ui.takeoutphotos.scan.photosfound = { $count ->
     [one] 1 ఫోటో దొరికింది
@@ -2619,7 +2619,7 @@ windows.pair.abandonbody = మళ్ళీ మొదలుపెడితే ఈ
 
 windows.pair.alreadypaired = ఈ PC ఇప్పటికే పెయిర్ అయి ఉంది. మీ ప్రస్తుత పెయిరింగ్ మారలేదు.
 
-windows.pair.checking = కనెక్షన్‌ను సరిచూస్తోంది…
+windows.pair.checking = కనెక్షన్‌ను తనిఖీ చేస్తోంది…
 
 windows.pair.compare = రెండు చిత్రాలను, వాటి రంగులు, కోణాలను, అలాగే రెండు పదాలను మీ జర్నల్ నెట్‌వర్క్ వీక్షణలోని మార్క్‌తో పోల్చండి.
 
@@ -2679,8 +2679,8 @@ windows.pair.unreadable = మీ జర్నల్ మార్క్‌ను 
 windows.addmore.localclaudecodedesc = Claude Code లో మీరు టైప్ చేసినది, దానికి ముందరి జవాబు, ప్రతి సెషన్ చివరి జవాబు
 windows.addmore.localcodexdesc = Codex లో మీరు టైప్ చేసినది, దానికి ముందరి జవాబు, ప్రతి సెషన్ చివరి జవాబు
 windows.agents.automationwarning = మీరు స్వయంగా టైప్ చేసే సెషన్‌లకు మాత్రమే దీన్ని వాడండి. ఇక్కడ వేరే టూల్ { $agent } ను నడుపుతుంటే లేదా దానికి ర్యాపర్‌గా ఉంటే దీన్ని వాడకండి, ఎందుకంటే ఆటోమేటెడ్ ఇన్‌పుట్ మీ ఇన్‌పుట్ లాగే కనిపిస్తుంది.
-windows.agents.checking = సెషన్‌లు సరిచూస్తోంది…
-windows.agents.checkingdetail = మీ { $agent } సెషన్‌లను సరిచూస్తోంది…
+windows.agents.checking = సెషన్‌లను తనిఖీ చేస్తోంది…
+windows.agents.checkingdetail = మీ { $agent } సెషన్‌లను తనిఖీ చేస్తోంది…
 windows.agents.choicehelper = "ఆన్‌లోనే ఉంచండి" ఎంచుకుంటే, మీ ప్రస్తుత చరిత్ర మీ జర్నల్‌లోకి వెళ్తుంది, కొత్త సెషన్‌ల కోసం ఆ మూలం ఆన్‌లోనే ఉంటుంది. "ఒక్కసారి దిగుమతి చేయండి" ఎంచుకుంటే, మీ ప్రస్తుత చరిత్రను ఒక్కసారి తీసుకువస్తారు, ఆ మూలం ఆఫ్‌లోనే ఉంటుంది.
 windows.agents.claudecodebreath = Claude Code లో మీరు టైప్ చేసినదాన్నీ, దానికి ముందరి జవాబునూ, సెషన్ 30 నిమిషాలు పని లేకుండా ఉన్న తర్వాత ప్రతి సెషన్ చివరి జవాబునూ solstone యాప్ స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది. టూల్ అవుట్‌పుట్, నాన్-ఇంటరాక్టివ్ లేదా SDK సెషన్‌లు మినహాయించబడతాయి. Claude Code ఉంచిన ట్రాన్స్క్రిప్ట్‌ల కంటే పాత ప్రాంప్ట్‌లు జవాబులు లేకుండా వస్తాయి.
 windows.agents.codexbreath = Codex లో మీరు టైప్ చేసినదాన్నీ, దానికి ముందరి జవాబునూ, సెషన్ 30 నిమిషాలు పని లేకుండా ఉన్న తర్వాత ప్రతి సెషన్ చివరి జవాబునూ solstone యాప్ స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది. టూల్ అవుట్‌పుట్, నాన్-ఇంటరాక్టివ్ లేదా SDK సెషన్‌లు మినహాయించబడతాయి.
