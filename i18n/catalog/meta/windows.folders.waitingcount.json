@@ -1,0 +1,30 @@
+{
+  "description": "Folders page: how many of a folder's items are waiting to go into the journal. 'waiting' agrees with 'items'. $display is the count as shown.",
+  "context": "Folders page: how many of a folder's items are waiting to go into the journal. 'waiting' agrees with 'items'. $display is the count as shown.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 76,
+  "source_revision": "21c31c539c9f9a540bed7aa0885cf3defa4a74adba0eeb1bf3ddcf26b8bea79e",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

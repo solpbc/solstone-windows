@@ -882,7 +882,8 @@ export function foldersTileLines(doc: FoldersDocumentValue | null): {
   } else {
     const bf = active.find((f) => Boolean(f.progress));
     if (bf && bf.progress) {
-      companion = t("windows.folders.tileprogress", {
+      companion = t("windows.folders.tileprogresscount", {
+        count: bf.progress[0],
         folder: bf.name,
         done: number(bf.progress[0]),
         total: number(bf.progress[1]),
@@ -890,10 +891,10 @@ export function foldersTileLines(doc: FoldersDocumentValue | null): {
     } else if (active.length > 0 && !doc?.paired) {
       companion = t("windows.folders.unpaired");
     } else if (active.length > 0 && paused.length > 0) {
-      companion = t("windows.folders.split", {
-        on: number(active.length),
-        paused: number(paused.length),
-      });
+      companion = [
+        t("windows.folders.oncount", { count: active.length }),
+        t("windows.folders.pausedcount", { count: paused.length }),
+      ].join(" · ");
     } else if (active.length === 1) {
       companion = active[0].name;
     } else if (active.length === 2) {
@@ -1098,24 +1099,23 @@ export function journalPill(input: JournalPillInput): string {
   if (input.refused || input.heldForAuth) {
     return n === 0
       ? t("windows.pill.refused")
-      : t("windows.pill.refusedwaiting", { waiting: String(number(n, { useGrouping: false })) });
+      : t("windows.pill.refusedwaitingcount", { count: n });
   }
-  if (input.syncPaused) return n === 0 ? t("windows.pill.syncpaused") : t("windows.pill.syncpausedwaiting", { waiting: String(number(n, {useGrouping:false})) });
-  if (input.held) return n === 0 ? t("windows.pill.held") : t("windows.pill.heldwaiting", { waiting: String(number(n, {useGrouping:false})) });
-  if (input.offline) return n === 0 ? t("windows.pill.offline") : t("windows.pill.offlinewaiting", { waiting: String(number(n, {useGrouping:false})) });
+  if (input.syncPaused) return n === 0 ? t("windows.pill.syncpaused") : t("windows.pill.syncpausedwaitingcount", { count: n });
+  if (input.held) return n === 0 ? t("windows.pill.held") : t("windows.pill.heldwaitingcount", { count: n });
+  if (input.offline) return n === 0 ? t("windows.pill.offline") : t("windows.pill.offlinewaitingcount", { count: n });
   if (input.connecting) return t("windows.ui.connecting");
   if (n > 0) {
-    const display = number(n, { useGrouping: false });
     return input.activelyTransferring
-      ? t("windows.pill.syncing", { display })
-      : t("windows.pill.waiting", { display });
+      ? t("windows.pill.syncingcount", { count: n })
+      : t("windows.pill.waitingcount", { count: n });
   }
   if (input.syncingLingers) return t("windows.pill.syncinglinger");
   if (input.waitingToSync) return t("windows.ui.waitingtosync");
   if (input.heldForJournal) return t("windows.ui.waitingjournalupdate");
   const ready = input.importsReadyToReview ?? 0;
   if (ready > 0) {
-    return t("windows.pill.readytoreview", { display: number(ready, { useGrouping: false }) });
+    return t("windows.pill.readytoreviewcount", { count: ready });
   }
   return t("windows.ui.connected");
 }
@@ -1160,22 +1160,20 @@ export function statusLead(input: JournalPillInput): StatusLead {
     };
   }
   if (input.paired && !input.refused && !input.heldForAuth && input.syncPaused) {
-    const display = number(input.waiting, { useGrouping: false });
     return {
       headline:
         input.waiting === 0
           ? t("windows.pill.syncpaused")
-          : t("windows.pill.syncpausedwaiting", { waiting: display }),
+          : t("windows.pill.syncpausedwaitingcount", { count: input.waiting }),
       lines: [],
     };
   }
   if (input.paired && !input.refused && !input.heldForAuth && input.held) {
-    const display = number(input.waiting, { useGrouping: false });
     return {
       headline:
         input.waiting === 0
           ? t("windows.pill.held")
-          : t("windows.pill.heldwaiting", { waiting: display }),
+          : t("windows.pill.heldwaitingcount", { count: input.waiting }),
       lines: [],
     };
   }
@@ -1240,9 +1238,7 @@ export function statusLead(input: JournalPillInput): StatusLead {
   if (input.paired && input.offline) {
     if (input.waiting > 0) {
       return {
-        headline: t("windows.ui.offlinearg0waiting", {
-          "arg0": number(input.waiting, { useGrouping: false }),
-        }),
+        headline: t("windows.pill.offlinewaitingcount", { count: input.waiting }),
         lines: [t("windows.ui.onthisdevice")],
       };
     }
@@ -1681,11 +1677,7 @@ export function importTileView(input: ImportTileInput): ImportTileView {
         const queued = sendingRows.length - 1 + pausedRows.length + waitingRows.length;
         sub =
           queued > 0
-            ? t("windows.import.tilesendingbytesmore", {
-                sent,
-                total,
-                display: number(queued, { useGrouping: false }),
-              })
+            ? t("windows.import.tilesendingqueued", { count: queued, sent, total })
             : t("windows.import.tilesendingbytes", { sent, total });
       } else {
         const totalActive = sendingRows.length + pausedRows.length + waitingRows.length;
@@ -1752,11 +1744,7 @@ export function importTileView(input: ImportTileInput): ImportTileView {
       const total = formatTransferSize(head.bytes_total ?? 0);
       sub =
         queued > 0
-          ? t("windows.import.tilesendingbytesmore", {
-              sent,
-              total,
-              display: number(queued, { useGrouping: false }),
-            })
+          ? t("windows.import.tilesendingqueued", { count: queued, sent, total })
           : t("windows.import.tilesendingbytes", { sent, total });
     } else {
       const totalPaused = pausedRows.length + waitingRows.length;
@@ -1783,9 +1771,7 @@ export function importTileView(input: ImportTileInput): ImportTileView {
     const word = "waiting" as const;
     const sub = input.waitingForJournal
       ? t("windows.import.tilewaitingjournal")
-      : t("windows.import.tilewaitingcount", {
-          display: number(totalWaiting, { useGrouping: false }),
-        });
+      : t("windows.import.waitingcount", { count: totalWaiting });
     return {
       word,
       sub,

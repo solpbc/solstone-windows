@@ -388,10 +388,9 @@ m77696e646f77732e6578636c7573696f6e732e6163746976697479 = { $i18nCategory ->
    *[other] { $display } fotogramas dejados fuera de tu diario en esta sesión
 }
 
-m77696e646f77732e6578636c7573696f6e732e61637469766974797265646163746564 = { $i18nCategory ->
-    [one] { $display } fotograma dejado fuera de tu diario en esta sesión · { $more } más llegaron a tu diario con una ventana excluida en negro
-    [many] { $display } fotogramas dejados fuera de tu diario en esta sesión · { $more } más llegaron a tu diario con una ventana excluida en negro
-   *[other] { $display } fotogramas dejados fuera de tu diario en esta sesión · { $more } más llegaron a tu diario con una ventana excluida en negro
+m77696e646f77732e6578636c7573696f6e732e7265646163746564636f756e74 = { $i18nCategory ->
+    [one] { $display } more reached your journal with an excluded window blacked out
+   *[other] { $display } more reached your journal with an excluded window blacked out
 }
 
 m77696e646f77732e6578706f72742e736176696e6766726f6d6a6f75726e616c = guardando una copia de tu diario.
@@ -556,6 +555,11 @@ m77696e646f77732e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = no se 
 
 m77696e646f77732e666f6c646572732e6f6666 = esta carpeta está desactivada. lo que ya está en tu diario se queda.
 
+m77696e646f77732e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } on
+   *[other] { NUMBER($count, useGrouping: 0) } on
+}
+
 m77696e646f77732e666f6c646572732e6f6e65696e74726f = mientras esta fuente está activada, la app de solstone recibe los cambios de { $folder } y los agrega a tu diario en segmentos de cinco minutos.
 
 m77696e646f77732e666f6c646572732e6f70656e666f6c646572 = abrir { $folder }
@@ -580,9 +584,17 @@ m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465 = usar esta carp
 
 m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473 = tu carpeta de capturas de pantalla ({ $name })
 
-m77696e646f77732e666f6c646572732e7061676570726f6772657373 = { $done } de { $total } elementos en tu diario
+m77696e646f77732e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategory ->
+    [one] { $done } of { $total } item in your journal
+   *[other] { $done } of { $total } items in your journal
+}
 
 m77696e646f77732e666f6c646572732e706175736564636f6d7075746572 = los cambios se quedan en esta PC.
+
+m77696e646f77732e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } paused
+   *[other] { NUMBER($count, useGrouping: 0) } paused
+}
 
 m77696e646f77732e666f6c646572732e706175736564666f6c646572 = pausaste la sincronización de esta carpeta. los cambios se quedan en esta PC hasta que la reanudes.
 
@@ -726,13 +738,14 @@ m77696e646f77732e666f6c646572732e7370616e746869727479 = los últimos 30 días
 
 m77696e646f77732e666f6c646572732e7370616e79656172 = el último año
 
-m77696e646f77732e666f6c646572732e73706c6974 = { $on } activadas · { $paused } en pausa
-
 m77696e646f77732e666f6c646572732e737461727466726f6d746f646179 = empezar desde hoy
 
 m77696e646f77732e666f6c646572732e7374617973 = lo que ya está en tu diario se queda si eliminas un archivo de la carpeta, pausas o desactivas esta fuente.
 
-m77696e646f77732e666f6c646572732e74696c6570726f6772657373 = { $folder } · { $done } de { $total } en tu diario
+m77696e646f77732e666f6c646572732e74696c6570726f6772657373636f756e74 = { $i18nCategory ->
+    [one] { $folder } · { $done } of { $total } in your journal
+   *[other] { $folder } · { $done } of { $total } in your journal
+}
 
 m77696e646f77732e666f6c646572732e74696c657469746c65 = carpetas
 
@@ -742,7 +755,10 @@ m77696e646f77732e666f6c646572732e756e706169726564 = los cambios se quedan en est
 
 m77696e646f77732e666f6c646572732e756e7265616461626c65 = no se puede leer { $folder }.
 
-m77696e646f77732e666f6c646572732e77616974696e67 = { $count } en espera de sincronizarse
+m77696e646f77732e666f6c646572732e77616974696e67636f756e74 = { $i18nCategory ->
+    [one] { $display } waiting to sync
+   *[other] { $display } waiting to sync
+}
 
 m77696e646f77732e666f6c646572732e77686174636f6d6573696e = qué se recibe
 
@@ -856,6 +872,16 @@ m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74 = { $i18nCategory ->
 
 m77696e646f77732e686f6d652e6164646d6f7265737562 = esta PC, diario, importaciones
 
+m77696e646f77732e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
+    [one] paused ({ $display })
+   *[other] paused ({ $display })
+}
+
+m77696e646f77732e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
+    [one] running quietly ({ $display })
+   *[other] running quietly ({ $display })
+}
+
 m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77 = ahora no
 
 m77696e646f77732e686f6d652e646973636f766572796f6273696469616e68656164696e67 = encontrado en esta PC: Obsidian
@@ -870,11 +896,17 @@ m77696e646f77732e686f6d652e646973636f766572796f6273696469616e6f6e65 = activa Obs
 
 m77696e646f77732e686f6d652e646973636f766572797475726e6f6e = activar
 
-m77696e646f77732e686f6d652e70617573656471756965746c79 = en pausa ({ $display })
+m77696e646f77732e686f6d652e706175736564636f756e74 = { $i18nCategory ->
+    [one] { $display } paused
+   *[other] { $display } paused
+}
 
-m77696e646f77732e686f6d652e72756e6e696e67616e64706175736564 = { $runningDisplay } en curso discretamente, { $pausedDisplay } en pausa
+m77696e646f77732e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
+    [one] { $display } running quietly
+   *[other] { $display } running quietly
+}
 
-m77696e646f77732e686f6d652e72756e6e696e6771756965746c79 = en curso discretamente ({ $display })
+m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
 
 m77696e646f77732e686f6d652e74696c652e613131792e68696e74 = abre este mosaico
 
@@ -1338,17 +1370,23 @@ m77696e646f77732e696d706f72742e74696c657265616479636f756e74 = { $display } para 
 
 m77696e646f77732e696d706f72742e74696c6573656e64696e676279746573 = { $sent } de { $total }
 
-m77696e646f77732e696d706f72742e74696c6573656e64696e6762797465736d6f7265 = { $sent } de { $total } · { $display } más en espera
-
 m77696e646f77732e696d706f72742e74696c6573656e64696e67636f756e74 = { $i18nCategory ->
     [one] { $display } archivo
     [many] { $display } archivos
    *[other] { $display } archivos
 }
 
-m77696e646f77732e696d706f72742e74696c6577616974696e67636f756e74 = { $display } en espera
+m77696e646f77732e696d706f72742e74696c6573656e64696e67717565756564 = { $i18nCategory ->
+    [one] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+   *[other] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+}
 
 m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = en espera de tu diario
+
+m77696e646f77732e696d706f72742e77616974696e67636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] { NUMBER($count, useGrouping: 0) } waiting
+}
 
 m77696e646f77732e6c6f63616c2e636f6e6669726d = al confirmar, tus recuerdos en espera irán a este diario.
 
@@ -1584,27 +1622,48 @@ m77696e646f77732e706169722e756e7265616461626c65 = no se pudo mostrar la marca de
 
 m77696e646f77732e70696c6c2e68656c64 = confirmar la marca
 
-m77696e646f77732e70696c6c2e68656c6477616974696e67 = confirmar la marca · { $waiting } en espera
+m77696e646f77732e70696c6c2e68656c6477616974696e67636f756e74 = { $i18nCategory ->
+    [one] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
+}
 
 m77696e646f77732e70696c6c2e6f66666c696e65 = sin conexión
 
-m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67 = sin conexión · { $waiting } en espera
+m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67636f756e74 = { $i18nCategory ->
+    [one] offline · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] offline · { NUMBER($count, useGrouping: 0) } waiting
+}
 
-m77696e646f77732e70696c6c2e7265616479746f726576696577 = { $display } para revisar
+m77696e646f77732e70696c6c2e7265616479746f726576696577636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } ready to review
+   *[other] { NUMBER($count, useGrouping: 0) } ready to review
+}
 
 m77696e646f77732e70696c6c2e72656675736564 = vincular de nuevo
 
-m77696e646f77732e70696c6c2e7265667573656477616974696e67 = vincular de nuevo · { $waiting } en espera
+m77696e646f77732e70696c6c2e7265667573656477616974696e67636f756e74 = { $i18nCategory ->
+    [one] pair again · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] pair again · { NUMBER($count, useGrouping: 0) } waiting
+}
 
-m77696e646f77732e70696c6c2e73796e63696e67 = { $display } sincronizando
+m77696e646f77732e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } syncing
+   *[other] { NUMBER($count, useGrouping: 0) } syncing
+}
 
 m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = sincronizando
 
 m77696e646f77732e70696c6c2e73796e63706175736564 = sincronización en pausa
 
-m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67 = sincronización en pausa · { $waiting } en espera
+m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67636f756e74 = { $i18nCategory ->
+    [one] sync paused · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] sync paused · { NUMBER($count, useGrouping: 0) } waiting
+}
 
-m77696e646f77732e70696c6c2e77616974696e67 = { $display } en espera
+m77696e646f77732e70696c6c2e77616974696e67636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] { NUMBER($count, useGrouping: 0) } waiting
+}
 
 m77696e646f77732e7175616e746974792e686f757273 = { $i18nCategory ->
     [one] { $display } hora
@@ -1736,7 +1795,10 @@ m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = en esta PC
 
 m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = elementos que no pudieron terminar de guardarse o entrar en tu diario. se quedan aquí a menos que los quites.
 
-m77696e646f77732e746563686e6963616c2e726566757365646e6f7465 = { $display } en espera durante más tiempo antes de volver a intentarlo.
+m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
+   *[other] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
+}
 
 m77696e646f77732e746563686e6963616c2e72656d6f7665 = quitar
 
@@ -1796,9 +1858,10 @@ m77696e646f77732e747261792e636865636b666f7275706461746573 = buscar actualizacion
 
 m77696e646f77732e747261792e636f6e6e6563746564616c6c6361756768747570 = conectado · todo al día
 
-m77696e646f77732e747261792e636f6e6e656374656477616974696e67 = conectado · { $display } en espera
-
-m77696e646f77732e747261792e68726d696e = { NUMBER($count, useGrouping: 0) } h { NUMBER($count2, useGrouping: 0) } min
+m77696e646f77732e747261792e636f6e6e656374656477616974696e67636f756e74 = { $i18nCategory ->
+    [one] connected · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] connected · { NUMBER($count, useGrouping: 0) } waiting
+}
 
 m77696e646f77732e747261792e6c6573737468616e616d696e757465 = menos de un minuto
 
@@ -1811,8 +1874,6 @@ m77696e646f77732e747261792e6f6e636f6e6e6563746564746f796f75726a6f75726e616c = ac
 m77696e646f77732e747261792e6f6e6e6f74636f6e6e6563746564746f616a6f75726e616c = activado, no conectado a un diario
 
 m77696e646f77732e747261792e6f6e73617665646f6e746869737063 = activado, guardado en esta PC
-
-m77696e646f77732e747261792e7061757365646c656674 = en pausa, quedan { $value }
 
 m77696e646f77732e747261792e736f6c73746f6e6577616974696e67666f72796f75746f636f6e6669726d796f7572 = solstone · esperando a que confirmes la marca de tu diario
 
@@ -1890,10 +1951,6 @@ m77696e646f77732e75692e617267306279746573 = { $arg0 } bytes
 
 m77696e646f77732e75692e617267306762 = { $arg0 } GB
 
-m77696e646f77732e75692e617267306872 = { $arg0 } h
-
-m77696e646f77732e75692e6172673068726c656674 = { $arg0 } h restantes
-
 m77696e646f77732e75692e617267306b62 = { $arg0 } KB
 
 m77696e646f77732e75692e617267306b62783735623131626131 = { $arg0 } KB
@@ -1902,17 +1959,11 @@ m77696e646f77732e75692e617267306d62 = { $arg0 } MB
 
 m77696e646f77732e75692e617267306d62786666383832663030 = { $arg0 } MB
 
-m77696e646f77732e75692e617267306d696e = { $arg0 } min
-
 m77696e646f77732e75692e617267306d696e61676f = hace { $arg0 } min
-
-m77696e646f77732e75692e617267306d696e6c656674 = { $arg0 } min restantes
 
 m77696e646f77732e75692e617267306e65656473617474656e74696f6e = { $arg0 } necesita atención
 
 m77696e646f77732e75692e617267306f6661726731696e796f75726a6f75726e616c = { $arg0 } de { $arg1 } en tu diario
-
-m77696e646f77732e75692e617267306f666172673173637265656e73686f7473696e796f75726a6f75726e616c = { $arg0 } de { $arg1 } capturas de pantalla en tu diario
 
 m77696e646f77732e75692e617267307462 = { $arg0 } TB
 
@@ -1985,8 +2036,6 @@ m77696e646f77732e75692e636f6d7075746572736f756e64 = sonido de la computadora
 m77696e646f77732e75692e636f6d7075746572736f756e646c6576656c = nivel del sonido de la computadora
 
 m77696e646f77732e75692e636f6e6669726d7468656d61726b = confirmar la marca
-
-m77696e646f77732e75692e636f6e6669726d7468656d61726b6172673077616974696e67 = confirmar la marca · { $arg0 } en espera
 
 m77696e646f77732e75692e636f6e6669726d796f75726a6f75726e616c736d61726b746f6f70656e = confirma la marca de tu diario para abrirlo
 
@@ -2074,9 +2123,10 @@ m77696e646f77732e75692e64617961676f = { $i18nCategory ->
 
 m77696e646f77732e75692e646563656d626572 = diciembre
 
-m77696e646f77732e75692e64656c697665726564 = { $value } entregados
-
-m77696e646f77732e75692e64656c69766572656470656e64696e67 = { $value } entregados · { $value2 } pendientes
+m77696e646f77732e75692e64656c697665726564636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } delivered
+   *[other] { NUMBER($count, useGrouping: 0) } delivered
+}
 
 m77696e646f77732e75692e6465736b746f706163746976697479 = actividad de escritorio
 
@@ -2166,9 +2216,12 @@ m77696e646f77732e75692e686f757261676f = { $i18nCategory ->
    *[other] hace { NUMBER($count, useGrouping: 0) } horas
 }
 
-m77696e646f77732e75692e686f776f6674656e746f636865636b666f7275706461746573 = con qué frecuencia buscar actualizaciones
+m77696e646f77732e75692e686f757273636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } hr
+   *[other] { NUMBER($count, useGrouping: 0) } hr
+}
 
-m77696e646f77732e75692e68726c65667468726d696e6c656674626f7468 = { NUMBER($count, useGrouping: 0) } h { NUMBER($count2, useGrouping: 0) } min restantes
+m77696e646f77732e75692e686f776f6674656e746f636865636b666f7275706461746573 = con qué frecuencia buscar actualizaciones
 
 m77696e646f77732e75692e69646c65 = reposo
 
@@ -2232,8 +2285,6 @@ m77696e646f77732e75692e6c61737474616b656e696e = última recepción
 
 m77696e646f77732e75692e6c6566746f7574 = dejado fuera
 
-m77696e646f77732e75692e6c6573737468616e616d696e7574656c656674 = queda menos de un minuto
-
 m77696e646f77732e75692e6d6164656279736f6c706263 = hecho por sol pbc.
 
 m77696e646f77732e75692e6d61726368 = marzo
@@ -2256,6 +2307,11 @@ m77696e646f77732e75692e6d696e75746561676f = { $i18nCategory ->
     [one] hace { NUMBER($count, useGrouping: 0) } minuto
     [many] hace { NUMBER($count, useGrouping: 0) } minutos
    *[other] hace { NUMBER($count, useGrouping: 0) } minutos
+}
+
+m77696e646f77732e75692e6d696e75746573636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } min
+   *[other] { NUMBER($count, useGrouping: 0) } min
 }
 
 m77696e646f77732e75692e6d6f726561626f757474686973 = más sobre esto
@@ -2318,7 +2374,10 @@ m77696e646f77732e75692e6e6f74617661696c61626c6572696768746e6f77 = no disponible 
 
 m77696e646f77732e75692e6e6f74636865636b6564666f7275706461746573796574 = todavía no se buscaron actualizaciones
 
-m77696e646f77732e75692e6e6f7465736a6f75726e616c = { $value } de { $value2 } notas en tu diario
+m77696e646f77732e75692e6e6f746573696e6a6f75726e616c = { $i18nCategory ->
+    [one] { $sent } of { $found } note in your journal
+   *[other] { $sent } of { $found } notes in your journal
+}
 
 m77696e646f77732e75692e6e6f74676f696e67746f796f75726a6f75726e616c72696768746e6f77656163686f6e6573617973776879 = por ahora no van a tu diario. cada uno dice por qué.
 
@@ -2347,8 +2406,6 @@ m77696e646f77732e75692e6e6f76656d626572 = noviembre
 m77696e646f77732e75692e6f63746f626572 = octubre
 
 m77696e646f77732e75692e6f66666c696e65 = sin conexión
-
-m77696e646f77732e75692e6f66666c696e656172673077616974696e67 = sin conexión · { $arg0 } en espera
 
 m77696e646f77732e75692e6f6e6c7977686174746865736f6c73746f6e6561707063616e74656c6c69736173637265656e73686f74636f6d657369 = a tu diario solo va lo que la app de solstone puede reconocer como captura de pantalla.
 
@@ -2392,11 +2449,19 @@ m77696e646f77732e75692e7061697277697468796f75726a6f75726e616c6669727374 = vincul
 
 m77696e646f77732e75692e706172747661756c7463616e74626572656164 = no se puede leer parte de esta bóveda. revisa los permisos de las carpetas que tiene dentro. el resto de la bóveda sigue yendo a tu diario.
 
-m77696e646f77732e75692e706175736564 = en pausa, { $count }
+m77696e646f77732e75692e706175736564686f7572736c656674 = { $i18nCategory ->
+    [one] paused, { NUMBER($count, useGrouping: 0) } hr left
+   *[other] paused, { NUMBER($count, useGrouping: 0) } hr left
+}
 
-m77696e646f77732e75692e706175736564617267306d696e6c656674 = en pausa, { $arg0 } min restantes
+m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674 = paused, { $hours } { $minutes } left
 
 m77696e646f77732e75692e7061757365646c6573737468616e616d696e7574656c656674 = en pausa, queda menos de un minuto
+
+m77696e646f77732e75692e7061757365646d696e757465736c656674 = { $i18nCategory ->
+    [one] paused, { NUMBER($count, useGrouping: 0) } min left
+   *[other] paused, { NUMBER($count, useGrouping: 0) } min left
+}
 
 m77696e646f77732e75692e706175736564756e74696c796f75726573756d65 = en pausa hasta que reanudes
 
@@ -2410,7 +2475,10 @@ m77696e646f77732e75692e7061757365726573756d65 = pausar / reanudar
 
 m77696e646f77732e75692e706175736573616c6c736f7572636573 = pausa todas las fuentes.
 
-m77696e646f77732e75692e70656e64696e67 = { $value } pendientes
+m77696e646f77732e75692e70656e64696e67636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } pending
+   *[other] { NUMBER($count, useGrouping: 0) } pending
+}
 
 m77696e646f77732e75692e706c616365686f6c646572 = pega un enlace de vinculación de tu diario
 
@@ -2463,6 +2531,11 @@ m77696e646f77732e75692e73637265656e70726576696577 = vista previa de la pantalla
 m77696e646f77732e75692e73637265656e73686f7473 = capturas de pantalla
 
 m77696e646f77732e75692e73637265656e73686f7473616c7265616479696e796f75726a6f75726e616c6172656e7462726f75676874696e616761 = las capturas de pantalla que ya están en tu diario no se vuelven a importar.
+
+m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c = { $i18nCategory ->
+    [one] { $done } of { $total } screenshot in your journal
+   *[other] { $done } of { $total } screenshots in your journal
+}
 
 m77696e646f77732e75692e73637265656e73686f7473796f7574616b657768696c65697473706175736564646f6e74636f6d65696e = no se reciben las capturas de pantalla que tomas durante la pausa.
 
@@ -3274,7 +3347,10 @@ m77696e646f77732e75692e77616974696e676a6f75726e616c757064617465 = en espera de u
 
 m77696e646f77732e75692e77616974696e6772656163686a6f75726e616c = en espera de conectar con tu diario
 
-m77696e646f77732e75692e77616974696e6773796e63 = { $value } pendientes de sincronización
+m77696e646f77732e75692e77616974696e6773796e63636f756e74 = { $i18nCategory ->
+    [one] { NUMBER($count, useGrouping: 0) } waiting to sync
+   *[other] { NUMBER($count, useGrouping: 0) } waiting to sync
+}
 
 m77696e646f77732e75692e77616974696e67746f676f746f796f75726a6f75726e616c = en espera de envío a tu diario
 

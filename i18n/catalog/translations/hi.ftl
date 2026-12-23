@@ -238,8 +238,6 @@ windows.notice.yourjournalisoutofreach = आपके जर्नल से स
 
 windows.obsidian.chooseobsidianvault = अपना Obsidian वॉल्ट चुनें
 
-windows.tray.hrmin = { $count } घंटा { $count2 } मिनट
-
 windows.tray.lessthanaminute = एक मिनट से कम
 
 windows.tray.needsarestart = रीस्टार्ट करना होगा
@@ -259,8 +257,6 @@ windows.tray.updateavailable = अपडेट उपलब्ध है
 windows.tray.updatecheckfailed = अपडेट की जाँच विफल
 
 windows.tray.checkforupdates = अपडेट की जाँच करें…
-
-windows.tray.pausedleft = रुका हुआ, { $value } बाकी
 
 windows.tray.solstonewaitingforyoutoconfirmyour = solstone · आपके जर्नल के निशान की पुष्टि की प्रतीक्षा
 
@@ -363,10 +359,6 @@ windows.ui.dayago = { $count ->
    *[other] { $count } दिन पहले
 }
 
-windows.ui.delivered = { $value } पहुँच गए
-
-windows.ui.deliveredpending = { $value } पहुँच गए · { $value2 } बाकी
-
 windows.ui.desktopactivity = डेस्कटॉप गतिविधि
 
 windows.ui.devicechoice = डिवाइस का चुनाव
@@ -410,8 +402,6 @@ windows.ui.hourago = { $count ->
 
 windows.ui.howoftentocheckforupdates = अपडेट कितनी बार ढूँढ़ें
 
-windows.ui.hrlefthrminleftboth = { $count } घंटा { $count2 } मिनट बाकी
-
 windows.ui.ifyouhaventyetaddthe = अगर अभी तक नहीं जोड़ा है, तो इस PC के किसी ब्राउज़र में solstone एक्सटेंशन जोड़ें। आप जो साझा करते हैं, वह आपके जर्नल में जाता है।
 
 windows.ui.inputgain = इनपुट गेन
@@ -437,8 +427,6 @@ windows.ui.keptonthispcnotreachingyour = इस PC पर रखा गया।
 windows.ui.label = जोड़ी नहीं बनी है। जर्नल सिंक करने के लिए जोड़ी बनाएँ।
 
 windows.ui.lastchecked = आखिरी जाँच
-
-windows.ui.lessthanaminuteleft = एक मिनट से कम बाकी
 
 windows.ui.madebysolpbc = sol pbc ने बनाया।
 
@@ -481,8 +469,6 @@ windows.ui.notavailablerightnow = अभी उपलब्ध नहीं ह�
 
 windows.ui.notcheckedforupdatesyet = अभी तक अपडेट की जाँच नहीं हुई
 
-windows.ui.notesjournal = { $value2 } में से { $value } नोट आपके जर्नल में
-
 windows.ui.nothingexcludedyet = अभी कुछ भी शामिल होने से रोका नहीं गया है
 
 windows.ui.notreported = रिपोर्ट नहीं हुई
@@ -517,15 +503,11 @@ windows.ui.pairwithyourjournalfirst = पहले अपने जर्नल 
 
 windows.ui.partvaultcantberead = इस वॉल्ट का कुछ हिस्सा पढ़ा नहीं जा सकता। इसके अंदर के फ़ोल्डरों की अनुमतियाँ जाँचें। वॉल्ट का बाकी हिस्सा आपके जर्नल में जाता रहेगा।
 
-windows.ui.paused = रुका हुआ, { $count }
-
 windows.ui.pausedwiththerestofthesolstone = solstone ऐप के बाकी हिस्सों के साथ रुका हुआ है। रोकने से पहले ली जा चुकी सामग्री नहीं रुकती।
 
 windows.ui.pauseresume = रोकें / फिर शुरू करें
 
 windows.ui.pausesallsources = सभी डेटा स्रोत रोकता है।
-
-windows.ui.pending = { $value } बाकी
 
 windows.ui.placeholder = अपने जर्नल से जोड़ी बनाने का लिंक पेस्ट करें
 
@@ -681,8 +663,6 @@ windows.ui.waitingjournalupdate = जर्नल के अपडेट की 
 
 windows.ui.waitingreachjournal = आपके जर्नल तक पहुँचने की प्रतीक्षा
 
-windows.ui.waitingsync = { $value } सिंक होने की प्रतीक्षा में
-
 windows.ui.waitingtosync = सिंक होने की प्रतीक्षा
 
 windows.ui.whatanswered = किससे जवाब मिला
@@ -796,8 +776,6 @@ windows.ui.waitingforyouranswer = आपके जवाब की प्रत�
 windows.ui.screenshots = स्क्रीनशॉट
 
 windows.ui.arg0ofarg1inyourjournal = { $arg1 } में से { $arg0 } आपके जर्नल में
-
-windows.ui.arg0ofarg1screenshotsinyourjournal = { $arg1 } में से { $arg0 } स्क्रीनशॉट आपके जर्नल में
 
 windows.ui.frombeforetoday = आज से पहले के
 
@@ -995,8 +973,6 @@ windows.ui.allcaughtup = सब पूरा है
 
 windows.ui.everythingisinyourjournal = सब कुछ आपके जर्नल में है
 
-windows.ui.offlinearg0waiting = ऑफ़लाइन · { $arg0 } प्रतीक्षा में
-
 windows.ui.offline = ऑफ़लाइन
 
 windows.ui.connection = कनेक्शन
@@ -1037,13 +1013,7 @@ windows.ui.homex4e7a5cec = ‹ होम
 
 windows.ui.connectajournal = जर्नल से कनेक्ट करें
 
-windows.ui.arg0minleft = { $arg0 } मिनट बाकी
-
-windows.ui.arg0hrleft = { $arg0 } घंटा बाकी
-
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = स्क्रीन: { $arg0 } · कंप्यूटर की आवाज़: { $arg1 } · माइक्रोफ़ोन: { $arg2 } · डेस्कटॉप गतिविधि: { $arg3 }
-
-windows.ui.pausedarg0minleft = रुका हुआ, { $arg0 } मिनट बाकी
 
 windows.ui.arg0kb = { $arg0 } KB
 
@@ -1091,14 +1061,8 @@ windows.ui.errorword = त्रुटि
 
 windows.ui.connectingx3d6df245 = कनेक्शन बन रहा है
 
-windows.ui.confirmthemarkarg0waiting = निशान की पुष्टि करें · { $arg0 } प्रतीक्षा में
-
 windows.ui.arg0arg1 = { $arg0 }
     { $arg1 }
-
-windows.ui.arg0min = { $arg0 } मिनट
-
-windows.ui.arg0hr = { $arg0 } घंटा
 
 windows.ui.value15minutes = 15 मिनट
 
@@ -1125,11 +1089,6 @@ windows.ui.thisjournallinkisntvalid = जर्नल का यह लिंक
 windows.ui.copythefulllinkfromyourchatandopenitagain = अपनी चैट से पूरा लिंक कॉपी करें और उसे फिर खोलें।
 
 windows.time.nextsave = { $minutes }:{ $seconds } में
-
-windows.exclusions.activityredacted = { $count ->
-        [one] इस सत्र में आपके जर्नल में शामिल नहीं किए गए फ़्रेम: { $display } · { $more } और फ़्रेम आपके जर्नल तक पहुँचे, जिनमें शामिल न की गई विंडो काली कर दी गई थी
-       *[other] इस सत्र में आपके जर्नल में शामिल नहीं किए गए फ़्रेम: { $display } · { $more } और फ़्रेम आपके जर्नल तक पहुँचे, जिनमें शामिल न की गई विंडो काली कर दी गई थी
-    }
 
 windows.exclusions.activity = { $count ->
         [one] इस सत्र में आपके जर्नल में शामिल नहीं किए गए फ़्रेम: { $display }
@@ -1178,19 +1137,11 @@ windows.quantity.hours = { $count ->
 
 windows.pill.refused = फिर जोड़ी बनाएँ
 
-windows.pill.refusedwaiting = फिर जोड़ी बनाएँ · { $waiting } प्रतीक्षा में
-
 windows.pill.syncpaused = सिंक रुका है
-
-windows.pill.syncpausedwaiting = सिंक रुका हुआ है · { $waiting } प्रतीक्षा में
 
 windows.pill.held = निशान की पुष्टि करें
 
-windows.pill.heldwaiting = निशान की पुष्टि करें · { $waiting } प्रतीक्षा में
-
 windows.pill.offline = ऑफ़लाइन
-
-windows.pill.offlinewaiting = ऑफ़लाइन · { $waiting } प्रतीक्षा में
 
 windows.obsidian.warningdevicedate = आपके जर्नल में { $device } से आया { $vault } नाम का वॉल्ट पहले से है। उसका आखिरी अपडेट { $date } था। जारी रखने पर दोनों डिवाइसों के बदलाव आपके जर्नल में जाएँगे।
 
@@ -1377,13 +1328,9 @@ windows.quantity.items = { $count ->
        *[other] { $display } आइटम
     }
 
-windows.pill.readytoreview = { $display } समीक्षा के लिए तैयार
-
 windows.import.readytoreviewword = समीक्षा के लिए तैयार
 
 windows.import.expiredword = समय सीमा पूरी
-
-windows.import.tilewaitingcount = { $display } प्रतीक्षा में
 
 windows.import.tilewaitingjournal = आपके जर्नल की प्रतीक्षा
 
@@ -1441,8 +1388,6 @@ windows.import.statusattentionsub = वजह देखने के लिए "
 
 windows.import.tilesendingbytes = { $total } में से { $sent }
 
-windows.import.tilesendingbytesmore = { $total } में से { $sent } · { $display } और प्रतीक्षा में
-
 windows.import.tilechecking = फ़ाइल की जाँच जारी है
 
 windows.import.rowprogress = { $total } में से { $sent } ({ $percent }%)
@@ -1480,14 +1425,6 @@ windows.folders.oneintro = इसके चालू रहने पर solston
 windows.folders.two = { $first }, { $second }
 
 windows.folders.many = { $count } फ़ोल्डर
-
-windows.folders.split = { $on } चालू · { $paused } रुके
-
-windows.folders.tileprogress = { $folder } · { $total } में से { $done } आपके जर्नल में
-
-windows.folders.pageprogress = { $total } में से { $done } आइटम आपके जर्नल में
-
-windows.folders.waiting = { $count } सिंक की प्रतीक्षा में
 
 windows.folders.unpaired = किसी जर्नल से कनेक्शन बनने तक बदलाव इस PC पर रहते हैं।
 
@@ -1786,12 +1723,6 @@ windows.dashboardlock.retry = अनलॉक पूरा नहीं हु�
 windows.dashboardlock.pin = इसके बजाय जर्नल PIN इस्तेमाल करें
 
 windows.home.addmoresub = यह PC, जर्नल, इंपोर्ट
-
-windows.home.runningquietly = चुपचाप सक्रिय ({ $display })
-
-windows.home.pausedquietly = रुके ({ $display })
-
-windows.home.runningandpaused = { $runningDisplay } चुपचाप सक्रिय, { $pausedDisplay } रुके
 
 windows.home.discoveryobsidianheading = इस PC पर मिला: Obsidian
 
@@ -2816,9 +2747,7 @@ windows.notices.recovery = वह सूचना खुल नहीं सक�
 windows.notices.section = सूचनाएँ
 windows.notices.toggle = इस PC पर सूचनाएँ
 windows.notices.unpaired = सूचना इतिहास पढ़ने के लिए पहले जर्नल की जोड़ी बनाएँ।
-windows.pill.syncing = { $display } सिंक हो रहे हैं
 windows.pill.syncinglinger = सिंक हो रहा है
-windows.pill.waiting = { $display } प्रतीक्षा में
 windows.screen.activitydegradeddetail = इस PC पर स्क्रीन गतिविधि का डेटा लेना रुक गया। अगर अभी इसकी ज़रूरत न हो, तो स्क्रीन गतिविधि बंद करें।
 windows.screen.activityfaultdetail = फिर कोशिश करने के बाद स्क्रीन गतिविधि का डेटा लेना रुक गया। फिर कोशिश करने के लिए डेटा लेना दोबारा शुरू करें।
 windows.screen.activityfaulttile = स्क्रीन गतिविधि का डेटा लेना रुक गया।
@@ -2833,7 +2762,6 @@ windows.screenshots.unreadable = { $folder } पढ़ा नहीं जा �
 windows.technical.listfailed = अभी रोककर रखे गए आइटम पढ़े नहीं जा सके।
 windows.technical.onthisdevice = इस PC पर
 windows.technical.quarantinenote = वे आइटम जो सहेजे नहीं जा सके या आपके जर्नल में नहीं जा सके। हटाने तक ये यहीं रहते हैं।
-windows.technical.refusednote = { $display } फिर कोशिश करने से पहले ज़्यादा देर प्रतीक्षा कर रहे हैं।
 windows.technical.remove = हटाएँ
 windows.technical.removeconfirm = इस PC से हटाएँ?
 windows.technical.removefailed = अभी यह आइटम हटाया नहीं जा सका।
@@ -2849,7 +2777,6 @@ windows.tile.notice.offline = अभी आपके जर्नल से क�
 windows.tile.notice.unpaired = यह टाइल खोलने के लिए अपना जर्नल कनेक्ट करें।
 windows.tile.window.title = { $name } · { $origin }
 windows.tray.connectedallcaughtup = कनेक्शन है · सब पूरा है
-windows.tray.connectedwaiting = कनेक्शन है · { $display } प्रतीक्षा में
 windows.ui.syncingtoyourjournal = आपके जर्नल में सिंक हो रहा है…
 windows.ui.takeoutphotos.interrupted.journalerror.title = इंपोर्ट पर ध्यान देने की ज़रूरत
 windows.ui.whatiswaiting = क्या प्रतीक्षा में है

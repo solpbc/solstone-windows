@@ -1,0 +1,26 @@
+{
+  "description": "Status pill, status page and tray menu while the journal can't be reached, and how many items are waiting to go in. The count covers everything not yet in the journal, of any kind, and 'waiting' agrees with 'items'.",
+  "context": "Status pill, status page and tray menu while the journal can't be reached, and how many items are waiting to go in. The count covers everything not yet in the journal, of any kind, and 'waiting' agrees with 'items'.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 76,
+  "source_revision": "53c7d19884bb7c21d5f0452e584f4e3584f2f25240338a580ccfb07f7bd176aa",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

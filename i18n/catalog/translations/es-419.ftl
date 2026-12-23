@@ -238,8 +238,6 @@ windows.notice.yourjournalisoutofreach = no se puede conectar con tu diario
 
 windows.obsidian.chooseobsidianvault = elige tu bóveda de Obsidian
 
-windows.tray.hrmin = { $count } h { $count2 } min
-
 windows.tray.lessthanaminute = menos de un minuto
 
 windows.tray.needsarestart = necesita un reinicio
@@ -259,8 +257,6 @@ windows.tray.updateavailable = actualización disponible
 windows.tray.updatecheckfailed = falló la búsqueda de actualizaciones
 
 windows.tray.checkforupdates = buscar actualizaciones…
-
-windows.tray.pausedleft = en pausa, quedan { $value }
 
 windows.tray.solstonewaitingforyoutoconfirmyour = solstone · esperando a que confirmes la marca de tu diario
 
@@ -364,10 +360,6 @@ windows.ui.dayago = { $count ->
    *[other] hace { $count } días
 }
 
-windows.ui.delivered = { $value } entregados
-
-windows.ui.deliveredpending = { $value } entregados · { $value2 } pendientes
-
 windows.ui.desktopactivity = actividad de escritorio
 
 windows.ui.devicechoice = elección de dispositivo
@@ -412,8 +404,6 @@ windows.ui.hourago = { $count ->
 
 windows.ui.howoftentocheckforupdates = con qué frecuencia buscar actualizaciones
 
-windows.ui.hrlefthrminleftboth = { $count } h { $count2 } min restantes
-
 windows.ui.ifyouhaventyetaddthe = si todavía no lo has hecho, agrega la extensión de solstone a un navegador en esta PC. lo que compartes va a tu diario.
 
 windows.ui.inputgain = ganancia de entrada
@@ -439,8 +429,6 @@ windows.ui.keptonthispcnotreachingyour = se queda en esta PC y por ahora no lleg
 windows.ui.label = sin vincular. vincula para sincronizar tu diario
 
 windows.ui.lastchecked = última revisión
-
-windows.ui.lessthanaminuteleft = queda menos de un minuto
 
 windows.ui.madebysolpbc = hecho por sol pbc.
 
@@ -484,8 +472,6 @@ windows.ui.notavailablerightnow = no disponible ahora.
 
 windows.ui.notcheckedforupdatesyet = todavía no se buscaron actualizaciones
 
-windows.ui.notesjournal = { $value } de { $value2 } notas en tu diario
-
 windows.ui.nothingexcludedyet = todavía no se excluyó nada
 
 windows.ui.notreported = no se informó
@@ -520,15 +506,11 @@ windows.ui.pairwithyourjournalfirst = vincula con tu diario primero
 
 windows.ui.partvaultcantberead = no se puede leer parte de esta bóveda. revisa los permisos de las carpetas que tiene dentro. el resto de la bóveda sigue yendo a tu diario.
 
-windows.ui.paused = en pausa, { $count }
-
 windows.ui.pausedwiththerestofthesolstone = en pausa junto con el resto de la app de solstone. la pausa no detiene lo que ya se recibió.
 
 windows.ui.pauseresume = pausar / reanudar
 
 windows.ui.pausesallsources = pausa todas las fuentes.
-
-windows.ui.pending = { $value } pendientes
 
 windows.ui.placeholder = pega un enlace de vinculación de tu diario
 
@@ -684,8 +666,6 @@ windows.ui.waitingjournalupdate = en espera de una actualización del diario
 
 windows.ui.waitingreachjournal = en espera de conectar con tu diario
 
-windows.ui.waitingsync = { $value } pendientes de sincronización
-
 windows.ui.waitingtosync = en espera de sincronizar
 
 windows.ui.whatanswered = qué respondió
@@ -799,8 +779,6 @@ windows.ui.waitingforyouranswer = en espera de tu respuesta
 windows.ui.screenshots = capturas de pantalla
 
 windows.ui.arg0ofarg1inyourjournal = { $arg0 } de { $arg1 } en tu diario
-
-windows.ui.arg0ofarg1screenshotsinyourjournal = { $arg0 } de { $arg1 } capturas de pantalla en tu diario
 
 windows.ui.frombeforetoday = de antes de hoy
 
@@ -998,8 +976,6 @@ windows.ui.allcaughtup = todo al día
 
 windows.ui.everythingisinyourjournal = todo está en tu diario
 
-windows.ui.offlinearg0waiting = sin conexión · { $arg0 } en espera
-
 windows.ui.offline = sin conexión
 
 windows.ui.connection = conexión
@@ -1040,13 +1016,7 @@ windows.ui.homex4e7a5cec = ‹ inicio
 
 windows.ui.connectajournal = conectar un diario
 
-windows.ui.arg0minleft = { $arg0 } min restantes
-
-windows.ui.arg0hrleft = { $arg0 } h restantes
-
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = pantalla: { $arg0 } · sonido de la computadora: { $arg1 } · micrófono: { $arg2 } · actividad de escritorio: { $arg3 }
-
-windows.ui.pausedarg0minleft = en pausa, { $arg0 } min restantes
 
 windows.ui.arg0kb = { $arg0 } KB
 
@@ -1094,14 +1064,8 @@ windows.ui.errorword = error
 
 windows.ui.connectingx3d6df245 = conectando
 
-windows.ui.confirmthemarkarg0waiting = confirmar la marca · { $arg0 } en espera
-
 windows.ui.arg0arg1 = { $arg0 }
     { $arg1 }
-
-windows.ui.arg0min = { $arg0 } min
-
-windows.ui.arg0hr = { $arg0 } h
 
 windows.ui.value15minutes = 15 minutos
 
@@ -1128,12 +1092,6 @@ windows.ui.thisjournallinkisntvalid = este enlace del diario no es válido.
 windows.ui.copythefulllinkfromyourchatandopenitagain = copia el enlace completo de tu chat y ábrelo de nuevo.
 
 windows.time.nextsave = en { $minutes }:{ $seconds }
-
-windows.exclusions.activityredacted = { $count ->
-    [one] { $display } fotograma dejado fuera de tu diario en esta sesión · { $more } más llegaron a tu diario con una ventana excluida en negro
-    [many] { $display } fotogramas dejados fuera de tu diario en esta sesión · { $more } más llegaron a tu diario con una ventana excluida en negro
-   *[other] { $display } fotogramas dejados fuera de tu diario en esta sesión · { $more } más llegaron a tu diario con una ventana excluida en negro
-}
 
 windows.exclusions.activity = { $count ->
     [one] { $display } fotograma dejado fuera de tu diario en esta sesión
@@ -1191,19 +1149,11 @@ windows.quantity.hours = { $count ->
 
 windows.pill.refused = vincular de nuevo
 
-windows.pill.refusedwaiting = vincular de nuevo · { $waiting } en espera
-
 windows.pill.syncpaused = sincronización en pausa
-
-windows.pill.syncpausedwaiting = sincronización en pausa · { $waiting } en espera
 
 windows.pill.held = confirmar la marca
 
-windows.pill.heldwaiting = confirmar la marca · { $waiting } en espera
-
 windows.pill.offline = sin conexión
-
-windows.pill.offlinewaiting = sin conexión · { $waiting } en espera
 
 windows.obsidian.warningdevicedate = tu diario ya tiene una bóveda llamada { $vault } de { $device }, actualizada por última vez el { $date }. si continúas, los cambios de ambos dispositivos van a tu diario.
 
@@ -1399,13 +1349,9 @@ windows.quantity.items = { $count ->
    *[other] { $display } elementos
 }
 
-windows.pill.readytoreview = { $display } para revisar
-
 windows.import.readytoreviewword = lista para revisar
 
 windows.import.expiredword = vencida
-
-windows.import.tilewaitingcount = { $display } en espera
 
 windows.import.tilewaitingjournal = en espera de tu diario
 
@@ -1465,8 +1411,6 @@ windows.import.statusattentionsub = abre la importación para ver por qué.
 
 windows.import.tilesendingbytes = { $sent } de { $total }
 
-windows.import.tilesendingbytesmore = { $sent } de { $total } · { $display } más en espera
-
 windows.import.tilechecking = revisando el archivo
 
 windows.import.rowprogress = { $sent } de { $total } ({ $percent } %)
@@ -1504,14 +1448,6 @@ windows.folders.oneintro = mientras esta fuente está activada, la app de solsto
 windows.folders.two = { $first }, { $second }
 
 windows.folders.many = { $count } carpetas
-
-windows.folders.split = { $on } activadas · { $paused } en pausa
-
-windows.folders.tileprogress = { $folder } · { $done } de { $total } en tu diario
-
-windows.folders.pageprogress = { $done } de { $total } elementos en tu diario
-
-windows.folders.waiting = { $count } en espera de sincronizarse
 
 windows.folders.unpaired = los cambios se quedan en esta PC hasta que conectes un diario.
 
@@ -1810,12 +1746,6 @@ windows.dashboardlock.retry = no se completó el desbloqueo. vuelve a intentarlo
 windows.dashboardlock.pin = usar el PIN del diario en su lugar
 
 windows.home.addmoresub = esta PC, diario, importaciones
-
-windows.home.runningquietly = en curso discretamente ({ $display })
-
-windows.home.pausedquietly = en pausa ({ $display })
-
-windows.home.runningandpaused = { $runningDisplay } en curso discretamente, { $pausedDisplay } en pausa
 
 windows.home.discoveryobsidianheading = encontrado en esta PC: Obsidian
 
@@ -2909,9 +2839,7 @@ windows.notices.recovery = no se pudo abrir esa notificación. abre el historial
 windows.notices.section = notificaciones
 windows.notices.toggle = notificaciones en esta PC
 windows.notices.unpaired = vincula un diario primero para leer el historial de notificaciones.
-windows.pill.syncing = { $display } sincronizando
 windows.pill.syncinglinger = sincronizando
-windows.pill.waiting = { $display } en espera
 windows.screen.activitydegradeddetail = la recepción de actividad se detuvo en esta PC. desactiva la actividad si no la necesitas ahora mismo.
 windows.screen.activityfaultdetail = la recepción de actividad se detuvo tras varios reintentos. reinicia la recepción para volver a intentarlo.
 windows.screen.activityfaulttile = se detuvo la recepción de actividad.
@@ -2926,7 +2854,6 @@ windows.screenshots.unreadable = no se puede leer { $folder }.
 windows.technical.listfailed = no se pudieron leer los elementos retenidos ahora mismo.
 windows.technical.onthisdevice = en esta PC
 windows.technical.quarantinenote = elementos que no pudieron terminar de guardarse o entrar en tu diario. se quedan aquí a menos que los quites.
-windows.technical.refusednote = { $display } en espera durante más tiempo antes de volver a intentarlo.
 windows.technical.remove = quitar
 windows.technical.removeconfirm = ¿quitar de esta PC?
 windows.technical.removefailed = no se pudo quitar este elemento ahora mismo.
@@ -2942,7 +2869,6 @@ windows.tile.notice.offline = no se puede conectar con tu diario ahora mismo. vu
 windows.tile.notice.unpaired = conecta tu diario para abrir este mosaico.
 windows.tile.window.title = { $name } · { $origin }
 windows.tray.connectedallcaughtup = conectado · todo al día
-windows.tray.connectedwaiting = conectado · { $display } en espera
 windows.ui.syncingtoyourjournal = sincronizando con tu diario…
 windows.ui.takeoutphotos.interrupted.journalerror.title = la importación requiere atención
 windows.ui.whatiswaiting = qué está en espera

@@ -324,10 +324,6 @@ windows.exclusions.activity = { $count ->
    *[other] เว้นเฟรม { $display } เฟรมจาก journal ของคุณในเซสชันนี้
 }
 
-windows.exclusions.activityredacted = { $count ->
-   *[other] เว้นเฟรม { $display } เฟรมจาก journal ของคุณในเซสชันนี้ · อีก { $more } เฟรมส่งถึง journal ของคุณโดยปิดทับหน้าต่างที่เว้นไว้เป็นสีดำ
-}
-
 windows.export.savingfromjournal = กำลังบันทึกสำเนาจาก journal ของคุณ
 
 windows.folders.addfolder = เพิ่มโฟลเดอร์
@@ -514,8 +510,6 @@ windows.folders.overlapoverride = ใช้โฟลเดอร์นี้ต�
 
 windows.folders.overlapscreenshots = โฟลเดอร์ภาพหน้าจอของคุณ ({ $name })
 
-windows.folders.pageprogress = { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
-
 windows.folders.pausedcomputer = ข้อมูลที่เปลี่ยนแปลงยังรออยู่บนพีซีเครื่องนี้
 
 windows.folders.pausedfolder = คุณพักการซิงก์โฟลเดอร์นี้ไว้ ข้อมูลที่เปลี่ยนแปลงจะรออยู่บนพีซีเครื่องนี้จนกว่าคุณจะทำต่อ
@@ -570,13 +564,9 @@ windows.folders.spanthirty = 30 วันที่ผ่านมา
 
 windows.folders.spanyear = ปีที่ผ่านมา
 
-windows.folders.split = เปิด { $on } · พักอยู่ { $paused }
-
 windows.folders.startfromtoday = เริ่มตั้งแต่วันนี้
 
 windows.folders.stays = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบไฟล์จากโฟลเดอร์ พัก หรือปิดการตั้งค่านี้
-
-windows.folders.tileprogress = { $folder } · { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 
 windows.folders.tiletitle = โฟลเดอร์
 
@@ -585,8 +575,6 @@ windows.folders.two = { $first }, { $second }
 windows.folders.unpaired = ข้อมูลที่เปลี่ยนแปลงจะรออยู่บนพีซีเครื่องนี้จนกว่าคุณจะเชื่อมต่อกับ journal
 
 windows.folders.unreadable = อ่าน { $folder } ไม่ได้
-
-windows.folders.waiting = รอซิงก์ { $count } รายการ
 
 windows.folders.whatcomesin = ข้อมูลที่จะรับ
 
@@ -608,12 +596,6 @@ windows.home.discoveryobsidianmany = {
 windows.home.discoveryobsidianone = เปิดใช้ Obsidian เพื่อนำโน้ตจาก { $vault } เข้า journal ของคุณ
 
 windows.home.discoveryturnon = เปิดใช้
-
-windows.home.pausedquietly = พักอยู่ ({ $display })
-
-windows.home.runningandpaused = { $runningDisplay } ทำงานเงียบ ๆ · { $pausedDisplay } พักอยู่
-
-windows.home.runningquietly = ทำงานเงียบ ๆ ({ $display })
 
 windows.import.allhistory = ประวัติการนำเข้าทั้งหมดใน journal ของคุณ
 
@@ -706,13 +688,9 @@ windows.import.tilereadycount = พร้อมแล้วใน journal ขอ
 
 windows.import.tilesendingbytes = { $sent } จาก { $total }
 
-windows.import.tilesendingbytesmore = { $sent } จาก { $total } · มีอีก { $display } รายการรออยู่
-
 windows.import.tilesendingcount = { $count ->
    *[other] ไฟล์ { $display } ไฟล์
 }
-
-windows.import.tilewaitingcount = รออยู่ { $display }
 
 windows.import.tilewaitingjournal = กำลังรอ journal ของคุณ
 
@@ -776,21 +754,11 @@ windows.obsidian.warningdevicedate = journal ของคุณมี vault ช�
 
 windows.pill.held = ยืนยันเครื่องหมาย
 
-windows.pill.heldwaiting = ยืนยันเครื่องหมาย · รอส่ง { $waiting }
-
 windows.pill.offline = ออฟไลน์
-
-windows.pill.offlinewaiting = ออฟไลน์ · รอส่ง { $waiting }
-
-windows.pill.readytoreview = พร้อมให้ตรวจทาน { $display }
 
 windows.pill.refused = จับคู่อีกครั้ง
 
-windows.pill.refusedwaiting = จับคู่อีกครั้ง · รอส่ง { $waiting }
-
 windows.pill.syncpaused = พักการซิงก์แล้ว
-
-windows.pill.syncpausedwaiting = พักการซิงก์อยู่ · รอส่ง { $waiting }
 
 windows.quantity.hours = { $count ->
    *[other] { $display } ชั่วโมง
@@ -896,8 +864,6 @@ windows.time.takenhours = { $count ->
 
 windows.tray.checkforupdates = ตรวจสอบการอัปเดต…
 
-windows.tray.hrmin = { $count } ชม. { $count2 } นาที
-
 windows.tray.lessthanaminute = ไม่ถึง 1 นาที
 
 windows.tray.needsarestart = ต้องเริ่มใหม่
@@ -909,8 +875,6 @@ windows.tray.onconnectedtoyourjournal = เปิดอยู่ เชื่อ
 windows.tray.onnotconnectedtoajournal = เปิดอยู่ ยังไม่ได้เชื่อมต่อกับ journal
 
 windows.tray.onsavedonthispc = เปิดอยู่ เก็บไว้บนพีซีเครื่องนี้
-
-windows.tray.pausedleft = พักอยู่ เหลือ { $value }
 
 windows.tray.solstonewaitingforyoutoconfirmyour = solstone · รอให้คุณยืนยันเครื่องหมายของ journal ของคุณ
 
@@ -987,10 +951,6 @@ windows.ui.arg0bytes = { $arg0 } ไบต์
 
 windows.ui.arg0gb = { $arg0 } GB
 
-windows.ui.arg0hr = { $arg0 } ชม.
-
-windows.ui.arg0hrleft = เหลือ { $arg0 } ชม.
-
 windows.ui.arg0kb = { $arg0 } KB
 
 windows.ui.arg0kbx75b11ba1 = { $arg0 } KB
@@ -999,17 +959,11 @@ windows.ui.arg0mb = { $arg0 } MB
 
 windows.ui.arg0mbxff882f00 = { $arg0 } MB
 
-windows.ui.arg0min = { $arg0 } นาที
-
 windows.ui.arg0minago = { $arg0 } นาทีที่แล้ว
-
-windows.ui.arg0minleft = เหลือ { $arg0 } นาที
 
 windows.ui.arg0needsattention = ต้องตรวจสอบ { $arg0 }
 
 windows.ui.arg0ofarg1inyourjournal = { $arg0 } จาก { $arg1 } รายการอยู่ใน journal ของคุณ
-
-windows.ui.arg0ofarg1screenshotsinyourjournal = ภาพหน้าจอ { $arg0 } จาก { $arg1 } รูปอยู่ใน journal ของคุณ
 
 windows.ui.arg0tb = { $arg0 } TB
 
@@ -1082,8 +1036,6 @@ windows.ui.computersound = เสียงจากคอมพิวเตอ�
 windows.ui.computersoundlevel = ระดับเสียงจากคอมพิวเตอร์
 
 windows.ui.confirmthemark = ยืนยันเครื่องหมาย
-
-windows.ui.confirmthemarkarg0waiting = ยืนยันเครื่องหมาย · รอส่ง { $arg0 }
 
 windows.ui.confirmyourjournalsmarktoopen = ยืนยันเครื่องหมายของ journal ของคุณเพื่อเปิด
 
@@ -1168,10 +1120,6 @@ windows.ui.dayago = { $count ->
     }
 
 windows.ui.december = ธันวาคม
-
-windows.ui.delivered = ส่งถึงแล้ว { $value }
-
-windows.ui.deliveredpending = ส่งถึงแล้ว { $value } · รอส่ง { $value2 }
 
 windows.ui.desktopactivity = กิจกรรมบนเดสก์ท็อป
 
@@ -1261,8 +1209,6 @@ windows.ui.hourago = { $count ->
 
 windows.ui.howoftentocheckforupdates = ความถี่ในการตรวจสอบการอัปเดต
 
-windows.ui.hrlefthrminleftboth = เหลือ { $count } ชม. { $count2 } นาที
-
 windows.ui.idle = ไม่ได้ใช้งาน
 
 windows.ui.ifyouhaventyetaddthe = หากยังไม่ได้เพิ่มส่วนขยาย solstone ให้เพิ่มในเบราว์เซอร์บนพีซีเครื่องนี้ สิ่งที่คุณแชร์จะไปยัง journal ของคุณ
@@ -1324,8 +1270,6 @@ windows.ui.lastreached = เชื่อมต่อได้ล่าสุด
 windows.ui.lasttakenin = รับข้อมูลล่าสุด
 
 windows.ui.leftout = เว้นไว้แล้ว
-
-windows.ui.lessthanaminuteleft = เหลือไม่ถึง 1 นาที
 
 windows.ui.madebysolpbc = สร้างโดย sol pbc
 
@@ -1409,8 +1353,6 @@ windows.ui.notavailablerightnow = ตอนนี้ใช้งานไม่�
 
 windows.ui.notcheckedforupdatesyet = ยังไม่ได้ตรวจสอบการอัปเดต
 
-windows.ui.notesjournal = โน้ต { $value } จาก { $value2 } รายการอยู่ใน journal ของคุณ
-
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = ตอนนี้ยังไม่ส่งเข้า journal ของคุณ ดูเหตุผลได้ในแต่ละรายการ
 
 windows.ui.nothingexcludedyet = ยังไม่ได้เว้นอะไร
@@ -1438,8 +1380,6 @@ windows.ui.november = พฤศจิกายน
 windows.ui.october = ตุลาคม
 
 windows.ui.offline = ออฟไลน์
-
-windows.ui.offlinearg0waiting = ออฟไลน์ · รอส่ง { $arg0 }
 
 windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = แอป solstone จะรับเฉพาะไฟล์ที่ระบุได้ว่าเป็นภาพหน้าจอ
 
@@ -1483,10 +1423,6 @@ windows.ui.pairwithyourjournalfirst = จับคู่กับ journal ขอ
 
 windows.ui.partvaultcantberead = อ่าน vault นี้บางส่วนไม่ได้ ตรวจสอบสิทธิ์ของโฟลเดอร์ภายใน ส่วนที่เหลือจะยังส่งไปยัง journal ของคุณ
 
-windows.ui.paused = พักอยู่ { $count }
-
-windows.ui.pausedarg0minleft = พักอยู่ เหลือ { $arg0 } นาที
-
 windows.ui.pausedlessthanaminuteleft = พักอยู่ เหลือไม่ถึง 1 นาที
 
 windows.ui.pauseduntilyouresume = พักอยู่จนกว่าคุณจะทำต่อ
@@ -1500,8 +1436,6 @@ windows.ui.pausedxa7a9dc5b = พักอยู่
 windows.ui.pauseresume = พัก / ทำต่อ
 
 windows.ui.pausesallsources = พักทุกแหล่งข้อมูล
-
-windows.ui.pending = รอส่ง { $value }
 
 windows.ui.placeholder = วางลิงก์จับคู่จาก journal ของคุณ
 
@@ -1798,8 +1732,6 @@ windows.ui.waitingforyoutoconfirmyourjournalsmark = รอให้คุณย�
 windows.ui.waitingjournalupdate = กำลังรอการอัปเดต journal
 
 windows.ui.waitingreachjournal = รอเชื่อมต่อกับ journal ของคุณ
-
-windows.ui.waitingsync = รอซิงก์ { $value }
 
 windows.ui.waitingtogotoyourjournal = รอส่งเข้า journal ของคุณ
 
@@ -2725,9 +2657,7 @@ windows.notices.recovery = เปิดการแจ้งเตือนน�
 windows.notices.section = การแจ้งเตือน
 windows.notices.toggle = การแจ้งเตือนบนพีซีเครื่องนี้
 windows.notices.unpaired = จับคู่กับ journal ก่อนเพื่ออ่านประวัติการแจ้งเตือน
-windows.pill.syncing = กำลังซิงก์ { $display }
 windows.pill.syncinglinger = กำลังซิงก์
-windows.pill.waiting = รออยู่ { $display }
 windows.screen.activitydegradeddetail = การรับข้อมูลกิจกรรมบนหน้าจอหยุดลงบนพีซีเครื่องนี้ ปิดกิจกรรมบนหน้าจอหากตอนนี้ยังไม่ต้องใช้
 windows.screen.activityfaultdetail = การรับข้อมูลกิจกรรมบนหน้าจอหยุดลงหลังลองอีกครั้งแล้ว เริ่มการรับข้อมูลใหม่เพื่อลองอีกครั้ง
 windows.screen.activityfaulttile = การรับข้อมูลกิจกรรมบนหน้าจอหยุดลง
@@ -2742,7 +2672,6 @@ windows.screenshots.unreadable = อ่าน { $folder } ไม่ได้
 windows.technical.listfailed = ตอนนี้อ่านรายการที่พักไว้ไม่ได้
 windows.technical.onthisdevice = บนพีซีเครื่องนี้
 windows.technical.quarantinenote = รายการที่บันทึกให้เสร็จหรือส่งเข้า journal ของคุณไม่ได้ รายการจะอยู่ที่นี่เว้นแต่คุณจะนำออก
-windows.technical.refusednote = รอเวลานานขึ้นก่อนลองอีกครั้ง { $display }
 windows.technical.remove = นำออก
 windows.technical.removeconfirm = นำออกจากพีซีเครื่องนี้ไหม?
 windows.technical.removefailed = ตอนนี้นำรายการนี้ออกไม่ได้
@@ -2758,7 +2687,6 @@ windows.tile.notice.offline = ตอนนี้เชื่อมต่อก�
 windows.tile.notice.unpaired = เชื่อมต่อกับ journal ของคุณเพื่อเปิดไทล์นี้
 windows.tile.window.title = { $name } · { $origin }
 windows.tray.connectedallcaughtup = เชื่อมต่อแล้ว · ตามทันทั้งหมดแล้ว
-windows.tray.connectedwaiting = เชื่อมต่อแล้ว · รออยู่ { $display }
 windows.ui.syncingtoyourjournal = กำลังซิงก์ไปยัง journal ของคุณ…
 windows.ui.takeoutphotos.interrupted.journalerror.title = การนำเข้าต้องตรวจสอบ
 windows.ui.whatiswaiting = รายการที่รออยู่

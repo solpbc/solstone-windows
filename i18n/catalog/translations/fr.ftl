@@ -238,8 +238,6 @@ windows.notice.yourjournalisoutofreach = ton journal est injoignable
 
 windows.obsidian.chooseobsidianvault = choisir ton coffre Obsidian
 
-windows.tray.hrmin = { $count } h { $count2 } min
-
 windows.tray.lessthanaminute = moins d’une minute
 
 windows.tray.needsarestart = redémarrage nécessaire
@@ -259,8 +257,6 @@ windows.tray.updateavailable = mise à jour disponible
 windows.tray.updatecheckfailed = échec de la vérification des mises à jour
 
 windows.tray.checkforupdates = rechercher des mises à jour…
-
-windows.tray.pausedleft = en pause, encore { $value }
 
 windows.tray.solstonewaitingforyoutoconfirmyour = solstone · en attente de la confirmation de la marque de ton journal
 
@@ -364,10 +360,6 @@ windows.ui.dayago = { $count ->
    *[other] il y a { $count } jours
     }
 
-windows.ui.delivered = reçu : { $value }
-
-windows.ui.deliveredpending = reçu : { $value } · en attente : { $value2 }
-
 windows.ui.desktopactivity = activité du bureau
 
 windows.ui.devicechoice = choix de l’appareil
@@ -412,8 +404,6 @@ windows.ui.hourago = { $count ->
 
 windows.ui.howoftentocheckforupdates = fréquence des vérifications de mises à jour
 
-windows.ui.hrlefthrminleftboth = encore { $count } h { $count2 } min
-
 windows.ui.ifyouhaventyetaddthe = si ce n’est pas déjà fait, ajoute l’extension solstone à un navigateur de ce PC. ce que tu partages va dans ton journal.
 
 windows.ui.inputgain = gain d’entrée
@@ -439,8 +429,6 @@ windows.ui.keptonthispcnotreachingyour = conservé sur ce PC, sans transfert ver
 windows.ui.label = aucune association. associe ton journal pour le synchroniser
 
 windows.ui.lastchecked = dernière vérification
-
-windows.ui.lessthanaminuteleft = encore moins d’une minute
 
 windows.ui.madebysolpbc = créé par sol pbc.
 
@@ -484,8 +472,6 @@ windows.ui.notavailablerightnow = indisponible pour l’instant.
 
 windows.ui.notcheckedforupdatesyet = mises à jour pas encore vérifiées
 
-windows.ui.notesjournal = { $value } notes sur { $value2 } dans ton journal
-
 windows.ui.nothingexcludedyet = rien n’est encore exclu
 
 windows.ui.notreported = non signalé
@@ -520,15 +506,11 @@ windows.ui.pairwithyourjournalfirst = associe d’abord l’app à ton journal
 
 windows.ui.partvaultcantberead = impossible de lire une partie de ce coffre. vérifie les autorisations de ses dossiers. le reste du coffre continue d’arriver dans ton journal.
 
-windows.ui.paused = en pause, { $count }
-
 windows.ui.pausedwiththerestofthesolstone = en pause avec le reste de l’app solstone. la pause ne retient pas ce qui a déjà été reçu.
 
 windows.ui.pauseresume = mettre en pause / reprendre
 
 windows.ui.pausesallsources = met toutes les sources en pause.
-
-windows.ui.pending = en attente : { $value }
 
 windows.ui.placeholder = colle un lien d’association de ton journal
 
@@ -684,8 +666,6 @@ windows.ui.waitingjournalupdate = en attente d’une mise à jour du journal
 
 windows.ui.waitingreachjournal = en attente de transfert dans ton journal
 
-windows.ui.waitingsync = en attente de synchronisation : { $value }
-
 windows.ui.waitingtosync = en attente de synchronisation
 
 windows.ui.whatanswered = ce qui a répondu
@@ -799,8 +779,6 @@ windows.ui.waitingforyouranswer = en attente de ta réponse
 windows.ui.screenshots = captures d’écran
 
 windows.ui.arg0ofarg1inyourjournal = { $arg0 } sur { $arg1 } dans ton journal
-
-windows.ui.arg0ofarg1screenshotsinyourjournal = { $arg0 } captures d’écran sur { $arg1 } dans ton journal
 
 windows.ui.frombeforetoday = d’avant aujourd’hui
 
@@ -998,8 +976,6 @@ windows.ui.allcaughtup = tout est à jour
 
 windows.ui.everythingisinyourjournal = tout est dans ton journal
 
-windows.ui.offlinearg0waiting = hors ligne · en attente : { $arg0 }
-
 windows.ui.offline = hors ligne
 
 windows.ui.connection = connexion
@@ -1040,13 +1016,7 @@ windows.ui.homex4e7a5cec = ‹ accueil
 
 windows.ui.connectajournal = connecter un journal
 
-windows.ui.arg0minleft = encore { $arg0 } min
-
-windows.ui.arg0hrleft = encore { $arg0 } h
-
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = écran : { $arg0 } · son de l’ordinateur : { $arg1 } · micro : { $arg2 } · activité du bureau : { $arg3 }
-
-windows.ui.pausedarg0minleft = en pause, encore { $arg0 } min
 
 windows.ui.arg0kb = { $arg0 } Ko
 
@@ -1094,14 +1064,8 @@ windows.ui.errorword = erreur
 
 windows.ui.connectingx3d6df245 = connexion en cours
 
-windows.ui.confirmthemarkarg0waiting = confirmer la marque · en attente : { $arg0 }
-
 windows.ui.arg0arg1 = { $arg0 }
     { $arg1 }
-
-windows.ui.arg0min = { $arg0 } min
-
-windows.ui.arg0hr = { $arg0 } h
 
 windows.ui.value15minutes = 15 minutes
 
@@ -1128,12 +1092,6 @@ windows.ui.thisjournallinkisntvalid = ce lien vers le journal est invalide.
 windows.ui.copythefulllinkfromyourchatandopenitagain = copie le lien complet de ta conversation et rouvre-le.
 
 windows.time.nextsave = dans { $minutes }:{ $seconds }
-
-windows.exclusions.activityredacted = { $count ->
-    [one] { $display } image exclue de ton journal pendant cette session · avec une fenêtre exclue masquée en noir, { $more } de plus dans ton journal
-    [many] { $display } d’images exclues de ton journal pendant cette session · avec une fenêtre exclue masquée en noir, { $more } de plus dans ton journal
-   *[other] { $display } images exclues de ton journal pendant cette session · avec une fenêtre exclue masquée en noir, { $more } de plus dans ton journal
-    }
 
 windows.exclusions.activity = { $count ->
     [one] { $display } image exclue de ton journal pendant cette session
@@ -1191,19 +1149,11 @@ windows.quantity.hours = { $count ->
 
 windows.pill.refused = associer de nouveau
 
-windows.pill.refusedwaiting = associer à nouveau · en attente : { $waiting }
-
 windows.pill.syncpaused = synchronisation en pause
-
-windows.pill.syncpausedwaiting = synchronisation en pause · en attente : { $waiting }
 
 windows.pill.held = confirmer la marque
 
-windows.pill.heldwaiting = confirmer la marque · en attente : { $waiting }
-
 windows.pill.offline = hors ligne
-
-windows.pill.offlinewaiting = hors ligne · en attente : { $waiting }
 
 windows.obsidian.warningdevicedate = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
 
@@ -1399,13 +1349,9 @@ windows.quantity.items = { $count ->
    *[other] { $display } éléments
     }
 
-windows.pill.readytoreview = { $display } à examiner
-
 windows.import.readytoreviewword = à examiner
 
 windows.import.expiredword = expiré
-
-windows.import.tilewaitingcount = en attente : { $display }
 
 windows.import.tilewaitingjournal = en attente de ton journal
 
@@ -1465,8 +1411,6 @@ windows.import.statusattentionsub = ouvre "importation" pour voir pourquoi.
 
 windows.import.tilesendingbytes = { $sent } sur { $total }
 
-windows.import.tilesendingbytesmore = { $sent } sur { $total } · encore { $display } en attente
-
 windows.import.tilechecking = vérification du fichier en cours
 
 windows.import.rowprogress = { $sent } sur { $total } ({ $percent } %)
@@ -1504,14 +1448,6 @@ windows.folders.oneintro = tant que cette source est activée, l’app solstone 
 windows.folders.two = { $first }, { $second }
 
 windows.folders.many = { $count } dossiers
-
-windows.folders.split = actifs : { $on } · en pause : { $paused }
-
-windows.folders.tileprogress = { $folder } · { $done } sur { $total } dans ton journal
-
-windows.folders.pageprogress = éléments dans ton journal : { $done } sur { $total }
-
-windows.folders.waiting = { $count } en attente de synchronisation
 
 windows.folders.unpaired = les modifications attendent sur ce PC jusqu’à ce que tu connectes un journal.
 
@@ -1810,12 +1746,6 @@ windows.dashboardlock.retry = le déverrouillage ne s’est pas terminé. réess
 windows.dashboardlock.pin = utiliser plutôt le code PIN du journal
 
 windows.home.addmoresub = ce PC, journal, importations
-
-windows.home.runningquietly = en cours discrètement ({ $display })
-
-windows.home.pausedquietly = en pause ({ $display })
-
-windows.home.runningandpaused = { $runningDisplay } en cours discrètement, { $pausedDisplay } en pause
 
 windows.home.discoveryobsidianheading = trouvé sur ce PC : Obsidian
 
@@ -2909,9 +2839,7 @@ windows.notices.recovery = impossible d’ouvrir cette notification. ouvre l’h
 windows.notices.section = notifications
 windows.notices.toggle = notifications sur ce PC
 windows.notices.unpaired = associe d’abord un journal pour lire l’historique des notifications.
-windows.pill.syncing = { $display } en synchronisation
 windows.pill.syncinglinger = synchronisation en cours
-windows.pill.waiting = { $display } en attente
 windows.screen.activitydegradeddetail = la réception de l’activité s’est arrêtée sur ce PC. désactive l’activité si tu n’en as pas besoin pour le moment.
 windows.screen.activityfaultdetail = la réception de l’activité s’est arrêtée après plusieurs tentatives. redémarre la réception pour réessayer.
 windows.screen.activityfaulttile = la réception de l’activité s’est arrêtée.
@@ -2926,7 +2854,6 @@ windows.screenshots.unreadable = impossible de lire { $folder }.
 windows.technical.listfailed = impossible de lire les éléments retenus pour le moment.
 windows.technical.onthisdevice = sur ce PC
 windows.technical.quarantinenote = éléments qui n’ont pas pu finir d’être enregistrés ou d’aller dans ton journal. ils restent ici sauf si tu les retires.
-windows.technical.refusednote = { $display } en attente plus longtemps avant de réessayer.
 windows.technical.remove = retirer
 windows.technical.removeconfirm = retirer de ce PC ?
 windows.technical.removefailed = impossible de retirer cet élément pour le moment.
@@ -2942,7 +2869,6 @@ windows.tile.notice.offline = ton journal n’est pas joignable pour le moment. 
 windows.tile.notice.unpaired = connecte ton journal pour ouvrir cette tuile.
 windows.tile.window.title = { $name } · { $origin }
 windows.tray.connectedallcaughtup = connecté · tout est à jour
-windows.tray.connectedwaiting = connecté · { $display } en attente
 windows.ui.syncingtoyourjournal = synchronisation vers ton journal…
 windows.ui.takeoutphotos.interrupted.journalerror.title = importation à vérifier
 windows.ui.whatiswaiting = ce qui attend

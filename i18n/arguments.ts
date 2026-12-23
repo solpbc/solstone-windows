@@ -396,17 +396,13 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
-  "windows.exclusions.activityredacted": [
+  "windows.exclusions.redactedcount": [
     [
       "count",
       "cardinal"
     ],
     [
       "display",
-      "string"
-    ],
-    [
-      "more",
       "string"
     ]
   ],
@@ -627,6 +623,12 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.folders.norepeat": [],
   "windows.folders.nothinguntilconfirm": [],
   "windows.folders.off": [],
+  "windows.folders.oncount": [
+    [
+      "count",
+      "cardinal"
+    ]
+  ],
   "windows.folders.oneintro": [
     [
       "folder",
@@ -674,7 +676,11 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
-  "windows.folders.pageprogress": [
+  "windows.folders.pageprogresscount": [
+    [
+      "count",
+      "cardinal"
+    ],
     [
       "done",
       "string"
@@ -685,6 +691,12 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.folders.pausedcomputer": [],
+  "windows.folders.pausedcount": [
+    [
+      "count",
+      "cardinal"
+    ]
+  ],
   "windows.folders.pausedfolder": [],
   "windows.folders.pauselabel": [],
   "windows.folders.photos.chooseinjournal": [],
@@ -867,19 +879,13 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.folders.spansixmonths": [],
   "windows.folders.spanthirty": [],
   "windows.folders.spanyear": [],
-  "windows.folders.split": [
-    [
-      "on",
-      "string"
-    ],
-    [
-      "paused",
-      "string"
-    ]
-  ],
   "windows.folders.startfromtoday": [],
   "windows.folders.stays": [],
-  "windows.folders.tileprogress": [
+  "windows.folders.tileprogresscount": [
+    [
+      "count",
+      "cardinal"
+    ],
     [
       "folder",
       "string"
@@ -911,9 +917,13 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
-  "windows.folders.waiting": [
+  "windows.folders.waitingcount": [
     [
       "count",
+      "cardinal"
+    ],
+    [
+      "display",
       "string"
     ]
   ],
@@ -985,6 +995,26 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.home.addmoresub": [],
+  "windows.home.allpausedcount": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.home.allrunningcount": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
   "windows.home.discoverynotnow": [],
   "windows.home.discoveryobsidianheading": [],
   "windows.home.discoveryobsidianmany": [
@@ -1004,25 +1034,33 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.home.discoveryturnon": [],
-  "windows.home.pausedquietly": [
+  "windows.home.pausedcount": [
+    [
+      "count",
+      "cardinal"
+    ],
     [
       "display",
       "string"
     ]
   ],
-  "windows.home.runningandpaused": [
+  "windows.home.runningcount": [
     [
-      "runningDisplay",
+      "count",
+      "cardinal"
+    ],
+    [
+      "display",
+      "string"
+    ]
+  ],
+  "windows.home.runningpausedpair": [
+    [
+      "running",
       "string"
     ],
     [
-      "pausedDisplay",
-      "string"
-    ]
-  ],
-  "windows.home.runningquietly": [
-    [
-      "display",
+      "paused",
       "string"
     ]
   ],
@@ -1745,20 +1783,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
-  "windows.import.tilesendingbytesmore": [
-    [
-      "sent",
-      "string"
-    ],
-    [
-      "total",
-      "string"
-    ],
-    [
-      "display",
-      "string"
-    ]
-  ],
   "windows.import.tilesendingcount": [
     [
       "count",
@@ -1769,13 +1793,27 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
-  "windows.import.tilewaitingcount": [
+  "windows.import.tilesendingqueued": [
     [
-      "display",
+      "count",
+      "cardinal"
+    ],
+    [
+      "sent",
+      "string"
+    ],
+    [
+      "total",
       "string"
     ]
   ],
   "windows.import.tilewaitingjournal": [],
+  "windows.import.waitingcount": [
+    [
+      "count",
+      "cardinal"
+    ]
+  ],
   "windows.local.confirm": [],
   "windows.local.connectsubmit": [],
   "windows.local.create": [],
@@ -1984,50 +2022,50 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.pair.unknown": [],
   "windows.pair.unreadable": [],
   "windows.pill.held": [],
-  "windows.pill.heldwaiting": [
+  "windows.pill.heldwaitingcount": [
     [
-      "waiting",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
   "windows.pill.offline": [],
-  "windows.pill.offlinewaiting": [
+  "windows.pill.offlinewaitingcount": [
     [
-      "waiting",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
-  "windows.pill.readytoreview": [
+  "windows.pill.readytoreviewcount": [
     [
-      "display",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
   "windows.pill.refused": [],
-  "windows.pill.refusedwaiting": [
+  "windows.pill.refusedwaitingcount": [
     [
-      "waiting",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
-  "windows.pill.syncing": [
+  "windows.pill.syncingcount": [
     [
-      "display",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
   "windows.pill.syncinglinger": [],
   "windows.pill.syncpaused": [],
-  "windows.pill.syncpausedwaiting": [
+  "windows.pill.syncpausedwaitingcount": [
     [
-      "waiting",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
-  "windows.pill.waiting": [
+  "windows.pill.waitingcount": [
     [
-      "display",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
   "windows.quantity.hours": [
@@ -2208,10 +2246,10 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.technical.listfailed": [],
   "windows.technical.onthisdevice": [],
   "windows.technical.quarantinenote": [],
-  "windows.technical.refusednote": [
+  "windows.technical.refusedcount": [
     [
-      "display",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
   "windows.technical.remove": [],
@@ -2289,19 +2327,9 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   ],
   "windows.tray.checkforupdates": [],
   "windows.tray.connectedallcaughtup": [],
-  "windows.tray.connectedwaiting": [
-    [
-      "display",
-      "string"
-    ]
-  ],
-  "windows.tray.hrmin": [
+  "windows.tray.connectedwaitingcount": [
     [
       "count",
-      "cardinal"
-    ],
-    [
-      "count2",
       "cardinal"
     ]
   ],
@@ -2316,12 +2344,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.tray.onconnectedtoyourjournal": [],
   "windows.tray.onnotconnectedtoajournal": [],
   "windows.tray.onsavedonthispc": [],
-  "windows.tray.pausedleft": [
-    [
-      "value",
-      "string"
-    ]
-  ],
   "windows.tray.solstonewaitingforyoutoconfirmyour": [],
   "windows.tray.starting": [],
   "windows.tray.storagefaultforowner": [],
@@ -2435,18 +2457,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
-  "windows.ui.arg0hr": [
-    [
-      "arg0",
-      "string"
-    ]
-  ],
-  "windows.ui.arg0hrleft": [
-    [
-      "arg0",
-      "string"
-    ]
-  ],
   "windows.ui.arg0kb": [
     [
       "arg0",
@@ -2471,19 +2481,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "string"
     ]
   ],
-  "windows.ui.arg0min": [
-    [
-      "arg0",
-      "string"
-    ]
-  ],
   "windows.ui.arg0minago": [
-    [
-      "arg0",
-      "string"
-    ]
-  ],
-  "windows.ui.arg0minleft": [
     [
       "arg0",
       "string"
@@ -2496,16 +2494,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.ui.arg0ofarg1inyourjournal": [
-    [
-      "arg0",
-      "string"
-    ],
-    [
-      "arg1",
-      "string"
-    ]
-  ],
-  "windows.ui.arg0ofarg1screenshotsinyourjournal": [
     [
       "arg0",
       "string"
@@ -2561,12 +2549,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.computersound": [],
   "windows.ui.computersoundlevel": [],
   "windows.ui.confirmthemark": [],
-  "windows.ui.confirmthemarkarg0waiting": [
-    [
-      "arg0",
-      "string"
-    ]
-  ],
   "windows.ui.confirmyourjournalsmarktoopen": [],
   "windows.ui.connectajournal": [],
   "windows.ui.connected": [],
@@ -2633,20 +2615,10 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
     ]
   ],
   "windows.ui.december": [],
-  "windows.ui.delivered": [
+  "windows.ui.deliveredcount": [
     [
-      "value",
-      "string"
-    ]
-  ],
-  "windows.ui.deliveredpending": [
-    [
-      "value",
-      "string"
-    ],
-    [
-      "value2",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
   "windows.ui.desktopactivity": [],
@@ -2711,17 +2683,13 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
       "cardinal"
     ]
   ],
-  "windows.ui.howoftentocheckforupdates": [],
-  "windows.ui.hrlefthrminleftboth": [
+  "windows.ui.hourscount": [
     [
       "count",
       "cardinal"
-    ],
-    [
-      "count2",
-      "cardinal"
     ]
   ],
+  "windows.ui.howoftentocheckforupdates": [],
   "windows.ui.idle": [],
   "windows.ui.ifyouhaventyetaddthe": [],
   "windows.ui.import": [],
@@ -2758,7 +2726,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.lastreached": [],
   "windows.ui.lasttakenin": [],
   "windows.ui.leftout": [],
-  "windows.ui.lessthanaminuteleft": [],
   "windows.ui.madebysolpbc": [],
   "windows.ui.march": [],
   "windows.ui.mark": [],
@@ -2769,6 +2736,12 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.microphonelevel": [],
   "windows.ui.microphones": [],
   "windows.ui.minuteago": [
+    [
+      "count",
+      "cardinal"
+    ]
+  ],
+  "windows.ui.minutescount": [
     [
       "count",
       "cardinal"
@@ -2814,13 +2787,17 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.notavailable": [],
   "windows.ui.notavailablerightnow": [],
   "windows.ui.notcheckedforupdatesyet": [],
-  "windows.ui.notesjournal": [
+  "windows.ui.notesinjournal": [
     [
-      "value",
+      "count",
+      "cardinal"
+    ],
+    [
+      "sent",
       "string"
     ],
     [
-      "value2",
+      "found",
       "string"
     ]
   ],
@@ -2838,12 +2815,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.november": [],
   "windows.ui.october": [],
   "windows.ui.offline": [],
-  "windows.ui.offlinearg0waiting": [
-    [
-      "arg0",
-      "string"
-    ]
-  ],
   "windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi": [],
   "windows.ui.onthesitesyouallowthesolstoneextensiontakesinthe": [],
   "windows.ui.onthisdevice": [],
@@ -2875,29 +2846,39 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.pairtodelivertoyourjournal": [],
   "windows.ui.pairwithyourjournalfirst": [],
   "windows.ui.partvaultcantberead": [],
-  "windows.ui.paused": [
+  "windows.ui.pausedhoursleft": [
     [
       "count",
-      "string"
+      "cardinal"
     ]
   ],
-  "windows.ui.pausedarg0minleft": [
+  "windows.ui.pausedhoursminutesleft": [
     [
-      "arg0",
+      "hours",
+      "string"
+    ],
+    [
+      "minutes",
       "string"
     ]
   ],
   "windows.ui.pausedlessthanaminuteleft": [],
+  "windows.ui.pausedminutesleft": [
+    [
+      "count",
+      "cardinal"
+    ]
+  ],
   "windows.ui.pauseduntilyouresume": [],
   "windows.ui.pausedwiththerestofthesolstone": [],
   "windows.ui.pausedword": [],
   "windows.ui.pausedxa7a9dc5b": [],
   "windows.ui.pauseresume": [],
   "windows.ui.pausesallsources": [],
-  "windows.ui.pending": [
+  "windows.ui.pendingcount": [
     [
-      "value",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
   "windows.ui.placeholder": [],
@@ -2981,6 +2962,20 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.screenpreview": [],
   "windows.ui.screenshots": [],
   "windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga": [],
+  "windows.ui.screenshotsinjournal": [
+    [
+      "count",
+      "cardinal"
+    ],
+    [
+      "done",
+      "string"
+    ],
+    [
+      "total",
+      "string"
+    ]
+  ],
   "windows.ui.screenshotsyoutakewhileitspauseddontcomein": [],
   "windows.ui.segmentsthathavenotreachedyourjournal": [],
   "windows.ui.selecteddevice": [],
@@ -3883,10 +3878,10 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.waitingforyoutoconfirmyourjournalsmark": [],
   "windows.ui.waitingjournalupdate": [],
   "windows.ui.waitingreachjournal": [],
-  "windows.ui.waitingsync": [
+  "windows.ui.waitingsynccount": [
     [
-      "value",
-      "string"
+      "count",
+      "cardinal"
     ]
   ],
   "windows.ui.waitingtogotoyourjournal": [],

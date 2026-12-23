@@ -1,0 +1,26 @@
+{
+  "description": "Settings, sync status: how many saved segments are still to go into the journal. The word agrees with 'segments'. Shown after how many are delivered.",
+  "context": "Settings, sync status: how many saved segments are still to go into the journal. The word agrees with 'segments'. Shown after how many are delivered.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 56,
+  "source_revision": "f11c32997c43fcc008c6f94f3c44953170168acb9a756d67ad00c62dde7d332b",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

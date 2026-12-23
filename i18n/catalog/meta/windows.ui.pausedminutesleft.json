@@ -1,0 +1,26 @@
+{
+  "description": "Status line and tray while the app is paused for a set time: how many minutes are left. 'left' agrees with 'minutes'.",
+  "context": "Status line and tray while the app is paused for a set time: how many minutes are left. 'left' agrees with 'minutes'.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 74,
+  "source_revision": "eccbc3290116e894d41e7d18f85ad45460b1812e329470fe2315508008dbbe95",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

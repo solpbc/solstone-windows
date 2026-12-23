@@ -238,8 +238,6 @@ windows.notice.yourjournalisoutofreach = మీ జర్నల్‌తో క�
 
 windows.obsidian.chooseobsidianvault = మీ Obsidian వాల్ట్‌ను ఎంచుకోండి
 
-windows.tray.hrmin = { $count } గం { $count2 } ని
-
 windows.tray.lessthanaminute = ఒక నిమిషం కంటే తక్కువ
 
 windows.tray.needsarestart = రీస్టార్ట్ కావాలి
@@ -259,8 +257,6 @@ windows.tray.updateavailable = అప్‌డేట్ అందుబాటు
 windows.tray.updatecheckfailed = అప్‌డేట్‌ల తనిఖీ విఫలమైంది
 
 windows.tray.checkforupdates = అప్‌డేట్‌ల కోసం తనిఖీ చేయండి…
-
-windows.tray.pausedleft = పాజ్, { $value } మిగిలి ఉంది
 
 windows.tray.solstonewaitingforyoutoconfirmyour = solstone · మీ జర్నల్ మార్క్‌ను నిర్ధారించడానికి వేచి ఉంది
 
@@ -363,10 +359,6 @@ windows.ui.dayago = { $count ->
    *[other] { $count } రోజుల క్రితం
 }
 
-windows.ui.delivered = { $value } చేరవేయబడింది
-
-windows.ui.deliveredpending = { $value } చేరవేయబడింది · { $value2 } వేచి ఉంది
-
 windows.ui.desktopactivity = డెస్క్‌టాప్ కార్యకలాపం
 
 windows.ui.devicechoice = పరికర ఎంపిక
@@ -410,8 +402,6 @@ windows.ui.hourago = { $count ->
 
 windows.ui.howoftentocheckforupdates = అప్‌డేట్‌ల కోసం ఎంత తరచుగా తనిఖీ చేయాలి
 
-windows.ui.hrlefthrminleftboth = { $count } గం { $count2 } ని మిగిలి ఉంది
-
 windows.ui.ifyouhaventyetaddthe = ఇంకా చేర్చకపోతే, ఈ PC‌లోని బ్రౌజర్‌కు solstone ఎక్స్‌టెన్షన్ చేర్చండి. మీరు పంచుకున్నది మీ జర్నల్‌లోకి వెళ్తుంది.
 
 windows.ui.inputgain = ఇన్‌పుట్ గెయిన్
@@ -437,8 +427,6 @@ windows.ui.keptonthispcnotreachingyour = ఈ PC‌లో ఉంచబడిం�
 windows.ui.label = పెయిర్ అయి లేదు. జర్నల్ సింక్ చేయడానికి పెయిరింగ్ చేయండి
 
 windows.ui.lastchecked = చివరిసారి తనిఖీ చేసింది
-
-windows.ui.lessthanaminuteleft = ఒక నిమిషం కంటే తక్కువ మిగిలి ఉంది
 
 windows.ui.madebysolpbc = sol pbc తయారు చేసింది.
 
@@ -481,8 +469,6 @@ windows.ui.notavailablerightnow = ఇప్పుడు అందుబాటు
 
 windows.ui.notcheckedforupdatesyet = అప్‌డేట్‌ల కోసం ఇంకా తనిఖీ చేయలేదు
 
-windows.ui.notesjournal = మీ జర్నల్‌లో { $value2 } నోట్‌లలో { $value }
-
 windows.ui.nothingexcludedyet = ఇంకా ఏదీ మినహాయించబడలేదు
 
 windows.ui.notreported = నివేదించబడలేదు
@@ -517,15 +503,11 @@ windows.ui.pairwithyourjournalfirst = ముందు మీ జర్నల్�
 
 windows.ui.partvaultcantberead = ఈ వాల్ట్‌లో కొంత భాగం చదవడం సాధ్యం కాదు. దానిలోని ఫోల్డర్‌ల అనుమతులు సరిచూడండి. వాల్ట్‌లో మిగతాది మీ జర్నల్‌లోకి వెళ్తూనే ఉంటుంది.
 
-windows.ui.paused = పాజ్ అయి ఉంది, { $count }
-
 windows.ui.pausedwiththerestofthesolstone = solstone యాప్‌లో మిగతావాటితో పాటు ఇదీ పాజ్ అయింది. ఇప్పటికే స్వీకరించినది పాజ్ చేసినా ఆగదు.
 
 windows.ui.pauseresume = పాజ్ / కొనసాగింపు
 
 windows.ui.pausesallsources = మూలాలన్నీ పాజ్ అవుతాయి.
-
-windows.ui.pending = { $value } వేచి ఉంది
 
 windows.ui.placeholder = మీ జర్నల్ నుండి పెయిరింగ్ లింక్ పేస్ట్ చేయండి
 
@@ -681,8 +663,6 @@ windows.ui.waitingjournalupdate = జర్నల్ అప్‌డేట్ �
 
 windows.ui.waitingreachjournal = మీ జర్నల్‌కు కనెక్ట్ కావడానికి వేచి ఉంది
 
-windows.ui.waitingsync = { $value } సింక్ కోసం వేచి ఉంది
-
 windows.ui.waitingtosync = సింక్ కోసం వేచి ఉంది
 
 windows.ui.whatanswered = ఏది సమాధానం ఇచ్చింది
@@ -796,8 +776,6 @@ windows.ui.waitingforyouranswer = మీ సమాధానం కోసం వ�
 windows.ui.screenshots = స్క్రీన్‌షాట్‌లు
 
 windows.ui.arg0ofarg1inyourjournal = మీ జర్నల్‌లో { $arg1 } లో { $arg0 }
-
-windows.ui.arg0ofarg1screenshotsinyourjournal = మీ జర్నల్‌లో { $arg1 } స్క్రీన్‌షాట్‌లలో { $arg0 }
 
 windows.ui.frombeforetoday = ఈ రోజుకు ముందు
 
@@ -995,8 +973,6 @@ windows.ui.allcaughtup = అన్నీ తాజాగా ఉన్నాయ�
 
 windows.ui.everythingisinyourjournal = అంతా మీ జర్నల్‌లో ఉంది
 
-windows.ui.offlinearg0waiting = ఆఫ్‌లైన్ · { $arg0 } వేచి ఉంది
-
 windows.ui.offline = ఆఫ్‌లైన్
 
 windows.ui.connection = కనెక్షన్
@@ -1037,13 +1013,7 @@ windows.ui.homex4e7a5cec = ‹ హోమ్
 
 windows.ui.connectajournal = ఒక జర్నల్‌ను కనెక్ట్ చేయండి
 
-windows.ui.arg0minleft = { $arg0 } ని మిగిలి ఉంది
-
-windows.ui.arg0hrleft = { $arg0 } గం మిగిలి ఉంది
-
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = స్క్రీన్: { $arg0 } · కంప్యూటర్ ధ్వని: { $arg1 } · మైక్రోఫోన్: { $arg2 } · స్క్రీన్ కార్యకలాపం: { $arg3 }
-
-windows.ui.pausedarg0minleft = పాజ్ అయి ఉంది, { $arg0 } ని మిగిలి ఉంది
 
 windows.ui.arg0kb = { $arg0 } KB
 
@@ -1091,14 +1061,8 @@ windows.ui.errorword = లోపం
 
 windows.ui.connectingx3d6df245 = కనెక్ట్ అవుతోంది
 
-windows.ui.confirmthemarkarg0waiting = మార్క్‌ను నిర్ధారించండి · { $arg0 } వేచి ఉంది
-
 windows.ui.arg0arg1 = { $arg0 }
     { $arg1 }
-
-windows.ui.arg0min = { $arg0 } ని
-
-windows.ui.arg0hr = { $arg0 } గం
 
 windows.ui.value15minutes = 15 నిమిషాలు
 
@@ -1125,11 +1089,6 @@ windows.ui.thisjournallinkisntvalid = ఈ జర్నల్ లింక్ చ
 windows.ui.copythefulllinkfromyourchatandopenitagain = మీ చాట్ నుండి పూర్తి లింక్ కాపీ చేసి మళ్ళీ తెరవండి.
 
 windows.time.nextsave = { $minutes }:{ $seconds } లో
-
-windows.exclusions.activityredacted = { $count ->
-    [one] { $display } ఫ్రేమ్ ఈ సెషన్‌లో మీ జర్నల్ నుండి మినహాయించబడింది · మినహాయించిన విండో నల్లగా ఉంచి మరో { $more } మీ జర్నల్‌కు చేరాయి
-   *[other] { $display } ఫ్రేమ్‌లు ఈ సెషన్‌లో మీ జర్నల్ నుండి మినహాయించబడ్డాయి · మినహాయించిన విండో నల్లగా ఉంచి మరో { $more } మీ జర్నల్‌కు చేరాయి
-}
 
 windows.exclusions.activity = { $count ->
     [one] { $display } ఫ్రేమ్ ఈ సెషన్‌లో మీ జర్నల్ నుండి మినహాయించబడింది
@@ -1178,19 +1137,11 @@ windows.quantity.hours = { $count ->
 
 windows.pill.refused = మళ్ళీ పెయిరింగ్ చేయండి
 
-windows.pill.refusedwaiting = మళ్ళీ పెయిరింగ్ చేయండి · { $waiting } వేచి ఉంది
-
 windows.pill.syncpaused = సింక్ పాజ్ అయి ఉంది
-
-windows.pill.syncpausedwaiting = సింక్ పాజ్ అయి ఉంది · { $waiting } వేచి ఉంది
 
 windows.pill.held = మార్క్‌ను నిర్ధారించండి
 
-windows.pill.heldwaiting = మార్క్‌ను నిర్ధారించండి · { $waiting } వేచి ఉంది
-
 windows.pill.offline = ఆఫ్‌లైన్
-
-windows.pill.offlinewaiting = ఆఫ్‌లైన్ · { $waiting } వేచి ఉంది
 
 windows.obsidian.warningdevicedate = మీ జర్నల్‌లో { $device } నుండి { $vault } పేరుతో వాల్ట్ ఇప్పటికే ఉంది, చివరిగా { $date } న అప్‌డేట్ అయింది. కొనసాగిస్తే, రెండు పరికరాల మార్పులు మీ జర్నల్‌లోకి వెళ్తాయి.
 
@@ -1377,13 +1328,9 @@ windows.quantity.items = { $count ->
    *[other] { $display } అంశాలు
 }
 
-windows.pill.readytoreview = { $display } సమీక్షించడానికి సిద్ధంగా ఉంది
-
 windows.import.readytoreviewword = సమీక్షించడానికి సిద్ధంగా ఉంది
 
 windows.import.expiredword = గడువు అయింది
-
-windows.import.tilewaitingcount = { $display } వేచి ఉంది
 
 windows.import.tilewaitingjournal = మీ జర్నల్ కోసం వేచి ఉంది
 
@@ -1441,8 +1388,6 @@ windows.import.statusattentionsub = ఎందుకో చూడటానిక�
 
 windows.import.tilesendingbytes = మొత్తం { $total }లో { $sent }
 
-windows.import.tilesendingbytesmore = మొత్తం { $total }లో { $sent } · ఇంకా { $display } వేచి ఉన్నాయి
-
 windows.import.tilechecking = ఫైల్‌ను తనిఖీ చేస్తోంది
 
 windows.import.rowprogress = మొత్తం { $total }లో { $sent } ({ $percent }%)
@@ -1480,14 +1425,6 @@ windows.folders.oneintro = ఇది ఆన్‌లో ఉన్నప్పు
 windows.folders.two = { $first }, { $second }
 
 windows.folders.many = { $count } ఫోల్డర్‌లు
-
-windows.folders.split = { $on } ఆన్‌లో · { $paused } పాజ్‌లో
-
-windows.folders.tileprogress = { $folder } · మొత్తం { $total }లో { $done } మీ జర్నల్‌లో ఉన్నాయి
-
-windows.folders.pageprogress = మొత్తం { $total }లో { $done } అంశాలు మీ జర్నల్‌లో ఉన్నాయి
-
-windows.folders.waiting = { $count } సింక్ కోసం వేచి ఉన్నాయి
 
 windows.folders.unpaired = మీరు జర్నల్‌ను కనెక్ట్ చేసే వరకు మార్పులు ఈ PCలోనే వేచి ఉంటాయి.
 
@@ -1830,12 +1767,6 @@ windows.home.discoveryobsidianmany = {
 windows.home.discoveryobsidianone = { $vault } నుండి మీ జర్నల్‌లోకి నోట్‌లను తీసుకురావడానికి Obsidian ఆన్ చేయండి.
 
 windows.home.discoveryturnon = ఆన్ చేయండి
-
-windows.home.pausedquietly = పాజ్ అయ్యాయి ({ $display })
-
-windows.home.runningandpaused = { $runningDisplay } నిశ్శబ్దంగా నడుస్తున్నాయి, { $pausedDisplay } పాజ్ అయ్యాయి
-
-windows.home.runningquietly = నిశ్శబ్దంగా నడుస్తున్నాయి ({ $display })
 
 windows.import.stageddays = {
     $count ->
@@ -2816,9 +2747,7 @@ windows.notices.recovery = ఆ నోటిఫికేషన్ తెరవడ
 windows.notices.section = నోటిఫికేషన్‌లు
 windows.notices.toggle = ఈ PC లో నోటిఫికేషన్‌లు
 windows.notices.unpaired = నోటిఫికేషన్ చరిత్రను చదవడానికి ముందుగా జర్నల్‌ను పెయిరింగ్ చేయండి.
-windows.pill.syncing = { $display } సింక్ అవుతున్నాయి
 windows.pill.syncinglinger = సింక్ అవుతోంది
-windows.pill.waiting = { $display } వేచి ఉన్నాయి
 windows.screen.activitydegradeddetail = ఈ PC లో స్క్రీన్ కార్యకలాప స్వీకరణ ఆగింది. ప్రస్తుతం అవసరం లేకపోతే స్క్రీన్ కార్యకలాపాన్ని ఆఫ్ చేయండి.
 windows.screen.activityfaultdetail = మళ్ళీ ప్రయత్నించిన తర్వాత స్క్రీన్ కార్యకలాప స్వీకరణ ఆగింది. మళ్ళీ ప్రయత్నించడానికి స్వీకరణను రీస్టార్ట్ చేయండి.
 windows.screen.activityfaulttile = స్క్రీన్ కార్యకలాప స్వీకరణ ఆగింది.
@@ -2833,7 +2762,6 @@ windows.screenshots.unreadable = { $folder } ఫోల్డర్‌ను చ�
 windows.technical.listfailed = ప్రస్తుతం నిలిచి ఉన్న అంశాలను చదవడం సాధ్యం కాలేదు.
 windows.technical.onthisdevice = ఈ PC లో
 windows.technical.quarantinenote = సేవ్ చేయడం పూర్తి కాని లేదా మీ జర్నల్‌లోకి వెళ్ళలేని అంశాలు. మీరు వాటిని తీసివేసే వరకు అవి ఇక్కడే ఉంటాయి.
-windows.technical.refusednote = మళ్ళీ ప్రయత్నించడానికి ముందు { $display } ఎక్కువ సేపు వేచి ఉంది.
 windows.technical.remove = తీసివేయండి
 windows.technical.removeconfirm = ఈ PC నుండి తీసివేయాలా?
 windows.technical.removefailed = ప్రస్తుతం ఈ అంశాన్ని తీసివేయడం సాధ్యం కాలేదు.
@@ -2849,7 +2777,6 @@ windows.tile.notice.offline = మీ జర్నల్‌తో ప్రస్
 windows.tile.notice.unpaired = ఈ టైల్ తెరవడానికి మీ జర్నల్‌ను కనెక్ట్ చేయండి.
 windows.tile.window.title = { $name } · { $origin }
 windows.tray.connectedallcaughtup = కనెక్ట్ అయి ఉంది · అన్నీ తాజాగా ఉన్నాయి
-windows.tray.connectedwaiting = కనెక్ట్ అయి ఉంది · { $display } వేచి ఉన్నాయి
 windows.ui.syncingtoyourjournal = మీ జర్నల్‌కు సింక్ అవుతోంది…
 windows.ui.takeoutphotos.interrupted.journalerror.title = దిగుమతిపై దృష్టి అవసరం
 windows.ui.whatiswaiting = ఏది వేచి ఉంది

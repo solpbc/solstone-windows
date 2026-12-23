@@ -337,16 +337,24 @@ function renderQuietFold(
   if (runningCount > 0) dot.dataset.active = "true";
   const labelText =
     quietState === "paused"
-      ? t("windows.home.pausedquietly", {
+      ? t("windows.home.allpausedcount", {
+          count: pausedCount,
           display: number(pausedCount, { useGrouping: false }),
         })
       : quietState === "running"
-        ? t("windows.home.runningquietly", {
+        ? t("windows.home.allrunningcount", {
+            count: runningCount,
             display: number(runningCount, { useGrouping: false }),
           })
-        : t("windows.home.runningandpaused", {
-            runningDisplay: number(runningCount, { useGrouping: false }),
-            pausedDisplay: number(pausedCount, { useGrouping: false }),
+        : t("windows.home.runningpausedpair", {
+            running: t("windows.home.runningcount", {
+              count: runningCount,
+              display: number(runningCount, { useGrouping: false }),
+            }),
+            paused: t("windows.home.pausedcount", {
+              count: pausedCount,
+              display: number(pausedCount, { useGrouping: false }),
+            }),
           });
   const label = el("span", "desk-quiet-label", labelText);
   left.append(dot, label);

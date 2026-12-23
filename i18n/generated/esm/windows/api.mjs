@@ -1191,14 +1191,13 @@ const MESSAGES = {
       { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.exclusions.activityredacted": {
-    resourceKey: "m77696e646f77732e6578636c7573696f6e732e61637469766974797265646163746564",
+  "windows.exclusions.redactedcount": {
+    resourceKey: "m77696e646f77732e6578636c7573696f6e732e7265646163746564636f756e74",
     formatIntent: "cardinal",
     selectorVar: "count",
     arguments: [
       { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
       { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "more", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.export.savingfromjournal": {
@@ -1715,6 +1714,14 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.folders.oncount": {
+    resourceKey: "m77696e646f77732e666f6c646572732e6f6e636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
   "windows.folders.oneintro": {
     resourceKey: "m77696e646f77732e666f6c646572732e6f6e65696e74726f",
     formatIntent: "text",
@@ -1794,10 +1801,12 @@ const MESSAGES = {
       { name: "name", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.folders.pageprogress": {
-    resourceKey: "m77696e646f77732e666f6c646572732e7061676570726f6772657373",
-    formatIntent: "text",
+  "windows.folders.pageprogresscount": {
+    resourceKey: "m77696e646f77732e666f6c646572732e7061676570726f6772657373636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
       { name: "done", type: "string", min: null, max: null, numericStyle: "ungrouped" },
       { name: "total", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
@@ -1806,6 +1815,14 @@ const MESSAGES = {
     resourceKey: "m77696e646f77732e666f6c646572732e706175736564636f6d7075746572",
     formatIntent: "text",
     arguments: [
+    ],
+  },
+  "windows.folders.pausedcount": {
+    resourceKey: "m77696e646f77732e666f6c646572732e706175736564636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.folders.pausedfolder": {
@@ -2195,14 +2212,6 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.folders.split": {
-    resourceKey: "m77696e646f77732e666f6c646572732e73706c6974",
-    formatIntent: "text",
-    arguments: [
-      { name: "on", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "paused", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
   "windows.folders.startfromtoday": {
     resourceKey: "m77696e646f77732e666f6c646572732e737461727466726f6d746f646179",
     formatIntent: "text",
@@ -2215,10 +2224,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.folders.tileprogress": {
-    resourceKey: "m77696e646f77732e666f6c646572732e74696c6570726f6772657373",
-    formatIntent: "text",
+  "windows.folders.tileprogresscount": {
+    resourceKey: "m77696e646f77732e666f6c646572732e74696c6570726f6772657373636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
       { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
       { name: "done", type: "string", min: null, max: null, numericStyle: "ungrouped" },
       { name: "total", type: "string", min: null, max: null, numericStyle: "ungrouped" },
@@ -2251,11 +2262,13 @@ const MESSAGES = {
       { name: "folder", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.folders.waiting": {
-    resourceKey: "m77696e646f77732e666f6c646572732e77616974696e67",
-    formatIntent: "text",
+  "windows.folders.waitingcount": {
+    resourceKey: "m77696e646f77732e666f6c646572732e77616974696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.folders.whatcomesin": {
@@ -2586,6 +2599,24 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.home.allpausedcount": {
+    resourceKey: "m77696e646f77732e686f6d652e616c6c706175736564636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.home.allrunningcount": {
+    resourceKey: "m77696e646f77732e686f6d652e616c6c72756e6e696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
   "windows.home.discoverynotnow": {
     resourceKey: "m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77",
     formatIntent: "text",
@@ -2620,26 +2651,30 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.home.pausedquietly": {
-    resourceKey: "m77696e646f77732e686f6d652e70617573656471756965746c79",
-    formatIntent: "text",
+  "windows.home.pausedcount": {
+    resourceKey: "m77696e646f77732e686f6d652e706175736564636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
       { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.home.runningandpaused": {
-    resourceKey: "m77696e646f77732e686f6d652e72756e6e696e67616e64706175736564",
-    formatIntent: "text",
+  "windows.home.runningcount": {
+    resourceKey: "m77696e646f77732e686f6d652e72756e6e696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "runningDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "pausedDisplay", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.home.runningquietly": {
-    resourceKey: "m77696e646f77732e686f6d652e72756e6e696e6771756965746c79",
+  "windows.home.runningpausedpair": {
+    resourceKey: "m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972",
     formatIntent: "text",
     arguments: [
-      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "running", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "paused", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.home.tile.a11y.hint": {
@@ -3991,15 +4026,6 @@ const MESSAGES = {
       { name: "total", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.import.tilesendingbytesmore": {
-    resourceKey: "m77696e646f77732e696d706f72742e74696c6573656e64696e6762797465736d6f7265",
-    formatIntent: "text",
-    arguments: [
-      { name: "sent", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "total", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
   "windows.import.tilesendingcount": {
     resourceKey: "m77696e646f77732e696d706f72742e74696c6573656e64696e67636f756e74",
     formatIntent: "cardinal",
@@ -4009,17 +4035,28 @@ const MESSAGES = {
       { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.import.tilewaitingcount": {
-    resourceKey: "m77696e646f77732e696d706f72742e74696c6577616974696e67636f756e74",
-    formatIntent: "text",
+  "windows.import.tilesendingqueued": {
+    resourceKey: "m77696e646f77732e696d706f72742e74696c6573656e64696e67717565756564",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "sent", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "total", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.import.tilewaitingjournal": {
     resourceKey: "m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c",
     formatIntent: "text",
     arguments: [
+    ],
+  },
+  "windows.import.waitingcount": {
+    resourceKey: "m77696e646f77732e696d706f72742e77616974696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.local.confirm": {
@@ -4734,11 +4771,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.pill.heldwaiting": {
-    resourceKey: "m77696e646f77732e70696c6c2e68656c6477616974696e67",
-    formatIntent: "text",
+  "windows.pill.heldwaitingcount": {
+    resourceKey: "m77696e646f77732e70696c6c2e68656c6477616974696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "waiting", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.pill.offline": {
@@ -4747,18 +4785,20 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.pill.offlinewaiting": {
-    resourceKey: "m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67",
-    formatIntent: "text",
+  "windows.pill.offlinewaitingcount": {
+    resourceKey: "m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "waiting", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.pill.readytoreview": {
-    resourceKey: "m77696e646f77732e70696c6c2e7265616479746f726576696577",
-    formatIntent: "text",
+  "windows.pill.readytoreviewcount": {
+    resourceKey: "m77696e646f77732e70696c6c2e7265616479746f726576696577636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.pill.refused": {
@@ -4767,18 +4807,20 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.pill.refusedwaiting": {
-    resourceKey: "m77696e646f77732e70696c6c2e7265667573656477616974696e67",
-    formatIntent: "text",
+  "windows.pill.refusedwaitingcount": {
+    resourceKey: "m77696e646f77732e70696c6c2e7265667573656477616974696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "waiting", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.pill.syncing": {
-    resourceKey: "m77696e646f77732e70696c6c2e73796e63696e67",
-    formatIntent: "text",
+  "windows.pill.syncingcount": {
+    resourceKey: "m77696e646f77732e70696c6c2e73796e63696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.pill.syncinglinger": {
@@ -4793,18 +4835,20 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.pill.syncpausedwaiting": {
-    resourceKey: "m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67",
-    formatIntent: "text",
+  "windows.pill.syncpausedwaitingcount": {
+    resourceKey: "m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "waiting", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.pill.waiting": {
-    resourceKey: "m77696e646f77732e70696c6c2e77616974696e67",
-    formatIntent: "text",
+  "windows.pill.waitingcount": {
+    resourceKey: "m77696e646f77732e70696c6c2e77616974696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.quantity.hours": {
@@ -5127,11 +5171,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.technical.refusednote": {
-    resourceKey: "m77696e646f77732e746563686e6963616c2e726566757365646e6f7465",
-    formatIntent: "text",
+  "windows.technical.refusedcount": {
+    resourceKey: "m77696e646f77732e746563686e6963616c2e72656675736564636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.technical.remove": {
@@ -5276,19 +5321,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.tray.connectedwaiting": {
-    resourceKey: "m77696e646f77732e747261792e636f6e6e656374656477616974696e67",
-    formatIntent: "text",
-    arguments: [
-      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
-  "windows.tray.hrmin": {
-    resourceKey: "m77696e646f77732e747261792e68726d696e",
-    formatIntent: "text",
+  "windows.tray.connectedwaitingcount": {
+    resourceKey: "m77696e646f77732e747261792e636f6e6e656374656477616974696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
       { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "count2", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.tray.lessthanaminute": {
@@ -5326,13 +5364,6 @@ const MESSAGES = {
     resourceKey: "m77696e646f77732e747261792e6f6e73617665646f6e746869737063",
     formatIntent: "text",
     arguments: [
-    ],
-  },
-  "windows.tray.pausedleft": {
-    resourceKey: "m77696e646f77732e747261792e7061757365646c656674",
-    formatIntent: "text",
-    arguments: [
-      { name: "value", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.tray.solstonewaitingforyoutoconfirmyour": {
@@ -5579,20 +5610,6 @@ const MESSAGES = {
       { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.ui.arg0hr": {
-    resourceKey: "m77696e646f77732e75692e617267306872",
-    formatIntent: "text",
-    arguments: [
-      { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
-  "windows.ui.arg0hrleft": {
-    resourceKey: "m77696e646f77732e75692e6172673068726c656674",
-    formatIntent: "text",
-    arguments: [
-      { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
   "windows.ui.arg0kb": {
     resourceKey: "m77696e646f77732e75692e617267306b62",
     formatIntent: "text",
@@ -5621,22 +5638,8 @@ const MESSAGES = {
       { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.ui.arg0min": {
-    resourceKey: "m77696e646f77732e75692e617267306d696e",
-    formatIntent: "text",
-    arguments: [
-      { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
   "windows.ui.arg0minago": {
     resourceKey: "m77696e646f77732e75692e617267306d696e61676f",
-    formatIntent: "text",
-    arguments: [
-      { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
-  "windows.ui.arg0minleft": {
-    resourceKey: "m77696e646f77732e75692e617267306d696e6c656674",
     formatIntent: "text",
     arguments: [
       { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
@@ -5651,14 +5654,6 @@ const MESSAGES = {
   },
   "windows.ui.arg0ofarg1inyourjournal": {
     resourceKey: "m77696e646f77732e75692e617267306f6661726731696e796f75726a6f75726e616c",
-    formatIntent: "text",
-    arguments: [
-      { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "arg1", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
-  "windows.ui.arg0ofarg1screenshotsinyourjournal": {
-    resourceKey: "m77696e646f77732e75692e617267306f666172673173637265656e73686f7473696e796f75726a6f75726e616c",
     formatIntent: "text",
     arguments: [
       { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
@@ -5881,13 +5876,6 @@ const MESSAGES = {
     resourceKey: "m77696e646f77732e75692e636f6e6669726d7468656d61726b",
     formatIntent: "text",
     arguments: [
-    ],
-  },
-  "windows.ui.confirmthemarkarg0waiting": {
-    resourceKey: "m77696e646f77732e75692e636f6e6669726d7468656d61726b6172673077616974696e67",
-    formatIntent: "text",
-    arguments: [
-      { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.confirmyourjournalsmarktoopen": {
@@ -6142,19 +6130,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.delivered": {
-    resourceKey: "m77696e646f77732e75692e64656c697665726564",
-    formatIntent: "text",
+  "windows.ui.deliveredcount": {
+    resourceKey: "m77696e646f77732e75692e64656c697665726564636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "value", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
-  "windows.ui.deliveredpending": {
-    resourceKey: "m77696e646f77732e75692e64656c69766572656470656e64696e67",
-    formatIntent: "text",
-    arguments: [
-      { name: "value", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "value2", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.desktopactivity": {
@@ -6414,18 +6395,18 @@ const MESSAGES = {
       { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
+  "windows.ui.hourscount": {
+    resourceKey: "m77696e646f77732e75692e686f757273636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
   "windows.ui.howoftentocheckforupdates": {
     resourceKey: "m77696e646f77732e75692e686f776f6674656e746f636865636b666f7275706461746573",
     formatIntent: "text",
     arguments: [
-    ],
-  },
-  "windows.ui.hrlefthrminleftboth": {
-    resourceKey: "m77696e646f77732e75692e68726c65667468726d696e6c656674626f7468",
-    formatIntent: "text",
-    arguments: [
-      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "count2", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.idle": {
@@ -6615,12 +6596,6 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.lessthanaminuteleft": {
-    resourceKey: "m77696e646f77732e75692e6c6573737468616e616d696e7574656c656674",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
   "windows.ui.madebysolpbc": {
     resourceKey: "m77696e646f77732e75692e6d6164656279736f6c706263",
     formatIntent: "text",
@@ -6677,6 +6652,14 @@ const MESSAGES = {
   },
   "windows.ui.minuteago": {
     resourceKey: "m77696e646f77732e75692e6d696e75746561676f",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+    ],
+  },
+  "windows.ui.minutescount": {
+    resourceKey: "m77696e646f77732e75692e6d696e75746573636f756e74",
     formatIntent: "cardinal",
     selectorVar: "count",
     arguments: [
@@ -6865,12 +6848,14 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.notesjournal": {
-    resourceKey: "m77696e646f77732e75692e6e6f7465736a6f75726e616c",
-    formatIntent: "text",
+  "windows.ui.notesinjournal": {
+    resourceKey: "m77696e646f77732e75692e6e6f746573696e6a6f75726e616c",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "value", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "value2", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "sent", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "found", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.notgoingtoyourjournalrightnoweachonesayswhy": {
@@ -6955,13 +6940,6 @@ const MESSAGES = {
     resourceKey: "m77696e646f77732e75692e6f66666c696e65",
     formatIntent: "text",
     arguments: [
-    ],
-  },
-  "windows.ui.offlinearg0waiting": {
-    resourceKey: "m77696e646f77732e75692e6f66666c696e656172673077616974696e67",
-    formatIntent: "text",
-    arguments: [
-      { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi": {
@@ -7092,24 +7070,34 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.paused": {
-    resourceKey: "m77696e646f77732e75692e706175736564",
-    formatIntent: "text",
+  "windows.ui.pausedhoursleft": {
+    resourceKey: "m77696e646f77732e75692e706175736564686f7572736c656674",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "count", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
-  "windows.ui.pausedarg0minleft": {
-    resourceKey: "m77696e646f77732e75692e706175736564617267306d696e6c656674",
+  "windows.ui.pausedhoursminutesleft": {
+    resourceKey: "m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674",
     formatIntent: "text",
     arguments: [
-      { name: "arg0", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "hours", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "minutes", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.pausedlessthanaminuteleft": {
     resourceKey: "m77696e646f77732e75692e7061757365646c6573737468616e616d696e7574656c656674",
     formatIntent: "text",
     arguments: [
+    ],
+  },
+  "windows.ui.pausedminutesleft": {
+    resourceKey: "m77696e646f77732e75692e7061757365646d696e757465736c656674",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.pauseduntilyouresume": {
@@ -7148,11 +7136,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.pending": {
-    resourceKey: "m77696e646f77732e75692e70656e64696e67",
-    formatIntent: "text",
+  "windows.ui.pendingcount": {
+    resourceKey: "m77696e646f77732e75692e70656e64696e67636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "value", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.placeholder": {
@@ -7321,6 +7310,16 @@ const MESSAGES = {
     resourceKey: "m77696e646f77732e75692e73637265656e73686f7473616c7265616479696e796f75726a6f75726e616c6172656e7462726f75676874696e616761",
     formatIntent: "text",
     arguments: [
+    ],
+  },
+  "windows.ui.screenshotsinjournal": {
+    resourceKey: "m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c",
+    formatIntent: "cardinal",
+    selectorVar: "count",
+    arguments: [
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "done", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "total", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.screenshotsyoutakewhileitspauseddontcomein": {
@@ -9387,11 +9386,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.waitingsync": {
-    resourceKey: "m77696e646f77732e75692e77616974696e6773796e63",
-    formatIntent: "text",
+  "windows.ui.waitingsynccount": {
+    resourceKey: "m77696e646f77732e75692e77616974696e6773796e63636f756e74",
+    formatIntent: "cardinal",
+    selectorVar: "count",
     arguments: [
-      { name: "value", type: "string", min: null, max: null, numericStyle: "ungrouped" },
+      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.waitingtogotoyourjournal": {

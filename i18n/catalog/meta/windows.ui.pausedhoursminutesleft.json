@@ -1,0 +1,25 @@
+{
+  "description": "Status line and tray while the app is paused for a set time: the hours and minutes left. $hours reads like '1 hr' and $minutes like '2 min'.",
+  "context": "Status line and tray while the app is paused for a set time: the hours and minutes left. $hours reads like '1 hr' and $minutes like '2 min'.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "hours",
+      "type": "string"
+    },
+    {
+      "name": "minutes",
+      "type": "string"
+    }
+  ],
+  "format_intent": "text",
+  "max_length": 92,
+  "source_revision": "4bdfa6c424d0c06a76fb526061c0490e48142c7f8116e5bcc47fbfa1f2e4d9c9",
+  "risk": "routine",
+  "auto_merge": true
+}

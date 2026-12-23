@@ -2687,8 +2687,8 @@
       "resource": "m77696e646f77732e6578636c7573696f6e732e61637469766974797265646163746564",
       "namespace": "windows.exclusions",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.exclusions.redactedcount",
       "format_intent": "cardinal",
       "arguments": [
         {
@@ -2707,6 +2707,38 @@
         },
         {
           "name": "more",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.exclusions.redactedcount",
+      "resource": "m77696e646f77732e6578636c7573696f6e732e7265646163746564636f756e74",
+      "namespace": "windows.exclusions",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
           "type": "string",
           "numeric_style": null,
           "min": null,
@@ -3926,6 +3958,31 @@
       "selector": null
     },
     {
+      "id": "windows.folders.oncount",
+      "resource": "m77696e646f77732e666f6c646572732e6f6e636f756e74",
+      "namespace": "windows.folders",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "windows.folders.onedrivenote",
       "resource": "m77696e646f77732e666f6c646572732e6f6e6564726976656e6f7465",
       "namespace": "windows.folders",
@@ -4142,8 +4199,8 @@
       "resource": "m77696e646f77732e666f6c646572732e7061676570726f6772657373",
       "namespace": "windows.folders",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.pageprogresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -4165,6 +4222,45 @@
       "selector": null
     },
     {
+      "id": "windows.folders.pageprogresscount",
+      "resource": "m77696e646f77732e666f6c646572732e7061676570726f6772657373636f756e74",
+      "namespace": "windows.folders",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "windows.folders.pausedcomputer",
       "resource": "m77696e646f77732e666f6c646572732e706175736564636f6d7075746572",
       "namespace": "windows.folders",
@@ -4175,6 +4271,31 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.folders.pausedcount",
+      "resource": "m77696e646f77732e666f6c646572732e706175736564636f756e74",
+      "namespace": "windows.folders",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.folders.pausedfolder",
@@ -5189,8 +5310,8 @@
       "resource": "m77696e646f77732e666f6c646572732e73706c6974",
       "namespace": "windows.folders",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.oncount",
       "format_intent": "text",
       "arguments": [
         {
@@ -5240,8 +5361,8 @@
       "resource": "m77696e646f77732e666f6c646572732e74696c6570726f6772657373",
       "namespace": "windows.folders",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.tileprogresscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -5268,6 +5389,52 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.folders.tileprogresscount",
+      "resource": "m77696e646f77732e666f6c646572732e74696c6570726f6772657373636f756e74",
+      "namespace": "windows.folders",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "folder",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.folders.tiletitle",
@@ -5345,8 +5512,8 @@
       "resource": "m77696e646f77732e666f6c646572732e77616974696e67",
       "namespace": "windows.folders",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.folders.waitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -5359,6 +5526,38 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.folders.waitingcount",
+      "resource": "m77696e646f77732e666f6c646572732e77616974696e67636f756e74",
+      "namespace": "windows.folders",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.folders.whatcomesin",
@@ -6085,6 +6284,70 @@
       "selector": null
     },
     {
+      "id": "windows.home.allpausedcount",
+      "resource": "m77696e646f77732e686f6d652e616c6c706175736564636f756e74",
+      "namespace": "windows.home",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.home.allrunningcount",
+      "resource": "m77696e646f77732e686f6d652e616c6c72756e6e696e67636f756e74",
+      "namespace": "windows.home",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "windows.home.discoverynotnow",
       "resource": "m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77",
       "namespace": "windows.home",
@@ -6173,12 +6436,44 @@
       "selector": null
     },
     {
-      "id": "windows.home.pausedquietly",
-      "resource": "m77696e646f77732e686f6d652e70617573656471756965746c79",
+      "id": "windows.home.pausedcount",
+      "resource": "m77696e646f77732e686f6d652e706175736564636f756e74",
       "namespace": "windows.home",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.home.pausedquietly",
+      "resource": "m77696e646f77732e686f6d652e70617573656471756965746c79",
+      "namespace": "windows.home",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.home.allpausedcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -6197,8 +6492,8 @@
       "resource": "m77696e646f77732e686f6d652e72756e6e696e67616e64706175736564",
       "namespace": "windows.home",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.home.runningcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -6220,12 +6515,71 @@
       "selector": null
     },
     {
-      "id": "windows.home.runningquietly",
-      "resource": "m77696e646f77732e686f6d652e72756e6e696e6771756965746c79",
+      "id": "windows.home.runningcount",
+      "resource": "m77696e646f77732e686f6d652e72756e6e696e67636f756e74",
       "namespace": "windows.home",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "display",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.home.runningpausedpair",
+      "resource": "m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972",
+      "namespace": "windows.home",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "running",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "paused",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.home.runningquietly",
+      "resource": "m77696e646f77732e686f6d652e72756e6e696e6771756965746c79",
+      "namespace": "windows.home",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.home.allrunningcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -9592,8 +9946,8 @@
       "resource": "m77696e646f77732e696d706f72742e74696c6573656e64696e6762797465736d6f7265",
       "namespace": "windows.import",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.import.tilesendingqueued",
       "format_intent": "text",
       "arguments": [
         {
@@ -9654,12 +10008,51 @@
       }
     },
     {
-      "id": "windows.import.tilewaitingcount",
-      "resource": "m77696e646f77732e696d706f72742e74696c6577616974696e67636f756e74",
+      "id": "windows.import.tilesendingqueued",
+      "resource": "m77696e646f77732e696d706f72742e74696c6573656e64696e67717565756564",
       "namespace": "windows.import",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "sent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.import.tilewaitingcount",
+      "resource": "m77696e646f77732e696d706f72742e74696c6577616974696e67636f756e74",
+      "namespace": "windows.import",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.import.waitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -9684,6 +10077,31 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.import.waitingcount",
+      "resource": "m77696e646f77732e696d706f72742e77616974696e67636f756e74",
+      "namespace": "windows.import",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.local.confirm",
@@ -11327,8 +11745,8 @@
       "resource": "m77696e646f77732e70696c6c2e68656c6477616974696e67",
       "namespace": "windows.pill",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.pill.heldwaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -11341,6 +11759,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.pill.heldwaitingcount",
+      "resource": "m77696e646f77732e70696c6c2e68656c6477616974696e67636f756e74",
+      "namespace": "windows.pill",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.pill.offline",
@@ -11359,8 +11802,8 @@
       "resource": "m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67",
       "namespace": "windows.pill",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.pill.offlinewaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -11375,12 +11818,37 @@
       "selector": null
     },
     {
-      "id": "windows.pill.readytoreview",
-      "resource": "m77696e646f77732e70696c6c2e7265616479746f726576696577",
+      "id": "windows.pill.offlinewaitingcount",
+      "resource": "m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67636f756e74",
       "namespace": "windows.pill",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.pill.readytoreview",
+      "resource": "m77696e646f77732e70696c6c2e7265616479746f726576696577",
+      "namespace": "windows.pill",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.pill.readytoreviewcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -11393,6 +11861,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.pill.readytoreviewcount",
+      "resource": "m77696e646f77732e70696c6c2e7265616479746f726576696577636f756e74",
+      "namespace": "windows.pill",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.pill.refused",
@@ -11411,8 +11904,8 @@
       "resource": "m77696e646f77732e70696c6c2e7265667573656477616974696e67",
       "namespace": "windows.pill",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.pill.refusedwaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -11427,12 +11920,37 @@
       "selector": null
     },
     {
-      "id": "windows.pill.syncing",
-      "resource": "m77696e646f77732e70696c6c2e73796e63696e67",
+      "id": "windows.pill.refusedwaitingcount",
+      "resource": "m77696e646f77732e70696c6c2e7265667573656477616974696e67636f756e74",
       "namespace": "windows.pill",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.pill.syncing",
+      "resource": "m77696e646f77732e70696c6c2e73796e63696e67",
+      "namespace": "windows.pill",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.pill.syncingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -11445,6 +11963,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.pill.syncingcount",
+      "resource": "m77696e646f77732e70696c6c2e73796e63696e67636f756e74",
+      "namespace": "windows.pill",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.pill.syncinglinger",
@@ -11475,8 +12018,8 @@
       "resource": "m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67",
       "namespace": "windows.pill",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.pill.syncpausedwaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -11491,12 +12034,37 @@
       "selector": null
     },
     {
-      "id": "windows.pill.waiting",
-      "resource": "m77696e646f77732e70696c6c2e77616974696e67",
+      "id": "windows.pill.syncpausedwaitingcount",
+      "resource": "m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67636f756e74",
       "namespace": "windows.pill",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.pill.waiting",
+      "resource": "m77696e646f77732e70696c6c2e77616974696e67",
+      "namespace": "windows.pill",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.pill.waitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -11509,6 +12077,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.pill.waitingcount",
+      "resource": "m77696e646f77732e70696c6c2e77616974696e67636f756e74",
+      "namespace": "windows.pill",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.quantity.hours",
@@ -12338,12 +12931,37 @@
       "selector": null
     },
     {
-      "id": "windows.technical.refusednote",
-      "resource": "m77696e646f77732e746563686e6963616c2e726566757365646e6f7465",
+      "id": "windows.technical.refusedcount",
+      "resource": "m77696e646f77732e746563686e6963616c2e72656675736564636f756e74",
       "namespace": "windows.technical",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.technical.refusednote",
+      "resource": "m77696e646f77732e746563686e6963616c2e726566757365646e6f7465",
+      "namespace": "windows.technical",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.technical.refusedcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -12804,8 +13422,8 @@
       "resource": "m77696e646f77732e747261792e636f6e6e656374656477616974696e67",
       "namespace": "windows.tray",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.tray.connectedwaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -12818,6 +13436,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.tray.connectedwaitingcount",
+      "resource": "m77696e646f77732e747261792e636f6e6e656374656477616974696e67636f756e74",
+      "namespace": "windows.tray",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.tray.for15minutes",
@@ -12885,8 +13528,8 @@
       "resource": "m77696e646f77732e747261792e68726d696e",
       "namespace": "windows.tray",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.pausedhoursminutesleft",
       "format_intent": "text",
       "arguments": [
         {
@@ -13053,8 +13696,8 @@
       "resource": "m77696e646f77732e747261792e7061757365646c656674",
       "namespace": "windows.tray",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.pausedminutesleft",
       "format_intent": "text",
       "arguments": [
         {
@@ -13546,11 +14189,17 @@
       "arguments": [
         {
           "name": "total",
-          "type": "string"
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
         },
         {
           "name": "date",
-          "type": "string"
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
         }
       ],
       "protected_slots": [],
@@ -13795,8 +14444,8 @@
       "resource": "m77696e646f77732e75692e617267306872",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.hourscount",
       "format_intent": "text",
       "arguments": [
         {
@@ -13815,8 +14464,8 @@
       "resource": "m77696e646f77732e75692e6172673068726c656674",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.pausedhoursleft",
       "format_intent": "text",
       "arguments": [
         {
@@ -13935,8 +14584,8 @@
       "resource": "m77696e646f77732e75692e617267306d696e",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.minutescount",
       "format_intent": "text",
       "arguments": [
         {
@@ -13975,8 +14624,8 @@
       "resource": "m77696e646f77732e75692e617267306d696e6c656674",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.pausedminutesleft",
       "format_intent": "text",
       "arguments": [
         {
@@ -14082,8 +14731,8 @@
       "resource": "m77696e646f77732e75692e617267306f666172673173637265656e73686f7473696e796f75726a6f75726e616c",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.screenshotsinjournal",
       "format_intent": "text",
       "arguments": [
         {
@@ -14852,8 +15501,8 @@
       "resource": "m77696e646f77732e75692e636f6e6669726d7468656d61726b6172673077616974696e67",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.pill.heldwaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15501,8 +16150,8 @@
       "resource": "m77696e646f77732e75692e64656c697665726564",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.deliveredcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -15517,12 +16166,37 @@
       "selector": null
     },
     {
-      "id": "windows.ui.deliveredpending",
-      "resource": "m77696e646f77732e75692e64656c69766572656470656e64696e67",
+      "id": "windows.ui.deliveredcount",
+      "resource": "m77696e646f77732e75692e64656c697665726564636f756e74",
       "namespace": "windows.ui",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.deliveredpending",
+      "resource": "m77696e646f77732e75692e64656c69766572656470656e64696e67",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.ui.deliveredcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -16231,6 +16905,31 @@
       }
     },
     {
+      "id": "windows.ui.hourscount",
+      "resource": "m77696e646f77732e75692e686f757273636f756e74",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
       "id": "windows.ui.howoftentocheckforupdates",
       "resource": "m77696e646f77732e75692e686f776f6674656e746f636865636b666f7275706461746573",
       "namespace": "windows.ui",
@@ -16247,8 +16946,8 @@
       "resource": "m77696e646f77732e75692e68726c65667468726d696e6c656674626f7468",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.pausedhoursminutesleft",
       "format_intent": "text",
       "arguments": [
         {
@@ -16795,8 +17494,8 @@
       "resource": "m77696e646f77732e75692e6c6573737468616e616d696e7574656c656674",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.pausedlessthanaminuteleft",
       "format_intent": "text",
       "arguments": [],
       "protected_slots": [],
@@ -16966,6 +17665,31 @@
     {
       "id": "windows.ui.minuteago",
       "resource": "m77696e646f77732e75692e6d696e75746561676f",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.minutescount",
+      "resource": "m77696e646f77732e75692e6d696e75746573636f756e74",
       "namespace": "windows.ui",
       "owner": "windows",
       "tombstone": false,
@@ -17463,12 +18187,51 @@
       "selector": null
     },
     {
-      "id": "windows.ui.notesjournal",
-      "resource": "m77696e646f77732e75692e6e6f7465736a6f75726e616c",
+      "id": "windows.ui.notesinjournal",
+      "resource": "m77696e646f77732e75692e6e6f746573696e6a6f75726e616c",
       "namespace": "windows.ui",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "sent",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "found",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.notesjournal",
+      "resource": "m77696e646f77732e75692e6e6f7465736a6f75726e616c",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.ui.notesinjournal",
       "format_intent": "text",
       "arguments": [
         {
@@ -17694,8 +18457,8 @@
       "resource": "m77696e646f77732e75692e6f66666c696e656172673077616974696e67",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.pill.offlinewaitingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -18042,8 +18805,8 @@
       "resource": "m77696e646f77732e75692e706175736564",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.pausedminutesleft",
       "format_intent": "text",
       "arguments": [
         {
@@ -18062,12 +18825,64 @@
       "resource": "m77696e646f77732e75692e706175736564617267306d696e6c656674",
       "namespace": "windows.ui",
       "owner": "windows",
+      "tombstone": true,
+      "replacement": "windows.ui.pausedminutesleft",
+      "format_intent": "text",
+      "arguments": [
+        {
+          "name": "arg0",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.ui.pausedhoursleft",
+      "resource": "m77696e646f77732e75692e706175736564686f7572736c656674",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
+    },
+    {
+      "id": "windows.ui.pausedhoursminutesleft",
+      "resource": "m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674",
+      "namespace": "windows.ui",
+      "owner": "windows",
       "tombstone": false,
       "replacement": null,
       "format_intent": "text",
       "arguments": [
         {
-          "name": "arg0",
+          "name": "hours",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "minutes",
           "type": "string",
           "numeric_style": null,
           "min": null,
@@ -18088,6 +18903,31 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.ui.pausedminutesleft",
+      "resource": "m77696e646f77732e75692e7061757365646d696e757465736c656674",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.ui.pauseduntilyouresume",
@@ -18166,8 +19006,8 @@
       "resource": "m77696e646f77732e75692e70656e64696e67",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.pendingcount",
       "format_intent": "text",
       "arguments": [
         {
@@ -18180,6 +19020,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.ui.pendingcount",
+      "resource": "m77696e646f77732e75692e70656e64696e67636f756e74",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.ui.placeholder",
@@ -18607,6 +19472,45 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.ui.screenshotsinjournal",
+      "resource": "m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "done",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        },
+        {
+          "name": "total",
+          "type": "string",
+          "numeric_style": null,
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.ui.screenshotsyoutakewhileitspauseddontcomein",
@@ -23963,8 +24867,8 @@
       "resource": "m77696e646f77732e75692e77616974696e6773796e63",
       "namespace": "windows.ui",
       "owner": "windows",
-      "tombstone": false,
-      "replacement": null,
+      "tombstone": true,
+      "replacement": "windows.ui.waitingsynccount",
       "format_intent": "text",
       "arguments": [
         {
@@ -23977,6 +24881,31 @@
       ],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.ui.waitingsynccount",
+      "resource": "m77696e646f77732e75692e77616974696e6773796e63636f756e74",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "cardinal",
+      "arguments": [
+        {
+          "name": "count",
+          "type": "cardinal",
+          "numeric_style": "ungrouped",
+          "min": null,
+          "max": null
+        }
+      ],
+      "protected_slots": [],
+      "selector": {
+        "name": "count",
+        "type": "cardinal",
+        "enum_values": [],
+        "enum_default": null
+      }
     },
     {
       "id": "windows.ui.waitingtogotoyourjournal",

@@ -156,10 +156,7 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
             PausedMenuStatus::LessThanAMinute => {
                 message("windows.ui.pausedlessthanaminuteleft", &[])
             }
-            PausedMenuStatus::Minutes(mins) => message(
-                "windows.ui.pausedarg0minleft",
-                &[("arg0", Value::String(&(mins).to_string()))],
-            ),
+            PausedMenuStatus::Minutes(mins) => counted("windows.ui.pausedminutesleft", mins),
         };
     }
     if let Some(notice) = pairing_notice(&dump.sync) {
@@ -188,10 +185,7 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
             if waiting == 0 {
                 message("windows.pill.refused", &[])
             } else {
-                message(
-                    "windows.pill.refusedwaiting",
-                    &[("waiting", Value::String(&waiting.to_string()))],
-                )
+                counted("windows.pill.refusedwaitingcount", waiting)
             }
         }
         PairingPhase::Failed => message("windows.desktop.shared.app.notpaired", &[]),
@@ -200,10 +194,7 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
             if waiting == 0 {
                 message("windows.ui.confirmthemark", &[])
             } else {
-                message(
-                    "windows.ui.confirmthemarkarg0waiting",
-                    &[("arg0", Value::String(&(waiting).to_string()))],
-                )
+                counted("windows.pill.heldwaitingcount", waiting)
             }
         }
         PairingPhase::Paired => match dump.sync.journal_link {
@@ -211,10 +202,7 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
                 if waiting == 0 {
                     message("windows.ui.offline", &[])
                 } else {
-                    message(
-                        "windows.ui.offlinearg0waiting",
-                        &[("arg0", Value::String(&(waiting).to_string()))],
-                    )
+                    counted("windows.pill.offlinewaitingcount", waiting)
                 }
             }
             Some(crate::JournalLink::Connected) => {
@@ -224,21 +212,18 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
                     dump.sync.syncing_lingers,
                     dump.sync.imports_ready_to_review,
                 ) {
-                    crate::ConnectedPillState::Syncing(count) => message(
-                        "windows.pill.syncing",
-                        &[("display", Value::String(&count.to_string()))],
-                    ),
+                    crate::ConnectedPillState::Syncing(count) => {
+                        counted("windows.pill.syncingcount", count)
+                    }
                     crate::ConnectedPillState::SyncingLinger => {
                         message("windows.ui.syncingtoyourjournal", &[])
                     }
-                    crate::ConnectedPillState::Waiting(count) => message(
-                        "windows.tray.connectedwaiting",
-                        &[("display", Value::String(&count.to_string()))],
-                    ),
-                    crate::ConnectedPillState::ReadyToReview(count) => message(
-                        "windows.pill.readytoreview",
-                        &[("display", Value::String(&count.to_string()))],
-                    ),
+                    crate::ConnectedPillState::Waiting(count) => {
+                        counted("windows.tray.connectedwaitingcount", count)
+                    }
+                    crate::ConnectedPillState::ReadyToReview(count) => {
+                        counted("windows.pill.readytoreviewcount", count)
+                    }
                     crate::ConnectedPillState::Connected => {
                         message("windows.tray.connectedallcaughtup", &[])
                     }
@@ -483,13 +468,7 @@ fn classify_phase(
         ),
         AppPhase::Paused => {
             let tooltip = match pause.and_then(|p| p.seconds_remaining) {
-                Some(secs) => message(
-                    "windows.tray.pausedleft",
-                    &[(
-                        "value",
-                        Value::String(&(format_remaining(secs)).to_string()),
-                    )],
-                ),
+                Some(secs) => paused_time_left(secs),
                 None => message("windows.ui.pausedxa7a9dc5b", &[]),
             };
             (TrayVisual::Paused, tooltip)
@@ -523,10 +502,7 @@ fn classify_phase(
                 let line = if waiting == 0 {
                     message("windows.pill.refused", &[])
                 } else {
-                    message(
-                        "windows.pill.refusedwaiting",
-                        &[("waiting", Value::String(&waiting.to_string()))],
-                    )
+                    counted("windows.pill.refusedwaitingcount", waiting)
                 };
                 (TrayVisual::Paused, line)
             }
@@ -553,36 +529,37 @@ fn classify_phase(
     }
 }
 
-/// Human countdown for the tray tooltip: "14 min", "1 hr 2 min", "less than a
-/// minute". It rounds a part minute up, the same as the menu's status line, so
-/// the tooltip and the menu read the same number at the same moment.
-fn format_remaining(secs: u64) -> String {
+/// The tray tooltip while paused: "paused, 14 min left", "paused, 1 hr 2 min
+/// left", "paused, less than a minute left". It rounds a part minute up, the
+/// same as the menu's status line, so the tooltip and the menu read the same
+/// number at the same moment.
+fn paused_time_left(secs: u64) -> String {
     if secs < 60 {
-        return message("windows.tray.lessthanaminute", &[]);
+        return message("windows.ui.pausedlessthanaminuteleft", &[]);
     }
     let mins = secs.div_ceil(60);
-    if mins < 60 {
-        message(
-            "windows.ui.arg0min",
-            &[("arg0", Value::String(&(mins).to_string()))],
-        )
-    } else {
-        let (h, m) = (mins / 60, mins % 60);
-        if m == 0 {
-            message(
-                "windows.ui.arg0hr",
-                &[("arg0", Value::String(&(h).to_string()))],
-            )
-        } else {
-            message(
-                "windows.tray.hrmin",
-                &[
-                    ("count", Value::Cardinal((h) as i64)),
-                    ("count2", Value::Cardinal((m) as i64)),
-                ],
-            )
-        }
+    match (mins / 60, mins % 60) {
+        (0, m) => counted("windows.ui.pausedminutesleft", m),
+        (h, 0) => counted("windows.ui.pausedhoursleft", h),
+        (h, m) => message(
+            "windows.ui.pausedhoursminutesleft",
+            &[
+                ("hours", Value::String(&counted("windows.ui.hourscount", h))),
+                (
+                    "minutes",
+                    Value::String(&counted("windows.ui.minutescount", m)),
+                ),
+            ],
+        ),
     }
+}
+
+/// A message about one count.
+fn counted(id: &str, count: u64) -> String {
+    message(
+        id,
+        &[("count", Value::Cardinal(count.min(i32::MAX as u64) as i64))],
+    )
 }
 
 #[cfg(test)]
@@ -817,12 +794,16 @@ mod tests {
 
     #[test]
     fn remaining_formats_minutes_and_hours() {
-        assert_eq!(format_remaining(0), "less than a minute");
-        assert_eq!(format_remaining(59), "less than a minute");
-        assert_eq!(format_remaining(60), "1 min");
-        assert_eq!(format_remaining(14 * 60 + 30), "15 min");
-        assert_eq!(format_remaining(60 * 60), "1 hr");
-        assert_eq!(format_remaining(62 * 60), "1 hr 2 min");
+        for (secs, line) in [
+            (0, "paused, less than a minute left"),
+            (59, "paused, less than a minute left"),
+            (60, "paused, 1 min left"),
+            (14 * 60 + 30, "paused, 15 min left"),
+            (60 * 60, "paused, 1 hr left"),
+            (62 * 60, "paused, 1 hr 2 min left"),
+        ] {
+            assert_eq!(paused_time_left(secs), line, "{secs}s");
+        }
     }
 
     #[test]
@@ -831,7 +812,11 @@ mod tests {
             let PausedMenuStatus::Minutes(menu) = paused_menu_status(Some(secs)) else {
                 panic!("{secs}s should read in minutes");
             };
-            assert_eq!(format_remaining(secs), format!("{menu} min"), "{secs}s");
+            assert_eq!(
+                paused_time_left(secs),
+                counted("windows.ui.pausedminutesleft", menu),
+                "{secs}s"
+            );
         }
     }
 
@@ -1404,10 +1389,7 @@ mod tests {
         refused_waiting.sync.pairing.detail = Some("journal_refused".into());
         assert_eq!(
             menu_status_line(&refused_waiting),
-            message(
-                "windows.pill.refusedwaiting",
-                &[("waiting", Value::String("4"))]
-            )
+            counted("windows.pill.refusedwaitingcount", 4)
         );
         let mut first_attempt_failed = dump_with(PairingPhase::Failed, None, 0);
         first_attempt_failed.sync.pairing.detail = Some("pair_link".into());

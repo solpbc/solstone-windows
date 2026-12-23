@@ -1,0 +1,26 @@
+{
+  "description": "Technical details: how many copies the journal turned away, which the app will send again after a longer wait. 'waiting' agrees with 'copies'.",
+  "context": "Technical details: how many copies the journal turned away, which the app will send again after a longer wait. 'waiting' agrees with 'copies'.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 112,
+  "source_revision": "68a392c34ed6387681f6df5424e682789fc0b663f51e56f5bbbfd7eaf7ed36de",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

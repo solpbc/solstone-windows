@@ -12,6 +12,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - when connected to your journal with nothing waiting to upload, the solstone app does less background work while keeping your connection up to date.
 - while your screen and audio are on, the solstone app uses less CPU and writes to disk less often.
 - when the settings window is open or minimized, the solstone app does less background work, and the window refreshes when you bring it back.
+- when a folder, your screenshots or your Obsidian vault has just one thing to bring in, its progress line now says "item", "screenshot" or "note" instead of "items", "screenshots" or "notes".
 
 ## [2.0.82] - 2026-12-22
 

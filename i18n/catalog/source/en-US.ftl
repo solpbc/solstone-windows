@@ -255,8 +255,6 @@ windows.obsidian.chooseobsidianvault = choose your Obsidian vault
 
 
 
-windows.tray.hrmin = { $count } hr { $count2 } min
-
 windows.tray.lessthanaminute = less than a minute
 
 
@@ -280,8 +278,6 @@ windows.tray.checkforupdates = check for updates…
 
 
 
-
-windows.tray.pausedleft = paused, { $value } left
 
 
 
@@ -400,9 +396,10 @@ windows.ui.dayago = { $count ->
    *[other] { $count } days ago
 }
 
-windows.ui.delivered = { $value } delivered
-
-windows.ui.deliveredpending = { $value } delivered · { $value2 } pending
+windows.ui.deliveredcount = { $count ->
+    [one] { $count } delivered
+   *[other] { $count } delivered
+    }
 
 windows.ui.desktopactivity = desktop activity
 
@@ -454,8 +451,6 @@ windows.ui.hourago = { $count ->
 
 windows.ui.howoftentocheckforupdates = how often to check for updates
 
-windows.ui.hrlefthrminleftboth = { $count } hr { $count2 } min left
-
 
 windows.ui.ifyouhaventyetaddthe = if you haven't yet, add the solstone extension to a browser on this PC. what you share goes into your journal.
 
@@ -487,8 +482,6 @@ windows.ui.label = not paired. pair to sync your journal
 
 windows.ui.lastchecked = last checked
 
-
-windows.ui.lessthanaminuteleft = less than a minute left
 
 windows.ui.madebysolpbc = made by sol pbc.
 
@@ -538,7 +531,10 @@ windows.ui.notavailablerightnow = not available right now.
 windows.ui.notcheckedforupdatesyet = not checked for updates yet
 
 
-windows.ui.notesjournal = { $value } of { $value2 } notes in your journal
+windows.ui.notesinjournal = { $count ->
+    [one] { $sent } of { $found } note in your journal
+   *[other] { $sent } of { $found } notes in your journal
+    }
 
 windows.ui.nothingexcludedyet = nothing excluded yet
 
@@ -575,15 +571,16 @@ windows.ui.pairwithyourjournalfirst = pair with your journal first
 
 windows.ui.partvaultcantberead = part of this vault can't be read. check the permissions on the folders inside it. the rest of the vault keeps going into your journal.
 
-windows.ui.paused = paused, { $count }
-
 windows.ui.pausedwiththerestofthesolstone = paused with the rest of the solstone app. pausing doesn't hold back what's already taken in.
 
 windows.ui.pauseresume = pause / resume
 
 windows.ui.pausesallsources = pauses all sources.
 
-windows.ui.pending = { $value } pending
+windows.ui.pendingcount = { $count ->
+    [one] { $count } pending
+   *[other] { $count } pending
+    }
 
 windows.ui.placeholder = paste a pairing link from your journal
 
@@ -750,7 +747,10 @@ windows.ui.waitingjournalupdate = waiting for a journal update
 
 windows.ui.waitingreachjournal = waiting to reach your journal
 
-windows.ui.waitingsync = { $value } waiting to sync
+windows.ui.waitingsynccount = { $count ->
+    [one] { $count } waiting to sync
+   *[other] { $count } waiting to sync
+    }
 
 windows.ui.waitingtosync = waiting to sync
 
@@ -869,7 +869,10 @@ windows.ui.screenshots = screenshots
 
 windows.ui.arg0ofarg1inyourjournal = { $arg0 } of { $arg1 } in your journal
 
-windows.ui.arg0ofarg1screenshotsinyourjournal = { $arg0 } of { $arg1 } screenshots in your journal
+windows.ui.screenshotsinjournal = { $count ->
+    [one] { $done } of { $total } screenshot in your journal
+   *[other] { $done } of { $total } screenshots in your journal
+    }
 
 windows.ui.frombeforetoday = from before today
 
@@ -1072,8 +1075,6 @@ windows.ui.allcaughtup = all caught up
 
 windows.ui.everythingisinyourjournal = everything is in your journal
 
-windows.ui.offlinearg0waiting = offline · { $arg0 } waiting
-
 windows.ui.offline = offline
 
 windows.ui.connection = connection
@@ -1115,14 +1116,30 @@ windows.ui.homex4e7a5cec = ‹ home
 
 windows.ui.connectajournal = connect a journal
 
-windows.ui.arg0minleft = { $arg0 } min left
-
-windows.ui.arg0hrleft = { $arg0 } hr left
-
 
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = screen: { $arg0 } · computer sound: { $arg1 } · mic: { $arg2 } · desktop activity: { $arg3 }
 
-windows.ui.pausedarg0minleft = paused, { $arg0 } min left
+windows.ui.pausedminutesleft = { $count ->
+    [one] paused, { $count } min left
+   *[other] paused, { $count } min left
+    }
+
+windows.ui.pausedhoursleft = { $count ->
+    [one] paused, { $count } hr left
+   *[other] paused, { $count } hr left
+    }
+
+windows.ui.hourscount = { $count ->
+    [one] { $count } hr
+   *[other] { $count } hr
+    }
+
+windows.ui.minutescount = { $count ->
+    [one] { $count } min
+   *[other] { $count } min
+    }
+
+windows.ui.pausedhoursminutesleft = paused, { $hours } { $minutes } left
 
 windows.ui.arg0kb = { $arg0 } KB
 
@@ -1174,14 +1191,8 @@ windows.ui.errorword = error
 windows.ui.connectingx3d6df245 = connecting
 
 
-windows.ui.confirmthemarkarg0waiting = confirm the mark · { $arg0 } waiting
-
 windows.ui.arg0arg1 = { $arg0 }
     { $arg1 }
-
-windows.ui.arg0min = { $arg0 } min
-
-windows.ui.arg0hr = { $arg0 } hr
 
 
 
@@ -1211,9 +1222,9 @@ windows.ui.copythefulllinkfromyourchatandopenitagain = copy the full link from y
 
 windows.time.nextsave = in { $minutes }:{ $seconds }
 
-windows.exclusions.activityredacted = { $count ->
-        [one] { $display } frame kept out of your journal this session · { $more } more reached your journal with an excluded window blacked out
-       *[other] { $display } frames kept out of your journal this session · { $more } more reached your journal with an excluded window blacked out
+windows.exclusions.redactedcount = { $count ->
+    [one] { $display } more reached your journal with an excluded window blacked out
+   *[other] { $display } more reached your journal with an excluded window blacked out
     }
 
 windows.exclusions.activity = { $count ->
@@ -1263,19 +1274,31 @@ windows.quantity.hours = { $count ->
 
 windows.pill.refused = pair again
 
-windows.pill.refusedwaiting = pair again · { $waiting } waiting
+windows.pill.refusedwaitingcount = { $count ->
+    [one] pair again · { $count } waiting
+   *[other] pair again · { $count } waiting
+    }
 
 windows.pill.syncpaused = sync paused
 
-windows.pill.syncpausedwaiting = sync paused · { $waiting } waiting
+windows.pill.syncpausedwaitingcount = { $count ->
+    [one] sync paused · { $count } waiting
+   *[other] sync paused · { $count } waiting
+    }
 
 windows.pill.held = confirm the mark
 
-windows.pill.heldwaiting = confirm the mark · { $waiting } waiting
+windows.pill.heldwaitingcount = { $count ->
+    [one] confirm the mark · { $count } waiting
+   *[other] confirm the mark · { $count } waiting
+    }
 
 windows.pill.offline = offline
 
-windows.pill.offlinewaiting = offline · { $waiting } waiting
+windows.pill.offlinewaitingcount = { $count ->
+    [one] offline · { $count } waiting
+   *[other] offline · { $count } waiting
+    }
 
 windows.obsidian.warningdevicedate = your journal already has a vault named { $vault } from { $device }, last updated { $date }. if you continue, changes from both devices go into your journal.
 
@@ -1462,13 +1485,19 @@ windows.quantity.items = { $count ->
        *[other] { $display } items
     }
 
-windows.pill.readytoreview = { $display } ready to review
+windows.pill.readytoreviewcount = { $count ->
+    [one] { $count } ready to review
+   *[other] { $count } ready to review
+    }
 
 windows.import.readytoreviewword = ready to review
 
 windows.import.expiredword = expired
 
-windows.import.tilewaitingcount = { $display } waiting
+windows.import.waitingcount = { $count ->
+    [one] { $count } waiting
+   *[other] { $count } waiting
+    }
 
 windows.import.tilewaitingjournal = waiting for your journal
 
@@ -1540,7 +1569,10 @@ windows.import.statusattentionsub = open import to see why.
 
 windows.import.tilesendingbytes = { $sent } of { $total }
 
-windows.import.tilesendingbytesmore = { $sent } of { $total } · { $display } more waiting
+windows.import.tilesendingqueued = { $count ->
+    [one] { $sent } of { $total } · { $count } more waiting
+   *[other] { $sent } of { $total } · { $count } more waiting
+    }
 
 windows.import.tilechecking = checking file
 
@@ -1580,13 +1612,30 @@ windows.folders.two = { $first }, { $second }
 
 windows.folders.many = { $count } folders
 
-windows.folders.split = { $on } on · { $paused } paused
+windows.folders.oncount = { $count ->
+    [one] { $count } on
+   *[other] { $count } on
+    }
 
-windows.folders.tileprogress = { $folder } · { $done } of { $total } in your journal
+windows.folders.pausedcount = { $count ->
+    [one] { $count } paused
+   *[other] { $count } paused
+    }
 
-windows.folders.pageprogress = { $done } of { $total } items in your journal
+windows.folders.tileprogresscount = { $count ->
+    [one] { $folder } · { $done } of { $total } in your journal
+   *[other] { $folder } · { $done } of { $total } in your journal
+    }
 
-windows.folders.waiting = { $count } waiting to sync
+windows.folders.pageprogresscount = { $count ->
+    [one] { $done } of { $total } item in your journal
+   *[other] { $done } of { $total } items in your journal
+    }
+
+windows.folders.waitingcount = { $count ->
+    [one] { $display } waiting to sync
+   *[other] { $display } waiting to sync
+    }
 
 windows.folders.unpaired = changes wait on this PC until you connect a journal.
 
@@ -2020,11 +2069,27 @@ windows.dashboardlock.pin = use journal PIN instead
 
 windows.home.addmoresub = this PC, journal, imports
 
-windows.home.runningquietly = running quietly ({ $display })
+windows.home.allrunningcount = { $count ->
+    [one] running quietly ({ $display })
+   *[other] running quietly ({ $display })
+    }
 
-windows.home.pausedquietly = paused ({ $display })
+windows.home.allpausedcount = { $count ->
+    [one] paused ({ $display })
+   *[other] paused ({ $display })
+    }
 
-windows.home.runningandpaused = { $runningDisplay } running quietly, { $pausedDisplay } paused
+windows.home.runningcount = { $count ->
+    [one] { $display } running quietly
+   *[other] { $display } running quietly
+    }
+
+windows.home.pausedcount = { $count ->
+    [one] { $display } paused
+   *[other] { $display } paused
+    }
+
+windows.home.runningpausedpair = { $running }, { $paused }
 
 windows.home.discoveryobsidianheading = found on this PC: Obsidian
 
@@ -2930,15 +2995,24 @@ windows.screenshots.unreadable = can't read { $folder }.
 
 windows.ui.takeoutphotos.interrupted.journalerror.title = import needs attention
 
-windows.pill.syncing = { $display } syncing
+windows.pill.syncingcount = { $count ->
+    [one] { $count } syncing
+   *[other] { $count } syncing
+    }
 
 windows.pill.syncinglinger = syncing
 
-windows.pill.waiting = { $display } waiting
+windows.pill.waitingcount = { $count ->
+    [one] { $count } waiting
+   *[other] { $count } waiting
+    }
 
 windows.tray.connectedallcaughtup = connected · all caught up
 
-windows.tray.connectedwaiting = connected · { $display } waiting
+windows.tray.connectedwaitingcount = { $count ->
+    [one] connected · { $count } waiting
+   *[other] connected · { $count } waiting
+    }
 
 windows.ui.syncingtoyourjournal = syncing to your journal…
 
@@ -2948,7 +3022,10 @@ windows.technical.onthisdevice = on this PC
 
 windows.technical.quarantinenote = items that couldn't finish saving or go into your journal. they stay here unless you remove them.
 
-windows.technical.refusednote = { $display } waiting longer before trying again.
+windows.technical.refusedcount = { $count ->
+    [one] { $count } waiting longer before trying again.
+   *[other] { $count } waiting longer before trying again.
+    }
 
 windows.technical.remove = remove
 

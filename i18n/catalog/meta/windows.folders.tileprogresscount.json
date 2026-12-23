@@ -1,0 +1,38 @@
+{
+  "description": "Folder tile while a folder's older items go in: $done of its $total items are in the journal. $folder is the folder's name. The count is how many are in the journal, the same number as $done, and a verb agrees with it.",
+  "context": "Folder tile while a folder's older items go in: $done of its $total items are in the journal. $folder is the folder's name. The count is how many are in the journal, the same number as $done, and a verb agrees with it.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "folder",
+      "type": "string"
+    },
+    {
+      "name": "done",
+      "type": "string"
+    },
+    {
+      "name": "total",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 126,
+  "source_revision": "e10ed242eb98d8e3a9f8fa71896d2ad2a657f73fd6eb4118331d2a3cfb4b51ec",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

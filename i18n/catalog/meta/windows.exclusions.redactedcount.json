@@ -1,0 +1,30 @@
+{
+  "description": "Follows a line saying how many frames were kept out of the journal this session, on the same line after a middle dot: how many more frames did reach it, with an excluded window blacked out. The words agree with 'frames'. $display is the count as shown.",
+  "context": "Follows a line saying how many frames were kept out of the journal this session, on the same line after a middle dot: how many more frames did reach it, with an excluded window blacked out. The words agree with 'frames'. $display is the count as shown.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    },
+    {
+      "name": "display",
+      "type": "string"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 168,
+  "source_revision": "0f8bc0a79781e9a0e5ff4ce3b023fea989881cf45160bc69b45ca66b2084f984",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

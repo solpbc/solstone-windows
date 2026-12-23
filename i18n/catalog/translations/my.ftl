@@ -238,8 +238,6 @@ windows.notice.yourjournalisoutofreach = သင့်ဂျာနယ်ကို
 
 windows.obsidian.chooseobsidianvault = Obsidian vault ရွေး
 
-windows.tray.hrmin = { $count } နာရီ { $count2 } မိနစ်
-
 windows.tray.lessthanaminute = တစ်မိနစ်အောက်
 
 windows.tray.needsarestart = ပြန်စတင်ရန် လိုသည်
@@ -259,8 +257,6 @@ windows.tray.updateavailable = အပ်ဒိတ် ရရှိနိုင်
 windows.tray.updatecheckfailed = အပ်ဒိတ်ရှိမရှိ စစ်ဆေး၍ မရပါ
 
 windows.tray.checkforupdates = အပ်ဒိတ် ရှိမရှိ စစ်ဆေး…
-
-windows.tray.pausedleft = ခဏရပ်ထားသည်၊ { $value } ကျန်သည်
 
 windows.tray.solstonewaitingforyoutoconfirmyour = solstone · ဂျာနယ်၏ အမှတ်အသားကို အတည်ပြုရန် စောင့်နေသည်
 
@@ -363,10 +359,6 @@ windows.ui.dayago =
        *[other] လွန်ခဲ့သည့် { $count } ရက်က
     }
 
-windows.ui.delivered = { $value } ပို့ပြီး
-
-windows.ui.deliveredpending = { $value } ပို့ပြီး · { $value2 } ပို့ရန် စောင့်နေသည်
-
 windows.ui.desktopactivity = ဒက်စတော့ အသုံးပြုမှု
 
 windows.ui.devicechoice = စက်ရွေးချယ်မှု
@@ -410,8 +402,6 @@ windows.ui.hourago =
 
 windows.ui.howoftentocheckforupdates = အပ်ဒိတ် ရှိမရှိ မည်မျှမကြာခဏ စစ်ဆေးမည်
 
-windows.ui.hrlefthrminleftboth = { $count } နာရီ { $count2 } မိနစ် ကျန်သည်
-
 windows.ui.ifyouhaventyetaddthe = မထည့်ရသေးလျှင် ဤ PC ရှိ ဘရောက်ဇာတစ်ခုတွင် solstone အက်ပ်တိုးချဲ့ချက်ကို ထည့်ပါ။ မျှဝေသမျှ ဂျာနယ်ထဲ ဝင်သည်။
 
 windows.ui.inputgain = အဝင်အသံ မြှင့်တင်မှု
@@ -437,8 +427,6 @@ windows.ui.keptonthispcnotreachingyour = ဤ PC တွင် သိမ်းထ�
 windows.ui.label = တွဲမချိတ်ရသေးပါ။ ဂျာနယ် ထပ်တူညှိရန် တွဲချိတ်ပါ။
 
 windows.ui.lastchecked = နောက်ဆုံး စစ်ဆေးချိန်
-
-windows.ui.lessthanaminuteleft = တစ်မိနစ်အောက် ကျန်သည်
 
 windows.ui.madebysolpbc = sol pbc က ပြုလုပ်သည်။
 
@@ -481,8 +469,6 @@ windows.ui.notavailablerightnow = ယခု မရနိုင်ပါ။
 
 windows.ui.notcheckedforupdatesyet = အပ်ဒိတ် ရှိမရှိ မစစ်ရသေးပါ
 
-windows.ui.notesjournal = မှတ်စု { $value2 } ခုအနက် { $value } ခု ဂျာနယ်ထဲတွင် ရှိသည်
-
 windows.ui.nothingexcludedyet = ဘာမှ မချန်ထားသေးပါ
 
 windows.ui.notreported = မဖော်ပြထားပါ
@@ -517,15 +503,11 @@ windows.ui.pairwithyourjournalfirst = ဂျာနယ်နှင့် ဦး�
 
 windows.ui.partvaultcantberead = ဤ vault ၏ တစ်ပိုင်းကို ဖတ်မရပါ။ အတွင်းရှိ ဖိုင်တွဲများ၏ ခွင့်ပြုချက်များကို စစ်ဆေးပါ။ vault ၏ ကျန်အပိုင်းက ဂျာနယ်ထဲ ဝင်နေဆဲ ဖြစ်သည်။
 
-windows.ui.paused = ခဏရပ်ထားသည်၊ { $count }
-
 windows.ui.pausedwiththerestofthesolstone = solstone အက်ပ်၏ ကျန်အပိုင်းများနှင့်အတူ ခဏရပ်ထားသည်။ ခဏရပ်ထားခြင်းကြောင့် လက်ခံထားပြီးသားများ ပို့ခြင်း မရပ်ပါ။
 
 windows.ui.pauseresume = ခဏရပ် / ဆက်လုပ်
 
 windows.ui.pausesallsources = ရင်းမြစ်အားလုံးကို ခဏရပ်သည်။
-
-windows.ui.pending = { $value } ပို့ရန် စောင့်နေသည်
 
 windows.ui.placeholder = ဂျာနယ်မှ တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
 
@@ -681,8 +663,6 @@ windows.ui.waitingjournalupdate = ဂျာနယ် အပ်ဒိတ်ကိ
 
 windows.ui.waitingreachjournal = ဂျာနယ်သို့ ရောက်ရန် စောင့်နေသည်
 
-windows.ui.waitingsync = { $value } ထပ်တူညှိရန် စောင့်နေသည်
-
 windows.ui.waitingtosync = ထပ်တူညှိရန် စောင့်နေသည်
 
 windows.ui.whatanswered = တုံ့ပြန်ခဲ့သည့်အရာ
@@ -796,8 +776,6 @@ windows.ui.waitingforyouranswer = အဖြေကို စောင့်နေ
 windows.ui.screenshots = မျက်နှာပြင်ပုံများ
 
 windows.ui.arg0ofarg1inyourjournal = { $arg1 } ခုအနက် { $arg0 } ခု ဂျာနယ်ထဲတွင် ရှိသည်
-
-windows.ui.arg0ofarg1screenshotsinyourjournal = မျက်နှာပြင်ပုံ { $arg1 } ပုံအနက် { $arg0 } ပုံ ဂျာနယ်ထဲတွင် ရှိသည်
 
 windows.ui.frombeforetoday = ယနေ့ မတိုင်မီက
 
@@ -995,8 +973,6 @@ windows.ui.allcaughtup = ပို့ရန် ကျန်သည် မရှ�
 
 windows.ui.everythingisinyourjournal = အားလုံး သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 
-windows.ui.offlinearg0waiting = အော့ဖ်လိုင်း · { $arg0 } စောင့်နေသည်
-
 windows.ui.offline = အော့ဖ်လိုင်း
 
 windows.ui.connection = ချိတ်ဆက်မှု
@@ -1037,13 +1013,7 @@ windows.ui.homex4e7a5cec = ‹ ပင်မ
 
 windows.ui.connectajournal = ဂျာနယ် ချိတ်ဆက်
 
-windows.ui.arg0minleft = { $arg0 } မိနစ် ကျန်သည်
-
-windows.ui.arg0hrleft = { $arg0 } နာရီ ကျန်သည်
-
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = မျက်နှာပြင် — { $arg0 } · ကွန်ပျူတာအသံ — { $arg1 } · မိုက်ခရိုဖုန်း — { $arg2 } · ဒက်စတော့ အသုံးပြုမှု — { $arg3 }
-
-windows.ui.pausedarg0minleft = ခဏရပ်ထားသည်၊ { $arg0 } မိနစ် ကျန်သည်
 
 windows.ui.arg0kb = { $arg0 } KB
 
@@ -1091,15 +1061,9 @@ windows.ui.errorword = အမှား
 
 windows.ui.connectingx3d6df245 = ချိတ်ဆက်နေသည်
 
-windows.ui.confirmthemarkarg0waiting = အမှတ်အသား အတည်ပြု · { $arg0 } စောင့်နေသည်
-
 windows.ui.arg0arg1 =
     { $arg0 }
         { $arg1 }
-
-windows.ui.arg0min = { $arg0 } မိနစ်
-
-windows.ui.arg0hr = { $arg0 } နာရီ
 
 windows.ui.value15minutes = 15 မိနစ်
 
@@ -1126,11 +1090,6 @@ windows.ui.thisjournallinkisntvalid = ဤဂျာနယ်လင့်ခ် �
 windows.ui.copythefulllinkfromyourchatandopenitagain = စကားပြောခန်းမှ လင့်ခ်အပြည့်အစုံကို ကူးယူပြီး ပြန်ဖွင့်ပါ။
 
 windows.time.nextsave = { $minutes }:{ $seconds } ကြာလျှင်
-
-windows.exclusions.activityredacted =
-    { $count ->
-        *[other] ဤအသုံးပြုချိန်အတွင်း ဖရိမ် { $display } ခုကို ဂျာနယ်ထဲ မဝင်အောင် ချန်ထားသည် · နောက်ထပ် ဖရိမ် { $more } ခုတွင် ချန်ထားသည့် ဝင်းဒိုးကို အမည်းဖြင့် ဖုံးပြီး ဂျာနယ်ထဲ ပို့ခဲ့သည်
-    }
 
 windows.exclusions.activity =
     { $count ->
@@ -1179,19 +1138,11 @@ windows.quantity.hours =
 
 windows.pill.refused = ပြန်တွဲချိတ်
 
-windows.pill.refusedwaiting = ပြန်တွဲချိတ် · { $waiting } စောင့်နေသည်
-
 windows.pill.syncpaused = ထပ်တူညှိမှု ခဏရပ်ထားသည်
-
-windows.pill.syncpausedwaiting = ထပ်တူညှိမှု ခဏရပ်ထားသည် · { $waiting } စောင့်နေသည်
 
 windows.pill.held = အမှတ်အသား အတည်ပြု
 
-windows.pill.heldwaiting = အမှတ်အသား အတည်ပြု · { $waiting } စောင့်နေသည်
-
 windows.pill.offline = အော့ဖ်လိုင်း
-
-windows.pill.offlinewaiting = အော့ဖ်လိုင်း · { $waiting } စောင့်နေသည်
 
 windows.obsidian.warningdevicedate = { $device } မှ { $vault } အမည်ရှိ vault သည် ဂျာနယ်ထဲတွင် ရှိပြီးသား ဖြစ်သည်။ နောက်ဆုံး အပ်ဒိတ်မှာ { $date } ဖြစ်သည်။ ဆက်လုပ်လျှင် စက်နှစ်လုံးစလုံးမှ ပြောင်းလဲမှုများ ဂျာနယ်ထဲ ဝင်မည်။
 
@@ -1378,13 +1329,9 @@ windows.quantity.items =
         *[other] { $display } ခု
     }
 
-windows.pill.readytoreview = { $display } ခု ပြန်စစ်နိုင်ပြီ
-
 windows.import.readytoreviewword = ပြန်စစ်နိုင်ပြီ
 
 windows.import.expiredword = သက်တမ်းကုန်ပြီ
-
-windows.import.tilewaitingcount = { $display } ခု စောင့်နေသည်
 
 windows.import.tilewaitingjournal = ဂျာနယ်ကို စောင့်နေသည်
 
@@ -1442,8 +1389,6 @@ windows.import.statusattentionsub = အကြောင်းရင်းကိ�
 
 windows.import.tilesendingbytes = { $total } အနက် { $sent }
 
-windows.import.tilesendingbytesmore = { $total } အနက် { $sent } · နောက်ထပ် { $display } ခု စောင့်နေသည်
-
 windows.import.tilechecking = ဖိုင်ကို စစ်ဆေးနေသည်
 
 windows.import.rowprogress = { $total } အနက် { $sent } ({ $percent }%)
@@ -1481,14 +1426,6 @@ windows.folders.oneintro = ယင်းကို ဖွင့်ထားချ�
 windows.folders.two = { $first }၊ { $second }
 
 windows.folders.many = ဖိုင်တွဲ { $count } ခု
-
-windows.folders.split = { $on } ခု ဖွင့်ထား · { $paused } ခု ခဏရပ်ထား
-
-windows.folders.tileprogress = { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
-windows.folders.pageprogress = { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
-
-windows.folders.waiting = { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
 
 windows.folders.unpaired = ဂျာနယ်တစ်ခု မချိတ်ဆက်မချင်း ပြောင်းလဲမှုများ ဤ PC တွင် စောင့်နေသည်။
 
@@ -1787,12 +1724,6 @@ windows.dashboardlock.retry = လော့ခ်ဖွင့်ခြင်း �
 windows.dashboardlock.pin = ဂျာနယ် PIN ကိုသာ သုံး
 
 windows.home.addmoresub = ဤ PC၊ ဂျာနယ်၊ ထည့်သွင်းမှုများ
-
-windows.home.runningquietly = တိတ်တဆိတ် လည်ပတ်နေသည် ({ $display })
-
-windows.home.pausedquietly = ခဏရပ်ထားသည် ({ $display })
-
-windows.home.runningandpaused = { $runningDisplay } ခု တိတ်တဆိတ် လည်ပတ်နေသည်၊ { $pausedDisplay } ခု ခဏရပ်ထား
 
 windows.home.discoveryobsidianheading = ဤ PC တွင် တွေ့ရှိ: Obsidian
 
@@ -2750,9 +2681,7 @@ windows.notices.recovery = ထိုအသိပေးချက်ကို ဖ�
 windows.notices.section = အသိပေးချက်များ
 windows.notices.toggle = ဤ PC ပေါ်ရှိ အသိပေးချက်များ
 windows.notices.unpaired = အသိပေးချက် ယခင်မှတ်တမ်းကို ဖတ်ရန် ဂျာနယ် အရင် တွဲချိတ်ပါ။
-windows.pill.syncing = { $display } ခု ထပ်တူညှိနေသည်
 windows.pill.syncinglinger = ထပ်တူညှိနေသည်
-windows.pill.waiting = { $display } ခု စောင့်နေသည်
 windows.screen.activitydegradeddetail = ဤ PC တွင် မျက်နှာပြင်အသုံးပြုမှု လက်ခံရရှိမှု ရပ်သွားသည်။ ယခု မလိုအပ်ပါက မျက်နှာပြင်အသုံးပြုမှုကို ပိတ်ပါ။
 windows.screen.activityfaultdetail = ထပ်စမ်းပြီးနောက် မျက်နှာပြင်အသုံးပြုမှု လက်ခံရရှိမှု ရပ်သွားသည်။ ထပ်စမ်းရန် လက်ခံရရှိမှု ပြန်စတင်ပါ။
 windows.screen.activityfaulttile = မျက်နှာပြင်အသုံးပြုမှု လက်ခံရရှိမှု ရပ်သွားသည်။
@@ -2767,7 +2696,6 @@ windows.screenshots.unreadable = { $folder } ကို ဖတ်မရပါ။
 windows.technical.listfailed = ဆိုင်းထားသည့် အရာများကို ယခု ဖတ်မရပါ။
 windows.technical.onthisdevice = ဤ PC တွင်
 windows.technical.quarantinenote = သိမ်းဆည်းမှု မပြီးဆုံးနိုင်ခဲ့သည့် သို့မဟုတ် သင့်ဂျာနယ်ထဲသို့ မဝင်နိုင်ခဲ့သည့် အရာများ။ ဖယ်ရှားမချင်း ဤနေရာတွင် ဆက်ရှိနေမည်။
-windows.technical.refusednote = ထပ်မစမ်းမီ { $display } ခု ပိုကြာအောင် စောင့်နေသည်။
 windows.technical.remove = ဖယ်ရှား
 windows.technical.removeconfirm = ဤ PC မှ ဖယ်ရှားမည်လား။
 windows.technical.removefailed = ဤအရာကို ယခု ဖယ်ရှားမရပါ။
@@ -2783,7 +2711,6 @@ windows.tile.notice.offline = သင့်ဂျာနယ်သို့ ယခ�
 windows.tile.notice.unpaired = ဤ tile ကို ဖွင့်ရန် သင့်ဂျာနယ်ကို ချိတ်ဆက်ပါ။
 windows.tile.window.title = { $name } · { $origin }
 windows.tray.connectedallcaughtup = ချိတ်ဆက်ထားသည် · အားလုံး ပြီးပြီ
-windows.tray.connectedwaiting = ချိတ်ဆက်ထားသည် · { $display } ခု စောင့်နေသည်
 windows.ui.syncingtoyourjournal = ဂျာနယ်ထဲ ပို့နေသည်…
 windows.ui.takeoutphotos.interrupted.journalerror.title = ထည့်သွင်းမှု စစ်ဆေးရန်လိုသည်
 windows.ui.whatiswaiting = စောင့်နေသည့်အရာများ

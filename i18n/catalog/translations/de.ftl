@@ -328,11 +328,6 @@ windows.exclusions.activity = { $count ->
        *[other] { $display } Bildschirmbilder in dieser Sitzung aus deinem Journal herausgehalten
     }
 
-windows.exclusions.activityredacted = { $count ->
-        [one] { $display } Bildschirmbild in dieser Sitzung aus deinem Journal herausgehalten · { $more } weitere sind mit einem geschwärzten ausgeschlossenen Fenster in deinem Journal angekommen
-       *[other] { $display } Bildschirmbilder in dieser Sitzung aus deinem Journal herausgehalten · { $more } weitere sind mit einem geschwärzten ausgeschlossenen Fenster in deinem Journal angekommen
-    }
-
 windows.export.savingfromjournal = Kopie aus deinem Journal wird gespeichert.
 
 windows.folders.addfolder = Ordner hinzufügen
@@ -519,8 +514,6 @@ windows.folders.overlapoverride = diesen Ordner trotzdem verwenden
 
 windows.folders.overlapscreenshots = deinem Ordner für Bildschirmfotos ({ $name })
 
-windows.folders.pageprogress = { $done } von { $total } Elementen in deinem Journal
-
 windows.folders.pausedcomputer = Änderungen warten auf diesem PC.
 
 windows.folders.pausedfolder = du hast den Abgleich für diesen Ordner pausiert. Änderungen warten auf diesem PC, bis du den Abgleich fortsetzt.
@@ -575,13 +568,9 @@ windows.folders.spanthirty = die letzten 30 Tage
 
 windows.folders.spanyear = das letzte Jahr
 
-windows.folders.split = { $on } an · { $paused } pausiert
-
 windows.folders.startfromtoday = ab heute beginnen
 
 windows.folders.stays = was schon in deinem Journal ist, bleibt dort, wenn du eine Datei aus dem Ordner löschst, pausierst oder die Quelle ausschaltest.
-
-windows.folders.tileprogress = { $folder } · { $done } von { $total } in deinem Journal
 
 windows.folders.tiletitle = Ordner
 
@@ -590,8 +579,6 @@ windows.folders.two = { $first }, { $second }
 windows.folders.unpaired = Änderungen warten auf diesem PC, bis du ein Journal verbindest.
 
 windows.folders.unreadable = { $folder } kann nicht gelesen werden.
-
-windows.folders.waiting = { $count } auf den Abgleich wartend
 
 windows.folders.whatcomesin = was übernommen wird
 
@@ -614,12 +601,6 @@ windows.home.discoveryobsidianmany = { $count ->
 windows.home.discoveryobsidianone = schalte Obsidian ein, um Notizen aus { $vault } in dein Journal zu bringen.
 
 windows.home.discoveryturnon = einschalten
-
-windows.home.pausedquietly = pausiert ({ $display })
-
-windows.home.runningandpaused = { $runningDisplay } ruhig laufend, { $pausedDisplay } pausiert
-
-windows.home.runningquietly = ruhig laufend ({ $display })
 
 windows.import.allhistory = der gesamte Importverlauf in deinem Journal
 
@@ -717,14 +698,10 @@ windows.import.tilereadycount = { $display } bereit in deinem Journal
 
 windows.import.tilesendingbytes = { $sent } von { $total }
 
-windows.import.tilesendingbytesmore = { $sent } von { $total } · { $display } weitere ausstehend
-
 windows.import.tilesendingcount = { $count ->
         [one] { $display } Datei
        *[other] { $display } Dateien
     }
-
-windows.import.tilewaitingcount = in Wartestellung: { $display }
 
 windows.import.tilewaitingjournal = wartet auf dein Journal
 
@@ -788,21 +765,11 @@ windows.obsidian.warningdevicedate = dein Journal hat bereits einen Vault namens
 
 windows.pill.held = die mark bestätigen
 
-windows.pill.heldwaiting = die mark bestätigen · wartend: { $waiting }
-
 windows.pill.offline = offline
-
-windows.pill.offlinewaiting = offline · wartend: { $waiting }
-
-windows.pill.readytoreview = { $display } bereit zum Prüfen
 
 windows.pill.refused = erneut koppeln
 
-windows.pill.refusedwaiting = erneut koppeln · wartend: { $waiting }
-
 windows.pill.syncpaused = Abgleich pausiert
-
-windows.pill.syncpausedwaiting = Abgleich pausiert · wartend: { $waiting }
 
 windows.quantity.hours = { $count ->
         [one] { $display } Stunde
@@ -921,8 +888,6 @@ windows.time.takenhours = { $count ->
 
 windows.tray.checkforupdates = nach Aktualisierungen suchen…
 
-windows.tray.hrmin = { $count } h { $count2 } min
-
 windows.tray.lessthanaminute = weniger als eine Minute
 
 windows.tray.needsarestart = braucht einen Neustart
@@ -934,8 +899,6 @@ windows.tray.onconnectedtoyourjournal = an, verbunden mit deinem Journal
 windows.tray.onnotconnectedtoajournal = an, nicht verbunden mit einem Journal
 
 windows.tray.onsavedonthispc = an, auf diesem PC gespeichert
-
-windows.tray.pausedleft = pausiert, { $value } übrig
 
 windows.tray.solstonewaitingforyoutoconfirmyour = solstone · wartet darauf, dass du die mark deines Journals bestätigst
 
@@ -1012,10 +975,6 @@ windows.ui.arg0bytes = { $arg0 } Byte
 
 windows.ui.arg0gb = { $arg0 } GB
 
-windows.ui.arg0hr = { $arg0 } h
-
-windows.ui.arg0hrleft = { $arg0 } h übrig
-
 windows.ui.arg0kb = { $arg0 } KB
 
 windows.ui.arg0kbx75b11ba1 = { $arg0 } KB
@@ -1024,17 +983,11 @@ windows.ui.arg0mb = { $arg0 } MB
 
 windows.ui.arg0mbxff882f00 = { $arg0 } MB
 
-windows.ui.arg0min = { $arg0 } min
-
 windows.ui.arg0minago = vor { $arg0 } min
-
-windows.ui.arg0minleft = { $arg0 } min übrig
 
 windows.ui.arg0needsattention = { $arg0 } braucht Aufmerksamkeit
 
 windows.ui.arg0ofarg1inyourjournal = { $arg0 } von { $arg1 } in deinem Journal
-
-windows.ui.arg0ofarg1screenshotsinyourjournal = { $arg0 } von { $arg1 } Bildschirmfotos in deinem Journal
 
 windows.ui.arg0tb = { $arg0 } TB
 
@@ -1107,8 +1060,6 @@ windows.ui.computersound = Computerton
 windows.ui.computersoundlevel = Lautstärke des PC-Tons
 
 windows.ui.confirmthemark = die mark bestätigen
-
-windows.ui.confirmthemarkarg0waiting = die mark bestätigen · wartend: { $arg0 }
 
 windows.ui.confirmyourjournalsmarktoopen = die mark deines Journals bestätigen, um es zu öffnen
 
@@ -1194,10 +1145,6 @@ windows.ui.dayago = { $count ->
 }
 
 windows.ui.december = Dezember
-
-windows.ui.delivered = { $value } zugestellt
-
-windows.ui.deliveredpending = { $value } zugestellt · { $value2 } ausstehend
 
 windows.ui.desktopactivity = Desktop-Aktivität
 
@@ -1288,8 +1235,6 @@ windows.ui.hourago = { $count ->
 
 windows.ui.howoftentocheckforupdates = wie oft nach Aktualisierungen suchen
 
-windows.ui.hrlefthrminleftboth = { $count } h { $count2 } min übrig
-
 windows.ui.idle = im Leerlauf
 
 windows.ui.ifyouhaventyetaddthe = wenn du es noch nicht getan hast, füge die solstone-Erweiterung einem Browser auf diesem PC hinzu. was du teilst, geht in dein Journal.
@@ -1351,8 +1296,6 @@ windows.ui.lastreached = zuletzt erreicht
 windows.ui.lasttakenin = zuletzt entgegengenommen
 
 windows.ui.leftout = ausgelassen
-
-windows.ui.lessthanaminuteleft = weniger als eine Minute übrig
 
 windows.ui.madebysolpbc = von sol pbc gemacht.
 
@@ -1437,8 +1380,6 @@ windows.ui.notavailablerightnow = gerade nicht verfügbar.
 
 windows.ui.notcheckedforupdatesyet = noch nicht nach Aktualisierungen gesucht
 
-windows.ui.notesjournal = { $value } von { $value2 } Notizen in deinem Journal
-
 windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = geht gerade nicht ins Journal. der Grund steht dabei.
 
 windows.ui.nothingexcludedyet = noch nichts ausgeschlossen
@@ -1466,8 +1407,6 @@ windows.ui.november = November
 windows.ui.october = Oktober
 
 windows.ui.offline = offline
-
-windows.ui.offlinearg0waiting = offline · wartend: { $arg0 }
 
 windows.ui.onlywhatthesolstoneappcantellisascreenshotcomesi = es kommt nur herein, was die solstone-App als Bildschirmfoto erkennt.
 
@@ -1511,10 +1450,6 @@ windows.ui.pairwithyourjournalfirst = zuerst mit deinem Journal koppeln
 
 windows.ui.partvaultcantberead = ein Teil des Vaults ist nicht lesbar. prüfe die Berechtigungen der Unterordner. der Rest geht weiter in dein Journal.
 
-windows.ui.paused = pausiert, { $count }
-
-windows.ui.pausedarg0minleft = pausiert, noch { $arg0 } min
-
 windows.ui.pausedlessthanaminuteleft = pausiert, weniger als eine Minute übrig
 
 windows.ui.pauseduntilyouresume = pausiert, bis du fortsetzt
@@ -1528,8 +1463,6 @@ windows.ui.pausedxa7a9dc5b = pausiert
 windows.ui.pauseresume = pausieren / fortsetzen
 
 windows.ui.pausesallsources = pausiert alle Quellen.
-
-windows.ui.pending = { $value } ausstehend
 
 windows.ui.placeholder = füge einen Kopplungs-Link aus deinem Journal ein
 
@@ -1826,8 +1759,6 @@ windows.ui.waitingforyoutoconfirmyourjournalsmark = wartet darauf, dass du die m
 windows.ui.waitingjournalupdate = wartet auf eine Aktualisierung des Journals
 
 windows.ui.waitingreachjournal = wartet darauf, dein Journal zu erreichen
-
-windows.ui.waitingsync = { $value } warten auf den Abgleich
 
 windows.ui.waitingtogotoyourjournal = wartet auf dein Journal
 
@@ -2812,9 +2743,7 @@ windows.notices.recovery = diese Benachrichtigung konnte nicht geöffnet werden.
 windows.notices.section = Benachrichtigungen
 windows.notices.toggle = Benachrichtigungen auf diesem PC
 windows.notices.unpaired = kopple zuerst ein Journal, um den Benachrichtigungsverlauf zu lesen.
-windows.pill.syncing = wird abgeglichen: { $display }
 windows.pill.syncinglinger = wird abgeglichen
-windows.pill.waiting = wartend: { $display }
 windows.screen.activitydegradeddetail = die Desktop-Aktivitäts-Annahme wurde auf diesem PC gestoppt. schalte Desktop-Aktivität aus, wenn du sie gerade nicht brauchst.
 windows.screen.activityfaultdetail = die Desktop-Aktivitäts-Annahme wurde nach erneuten Versuchen gestoppt. starte die Annahme neu, um es noch einmal zu versuchen.
 windows.screen.activityfaulttile = Desktop-Aktivitäts-Annahme gestoppt.
@@ -2829,7 +2758,6 @@ windows.screenshots.unreadable = { $folder } kann nicht gelesen werden.
 windows.technical.listfailed = zurückgehaltene Elemente konnten gerade nicht gelesen werden.
 windows.technical.onthisdevice = auf diesem PC
 windows.technical.quarantinenote = Elemente, die nicht fertig gespeichert werden oder nicht in dein Journal gehen konnten. sie bleiben hier, solange du sie nicht entfernst.
-windows.technical.refusednote = länger wartend vor erneutem Versuch: { $display }
 windows.technical.remove = entfernen
 windows.technical.removeconfirm = von diesem PC entfernen?
 windows.technical.removefailed = dieses Element konnte gerade nicht entfernt werden.
@@ -2845,7 +2773,6 @@ windows.tile.notice.offline = dein Journal ist gerade nicht erreichbar. verbinde
 windows.tile.notice.unpaired = verbinde dein Journal, um diese Kachel zu öffnen.
 windows.tile.window.title = { $name } · { $origin }
 windows.tray.connectedallcaughtup = verbunden · alles auf dem neuesten Stand
-windows.tray.connectedwaiting = verbunden · wartend: { $display }
 windows.ui.syncingtoyourjournal = wird mit deinem Journal abgeglichen…
 windows.ui.takeoutphotos.interrupted.journalerror.title = Import braucht Aufmerksamkeit
 windows.ui.whatiswaiting = was wartet

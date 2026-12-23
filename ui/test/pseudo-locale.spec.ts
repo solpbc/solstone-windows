@@ -369,9 +369,9 @@ describe("en-XA pseudo-locale sweep", () => {
     // 6: Desktop shell views across widths and pill states
     const shellCases: Array<[string, Partial<DeskView>]> = [
       ["desk:full-connected", {}],
-      ["desk:narrower-paused", { width: "narrower", pausedLine: t("windows.ui.pausedarg0minleft", { arg0: "15" }), badges: ["updates"] }],
+      ["desk:narrower-paused", { width: "narrower", pausedLine: t("windows.ui.pausedminutesleft", { count: 15 }), badges: ["updates"] }],
       ["desk:phone-pane", { width: "phone", phoneShowsPane: true, paneIsStatus: false, paneTitle: t("windows.ui.screen"), pageVerdict: { word: "needs attention", switchOn: true, switchLabel: t("windows.ui.screen") } }],
-      ["desk:syncing", { pillKind: "syncing", pill: t("windows.pill.syncing", { display: "3" }), leadHeadline: "3", leadLines: [t("windows.ui.syncingtoyourjournal")], leadIsCount: true, leadSyncingPulse: true }],
+      ["desk:syncing", { pillKind: "syncing", pill: t("windows.pill.syncingcount", { count: 3 }), leadHeadline: "3", leadLines: [t("windows.ui.syncingtoyourjournal")], leadIsCount: true, leadSyncingPulse: true }],
       ["desk:waiting-row", { waitingSources: [{ id: "screen", name: t("windows.ui.screen") }] }],
       ["desk:shelf-help", { row: "help", shelfPage: true }],
       ["desk:unpaired-no-foot", { showJournalFoot: false, connected: false, pill: t("windows.ui.onthisdevice"), rows: [] }],

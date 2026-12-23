@@ -2327,8 +2327,8 @@ function presentedPairing(pairing: PairingState): PairingState {
 
 function uploadLabel(upload: UploadStatus): string {
   const parts = [
-    t("windows.ui.delivered", { "value": String(upload.uploaded_segments) }),
-    t("windows.ui.pending", { "value": String(upload.pending_segments) }),
+    t("windows.ui.deliveredcount", { count: upload.uploaded_segments }),
+    t("windows.ui.pendingcount", { count: upload.pending_segments }),
   ];
   return parts.join(" · ");
 }
@@ -3645,8 +3645,12 @@ function exclusionActivityLabel(health: ExclusionHealth | null): string {
   if (!health || !health.rules_active) return t("windows.ui.noexclusionsactive");
   const dropped = health.frames_dropped;
   const redacted = health.frames_redacted;
-  if (redacted > 0) return t("windows.exclusions.activityredacted", {count: dropped, display: number(dropped, {useGrouping:false}), more: number(redacted, {useGrouping:false})});
-  return t("windows.exclusions.activity", { count: dropped, display: number(dropped, { useGrouping: false }) });
+  const kept = t("windows.exclusions.activity", { count: dropped, display: number(dropped, { useGrouping: false }) });
+  if (redacted > 0) {
+    const more = t("windows.exclusions.redactedcount", { count: redacted, display: number(redacted, { useGrouping: false }) });
+    return [kept, more].join(" · ");
+  }
+  return kept;
 }
 
 // A removable list of string values (excluded exes / title keywords).
@@ -3940,22 +3944,22 @@ function resetRoot(rootId: string): void {
 
 // Pause detail for the status line: "paused, 14 min left" while a bounded pause
 // counts down, plain "paused" otherwise (indefinite, or no detail yet).
-function pauseRemainingLabel(secs: number): string {
+function pausedStatusText(secs: number): string {
   // Rounds a part minute up, like the header's "paused, N min left" beside it.
   if (secs < 60) {
-    return t("windows.ui.lessthanaminuteleft");
+    return t("windows.ui.pausedlessthanaminuteleft");
   }
   const mins = Math.ceil(secs / 60);
   if (mins < 60) {
-    return t("windows.ui.arg0minleft", { "arg0": String(mins) });
+    return t("windows.ui.pausedminutesleft", { count: mins });
   }
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return m === 0 ? t("windows.ui.arg0hrleft", { "arg0": String(h) }) : t("windows.ui.hrlefthrminleftboth", { "count": Number(h), "count2": Number(m) });
-}
-
-function pausedStatusText(secs: number): string {
-  return t("windows.ui.paused", { "count": String(pauseRemainingLabel(secs)) });
+  if (m === 0) return t("windows.ui.pausedhoursleft", { count: h });
+  return t("windows.ui.pausedhoursminutesleft", {
+    hours: t("windows.ui.hourscount", { count: h }),
+    minutes: t("windows.ui.minutescount", { count: m }),
+  });
 }
 
 function statusStateLabel(dump: HealthDump): string {
@@ -4715,7 +4719,7 @@ const SCREENSHOTS_COPY = {
   S1: t("windows.ui.screenshots"),
   S4: (folder: string) => t("windows.ui.from", { "value": String(folder) }),
   S5: (done: number, total: number) => t("windows.ui.arg0ofarg1inyourjournal", { "arg0": String(done), "arg1": String(total) }),
-  S6: (done: number, total: number) => t("windows.ui.arg0ofarg1screenshotsinyourjournal", { "arg0": String(done), "arg1": String(total) }),
+  S6: (done: number, total: number) => t("windows.ui.screenshotsinjournal", { count: total, done: String(done), total: String(total) }),
   S7: t("windows.ui.frombeforetoday"),
   S8: {
     thirty_days: t("windows.ui.thelast30days"),
@@ -4767,7 +4771,7 @@ function obsidianWarningText(warning: NonNullable<ObsidianStatus["warning"]>): s
 }
 
 function obsidianProgressText(sync: NonNullable<ObsidianStatus["first_sync"]>): string {
-  return t("windows.ui.notesjournal", { "value": String(sync.sent), "value2": String(sync.found) });
+  return t("windows.ui.notesinjournal", { count: sync.found, sent: String(sync.sent), found: String(sync.found) });
 }
 
 /** The tile line while Obsidian sets up: what it is waiting on, never a generic one. */
@@ -4939,7 +4943,7 @@ function renderObsidianRows(status: ObsidianStatus): HTMLElement[] {
     rows.push(valueRow("", selectable(text("div", obsidianProgressText(status.first_sync)))));
   }
   if (status.waiting > 0) {
-    rows.push(valueRow("", selectable(text("div", t("windows.ui.waitingsync", { "value": String(status.waiting) })))));
+    rows.push(valueRow("", selectable(text("div", t("windows.ui.waitingsynccount", { count: status.waiting })))));
   }
   rows.push(valueRow(OBSIDIAN_COPY.lastChecked, selectable(text("div", lastSyncedLabel(status.last_checked_ms, nowSecs())))));
   if (status.not_on_device > 0) {
@@ -5210,7 +5214,7 @@ function syncSummary(sync: SyncSnapshot): string {
       if (sync.journal_link === "offline") {
         return t("windows.ui.waitingtosync");
       }
-      return t("windows.ui.deliveredpending", { "value": String(upload.uploaded_segments), "value2": String(upload.pending_segments) });
+      return uploadLabel(upload);
     }
   }
 }
@@ -7400,7 +7404,7 @@ function deskPausedLine(dump: HealthDump): string | null {
   const left = pauseTimeLeft(dump.pause ? remaining : null);
   if (left.kind === "untilResume") return t("windows.ui.pauseduntilyouresume");
   if (left.kind === "lessThanAMinute") return t("windows.ui.pausedlessthanaminuteleft");
-  return t("windows.ui.pausedarg0minleft", { "arg0": String(left.minutes) });
+  return t("windows.ui.pausedminutesleft", { count: left.minutes });
 }
 
 // Mirror SyncSnapshot::total_waiting using a single health reading.
@@ -7993,9 +7997,7 @@ function deskStatusRows(dump?: HealthDump): DeskStatusRow[] {
       id: "import",
       name: t("windows.ui.import"),
       nothingYet: false,
-      total: t("windows.pill.readytoreview", {
-        display: number(readyCount, { useGrouping: false }),
-      }),
+      total: t("windows.pill.readytoreviewcount", { count: readyCount }),
       relative: "",
       hasFacts: true,
     });
@@ -9850,9 +9852,7 @@ function renderTechnicalHeldSection(dump: HealthDump): HTMLElement | null {
   if (refused > 0) {
     const refusedNote = document.createElement("p");
     refusedNote.className = "desk-technical-note";
-    refusedNote.textContent = t("windows.technical.refusednote", {
-      display: number(refused, { useGrouping: false }),
-    });
+    refusedNote.textContent = t("windows.technical.refusedcount", { count: refused });
     wrap.append(refusedNote);
   }
 
@@ -10310,7 +10310,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
     if (status?.state === "waiting_for_journal_update") body.append(deskReason(OBSIDIAN_COPY.waitingUpdateDetail));
     if (status?.first_sync) body.append(deskReason(obsidianProgressText(status.first_sync)));
     if (status && status.waiting > 0 && status.state !== "off" && status.state !== "confirm") {
-      body.append(deskReason(t("windows.ui.waitingsync", { "value": String(status.waiting) })));
+      body.append(deskReason(t("windows.ui.waitingsynccount", { count: status.waiting })));
     }
     if (ready) {
       if (obsidianFound.length === 0) body.append(deskReason(OBSIDIAN_COPY.noneFound));
@@ -13672,13 +13672,14 @@ function renderFoldersPage(body: HTMLElement): HTMLElement {
       if (folder.facet) metaParts.push(folder.facet.title);
       if (folder.progress) {
         metaParts.push(
-          t("windows.folders.pageprogress", {
+          t("windows.folders.pageprogresscount", {
+            count: folder.progress[1],
             done: number(folder.progress[0]),
             total: number(folder.progress[1]),
           }),
         );
       } else if (folder.waiting > 0 && folder.mode === "on") {
-        metaParts.push(t("windows.folders.waiting", { count: number(folder.waiting) }));
+        metaParts.push(t("windows.folders.waitingcount", { count: folder.waiting, display: number(folder.waiting) }));
       }
       const meta = text("span", metaParts.join(" \u00b7 "));
       meta.className = "desk-folder-row-meta";
@@ -13864,7 +13865,8 @@ function renderFolderDetail(
   } else if (folder.progress) {
     body.append(
       deskReason(
-        t("windows.folders.pageprogress", {
+        t("windows.folders.pageprogresscount", {
+          count: folder.progress[1],
           done: number(folder.progress[0]),
           total: number(folder.progress[1]),
         }),

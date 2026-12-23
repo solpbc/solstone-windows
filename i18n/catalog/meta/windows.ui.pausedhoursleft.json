@@ -1,0 +1,26 @@
+{
+  "description": "Status line and tray while the app is paused for a set time: how many whole hours are left. 'left' agrees with 'hours'.",
+  "context": "Status line and tray while the app is paused for a set time: how many whole hours are left. 'left' agrees with 'hours'.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 72,
+  "source_revision": "078e4d3199a952c4bc84f2439ccd53568b190e484a6fb35a1ee6becefb6d0b8d",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

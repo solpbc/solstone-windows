@@ -1,0 +1,26 @@
+{
+  "description": "How many hours of a pause are left, followed by the minutes, as in '1 hr 2 min'. 'hr' is short for hours and agrees with the count.",
+  "context": "How many hours of a pause are left, followed by the minutes, as in '1 hr 2 min'. 'hr' is short for hours and agrees with the count.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [
+    {
+      "name": "count",
+      "type": "cardinal",
+      "numeric_style": "ungrouped"
+    }
+  ],
+  "format_intent": "cardinal",
+  "max_length": 46,
+  "source_revision": "ac763e4a3091c836fb060906a31dd0e641b4c51f9d83cb1f2aecca15d22c0725",
+  "risk": "routine",
+  "auto_merge": true,
+  "selector": {
+    "name": "count",
+    "type": "cardinal"
+  }
+}

@@ -238,8 +238,6 @@ windows.notice.yourjournalisoutofreach = 目前连不上你的 journal
 
 windows.obsidian.chooseobsidianvault = 选择你的 Obsidian 仓库
 
-windows.tray.hrmin = { $count } 小时 { $count2 } 分钟
-
 windows.tray.lessthanaminute = 不到 1 分钟
 
 windows.tray.needsarestart = 需要重启
@@ -259,8 +257,6 @@ windows.tray.updateavailable = 有可用更新
 windows.tray.updatecheckfailed = 更新检查失败
 
 windows.tray.checkforupdates = 检查更新…
-
-windows.tray.pausedleft = 已暂停，剩余 { $value }
 
 windows.tray.solstonewaitingforyoutoconfirmyour = solstone · 等待你确认你的 journal 的标记
 
@@ -362,10 +358,6 @@ windows.ui.dayago = { $count ->
         *[other] { $count } 天前
     }
 
-windows.ui.delivered = { $value } 已送达
-
-windows.ui.deliveredpending = { $value } 已送达 · { $value2 } 待处理
-
 windows.ui.desktopactivity = 桌面活动
 
 windows.ui.devicechoice = 设备选项
@@ -408,8 +400,6 @@ windows.ui.hourago = { $count ->
 
 windows.ui.howoftentocheckforupdates = 检查更新的频率
 
-windows.ui.hrlefthrminleftboth = 剩余 { $count } 小时 { $count2 } 分钟
-
 windows.ui.ifyouhaventyetaddthe = 如果还没有，把 solstone 扩展添加到这台 PC 的浏览器。你分享的内容会进入你的 journal。
 
 windows.ui.inputgain = 输入增益
@@ -435,8 +425,6 @@ windows.ui.keptonthispcnotreachingyour = 留在这台 PC 上，现在连不上�
 windows.ui.label = 尚未配对。配对以同步你的 journal。
 
 windows.ui.lastchecked = 上次检查
-
-windows.ui.lessthanaminuteleft = 剩余不到 1 分钟
 
 windows.ui.madebysolpbc = 由 sol pbc 制作。
 
@@ -478,8 +466,6 @@ windows.ui.notavailablerightnow = 现在不可用。
 
 windows.ui.notcheckedforupdatesyet = 尚未检查更新
 
-windows.ui.notesjournal = { $value } / { $value2 } 条笔记在你的 journal 里
-
 windows.ui.nothingexcludedyet = 尚未排除任何内容
 
 windows.ui.notreported = 未报告
@@ -514,15 +500,11 @@ windows.ui.pairwithyourjournalfirst = 先与你的 journal 配对
 
 windows.ui.partvaultcantberead = 这个仓库有一部分无法读取。检查其中文件夹的权限。仓库的其余部分会继续进入你的 journal。
 
-windows.ui.paused = 已暂停，{ $count }
-
 windows.ui.pausedwiththerestofthesolstone = 已与 solstone 应用的其余部分一起暂停。暂停不会拦住已经收下的内容。
 
 windows.ui.pauseresume = 暂停 / 继续
 
 windows.ui.pausesallsources = 暂停全部来源。
-
-windows.ui.pending = { $value } 待处理
 
 windows.ui.placeholder = 粘贴来自你的 journal 的配对链接
 
@@ -678,8 +660,6 @@ windows.ui.waitingjournalupdate = 等待 journal 更新
 
 windows.ui.waitingreachjournal = 等待连上你的 journal
 
-windows.ui.waitingsync = { $value } 等待同步
-
 windows.ui.waitingtosync = 等待同步
 
 windows.ui.whatanswered = 应答方
@@ -793,8 +773,6 @@ windows.ui.waitingforyouranswer = 正在等你的回答
 windows.ui.screenshots = 截图
 
 windows.ui.arg0ofarg1inyourjournal = 你的 journal 里已有 { $arg0 } / { $arg1 } 项
-
-windows.ui.arg0ofarg1screenshotsinyourjournal = 你的 journal 里已有 { $arg0 } / { $arg1 } 张截图
 
 windows.ui.frombeforetoday = 今天之前
 
@@ -992,8 +970,6 @@ windows.ui.allcaughtup = 已全部跟上
 
 windows.ui.everythingisinyourjournal = 所有内容都在你的 journal 里
 
-windows.ui.offlinearg0waiting = 离线 · { $arg0 } 等待发送
-
 windows.ui.offline = 离线
 
 windows.ui.connection = 连接
@@ -1034,13 +1010,7 @@ windows.ui.homex4e7a5cec = ‹ 主页
 
 windows.ui.connectajournal = 连接 journal
 
-windows.ui.arg0minleft = 还剩 { $arg0 } 分钟
-
-windows.ui.arg0hrleft = 还剩 { $arg0 } 小时
-
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = 屏幕：{ $arg0 } · 电脑声音：{ $arg1 } · 麦克风：{ $arg2 } · 桌面活动：{ $arg3 }
-
-windows.ui.pausedarg0minleft = 已暂停，还剩 { $arg0 } 分钟
 
 windows.ui.arg0kb = { $arg0 } KB
 
@@ -1088,14 +1058,8 @@ windows.ui.errorword = 错误
 
 windows.ui.connectingx3d6df245 = 正在连接
 
-windows.ui.confirmthemarkarg0waiting = 确认标记 · { $arg0 } 等待发送
-
 windows.ui.arg0arg1 = { $arg0 }
     { $arg1 }
-
-windows.ui.arg0min = { $arg0 } 分钟
-
-windows.ui.arg0hr = { $arg0 } 小时
 
 windows.ui.value15minutes = 15 分钟
 
@@ -1122,10 +1086,6 @@ windows.ui.thisjournallinkisntvalid = 这个 journal 链接无效。
 windows.ui.copythefulllinkfromyourchatandopenitagain = 从你的聊天里复制完整链接，然后再次打开。
 
 windows.time.nextsave = 还有 { $minutes }:{ $seconds }
-
-windows.exclusions.activityredacted = { $count ->
-    *[other] 这次会话有 { $display } 帧画面被排除在你的 journal 之外 · 另有 { $more } 帧进入了你的 journal，其中被排除的窗口已涂黑
-}
 
 windows.exclusions.activity = { $count ->
     *[other] 这次会话有 { $display } 帧画面被排除在你的 journal 之外
@@ -1165,19 +1125,11 @@ windows.quantity.hours = { $count ->
 
 windows.pill.refused = 重新配对
 
-windows.pill.refusedwaiting = 重新配对 · { $waiting } 项等待发送
-
 windows.pill.syncpaused = 同步已暂停
-
-windows.pill.syncpausedwaiting = 同步已暂停 · { $waiting } 项等待发送
 
 windows.pill.held = 确认标记
 
-windows.pill.heldwaiting = 确认标记 · { $waiting } 项等待发送
-
 windows.pill.offline = 离线
-
-windows.pill.offlinewaiting = 离线 · { $waiting } 项等待发送
 
 windows.obsidian.warningdevicedate = 你的 journal 已有一个名为 { $vault } 的仓库，来自 { $device }，上次更新于 { $date }。如果继续，两台设备的更改都会进入你的 journal。
 
@@ -1355,13 +1307,9 @@ windows.quantity.items = { $count ->
        *[other] { $display } 项
     }
 
-windows.pill.readytoreview = { $display } 个可以检查
-
 windows.import.readytoreviewword = 可以检查了
 
 windows.import.expiredword = 已过期
-
-windows.import.tilewaitingcount = 有 { $display } 项在等待
 
 windows.import.tilewaitingjournal = 等待你的 journal
 
@@ -1417,8 +1365,6 @@ windows.import.statusattentionsub = 打开导入以查看原因。
 
 windows.import.tilesendingbytes = { $sent } / { $total }
 
-windows.import.tilesendingbytesmore = { $sent } / { $total } · 另有 { $display } 项等待发送
-
 windows.import.tilechecking = 正在检查文件
 
 windows.import.rowprogress = { $sent } / { $total }（{ $percent }%）
@@ -1456,14 +1402,6 @@ windows.folders.oneintro = 此项开启时，solstone 应用会从 { $folder } �
 windows.folders.two = { $first }、{ $second }
 
 windows.folders.many = { $count } 个文件夹
-
-windows.folders.split = { $on } 个已开启 · { $paused } 个已暂停
-
-windows.folders.tileprogress = { $folder } · 你的 journal 里已有 { $done } / { $total }
-
-windows.folders.pageprogress = 你的 journal 里已有 { $done } / { $total } 项
-
-windows.folders.waiting = { $count } 项等待同步
 
 windows.folders.unpaired = 连接 journal 之前，更改会留在这台电脑上。
 
@@ -1762,12 +1700,6 @@ windows.dashboardlock.retry = 解锁未能完成。再试一次。
 windows.dashboardlock.pin = 改用 journal PIN
 
 windows.home.addmoresub = 这台 PC、journal、导入
-
-windows.home.runningquietly = 安静运行（{ $display }）
-
-windows.home.pausedquietly = 已暂停（{ $display }）
-
-windows.home.runningandpaused = { $runningDisplay } 项安静运行，{ $pausedDisplay } 项已暂停
 
 windows.home.discoveryobsidianheading = 在这台 PC 上发现：Obsidian
 
@@ -2725,9 +2657,7 @@ windows.notices.recovery = 无法打开那条通知。打开通知历史即可�
 windows.notices.section = 通知
 windows.notices.toggle = 这台 PC 上的通知
 windows.notices.unpaired = 先配对 journal，再查看通知历史。
-windows.pill.syncing = { $display } 正在同步
 windows.pill.syncinglinger = 正在同步
-windows.pill.waiting = { $display } 项等待
 windows.screen.activitydegradeddetail = 这台 PC 上的屏幕活动接收已停止。如果目前不需要，可关闭屏幕活动。
 windows.screen.activityfaultdetail = 重试后屏幕活动接收已停止。重启接收后再试。
 windows.screen.activityfaulttile = 屏幕活动接收已停止。
@@ -2742,7 +2672,6 @@ windows.screenshots.unreadable = 无法读取 { $folder }。
 windows.technical.listfailed = 目前无法读取暂留项。
 windows.technical.onthisdevice = 在这台 PC 上
 windows.technical.quarantinenote = 未能完成保存或未能进入你的 journal 的项目。除非你移除它们，否则会留在这里。
-windows.technical.refusednote = { $display } 项将在等待更长时间后再重试。
 windows.technical.remove = 移除
 windows.technical.removeconfirm = 从这台 PC 移除？
 windows.technical.removefailed = 目前无法移除该项。
@@ -2758,7 +2687,6 @@ windows.tile.notice.offline = 目前连不上你的 journal。重新连接即可
 windows.tile.notice.unpaired = 连接你的 journal 即可打开这张卡片。
 windows.tile.window.title = { $name } · { $origin }
 windows.tray.connectedallcaughtup = 已连接 · 已全部跟上
-windows.tray.connectedwaiting = 已连接 · { $display } 项等待
 windows.ui.syncingtoyourjournal = 正在同步到你的 journal…
 windows.ui.takeoutphotos.interrupted.journalerror.title = 导入需要处理
 windows.ui.whatiswaiting = 等待中的内容
