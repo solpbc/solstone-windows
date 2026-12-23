@@ -262,7 +262,7 @@ windows.tray.solstonewaitingforyoutoconfirmyour = solstone · 等待你确认你
 
 windows.tray.starting = 正在启动…
 
-windows.tray.storagefaultforowner = 无法保存在这台电脑上
+windows.tray.storagefaultforowner = 无法保存在这台 PC 上
 
 windows.tray.text = { $tooltip } { $notice }
 
@@ -1989,7 +1989,7 @@ windows.import.discovery.dismissedtoggle = 已忽略（{ $count }）
 
 windows.import.discovery.emptyclean = 在 { $folder } 中未找到支持的导出。
 
-windows.import.discovery.emptypartial = 在 { $folder } 中未找到支持的导出，但有部分项目未能检查。
+windows.import.discovery.emptypartial = 在 { $folder } 中未找到支持的导出，但有部分条目未能检查。
 
 windows.import.discovery.heading = 查找导出
 
@@ -2013,7 +2013,7 @@ windows.import.discovery.kindgemini = 可能的 Gemini 活动导出
 
 windows.import.discovery.kindhealth = 可能的 Apple Health 导出
 
-windows.import.discovery.kindjournal = 可能的 Apple Journal 导出
+windows.import.discovery.kindjournal = 可能的 Apple“手记”导出
 
 windows.import.discovery.kindkeep = 可能的 Google Keep 导出
 
@@ -2087,9 +2087,9 @@ windows.import.discovery.reasongemini = ZIP 列表匹配 Gemini 活动导出。
 
 windows.import.discovery.reasonhealth = ZIP 列表匹配 Apple Health 导出。
 
-windows.import.discovery.reasonjournalfolder = 文件夹匹配 Apple Journal 导出结构。
+windows.import.discovery.reasonjournalfolder = 文件夹匹配 Apple“手记”导出结构。
 
-windows.import.discovery.reasonjournalzip = ZIP 列表匹配 Apple Journal 导出。
+windows.import.discovery.reasonjournalzip = ZIP 列表匹配 Apple“手记”导出。
 
 windows.import.discovery.reasonkeep = ZIP 列表匹配 Google Keep 导出。
 
@@ -2107,7 +2107,7 @@ windows.import.discovery.repeatactiveidle = 正在自动检查 { $folder }
 
 windows.import.discovery.repeatmeta = 上次检查 { $when }
 
-windows.import.discovery.repeatmetapartial = 上次检查 { $when } · 已跳过部分项目
+windows.import.discovery.repeatmetapartial = 上次检查 { $when } · 已跳过部分条目
 
 windows.import.discovery.repeatoptinempty = 如果你申请的导出尚未到达，solstone 应用可在启动时、这台电脑唤醒时、你打开导入时，以及应用运行期间大约每 15 分钟再次检查 { $folder }。重复检查同样会查看这里本地 ZIP 文件内的文件列表，并在新导出到达时在导入上显示数量。
 
@@ -2119,19 +2119,19 @@ windows.import.discovery.repeatoptinmatches = solstone 应用可在启动时、�
 
 windows.import.discovery.repeatoptinnotnow = 暂不
 
-windows.import.discovery.scopedefault = 在 { $folder } 中查找你的 journal 可导入的导出。检查会读取那里的文件名以及本地 ZIP 文件内的文件列表（包括不相关的 ZIP 文件）；条目内容保持关闭，在你选择项目之前不会向你的 journal 发送任何内容。
+windows.import.discovery.scopedefault = 在 { $folder } 中查找你的 journal 可导入的导出内容。检查会读取该文件夹中的文件名，以及本地 ZIP 文件中的文件列表（不相关的 ZIP 文件也会检查）。检查不会打开条目内容；在你选择某一项之前，不会向你的 journal 发送任何内容。
 
-windows.import.discovery.scopemanual = 选择一个本地文件夹，查找你的 journal 可导入的导出。检查会读取那里的文件名以及本地 ZIP 文件内的文件列表（包括不相关的 ZIP 文件）；条目内容保持关闭，在你选择项目之前不会向你的 journal 发送任何内容。
+windows.import.discovery.scopemanual = 选择一个本地文件夹，查找你的 journal 可导入的导出内容。检查会读取该文件夹中的文件名，以及本地 ZIP 文件中的文件列表（不相关的 ZIP 文件也会检查）。检查不会打开条目内容；在你选择某一项之前，不会向你的 journal 发送任何内容。
 
-windows.import.discovery.skippedbody = solstone 应用会跳过云端占位符以免自行触发下载，同时也会跳过正在下载的文件、链接、隐藏项目、加密或无法读取的 ZIP 文件、超出列表上限的归档，以及超大文件夹达到检查上限后的剩余项目。
+windows.import.discovery.skippedbody = solstone 应用会跳过云端占位符以免自行触发下载，同时也会跳过正在下载的文件、链接、隐藏条目、加密或无法读取的 ZIP 文件、超出列表上限的归档，以及超大文件夹达到检查上限后的剩余条目。
 
 windows.import.discovery.skippedcounted = { $count ->
-   *[other] 已跳过 { $folder } 中 { $count } 个未能检查的项目。
+   *[other] 已跳过 { $folder } 中未能检查的 { $count } 项。
 }
 
-windows.import.discovery.skippedlimit = { $folder } 中有部分项目未能检查。
+windows.import.discovery.skippedlimit = { $folder } 中有部分条目未能检查。
 
-windows.import.discovery.skippedtoggle = 为什么跳过了部分项目
+windows.import.discovery.skippedtoggle = 为什么跳过了部分条目
 
 windows.import.discovery.splitgap = { $count ->
    *[other] 此处缺少第 { $missing } 卷，且总卷数未知。solstone 应用不会自动合并分卷。
@@ -2671,7 +2671,7 @@ windows.screen.turnoffactivity = 关闭屏幕活动
 windows.screenshots.unreadable = 无法读取 { $folder }。
 windows.technical.listfailed = 目前无法读取暂留项。
 windows.technical.onthisdevice = 在这台 PC 上
-windows.technical.quarantinenote = 未能完成保存或未能进入你的 journal 的项目。除非你移除它们，否则会留在这里。
+windows.technical.quarantinenote = 这里的暂留项未能完成保存或未能进入你的 journal。除非你移除它们，否则会留在这里。
 windows.technical.remove = 移除
 windows.technical.removeconfirm = 从这台 PC 移除？
 windows.technical.removefailed = 目前无法移除该项。

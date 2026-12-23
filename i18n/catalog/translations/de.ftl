@@ -255,7 +255,7 @@ windows.desktop.shared.copy.sourcesbrowserheld = neue Browserseiten werden gerad
 
 windows.desktop.shared.copy.sourcesbrowserpages = Browserseiten
 
-windows.desktop.shared.copy.storageunavailablebody = dieser PC konnte seine gespeicherte Verbindung nicht lesen. alles, was aufs Senden wartet, wurde nicht entfernt.
+windows.desktop.shared.copy.storageunavailablebody = dieser PC konnte seine gespeicherte Verbindung nicht lesen. nichts, was aufs Senden wartet, wurde entfernt.
 
 windows.desktop.shared.copy.storageunavailabletitle = gespeicherte Verbindung nicht verfügbar
 
@@ -340,7 +340,7 @@ windows.folders.alreadyadded = { $folder } wurde bereits hinzugefügt.
 
 windows.folders.back = Ordner
 
-windows.folders.backfillstatus = ältere Tage werden nach den neueren verarbeitet. Den Fortschritt siehst du unter Status in deinem Journal.
+windows.folders.backfillstatus = ältere Tage werden nach den neueren verarbeitet. den Fortschritt siehst du unter Status in deinem Journal.
 
 windows.folders.bringinmany = { $count } Elemente übernehmen
 
@@ -358,7 +358,7 @@ windows.folders.chooseatleastone = wähle mindestens einen Typ zur Übernahme au
 
 windows.folders.cloud.confirmaction = nur online verfügbare Dateien herunterladen
 
-windows.folders.cloud.confirmbody = wenn du das einschaltest, werden Dateien heruntergeladen, deren Inhalte übernommen und deinem Journal hinzugefügt werden können. Sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Dateien, die du bereits auf diesem PC hattest oder dort behalten wolltest, bleiben erhalten. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
+windows.folders.cloud.confirmbody = wenn du das einschaltest, werden Dateien heruntergeladen, deren Inhalte übernommen und deinem Journal hinzugefügt werden können. sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Dateien, die du bereits auf diesem PC hattest oder dort behalten wolltest, bleiben erhalten. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
 
 windows.folders.cloud.confirmsize = Download von etwa { $size }.
 
@@ -370,25 +370,25 @@ windows.folders.cloud.downloadingone = 1 nur online verfügbare Datei wartet auf
 
 windows.folders.cloud.heading = nur online verfügbare Dateien
 
-windows.folders.cloud.offnote = nur online verfügbare Dateien bleiben in der Cloud, bis du sie auf diesem PC öffnest oder diese Option einschaltest. Werden aufgrund von Typ oder Größe nur die Details übernommen, geht das weiterhin ohne Download.
+windows.folders.cloud.offnote = nur online verfügbare Dateien bleiben in der Cloud, bis du sie auf diesem PC öffnest oder diese Option einschaltest. werden aufgrund von Typ oder Größe nur die Details übernommen, geht das weiterhin ohne Download.
 
-windows.folders.cloud.onnote = es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
+windows.folders.cloud.onnote = es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
 
 windows.folders.cloud.pausedbatterymany = { $count } nur online verfügbare Dateien warten. Downloads pausieren, solange der Energiesparmodus eingeschaltet ist.
 
 windows.folders.cloud.pausedbatteryone = 1 nur online verfügbare Datei wartet. Downloads pausieren, solange der Energiesparmodus eingeschaltet ist.
 
-windows.folders.cloud.pausedmeteredmany = { $count } nur online verfügbare Dateien warten. Bei einer getakteten Verbindung pausieren Downloads.
+windows.folders.cloud.pausedmeteredmany = { $count } nur online verfügbare Dateien warten. bei einer getakteten Verbindung pausieren Downloads.
 
-windows.folders.cloud.pausedmeteredone = 1 nur online verfügbare Datei wartet. Bei einer getakteten Verbindung pausieren Downloads.
+windows.folders.cloud.pausedmeteredone = 1 nur online verfügbare Datei wartet. bei einer getakteten Verbindung pausieren Downloads.
 
 windows.folders.cloud.pausedofflinemany = { $count } nur online verfügbare Dateien warten, bis dieser PC online und mit deinem Journal verbunden ist.
 
 windows.folders.cloud.pausedofflineone = 1 nur online verfügbare Datei wartet, bis dieser PC online und mit deinem Journal verbunden ist.
 
-windows.folders.cloud.previewoffmany = { $count } weitere Dateien sind nur online verfügbar ({ $size }). Sie werden erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
+windows.folders.cloud.previewoffmany = { $count } weitere Dateien sind nur online verfügbar ({ $size }). sie werden erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
 
-windows.folders.cloud.previewoffone = 1 weitere Datei ist nur online verfügbar ({ $size }). Sie wird erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
+windows.folders.cloud.previewoffone = 1 weitere Datei ist nur online verfügbar ({ $size }). sie wird erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
 
 windows.folders.cloud.previewonmany = { $count } davon werden zuerst auf diesen PC heruntergeladen ({ $size }).
 
@@ -408,7 +408,7 @@ windows.folders.estgloss = Dateien, die innerhalb von 5 Minuten bearbeitet wurde
 
 windows.folders.estheading = geschätzter Aufwand in deinem Journal
 
-windows.folders.estoffline = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem PC.
+windows.folders.estoffline = Schätzung nicht verfügbar, solange dein Journal offline ist. du kannst trotzdem bestätigen. die Dateien warten dann auf diesem PC.
 
 windows.folders.estsegmentsmany = ~{ $count } Segmente
 
@@ -418,7 +418,7 @@ windows.folders.estthoughtsmany = ~{ $count } Gedanken
 
 windows.folders.estthoughtsone = ~1 Gedanke
 
-windows.folders.estunpaired = verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem PC.
+windows.folders.estunpaired = verbinde ein Journal, um eine Schätzung zu sehen. du kannst trotzdem bestätigen. die Dateien warten dann auf diesem PC.
 
 windows.folders.estvalues = { $segments } · { $days } · { $thoughts }
 
@@ -438,9 +438,9 @@ windows.folders.facetoffline = Facetten aus deinem Journal konnten nicht geladen
 
 windows.folders.facetunpaired = verbinde ein Journal, um eine Facette zu wählen.
 
-windows.folders.fallbackmany = die Inhalte von { $count } Dateien konnten nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+windows.folders.fallbackmany = die Inhalte von { $count } Dateien konnten nicht hinzugefügt werden. deshalb wurden nur ihre Details übernommen.
 
-windows.folders.fallbackone = der Inhalt von 1 Datei konnte nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+windows.folders.fallbackone = der Inhalt von 1 Datei konnte nicht hinzugefügt werden. deshalb wurden nur ihre Details übernommen.
 
 windows.folders.finishsetup = schließe die Einrichtung von { $folder } ab.
 
@@ -462,7 +462,7 @@ windows.folders.kind.notes.desc = Markdown- und Textnotizen. Änderungen werden 
 
 windows.folders.kind.other = andere Dateien (nur Namen und Details)
 
-windows.folders.kind.other.desc = Installationsprogramme, Audio- und Videodateien und andere Dateien. Übernommen werden nur Namen, Größen und Dateidetails. Die Dateiinhalte bleiben außen vor.
+windows.folders.kind.other.desc = Installationsprogramme, Audio- und Videodateien und andere Dateien. übernommen werden nur Namen, Größen und Dateidetails, niemals die Dateiinhalte.
 
 windows.folders.kind.photos = Fotos
 
@@ -476,7 +476,7 @@ windows.folders.kind.transcripts = Transkripte
 
 windows.folders.kind.transcripts.desc = Untertitel und gespeicherte Transkripte.
 
-windows.folders.kindsgoingforward = Änderungen an dieser Auswahl gelten ab jetzt. Was schon in deinem Journal ist, bleibt dort.
+windows.folders.kindsgoingforward = Änderungen an dieser Auswahl gelten ab jetzt. was schon in deinem Journal ist, bleibt dort.
 
 windows.folders.many = { $count } Ordner
 
@@ -488,17 +488,17 @@ windows.folders.norepeat = Elemente, die schon in deinem Journal sind, werden ni
 
 windows.folders.nothinguntilconfirm = aus diesem Ordner wird erst etwas übernommen, wenn du bestätigst.
 
-windows.folders.off = dieser Ordner ist ausgeschaltet. Was schon in deinem Journal ist, bleibt dort.
+windows.folders.off = dieser Ordner ist ausgeschaltet. was schon in deinem Journal ist, bleibt dort.
 
 windows.folders.oneintro = wenn die Quelle eingeschaltet ist, nimmt die solstone-App Änderungen aus { $folder } entgegen und fügt sie deinem Journal in Fünf-Minuten-Segmenten hinzu.
 
 windows.folders.openfolder = { $folder } öffnen
 
-windows.folders.otheroff = nur die gewählten Typen werden übernommen. Wenn dein Journal eine dieser Dateien nicht lesen kann, erhält es trotzdem ihre Details.
+windows.folders.otheroff = nur die gewählten Typen werden übernommen. wenn dein Journal eine dieser Dateien nicht lesen kann, erhält es trotzdem ihre Details.
 
 windows.folders.otheron = wenn die Option "andere Dateien" eingeschaltet ist, werden Dateien der ausgeschalteten Typen und Dateien über 64 MB nur mit Namen und Details übernommen.
 
-windows.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. Du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
+windows.folders.overlapbody = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
 
 windows.folders.overlapchoose = anderen Ordner wählen
 
@@ -546,17 +546,17 @@ windows.folders.previewspanone = 1 Element · { $start } bis { $end }
 
 windows.folders.previewzero = 0 vorhandene Elemente ausgewählt
 
-windows.folders.refused = die solstone-App kann diesen Ordner nicht öffnen. Wähle einen anderen Ordner.
+windows.folders.refused = die solstone-App kann diesen Ordner nicht öffnen. wähle einen anderen Ordner.
 
 windows.folders.remove = Ordner entfernen
 
-windows.folders.removebody = aus diesem Ordner gelangt nichts mehr in dein Journal. Was schon in deinem Journal ist, bleibt dort, und in { $folder } ändert sich nichts.
+windows.folders.removebody = aus diesem Ordner gelangt nichts mehr in dein Journal. was schon in deinem Journal ist, bleibt dort, und in { $folder } ändert sich nichts.
 
 windows.folders.removeheading = { $folder } aus der solstone-App entfernen?
 
 windows.folders.resumelabel = Abgleich fortsetzen
 
-windows.folders.scopenote = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. Versteckte Dateien werden übersprungen.
+windows.folders.scopenote = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. versteckte Dateien werden übersprungen.
 
 windows.folders.spanall = alles
 
@@ -608,13 +608,13 @@ windows.import.cancelaction = abbrechen
 
 windows.import.cancelactiona11y = { $name } abbrechen
 
-windows.import.errorchecksum = die Datei ist nicht unversehrt angekommen. Versuche, sie erneut zu senden.
+windows.import.errorchecksum = die Datei ist nicht unversehrt angekommen. versuche, sie erneut zu senden.
 
-windows.import.errorexpired = dieser unvollständige Import ist in deinem Journal nicht mehr offen. Versuchs erneut, um von vorn zu beginnen.
+windows.import.errorexpired = dieser unvollständige Import ist in deinem Journal nicht mehr offen. versuche es erneut, um von vorn zu beginnen.
 
-windows.import.errornospace = am Speicherort deines Journals ist für diese Datei zu wenig Platz oder es warten dort zu viele unvollständige Importe. Gib Speicherplatz frei oder schließe andere Importe ab. Versuchs dann erneut.
+windows.import.errornospace = am Speicherort deines Journals ist für diese Datei zu wenig Platz oder es warten dort zu viele unvollständige Importe. gib Speicherplatz frei oder schließe andere Importe ab. versuche es dann erneut.
 
-windows.import.errorunreadable = die wartende Kopie auf diesem PC konnte nicht mehr gelesen werden. Entferne sie und wähle die Datei erneut aus.
+windows.import.errorunreadable = die wartende Kopie auf diesem PC konnte nicht mehr gelesen werden. entferne sie und wähle die Datei erneut aus.
 
 windows.import.expiredword = abgelaufen
 
@@ -644,7 +644,7 @@ windows.import.reviewexpired = die wartende Kopie in deinem Journal ist abgelauf
 
 windows.import.rowchecking = die vollständige Datei wird geprüft
 
-windows.import.rowpaused = bei { $sent } von { $total } pausiert. Sobald es möglich ist, geht es hier weiter.
+windows.import.rowpaused = bei { $sent } von { $total } pausiert. sobald es möglich ist, geht es hier weiter.
 
 windows.import.rowprogress = { $sent } von { $total } ({ $percent } %)
 
@@ -757,11 +757,11 @@ windows.obsidian.vault = Vault
 
 windows.obsidian.warning = dein Journal hat bereits einen Vault namens { $vault } von einem anderen Gerät. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-windows.obsidian.warningdate = dein Journal hat bereits einen Vault namens { $vault } von einem anderen Gerät, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+windows.obsidian.warningdate = dein Journal hat bereits einen Vault namens { $vault } von einem anderen Gerät, zuletzt aktualisiert am { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
 windows.obsidian.warningdevice = dein Journal hat bereits einen Vault namens { $vault } von { $device }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-windows.obsidian.warningdevicedate = dein Journal hat bereits einen Vault namens { $vault } von { $device }, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+windows.obsidian.warningdevicedate = dein Journal hat bereits einen Vault namens { $vault } von { $device }, zuletzt aktualisiert am { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
 windows.pill.held = die mark bestätigen
 
@@ -904,11 +904,11 @@ windows.tray.solstonewaitingforyoutoconfirmyour = solstone · wartet darauf, das
 
 windows.tray.starting = wird gestartet…
 
-windows.tray.storagefaultforowner = speichern auf diesem PC ist nicht gelungen
+windows.tray.storagefaultforowner = auf diesem PC kann nicht gespeichert werden
 
 windows.tray.text = { $tooltip } { $notice }
 
-windows.tray.theneedspermissioninwindowssettings = { $value } braucht eine Berechtigung in den Windows-Einstellungen
+windows.tray.theneedspermissioninwindowssettings = in den Windows-Einstellungen fehlt eine Berechtigung: { $value }
 
 windows.tray.thestoppedgoingintoyourjournal = { $value } hat aufgehört, in dein Journal zu gehen
 
@@ -991,7 +991,7 @@ windows.ui.arg0ofarg1inyourjournal = { $arg0 } von { $arg1 } in deinem Journal
 
 windows.ui.arg0tb = { $arg0 } TB
 
-windows.ui.arg0x211b8ba1 = { $arg0 }%
+windows.ui.arg0x211b8ba1 = { $arg0 } %
 
 windows.ui.ascreenshotalreadyinyourjournalstaysthereifyoude = ein Bildschirmfoto, das schon in deinem Journal ist, bleibt dort, wenn du es aus dem Ordner löschst.
 
@@ -1057,7 +1057,7 @@ windows.ui.closenavigation = Navigation schließen
 
 windows.ui.computersound = Computerton
 
-windows.ui.computersoundlevel = Lautstärke des PC-Tons
+windows.ui.computersoundlevel = Lautstärke des Computertons
 
 windows.ui.confirmthemark = die mark bestätigen
 
@@ -1085,13 +1085,13 @@ windows.ui.copied = kopiert
 
 windows.ui.copythefulllinkfromyourchatandopenitagain = kopiere den vollständigen Link aus deinem Chat und öffne ihn erneut.
 
-windows.ui.couldnotpausetryagain = pausieren ist nicht gelungen. versuch es noch einmal.
+windows.ui.couldnotpausetryagain = das Pausieren ist nicht gelungen. versuch es noch einmal.
 
-windows.ui.couldnotresumetryagain = fortsetzen ist nicht gelungen. versuch es noch einmal.
+windows.ui.couldnotresumetryagain = das Fortsetzen ist nicht gelungen. versuch es noch einmal.
 
-windows.ui.couldnotsavethischoiceitmay = diese Auswahl speichern ist nicht gelungen. sie kann sich nach einem Neustart ändern. versuch es noch einmal.
+windows.ui.couldnotsavethischoiceitmay = diese Auswahl konnte nicht gespeichert werden. sie kann sich nach einem Neustart ändern. versuch es noch einmal.
 
-windows.ui.couldnotsavethisdismissaltryagain = dieses Verwerfen speichern ist nicht gelungen. versuch es noch einmal.
+windows.ui.couldnotsavethisdismissaltryagain = dieses Verwerfen konnte nicht gespeichert werden. versuch es noch einmal.
 
 windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = das Ausschalten ließ sich nicht speichern. es ist jetzt aus, kann aber nach einem Neustart wieder an sein. versuch es erneut.
 
@@ -1107,7 +1107,7 @@ windows.ui.couldntcheckforupdatessolstonewas = nach Aktualisierungen konnte nich
 
 windows.ui.couldntcountyourscreenshots = deine Bildschirmfotos konnten nicht gezählt werden.
 
-windows.ui.couldntdownloadsolstone = solstone { $value } herunterladen ist nicht gelungen
+windows.ui.couldntdownloadsolstone = solstone { $value } konnte nicht heruntergeladen werden
 
 windows.ui.couldntdownloadupdate = Download der Aktualisierung fehlgeschlagen
 
@@ -1164,7 +1164,7 @@ windows.ui.downloaddeferredwhileroaming = Download beim Roaming zurückgestellt
 
 windows.ui.downloadingsolstone = solstone { $v } wird heruntergeladen
 
-windows.ui.downloadthelatestfromsolstoneappdownloadwindows = lade das Neueste von solstone.app/download/windows herunter
+windows.ui.downloadthelatestfromsolstoneappdownloadwindows = lade die neueste Version von solstone.app/download/windows herunter
 
 windows.ui.edgeandfirefoxsettoenglish = Edge und Firefox mit Englisch als Anzeigesprache
 
@@ -1255,7 +1255,7 @@ windows.ui.installingsolstone = solstone { $v } wird installiert…
 
 windows.ui.inyourjournal = hat dein Journal erreicht.
 
-windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = in deinem Journal wähle "ein Gerät koppeln" und füge den Link hier ein.
+windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = wähle in deinem Journal "Gerät koppeln" und füge den Link hier ein.
 
 windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = es installiert sich das nächste Mal, wenn die solstone-App startet, auch wenn du dich bei Windows anmeldest
 
@@ -1279,11 +1279,11 @@ windows.ui.july = Juli
 
 windows.ui.june = Juni
 
-windows.ui.keeponwhilepausedorscreenis = an lassen, während pausiert oder der Bildschirm aus ist
+windows.ui.keeponwhilepausedorscreenis = bei Pause oder ausgeschalteter Bildschirmquelle anlassen
 
 windows.ui.keepprivatewindowsoutofyourjournal = private Fenster aus dem Journal heraushalten: Edge und Firefox mit Englisch als Anzeigesprache
 
-windows.ui.keptonthispc = auf diesem PC behalten
+windows.ui.keptonthispc = bleibt auf diesem PC
 
 windows.ui.keptonthispcnotreachingyour = bleibt auf diesem PC und kommt gerade nicht in deinem Journal an
 
@@ -1470,7 +1470,7 @@ windows.ui.placeholder2 = ein Schlüsselwort, z. B. Banking
 
 windows.ui.presented = vorgelegt
 
-windows.ui.pressyourshortcut = drücke deinen Kurzbefehl…
+windows.ui.pressyourshortcut = drücke dein Tastaturkürzel…
 
 windows.ui.previewpaused = Vorschau pausiert
 
@@ -1508,7 +1508,7 @@ windows.ui.screen = Bildschirm
 
 windows.ui.screenalsoaddstheappsyouuse = die Bildschirmquelle fügt deinem Journal auch die Namen der Apps hinzu, die du nutzt, dazu Fenstertitel und Seitenadressen. das kannst du in den Einstellungen ausschalten.
 
-windows.ui.screenarg0computersoundarg1micarg2desktopactivit = Bildschirm: { $arg0 } · Computer-Ton: { $arg1 } · Mikrofon: { $arg2 } · Desktop-Aktivität: { $arg3 }
+windows.ui.screenarg0computersoundarg1micarg2desktopactivit = Bildschirm: { $arg0 } · Computerton: { $arg1 } · Mikrofon: { $arg2 } · Desktop-Aktivität: { $arg3 }
 
 windows.ui.screenpreview = Bildschirmvorschau
 
@@ -1546,9 +1546,9 @@ windows.ui.sharesoundfromthiscomputer = Ton von diesem PC teilen
 
 windows.ui.shareyourscreen = deinen Bildschirm teilen
 
-windows.ui.shortcut = Kurzbefehl
+windows.ui.shortcut = Tastaturkürzel
 
-windows.ui.shortcutsetbutturnedoff = Kurzbefehl festgelegt, aber ausgeschaltet
+windows.ui.shortcutsetbutturnedoff = Tastaturkürzel festgelegt, aber ausgeschaltet
 
 windows.ui.skip = überspringen
 
@@ -1572,7 +1572,7 @@ windows.ui.solstonereadyinstall = solstone ist bereit zum Installieren
 
 windows.ui.somenotescouldntgointo = einige Notizen konnten nicht in dein Journal übernommen werden. die solstone-App versucht es beim nächsten Start erneut.
 
-windows.ui.somethingansweredpcatisnt = etwas hat diesem PC an { $value } geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das kann ein anderes Gerät sein, das diese Adresse jetzt nutzt, oder dein Journal, falls seine Identität zurückgesetzt wurde. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple diesen PC erneut.
+windows.ui.somethingansweredpcatisnt = etwas hat diesem PC unter { $value } geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das kann ein anderes Gerät sein, das diese Adresse jetzt nutzt, oder dein Journal, falls seine Identität zurückgesetzt wurde. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple diesen PC erneut.
 
 windows.ui.somethingansweredpcthroughrelayisn = etwas hat diesem PC über das Relay geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das ist weniger sicher als eine direkte Verbindung. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple diesen PC erneut; kopple ihn sonst nicht damit.
 
@@ -1820,7 +1820,7 @@ windows.ui.yourjournalsmarkunavailablerightnow = die mark deines Journals, gerad
 
 windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = dein Journal akzeptiert das Gerät nicht mehr. Importe warten hier bis zur neuen Kopplung.
 
-windows.ui.yourshortcut = dein Kurzbefehl
+windows.ui.yourshortcut = dein Tastaturkürzel
 
 windows.ui.yousaidthismarkdoesntmatch = du hast angegeben, dass diese mark nicht mit der in deinem Journal übereinstimmt. deshalb wurde dieser PC nicht gekoppelt. vielleicht hast du den falschen Link eingefügt oder etwas stimmt nicht. füge einen neuen Link aus deinem Journal ein oder schreib an support@solstone.app. wir helfen dir.
 
@@ -2065,21 +2065,21 @@ windows.import.discovery.actionimportkeepblogger = Google Keep und Blogger impor
 windows.import.discovery.a11yimportkeep = Google Keep aus { $name } importieren
 windows.import.discovery.a11yimportblogger = Blogger aus { $name } importieren
 windows.import.discovery.a11yimportkeepblogger = Google Keep und Blogger aus { $name } importieren
-windows.import.discovery.reasonphotoskeep = ZIP-Liste passt zu Google Photos und Google Keep.
-windows.import.discovery.reasonphotosblogger = ZIP-Liste passt zu Google Photos und Blogger.
-windows.import.discovery.reasonphotoskeepblogger = ZIP-Liste passt zu Google Photos, Google Keep und Blogger.
-windows.import.discovery.mixedcaveatphotosdualkeep = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep wird übernommen.
-windows.import.discovery.mixedcaveatphotosdualblogger = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Blogger wird übernommen.
-windows.import.discovery.mixedcaveatphotosdualkeepblogger = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep und Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep und Blogger werden übernommen.
-windows.import.discovery.mixedcaveatphotosnoteskeep = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
-windows.import.discovery.mixedcaveatphotosnotesblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
-windows.import.discovery.mixedcaveatphotosnoteskeepblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
-windows.import.discovery.confirmwithphotoskeepsized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-windows.import.discovery.confirmwithphotoskeepunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-windows.import.discovery.confirmwithphotosbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-windows.import.discovery.confirmwithphotosbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-windows.import.discovery.confirmwithphotoskeepbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
-windows.import.discovery.confirmwithphotoskeepbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+windows.import.discovery.reasonphotoskeep = ZIP-Liste passt zu Google Fotos und Google Keep.
+windows.import.discovery.reasonphotosblogger = ZIP-Liste passt zu Google Fotos und Blogger.
+windows.import.discovery.reasonphotoskeepblogger = ZIP-Liste passt zu Google Fotos, Google Keep und Blogger.
+windows.import.discovery.mixedcaveatphotosdualkeep = das Scannen von Fotos läuft direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. wenn du Google Keep importierst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos, und nur Google Keep wird übernommen.
+windows.import.discovery.mixedcaveatphotosdualblogger = das Scannen von Fotos läuft direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. wenn du Blogger importierst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos, und nur Blogger wird übernommen.
+windows.import.discovery.mixedcaveatphotosdualkeepblogger = das Scannen von Fotos läuft direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. wenn du Google Keep und Blogger importierst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos, und nur Google Keep und Blogger werden übernommen.
+windows.import.discovery.mixedcaveatphotosnoteskeep = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep, niemals Google Fotos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+windows.import.discovery.mixedcaveatphotosnotesblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Blogger, niemals Google Fotos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+windows.import.discovery.mixedcaveatphotosnoteskeepblogger = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Fotos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+windows.import.discovery.confirmwithphotoskeepsized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+windows.import.discovery.confirmwithphotoskeepunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+windows.import.discovery.confirmwithphotosbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+windows.import.discovery.confirmwithphotosbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+windows.import.discovery.confirmwithphotoskeepbloggersized = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
+windows.import.discovery.confirmwithphotoskeepbloggerunsized = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
 windows.import.discovery.confirmbtnsendentire = gesamte Datei senden
 
 windows.import.discovery.onetimeaccess = die solstone-App konnte { $folder } nicht öffnen. prüfe die Ordnerberechtigungen oder wähle einen anderen Ordner.
@@ -2184,9 +2184,9 @@ windows.import.discovery.splitunknown = { $count ->
    *[other] nur die Teile { $parts } sind hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
 }
 
-windows.import.discovery.stopped = Prüfung von { $folder } beendet und gespeicherte Vorschläge sowie Verwerfungen gelöscht. bereits gewählte Importe bleiben unberührt.
+windows.import.discovery.stopped = Prüfung von { $folder } beendet und gespeicherte und verworfene Vorschläge gelöscht. bereits gewählte Importe bleiben unberührt.
 
-windows.import.discovery.switchbody = die Prüfung von { $oldfolder } wird beendet und gespeicherte Verwerfungen werden gelöscht. bereits gewählte Importe bleiben unberührt.
+windows.import.discovery.switchbody = die Prüfung von { $oldfolder } wird beendet und die gespeicherten verworfenen Vorschläge werden gelöscht. bereits gewählte Importe bleiben unberührt.
 
 windows.import.discovery.switchconfirm = Ordner wechseln
 
@@ -2269,7 +2269,7 @@ windows.ui.takeoutphotos.completed.localdups = { $count ->
 windows.ui.takeoutphotos.completed.maincopyplain = dein Export bleibt als deine Hauptkopie, wo er ist.
 windows.ui.takeoutphotos.completed.maincopyreceived = dein Export bleibt als deine Hauptkopie, wo er ist. du kannst diesen Import prüfen oder einzelne Fotos in deinem Journal löschen.
 windows.ui.takeoutphotos.completed.matched.allbody = { $count ->
-    [one] das 1 gewählte Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+    [one] das eine gewählte Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
    *[other] alle { $display } gewählten Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
 }
 windows.ui.takeoutphotos.completed.matched.heading = Google Takeout-Fotos zugeordnet
@@ -2300,12 +2300,12 @@ windows.ui.takeoutphotos.completed.received.single = { $count ->
 }
 windows.ui.takeoutphotos.completed.received.span = { $display } Fotos sind in deinem Journal angekommen ({ $earliest } bis { $latest }).
 windows.ui.takeoutphotos.completed.stayedout.allleftout = { $count ->
-    [one] das 1 gewählte Foto wurde zuvor in deinem Journal ausgelassen und blieb draußen.
-   *[other] alle { $display } gewählten Fotos wurden zuvor in deinem Journal ausgelassen und blieben draußen.
+    [one] das eine gewählte Foto wurde zuvor in deinem Journal ausgelassen und nicht wieder hinzugefügt.
+   *[other] alle { $display } gewählten Fotos wurden zuvor in deinem Journal ausgelassen und nicht wieder hinzugefügt.
 }
 windows.ui.takeoutphotos.completed.stayedout.allsuppressed = { $count ->
-    [one] das 1 gewählte Foto wurde zuvor aus deinem Journal entfernt und blieb draußen.
-   *[other] alle { $display } gewählten Fotos wurden zuvor aus deinem Journal entfernt und blieben draußen.
+    [one] das eine gewählte Foto wurde zuvor aus deinem Journal entfernt und nicht wieder hinzugefügt.
+   *[other] alle { $display } gewählten Fotos wurden zuvor aus deinem Journal entfernt und nicht wieder hinzugefügt.
 }
 windows.ui.takeoutphotos.completed.stayedout.heading = keine neuen Fotos hinzugefügt
 windows.ui.takeoutphotos.destination = Ziel
@@ -2520,16 +2520,16 @@ windows.ui.takeoutphotos.transfer.unsupportedskipped = { $count ->
 }
 windows.ui.takeoutphotos.unsupported.body = dein Journal braucht eine Aktualisierung, um Fotos aus einem Google Takeout-Scan direkt am Speicherort auszuwählen. dein Export bleibt, wo er ist, und wird nicht kopiert.
 windows.ui.takeoutphotos.unsupported.heading = aktualisiere dein Journal, um Google Takeout-Fotos zu importieren
-windows.ui.takeoutphotos.discovery.kindphotos = möglicher Google Photos-Export
-windows.ui.takeoutphotos.discovery.kindphotosmixedzip = möglicher Google Photos-Export · gemischte ZIP-Datei
-windows.ui.takeoutphotos.discovery.kindphotosmixedexport = möglicher Google Photos-Export · gemischter Export
-windows.ui.takeoutphotos.discovery.reasonphotos = ZIP-Liste passt zu Google Photos.
+windows.ui.takeoutphotos.discovery.kindphotos = möglicher Export aus Google Fotos
+windows.ui.takeoutphotos.discovery.kindphotosmixedzip = möglicher Export aus Google Fotos · gemischte ZIP-Datei
+windows.ui.takeoutphotos.discovery.kindphotosmixedexport = möglicher Export aus Google Fotos · gemischter Export
+windows.ui.takeoutphotos.discovery.reasonphotos = ZIP-Liste passt zu Google Fotos.
 windows.ui.takeoutphotos.discovery.reasonphotosgroup = { $count ->
-    [one] ZIP-Liste passt in 1 Teil zu Google Photos.
-   *[other] ZIP-Listen passen in { $display } Teilen zu Google Photos.
+    [one] ZIP-Liste passt in 1 Teil zu Google Fotos.
+   *[other] ZIP-Listen passen in { $display } Teilen zu Google Fotos.
 }
 windows.ui.takeoutphotos.discovery.guarantee = gescannt wird direkt am Speicherort. es wird nicht das gesamte Archiv kopiert, nur erinnerungswürdige Fotos werden importiert, und dein Export bleibt die Hauptkopie.
-windows.ui.takeoutphotos.discovery.mixedcaveat = andere Google Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Photos an, um ein anderes unterstütztes Google Takeout-Produkt zu importieren.
+windows.ui.takeoutphotos.discovery.mixedcaveat = andere Google-Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Fotos an, um ein anderes unterstütztes Google-Takeout-Produkt zu importieren.
 windows.ui.takeoutphotos.discovery.action.scanphotos = Fotos scannen…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = Fotos aus { $name } prüfen und scannen
 windows.import.recentarrivedplaina11y = { $name }, hat dein Journal erreicht, { $relative }.
@@ -2647,10 +2647,10 @@ windows.glow.guide.tile.open.title = Glow öffnen
 windows.glow.guide.tile.type.caption.desktop = in die Mitte klicken oder lostippen
 windows.glow.guide.tile.type.title = stattdessen tippen
 windows.glow.guide.tile.voice.caption.winlinux = auf den Rand klicken oder Ctrl+Shift+M
-windows.glow.guide.tile.voice.title = zurück zur Sprache
+windows.glow.guide.tile.voice.title = zurück zum Sprechen
 windows.glow.menu.item = Glow öffnen
 windows.glow.mode.type.a11y = zum Tippen wechseln
-windows.glow.mode.voice.a11y = zur Sprache wechseln
+windows.glow.mode.voice.a11y = zum Sprechen wechseln
 windows.glow.name = Glow
 windows.glow.settings.guide.button = zeigen, wie Glow funktioniert
 windows.glow.settings.inputs.heading = Eingänge
@@ -2665,14 +2665,14 @@ windows.glow.settings.savefailed = deine Glow-Einstellungen konnten nicht gespei
 windows.glow.settings.scene.garden = Garten
 windows.glow.settings.scene.heading = Szene
 windows.glow.settings.scene.stars = Sterne
-windows.glow.settings.sensitivity.heading = Sprachempfindlichkeit
+windows.glow.settings.sensitivity.heading = Stimmempfindlichkeit
 windows.glow.settings.sensitivity.help = wie stark die Szene auf eine leise Stimme reagiert.
 windows.glow.settings.sensitivity.reset = auf 3x zurücksetzen
 windows.glow.settings.shortcut.heading = Tastenkürzel
 windows.glow.settings.shortcut.help = öffne einen Glow von überall auf diesem Computer.
 windows.glow.settings.title = Glow
 windows.glow.state.micdenied.desktop = Mikrofon ist aus · nur Tippen
-windows.glow.state.miclost = Mikrofon getrennt · zu Tippen gewechselt
+windows.glow.state.miclost = Mikrofon getrennt · zum Tippen gewechselt
 windows.glow.state.micmissing = kein Mikrofon gefunden · nur Tippen
 windows.glow.state.micselectedmissing = gewähltes Mikrofon nicht verbunden · nur Tippen
 windows.glow.state.micunavailable = Mikrofon nicht verfügbar · nur Tippen
@@ -2719,7 +2719,7 @@ windows.local.waiting = { $count ->
 }
 windows.local.welcome = willkommen bei solstone.
 windows.notices.apionly = der Benachrichtigungsverlauf ist in deinem Journal noch nicht bereit. aktualisiere dein Journal, um ihn hier zu öffnen.
-windows.notices.body = Benachrichtigungen in deinem Journal öffnen.
+windows.notices.body = öffne die Benachrichtigungen in deinem Journal.
 windows.notices.denied = Windows-Benachrichtigungen sind für solstone aus. öffne Einstellungen > System > Benachrichtigungen, um sie einzuschalten.
 windows.notices.deniedcta = Windows-Einstellungen öffnen
 windows.notices.device.offline.body = alles Gespeicherte bleibt auf diesem PC, solange dein Journal nicht erreichbar ist.

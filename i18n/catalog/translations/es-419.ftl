@@ -214,23 +214,23 @@ windows.logs.textcontent5 = no se pudo guardar la copia. intenta guardarla en ot
 
 windows.notice.everythingsavedonthispcisgoing = todo lo guardado en esta PC se está enviando a tu diario.
 
-windows.notice.everythingyouturnedonisgoinginto = todo lo que activaste está yendo a tu diario de nuevo.
+windows.notice.everythingyouturnedonisgoinginto = todo lo que activaste vuelve a llegar a tu diario.
 
 windows.notice.intakeisrunningagain = la recepción está funcionando de nuevo
 
 windows.notice.intakeranintoaproblem = la recepción tuvo un problema
 
-windows.notice.itsgoingintoyourjournalagain = esto está yendo a tu diario de nuevo.
+windows.notice.itsgoingintoyourjournalagain = esto vuelve a llegar a tu diario.
 
 windows.notice.solstoneisstilloneverythingissaved = solstone sigue activado. todo queda guardado en esta PC y va a tu diario cuando se restablezca la conexión.
 
-windows.notice.theisback = { $value } volvió
+windows.notice.theisback = de vuelta: { $value }
 
-windows.notice.theneedsyourpermission = { $value } necesita tu permiso
+windows.notice.theneedsyourpermission = se necesita tu permiso: { $value }
 
 windows.notice.thesolstoneiconinthetaskbarsays = el icono de solstone en la barra de tareas te indica qué problema hay.
 
-windows.notice.windowsprivacysettingsareblockingitturn = la configuración de privacidad de windows bloquea esto. activa el acceso a { $value } para las apps de escritorio, y esto vuelve a ir a tu diario.
+windows.notice.windowsprivacysettingsareblockingitturn = la configuración de privacidad de windows bloquea esto. activa el acceso para las apps de escritorio ({ $value }), y vuelve a llegar a tu diario.
 
 windows.notice.yourjournalisbackinreach = ya se puede conectar con tu diario
 
@@ -266,9 +266,9 @@ windows.tray.storagefaultforowner = no se puede guardar en esta PC
 
 windows.tray.text = { $tooltip } { $notice }
 
-windows.tray.theneedspermissioninwindowssettings = { $value } necesita permiso en la configuración de windows
+windows.tray.theneedspermissioninwindowssettings = falta un permiso en la configuración de windows: { $value }
 
-windows.tray.thestoppedgoingintoyourjournal = { $value } dejó de ir a tu diario
+windows.tray.thestoppedgoingintoyourjournal = { $value }: dejó de ir a tu diario
 
 windows.tray.unknownjournalseenat = diario desconocido visto en { $name }
 
@@ -296,7 +296,7 @@ windows.ui.awindowthatclosesormovescan = una ventana que se cierra o se mueve pu
 
 windows.ui.backgrounddatauserestricted = el uso de datos en segundo plano está restringido
 
-windows.ui.checkedjustnow = se buscó justo ahora
+windows.ui.checkedjustnow = se revisó justo ahora
 
 windows.ui.checkingforupdates = buscando actualizaciones…
 
@@ -314,7 +314,7 @@ windows.ui.confirmyourjournalsmarktoopen = confirma la marca de tu diario para a
 
 windows.ui.connectedto = conectado a { $value }
 
-windows.ui.connectyourjournal = conecta tu diario
+windows.ui.connectyourjournal = conectar tu diario
 
 windows.ui.continuethisconnection = continuar esta conexión
 
@@ -366,7 +366,7 @@ windows.ui.devicechoice = elección de dispositivo
 
 windows.ui.devicepriority = prioridad del dispositivo
 
-windows.ui.dontstartatlogin = no iniciar al entrar a tu sesión
+windows.ui.dontstartatlogin = no abrir al iniciar sesión
 
 windows.ui.downloaddeferredconnectionstatusunknown = descarga aplazada: se desconoce el estado de la conexión
 
@@ -420,7 +420,7 @@ windows.ui.journalupdateneeded = actualización del diario necesaria
 
 windows.ui.journalversion = versión del diario
 
-windows.ui.keeponwhilepausedorscreenis = mantener activado durante la pausa o con la pantalla apagada
+windows.ui.keeponwhilepausedorscreenis = mantener activado durante la pausa o con la fuente de pantalla desactivada
 
 windows.ui.keepprivatewindowsoutofyourjournal = dejar fuera de tu diario las ventanas privadas de Edge y Firefox configurados en inglés
 
@@ -460,7 +460,7 @@ windows.ui.nokeywordsyet = todavía no hay palabras clave
 
 windows.ui.nomicrophoneinputdevices = no hay dispositivos de entrada de micrófono
 
-windows.ui.noroommorerightnownew = por ahora no hay espacio para más páginas. se volverán a recibir cuando haya espacio.
+windows.ui.noroommorerightnownew = por ahora no hay espacio para más. se volverán a recibir páginas nuevas cuando haya espacio.
 
 windows.ui.noshortcutset = ningún atajo definido
 
@@ -562,7 +562,7 @@ windows.ui.solstoneisreadytoinstall = solstone { $v } está listo para instalar
 
 windows.ui.solstonereadyinstall = solstone está listo para instalar
 
-windows.ui.somenotescouldntgointo = algunas notas no pudieron llegar a tu diario. la app de solstone vuelve a intentarlo la próxima vez que se abre.
+windows.ui.somenotescouldntgointo = algunas notas no pudieron llegar a tu diario. la app de solstone vuelve a intentarlo la próxima vez que se abra.
 
 windows.ui.somethingansweredpcatisnt = algo respondió a esta PC en { $value } y no es el diario con el que está vinculada. puede ser otro dispositivo que ahora usa esa dirección, o tu diario si se restableció su identidad. si la marca en "qué respondió" coincide con la que muestra tu diario ahora, vuelve a vincular esta PC.
 
@@ -1587,7 +1587,7 @@ windows.folders.estunpaired = conecta un diario para ver un estimado. puedes con
 
 windows.folders.estoffline = el estimado no está disponible mientras tu diario esté sin conexión. puedes confirmar de todos modos y los archivos se quedarán en esta PC.
 
-windows.folders.scopenote = incluye las subcarpetas. los archivos esperan a que se complete la descarga y se omiten los archivos ocultos.
+windows.folders.scopenote = incluye las subcarpetas. las descargas en curso esperan a terminar; los archivos ocultos se omiten.
 
 windows.folders.nothinguntilconfirm = no se agrega nada de esta carpeta hasta que confirmes.
 
@@ -1963,7 +1963,7 @@ windows.import.discovery.a11yimport = importar { $name }
 
 windows.import.discovery.a11yrecover = mostrar { $name } de nuevo
 
-windows.import.discovery.a11yreveal = mostrar { $name } en Explorador de archivos
+windows.import.discovery.a11yreveal = mostrar { $name } en el Explorador de archivos
 
 windows.import.discovery.actioncancel = cancelar
 
@@ -1987,7 +1987,7 @@ windows.import.discovery.actiondismiss = descartar
 
 windows.import.discovery.actionimport = importar…
 
-windows.import.discovery.actionreveal = mostrar en Explorador de archivos
+windows.import.discovery.actionreveal = mostrar en el Explorador de archivos
 
 windows.import.discovery.actionshowagain = mostrar de nuevo
 
@@ -2001,7 +2001,7 @@ windows.import.discovery.alldismissed = se descartaron todas las sugerencias de 
 
 windows.import.discovery.cancelled = revisión cancelada.
 
-windows.import.discovery.checkedheader = { $folder } revisada · { $when }
+windows.import.discovery.checkedheader = se revisó { $folder } · { $when }
 
 windows.import.discovery.checkingdetail = leyendo nombres de archivo y listas de archivos ZIP locales.
 
@@ -2045,7 +2045,7 @@ windows.import.discovery.confirmregularkeepableunsized = este archivo va a tu di
 
 windows.import.discovery.defermark = confirma la marca de tu diario antes de buscar exportaciones. todavía puedes elegir archivos manualmente.
 
-windows.import.discovery.deferoffline = no se puede alcanzar tu diario ahora, así que esta app no puede confirmar qué formatos de exportación admite. elige archivos manualmente o inténtalo de nuevo al reconectar.
+windows.import.discovery.deferoffline = no se puede conectar con tu diario ahora, así que esta app no puede confirmar qué formatos de exportación admite. elige archivos manualmente o inténtalo de nuevo al reconectar.
 
 windows.import.discovery.deferunpaired = conecta un diario para buscar exportaciones aquí. tu diario le indica a esta app qué formatos admite. todavía puedes elegir archivos manualmente.
 
@@ -2055,7 +2055,7 @@ windows.import.discovery.detailsb1 = mira solo los archivos directamente dentro 
 
 windows.import.discovery.detailsb2 = nunca lee contenido de entradas, descomprime archivos ni envía nombres de archivo, rutas ni coincidencias fuera de esta computadora.
 
-windows.import.discovery.detailsb3 = omite marcadores solo en la nube, descargas activas, archivos ocultos, enlaces y archivos cifrados o ilegibles.
+windows.import.discovery.detailsb3 = omite archivos que solo están en la nube, descargas activas, archivos ocultos, enlaces y archivos comprimidos cifrados o ilegibles.
 
 windows.import.discovery.detailsb4 = se mantiene separada de tus carpetas sincronizadas; desactivar la revisión las deja intactas.
 
@@ -2147,11 +2147,11 @@ windows.import.discovery.oversizedetailunsized = este archivo supera el límite 
 
 windows.import.discovery.pausedaccessbody = se ocultaron las sugerencias anteriores. restaura el acceso o elige otra carpeta para reanudar la revisión.
 
-windows.import.discovery.pausedaccessheadline = revisión pausada · la app de solstone no puede acceder a { $folder }
+windows.import.discovery.pausedaccessheadline = revisión en pausa · la app de solstone no puede acceder a { $folder }
 
 windows.import.discovery.pausedcloudbody = prueba con otra carpeta de esta computadora o elige manualmente el archivo de exportación de { $folder }.
 
-windows.import.discovery.pausedcloudheadline = revisión pausada · la app de solstone no puede revisar { $folder }
+windows.import.discovery.pausedcloudheadline = revisión en pausa · la app de solstone no puede revisar { $folder }
 
 windows.import.discovery.reasonblogger = la lista del ZIP coincide con una exportación de Blogger.
 
@@ -2199,7 +2199,7 @@ windows.import.discovery.scopedefault = revisa { $folder } para buscar exportaci
 
 windows.import.discovery.scopemanual = elige una carpeta local para buscar exportaciones que tu diario puede importar. la revisión lee nombres de archivo y las listas de archivos dentro de archivos ZIP locales allí, incluidos archivos ZIP no relacionados; el contenido de las entradas permanece cerrado y nada va a tu diario hasta que elijas un elemento.
 
-windows.import.discovery.skippedbody = la app de solstone omite marcadores en la nube para que nada se descargue solo, junto con descargas activas, enlaces, elementos ocultos, archivos ZIP cifrados o ilegibles, archivos que superan el límite de listado y los elementos restantes si una carpeta muy grande alcanza el límite de revisión.
+windows.import.discovery.skippedbody = la app de solstone omite archivos que solo están en la nube para que nada se descargue solo, junto con descargas activas, enlaces, elementos ocultos, archivos ZIP cifrados o ilegibles, archivos comprimidos que superan el límite de listado y los elementos restantes si una carpeta muy grande alcanza el límite de revisión.
 
 windows.import.discovery.skippedcounted = { $count ->
     [one] se omitió { $count } elemento en { $folder } que no se pudo revisar.
@@ -2217,7 +2217,7 @@ windows.import.discovery.splitgap = { $count ->
    *[other] faltan las partes { $missing } aquí y no se conoce el total de partes. la app de solstone no combina partes automáticamente.
 }
 
-windows.import.discovery.splitguidance = para importar limpiamente, solicita una exportación de Google Takeout más pequeña solo con el producto que quieres.
+windows.import.discovery.splitguidance = para una importación limpia, solicita una exportación de Google Takeout más pequeña solo con el producto que quieres.
 
 windows.import.discovery.splitheading = { $count ->
     [one] posible exportación dividida · { $count } parte encontrada
@@ -2568,7 +2568,7 @@ windows.ui.takeoutphotos.scan.unsupportedskipped = { $count ->
     [many] { $display } de fotos omitidas (formatos no compatibles)
    *[other] { $display } fotos omitidas (formatos no compatibles)
 }
-windows.ui.takeoutphotos.tile.attention = fotos de Google Takeout · abre importación para ver por qué
+windows.ui.takeoutphotos.tile.attention = fotos de Google Takeout · abre la importación para ver por qué
 windows.ui.takeoutphotos.tile.paused = fotos de Google Takeout
 windows.ui.takeoutphotos.tile.review = revisar fotos de Google Takeout
 windows.ui.takeoutphotos.tile.scanning = fotos de Google Takeout
@@ -2622,14 +2622,14 @@ windows.ui.takeoutphotos.discovery.reasonphotosgroup = { $count ->
     [many] las listas de los ZIP coinciden con Google Photos en { $display } de partes.
    *[other] las listas de los ZIP coinciden con Google Photos en { $display } partes.
 }
-windows.ui.takeoutphotos.discovery.guarantee = se examina donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
+windows.ui.takeoutphotos.discovery.guarantee = se escanea donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
 windows.ui.takeoutphotos.discovery.mixedcaveat = otros productos de Google Takeout en esta exportación no se importan aquí. para importar otro producto compatible de Google Takeout, solicita una exportación por separado sin Google Photos.
-windows.ui.takeoutphotos.discovery.action.scanphotos = examinar fotos…
-windows.ui.takeoutphotos.discovery.a11y.scanphotos = revisar y examinar fotos de { $name }
+windows.ui.takeoutphotos.discovery.action.scanphotos = escanear fotos…
+windows.ui.takeoutphotos.discovery.a11y.scanphotos = revisar y escanear fotos de { $name }
 windows.import.recentarrivedplaina11y = { $name }, llegó a tu diario, { $relative }.
-windows.import.recentcomplete = importación completa · { $relative }
-windows.import.recentcompletea11y = { $name }, importación completa, { $relative }. abrir en tu diario.
-windows.import.recentcompleteplaina11y = { $name }, importación completa, { $relative }.
+windows.import.recentcomplete = importación completada · { $relative }
+windows.import.recentcompletea11y = { $name }, importación completada, { $relative }. abrir en tu diario.
+windows.import.recentcompleteplaina11y = { $name }, importación completada, { $relative }.
 windows.import.recentfailed = no se pudo importar · { $relative }
 windows.import.recentfaileda11y = { $name }, no se pudo importar, { $relative }. abrir en tu diario.
 windows.import.recentfailedplaina11y = { $name }, no se pudo importar, { $relative }.
@@ -2703,15 +2703,15 @@ windows.agents.automationwarning = usa esto solo para sesiones en las que escrib
 windows.agents.checking = revisando sesiones…
 windows.agents.checkingdetail = revisando tus sesiones de { $agent }…
 windows.agents.choicehelper = con "mantener activado", tu historial existente pasa a tu diario y la fuente sigue activada para las sesiones nuevas. con "importar una vez", traes tu historial existente una sola vez y queda desactivada.
-windows.agents.claudecodebreath = la app de solstone recibe lo que escribiste en Claude Code junto con la respuesta anterior y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera. las indicaciones más antiguas que las transcripciones guardadas de Claude Code llegan sin respuestas.
-windows.agents.codexbreath = la app de solstone recibe lo que escribiste en Codex junto con la respuesta anterior y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera.
+windows.agents.claudecodebreath = la app de solstone recibe lo que escribiste en Claude Code junto con la respuesta anterior, y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera. las indicaciones más antiguas que las transcripciones guardadas de Claude Code llegan sin respuestas.
+windows.agents.codexbreath = la app de solstone recibe lo que escribiste en Codex junto con la respuesta anterior, y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera.
 windows.agents.importing = importando historial…
 windows.agents.importingdetail = importando tu historial de { $agent }…
 windows.agents.importonce = importar una vez
 windows.agents.keepon = mantener activado
 windows.agents.paused = en pausa mientras la app de solstone está en pausa.
 windows.agents.staysinjournal = lo que ya está en tu diario se queda si desactivas esto.
-windows.agents.trouble = hay problemas con tus sesiones de { $agent }. revisa que los registros de sesión de { $agent } se puedan leer y que se pueda conectar con tu diario y esté actualizado; luego vuelve a intentarlo.
+windows.agents.trouble = hay problemas con tus sesiones de { $agent }. revisa que los registros de sesión de { $agent } se puedan leer, que se pueda conectar con tu diario y que el diario esté actualizado; luego vuelve a intentarlo.
 windows.agents.troublesub = no se pudo terminar
 windows.agents.turnoff = desactivar
 windows.agents.waiting = { $count ->
@@ -2798,8 +2798,8 @@ windows.local.dependency = conecta tu diario para configurar esto. mientras tant
 windows.local.existing = ya tengo un diario
 windows.local.failed = esta computadora no pudo abrir la página de configuración inicial. puedes copiar el enlace de abajo.
 windows.local.help = abre el panel de tu diario en la computadora donde funciona o en cualquier dispositivo ya vinculado con tu diario. en una pantalla estrecha, empieza con "más". en la vista de red, desplázate hasta dispositivos y elige vincular un dispositivo.
-windows.local.history = conecta primero tu diario para elegir una sola vez cuánto hacia atrás ir.
-windows.local.incomplete = pueden faltar recuerdos de audio y pantalla en este conteo hasta que te conectes.
+windows.local.history = conecta primero tu diario para elegir una sola vez hasta dónde retroceder.
+windows.local.incomplete = pueden faltar recuerdos de audio y pantalla en este conteo hasta que conectes tu diario.
 windows.local.intro = puedes empezar ahora. tus recuerdos esperan en este dispositivo hasta que conectes tu diario.
 windows.local.legendbook = en tu diario
 windows.local.legenddevice = en este dispositivo
@@ -2822,10 +2822,10 @@ windows.notices.device.offline.body = todo lo guardado se queda en esta PC mient
 windows.notices.device.offline.recovered = esta PC se volvió a conectar cuando tu diario volvió a estar accesible.
 windows.notices.device.offline.title = esta PC no pudo conectar con tu diario
 windows.notices.device.permission.body = windows bloqueó el acceso a una fuente. revisa tus fuentes y la configuración de privacidad de windows.
-windows.notices.device.permission.recovered = se despejó la advertencia de permiso. revisa tus fuentes para ver qué está activado.
+windows.notices.device.permission.recovered = la advertencia de permiso desapareció. revisa tus fuentes para ver qué está activado.
 windows.notices.device.permission.title = una fuente en esta PC necesitaba permiso
 windows.notices.device.resolved = resuelto
-windows.notices.device.stopped.body = la recepción tuvo un problema. revisa el icono de solstone en la barra de tareas si no se despejó.
+windows.notices.device.stopped.body = la recepción tuvo un problema. revisa el icono de solstone en la barra de tareas si no desapareció.
 windows.notices.device.stopped.recovered = el problema se resolvió y la recepción se reanudó.
 windows.notices.device.stopped.title = la recepción tuvo un problema en esta PC
 windows.notices.history = historial de notificaciones

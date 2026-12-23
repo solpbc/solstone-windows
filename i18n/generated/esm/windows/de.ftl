@@ -310,7 +310,7 @@ m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f777
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f777365727061676573 = Browserseiten
 
-m77696e646f77732e6465736b746f702e7368617265642e636f70792e73746f72616765756e617661696c61626c65626f6479 = dieser PC konnte seine gespeicherte Verbindung nicht lesen. alles, was aufs Senden wartet, wurde nicht entfernt.
+m77696e646f77732e6465736b746f702e7368617265642e636f70792e73746f72616765756e617661696c61626c65626f6479 = dieser PC konnte seine gespeicherte Verbindung nicht lesen. nichts, was aufs Senden wartet, wurde entfernt.
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e73746f72616765756e617661696c61626c657469746c65 = gespeicherte Verbindung nicht verfügbar
 
@@ -400,7 +400,7 @@ m77696e646f77732e666f6c646572732e616c72656164796164646564 = { $folder } wurde be
 
 m77696e646f77732e666f6c646572732e6261636b = Ordner
 
-m77696e646f77732e666f6c646572732e6261636b66696c6c737461747573 = ältere Tage werden nach den neueren verarbeitet. Den Fortschritt siehst du unter Status in deinem Journal.
+m77696e646f77732e666f6c646572732e6261636b66696c6c737461747573 = ältere Tage werden nach den neueren verarbeitet. den Fortschritt siehst du unter Status in deinem Journal.
 
 m77696e646f77732e666f6c646572732e6272696e67696e6d616e79 = { $count } Elemente übernehmen
 
@@ -418,7 +418,7 @@ m77696e646f77732e666f6c646572732e63686f6f736561746c656173746f6e65 = wähle minde
 
 m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d616374696f6e = nur online verfügbare Dateien herunterladen
 
-m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d626f6479 = wenn du das einschaltest, werden Dateien heruntergeladen, deren Inhalte übernommen und deinem Journal hinzugefügt werden können. Sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Dateien, die du bereits auf diesem PC hattest oder dort behalten wolltest, bleiben erhalten. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
+m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d626f6479 = wenn du das einschaltest, werden Dateien heruntergeladen, deren Inhalte übernommen und deinem Journal hinzugefügt werden können. sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Dateien, die du bereits auf diesem PC hattest oder dort behalten wolltest, bleiben erhalten. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
 
 m77696e646f77732e666f6c646572732e636c6f75642e636f6e6669726d73697a65 = Download von etwa { $size }.
 
@@ -430,25 +430,25 @@ m77696e646f77732e666f6c646572732e636c6f75642e646f776e6c6f6164696e676f6e65 = 1 nu
 
 m77696e646f77732e666f6c646572732e636c6f75642e68656164696e67 = nur online verfügbare Dateien
 
-m77696e646f77732e666f6c646572732e636c6f75642e6f66666e6f7465 = nur online verfügbare Dateien bleiben in der Cloud, bis du sie auf diesem PC öffnest oder diese Option einschaltest. Werden aufgrund von Typ oder Größe nur die Details übernommen, geht das weiterhin ohne Download.
+m77696e646f77732e666f6c646572732e636c6f75642e6f66666e6f7465 = nur online verfügbare Dateien bleiben in der Cloud, bis du sie auf diesem PC öffnest oder diese Option einschaltest. werden aufgrund von Typ oder Größe nur die Details übernommen, geht das weiterhin ohne Download.
 
-m77696e646f77732e666f6c646572732e636c6f75642e6f6e6e6f7465 = es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. Sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
+m77696e646f77732e666f6c646572732e636c6f75642e6f6e6e6f7465 = es werden nur Dateien heruntergeladen, deren Inhalte übernommen werden können. sobald dein Journal eine Datei hat, bittet die solstone-App Windows, die heruntergeladene Kopie freizugeben, sofern sie unverändert ist. Downloads pausieren bei getakteten Verbindungen und im Energiesparmodus.
 
 m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796d616e79 = { $count } nur online verfügbare Dateien warten. Downloads pausieren, solange der Energiesparmodus eingeschaltet ist.
 
 m77696e646f77732e666f6c646572732e636c6f75642e706175736564626174746572796f6e65 = 1 nur online verfügbare Datei wartet. Downloads pausieren, solange der Energiesparmodus eingeschaltet ist.
 
-m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646d616e79 = { $count } nur online verfügbare Dateien warten. Bei einer getakteten Verbindung pausieren Downloads.
+m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646d616e79 = { $count } nur online verfügbare Dateien warten. bei einer getakteten Verbindung pausieren Downloads.
 
-m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646f6e65 = 1 nur online verfügbare Datei wartet. Bei einer getakteten Verbindung pausieren Downloads.
+m77696e646f77732e666f6c646572732e636c6f75642e7061757365646d6574657265646f6e65 = 1 nur online verfügbare Datei wartet. bei einer getakteten Verbindung pausieren Downloads.
 
 m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656d616e79 = { $count } nur online verfügbare Dateien warten, bis dieser PC online und mit deinem Journal verbunden ist.
 
 m77696e646f77732e666f6c646572732e636c6f75642e7061757365646f66666c696e656f6e65 = 1 nur online verfügbare Datei wartet, bis dieser PC online und mit deinem Journal verbunden ist.
 
-m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666d616e79 = { $count } weitere Dateien sind nur online verfügbar ({ $size }). Sie werden erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
+m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666d616e79 = { $count } weitere Dateien sind nur online verfügbar ({ $size }). sie werden erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
 
-m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666f6e65 = 1 weitere Datei ist nur online verfügbar ({ $size }). Sie wird erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
+m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f66666f6e65 = 1 weitere Datei ist nur online verfügbar ({ $size }). sie wird erst übernommen, wenn du sie auf diesem PC öffnest oder Downloads erlaubst.
 
 m77696e646f77732e666f6c646572732e636c6f75642e707265766965776f6e6d616e79 = { $count } davon werden zuerst auf diesen PC heruntergeladen ({ $size }).
 
@@ -468,7 +468,7 @@ m77696e646f77732e666f6c646572732e657374676c6f7373 = Dateien, die innerhalb von 5
 
 m77696e646f77732e666f6c646572732e65737468656164696e67 = geschätzter Aufwand in deinem Journal
 
-m77696e646f77732e666f6c646572732e6573746f66666c696e65 = Schätzung nicht verfügbar, solange dein Journal offline ist. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem PC.
+m77696e646f77732e666f6c646572732e6573746f66666c696e65 = Schätzung nicht verfügbar, solange dein Journal offline ist. du kannst trotzdem bestätigen. die Dateien warten dann auf diesem PC.
 
 m77696e646f77732e666f6c646572732e6573747365676d656e74736d616e79 = ~{ $count } Segmente
 
@@ -478,7 +478,7 @@ m77696e646f77732e666f6c646572732e65737474686f75676874736d616e79 = ~{ $count } Ge
 
 m77696e646f77732e666f6c646572732e65737474686f75676874736f6e65 = ~1 Gedanke
 
-m77696e646f77732e666f6c646572732e657374756e706169726564 = verbinde ein Journal, um eine Schätzung zu sehen. Du kannst trotzdem bestätigen. Die Dateien warten dann auf diesem PC.
+m77696e646f77732e666f6c646572732e657374756e706169726564 = verbinde ein Journal, um eine Schätzung zu sehen. du kannst trotzdem bestätigen. die Dateien warten dann auf diesem PC.
 
 m77696e646f77732e666f6c646572732e65737476616c756573 = { $segments } · { $days } · { $thoughts }
 
@@ -498,9 +498,9 @@ m77696e646f77732e666f6c646572732e66616365746f66666c696e65 = Facetten aus deinem 
 
 m77696e646f77732e666f6c646572732e6661636574756e706169726564 = verbinde ein Journal, um eine Facette zu wählen.
 
-m77696e646f77732e666f6c646572732e66616c6c6261636b6d616e79 = die Inhalte von { $count } Dateien konnten nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+m77696e646f77732e666f6c646572732e66616c6c6261636b6d616e79 = die Inhalte von { $count } Dateien konnten nicht hinzugefügt werden. deshalb wurden nur ihre Details übernommen.
 
-m77696e646f77732e666f6c646572732e66616c6c6261636b6f6e65 = der Inhalt von 1 Datei konnte nicht hinzugefügt werden. Deshalb wurden nur ihre Details übernommen.
+m77696e646f77732e666f6c646572732e66616c6c6261636b6f6e65 = der Inhalt von 1 Datei konnte nicht hinzugefügt werden. deshalb wurden nur ihre Details übernommen.
 
 m77696e646f77732e666f6c646572732e66696e6973687365747570 = schließe die Einrichtung von { $folder } ab.
 
@@ -522,7 +522,7 @@ m77696e646f77732e666f6c646572732e6b696e642e6e6f7465732e64657363 = Markdown- und 
 
 m77696e646f77732e666f6c646572732e6b696e642e6f74686572 = andere Dateien (nur Namen und Details)
 
-m77696e646f77732e666f6c646572732e6b696e642e6f746865722e64657363 = Installationsprogramme, Audio- und Videodateien und andere Dateien. Übernommen werden nur Namen, Größen und Dateidetails. Die Dateiinhalte bleiben außen vor.
+m77696e646f77732e666f6c646572732e6b696e642e6f746865722e64657363 = Installationsprogramme, Audio- und Videodateien und andere Dateien. übernommen werden nur Namen, Größen und Dateidetails, niemals die Dateiinhalte.
 
 m77696e646f77732e666f6c646572732e6b696e642e70686f746f73 = Fotos
 
@@ -536,7 +536,7 @@ m77696e646f77732e666f6c646572732e6b696e642e7472616e73637269707473 = Transkripte
 
 m77696e646f77732e666f6c646572732e6b696e642e7472616e736372697074732e64657363 = Untertitel und gespeicherte Transkripte.
 
-m77696e646f77732e666f6c646572732e6b696e6473676f696e67666f7277617264 = Änderungen an dieser Auswahl gelten ab jetzt. Was schon in deinem Journal ist, bleibt dort.
+m77696e646f77732e666f6c646572732e6b696e6473676f696e67666f7277617264 = Änderungen an dieser Auswahl gelten ab jetzt. was schon in deinem Journal ist, bleibt dort.
 
 m77696e646f77732e666f6c646572732e6d616e79 = { $count } Ordner
 
@@ -548,7 +548,7 @@ m77696e646f77732e666f6c646572732e6e6f726570656174 = Elemente, die schon in deine
 
 m77696e646f77732e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = aus diesem Ordner wird erst etwas übernommen, wenn du bestätigst.
 
-m77696e646f77732e666f6c646572732e6f6666 = dieser Ordner ist ausgeschaltet. Was schon in deinem Journal ist, bleibt dort.
+m77696e646f77732e666f6c646572732e6f6666 = dieser Ordner ist ausgeschaltet. was schon in deinem Journal ist, bleibt dort.
 
 m77696e646f77732e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } an
@@ -559,11 +559,11 @@ m77696e646f77732e666f6c646572732e6f6e65696e74726f = wenn die Quelle eingeschalte
 
 m77696e646f77732e666f6c646572732e6f70656e666f6c646572 = { $folder } öffnen
 
-m77696e646f77732e666f6c646572732e6f746865726f6666 = nur die gewählten Typen werden übernommen. Wenn dein Journal eine dieser Dateien nicht lesen kann, erhält es trotzdem ihre Details.
+m77696e646f77732e666f6c646572732e6f746865726f6666 = nur die gewählten Typen werden übernommen. wenn dein Journal eine dieser Dateien nicht lesen kann, erhält es trotzdem ihre Details.
 
 m77696e646f77732e666f6c646572732e6f746865726f6e = wenn die Option "andere Dateien" eingeschaltet ist, werden Dateien der ausgeschalteten Typen und Dateien über 64 MB nur mit Namen und Details übernommen.
 
-m77696e646f77732e666f6c646572732e6f7665726c6170626f6479 = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. Du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
+m77696e646f77732e666f6c646572732e6f7665726c6170626f6479 = Dateien, die sich an beiden Orten befinden, können doppelt in dein Journal gelangen. du kannst einen anderen Ordner wählen oder diesen trotzdem verwenden.
 
 m77696e646f77732e666f6c646572732e6f7665726c617063686f6f7365 = anderen Ordner wählen
 
@@ -705,17 +705,17 @@ m77696e646f77732e666f6c646572732e707265766965777370616e6f6e65 = 1 Element · { $
 
 m77696e646f77732e666f6c646572732e707265766965777a65726f = 0 vorhandene Elemente ausgewählt
 
-m77696e646f77732e666f6c646572732e72656675736564 = die solstone-App kann diesen Ordner nicht öffnen. Wähle einen anderen Ordner.
+m77696e646f77732e666f6c646572732e72656675736564 = die solstone-App kann diesen Ordner nicht öffnen. wähle einen anderen Ordner.
 
 m77696e646f77732e666f6c646572732e72656d6f7665 = Ordner entfernen
 
-m77696e646f77732e666f6c646572732e72656d6f7665626f6479 = aus diesem Ordner gelangt nichts mehr in dein Journal. Was schon in deinem Journal ist, bleibt dort, und in { $folder } ändert sich nichts.
+m77696e646f77732e666f6c646572732e72656d6f7665626f6479 = aus diesem Ordner gelangt nichts mehr in dein Journal. was schon in deinem Journal ist, bleibt dort, und in { $folder } ändert sich nichts.
 
 m77696e646f77732e666f6c646572732e72656d6f766568656164696e67 = { $folder } aus der solstone-App entfernen?
 
 m77696e646f77732e666f6c646572732e726573756d656c6162656c = Abgleich fortsetzen
 
-m77696e646f77732e666f6c646572732e73636f70656e6f7465 = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. Versteckte Dateien werden übersprungen.
+m77696e646f77732e666f6c646572732e73636f70656e6f7465 = Unterordner sind inbegriffen. Downloads werden erst nach Abschluss berücksichtigt. versteckte Dateien werden übersprungen.
 
 m77696e646f77732e666f6c646572732e7370616e616c6c = alles
 
@@ -783,13 +783,13 @@ m77696e646f77732e676c6f772e67756964652e74696c652e747970652e7469746c65 = stattdes
 
 m77696e646f77732e676c6f772e67756964652e74696c652e766f6963652e63617074696f6e2e77696e6c696e7578 = auf den Rand klicken oder Ctrl+Shift+M
 
-m77696e646f77732e676c6f772e67756964652e74696c652e766f6963652e7469746c65 = zurück zur Sprache
+m77696e646f77732e676c6f772e67756964652e74696c652e766f6963652e7469746c65 = zurück zum Sprechen
 
 m77696e646f77732e676c6f772e6d656e752e6974656d = Glow öffnen
 
 m77696e646f77732e676c6f772e6d6f64652e747970652e61313179 = zum Tippen wechseln
 
-m77696e646f77732e676c6f772e6d6f64652e766f6963652e61313179 = zur Sprache wechseln
+m77696e646f77732e676c6f772e6d6f64652e766f6963652e61313179 = zum Sprechen wechseln
 
 m77696e646f77732e676c6f772e6e616d65 = Glow
 
@@ -819,7 +819,7 @@ m77696e646f77732e676c6f772e73657474696e67732e7363656e652e68656164696e67 = Szene
 
 m77696e646f77732e676c6f772e73657474696e67732e7363656e652e7374617273 = Sterne
 
-m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e68656164696e67 = Sprachempfindlichkeit
+m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e68656164696e67 = Stimmempfindlichkeit
 
 m77696e646f77732e676c6f772e73657474696e67732e73656e73697469766974792e68656c70 = wie stark die Szene auf eine leise Stimme reagiert.
 
@@ -833,7 +833,7 @@ m77696e646f77732e676c6f772e73657474696e67732e7469746c65 = Glow
 
 m77696e646f77732e676c6f772e73746174652e6d696364656e6965642e6465736b746f70 = Mikrofon ist aus · nur Tippen
 
-m77696e646f77732e676c6f772e73746174652e6d69636c6f7374 = Mikrofon getrennt · zu Tippen gewechselt
+m77696e646f77732e676c6f772e73746174652e6d69636c6f7374 = Mikrofon getrennt · zum Tippen gewechselt
 
 m77696e646f77732e676c6f772e73746174652e6d69636d697373696e67 = kein Mikrofon gefunden · nur Tippen
 
@@ -1023,17 +1023,17 @@ m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726
 
 m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d726567756c61726b65657061626c65756e73697a6564 = diese Datei geht zur Importverarbeitung an dein Journal. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch, außer Originale behalten ist für dieses Format in deinem Journal eingeschaltet.
 
-m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f6767657273697a6564 = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f6767657273697a6564 = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
-m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f67676572756e73697a6564 = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f73626c6f67676572756e73697a6564 = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
-m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f6767657273697a6564 = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f6767657273697a6564 = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
-m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f67676572756e73697a6564 = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570626c6f67676572756e73697a6564 = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
-m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b65657073697a6564 = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b65657073697a6564 = die gesamte Datei ({ $size }) geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
-m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570756e73697a6564 = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos. dein Journal prüft sie und entfernt die hochgeladene Kopie nach dem Import automatisch.
+m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f746f736b656570756e73697a6564 = die gesamte Datei geht zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep, niemals Google Fotos. dein Journal prüft die Datei und entfernt die hochgeladene Kopie nach dem Import automatisch.
 
 m77696e646f77732e696d706f72742e646973636f766572792e64656665726d61726b = bestätige die mark deines Journals, bevor du nach Exporten suchst. du kannst Dateien weiterhin manuell wählen.
 
@@ -1093,17 +1093,17 @@ m77696e646f77732e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $f
 
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder, außer Originale behalten ist für Gemini eingeschaltet.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Blogger wird übernommen.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = das Scannen von Fotos läuft direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. wenn du Blogger importierst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos, und nur Blogger wird übernommen.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep wird übernommen.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = das Scannen von Fotos läuft direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. wenn du Google Keep importierst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos, und nur Google Keep wird übernommen.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = das Scannen von Fotos arbeitet direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. um Google Keep und Blogger zu importieren, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos, und nur Google Keep und Blogger werden übernommen.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = das Scannen von Fotos läuft direkt am Speicherort, ohne die gesamte Datei zu kopieren, und nur erinnerungswürdige Fotos werden übernommen. wenn du Google Keep und Blogger importierst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos, und nur Google Keep und Blogger werden übernommen.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572 = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572 = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Blogger, niemals Google Fotos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570 = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570 = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep, niemals Google Fotos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572 = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Photos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Photos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572 = gemischte ZIP-Datei · wenn du diese wählst, geht die gesamte Datei zur Importverarbeitung an dein Journal, einschließlich Google Fotos. dieser Import übernimmt nur Google Keep und Blogger, niemals Google Fotos, und dein Journal entfernt die hochgeladene Kopie danach wieder.
 
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = gemischte ZIP-Datei · wenn du diese wählst, wird die gesamte Datei zur Importverarbeitung an dein Journal übertragen; dein Journal entfernt die hochgeladene Kopie danach wieder.
 
@@ -1161,11 +1161,11 @@ m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b65657
 
 m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e6d697865646b656570626c6f67676572 = ZIP-Liste passt zu Google Keep und Blogger zusammen mit weiteren Dateien.
 
-m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f73626c6f67676572 = ZIP-Liste passt zu Google Photos und Blogger.
+m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f73626c6f67676572 = ZIP-Liste passt zu Google Fotos und Blogger.
 
-m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570 = ZIP-Liste passt zu Google Photos und Google Keep.
+m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570 = ZIP-Liste passt zu Google Fotos und Google Keep.
 
-m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570626c6f67676572 = ZIP-Liste passt zu Google Photos, Google Keep und Blogger.
+m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e70686f746f736b656570626c6f67676572 = ZIP-Liste passt zu Google Fotos, Google Keep und Blogger.
 
 m77696e646f77732e696d706f72742e646973636f766572792e72657065617461637469766569646c65 = { $folder } wird automatisch geprüft
 
@@ -1215,9 +1215,9 @@ m77696e646f77732e696d706f72742e646973636f766572792e73706c6974756e6b6e6f776e = { 
    *[other] nur die Teile { $parts } sind hier, und die Gesamtzahl der Teile ist nicht bekannt. die solstone-App setzt Teile nicht automatisch zusammen.
 }
 
-m77696e646f77732e696d706f72742e646973636f766572792e73746f70706564 = Prüfung von { $folder } beendet und gespeicherte Vorschläge sowie Verwerfungen gelöscht. bereits gewählte Importe bleiben unberührt.
+m77696e646f77732e696d706f72742e646973636f766572792e73746f70706564 = Prüfung von { $folder } beendet und gespeicherte und verworfene Vorschläge gelöscht. bereits gewählte Importe bleiben unberührt.
 
-m77696e646f77732e696d706f72742e646973636f766572792e737769746368626f6479 = die Prüfung von { $oldfolder } wird beendet und gespeicherte Verwerfungen werden gelöscht. bereits gewählte Importe bleiben unberührt.
+m77696e646f77732e696d706f72742e646973636f766572792e737769746368626f6479 = die Prüfung von { $oldfolder } wird beendet und die gespeicherten verworfenen Vorschläge werden gelöscht. bereits gewählte Importe bleiben unberührt.
 
 m77696e646f77732e696d706f72742e646973636f766572792e737769746368636f6e6669726d = Ordner wechseln
 
@@ -1227,13 +1227,13 @@ m77696e646f77732e696d706f72742e646973636f766572792e7377697463686b656570 = { $old
 
 m77696e646f77732e696d706f72742e646973636f766572792e786467686f6d65 = auf diesem Computer ist kein eigener Ordner Downloads eingerichtet. die solstone-App prüft nicht deinen gesamten persönlichen Ordner; wähle stattdessen einen bestimmten Ordner.
 
-m77696e646f77732e696d706f72742e6572726f72636865636b73756d = die Datei ist nicht unversehrt angekommen. Versuche, sie erneut zu senden.
+m77696e646f77732e696d706f72742e6572726f72636865636b73756d = die Datei ist nicht unversehrt angekommen. versuche, sie erneut zu senden.
 
-m77696e646f77732e696d706f72742e6572726f7265787069726564 = dieser unvollständige Import ist in deinem Journal nicht mehr offen. Versuchs erneut, um von vorn zu beginnen.
+m77696e646f77732e696d706f72742e6572726f7265787069726564 = dieser unvollständige Import ist in deinem Journal nicht mehr offen. versuche es erneut, um von vorn zu beginnen.
 
-m77696e646f77732e696d706f72742e6572726f726e6f7370616365 = am Speicherort deines Journals ist für diese Datei zu wenig Platz oder es warten dort zu viele unvollständige Importe. Gib Speicherplatz frei oder schließe andere Importe ab. Versuchs dann erneut.
+m77696e646f77732e696d706f72742e6572726f726e6f7370616365 = am Speicherort deines Journals ist für diese Datei zu wenig Platz oder es warten dort zu viele unvollständige Importe. gib Speicherplatz frei oder schließe andere Importe ab. versuche es dann erneut.
 
-m77696e646f77732e696d706f72742e6572726f72756e7265616461626c65 = die wartende Kopie auf diesem PC konnte nicht mehr gelesen werden. Entferne sie und wähle die Datei erneut aus.
+m77696e646f77732e696d706f72742e6572726f72756e7265616461626c65 = die wartende Kopie auf diesem PC konnte nicht mehr gelesen werden. entferne sie und wähle die Datei erneut aus.
 
 m77696e646f77732e696d706f72742e65787069726564776f7264 = abgelaufen
 
@@ -1277,7 +1277,7 @@ m77696e646f77732e696d706f72742e72657669657765787069726564 = die wartende Kopie i
 
 m77696e646f77732e696d706f72742e726f77636865636b696e67 = die vollständige Datei wird geprüft
 
-m77696e646f77732e696d706f72742e726f77706175736564 = bei { $sent } von { $total } pausiert. Sobald es möglich ist, geht es hier weiter.
+m77696e646f77732e696d706f72742e726f77706175736564 = bei { $sent } von { $total } pausiert. sobald es möglich ist, geht es hier weiter.
 
 m77696e646f77732e696d706f72742e726f7770726f6772657373 = { $sent } von { $total } ({ $percent } %)
 
@@ -1465,7 +1465,7 @@ m77696e646f77732e6e6f746963652e796f75726a6f75726e616c69736f75746f667265616368 = 
 
 m77696e646f77732e6e6f74696365732e6170696f6e6c79 = der Benachrichtigungsverlauf ist in deinem Journal noch nicht bereit. aktualisiere dein Journal, um ihn hier zu öffnen.
 
-m77696e646f77732e6e6f74696365732e626f6479 = Benachrichtigungen in deinem Journal öffnen.
+m77696e646f77732e6e6f74696365732e626f6479 = öffne die Benachrichtigungen in deinem Journal.
 
 m77696e646f77732e6e6f74696365732e64656e696564 = Windows-Benachrichtigungen sind für solstone aus. öffne Einstellungen > System > Benachrichtigungen, um sie einzuschalten.
 
@@ -1519,11 +1519,11 @@ m77696e646f77732e6f6273696469616e2e7661756c74 = Vault
 
 m77696e646f77732e6f6273696469616e2e7761726e696e67 = dein Journal hat bereits einen Vault namens { $vault } von einem anderen Gerät. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-m77696e646f77732e6f6273696469616e2e7761726e696e6764617465 = dein Journal hat bereits einen Vault namens { $vault } von einem anderen Gerät, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+m77696e646f77732e6f6273696469616e2e7761726e696e6764617465 = dein Journal hat bereits einen Vault namens { $vault } von einem anderen Gerät, zuletzt aktualisiert am { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
 m77696e646f77732e6f6273696469616e2e7761726e696e67646576696365 = dein Journal hat bereits einen Vault namens { $vault } von { $device }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
-m77696e646f77732e6f6273696469616e2e7761726e696e6764657669636564617465 = dein Journal hat bereits einen Vault namens { $vault } von { $device }, zuletzt aktualisiert { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
+m77696e646f77732e6f6273696469616e2e7761726e696e6764657669636564617465 = dein Journal hat bereits einen Vault namens { $vault } von { $device }, zuletzt aktualisiert am { $date }. wenn du fortfährst, gehen Änderungen von beiden Geräten in dein Journal.
 
 m77696e646f77732e706169722e6162616e646f6e = Kopplung von vorn beginnen?
 
@@ -1835,11 +1835,11 @@ m77696e646f77732e747261792e736f6c73746f6e6577616974696e67666f72796f75746f636f6e6
 
 m77696e646f77732e747261792e7374617274696e67 = wird gestartet…
 
-m77696e646f77732e747261792e73746f726167656661756c74666f726f776e6572 = speichern auf diesem PC ist nicht gelungen
+m77696e646f77732e747261792e73746f726167656661756c74666f726f776e6572 = auf diesem PC kann nicht gespeichert werden
 
 m77696e646f77732e747261792e74657874 = { $tooltip } { $notice }
 
-m77696e646f77732e747261792e7468656e656564737065726d697373696f6e696e77696e646f777373657474696e6773 = { $value } braucht eine Berechtigung in den Windows-Einstellungen
+m77696e646f77732e747261792e7468656e656564737065726d697373696f6e696e77696e646f777373657474696e6773 = in den Windows-Einstellungen fehlt eine Berechtigung: { $value }
 
 m77696e646f77732e747261792e74686573746f70706564676f696e67696e746f796f75726a6f75726e616c = { $value } hat aufgehört, in dein Journal zu gehen
 
@@ -1923,7 +1923,7 @@ m77696e646f77732e75692e617267306f6661726731696e796f75726a6f75726e616c = { $arg0 
 
 m77696e646f77732e75692e617267307462 = { $arg0 } TB
 
-m77696e646f77732e75692e61726730783231316238626131 = { $arg0 }%
+m77696e646f77732e75692e61726730783231316238626131 = { $arg0 } %
 
 m77696e646f77732e75692e6173637265656e73686f74616c7265616479696e796f75726a6f75726e616c737461797374686572656966796f756465 = ein Bildschirmfoto, das schon in deinem Journal ist, bleibt dort, wenn du es aus dem Ordner löschst.
 
@@ -1989,7 +1989,7 @@ m77696e646f77732e75692e636c6f73656e617669676174696f6e = Navigation schließen
 
 m77696e646f77732e75692e636f6d7075746572736f756e64 = Computerton
 
-m77696e646f77732e75692e636f6d7075746572736f756e646c6576656c = Lautstärke des PC-Tons
+m77696e646f77732e75692e636f6d7075746572736f756e646c6576656c = Lautstärke des Computertons
 
 m77696e646f77732e75692e636f6e6669726d7468656d61726b = die mark bestätigen
 
@@ -2017,13 +2017,13 @@ m77696e646f77732e75692e636f70696564 = kopiert
 
 m77696e646f77732e75692e636f707974686566756c6c6c696e6b66726f6d796f757263686174616e646f70656e6974616761696e = kopiere den vollständigen Link aus deinem Chat und öffne ihn erneut.
 
-m77696e646f77732e75692e636f756c646e6f747061757365747279616761696e = pausieren ist nicht gelungen. versuch es noch einmal.
+m77696e646f77732e75692e636f756c646e6f747061757365747279616761696e = das Pausieren ist nicht gelungen. versuch es noch einmal.
 
-m77696e646f77732e75692e636f756c646e6f74726573756d65747279616761696e = fortsetzen ist nicht gelungen. versuch es noch einmal.
+m77696e646f77732e75692e636f756c646e6f74726573756d65747279616761696e = das Fortsetzen ist nicht gelungen. versuch es noch einmal.
 
-m77696e646f77732e75692e636f756c646e6f74736176657468697363686f69636569746d6179 = diese Auswahl speichern ist nicht gelungen. sie kann sich nach einem Neustart ändern. versuch es noch einmal.
+m77696e646f77732e75692e636f756c646e6f74736176657468697363686f69636569746d6179 = diese Auswahl konnte nicht gespeichert werden. sie kann sich nach einem Neustart ändern. versuch es noch einmal.
 
-m77696e646f77732e75692e636f756c646e6f7473617665746869736469736d697373616c747279616761696e = dieses Verwerfen speichern ist nicht gelungen. versuch es noch einmal.
+m77696e646f77732e75692e636f756c646e6f7473617665746869736469736d697373616c747279616761696e = dieses Verwerfen konnte nicht gespeichert werden. versuch es noch einmal.
 
 m77696e646f77732e75692e636f756c646e6f74736176657475726e696e67746869736f6666697469736f66666e6f776275746d61797475726e6f6e = das Ausschalten ließ sich nicht speichern. es ist jetzt aus, kann aber nach einem Neustart wieder an sein. versuch es erneut.
 
@@ -2039,7 +2039,7 @@ m77696e646f77732e75692e636f756c646e74636865636b666f7275706461746573736f6c73746f6
 
 m77696e646f77732e75692e636f756c646e74636f756e74796f757273637265656e73686f7473 = deine Bildschirmfotos konnten nicht gezählt werden.
 
-m77696e646f77732e75692e636f756c646e74646f776e6c6f6164736f6c73746f6e65 = solstone { $value } herunterladen ist nicht gelungen
+m77696e646f77732e75692e636f756c646e74646f776e6c6f6164736f6c73746f6e65 = solstone { $value } konnte nicht heruntergeladen werden
 
 m77696e646f77732e75692e636f756c646e74646f776e6c6f6164757064617465 = Download der Aktualisierung fehlgeschlagen
 
@@ -2101,7 +2101,7 @@ m77696e646f77732e75692e646f776e6c6f616464656665727265647768696c65726f616d696e67 
 
 m77696e646f77732e75692e646f776e6c6f6164696e67736f6c73746f6e65 = solstone { $v } wird heruntergeladen
 
-m77696e646f77732e75692e646f776e6c6f61647468656c617465737466726f6d736f6c73746f6e65617070646f776e6c6f616477696e646f7773 = lade das Neueste von solstone.app/download/windows herunter
+m77696e646f77732e75692e646f776e6c6f61647468656c617465737466726f6d736f6c73746f6e65617070646f776e6c6f616477696e646f7773 = lade die neueste Version von solstone.app/download/windows herunter
 
 m77696e646f77732e75692e65646765616e6466697265666f78736574746f656e676c697368 = Edge und Firefox mit Englisch als Anzeigesprache
 
@@ -2197,7 +2197,7 @@ m77696e646f77732e75692e696e7374616c6c696e67736f6c73746f6e65 = solstone { $v } wi
 
 m77696e646f77732e75692e696e796f75726a6f75726e616c = hat dein Journal erreicht.
 
-m77696e646f77732e75692e696e796f75726a6f75726e616c63686f6f73657061697261646576696365616e6470617374657468656c696e6b686572 = in deinem Journal wähle "ein Gerät koppeln" und füge den Link hier ein.
+m77696e646f77732e75692e696e796f75726a6f75726e616c63686f6f73657061697261646576696365616e6470617374657468656c696e6b686572 = wähle in deinem Journal "Gerät koppeln" und füge den Link hier ein.
 
 m77696e646f77732e75692e6974696e7374616c6c737468656e65787474696d65746865736f6c73746f6e65617070737461727473696e636c756469 = es installiert sich das nächste Mal, wenn die solstone-App startet, auch wenn du dich bei Windows anmeldest
 
@@ -2221,11 +2221,11 @@ m77696e646f77732e75692e6a756c79 = Juli
 
 m77696e646f77732e75692e6a756e65 = Juni
 
-m77696e646f77732e75692e6b6565706f6e7768696c657061757365646f7273637265656e6973 = an lassen, während pausiert oder der Bildschirm aus ist
+m77696e646f77732e75692e6b6565706f6e7768696c657061757365646f7273637265656e6973 = bei Pause oder ausgeschalteter Bildschirmquelle anlassen
 
 m77696e646f77732e75692e6b6565707072697661746577696e646f77736f75746f66796f75726a6f75726e616c = private Fenster aus dem Journal heraushalten: Edge und Firefox mit Englisch als Anzeigesprache
 
-m77696e646f77732e75692e6b6570746f6e746869737063 = auf diesem PC behalten
+m77696e646f77732e75692e6b6570746f6e746869737063 = bleibt auf diesem PC
 
 m77696e646f77732e75692e6b6570746f6e7468697370636e6f747265616368696e67796f7572 = bleibt auf diesem PC und kommt gerade nicht in deinem Journal an
 
@@ -2439,7 +2439,7 @@ m77696e646f77732e75692e706c616365686f6c64657232 = ein Schlüsselwort, z. B. Bank
 
 m77696e646f77732e75692e70726573656e746564 = vorgelegt
 
-m77696e646f77732e75692e7072657373796f757273686f7274637574 = drücke deinen Kurzbefehl…
+m77696e646f77732e75692e7072657373796f757273686f7274637574 = drücke dein Tastaturkürzel…
 
 m77696e646f77732e75692e70726576696577706175736564 = Vorschau pausiert
 
@@ -2477,7 +2477,7 @@ m77696e646f77732e75692e73637265656e = Bildschirm
 
 m77696e646f77732e75692e73637265656e616c736f6164647374686561707073796f75757365 = die Bildschirmquelle fügt deinem Journal auch die Namen der Apps hinzu, die du nutzt, dazu Fenstertitel und Seitenadressen. das kannst du in den Einstellungen ausschalten.
 
-m77696e646f77732e75692e73637265656e61726730636f6d7075746572736f756e64617267316d6963617267326465736b746f7061637469766974 = Bildschirm: { $arg0 } · Computer-Ton: { $arg1 } · Mikrofon: { $arg2 } · Desktop-Aktivität: { $arg3 }
+m77696e646f77732e75692e73637265656e61726730636f6d7075746572736f756e64617267316d6963617267326465736b746f7061637469766974 = Bildschirm: { $arg0 } · Computerton: { $arg1 } · Mikrofon: { $arg2 } · Desktop-Aktivität: { $arg3 }
 
 m77696e646f77732e75692e73637265656e70726576696577 = Bildschirmvorschau
 
@@ -2520,9 +2520,9 @@ m77696e646f77732e75692e7368617265736f756e6466726f6d74686973636f6d7075746572 = To
 
 m77696e646f77732e75692e7368617265796f757273637265656e = deinen Bildschirm teilen
 
-m77696e646f77732e75692e73686f7274637574 = Kurzbefehl
+m77696e646f77732e75692e73686f7274637574 = Tastaturkürzel
 
-m77696e646f77732e75692e73686f72746375747365746275747475726e65646f6666 = Kurzbefehl festgelegt, aber ausgeschaltet
+m77696e646f77732e75692e73686f72746375747365746275747475726e65646f6666 = Tastaturkürzel festgelegt, aber ausgeschaltet
 
 m77696e646f77732e75692e736b6970 = überspringen
 
@@ -2546,7 +2546,7 @@ m77696e646f77732e75692e736f6c73746f6e657265616479696e7374616c6c = solstone ist b
 
 m77696e646f77732e75692e736f6d656e6f746573636f756c646e74676f696e746f = einige Notizen konnten nicht in dein Journal übernommen werden. die solstone-App versucht es beim nächsten Start erneut.
 
-m77696e646f77732e75692e736f6d657468696e67616e7377657265647063617469736e74 = etwas hat diesem PC an { $value } geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das kann ein anderes Gerät sein, das diese Adresse jetzt nutzt, oder dein Journal, falls seine Identität zurückgesetzt wurde. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple diesen PC erneut.
+m77696e646f77732e75692e736f6d657468696e67616e7377657265647063617469736e74 = etwas hat diesem PC unter { $value } geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das kann ein anderes Gerät sein, das diese Adresse jetzt nutzt, oder dein Journal, falls seine Identität zurückgesetzt wurde. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple diesen PC erneut.
 
 m77696e646f77732e75692e736f6d657468696e67616e73776572656470637468726f75676872656c617969736e = etwas hat diesem PC über das Relay geantwortet, und es ist nicht das Journal, mit dem dieser PC gekoppelt ist. das ist weniger sicher als eine direkte Verbindung. wenn die mark unter "was geantwortet hat" mit der übereinstimmt, die dein Journal jetzt zeigt, kopple diesen PC erneut; kopple ihn sonst nicht damit.
 
@@ -2683,7 +2683,7 @@ m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d61696e6
 m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d61696e636f70797265636569766564 = dein Export bleibt als deine Hauptkopie, wo er ist. du kannst diesen Import prüfen oder einzelne Fotos in deinem Journal löschen.
 
 m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e6d6174636865642e616c6c626f6479 = { $i18nCategory ->
-    [one] das 1 gewählte Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
+    [one] das eine gewählte Foto stimmte mit einem Foto überein, das schon in deinem Journal ist, und wurde verknüpft, ohne eine weitere Kopie hinzuzufügen.
    *[other] alle { $display } gewählten Fotos stimmten mit Fotos überein, die schon in deinem Journal sind, und wurden verknüpft, ohne eine weitere Kopie hinzuzufügen.
 }
 
@@ -2724,13 +2724,13 @@ m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e726563656
 m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e72656365697665642e7370616e = { $display } Fotos sind in deinem Journal angekommen ({ $earliest } bis { $latest }).
 
 m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c6c6566746f7574 = { $i18nCategory ->
-    [one] das 1 gewählte Foto wurde zuvor in deinem Journal ausgelassen und blieb draußen.
-   *[other] alle { $display } gewählten Fotos wurden zuvor in deinem Journal ausgelassen und blieben draußen.
+    [one] das eine gewählte Foto wurde zuvor in deinem Journal ausgelassen und nicht wieder hinzugefügt.
+   *[other] alle { $display } gewählten Fotos wurden zuvor in deinem Journal ausgelassen und nicht wieder hinzugefügt.
 }
 
 m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e616c6c73757070726573736564 = { $i18nCategory ->
-    [one] das 1 gewählte Foto wurde zuvor aus deinem Journal entfernt und blieb draußen.
-   *[other] alle { $display } gewählten Fotos wurden zuvor aus deinem Journal entfernt und blieben draußen.
+    [one] das eine gewählte Foto wurde zuvor aus deinem Journal entfernt und nicht wieder hinzugefügt.
+   *[other] alle { $display } gewählten Fotos wurden zuvor aus deinem Journal entfernt und nicht wieder hinzugefügt.
 }
 
 m77696e646f77732e75692e74616b656f757470686f746f732e636f6d706c657465642e7374617965646f75742e68656164696e67 = keine neuen Fotos hinzugefügt
@@ -2780,19 +2780,19 @@ m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e616374696
 
 m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = gescannt wird direkt am Speicherort. es wird nicht das gesamte Archiv kopiert, nur erinnerungswürdige Fotos werden importiert, und dein Export bleibt die Hauptkopie.
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = möglicher Google Photos-Export
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = möglicher Export aus Google Fotos
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274 = möglicher Google Photos-Export · gemischter Export
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274 = möglicher Export aus Google Fotos · gemischter Export
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970 = möglicher Google Photos-Export · gemischte ZIP-Datei
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970 = möglicher Export aus Google Fotos · gemischte ZIP-Datei
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174 = andere Google Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Photos an, um ein anderes unterstütztes Google Takeout-Produkt zu importieren.
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174 = andere Google-Takeout-Produkte in diesem Export werden hier nicht importiert. fordere einen separaten Export ohne Google Fotos an, um ein anderes unterstütztes Google-Takeout-Produkt zu importieren.
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73 = ZIP-Liste passt zu Google Photos.
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73 = ZIP-Liste passt zu Google Fotos.
 
 m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f7367726f7570 = { $i18nCategory ->
-    [one] ZIP-Liste passt in 1 Teil zu Google Photos.
-   *[other] ZIP-Listen passen in { $display } Teilen zu Google Photos.
+    [one] ZIP-Liste passt in 1 Teil zu Google Fotos.
+   *[other] ZIP-Listen passen in { $display } Teilen zu Google Fotos.
 }
 
 m77696e646f77732e75692e74616b656f757470686f746f732e656d7074792e6e6f656c696769626c652e626f6479 = die solstone-App hat in diesem Export keine geeigneten JPEG- oder PNG-Fotos zum Prüfen gefunden. dein Export bleibt unverändert.
@@ -3322,7 +3322,7 @@ m77696e646f77732e75692e796f75726a6f75726e616c736d61726b756e617661696c61626c65726
 
 m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = dein Journal akzeptiert das Gerät nicht mehr. Importe warten hier bis zur neuen Kopplung.
 
-m77696e646f77732e75692e796f757273686f7274637574 = dein Kurzbefehl
+m77696e646f77732e75692e796f757273686f7274637574 = dein Tastaturkürzel
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = du hast angegeben, dass diese mark nicht mit der in deinem Journal übereinstimmt. deshalb wurde dieser PC nicht gekoppelt. vielleicht hast du den falschen Link eingefügt oder etwas stimmt nicht. füge einen neuen Link aus deinem Journal ein oder schreib an support@solstone.app. wir helfen dir.
 

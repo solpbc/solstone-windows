@@ -258,7 +258,7 @@ windows.tray.updatecheckfailed = échec de la vérification des mises à jour
 
 windows.tray.checkforupdates = rechercher des mises à jour…
 
-windows.tray.solstonewaitingforyoutoconfirmyour = solstone · en attente de la confirmation de la marque de ton journal
+windows.tray.solstonewaitingforyoutoconfirmyour = solstone · en attente de ta confirmation de la marque de ton journal
 
 windows.tray.starting = démarrage en cours…
 
@@ -422,7 +422,7 @@ windows.ui.journalversion = version du journal
 
 windows.ui.keeponwhilepausedorscreenis = laisser actif pendant la pause ou si la source écran est désactivée
 
-windows.ui.keepprivatewindowsoutofyourjournal = exclure les fenêtres privées de ton journal : Edge et Firefox réglés en anglais
+windows.ui.keepprivatewindowsoutofyourjournal = exclure de ton journal les fenêtres privées : Edge et Firefox réglés en anglais
 
 windows.ui.keptonthispcnotreachingyour = conservé sur ce PC, sans transfert vers ton journal pour l’instant
 
@@ -470,7 +470,7 @@ windows.ui.notavailable = indisponible
 
 windows.ui.notavailablerightnow = indisponible pour l’instant.
 
-windows.ui.notcheckedforupdatesyet = mises à jour pas encore vérifiées
+windows.ui.notcheckedforupdatesyet = aucune vérification des mises à jour pour l’instant
 
 windows.ui.nothingexcludedyet = rien n’est encore exclu
 
@@ -632,7 +632,7 @@ windows.ui.thispccantconnecttoyour = ce PC ne peut pas joindre ton journal avec 
 
 windows.ui.thispccouldntworkoutyour = ce PC n’a pas pu déterminer la marque de ton journal. il n’y a donc rien à comparer. continue seulement si tu sais que le lien vient de ton journal.
 
-windows.ui.thisreadsthewindowtitleandmatches = cette règle lit le titre de chaque fenêtre pour repérer les fenêtres privées dans Edge et Firefox. elle a été vérifiée sur Edge 153 et Firefox 156, tous deux réglés en anglais. une mise à jour du navigateur ou une autre langue peut changer un titre, et une fenêtre privée peut alors aller dans ton journal. Chrome 153 et Brave 153 n’affichent pas le mode privé dans leurs titres. les autres navigateurs ne sont pas pris en compte, donc leurs fenêtres privées vont dans ton journal. pour exclure toutes les fenêtres d’un navigateur de ton journal, ajoute-le aux apps exclues ci-dessous.
+windows.ui.thisreadsthewindowtitleandmatches = cette règle lit le titre de chaque fenêtre pour repérer les fenêtres privées dans Edge et Firefox. elle a été vérifiée sur Edge 153 et Firefox 156, tous deux réglés en anglais. une mise à jour du navigateur ou une autre langue peut changer un titre, et une fenêtre privée peut alors aller dans ton journal. Chrome 153 et Brave 153 n’affichent pas le mode privé dans leurs titres, et les autres navigateurs ne sont pas pris en compte, donc les fenêtres privées de Chrome, de Brave et des autres navigateurs vont dans ton journal. pour exclure toutes les fenêtres d’un navigateur de ton journal, ajoute-le aux apps exclues ci-dessous.
 
 windows.ui.thissetuplinkcouldnotbeused = impossible d’utiliser ce lien de configuration. retourne dans ton journal pour en obtenir un autre ou colle un lien d’association ici.
 
@@ -946,7 +946,7 @@ windows.ui.automaticchecksareon = les vérifications automatiques sont activées
 
 windows.ui.automaticchecksareoff = les vérifications automatiques sont désactivées
 
-windows.ui.downloadthelatestfromsolstoneappdownloadwindows = télécharger la dernière version sur solstone.app/download/windows
+windows.ui.downloadthelatestfromsolstoneappdownloadwindows = télécharge la dernière version sur solstone.app/download/windows
 
 windows.ui.checkforupdates = vérifier les mises à jour
 
@@ -1022,7 +1022,7 @@ windows.ui.arg0kb = { $arg0 } Ko
 
 windows.ui.arg0mb = { $arg0 } Mo
 
-windows.ui.savingonthisdevicearg0ofarg1 = enregistrement sur cet appareil : { $arg0 } sur { $arg1 }
+windows.ui.savingonthisdevicearg0ofarg1 = enregistrement en cours sur cet appareil : { $arg0 } sur { $arg1 }
 
 windows.ui.savedonthisdevicearg0 = enregistré sur cet appareil : { $arg0 }
 
@@ -1089,7 +1089,7 @@ windows.ui.tryopeningthelinkagain = essaie d’ouvrir à nouveau le lien.
 
 windows.ui.thisjournallinkisntvalid = ce lien vers le journal est invalide.
 
-windows.ui.copythefulllinkfromyourchatandopenitagain = copie le lien complet de ta conversation et rouvre-le.
+windows.ui.copythefulllinkfromyourchatandopenitagain = copie le lien complet depuis ta discussion et rouvre-le.
 
 windows.time.nextsave = dans { $minutes }:{ $seconds }
 
@@ -1155,11 +1155,11 @@ windows.pill.held = confirmer la marque
 
 windows.pill.offline = hors ligne
 
-windows.obsidian.warningdevicedate = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+windows.obsidian.warningdevicedate = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois : { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
 
 windows.obsidian.warningdevice = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }. si tu continues, les changements des deux appareils iront dans ton journal.
 
-windows.obsidian.warningdate = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+windows.obsidian.warningdate = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil, mis à jour pour la dernière fois : { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
 
 windows.obsidian.warning = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil. si tu continues, les changements des deux appareils iront dans ton journal.
 
@@ -1729,9 +1729,9 @@ windows.dashboardlock.setup = configure Windows Hello dans les options de connex
 
 windows.dashboardlock.unavailable = Windows Hello n’est pas disponible sur ce PC. pour verrouiller ton tableau de bord, définis un code PIN dans les paramètres de ton journal.
 
-windows.dashboardlock.paused = le verrouillage du tableau de bord est activé, mais Windows Hello n’est pas configuré, donc cette app ne peut pas le verrouiller. ton code PIN du journal fonctionne toujours s’il est défini. configure Windows Hello dans Paramètres, Options de connexion, ou désactive-le ici.
+windows.dashboardlock.paused = le verrouillage du tableau de bord est activé, mais Windows Hello n’est pas configuré pour l’instant, donc cette app ne peut pas verrouiller ton tableau de bord. ton code PIN du journal le verrouille toujours, si tu en as défini un. configure Windows Hello dans Paramètres, sous Options de connexion, ou désactive ici le verrouillage du tableau de bord.
 
-windows.dashboardlock.pausedunavailable = le verrouillage du tableau de bord est activé, mais le déverrouillage de l’appareil est indisponible sur ce PC. cette app ne peut pas le verrouiller. un code PIN du journal fonctionne toujours. définis-en un dans les paramètres du journal, ou désactive-le ici.
+windows.dashboardlock.pausedunavailable = le verrouillage du tableau de bord est activé, mais le déverrouillage de l’appareil est indisponible sur ce PC pour l’instant, donc cette app ne peut pas verrouiller ton tableau de bord. un code PIN du journal le verrouille toujours. définis-en un dans les paramètres de ton journal si tu n’en as pas encore, ou désactive ici le verrouillage du tableau de bord.
 
 windows.dashboardlock.turnoff = désactiver le verrouillage du tableau de bord
 
@@ -2045,7 +2045,7 @@ windows.import.discovery.confirmregularkeepableunsized = ce fichier part vers to
 
 windows.import.discovery.defermark = confirme la marque de ton journal avant de chercher des exports. tu peux toujours choisir des fichiers manuellement.
 
-windows.import.discovery.deferoffline = ton journal est injoignable pour l’instant, cette app ne peut donc pas confirmer quels formats d’export il prend en charge. choisis des fichiers manuellement ou réessaie une fois connecté.
+windows.import.discovery.deferoffline = ton journal est injoignable pour l’instant, cette app ne peut donc pas confirmer quels formats d’export il prend en charge. choisis des fichiers manuellement ou réessaie une fois la connexion rétablie.
 
 windows.import.discovery.deferunpaired = connecte un journal pour trouver des exports ici. ton journal indique à cette app les formats qu’il prend en charge. tu peux toujours choisir des fichiers manuellement.
 
@@ -2057,7 +2057,7 @@ windows.import.discovery.detailsb2 = ne lit jamais le contenu des entrées, ne d
 
 windows.import.discovery.detailsb3 = ignore les fichiers présents uniquement dans le cloud, les téléchargements en cours, les fichiers cachés, les liens et les archives chiffrées ou illisibles.
 
-windows.import.discovery.detailsb4 = reste séparée de tes dossiers synchronisés ; désactiver la vérification les laisse intacts.
+windows.import.discovery.detailsb4 = reste séparée de tes dossiers synchronisés ; désactiver la vérification les laisse intacts.
 
 windows.import.discovery.detailstoggle = ce que regarde la vérification
 
@@ -2099,9 +2099,9 @@ windows.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 windows.import.discovery.metaunsized = { $folder } · { $date }
 
-windows.import.discovery.mixedcaveatgemini = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
+windows.import.discovery.mixedcaveatgemini = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
 
-windows.import.discovery.mixedcaveattakeout = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
+windows.import.discovery.mixedcaveattakeout = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
 windows.import.discovery.actionimportkeep = importer Google Keep…
 windows.import.discovery.actionimportblogger = importer Blogger…
 windows.import.discovery.actionimportkeepblogger = importer Google Keep et Blogger…
@@ -2137,7 +2137,7 @@ windows.import.discovery.othersubnote = les vérifications répétées restent s
 
 windows.import.discovery.overlaponetime = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée et laisse la synchronisation dans dossiers intacte.
 
-windows.import.discovery.overlaprepeat = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée ; désactiver cette option le laisse synchronisé dans dossiers.
+windows.import.discovery.overlaprepeat = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée ; désactiver cette option le laisse synchronisé dans dossiers.
 
 windows.import.discovery.oversizechip = trop volumineux
 
@@ -2189,21 +2189,21 @@ windows.import.discovery.repeatoptinempty = si tu as demandé un export qui n’
 
 windows.import.discovery.repeatoptinenable = continuer à vérifier { $folder }
 
-windows.import.discovery.repeatoptinheading = continuer à vérifier { $folder } ?
+windows.import.discovery.repeatoptinheading = continuer à vérifier { $folder } ?
 
-windows.import.discovery.repeatoptinmatches = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
+windows.import.discovery.repeatoptinmatches = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
 
 windows.import.discovery.repeatoptinnotnow = pas maintenant
 
-windows.import.discovery.scopedefault = vérifie { $folder } pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+windows.import.discovery.scopedefault = vérifie { $folder } pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
 
-windows.import.discovery.scopemanual = choisis un dossier local à vérifier pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+windows.import.discovery.scopemanual = choisis un dossier local à vérifier pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
 
 windows.import.discovery.skippedbody = l’app solstone ignore les fichiers cloud pour qu’aucun téléchargement ne se déclenche tout seul, ainsi que les téléchargements en cours, les liens, les éléments cachés, les fichiers ZIP chiffrés ou illisibles, les archives dépassant la limite de liste et les éléments restants si un très grand dossier atteint la limite de vérification.
 
 windows.import.discovery.skippedcounted = { $count ->
     [one] { $count } élément ignoré dans { $folder } car il n’a pas pu être vérifié.
-    [many] { $count } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
+    [many] { $count } d’éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
    *[other] { $count } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
 }
 
@@ -2221,7 +2221,7 @@ windows.import.discovery.splitguidance = pour importer proprement, demande un ex
 
 windows.import.discovery.splitheading = { $count ->
     [one] export fractionné possible · { $count } partie trouvée
-    [many] export fractionné possible · { $count } parties trouvées
+    [many] export fractionné possible · { $count } de parties trouvées
    *[other] export fractionné possible · { $count } parties trouvées
 }
 
@@ -2231,27 +2231,27 @@ windows.import.discovery.splitunknown = { $count ->
    *[other] seules les parties { $parts } sont présentes ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
 }
 
-windows.import.discovery.stopped = vérification de { $folder } arrêtée ; ses suggestions et éléments masqués enregistrés ont été effacés. les importations déjà choisies ne sont pas touchées.
+windows.import.discovery.stopped = vérification de { $folder } arrêtée ; ses suggestions et éléments masqués enregistrés ont été effacés. les importations déjà choisies ne sont pas touchées.
 
 windows.import.discovery.switchbody = la vérification de { $oldfolder } s’arrêtera et ses éléments masqués enregistrés seront effacés. les importations déjà choisies ne sont pas touchées.
 
 windows.import.discovery.switchconfirm = changer de dossier
 
-windows.import.discovery.switchheading = passer les vérifications répétées sur { $newfolder } ?
+windows.import.discovery.switchheading = passer les vérifications répétées sur { $newfolder } ?
 
 windows.import.discovery.switchkeep = garder { $oldfolder }
 
-windows.import.discovery.xdghome = aucun dossier Téléchargements séparé n’est défini sur cet ordinateur. l’app solstone ne vérifiera pas tout ton dossier personnel ; choisis plutôt un dossier précis.
+windows.import.discovery.xdghome = aucun dossier Téléchargements séparé n’est défini sur cet ordinateur. l’app solstone ne vérifiera pas tout ton dossier personnel ; choisis plutôt un dossier précis.
 
 windows.import.tilediscovery = { $count ->
     [one] { $count } export possible
-    [many] { $count } exports possibles
+    [many] { $count } d’exports possibles
    *[other] { $count } exports possibles
 }
 
 windows.import.tilediscoverya11y = { $count ->
     [one] importation, { $count } export possible
-    [many] importation, { $count } exports possibles
+    [many] importation, { $count } d’exports possibles
    *[other] importation, { $count } exports possibles
 }
 
@@ -2853,7 +2853,7 @@ windows.screen.turnoffactivity = désactiver l’activité
 windows.screenshots.unreadable = impossible de lire { $folder }.
 windows.technical.listfailed = impossible de lire les éléments retenus pour le moment.
 windows.technical.onthisdevice = sur ce PC
-windows.technical.quarantinenote = éléments qui n’ont pas pu finir d’être enregistrés ou d’aller dans ton journal. ils restent ici sauf si tu les retires.
+windows.technical.quarantinenote = éléments qui n’ont pas pu être entièrement enregistrés ou arriver dans ton journal. ils restent ici sauf si tu les retires.
 windows.technical.remove = retirer
 windows.technical.removeconfirm = retirer de ce PC ?
 windows.technical.removefailed = impossible de retirer cet élément pour le moment.
@@ -2869,7 +2869,7 @@ windows.tile.notice.offline = ton journal n’est pas joignable pour le moment. 
 windows.tile.notice.unpaired = connecte ton journal pour ouvrir cette tuile.
 windows.tile.window.title = { $name } · { $origin }
 windows.tray.connectedallcaughtup = connecté · tout est à jour
-windows.ui.syncingtoyourjournal = synchronisation vers ton journal…
+windows.ui.syncingtoyourjournal = synchronisation vers ton journal en cours…
 windows.ui.takeoutphotos.interrupted.journalerror.title = importation à vérifier
 windows.ui.whatiswaiting = ce qui attend
 

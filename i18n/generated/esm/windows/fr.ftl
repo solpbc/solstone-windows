@@ -172,9 +172,9 @@ m77696e646f77732e64617368626f6172646c6f636b2e6f6e = activé pour la fenêtre du 
 
 m77696e646f77732e64617368626f6172646c6f636b2e6f7074696f6e73 = ouvrir les paramètres de l’appareil
 
-m77696e646f77732e64617368626f6172646c6f636b2e706175736564 = le verrouillage du tableau de bord est activé, mais Windows Hello n’est pas configuré, donc cette app ne peut pas le verrouiller. ton code PIN du journal fonctionne toujours s’il est défini. configure Windows Hello dans Paramètres, Options de connexion, ou désactive-le ici.
+m77696e646f77732e64617368626f6172646c6f636b2e706175736564 = le verrouillage du tableau de bord est activé, mais Windows Hello n’est pas configuré pour l’instant, donc cette app ne peut pas verrouiller ton tableau de bord. ton code PIN du journal le verrouille toujours, si tu en as défini un. configure Windows Hello dans Paramètres, sous Options de connexion, ou désactive ici le verrouillage du tableau de bord.
 
-m77696e646f77732e64617368626f6172646c6f636b2e706175736564756e617661696c61626c65 = le verrouillage du tableau de bord est activé, mais le déverrouillage de l’appareil est indisponible sur ce PC. cette app ne peut pas le verrouiller. un code PIN du journal fonctionne toujours. définis-en un dans les paramètres du journal, ou désactive-le ici.
+m77696e646f77732e64617368626f6172646c6f636b2e706175736564756e617661696c61626c65 = le verrouillage du tableau de bord est activé, mais le déverrouillage de l’appareil est indisponible sur ce PC pour l’instant, donc cette app ne peut pas verrouiller ton tableau de bord. un code PIN du journal le verrouille toujours. définis-en un dans les paramètres de ton journal si tu n’en as pas encore, ou désactive ici le verrouillage du tableau de bord.
 
 m77696e646f77732e64617368626f6172646c6f636b2e70696e = utiliser plutôt le code PIN du journal
 
@@ -1060,7 +1060,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f7
 
 m77696e646f77732e696d706f72742e646973636f766572792e64656665726d61726b = confirme la marque de ton journal avant de chercher des exports. tu peux toujours choisir des fichiers manuellement.
 
-m77696e646f77732e696d706f72742e646973636f766572792e64656665726f66666c696e65 = ton journal est injoignable pour l’instant, cette app ne peut donc pas confirmer quels formats d’export il prend en charge. choisis des fichiers manuellement ou réessaie une fois connecté.
+m77696e646f77732e696d706f72742e646973636f766572792e64656665726f66666c696e65 = ton journal est injoignable pour l’instant, cette app ne peut donc pas confirmer quels formats d’export il prend en charge. choisis des fichiers manuellement ou réessaie une fois la connexion rétablie.
 
 m77696e646f77732e696d706f72742e646973636f766572792e6465666572756e706169726564 = connecte un journal pour trouver des exports ici. ton journal indique à cette app les formats qu’il prend en charge. tu peux toujours choisir des fichiers manuellement.
 
@@ -1072,7 +1072,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736232 = ne lit j
 
 m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736233 = ignore les fichiers présents uniquement dans le cloud, les téléchargements en cours, les fichiers cachés, les liens et les archives chiffrées ou illisibles.
 
-m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736234 = reste séparée de tes dossiers synchronisés ; désactiver la vérification les laisse intacts.
+m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736234 = reste séparée de tes dossiers synchronisés ; désactiver la vérification les laisse intacts.
 
 m77696e646f77732e696d706f72742e646973636f766572792e64657461696c73746f67676c65 = ce que regarde la vérification
 
@@ -1114,7 +1114,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e6d65746173697a6564 = { $folde
 
 m77696e646f77732e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $folder } · { $date }
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
 
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Blogger est importé.
 
@@ -1128,7 +1128,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f7
 
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f7465736b656570626c6f67676572 = ZIP mixte · si tu choisis cet élément, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Google Keep et Blogger, jamais Google Photos, et ton journal supprime la copie envoyée une fois terminé.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617474616b656f7574 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé.
 
 m77696e646f77732e696d706f72742e646973636f766572792e6f6e6574696d65616363657373 = l’app solstone n’a pas pu ouvrir { $folder }. vérifie les autorisations du dossier ou choisis un autre dossier.
 
@@ -1142,7 +1142,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e6f746865727375626e6f7465 = le
 
 m77696e646f77732e696d706f72742e646973636f766572792e6f7665726c61706f6e6574696d65 = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée et laisse la synchronisation dans dossiers intacte.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6f7665726c6170726570656174 = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée ; désactiver cette option le laisse synchronisé dans dossiers.
+m77696e646f77732e696d706f72742e646973636f766572792e6f7665726c6170726570656174 = { $folder } est aussi synchronisé dans dossiers. la recherche d’exports ici est séparée ; désactiver cette option le laisse synchronisé dans dossiers.
 
 m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6563686970 = trop volumineux
 
@@ -1200,21 +1200,21 @@ m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e656d707
 
 m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e656e61626c65 = continuer à vérifier { $folder }
 
-m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = continuer à vérifier { $folder } ?
+m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e68656164696e67 = continuer à vérifier { $folder } ?
 
-m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
+m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e6d617463686573 = l’app solstone peut vérifier de nouveau { $folder } à son démarrage, au réveil de cet ordinateur, à l’ouverture d’importation et environ toutes les 15 minutes pendant que l’app tourne. les vérifications répétées inspectent aussi les listes de fichiers dans les ZIP locaux ici. les résultats de cette vérification restent tels quels ; seuls les nouveaux exports qui arrivent ensuite affichent un nombre sur importation.
 
 m77696e646f77732e696d706f72742e646973636f766572792e7265706561746f7074696e6e6f746e6f77 = pas maintenant
 
-m77696e646f77732e696d706f72742e646973636f766572792e73636f706564656661756c74 = vérifie { $folder } pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+m77696e646f77732e696d706f72742e646973636f766572792e73636f706564656661756c74 = vérifie { $folder } pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
 
-m77696e646f77732e696d706f72742e646973636f766572792e73636f70656d616e75616c = choisis un dossier local à vérifier pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
+m77696e646f77732e696d706f72742e646973636f766572792e73636f70656d616e75616c = choisis un dossier local à vérifier pour trouver des exports que ton journal peut importer. la vérification lit les noms de fichiers et les listes de fichiers dans les ZIP locaux présents, y compris les ZIP sans rapport ; le contenu des entrées reste fermé, et rien ne part vers ton journal tant que tu ne choisis pas un élément.
 
 m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564626f6479 = l’app solstone ignore les fichiers cloud pour qu’aucun téléchargement ne se déclenche tout seul, ainsi que les téléchargements en cours, les liens, les éléments cachés, les fichiers ZIP chiffrés ou illisibles, les archives dépassant la limite de liste et les éléments restants si un très grand dossier atteint la limite de vérification.
 
 m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564636f756e746564 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } élément ignoré dans { $folder } car il n’a pas pu être vérifié.
-    [many] { NUMBER($count, useGrouping: 0) } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
+    [many] { NUMBER($count, useGrouping: 0) } d’éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
    *[other] { NUMBER($count, useGrouping: 0) } éléments ignorés dans { $folder } car ils n’ont pas pu être vérifiés.
 }
 
@@ -1232,7 +1232,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e73706c697467756964616e6365 = 
 
 m77696e646f77732e696d706f72742e646973636f766572792e73706c697468656164696e67 = { $i18nCategory ->
     [one] export fractionné possible · { NUMBER($count, useGrouping: 0) } partie trouvée
-    [many] export fractionné possible · { NUMBER($count, useGrouping: 0) } parties trouvées
+    [many] export fractionné possible · { NUMBER($count, useGrouping: 0) } de parties trouvées
    *[other] export fractionné possible · { NUMBER($count, useGrouping: 0) } parties trouvées
 }
 
@@ -1242,17 +1242,17 @@ m77696e646f77732e696d706f72742e646973636f766572792e73706c6974756e6b6e6f776e = { 
    *[other] seules les parties { $parts } sont présentes ici, et le nombre total de parties est inconnu. l’app solstone ne combine pas les parties automatiquement.
 }
 
-m77696e646f77732e696d706f72742e646973636f766572792e73746f70706564 = vérification de { $folder } arrêtée ; ses suggestions et éléments masqués enregistrés ont été effacés. les importations déjà choisies ne sont pas touchées.
+m77696e646f77732e696d706f72742e646973636f766572792e73746f70706564 = vérification de { $folder } arrêtée ; ses suggestions et éléments masqués enregistrés ont été effacés. les importations déjà choisies ne sont pas touchées.
 
 m77696e646f77732e696d706f72742e646973636f766572792e737769746368626f6479 = la vérification de { $oldfolder } s’arrêtera et ses éléments masqués enregistrés seront effacés. les importations déjà choisies ne sont pas touchées.
 
 m77696e646f77732e696d706f72742e646973636f766572792e737769746368636f6e6669726d = changer de dossier
 
-m77696e646f77732e696d706f72742e646973636f766572792e73776974636868656164696e67 = passer les vérifications répétées sur { $newfolder } ?
+m77696e646f77732e696d706f72742e646973636f766572792e73776974636868656164696e67 = passer les vérifications répétées sur { $newfolder } ?
 
 m77696e646f77732e696d706f72742e646973636f766572792e7377697463686b656570 = garder { $oldfolder }
 
-m77696e646f77732e696d706f72742e646973636f766572792e786467686f6d65 = aucun dossier Téléchargements séparé n’est défini sur cet ordinateur. l’app solstone ne vérifiera pas tout ton dossier personnel ; choisis plutôt un dossier précis.
+m77696e646f77732e696d706f72742e646973636f766572792e786467686f6d65 = aucun dossier Téléchargements séparé n’est défini sur cet ordinateur. l’app solstone ne vérifiera pas tout ton dossier personnel ; choisis plutôt un dossier précis.
 
 m77696e646f77732e696d706f72742e6572726f72636865636b73756d = le fichier n’est pas arrivé intact. réessaie de l’envoyer.
 
@@ -1366,13 +1366,13 @@ m77696e646f77732e696d706f72742e74696c65636865636b696e67 = vérification du fichi
 
 m77696e646f77732e696d706f72742e74696c65646973636f76657279 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } export possible
-    [many] { NUMBER($count, useGrouping: 0) } exports possibles
+    [many] { NUMBER($count, useGrouping: 0) } d’exports possibles
    *[other] { NUMBER($count, useGrouping: 0) } exports possibles
 }
 
 m77696e646f77732e696d706f72742e74696c65646973636f7665727961313179 = { $i18nCategory ->
     [one] importation, { NUMBER($count, useGrouping: 0) } export possible
-    [many] importation, { NUMBER($count, useGrouping: 0) } exports possibles
+    [many] importation, { NUMBER($count, useGrouping: 0) } d’exports possibles
    *[other] importation, { NUMBER($count, useGrouping: 0) } exports possibles
 }
 
@@ -1562,11 +1562,11 @@ m77696e646f77732e6f6273696469616e2e7661756c74 = coffre
 
 m77696e646f77732e6f6273696469616e2e7761726e696e67 = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil. si tu continues, les changements des deux appareils iront dans ton journal.
 
-m77696e646f77732e6f6273696469616e2e7761726e696e6764617465 = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+m77696e646f77732e6f6273696469616e2e7761726e696e6764617465 = ton journal contient déjà un coffre nommé { $vault } provenant d’un autre appareil, mis à jour pour la dernière fois : { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
 
 m77696e646f77732e6f6273696469616e2e7761726e696e67646576696365 = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }. si tu continues, les changements des deux appareils iront dans ton journal.
 
-m77696e646f77732e6f6273696469616e2e7761726e696e6764657669636564617465 = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
+m77696e646f77732e6f6273696469616e2e7761726e696e6764657669636564617465 = ton journal contient déjà un coffre nommé { $vault } provenant de { $device }, mis à jour pour la dernière fois : { $date }. si tu continues, les changements des deux appareils iront dans ton journal.
 
 m77696e646f77732e706169722e6162616e646f6e = recommencer l’association ?
 
@@ -1812,7 +1812,7 @@ m77696e646f77732e746563686e6963616c2e6c6973746661696c6564 = impossible de lire l
 
 m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = sur ce PC
 
-m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = éléments qui n’ont pas pu finir d’être enregistrés ou d’aller dans ton journal. ils restent ici sauf si tu les retires.
+m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = éléments qui n’ont pas pu être entièrement enregistrés ou arriver dans ton journal. ils restent ici sauf si tu les retires.
 
 m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } attend plus longtemps avant de réessayer.
@@ -1896,7 +1896,7 @@ m77696e646f77732e747261792e6f6e6e6f74636f6e6e6563746564746f616a6f75726e616c = l�
 
 m77696e646f77732e747261792e6f6e73617665646f6e746869737063 = l’app est active, données enregistrées sur ce PC
 
-m77696e646f77732e747261792e736f6c73746f6e6577616974696e67666f72796f75746f636f6e6669726d796f7572 = solstone · en attente de la confirmation de la marque de ton journal
+m77696e646f77732e747261792e736f6c73746f6e6577616974696e67666f72796f75746f636f6e6669726d796f7572 = solstone · en attente de ta confirmation de la marque de ton journal
 
 m77696e646f77732e747261792e7374617274696e67 = démarrage en cours…
 
@@ -2080,7 +2080,7 @@ m77696e646f77732e75692e636f6e74696e756574686973636f6e6e656374696f6e = poursuivre
 
 m77696e646f77732e75692e636f70696564 = copié
 
-m77696e646f77732e75692e636f707974686566756c6c6c696e6b66726f6d796f757263686174616e646f70656e6974616761696e = copie le lien complet de ta conversation et rouvre-le.
+m77696e646f77732e75692e636f707974686566756c6c6c696e6b66726f6d796f757263686174616e646f70656e6974616761696e = copie le lien complet depuis ta discussion et rouvre-le.
 
 m77696e646f77732e75692e636f756c646e6f747061757365747279616761696e = impossible de mettre en pause. réessaie.
 
@@ -2168,7 +2168,7 @@ m77696e646f77732e75692e646f776e6c6f616464656665727265647768696c65726f616d696e67 
 
 m77696e646f77732e75692e646f776e6c6f6164696e67736f6c73746f6e65 = téléchargement de solstone { $v } en cours
 
-m77696e646f77732e75692e646f776e6c6f61647468656c617465737466726f6d736f6c73746f6e65617070646f776e6c6f616477696e646f7773 = télécharger la dernière version sur solstone.app/download/windows
+m77696e646f77732e75692e646f776e6c6f61647468656c617465737466726f6d736f6c73746f6e65617070646f776e6c6f616477696e646f7773 = télécharge la dernière version sur solstone.app/download/windows
 
 m77696e646f77732e75692e65646765616e6466697265666f78736574746f656e676c697368 = Edge et Firefox réglés en anglais
 
@@ -2292,7 +2292,7 @@ m77696e646f77732e75692e6a756e65 = juin
 
 m77696e646f77732e75692e6b6565706f6e7768696c657061757365646f7273637265656e6973 = laisser actif pendant la pause ou si la source écran est désactivée
 
-m77696e646f77732e75692e6b6565707072697661746577696e646f77736f75746f66796f75726a6f75726e616c = exclure les fenêtres privées de ton journal : Edge et Firefox réglés en anglais
+m77696e646f77732e75692e6b6565707072697661746577696e646f77736f75746f66796f75726a6f75726e616c = exclure de ton journal les fenêtres privées : Edge et Firefox réglés en anglais
 
 m77696e646f77732e75692e6b6570746f6e746869737063 = conservé sur ce PC
 
@@ -2396,7 +2396,7 @@ m77696e646f77732e75692e6e6f74617661696c61626c65 = indisponible
 
 m77696e646f77732e75692e6e6f74617661696c61626c6572696768746e6f77 = indisponible pour l’instant.
 
-m77696e646f77732e75692e6e6f74636865636b6564666f7275706461746573796574 = mises à jour pas encore vérifiées
+m77696e646f77732e75692e6e6f74636865636b6564666f7275706461746573796574 = aucune vérification des mises à jour pour l’instant
 
 m77696e646f77732e75692e6e6f746573696e6a6f75726e616c = { $i18nCategory ->
     [one] { $sent } sur { $found } note dans ton journal
@@ -2546,7 +2546,7 @@ m77696e646f77732e75692e7361766561636f70796f66726563656e746c6f6773 = enregistrer 
 
 m77696e646f77732e75692e73617665646f6e7468697364657669636561726730 = enregistré sur cet appareil : { $arg0 }
 
-m77696e646f77732e75692e736176696e676f6e74686973646576696365617267306f6661726731 = enregistrement sur cet appareil : { $arg0 } sur { $arg1 }
+m77696e646f77732e75692e736176696e676f6e74686973646576696365617267306f6661726731 = enregistrement en cours sur cet appareil : { $arg0 } sur { $arg1 }
 
 m77696e646f77732e75692e73637265656e = écran
 
@@ -2650,7 +2650,7 @@ m77696e646f77732e75692e73746f7265646f6e746869737063 = conservé sur ce PC
 
 m77696e646f77732e75692e73796e63 = synchronisation
 
-m77696e646f77732e75692e73796e63696e67746f796f75726a6f75726e616c = synchronisation vers ton journal…
+m77696e646f77732e75692e73796e63696e67746f796f75726a6f75726e616c = synchronisation vers ton journal en cours…
 
 m77696e646f77732e75692e74616b656f757470686f746f732e616374696f6e2e6164646d697373696e677061727473 = ajouter les parties manquantes…
 
@@ -3304,7 +3304,7 @@ m77696e646f77732e75692e74686973706363616e74636f6e6e656374746f796f7572 = ce PC ne
 
 m77696e646f77732e75692e746869737063636f756c646e74776f726b6f7574796f7572 = ce PC n’a pas pu déterminer la marque de ton journal. il n’y a donc rien à comparer. continue seulement si tu sais que le lien vient de ton journal.
 
-m77696e646f77732e75692e74686973726561647374686577696e646f777469746c65616e646d617463686573 = cette règle lit le titre de chaque fenêtre pour repérer les fenêtres privées dans Edge et Firefox. elle a été vérifiée sur Edge 153 et Firefox 156, tous deux réglés en anglais. une mise à jour du navigateur ou une autre langue peut changer un titre, et une fenêtre privée peut alors aller dans ton journal. Chrome 153 et Brave 153 n’affichent pas le mode privé dans leurs titres. les autres navigateurs ne sont pas pris en compte, donc leurs fenêtres privées vont dans ton journal. pour exclure toutes les fenêtres d’un navigateur de ton journal, ajoute-le aux apps exclues ci-dessous.
+m77696e646f77732e75692e74686973726561647374686577696e646f777469746c65616e646d617463686573 = cette règle lit le titre de chaque fenêtre pour repérer les fenêtres privées dans Edge et Firefox. elle a été vérifiée sur Edge 153 et Firefox 156, tous deux réglés en anglais. une mise à jour du navigateur ou une autre langue peut changer un titre, et une fenêtre privée peut alors aller dans ton journal. Chrome 153 et Brave 153 n’affichent pas le mode privé dans leurs titres, et les autres navigateurs ne sont pas pris en compte, donc les fenêtres privées de Chrome, de Brave et des autres navigateurs vont dans ton journal. pour exclure toutes les fenêtres d’un navigateur de ton journal, ajoute-le aux apps exclues ci-dessous.
 
 m77696e646f77732e75692e7468697372656d6f766573746865636f70796f6e74686973646576696365736f6974776f6e747265616368796f75726a = cette action retire la copie de cet appareil. elle n’arrivera donc pas dans ton journal.
 

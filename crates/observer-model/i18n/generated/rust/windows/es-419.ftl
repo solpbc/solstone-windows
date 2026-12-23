@@ -120,9 +120,9 @@ m77696e646f77732e6167656e74732e636865636b696e6764657461696c = revisando tus sesi
 
 m77696e646f77732e6167656e74732e63686f69636568656c706572 = con "mantener activado", tu historial existente pasa a tu diario y la fuente sigue activada para las sesiones nuevas. con "importar una vez", traes tu historial existente una sola vez y queda desactivada.
 
-m77696e646f77732e6167656e74732e636c61756465636f6465627265617468 = la app de solstone recibe lo que escribiste en Claude Code junto con la respuesta anterior y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera. las indicaciones más antiguas que las transcripciones guardadas de Claude Code llegan sin respuestas.
+m77696e646f77732e6167656e74732e636c61756465636f6465627265617468 = la app de solstone recibe lo que escribiste en Claude Code junto con la respuesta anterior, y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera. las indicaciones más antiguas que las transcripciones guardadas de Claude Code llegan sin respuestas.
 
-m77696e646f77732e6167656e74732e636f646578627265617468 = la app de solstone recibe lo que escribiste en Codex junto con la respuesta anterior y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera.
+m77696e646f77732e6167656e74732e636f646578627265617468 = la app de solstone recibe lo que escribiste en Codex junto con la respuesta anterior, y la última respuesta de cada sesión cuando la sesión lleva 30 minutos sin actividad. todo va a tu diario. la salida de herramientas y las sesiones no interactivas o de SDK quedan fuera.
 
 m77696e646f77732e6167656e74732e696d706f7274696e67 = importando historial…
 
@@ -136,7 +136,7 @@ m77696e646f77732e6167656e74732e706175736564 = en pausa mientras la app de solsto
 
 m77696e646f77732e6167656e74732e7374617973696e6a6f75726e616c = lo que ya está en tu diario se queda si desactivas esto.
 
-m77696e646f77732e6167656e74732e74726f75626c65 = hay problemas con tus sesiones de { $agent }. revisa que los registros de sesión de { $agent } se puedan leer y que se pueda conectar con tu diario y esté actualizado; luego vuelve a intentarlo.
+m77696e646f77732e6167656e74732e74726f75626c65 = hay problemas con tus sesiones de { $agent }. revisa que los registros de sesión de { $agent } se puedan leer, que se pueda conectar con tu diario y que el diario esté actualizado; luego vuelve a intentarlo.
 
 m77696e646f77732e6167656e74732e74726f75626c65737562 = no se pudo terminar
 
@@ -730,7 +730,7 @@ m77696e646f77732e666f6c646572732e72656d6f766568656164696e67 = ¿quitar { $folder
 
 m77696e646f77732e666f6c646572732e726573756d656c6162656c = reanudar sincronización
 
-m77696e646f77732e666f6c646572732e73636f70656e6f7465 = incluye las subcarpetas. los archivos esperan a que se complete la descarga y se omiten los archivos ocultos.
+m77696e646f77732e666f6c646572732e73636f70656e6f7465 = incluye las subcarpetas. las descargas en curso esperan a terminar; los archivos ocultos se omiten.
 
 m77696e646f77732e666f6c646572732e7370616e616c6c = todo
 
@@ -958,7 +958,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e61313179696d706f72746b6565706
 
 m77696e646f77732e696d706f72742e646973636f766572792e613131797265636f766572 = mostrar { $name } de nuevo
 
-m77696e646f77732e696d706f72742e646973636f766572792e6131317972657665616c = mostrar { $name } en Explorador de archivos
+m77696e646f77732e696d706f72742e646973636f766572792e6131317972657665616c = mostrar { $name } en el Explorador de archivos
 
 m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e63616e63656c = cancelar
 
@@ -988,7 +988,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656
 
 m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e696d706f72746b656570626c6f67676572 = importar Google Keep y Blogger…
 
-m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e72657665616c = mostrar en Explorador de archivos
+m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e72657665616c = mostrar en el Explorador de archivos
 
 m77696e646f77732e696d706f72742e646973636f766572792e616374696f6e73686f77616761696e = mostrar de nuevo
 
@@ -1002,7 +1002,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e616c6c6469736d6973736564 = se
 
 m77696e646f77732e696d706f72742e646973636f766572792e63616e63656c6c6564 = revisión cancelada.
 
-m77696e646f77732e696d706f72742e646973636f766572792e636865636b6564686561646572 = { $folder } revisada · { $when }
+m77696e646f77732e696d706f72742e646973636f766572792e636865636b6564686561646572 = se revisó { $folder } · { $when }
 
 m77696e646f77732e696d706f72742e646973636f766572792e636865636b696e6764657461696c = leyendo nombres de archivo y listas de archivos ZIP locales.
 
@@ -1060,7 +1060,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e636f6e6669726d7769746870686f7
 
 m77696e646f77732e696d706f72742e646973636f766572792e64656665726d61726b = confirma la marca de tu diario antes de buscar exportaciones. todavía puedes elegir archivos manualmente.
 
-m77696e646f77732e696d706f72742e646973636f766572792e64656665726f66666c696e65 = no se puede alcanzar tu diario ahora, así que esta app no puede confirmar qué formatos de exportación admite. elige archivos manualmente o inténtalo de nuevo al reconectar.
+m77696e646f77732e696d706f72742e646973636f766572792e64656665726f66666c696e65 = no se puede conectar con tu diario ahora, así que esta app no puede confirmar qué formatos de exportación admite. elige archivos manualmente o inténtalo de nuevo al reconectar.
 
 m77696e646f77732e696d706f72742e646973636f766572792e6465666572756e706169726564 = conecta un diario para buscar exportaciones aquí. tu diario le indica a esta app qué formatos admite. todavía puedes elegir archivos manualmente.
 
@@ -1070,7 +1070,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736231 = mira sol
 
 m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736232 = nunca lee contenido de entradas, descomprime archivos ni envía nombres de archivo, rutas ni coincidencias fuera de esta computadora.
 
-m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736233 = omite marcadores solo en la nube, descargas activas, archivos ocultos, enlaces y archivos cifrados o ilegibles.
+m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736233 = omite archivos que solo están en la nube, descargas activas, archivos ocultos, enlaces y archivos comprimidos cifrados o ilegibles.
 
 m77696e646f77732e696d706f72742e646973636f766572792e64657461696c736234 = se mantiene separada de tus carpetas sincronizadas; desactivar la revisión las deja intactas.
 
@@ -1152,11 +1152,11 @@ m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6564657461696c7
 
 m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373626f6479 = se ocultaron las sugerencias anteriores. restaura el acceso o elige otra carpeta para reanudar la revisión.
 
-m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = revisión pausada · la app de solstone no puede acceder a { $folder }
+m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = revisión en pausa · la app de solstone no puede acceder a { $folder }
 
 m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564626f6479 = prueba con otra carpeta de esta computadora o elige manualmente el archivo de exportación de { $folder }.
 
-m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = revisión pausada · la app de solstone no puede revisar { $folder }
+m77696e646f77732e696d706f72742e646973636f766572792e706175736564636c6f7564686561646c696e65 = revisión en pausa · la app de solstone no puede revisar { $folder }
 
 m77696e646f77732e696d706f72742e646973636f766572792e726561736f6e626c6f67676572 = la lista del ZIP coincide con una exportación de Blogger.
 
@@ -1210,7 +1210,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e73636f706564656661756c74 = re
 
 m77696e646f77732e696d706f72742e646973636f766572792e73636f70656d616e75616c = elige una carpeta local para buscar exportaciones que tu diario puede importar. la revisión lee nombres de archivo y las listas de archivos dentro de archivos ZIP locales allí, incluidos archivos ZIP no relacionados; el contenido de las entradas permanece cerrado y nada va a tu diario hasta que elijas un elemento.
 
-m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564626f6479 = la app de solstone omite marcadores en la nube para que nada se descargue solo, junto con descargas activas, enlaces, elementos ocultos, archivos ZIP cifrados o ilegibles, archivos que superan el límite de listado y los elementos restantes si una carpeta muy grande alcanza el límite de revisión.
+m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564626f6479 = la app de solstone omite archivos que solo están en la nube para que nada se descargue solo, junto con descargas activas, enlaces, elementos ocultos, archivos ZIP cifrados o ilegibles, archivos comprimidos que superan el límite de listado y los elementos restantes si una carpeta muy grande alcanza el límite de revisión.
 
 m77696e646f77732e696d706f72742e646973636f766572792e736b6970706564636f756e746564 = { $i18nCategory ->
     [one] se omitió { NUMBER($count, useGrouping: 0) } elemento en { $folder } que no se pudo revisar.
@@ -1228,7 +1228,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e73706c6974676170 = { $i18nCat
    *[other] faltan las partes { $missing } aquí y no se conoce el total de partes. la app de solstone no combina partes automáticamente.
 }
 
-m77696e646f77732e696d706f72742e646973636f766572792e73706c697467756964616e6365 = para importar limpiamente, solicita una exportación de Google Takeout más pequeña solo con el producto que quieres.
+m77696e646f77732e696d706f72742e646973636f766572792e73706c697467756964616e6365 = para una importación limpia, solicita una exportación de Google Takeout más pequeña solo con el producto que quieres.
 
 m77696e646f77732e696d706f72742e646973636f766572792e73706c697468656164696e67 = { $i18nCategory ->
     [one] posible exportación dividida · { NUMBER($count, useGrouping: 0) } parte encontrada
@@ -1276,11 +1276,11 @@ m77696e646f77732e696d706f72742e726563656e7461313179 = { $name }, llegó a tu dia
 
 m77696e646f77732e696d706f72742e726563656e7461727269766564706c61696e61313179 = { $name }, llegó a tu diario, { $relative }.
 
-m77696e646f77732e696d706f72742e726563656e74636f6d706c657465 = importación completa · { $relative }
+m77696e646f77732e696d706f72742e726563656e74636f6d706c657465 = importación completada · { $relative }
 
-m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179 = { $name }, importación completa, { $relative }. abrir en tu diario.
+m77696e646f77732e696d706f72742e726563656e74636f6d706c65746561313179 = { $name }, importación completada, { $relative }. abrir en tu diario.
 
-m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179 = { $name }, importación completa, { $relative }.
+m77696e646f77732e696d706f72742e726563656e74636f6d706c657465706c61696e61313179 = { $name }, importación completada, { $relative }.
 
 m77696e646f77732e696d706f72742e726563656e746661696c6564 = no se pudo importar · { $relative }
 
@@ -1428,9 +1428,9 @@ m77696e646f77732e6c6f63616c2e6661696c6564 = esta computadora no pudo abrir la p�
 
 m77696e646f77732e6c6f63616c2e68656c70 = abre el panel de tu diario en la computadora donde funciona o en cualquier dispositivo ya vinculado con tu diario. en una pantalla estrecha, empieza con "más". en la vista de red, desplázate hasta dispositivos y elige vincular un dispositivo.
 
-m77696e646f77732e6c6f63616c2e686973746f7279 = conecta primero tu diario para elegir una sola vez cuánto hacia atrás ir.
+m77696e646f77732e6c6f63616c2e686973746f7279 = conecta primero tu diario para elegir una sola vez hasta dónde retroceder.
 
-m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = pueden faltar recuerdos de audio y pantalla en este conteo hasta que te conectes.
+m77696e646f77732e6c6f63616c2e696e636f6d706c657465 = pueden faltar recuerdos de audio y pantalla en este conteo hasta que conectes tu diario.
 
 m77696e646f77732e6c6f63616c2e696e74726f = puedes empezar ahora. tus recuerdos esperan en este dispositivo hasta que conectes tu diario.
 
@@ -1484,23 +1484,23 @@ m77696e646f77732e6c6f67732e74657874636f6e74656e7435 = no se pudo guardar la copi
 
 m77696e646f77732e6e6f746963652e65766572797468696e6773617665646f6e7468697370636973676f696e67 = todo lo guardado en esta PC se está enviando a tu diario.
 
-m77696e646f77732e6e6f746963652e65766572797468696e67796f757475726e65646f6e6973676f696e67696e746f = todo lo que activaste está yendo a tu diario de nuevo.
+m77696e646f77732e6e6f746963652e65766572797468696e67796f757475726e65646f6e6973676f696e67696e746f = todo lo que activaste vuelve a llegar a tu diario.
 
 m77696e646f77732e6e6f746963652e696e74616b65697372756e6e696e67616761696e = la recepción está funcionando de nuevo
 
 m77696e646f77732e6e6f746963652e696e74616b6572616e696e746f6170726f626c656d = la recepción tuvo un problema
 
-m77696e646f77732e6e6f746963652e697473676f696e67696e746f796f75726a6f75726e616c616761696e = esto está yendo a tu diario de nuevo.
+m77696e646f77732e6e6f746963652e697473676f696e67696e746f796f75726a6f75726e616c616761696e = esto vuelve a llegar a tu diario.
 
 m77696e646f77732e6e6f746963652e736f6c73746f6e6569737374696c6c6f6e65766572797468696e6769737361766564 = solstone sigue activado. todo queda guardado en esta PC y va a tu diario cuando se restablezca la conexión.
 
-m77696e646f77732e6e6f746963652e74686569736261636b = { $value } volvió
+m77696e646f77732e6e6f746963652e74686569736261636b = de vuelta: { $value }
 
-m77696e646f77732e6e6f746963652e7468656e65656473796f75727065726d697373696f6e = { $value } necesita tu permiso
+m77696e646f77732e6e6f746963652e7468656e65656473796f75727065726d697373696f6e = se necesita tu permiso: { $value }
 
 m77696e646f77732e6e6f746963652e746865736f6c73746f6e6569636f6e696e7468657461736b62617273617973 = el icono de solstone en la barra de tareas te indica qué problema hay.
 
-m77696e646f77732e6e6f746963652e77696e646f77737072697661637973657474696e6773617265626c6f636b696e6769747475726e = la configuración de privacidad de windows bloquea esto. activa el acceso a { $value } para las apps de escritorio, y esto vuelve a ir a tu diario.
+m77696e646f77732e6e6f746963652e77696e646f77737072697661637973657474696e6773617265626c6f636b696e6769747475726e = la configuración de privacidad de windows bloquea esto. activa el acceso para las apps de escritorio ({ $value }), y vuelve a llegar a tu diario.
 
 m77696e646f77732e6e6f746963652e796f75726a6f75726e616c69736261636b696e7265616368 = ya se puede conectar con tu diario
 
@@ -1522,13 +1522,13 @@ m77696e646f77732e6e6f74696365732e6465766963652e6f66666c696e652e7469746c65 = esta
 
 m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e626f6479 = windows bloqueó el acceso a una fuente. revisa tus fuentes y la configuración de privacidad de windows.
 
-m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e7265636f7665726564 = se despejó la advertencia de permiso. revisa tus fuentes para ver qué está activado.
+m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e7265636f7665726564 = la advertencia de permiso desapareció. revisa tus fuentes para ver qué está activado.
 
 m77696e646f77732e6e6f74696365732e6465766963652e7065726d697373696f6e2e7469746c65 = una fuente en esta PC necesitaba permiso
 
 m77696e646f77732e6e6f74696365732e6465766963652e7265736f6c766564 = resuelto
 
-m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e626f6479 = la recepción tuvo un problema. revisa el icono de solstone en la barra de tareas si no se despejó.
+m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e626f6479 = la recepción tuvo un problema. revisa el icono de solstone en la barra de tareas si no desapareció.
 
 m77696e646f77732e6e6f74696365732e6465766963652e73746f707065642e7265636f7665726564 = el problema se resolvió y la recepción se reanudó.
 
@@ -1904,9 +1904,9 @@ m77696e646f77732e747261792e73746f726167656661756c74666f726f776e6572 = no se pued
 
 m77696e646f77732e747261792e74657874 = { $tooltip } { $notice }
 
-m77696e646f77732e747261792e7468656e656564737065726d697373696f6e696e77696e646f777373657474696e6773 = { $value } necesita permiso en la configuración de windows
+m77696e646f77732e747261792e7468656e656564737065726d697373696f6e696e77696e646f777373657474696e6773 = falta un permiso en la configuración de windows: { $value }
 
-m77696e646f77732e747261792e74686573746f70706564676f696e67696e746f796f75726a6f75726e616c = { $value } dejó de ir a tu diario
+m77696e646f77732e747261792e74686573746f70706564676f696e67696e746f796f75726a6f75726e616c = { $value }: dejó de ir a tu diario
 
 m77696e646f77732e747261792e756e6b6e6f776e6a6f75726e616c7365656e6174 = diario desconocido visto en { $name }
 
@@ -2016,7 +2016,7 @@ m77696e646f77732e75692e62726f777365727374617465756e617661696c61626c65 = el estad
 
 m77696e646f77732e75692e6368616e6765 = cambiar
 
-m77696e646f77732e75692e636865636b65646a7573746e6f77 = se buscó justo ahora
+m77696e646f77732e75692e636865636b65646a7573746e6f77 = se revisó justo ahora
 
 m77696e646f77732e75692e636865636b666f7275706461746573 = buscar actualizaciones
 
@@ -2074,7 +2074,7 @@ m77696e646f77732e75692e636f6e6e656374696f6e = conexión
 
 m77696e646f77732e75692e636f6e6e656374746f796f75726a6f75726e616c = conectar con tu diario
 
-m77696e646f77732e75692e636f6e6e656374796f75726a6f75726e616c = conecta tu diario
+m77696e646f77732e75692e636f6e6e656374796f75726a6f75726e616c = conectar tu diario
 
 m77696e646f77732e75692e636f6e74696e756574686973636f6e6e656374696f6e = continuar esta conexión
 
@@ -2158,7 +2158,7 @@ m77696e646f77732e75692e6465766963657072696f72697479 = prioridad del dispositivo
 
 m77696e646f77732e75692e64697361626c65 = desactivar
 
-m77696e646f77732e75692e646f6e74737461727461746c6f67696e = no iniciar al entrar a tu sesión
+m77696e646f77732e75692e646f6e74737461727461746c6f67696e = no abrir al iniciar sesión
 
 m77696e646f77732e75692e646f776e6c6f61646465666572726564636f6e6e656374696f6e737461747573756e6b6e6f776e = descarga aplazada: se desconoce el estado de la conexión
 
@@ -2290,7 +2290,7 @@ m77696e646f77732e75692e6a756c79 = julio
 
 m77696e646f77732e75692e6a756e65 = junio
 
-m77696e646f77732e75692e6b6565706f6e7768696c657061757365646f7273637265656e6973 = mantener activado durante la pausa o con la pantalla apagada
+m77696e646f77732e75692e6b6565706f6e7768696c657061757365646f7273637265656e6973 = mantener activado durante la pausa o con la fuente de pantalla desactivada
 
 m77696e646f77732e75692e6b6565707072697661746577696e646f77736f75746f66796f75726a6f75726e616c = dejar fuera de tu diario las ventanas privadas de Edge y Firefox configurados en inglés
 
@@ -2380,7 +2380,7 @@ m77696e646f77732e75692e6e6f6e65646973706c6179 = ninguno
 
 m77696e646f77732e75692e6e6f6f746865726170707372756e6e696e67 = no hay otras apps en ejecución
 
-m77696e646f77732e75692e6e6f726f6f6d6d6f726572696768746e6f776e6577 = por ahora no hay espacio para más páginas. se volverán a recibir cuando haya espacio.
+m77696e646f77732e75692e6e6f726f6f6d6d6f726572696768746e6f776e6577 = por ahora no hay espacio para más. se volverán a recibir páginas nuevas cuando haya espacio.
 
 m77696e646f77732e75692e6e6f73686f7274637574736574 = ningún atajo definido
 
@@ -2620,7 +2620,7 @@ m77696e646f77732e75692e736f6c73746f6e6569737265616479746f696e7374616c6c = solsto
 
 m77696e646f77732e75692e736f6c73746f6e657265616479696e7374616c6c = solstone está listo para instalar
 
-m77696e646f77732e75692e736f6d656e6f746573636f756c646e74676f696e746f = algunas notas no pudieron llegar a tu diario. la app de solstone vuelve a intentarlo la próxima vez que se abre.
+m77696e646f77732e75692e736f6d656e6f746573636f756c646e74676f696e746f = algunas notas no pudieron llegar a tu diario. la app de solstone vuelve a intentarlo la próxima vez que se abra.
 
 m77696e646f77732e75692e736f6d657468696e67616e7377657265647063617469736e74 = algo respondió a esta PC en { $value } y no es el diario con el que está vinculada. puede ser otro dispositivo que ahora usa esa dirección, o tu diario si se restableció su identidad. si la marca en "qué respondió" coincide con la que muestra tu diario ahora, vuelve a vincular esta PC.
 
@@ -2872,11 +2872,11 @@ m77696e646f77732e75692e74616b656f757470686f746f732e64657461696c732e756e737570706
    *[other] { $display } fotos omitidas (formatos no compatibles)
 }
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e613131792e7363616e70686f746f73 = revisar y examinar fotos de { $name }
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e613131792e7363616e70686f746f73 = revisar y escanear fotos de { $name }
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73 = examinar fotos…
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73 = escanear fotos…
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = se examina donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = se escanea donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
 
 m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = posible exportación de Google Photos
 
@@ -3154,7 +3154,7 @@ m77696e646f77732e75692e74616b656f757470686f746f732e7363616e2e756e737570706f72746
    *[other] { $display } fotos omitidas (formatos no compatibles)
 }
 
-m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e617474656e74696f6e = fotos de Google Takeout · abre importación para ver por qué
+m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e617474656e74696f6e = fotos de Google Takeout · abre la importación para ver por qué
 
 m77696e646f77732e75692e74616b656f757470686f746f732e74696c652e706175736564 = fotos de Google Takeout
 
