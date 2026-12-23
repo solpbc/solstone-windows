@@ -13,6 +13,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - when a folder, your screenshots or your Obsidian vault has just one thing to bring in, its progress line now says "item", "screenshot" or "note" instead of "items", "screenshots" or "notes".
+- in languages other than English, the note that a folder overlaps with another folder, your Obsidian vault or your screenshots folder now reads right.
 
 ## [2.0.83] - 2026-12-23
 
