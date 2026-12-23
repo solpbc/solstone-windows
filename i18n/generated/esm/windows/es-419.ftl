@@ -192,7 +192,7 @@ m77696e646f77732e64617368626f6172646c6f636b2e756e617661696c61626c65 = Windows He
 
 m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6a6f75726e616c756e6b6e6f776e = diario desconocido
 
-m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6f70656e736f757263656c6f63616c6669727374 = código abierto, local primero.
+m77696e646f77732e6465736b746f702e7368617265642e61626f75742e6f70656e736f757263656c6f63616c6669727374 = código abierto, funciona principalmente en tu dispositivo.
 
 m77696e646f77732e6465736b746f702e7368617265642e61626f75742e70656e64696e6773657474696e6773746162 = diario
 
@@ -889,9 +889,9 @@ m77696e646f77732e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
 }
 
 m77696e646f77732e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] en curso discretamente ({ $display })
-    [many] en curso discretamente ({ $display })
-   *[other] en curso discretamente ({ $display })
+    [one] funcionando en segundo plano ({ $display })
+    [many] funcionando en segundo plano ({ $display })
+   *[other] funcionando en segundo plano ({ $display })
 }
 
 m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77 = ahora no
@@ -915,9 +915,9 @@ m77696e646f77732e686f6d652e706175736564636f756e74 = { $i18nCategory ->
 }
 
 m77696e646f77732e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } en curso discretamente
-    [many] { $display } en curso discretamente
-   *[other] { $display } en curso discretamente
+    [one] { $display } funcionando en segundo plano
+    [many] { $display } funcionando en segundo plano
+   *[other] { $display } funcionando en segundo plano
 }
 
 m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }

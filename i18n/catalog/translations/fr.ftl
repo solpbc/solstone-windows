@@ -1365,7 +1365,7 @@ windows.import.tilereadycount = à examiner dans ton journal : { $display }
 
 windows.import.tilea11y = importation, { $state }. { $sub }.
 
-windows.import.intro = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
+windows.import.intro = l’app ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
 
 windows.import.morehelper = guides, options et historique des importations dans ton journal
 

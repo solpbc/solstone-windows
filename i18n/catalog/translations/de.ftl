@@ -723,7 +723,7 @@ windows.notice.everythingyouturnedonisgoinginto = alles, was du eingeschaltet ha
 
 windows.notice.intakeisrunningagain = Annahme läuft wieder
 
-windows.notice.intakeranintoaproblem = Annahme ist auf ein Problem gestoßen
+windows.notice.intakeranintoaproblem = bei der Annahme gab es ein Problem
 
 windows.notice.itsgoingintoyourjournalagain = es geht wieder in dein Journal.
 
@@ -2719,9 +2719,9 @@ windows.notices.device.permission.body = Windows hat den Zugriff auf eine Quelle
 windows.notices.device.permission.recovered = die Berechtigungswarnung ist verschwunden. prüfe deine Quellen, um zu sehen, was an ist.
 windows.notices.device.permission.title = eine Quelle auf diesem PC brauchte eine Berechtigung
 windows.notices.device.resolved = gelöst
-windows.notices.device.stopped.body = die Annahme ist auf ein Problem gestoßen. prüfe das solstone-Symbol in der Taskleiste, falls es sich nicht von selbst geklärt hat.
+windows.notices.device.stopped.body = bei der Annahme gab es ein Problem. prüfe das solstone-Symbol in der Taskleiste, falls es sich nicht von selbst geklärt hat.
 windows.notices.device.stopped.recovered = das Problem hat sich geklärt und die Annahme wurde fortgesetzt.
-windows.notices.device.stopped.title = die Annahme ist auf diesem PC auf ein Problem gestoßen
+windows.notices.device.stopped.title = bei der Annahme auf diesem PC gab es ein Problem
 windows.notices.history = Benachrichtigungsverlauf
 windows.notices.locked = dein Journal ist gesperrt. öffne es, um es zu entsperren und Benachrichtigungen zu lesen.
 windows.notices.off = aus. du kannst den Benachrichtigungsverlauf trotzdem jederzeit öffnen.

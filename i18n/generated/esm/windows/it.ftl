@@ -118,7 +118,7 @@ m77696e646f77732e6167656e74732e636865636b696e67 = controllo delle sessioni in co
 
 m77696e646f77732e6167656e74732e636865636b696e6764657461696c = controllo delle tue sessioni di { $agent } in corso…
 
-m77696e646f77732e6167656e74732e63686f69636568656c706572 = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", importi la cronologia esistente una sola volta e la fonte resta disattiva.
+m77696e646f77732e6167656e74732e63686f69636568656c706572 = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", importi la cronologia esistente una sola volta e la fonte resta disattivata.
 
 m77696e646f77732e6167656e74732e636c61756465636f6465627265617468 = l'app di solstone prende ciò che hai scritto in Claude Code insieme alla risposta precedente, e l'ultima risposta di ogni sessione dopo 30 minuti di inattività. tutto va nel tuo diario. l'output degli strumenti e le sessioni non interattive o SDK restano fuori. i prompt più vecchi delle trascrizioni conservate da Claude Code arrivano senza risposte.
 
@@ -154,7 +154,7 @@ m77696e646f77732e617564696f2e6d69636661756c7464657461696c = la ricezione dal mic
 
 m77696e646f77732e617564696f2e6d69636661756c7474696c65 = la ricezione dal microfono si è interrotta.
 
-m77696e646f77732e617564696f2e6d69637364697361626c6564 = tutti i microfoni sono disattivi.
+m77696e646f77732e617564696f2e6d69637364697361626c6564 = tutti i microfoni sono disattivati.
 
 m77696e646f77732e617564696f2e736f756e646661756c7464657461696c = la ricezione dell'audio del computer si è interrotta dopo i nuovi tentativi. controlla l'uscita audio, poi riavvia la ricezione.
 
@@ -210,7 +210,7 @@ m77696e646f77732e6465736b746f702e7368617265642e6170702e66726f6e74656e646f7269676
 
 m77696e646f77732e6465736b746f702e7368617265642e6170702e6a7573746e6f77 = proprio ora
 
-m77696e646f77732e6465736b746f702e7368617265642e6170702e6d6963726f70686f6e656d6f64656f6666 = disattivo
+m77696e646f77732e6465736b746f702e7368617265642e6170702e6d6963726f70686f6e656d6f64656f6666 = disattivato
 
 m77696e646f77732e6465736b746f702e7368617265642e6170702e6e6f74706169726564 = non abbinato
 
@@ -554,7 +554,7 @@ m77696e646f77732e666f6c646572732e6e6f726570656174 = gli elementi già nel tuo di
 
 m77696e646f77732e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = da questa cartella non arriva niente finché non confermi.
 
-m77696e646f77732e666f6c646572732e6f6666 = questa cartella è disattiva. quello che è già nel tuo diario resta.
+m77696e646f77732e666f6c646572732e6f6666 = questa cartella è disattivata. quello che è già nel tuo diario resta.
 
 m77696e646f77732e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } attiva
@@ -820,7 +820,7 @@ m77696e646f77732e676c6f772e73657474696e67732e696e707574732e68656164696e67 = ingr
 
 m77696e646f77732e676c6f772e73657474696e67732e6d69632e64656661756c74 = predefinito di sistema
 
-m77696e646f77732e676c6f772e73657474696e67732e6d69632e64656e696564 = l'accesso al microfono è disattivo
+m77696e646f77732e676c6f772e73657474696e67732e6d69632e64656e696564 = l'accesso al microfono è disattivato
 
 m77696e646f77732e676c6f772e73657474696e67732e6d69632e6c6162656c = microfono
 
@@ -852,7 +852,7 @@ m77696e646f77732e676c6f772e73657474696e67732e73686f72746375742e68656c70 = apri u
 
 m77696e646f77732e676c6f772e73657474696e67732e7469746c65 = glow
 
-m77696e646f77732e676c6f772e73746174652e6d696364656e6965642e6465736b746f70 = microfono disattivo · solo scrittura
+m77696e646f77732e676c6f772e73746174652e6d696364656e6965642e6465736b746f70 = microfono disattivato · solo scrittura
 
 m77696e646f77732e676c6f772e73746174652e6d69636c6f7374 = microfono disconnesso · passaggio alla scrittura
 
@@ -1154,7 +1154,7 @@ m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6564657461696c7
 
 m77696e646f77732e696d706f72742e646973636f766572792e6f76657273697a6564657461696c756e73697a6564 = questo file supera il limite di importazione di { $limit }. se il servizio offre esportazioni più piccole, richiedine una più piccola.
 
-m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373626f6479 = i suggerimenti precedenti sono stati nascosti. ripristina l'accesso o scegli un'altra cartella per riprendere il controllo.
+m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373626f6479 = i suggerimenti precedenti sono stati nascosti. ripristina l'accesso o scegli un'altra cartella per riprendere i controlli.
 
 m77696e646f77732e696d706f72742e646973636f766572792e706175736564616363657373686561646c696e65 = controllo in pausa · l'app di solstone non può accedere a { $folder }
 
@@ -1514,7 +1514,7 @@ m77696e646f77732e6e6f74696365732e6170696f6e6c79 = la cronologia delle notifiche 
 
 m77696e646f77732e6e6f74696365732e626f6479 = apri le notifiche nel tuo diario.
 
-m77696e646f77732e6e6f74696365732e64656e696564 = le notifiche di windows sono disattive per solstone. apri Impostazioni > Sistema > Notifiche per attivarle.
+m77696e646f77732e6e6f74696365732e64656e696564 = le notifiche di windows sono disattivate per solstone. apri Impostazioni > Sistema > Notifiche per attivarle.
 
 m77696e646f77732e6e6f74696365732e64656e696564637461 = apri le impostazioni di windows
 
@@ -1542,7 +1542,7 @@ m77696e646f77732e6e6f74696365732e686973746f7279 = cronologia delle notifiche
 
 m77696e646f77732e6e6f74696365732e6c6f636b6564 = il tuo diario è bloccato. aprilo per sbloccarlo e leggere le notifiche.
 
-m77696e646f77732e6e6f74696365732e6f6666 = disattivo. puoi comunque aprire la cronologia delle notifiche quando vuoi.
+m77696e646f77732e6e6f74696365732e6f6666 = disattivate. puoi comunque aprire la cronologia delle notifiche quando vuoi.
 
 m77696e646f77732e6e6f74696365732e6f66666c696e65 = non è possibile connettersi al tuo diario in questo momento.
 
@@ -2006,7 +2006,7 @@ m77696e646f77732e75692e617564696f = audio
 
 m77696e646f77732e75692e617567757374 = agosto
 
-m77696e646f77732e75692e6175746f6d61746963636865636b736172656f6666 = i controlli automatici sono disattivi
+m77696e646f77732e75692e6175746f6d61746963636865636b736172656f6666 = i controlli automatici sono disattivati
 
 m77696e646f77732e75692e6175746f6d61746963636865636b736172656f6e = i controlli automatici sono attivi
 
@@ -2094,9 +2094,9 @@ m77696e646f77732e75692e636f756c646e6f74736176657468697363686f69636569746d6179 = 
 
 m77696e646f77732e75692e636f756c646e6f7473617665746869736469736d697373616c747279616761696e = non è stato possibile salvare la scelta di ignorare. riprova.
 
-m77696e646f77732e75692e636f756c646e6f74736176657475726e696e67746869736f6666697469736f66666e6f776275746d61797475726e6f6e = non è stato possibile salvare la disattivazione. è disattivo ora, ma può attivarsi di nuovo dopo un riavvio. riprova.
+m77696e646f77732e75692e636f756c646e6f74736176657475726e696e67746869736f6666697469736f66666e6f776275746d61797475726e6f6e = non è stato possibile salvare la disattivazione. è disattivato ora, ma può attivarsi di nuovo dopo un riavvio. riprova.
 
-m77696e646f77732e75692e636f756c646e6f74736176657475726e696e67746869736f6e697473746179736f6666747279616761696e = non è stato possibile salvare l'attivazione. resta disattivo. riprova.
+m77696e646f77732e75692e636f756c646e6f74736176657475726e696e67746869736f6e697473746179736f6666747279616761696e = non è stato possibile salvare l'attivazione. resta disattivato. riprova.
 
 m77696e646f77732e75692e636f756c646e6f7473617665796f7572736574757070726f6772657373747279 = non è stato possibile salvare l'avanzamento della configurazione iniziale. riprova.
 
@@ -2130,7 +2130,7 @@ m77696e646f77732e75692e636f756c646e747265616368796f75726a6f75726e616c6f766572796
 
 m77696e646f77732e75692e636f756c646e7472656164696d706f7274736f6e746869736465766963656e6f7468696e676861736265656e72656d6f = non è stato possibile leggere le importazioni su questo PC. non è stato rimosso niente.
 
-m77696e646f77732e75692e636f756c646e7472656164796f75727361766564736f7572636563686f69636573 = non è stato possibile leggere la selezione delle fonti salvata. le fonti sono disattive. selezionale di nuovo nelle impostazioni.
+m77696e646f77732e75692e636f756c646e7472656164796f75727361766564736f7572636563686f69636573 = non è stato possibile leggere la selezione delle fonti salvata. le fonti sono disattivate. selezionale di nuovo nelle impostazioni.
 
 m77696e646f77732e75692e636f756c646e7472656769737465727468617473686f7274637574 = non è stato possibile registrare quella scorciatoia
 
@@ -2294,7 +2294,7 @@ m77696e646f77732e75692e6a756c79 = luglio
 
 m77696e646f77732e75692e6a756e65 = giugno
 
-m77696e646f77732e75692e6b6565706f6e7768696c657061757365646f7273637265656e6973 = tieni attivo durante la pausa o quando lo schermo è disattivo
+m77696e646f77732e75692e6b6565706f6e7768696c657061757365646f7273637265656e6973 = tieni attivo durante la pausa o quando lo schermo è disattivato
 
 m77696e646f77732e75692e6b6565707072697661746577696e646f77736f75746f66796f75726a6f75726e616c = escludi dal tuo diario le finestre private di Edge e Firefox impostati in inglese
 

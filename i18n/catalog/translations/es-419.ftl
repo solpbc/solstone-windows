@@ -1,6 +1,6 @@
 windows.desktop.shared.about.journalunknown = diario desconocido
 
-windows.desktop.shared.about.opensourcelocalfirst = código abierto, local primero.
+windows.desktop.shared.about.opensourcelocalfirst = código abierto, funciona principalmente en tu dispositivo.
 
 windows.desktop.shared.about.pendingsettingstab = diario
 
@@ -2915,9 +2915,9 @@ windows.home.allpausedcount = { $count ->
     }
 
 windows.home.allrunningcount = { $count ->
-    [one] en curso discretamente ({ $display })
-    [many] en curso discretamente ({ $display })
-   *[other] en curso discretamente ({ $display })
+    [one] funcionando en segundo plano ({ $display })
+    [many] funcionando en segundo plano ({ $display })
+   *[other] funcionando en segundo plano ({ $display })
     }
 
 windows.home.pausedcount = { $count ->
@@ -2927,9 +2927,9 @@ windows.home.pausedcount = { $count ->
     }
 
 windows.home.runningcount = { $count ->
-    [one] { $display } en curso discretamente
-    [many] { $display } en curso discretamente
-   *[other] { $display } en curso discretamente
+    [one] { $display } funcionando en segundo plano
+    [many] { $display } funcionando en segundo plano
+   *[other] { $display } funcionando en segundo plano
     }
 
 windows.home.runningpausedpair = { $running }, { $paused }

@@ -1270,7 +1270,7 @@ m77696e646f77732e696d706f72742e65787069726564776f7264 = expiré
 
 m77696e646f77732e696d706f72742e686f6c646f66666c696e65 = en attente de la reconnexion de ton journal.
 
-m77696e646f77732e696d706f72742e696e74726f = ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
+m77696e646f77732e696d706f72742e696e74726f = l’app ajoute les fichiers que tu choisis ici ou déposes dans cette fenêtre. ton journal détermine leur type.
 
 m77696e646f77732e696d706f72742e6d6f726568656c706572 = guides, options et historique des importations dans ton journal
 

@@ -64,7 +64,7 @@ windows.desktop.shared.app.frontendorigin = impostazioni
 
 windows.desktop.shared.app.justnow = proprio ora
 
-windows.desktop.shared.app.microphonemodeoff = disattivo
+windows.desktop.shared.app.microphonemodeoff = disattivato
 
 windows.desktop.shared.app.notpaired = non abbinato
 
@@ -587,7 +587,7 @@ windows.ui.audio = audio
 
 windows.ui.august = agosto
 
-windows.ui.automaticchecksareoff = i controlli automatici sono disattivi
+windows.ui.automaticchecksareoff = i controlli automatici sono disattivati
 
 windows.ui.automaticchecksareon = i controlli automatici sono attivi
 
@@ -675,9 +675,9 @@ windows.ui.couldnotsavethischoiceitmay = non è stato possibile salvare questa s
 
 windows.ui.couldnotsavethisdismissaltryagain = non è stato possibile salvare la scelta di ignorare. riprova.
 
-windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = non è stato possibile salvare la disattivazione. è disattivo ora, ma può attivarsi di nuovo dopo un riavvio. riprova.
+windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon = non è stato possibile salvare la disattivazione. è disattivato ora, ma può attivarsi di nuovo dopo un riavvio. riprova.
 
-windows.ui.couldnotsaveturningthisonitstaysofftryagain = non è stato possibile salvare l'attivazione. resta disattivo. riprova.
+windows.ui.couldnotsaveturningthisonitstaysofftryagain = non è stato possibile salvare l'attivazione. resta disattivato. riprova.
 
 windows.ui.couldnotsaveyoursetupprogresstry = non è stato possibile salvare l'avanzamento della configurazione iniziale. riprova.
 
@@ -711,7 +711,7 @@ windows.ui.couldntreachyourjournaloveryour = non è stato possibile connettersi 
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = non è stato possibile leggere le importazioni su questo PC. non è stato rimosso niente.
 
-windows.ui.couldntreadyoursavedsourcechoices = non è stato possibile leggere la selezione delle fonti salvata. le fonti sono disattive. selezionale di nuovo nelle impostazioni.
+windows.ui.couldntreadyoursavedsourcechoices = non è stato possibile leggere la selezione delle fonti salvata. le fonti sono disattivate. selezionale di nuovo nelle impostazioni.
 
 windows.ui.couldntregisterthatshortcut = non è stato possibile registrare quella scorciatoia
 
@@ -863,7 +863,7 @@ windows.ui.july = luglio
 
 windows.ui.june = giugno
 
-windows.ui.keeponwhilepausedorscreenis = tieni attivo durante la pausa o quando lo schermo è disattivo
+windows.ui.keeponwhilepausedorscreenis = tieni attivo durante la pausa o quando lo schermo è disattivato
 
 windows.ui.keepprivatewindowsoutofyourjournal = escludi dal tuo diario le finestre private di Edge e Firefox impostati in inglese
 
@@ -1459,7 +1459,7 @@ windows.folders.pausedfolder = hai messo in pausa la sincronizzazione di questa 
 
 windows.folders.pausedcomputer = le modifiche restano in attesa su questo PC.
 
-windows.folders.off = questa cartella è disattiva. quello che è già nel tuo diario resta.
+windows.folders.off = questa cartella è disattivata. quello che è già nel tuo diario resta.
 
 windows.folders.stays = quello che è già nel tuo diario resta se elimini un file dalla cartella, metti in pausa o disattivi questa fonte.
 
@@ -2135,7 +2135,7 @@ windows.import.discovery.oversizedetailsized = { $size } · questo file supera i
 
 windows.import.discovery.oversizedetailunsized = questo file supera il limite di importazione di { $limit }. se il servizio offre esportazioni più piccole, richiedine una più piccola.
 
-windows.import.discovery.pausedaccessbody = i suggerimenti precedenti sono stati nascosti. ripristina l'accesso o scegli un'altra cartella per riprendere il controllo.
+windows.import.discovery.pausedaccessbody = i suggerimenti precedenti sono stati nascosti. ripristina l'accesso o scegli un'altra cartella per riprendere i controlli.
 
 windows.import.discovery.pausedaccessheadline = controllo in pausa · l'app di solstone non può accedere a { $folder }
 
@@ -2692,7 +2692,7 @@ windows.addmore.localcodexdesc = ciò che hai scritto in Codex, la risposta prec
 windows.agents.automationwarning = usalo solo per le sessioni in cui scrivi di persona. evitalo se qui un altro strumento controlla o incapsula { $agent }, perché l'input automatizzato sembra uguale al tuo.
 windows.agents.checking = controllo delle sessioni in corso…
 windows.agents.checkingdetail = controllo delle tue sessioni di { $agent } in corso…
-windows.agents.choicehelper = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", importi la cronologia esistente una sola volta e la fonte resta disattiva.
+windows.agents.choicehelper = con "tieni attivo", la tua cronologia esistente entra nel tuo diario e la fonte resta attiva per le nuove sessioni. con "importa una volta", importi la cronologia esistente una sola volta e la fonte resta disattivata.
 windows.agents.claudecodebreath = l'app di solstone prende ciò che hai scritto in Claude Code insieme alla risposta precedente, e l'ultima risposta di ogni sessione dopo 30 minuti di inattività. tutto va nel tuo diario. l'output degli strumenti e le sessioni non interattive o SDK restano fuori. i prompt più vecchi delle trascrizioni conservate da Claude Code arrivano senza risposte.
 windows.agents.codexbreath = l'app di solstone prende ciò che hai scritto in Codex insieme alla risposta precedente, e l'ultima risposta di ogni sessione dopo 30 minuti di inattività. tutto va nel tuo diario. l'output degli strumenti e le sessioni non interattive o SDK restano fuori.
 windows.agents.importing = importazione della cronologia in corso…
@@ -2712,7 +2712,7 @@ windows.agents.waiting = { $count ->
 windows.audio.enablemics = riattiva i microfoni
 windows.audio.micfaultdetail = la ricezione dal microfono si è interrotta dopo i nuovi tentativi. controlla la connessione del microfono, poi riavvia la ricezione.
 windows.audio.micfaulttile = la ricezione dal microfono si è interrotta.
-windows.audio.micsdisabled = tutti i microfoni sono disattivi.
+windows.audio.micsdisabled = tutti i microfoni sono disattivati.
 windows.audio.soundfaultdetail = la ricezione dell'audio del computer si è interrotta dopo i nuovi tentativi. controlla l'uscita audio, poi riavvia la ricezione.
 windows.audio.soundfaulttile = la ricezione dell'audio del computer si è interrotta.
 windows.browser.storagefailed = non è stato possibile leggere le pagine del browser su questo PC. non è stato rimosso niente.
@@ -2740,7 +2740,7 @@ windows.glow.name = glow
 windows.glow.settings.guide.button = mostra come funziona glow
 windows.glow.settings.inputs.heading = ingressi
 windows.glow.settings.mic.default = predefinito di sistema
-windows.glow.settings.mic.denied = l'accesso al microfono è disattivo
+windows.glow.settings.mic.denied = l'accesso al microfono è disattivato
 windows.glow.settings.mic.label = microfono
 windows.glow.settings.mic.listfailed = non è stato possibile elencare i microfoni
 windows.glow.settings.mic.none = nessun microfono trovato
@@ -2756,7 +2756,7 @@ windows.glow.settings.sensitivity.reset = reimposta a 3x
 windows.glow.settings.shortcut.heading = scorciatoia da tastiera
 windows.glow.settings.shortcut.help = apri un glow da qualsiasi punto su questo computer.
 windows.glow.settings.title = glow
-windows.glow.state.micdenied.desktop = microfono disattivo · solo scrittura
+windows.glow.state.micdenied.desktop = microfono disattivato · solo scrittura
 windows.glow.state.miclost = microfono disconnesso · passaggio alla scrittura
 windows.glow.state.micmissing = nessun microfono trovato · solo scrittura
 windows.glow.state.micselectedmissing = microfono selezionato non connesso · solo scrittura
@@ -2806,7 +2806,7 @@ windows.local.waiting = { $count ->
 windows.local.welcome = ti diamo il benvenuto in solstone.
 windows.notices.apionly = la cronologia delle notifiche non è ancora pronta nel tuo diario. aggiorna il tuo diario per aprirla qui.
 windows.notices.body = apri le notifiche nel tuo diario.
-windows.notices.denied = le notifiche di windows sono disattive per solstone. apri Impostazioni > Sistema > Notifiche per attivarle.
+windows.notices.denied = le notifiche di windows sono disattivate per solstone. apri Impostazioni > Sistema > Notifiche per attivarle.
 windows.notices.deniedcta = apri le impostazioni di windows
 windows.notices.device.offline.body = tutto ciò che è salvato resta su questo PC mentre il tuo diario non è raggiungibile.
 windows.notices.device.offline.recovered = questo PC si è riconnesso non appena il tuo diario è tornato raggiungibile.
@@ -2820,7 +2820,7 @@ windows.notices.device.stopped.recovered = il problema si è risolto e la ricezi
 windows.notices.device.stopped.title = la ricezione ha avuto un problema su questo PC
 windows.notices.history = cronologia delle notifiche
 windows.notices.locked = il tuo diario è bloccato. aprilo per sbloccarlo e leggere le notifiche.
-windows.notices.off = disattivo. puoi comunque aprire la cronologia delle notifiche quando vuoi.
+windows.notices.off = disattivate. puoi comunque aprire la cronologia delle notifiche quando vuoi.
 windows.notices.offline = non è possibile connettersi al tuo diario in questo momento.
 windows.notices.older = aggiorna il tuo diario per leggere la cronologia delle notifiche.
 windows.notices.on = attivo. le nuove notifiche compaiono su windows e scompaiono alla sincronizzazione successiva dopo che le leggi altrove.
