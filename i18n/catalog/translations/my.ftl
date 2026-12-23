@@ -2743,7 +2743,7 @@ windows.home.allpausedcount = { $count ->
     }
 
 windows.home.allrunningcount = { $count ->
-   *[other] တိတ်တဆိတ် လည်ပတ်နေသည် ({ $display })
+   *[other] ပုံမှန် လည်ပတ်နေသည် ({ $display })
     }
 
 windows.home.pausedcount = { $count ->
@@ -2751,7 +2751,7 @@ windows.home.pausedcount = { $count ->
     }
 
 windows.home.runningcount = { $count ->
-   *[other] { $display } ခု တိတ်တဆိတ် လည်ပတ်နေသည်
+   *[other] { $display } ခု ပုံမှန် လည်ပတ်နေသည်
     }
 
 windows.home.runningpausedpair = { $running }၊ { $paused }
