@@ -630,7 +630,7 @@ windows.import.reviewdetail = in deinem Journal gespeichert. Vorschau anzeigen u
 
 windows.import.reviewdetailbody = in deinem Journal gespeichert. prüfe innerhalb einer Stunde, bevor dein Journal die wartende Kopie entfernt.
 
-windows.import.reviewexpired = die wartende Kopie in deinem Journal ist abgelaufen. dieses Gerät hält die Datei noch.
+windows.import.reviewexpired = die wartende Kopie in deinem Journal ist abgelaufen. die Datei ist noch auf diesem Gerät.
 
 windows.import.rowchecking = die vollständige Datei wird geprüft
 
@@ -1442,7 +1442,7 @@ windows.ui.partvaultcantberead = ein Teil des Vaults ist nicht lesbar. prüfe di
 
 windows.ui.pausedlessthanaminuteleft = pausiert, weniger als eine Minute übrig
 
-windows.ui.pauseduntilyouresume = pausiert, bis du fortsetzt
+windows.ui.pauseduntilyouresume = pausiert bis zum Fortsetzen
 
 windows.ui.pausedwiththerestofthesolstone = pausiert zusammen mit der übrigen solstone-App. was schon entgegengenommen wurde, wird durch die Pause nicht aufgehalten.
 
@@ -1718,7 +1718,7 @@ windows.ui.unknown = unbekannt
 
 windows.ui.unknownjournals = unbekannte Journale
 
-windows.ui.untiliresume = bis ich fortsetze
+windows.ui.untiliresume = bis zum Fortsetzen
 
 windows.ui.usethislink = diesen Link verwenden
 
@@ -2409,7 +2409,7 @@ windows.ui.takeoutphotos.issue.gap.headingplural = Teile { $missing } fehlen
 windows.ui.takeoutphotos.issue.gap.headingsingular = Teil { $missing } fehlt
 windows.ui.takeoutphotos.issue.location.body = wähle Dateien oder einen Ordner auf einem lokalen Laufwerk, keine Verknüpfung, keinen Alias und keinen Netzwerkordner. nichts wurde kopiert.
 windows.ui.takeoutphotos.issue.location.heading = nicht unterstützter Exportspeicherort
-windows.ui.takeoutphotos.issue.mixed.body = wähle eindeutige, nummerierte ZIP- oder TGZ-Teile aus einem einzigen Google Takeout-Export.
+windows.ui.takeoutphotos.issue.mixed.body = wähle verschiedene, nummerierte ZIP- oder TGZ-Teile aus einem einzigen Google Takeout-Export.
 windows.ui.takeoutphotos.issue.mixed.heading = diese Teile können nicht zusammen gescannt werden
 windows.ui.takeoutphotos.issue.notphotos.body = die solstone-App hat in deiner Auswahl keinen Google Fotos-Export gefunden. deine Dateien bleiben unverändert.
 windows.ui.takeoutphotos.issue.notphotos.bodysuggested = das sieht eher nach { $kind } als nach Google Fotos aus. wähle es stattdessen über "Dateien wählen…".
@@ -2631,7 +2631,7 @@ windows.glow.guide.footer.shortcuts.desktop = du kannst in den Glow-Einstellunge
 windows.glow.guide.motion.pause.a11y = Animationen pausieren
 windows.glow.guide.motion.play.a11y = Animationen abspielen
 windows.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W oder oben rechts auf × zeigen
-windows.glow.guide.tile.finish.title = fertig
+windows.glow.guide.tile.finish.title = beenden
 windows.glow.guide.tile.open.caption.windows = Ctrl+G in der App · Infobereich
 windows.glow.guide.tile.open.title = Glow öffnen
 windows.glow.guide.tile.type.caption.desktop = in die Mitte klicken oder lostippen

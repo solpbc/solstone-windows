@@ -889,9 +889,9 @@ m77696e646f77732e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
 }
 
 m77696e646f77732e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] en cours discrètement ({ $display })
-    [many] en cours discrètement ({ $display })
-   *[other] en cours discrètement ({ $display })
+    [one] active en arrière-plan ({ $display })
+    [many] actives en arrière-plan ({ $display })
+   *[other] actives en arrière-plan ({ $display })
 }
 
 m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77 = pas maintenant
@@ -915,9 +915,9 @@ m77696e646f77732e686f6d652e706175736564636f756e74 = { $i18nCategory ->
 }
 
 m77696e646f77732e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } en cours discrètement
-    [many] { $display } en cours discrètement
-   *[other] { $display } en cours discrètement
+    [one] { $display } active en arrière-plan
+    [many] { $display } actives en arrière-plan
+   *[other] { $display } actives en arrière-plan
 }
 
 m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
@@ -1120,11 +1120,11 @@ m77696e646f77732e696d706f72742e646973636f766572792e6d657461756e73697a6564 = { $f
 
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617467656d696e69 = ZIP mixte · choisir cet élément envoie tout le fichier vers ton journal pour le traitement d’importation ; ton journal supprime la copie envoyée une fois terminé, sauf si garder les fichiers d’origine est activé pour Gemini.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Blogger est importé.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c626c6f67676572 = l’analyse des photos se fait sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Blogger est importé.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Google Keep est importé.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570 = l’analyse des photos se fait sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seul Google Keep est importé.
 
-m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = analyser les photos fonctionne sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep et Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seuls Google Keep et Blogger sont importés.
+m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736475616c6b656570626c6f67676572 = l’analyse des photos se fait sur place sans copier tout le fichier, et seules les photos mémorables sont importées. pour importer Google Keep et Blogger, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris, et seuls Google Keep et Blogger sont importés.
 
 m77696e646f77732e696d706f72742e646973636f766572792e6d6978656463617665617470686f746f736e6f746573626c6f67676572 = ZIP mixte · si tu choisis cet élément, tout le fichier part vers ton journal pour le traitement d’importation, Google Photos compris. cette importation ne reprend que Blogger, jamais Google Photos, et ton journal supprime la copie envoyée une fois terminé.
 
@@ -2302,7 +2302,7 @@ m77696e646f77732e75692e6b6570746f6e746869737063 = conservé sur ce PC
 
 m77696e646f77732e75692e6b6570746f6e7468697370636e6f747265616368696e67796f7572 = conservé sur ce PC, sans transfert vers ton journal pour l’instant
 
-m77696e646f77732e75692e6c6162656c = aucune association. associe ton journal pour le synchroniser
+m77696e646f77732e75692e6c6162656c = non associé. associe ton journal pour le synchroniser
 
 m77696e646f77732e75692e6c617374636865636b6564 = dernière vérification
 

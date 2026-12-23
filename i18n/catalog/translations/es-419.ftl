@@ -2101,9 +2101,9 @@ windows.import.discovery.a11yimportkeepblogger = importar Google Keep y Blogger 
 windows.import.discovery.reasonphotoskeep = la lista del ZIP coincide con Google Fotos y Google Keep.
 windows.import.discovery.reasonphotosblogger = la lista del ZIP coincide con Google Fotos y Blogger.
 windows.import.discovery.reasonphotoskeepblogger = la lista del ZIP coincide con Google Fotos, Google Keep y Blogger.
-windows.import.discovery.mixedcaveatphotosdualkeep = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Google Keep.
-windows.import.discovery.mixedcaveatphotosdualblogger = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Blogger.
-windows.import.discovery.mixedcaveatphotosdualkeepblogger = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entran Google Keep y Blogger.
+windows.import.discovery.mixedcaveatphotosdualkeep = las fotos se escanean donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Google Keep.
+windows.import.discovery.mixedcaveatphotosdualblogger = las fotos se escanean donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Blogger.
+windows.import.discovery.mixedcaveatphotosdualkeepblogger = las fotos se escanean donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entran Google Keep y Blogger.
 windows.import.discovery.mixedcaveatphotosnoteskeep = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
 windows.import.discovery.mixedcaveatphotosnotesblogger = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Blogger, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
 windows.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep y Blogger, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
@@ -2175,13 +2175,13 @@ windows.import.discovery.repeatmeta = última revisión { $when }
 
 windows.import.discovery.repeatmetapartial = última revisión { $when } · se omitieron algunos elementos
 
-windows.import.discovery.repeatoptinempty = si pediste una exportación que todavía no llega, la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí y muestran un conteo en importación cuando llega una nueva exportación.
+windows.import.discovery.repeatoptinempty = si pediste una exportación que todavía no llega, la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app se está ejecutando. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí y muestran un conteo en importación cuando llega una nueva exportación.
 
 windows.import.discovery.repeatoptinenable = seguir revisando { $folder }
 
 windows.import.discovery.repeatoptinheading = ¿seguir revisando { $folder }?
 
-windows.import.discovery.repeatoptinmatches = la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app está abierta. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí. los resultados de esta revisión se quedan como están; solo las exportaciones nuevas que lleguen después muestran un conteo en importación.
+windows.import.discovery.repeatoptinmatches = la app de solstone puede volver a revisar { $folder } cuando se inicia, cuando se reactiva esta computadora, cuando abres importación y aproximadamente cada 15 minutos mientras la app se está ejecutando. las revisiones repetidas también inspeccionan las listas de archivos dentro de archivos ZIP locales aquí. los resultados de esta revisión se quedan como están; solo las exportaciones nuevas que lleguen después muestran un conteo en importación.
 
 windows.import.discovery.repeatoptinnotnow = ahora no
 

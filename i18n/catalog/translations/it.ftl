@@ -905,7 +905,7 @@ windows.ui.minuteago = { $count ->
    *[other] { $count } minuti fa
 }
 
-windows.ui.moreaboutthis = di più su questo
+windows.ui.moreaboutthis = altre informazioni
 
 windows.ui.moreimports = altre importazioni
 
