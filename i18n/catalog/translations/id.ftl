@@ -44,7 +44,7 @@ windows.addmore.choosefiles = pilih file di PC ini
 
 windows.addmore.choosefilesdesc = PDF, audio, gambar, atau ekspor aplikasi
 
-windows.addmore.devicesunavailable = tidak dapat memuat perangkat Anda yang lain yang menggunakan sumber ini saat ini.
+windows.addmore.devicesunavailable = tidak dapat memuat perangkat Anda lainnya yang menggunakan sumber ini saat ini.
 
 windows.addmore.empty = tidak ada yang cocok dengan "{ $query }".
 
@@ -106,13 +106,13 @@ windows.addmore.unsupportednote = perbarui jurnal Anda untuk menjelajahi sumber 
 
 windows.addmore.usedon = digunakan di { $devices }
 
-windows.agents.automationwarning = gunakan ini hanya untuk sesi yang Anda ketik sendiri. hindari jika alat lain menjalankan atau membungkus { $agent } di sini, karena input otomatis terlihat sama seperti input Anda.
+windows.agents.automationwarning = gunakan ini hanya untuk sesi tempat Anda mengetik sendiri. hindari jika alat lain menjalankan atau membungkus { $agent } di sini, karena input otomatis terlihat sama seperti input Anda.
 
 windows.agents.checking = memeriksa sesi…
 
 windows.agents.checkingdetail = memeriksa sesi { $agent } Anda…
 
-windows.agents.choicehelper = dengan "tetap aktif", riwayat Anda yang sudah ada masuk ke jurnal Anda dan sumber tetap aktif untuk sesi baru. dengan "impor sekali", Anda memasukkan riwayat yang sudah ada sekali saja dan sumber tetap nonaktif.
+windows.agents.choicehelper = dengan "biarkan aktif", riwayat Anda yang sudah ada masuk ke jurnal Anda dan sumber tetap aktif untuk sesi baru. dengan "impor sekali", Anda memasukkan riwayat yang sudah ada sekali saja dan sumber tetap nonaktif.
 
 windows.agents.claudecodebreath = aplikasi solstone menerima apa yang Anda ketik di Claude Code beserta balasan sebelum itu, dan balasan terakhir setiap sesi setelah sesi tidak ada aktivitas selama 30 menit. semuanya masuk ke jurnal Anda. keluaran alat dan sesi non-interaktif atau SDK tidak dimasukkan. prompt yang lebih lama dari transkrip yang disimpan Claude Code masuk tanpa balasan.
 
@@ -124,7 +124,7 @@ windows.agents.importingdetail = mengimpor riwayat { $agent } Anda…
 
 windows.agents.importonce = impor sekali
 
-windows.agents.keepon = tetap aktif
+windows.agents.keepon = biarkan aktif
 
 windows.agents.paused = dijeda selama aplikasi solstone dijeda.
 
@@ -132,7 +132,7 @@ windows.agents.staysinjournal = apa yang sudah ada di jurnal Anda tetap tersimpa
 
 windows.agents.trouble = ada masalah dengan sesi { $agent } Anda. periksa apakah log sesi { $agent } dapat dibaca serta jurnal Anda dapat dijangkau dan terkini, lalu coba lagi.
 
-windows.agents.troublesub = tidak dapat menyelesaikan
+windows.agents.troublesub = tidak dapat selesai
 
 windows.agents.turnoff = nonaktifkan
 
@@ -242,7 +242,7 @@ windows.desktop.shared.copy.journalmarkunverifiedcontinuebutton = tetap lanjutka
 
 windows.desktop.shared.copy.journalmarkunverifiedtitle = tidak dapat memverifikasi
 
-windows.desktop.shared.copy.keepboth = simpan keduanya
+windows.desktop.shared.copy.keepboth = pertahankan keduanya
 
 windows.desktop.shared.copy.listunavailablebody = tidak dapat memuat perangkat di jurnal Anda. coba lagi saat jurnal Anda dapat dijangkau.
 
@@ -260,7 +260,7 @@ windows.desktop.shared.copy.replaceconfirmtitlefallback = ganti perangkat yang d
 
 windows.desktop.shared.copy.replacedevice = ganti perangkat
 
-windows.desktop.shared.copy.replaceofferbody = Anda dapat menyimpan keduanya, atau memilih perangkat yang akan digantikan oleh perangkat ini.
+windows.desktop.shared.copy.replaceofferbody = Anda dapat mempertahankan keduanya, atau memilih perangkat yang akan digantikan oleh perangkat ini.
 
 windows.desktop.shared.copy.replaceoffertitle = apakah ini mengganti salah satu perangkat Anda?
 
@@ -272,7 +272,7 @@ windows.desktop.shared.copy.settingslogexporttitle = log terbaru
 
 windows.desktop.shared.copy.settingstabattentiona11y = perlu perhatian
 
-windows.desktop.shared.copy.settingstabupdatesdonea11y = solstone sudah terkini
+windows.desktop.shared.copy.settingstabupdatesdonea11y = solstone sudah versi terbaru
 
 windows.desktop.shared.copy.setupapplabel = aplikasi solstone
 
@@ -306,11 +306,11 @@ windows.desktop.shared.copy.sourcesbrowserheld = saat ini halaman browser baru t
 
 windows.desktop.shared.copy.sourcesbrowserpages = halaman browser
 
-windows.desktop.shared.copy.storageunavailablebody = PC ini tidak dapat membaca koneksi yang tersimpan. apa pun yang menunggu dikirim belum dihapus.
+windows.desktop.shared.copy.storageunavailablebody = PC ini tidak dapat membaca koneksi yang tersimpan. apa pun yang menunggu dikirim tidak dihapus.
 
 windows.desktop.shared.copy.storageunavailabletitle = koneksi tersimpan tidak tersedia
 
-windows.desktop.shared.copy.targetmissingbody = perangkat itu tidak lagi tercantum di jurnal Anda. pilih perangkat lain, atau simpan keduanya.
+windows.desktop.shared.copy.targetmissingbody = perangkat itu tidak lagi tercantum di jurnal Anda. pilih perangkat lain, atau pertahankan keduanya.
 
 windows.desktop.shared.copy.targetmissingtitle = perangkat tidak lagi tersedia
 
@@ -342,7 +342,7 @@ windows.desktop.shared.setup.cancel = batal
 
 windows.desktop.shared.setup.pair = pasangkan
 
-windows.desktop.shared.setup.startatlogin = mulai saat masuk
+windows.desktop.shared.setup.startatlogin = buka saat masuk
 
 windows.desktop.shared.setup.wizardpausefailure = jeda
 
@@ -379,7 +379,7 @@ windows.exclusions.activity = { $count ->
 }
 
 windows.exclusions.redactedcount = { $count ->
-   *[other] { $display } lainnya masuk ke jurnal Anda dengan jendela yang dikecualikan ditutup hitam
+   *[other] { $display } lainnya masuk ke jurnal Anda dengan jendela yang dikecualikan dihitamkan
 }
 
 windows.export.savingfromjournal = menyimpan salinan dari jurnal Anda.
@@ -458,7 +458,7 @@ windows.folders.estdaysmany = { $count } hari
 
 windows.folders.estdaysone = 1 hari
 
-windows.folders.estgloss = file yang diubah dalam rentang 5 menit berbagi satu segmen. file hanya detail tidak menggunakan pemikiran.
+windows.folders.estgloss = file yang diubah dalam rentang 5 menit berbagi satu segmen. file yang hanya berupa detail tidak menggunakan pemikiran.
 
 windows.folders.estheading = perkiraan pekerjaan di jurnal Anda
 
@@ -496,13 +496,13 @@ windows.folders.fallbackmany = isi { $count } file tidak dapat ditambahkan, jadi
 
 windows.folders.fallbackone = isi 1 file tidak dapat ditambahkan, jadi hanya detailnya yang masuk.
 
-windows.folders.finishsetup = selesai menyiapkan { $folder }.
+windows.folders.finishsetup = selesaikan penyiapan { $folder }.
 
 windows.folders.folderlabel = folder
 
 windows.folders.frombefore = dari sebelum hari ini
 
-windows.folders.intro = selama ini aktif, aplikasi solstone menerima perubahan dari folder yang Anda pilih dan menambahkannya ke jurnal Anda dalam segmen lima menit.
+windows.folders.intro = selama sumber ini aktif, aplikasi solstone menerima perubahan dari folder yang Anda pilih dan menambahkannya ke jurnal Anda dalam segmen lima menit.
 
 windows.folders.journalupdate = menunggu pembaruan jurnal. perubahan menunggu di PC ini.
 
@@ -548,7 +548,7 @@ windows.folders.oncount = { $count ->
    *[other] { $count } aktif
 }
 
-windows.folders.oneintro = selama ini aktif, aplikasi solstone menerima perubahan dari { $folder } dan menambahkannya ke jurnal Anda dalam segmen lima menit.
+windows.folders.oneintro = selama sumber ini aktif, aplikasi solstone menerima perubahan dari { $folder } dan menambahkannya ke jurnal Anda dalam segmen lima menit.
 
 windows.folders.openfolder = buka { $folder }
 
@@ -606,7 +606,7 @@ windows.folders.photos.interpretationnote = koleksi foto pribadi membiarkan jurn
 
 windows.folders.photos.keeporiginals = simpan file foto asli
 
-windows.folders.photos.keeporiginalsnote = secara default, yang masuk adalah salinan kecil dari foto yang dipilih. mengaktifkan ini menyimpan file asli (hingga 64 MB dalam format yang didukung) ke depannya untuk foto yang baru dipilih. foto yang sudah ada di jurnal Anda tetap seperti semula.
+windows.folders.photos.keeporiginalsnote = secara default, yang masuk adalah salinan kecil dari foto yang dipilih. mengaktifkan ini menyimpan file asli (maksimal 64 MB dalam format yang didukung) ke depannya untuk foto yang baru dipilih. foto yang sudah ada di jurnal Anda tetap seperti semula.
 
 windows.folders.photos.mixed = folder campuran
 
@@ -742,13 +742,13 @@ windows.glow.close.a11y = tutup glow
 
 windows.glow.editor.placeholder.a11y = pikiran yang diketik
 
-windows.glow.guide.desktop.body = dalam mode suara, mikrofon Anda aktif, dan apa yang Anda bagikan langsung masuk ke jurnal Anda. glow juga mengajarkan suara Anda sendiri kepada jurnal Anda.
+windows.glow.guide.desktop.body = dalam mode suara, mikrofon Anda aktif, dan apa yang Anda bagikan langsung masuk ke jurnal Anda. glow juga mengajarkan jurnal Anda mengenali suara Anda sendiri.
 
 windows.glow.guide.desktop.cta = mengerti
 
 windows.glow.guide.desktop.title = cara kerja glow
 
-windows.glow.guide.footer.desktop = mengetik membisukan mikrofon. beralih, meminimalkan, atau mengunci layar juga mengakhiri glow.
+windows.glow.guide.footer.desktop = mengetik membisukan mikrofon. beralih ke aplikasi lain, meminimalkan jendela, atau mengunci layar juga mengakhiri glow.
 
 windows.glow.guide.footer.shortcuts.desktop = Anda juga dapat mengatur pintasan keyboard di pengaturan glow untuk membuka glow dari mana saja.
 
@@ -760,7 +760,7 @@ windows.glow.guide.tile.finish.caption.winlinux = esc, Ctrl+W, atau arahkan kurs
 
 windows.glow.guide.tile.finish.title = selesai
 
-windows.glow.guide.tile.open.caption.windows = Ctrl+G di aplikasi · baki
+windows.glow.guide.tile.open.caption.windows = Ctrl+G di aplikasi · area notifikasi
 
 windows.glow.guide.tile.open.title = buka glow
 
@@ -880,11 +880,11 @@ windows.home.tile.a11y.hint = membuka petak ini
 
 windows.home.tile.a11y.kind = petak
 
-windows.home.tile.a11y.moved = dipindahkan ke { $position } dari { $count }
+windows.home.tile.a11y.moved = dipindahkan ke posisi { $position } dari { $count }
 
-windows.home.tile.menu.earlier = pindahkan lebih awal
+windows.home.tile.menu.earlier = pindahkan ke depan
 
-windows.home.tile.menu.later = pindahkan lebih lambat
+windows.home.tile.menu.later = pindahkan ke belakang
 
 windows.home.tile.menu.unpin = keluarkan dari beranda
 
@@ -960,7 +960,7 @@ windows.import.discovery.alldismissed = semua saran dari pemeriksaan ini sudah d
 
 windows.import.discovery.cancelled = pemeriksaan dibatalkan.
 
-windows.import.discovery.checkedheader = diperiksa { $folder } · { $when }
+windows.import.discovery.checkedheader = { $folder } diperiksa · { $when }
 
 windows.import.discovery.checkingdetail = membaca nama file dan daftar file ZIP lokal.
 
@@ -1004,17 +1004,17 @@ windows.import.discovery.confirmregularkeepablesized = file { $size } ini masuk 
 
 windows.import.discovery.confirmregularkeepableunsized = file ini masuk ke jurnal Anda untuk pemrosesan impor. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai, kecuali opsi simpan file asli diaktifkan untuk format ini di jurnal Anda.
 
-windows.import.discovery.confirmwithphotosbloggersized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos. impor ini hanya memasukkan Blogger, tidak pernah Google Photos. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
+windows.import.discovery.confirmwithphotosbloggersized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Blogger, tidak pernah memasukkan Google Foto. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
-windows.import.discovery.confirmwithphotosbloggerunsized = seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos. impor ini hanya memasukkan Blogger, tidak pernah Google Photos. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
+windows.import.discovery.confirmwithphotosbloggerunsized = seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Blogger, tidak pernah memasukkan Google Foto. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
-windows.import.discovery.confirmwithphotoskeepbloggersized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos. impor ini hanya memasukkan Google Keep dan Blogger, tidak pernah Google Photos. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
+windows.import.discovery.confirmwithphotoskeepbloggersized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Google Keep dan Blogger, tidak pernah memasukkan Google Foto. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
-windows.import.discovery.confirmwithphotoskeepbloggerunsized = seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos. impor ini hanya memasukkan Google Keep dan Blogger, tidak pernah Google Photos. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
+windows.import.discovery.confirmwithphotoskeepbloggerunsized = seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Google Keep dan Blogger, tidak pernah memasukkan Google Foto. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
-windows.import.discovery.confirmwithphotoskeepsized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos. impor ini hanya memasukkan Google Keep, tidak pernah Google Photos. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
+windows.import.discovery.confirmwithphotoskeepsized = seluruh file { $size } masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Google Keep, tidak pernah memasukkan Google Foto. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
-windows.import.discovery.confirmwithphotoskeepunsized = seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos. impor ini hanya memasukkan Google Keep, tidak pernah Google Photos. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
+windows.import.discovery.confirmwithphotoskeepunsized = seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Google Keep, tidak pernah memasukkan Google Foto. jurnal Anda memeriksanya dan menghapus salinan yang diunggah secara otomatis setelah impor selesai.
 
 windows.import.discovery.defermark = konfirmasi tanda jurnal Anda sebelum memeriksa ekspor. Anda tetap dapat memilih file secara manual.
 
@@ -1028,11 +1028,11 @@ windows.import.discovery.detailsb1 = hanya melihat file yang ada langsung di dal
 
 windows.import.discovery.detailsb2 = tidak pernah membaca isi entri, mengekstrak arsip, atau mengirim nama file, jalur, atau kecocokan ke luar komputer ini.
 
-windows.import.discovery.detailsb3 = melewatkan file penampung khusus cloud, unduhan aktif, file tersembunyi, tautan, serta arsip terenkripsi atau tidak dapat dibaca.
+windows.import.discovery.detailsb3 = melewati placeholder khusus cloud, unduhan aktif, file tersembunyi, tautan, serta arsip terenkripsi atau tidak dapat dibaca.
 
 windows.import.discovery.detailsb4 = terpisah dari folder yang disinkronkan; menonaktifkan pemeriksaan tidak mengubahnya.
 
-windows.import.discovery.detailstoggle = apa yang dilihat pemeriksaan
+windows.import.discovery.detailstoggle = apa yang diperiksa
 
 windows.import.discovery.dismissedtoggle = ditutup ({ $count })
 
@@ -1048,7 +1048,7 @@ windows.import.discovery.issuechanged = item ini berubah sejak pemeriksaan terak
 
 windows.import.discovery.issuefailed = tidak dapat menyiapkan item ini untuk diimpor. periksa lagi lalu coba sekali lagi.
 
-windows.import.discovery.issuegone = item itu sudah tidak ada di { $folder }. periksa lagi untuk memuat ulang daftar.
+windows.import.discovery.issuegone = item itu sudah tidak ada di { $folder }. periksa lagi untuk menyegarkan daftar.
 
 windows.import.discovery.issueunavailable = jurnal Anda tidak dapat dikonfirmasi untuk impor ini. periksa koneksi jurnal Anda lalu coba lagi.
 
@@ -1062,7 +1062,7 @@ windows.import.discovery.kindgemini = kemungkinan ekspor aktivitas Gemini
 
 windows.import.discovery.kindhealth = kemungkinan ekspor Apple Health
 
-windows.import.discovery.kindjournal = kemungkinan ekspor Apple Journal
+windows.import.discovery.kindjournal = kemungkinan ekspor Jurnal (Apple)
 
 windows.import.discovery.kindkeep = kemungkinan ekspor Google Keep
 
@@ -1074,33 +1074,33 @@ windows.import.discovery.metaunsized = { $folder } · { $date }
 
 windows.import.discovery.mixedcaveatgemini = ZIP campuran · memilih ini memasukkan seluruh file ke jurnal Anda untuk pemrosesan impor; jurnal Anda menghapus salinan yang diunggah setelah selesai kecuali opsi simpan file asli diaktifkan untuk Gemini.
 
-windows.import.discovery.mixedcaveatphotosdualblogger = memindai foto dilakukan di tempat tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Blogger, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos, dan hanya Blogger yang masuk.
+windows.import.discovery.mixedcaveatphotosdualblogger = pemindaian foto dilakukan di tempat tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Blogger, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto, dan hanya Blogger yang masuk.
 
-windows.import.discovery.mixedcaveatphotosdualkeep = memindai foto dilakukan di tempat tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Google Keep, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos, dan hanya Google Keep yang masuk.
+windows.import.discovery.mixedcaveatphotosdualkeep = pemindaian foto dilakukan di tempat tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Google Keep, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto, dan hanya Google Keep yang masuk.
 
-windows.import.discovery.mixedcaveatphotosdualkeepblogger = memindai foto dilakukan di tempat tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Google Keep dan Blogger, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos, dan hanya Google Keep dan Blogger yang masuk.
+windows.import.discovery.mixedcaveatphotosdualkeepblogger = pemindaian foto dilakukan di tempat tanpa menyalin seluruh file, dan hanya foto berkesan yang masuk. untuk mengimpor Google Keep dan Blogger, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto, dan hanya Google Keep dan Blogger yang masuk.
 
-windows.import.discovery.mixedcaveatphotosnotesblogger = ZIP campuran · jika Anda memilih ini, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos. impor ini hanya memasukkan Blogger, tidak pernah Google Photos, dan jurnal Anda menghapus salinan yang diunggah setelah selesai.
+windows.import.discovery.mixedcaveatphotosnotesblogger = ZIP campuran · jika Anda memilih ini, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Blogger, tidak pernah memasukkan Google Foto, dan jurnal Anda menghapus salinan yang diunggah setelah selesai.
 
-windows.import.discovery.mixedcaveatphotosnoteskeep = ZIP campuran · jika Anda memilih ini, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos. impor ini hanya memasukkan Google Keep, tidak pernah Google Photos, dan jurnal Anda menghapus salinan yang diunggah setelah selesai.
+windows.import.discovery.mixedcaveatphotosnoteskeep = ZIP campuran · jika Anda memilih ini, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Google Keep, tidak pernah memasukkan Google Foto, dan jurnal Anda menghapus salinan yang diunggah setelah selesai.
 
-windows.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP campuran · jika Anda memilih ini, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Photos. impor ini hanya memasukkan Google Keep dan Blogger, tidak pernah Google Photos, dan jurnal Anda menghapus salinan yang diunggah setelah selesai.
+windows.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP campuran · jika Anda memilih ini, seluruh file masuk ke jurnal Anda untuk pemrosesan impor, termasuk Google Foto. impor ini hanya memasukkan Google Keep dan Blogger, tidak pernah memasukkan Google Foto, dan jurnal Anda menghapus salinan yang diunggah setelah selesai.
 
 windows.import.discovery.mixedcaveattakeout = ZIP campuran · memilih ini memasukkan seluruh file ke jurnal Anda untuk pemrosesan impor; jurnal Anda menghapus salinan yang diunggah setelah selesai.
 
 windows.import.discovery.onetimeaccess = aplikasi solstone tidak dapat membuka { $folder }. periksa izin folder, atau pilih folder lain.
 
-windows.import.discovery.onetimecloudbody = coba folder lain di komputer ini, atau pilih file ekspor sendiri.
+windows.import.discovery.onetimecloudbody = coba folder lain di komputer ini, atau pilih sendiri file ekspornya.
 
 windows.import.discovery.onetimecloudheadline = aplikasi solstone tidak dapat memeriksa { $folder }
 
-windows.import.discovery.otherheader = pemeriksaan sekali · { $folder }
+windows.import.discovery.otherheader = pemeriksaan satu kali · { $folder }
 
 windows.import.discovery.othersubnote = pemeriksaan berulang tetap di { $repeatfolder }.
 
-windows.import.discovery.overlaponetime = { $folder } juga sedang disinkronkan di folder. memeriksa ekspor di sini terpisah dan tidak mengubah sinkronisasi di folder.
+windows.import.discovery.overlaponetime = { $folder } juga sedang disinkronkan di folder. pemeriksaan ekspor di sini terpisah dan tidak mengubah sinkronisasi di folder.
 
-windows.import.discovery.overlaprepeat = { $folder } juga sedang disinkronkan di folder. memeriksa ekspor di sini terpisah; menonaktifkan ini tetap menyinkronkannya di folder.
+windows.import.discovery.overlaprepeat = { $folder } juga sedang disinkronkan di folder. pemeriksaan ekspor di sini terpisah; jika ini dinonaktifkan, sinkronisasinya di folder tetap berjalan.
 
 windows.import.discovery.oversizechip = terlalu besar
 
@@ -1112,7 +1112,7 @@ windows.import.discovery.pausedaccessbody = saran sebelumnya disembunyikan. puli
 
 windows.import.discovery.pausedaccessheadline = pemeriksaan dijeda · aplikasi solstone tidak dapat mengakses { $folder }
 
-windows.import.discovery.pausedcloudbody = coba folder lain di komputer ini, atau pilih file ekspor dari { $folder } sendiri.
+windows.import.discovery.pausedcloudbody = coba folder lain di komputer ini, atau pilih sendiri file ekspor dari { $folder }.
 
 windows.import.discovery.pausedcloudheadline = pemeriksaan dijeda · aplikasi solstone tidak dapat memeriksa { $folder }
 
@@ -1126,9 +1126,9 @@ windows.import.discovery.reasongemini = daftar ZIP cocok dengan ekspor aktivitas
 
 windows.import.discovery.reasonhealth = daftar ZIP cocok dengan ekspor Apple Health.
 
-windows.import.discovery.reasonjournalfolder = folder cocok dengan tata letak ekspor Apple Journal.
+windows.import.discovery.reasonjournalfolder = folder cocok dengan tata letak ekspor Jurnal (Apple).
 
-windows.import.discovery.reasonjournalzip = daftar ZIP cocok dengan ekspor Apple Journal.
+windows.import.discovery.reasonjournalzip = daftar ZIP cocok dengan ekspor Jurnal (Apple).
 
 windows.import.discovery.reasonkeep = daftar ZIP cocok dengan ekspor Google Keep.
 
@@ -1142,11 +1142,11 @@ windows.import.discovery.reasonmixedkeep = daftar ZIP cocok dengan Google Keep b
 
 windows.import.discovery.reasonmixedkeepblogger = daftar ZIP cocok dengan Google Keep dan Blogger bersama file lain.
 
-windows.import.discovery.reasonphotosblogger = daftar ZIP cocok dengan Google Photos dan Blogger.
+windows.import.discovery.reasonphotosblogger = daftar ZIP cocok dengan Google Foto dan Blogger.
 
-windows.import.discovery.reasonphotoskeep = daftar ZIP cocok dengan Google Photos dan Google Keep.
+windows.import.discovery.reasonphotoskeep = daftar ZIP cocok dengan Google Foto dan Google Keep.
 
-windows.import.discovery.reasonphotoskeepblogger = daftar ZIP cocok dengan Google Photos, Google Keep, dan Blogger.
+windows.import.discovery.reasonphotoskeepblogger = daftar ZIP cocok dengan Google Foto, Google Keep, dan Blogger.
 
 windows.import.discovery.repeatactiveidle = memeriksa { $folder } secara otomatis
 
@@ -1156,22 +1156,22 @@ windows.import.discovery.repeatmetapartial = terakhir diperiksa { $when } · beb
 
 windows.import.discovery.repeatoptinempty = jika Anda meminta ekspor yang belum tiba, aplikasi solstone dapat memeriksa { $folder } lagi saat dimulai, saat komputer ini bangun, saat Anda membuka impor, dan sekitar setiap 15 menit selama aplikasi berjalan. pemeriksaan berulang juga memeriksa daftar file di dalam file ZIP lokal di sini, dan menampilkan jumlah pada impor saat ekspor baru tiba.
 
-windows.import.discovery.repeatoptinenable = tetap periksa { $folder }
+windows.import.discovery.repeatoptinenable = terus periksa { $folder }
 
-windows.import.discovery.repeatoptinheading = tetap periksa { $folder }?
+windows.import.discovery.repeatoptinheading = terus periksa { $folder }?
 
 windows.import.discovery.repeatoptinmatches = aplikasi solstone dapat memeriksa { $folder } lagi saat dimulai, saat komputer ini bangun, saat Anda membuka impor, dan sekitar setiap 15 menit selama aplikasi berjalan. pemeriksaan berulang juga memeriksa daftar file di dalam file ZIP lokal di sini. hasil dari pemeriksaan ini tetap seperti semula; hanya ekspor baru yang tiba nanti yang menampilkan jumlah pada impor.
 
 windows.import.discovery.repeatoptinnotnow = jangan sekarang
 
-windows.import.discovery.scopedefault = periksa { $folder } untuk ekspor yang dapat diimpor jurnal Anda. pemeriksaan membaca nama file dan daftar file di dalam file ZIP lokal di sana, termasuk file ZIP yang tidak terkait; isi entri tetap tertutup, dan tidak ada yang dikirim ke jurnal Anda sampai Anda memilih item.
+windows.import.discovery.scopedefault = periksa { $folder } untuk mencari ekspor yang dapat diimpor jurnal Anda. pemeriksaan membaca nama file dan daftar file di dalam file ZIP lokal di sana, termasuk file ZIP yang tidak terkait; isi entri tetap tertutup, dan tidak ada yang dikirim ke jurnal Anda sampai Anda memilih item.
 
-windows.import.discovery.scopemanual = pilih folder lokal untuk memeriksa ekspor yang dapat diimpor jurnal Anda. pemeriksaan membaca nama file dan daftar file di dalam file ZIP lokal di sana, termasuk file ZIP yang tidak terkait; isi entri tetap tertutup, dan tidak ada yang dikirim ke jurnal Anda sampai Anda memilih item.
+windows.import.discovery.scopemanual = pilih folder lokal untuk mencari ekspor yang dapat diimpor jurnal Anda. pemeriksaan membaca nama file dan daftar file di dalam file ZIP lokal di sana, termasuk file ZIP yang tidak terkait; isi entri tetap tertutup, dan tidak ada yang dikirim ke jurnal Anda sampai Anda memilih item.
 
-windows.import.discovery.skippedbody = aplikasi solstone melewati file penampung khusus cloud agar tidak ada yang diunduh dengan sendirinya, bersama unduhan aktif, tautan, item tersembunyi, file ZIP terenkripsi atau tidak dapat dibaca, arsip yang melewati batas daftar, dan item tersisa jika folder yang sangat besar mencapai batas pemeriksaan.
+windows.import.discovery.skippedbody = agar tidak ada yang diunduh dengan sendirinya, aplikasi solstone melewati placeholder cloud, serta unduhan aktif, tautan, item tersembunyi, file ZIP terenkripsi atau tidak dapat dibaca, arsip yang melewati batas daftar, dan item tersisa jika folder yang sangat besar mencapai batas pemeriksaan.
 
 windows.import.discovery.skippedcounted = { $count ->
-   *[other] melewatkan { $count } item di { $folder } yang tidak dapat diperiksa.
+   *[other] { $count } item di { $folder } yang tidak dapat diperiksa telah dilewati.
 }
 
 windows.import.discovery.skippedlimit = beberapa item di { $folder } tidak dapat diperiksa.
@@ -1182,23 +1182,23 @@ windows.import.discovery.splitgap = { $count ->
    *[other] bagian { $missing } tidak ada di sini, dan jumlah total bagian tidak diketahui. aplikasi solstone tidak menggabungkan bagian secara otomatis.
 }
 
-windows.import.discovery.splitguidance = untuk mengimpor dengan bersih, minta ekspor Google Takeout yang lebih kecil yang hanya berisi produk yang Anda inginkan.
+windows.import.discovery.splitguidance = agar impor berjalan lancar, minta ekspor Google Takeout yang lebih kecil, hanya berisi produk yang Anda inginkan.
 
 windows.import.discovery.splitheading = { $count ->
-   *[other] kemungkinan ekspor terpisah · { $count } bagian ditemukan
+   *[other] kemungkinan ekspor terbagi · { $count } bagian ditemukan
 }
 
 windows.import.discovery.splitunknown = { $count ->
    *[other] hanya bagian { $parts } yang ada di sini, dan jumlah total bagian tidak diketahui. aplikasi solstone tidak menggabungkan bagian secara otomatis.
 }
 
-windows.import.discovery.stopped = berhenti memeriksa { $folder } dan membersihkan saran serta penutupan saran yang tersimpan. impor yang sudah Anda pilih tidak terpengaruh.
+windows.import.discovery.stopped = pemeriksaan { $folder } dihentikan, dan saran serta penutupan saran yang tersimpan sudah dibersihkan. impor yang sudah Anda pilih tidak terpengaruh.
 
 windows.import.discovery.switchbody = pemeriksaan { $oldfolder } akan berhenti, dan penutupan saran yang tersimpan akan dibersihkan. impor yang sudah Anda pilih tidak terpengaruh.
 
 windows.import.discovery.switchconfirm = ganti folder
 
-windows.import.discovery.switchheading = ganti pemeriksaan berulang ke { $newfolder }?
+windows.import.discovery.switchheading = alihkan pemeriksaan berulang ke { $newfolder }?
 
 windows.import.discovery.switchkeep = tetap gunakan { $oldfolder }
 
@@ -1216,7 +1216,7 @@ windows.import.expiredword = kedaluwarsa
 
 windows.import.holdoffline = menunggu jurnal Anda terhubung kembali.
 
-windows.import.intro = menambahkan file apa pun yang Anda pilih di sini atau lepaskan di jendela ini. jurnal Anda menentukan jenisnya.
+windows.import.intro = aplikasi menambahkan file apa pun yang Anda pilih di sini atau lepaskan di jendela ini. jurnal Anda menentukan jenisnya.
 
 windows.import.morehelper = panduan, opsi, dan riwayat impor di jurnal Anda
 
@@ -1254,7 +1254,7 @@ windows.import.reviewexpired = salinan yang menunggu di jurnal Anda sudah kedalu
 
 windows.import.rowchecking = memeriksa file lengkap
 
-windows.import.rowpaused = dijeda pada { $sent } dari { $total }. akan dilanjutkan dari sini saat dapat dilanjutkan.
+windows.import.rowpaused = dijeda pada { $sent } dari { $total }. akan dilanjutkan dari sini begitu memungkinkan.
 
 windows.import.rowprogress = { $sent } dari { $total } ({ $percent }%)
 
@@ -1282,7 +1282,7 @@ windows.import.stagedthoughtsdays = { $thoughts ->
     } siap ditinjau di jurnal Anda.
 }
 
-windows.import.statusattentionheadline = impor memerlukan Anda
+windows.import.statusattentionheadline = impor perlu perhatian Anda
 
 windows.import.statusattentionsub = buka impor untuk melihat alasannya.
 
@@ -1575,7 +1575,7 @@ windows.pill.refusedwaitingcount = { $count ->
 }
 
 windows.pill.syncingcount = { $count ->
-   *[other] { $count } menyinkronkan
+   *[other] { $count } sedang disinkronkan
 }
 
 windows.pill.syncinglinger = menyinkronkan
@@ -1614,11 +1614,11 @@ windows.quantity.screenshots = { $count ->
    *[other] { $display } tangkapan layar
 }
 
-windows.screen.activitydegradeddetail = penerimaan aktivitas berhenti di PC ini. nonaktifkan aktivitas jika tidak diperlukan saat ini.
+windows.screen.activitydegradeddetail = penerimaan aktivitas layar berhenti di PC ini. nonaktifkan aktivitas layar jika tidak diperlukan saat ini.
 
-windows.screen.activityfaultdetail = penerimaan aktivitas berhenti setelah percobaan ulang. mulai ulang penerimaan untuk mencoba lagi.
+windows.screen.activityfaultdetail = penerimaan aktivitas layar berhenti setelah percobaan ulang. mulai ulang penerimaan untuk mencoba lagi.
 
-windows.screen.activityfaulttile = penerimaan aktivitas berhenti.
+windows.screen.activityfaulttile = penerimaan aktivitas layar berhenti.
 
 windows.screen.faultdetail = penerimaan layar berhenti setelah percobaan ulang. mulai ulang penerimaan untuk mencoba lagi.
 
@@ -1632,7 +1632,7 @@ windows.screen.resetexclusions = atur ulang daftar pengecualian
 
 windows.screen.resetexclusionsfailed = tidak dapat menyimpan daftar pengecualian. periksa ruang kosong di PC ini, lalu coba lagi.
 
-windows.screen.turnoffactivity = nonaktifkan aktivitas
+windows.screen.turnoffactivity = nonaktifkan aktivitas layar
 
 windows.screenshots.bringcount = { $count ->
    *[other] masukkan { $display } tangkapan layar
@@ -1680,7 +1680,7 @@ windows.socialjoin.checking = memeriksa…
 
 windows.socialjoin.discardinvite = buang undangan
 
-windows.socialjoin.needsupdatebody = undangan ini memerlukan versi jurnal Anda yang lebih baru yang mendukung berbagi. undangan tetap tersimpan di perangkat ini, jadi Anda tidak perlu memintanya dikirim ulang. setelah jurnal Anda diperbarui, coba lagi.
+windows.socialjoin.needsupdatebody = undangan ini memerlukan versi jurnal Anda yang lebih baru dan mendukung berbagi. undangan tetap tersimpan di perangkat ini, jadi Anda tidak perlu memintanya dikirim ulang. setelah jurnal Anda diperbarui, coba lagi.
 
 windows.socialjoin.needsupdatetitle = jurnal Anda belum dapat membuka undangan ini
 
@@ -1792,7 +1792,7 @@ windows.tray.updateavailable = pembaruan tersedia
 
 windows.tray.updatecheckfailed = pemeriksaan pembaruan gagal
 
-windows.tray.updateready = pembaruan siap · diinstal saat keluar dan buka ulang
+windows.tray.updateready = pembaruan siap · diinstal saat keluar dan dibuka ulang
 
 windows.ui.accesswasdenied = akses ditolak.
 
@@ -1808,7 +1808,7 @@ windows.ui.activity = aktivitas layar
 
 windows.ui.activityisstillon = aktivitas layar masih aktif.
 
-windows.ui.addappnameswindowtitlesandpage = tambahkan nama aplikasi, judul jendela, dan alamat halaman, serta status aktif atau tidak ada aktivitas, atau saat PC ini terkunci, ke jurnal Anda. ini aktif selama layar aktif, dan ikut dijeda bersamanya. alamat halaman mencakup situs dan jalur, tanpa apa pun setelah ? atau #.
+windows.ui.addappnameswindowtitlesandpage = tambahkan nama aplikasi, judul jendela, dan alamat halaman, serta apakah Anda aktif atau tidak ada aktivitas, atau PC ini terkunci, ke jurnal Anda. ini aktif selama layar aktif, dan ikut dijeda bersamanya. alamat halaman mencakup situs dan jalur, tanpa apa pun setelah ? atau #.
 
 windows.ui.addmore = tambahkan lagi
 
@@ -1826,7 +1826,7 @@ windows.ui.allofit = semuanya
 
 windows.ui.allsourceson = semua sumber aktif
 
-windows.ui.alouderinputforquietmicrophoneschanges = input lebih keras untuk mikrofon pelan. perubahan langsung berlaku. penguatan yang lebih besar dapat membuat lebih banyak kebisingan latar belakang ikut masuk di ruangan yang tenang.
+windows.ui.alouderinputforquietmicrophoneschanges = input lebih keras untuk mikrofon yang suaranya pelan. perubahan langsung berlaku. penguatan yang lebih besar dapat membuat lebih banyak kebisingan latar belakang ikut masuk di ruangan yang tenang.
 
 windows.ui.alreadyonhome = sudah di beranda
 
@@ -1883,7 +1883,7 @@ windows.ui.automaticchecksareoff = pemeriksaan otomatis nonaktif
 
 windows.ui.automaticchecksareon = pemeriksaan otomatis aktif
 
-windows.ui.awindowthatclosesormovescan = jendela yang ditutup atau dipindahkan dapat muncul hingga satu frame sebelum pengecualian berlaku.
+windows.ui.awindowthatclosesormovescan = jendela yang ditutup atau dipindahkan dapat muncul maksimal satu frame sebelum pengecualian berlaku.
 
 windows.ui.backgrounddatauserestricted = penggunaan data latar belakang dibatasi
 
@@ -1917,7 +1917,7 @@ windows.ui.choosefiles = pilih file…
 
 windows.ui.choosefolder = pilih folder
 
-windows.ui.choosehowfarbacktostartthenbringthemin = pilih seberapa jauh ke belakang untuk memulai, lalu masukkan.
+windows.ui.choosehowfarbacktostartthenbringthemin = pilih seberapa jauh ke belakang untuk memulai, lalu masukkan tangkapan layarnya.
 
 windows.ui.choosethefolderyourscreenshotssaveto = pilih folder tempat tangkapan layar disimpan
 
@@ -1973,7 +1973,7 @@ windows.ui.couldnotsaveturningthisonitstaysofftryagain = tidak dapat menyimpan p
 
 windows.ui.couldnotsaveyoursetupprogresstry = tidak dapat menyimpan progres penyiapan Anda. coba lagi.
 
-windows.ui.couldnotupdatestartatlogin = tidak dapat memperbarui mulai saat masuk
+windows.ui.couldnotupdatestartatlogin = tidak dapat memperbarui pengaturan buka saat masuk
 
 windows.ui.couldntcheckforupdates = tidak dapat memeriksa pembaruan
 
@@ -1985,7 +1985,7 @@ windows.ui.couldntdownloadsolstone = tidak dapat mengunduh solstone { $value }
 
 windows.ui.couldntdownloadupdate = tidak dapat mengunduh pembaruan
 
-windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = tidak dapat menemukan folder tangkapan layar di PC ini. pilih folder tempat tangkapan layar disimpan.
+windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = tidak dapat menemukan folder Tangkapan Layar di PC ini. pilih folder tempat tangkapan layar disimpan.
 
 windows.ui.couldntfinishdiscardingwhatsleft = tidak dapat menyelesaikan pembuangan. sisanya masih di PC ini.
 
@@ -1993,7 +1993,7 @@ windows.ui.couldntinstallupdate = tidak dapat menginstal pembaruan
 
 windows.ui.couldntloadthesolstoneapps = tidak dapat memuat status aplikasi solstone saat ini.
 
-windows.ui.couldntopenthestorepagein = tidak dapat membuka halaman store di { $value }. coba lagi sebentar lagi.
+windows.ui.couldntopenthestorepagein = tidak dapat membuka halaman toko di { $value }. coba lagi sebentar lagi.
 
 windows.ui.couldntopenyourjournal = tidak dapat membuka jurnal Anda.
 
@@ -2031,7 +2031,7 @@ windows.ui.devicepriority = prioritas perangkat
 
 windows.ui.disable = nonaktifkan
 
-windows.ui.dontstartatlogin = jangan mulai saat masuk
+windows.ui.dontstartatlogin = jangan buka saat masuk
 
 windows.ui.downloaddeferredconnectionstatusunknown = unduhan ditunda: status koneksi tidak diketahui
 
@@ -2051,7 +2051,7 @@ windows.ui.enablethepauseresumeshortcut = aktifkan pintasan jeda / lanjutkan
 
 windows.ui.errorword = kesalahan
 
-windows.ui.esctocancel = esc untuk batal
+windows.ui.esctocancel = esc untuk membatalkan
 
 windows.ui.everypicturesavedinarg0comesinnotonlyyourscreens = setiap gambar yang disimpan di { $arg0 } ikut masuk, bukan hanya tangkapan layar Anda.
 
@@ -2173,7 +2173,7 @@ windows.ui.key.ctrl = Ctrl
 
 windows.ui.key.shift = Shift
 
-windows.ui.key.space = Space
+windows.ui.key.space = Spasi
 
 windows.ui.key.win = Win
 
@@ -2261,7 +2261,7 @@ windows.ui.noshortcutset = belum ada pintasan
 
 windows.ui.nosoundoutputfound = tidak ada keluaran suara yang ditemukan.
 
-windows.ui.nosoundoutputisavailableconnectorenableoneinwind = tidak ada keluaran suara yang tersedia. hubungkan atau aktifkan satu di pengaturan suara Windows. aplikasi solstone akan mulai menggunakannya dengan sendirinya.
+windows.ui.nosoundoutputisavailableconnectorenableoneinwind = tidak ada keluaran suara yang tersedia. hubungkan atau aktifkan keluaran suara di pengaturan suara Windows. aplikasi solstone akan mulai menggunakannya dengan sendirinya.
 
 windows.ui.not = tidak
 
@@ -2271,7 +2271,7 @@ windows.ui.notavailable = tidak tersedia
 
 windows.ui.notavailablerightnow = tidak tersedia saat ini.
 
-windows.ui.notcheckedforupdatesyet = belum pernah diperiksa pembaruan
+windows.ui.notcheckedforupdatesyet = pembaruan belum pernah diperiksa
 
 windows.ui.notesinjournal = { $count ->
    *[other] { $sent } dari { $found } catatan di jurnal Anda
@@ -2372,7 +2372,7 @@ windows.ui.pauseresume = jeda / lanjutkan
 windows.ui.pausesallsources = menjeda semua sumber.
 
 windows.ui.pendingcount = { $count ->
-   *[other] { $count } tertunda
+   *[other] { $count } menunggu
 }
 
 windows.ui.placeholder = tempel tautan pemasangan dari jurnal Anda
@@ -2469,7 +2469,7 @@ windows.ui.skip = lewati
 
 windows.ui.sofar = sejauh ini
 
-windows.ui.solstoneappcantreadvault = aplikasi solstone tidak dapat membaca vault ini. periksa apakah foldernya ada dan drive tempatnya berada terhubung. tidak ada yang berubah di jurnal Anda selama tidak dapat dijangkau.
+windows.ui.solstoneappcantreadvault = aplikasi solstone tidak dapat membaca vault ini. periksa apakah foldernya ada dan drive tempatnya berada terhubung. tidak ada yang berubah di jurnal Anda selama vault itu tidak dapat dijangkau.
 
 windows.ui.solstoneappcouldntsaveits = aplikasi solstone tidak dapat menyimpan posisinya untuk vault ini. periksa apakah komputer ini memiliki ruang kosong.
 
@@ -2507,7 +2507,7 @@ windows.ui.storage = penyimpanan
 
 windows.ui.storagelocation = lokasi penyimpanan
 
-windows.ui.storeappsallappsfromthemicrosoft = aplikasi Store (semua). aplikasi dari Microsoft Store berbagi satu entri, jadi mengecualikannya mengecualikan semuanya
+windows.ui.storeappsallappsfromthemicrosoft = aplikasi Store (semua). aplikasi dari Microsoft Store berbagi satu entri, jadi mengecualikan entri itu berarti mengecualikan semuanya
 
 windows.ui.storedlocally = { $value } disimpan secara lokal
 
@@ -2573,7 +2573,7 @@ windows.ui.takeoutphotos.availability.serviceunavailable = pemindaian foto Googl
 
 windows.ui.takeoutphotos.availability.unpaired = hubungkan jurnal untuk mengimpor foto Google Takeout. jurnal Anda memilih foto berkesan mana yang akan dimasukkan.
 
-windows.ui.takeoutphotos.cancelconfirm.heading = hentikan memasukkan foto?
+windows.ui.takeoutphotos.cancelconfirm.heading = berhenti memasukkan foto?
 
 windows.ui.takeoutphotos.cancelconfirm.keepgoing = lanjutkan
 
@@ -2582,14 +2582,14 @@ windows.ui.takeoutphotos.cancelconfirm.matched = { $count ->
 }
 
 windows.ui.takeoutphotos.cancelconfirm.received = { $count ->
-   *[other] { $display } foto sudah sampai di jurnal Anda dan tetap di sana; Anda dapat meninjau impor ini atau menghapus satu per satu foto di jurnal Anda.
+   *[other] { $display } foto sudah sampai di jurnal Anda dan tetap di sana; Anda dapat meninjau impor ini atau menghapus foto satu per satu di jurnal Anda.
 }
 
 windows.ui.takeoutphotos.cancelconfirm.remaining = { $count ->
    *[other] { $display } foto tersisa tidak akan dimasukkan.
 }
 
-windows.ui.takeoutphotos.cancelconfirm.stop = hentikan memasukkan foto
+windows.ui.takeoutphotos.cancelconfirm.stop = berhenti memasukkan foto
 
 windows.ui.takeoutphotos.cancelconfirm.untouched = ekspor Anda tetap tidak tersentuh.
 
@@ -2615,7 +2615,7 @@ windows.ui.takeoutphotos.completed.localdups = { $count ->
 
 windows.ui.takeoutphotos.completed.maincopyplain = ekspor Anda tetap di tempatnya sebagai salinan utama.
 
-windows.ui.takeoutphotos.completed.maincopyreceived = ekspor Anda tetap di tempatnya sebagai salinan utama. Anda dapat meninjau impor ini atau menghapus satu per satu foto di jurnal Anda.
+windows.ui.takeoutphotos.completed.maincopyreceived = ekspor Anda tetap di tempatnya sebagai salinan utama. Anda dapat meninjau impor ini atau menghapus foto satu per satu di jurnal Anda.
 
 windows.ui.takeoutphotos.completed.matched.allbody = { $count ->
    *[other] semua { $display } foto yang dipilih cocok dengan foto yang sudah ada di jurnal Anda dan dikaitkan tanpa menambahkan salinan lain.
@@ -2686,7 +2686,7 @@ windows.ui.takeoutphotos.details.suppressed = { $count ->
 }
 
 windows.ui.takeoutphotos.details.unreadable = { $count ->
-   *[other] { $display } item tidak dapat dibaca dilewati
+   *[other] { $display } item yang tidak dapat dibaca dilewati
 }
 
 windows.ui.takeoutphotos.details.unsupported = { $count ->
@@ -2697,20 +2697,20 @@ windows.ui.takeoutphotos.discovery.a11y.scanphotos = tinjau dan pindai foto dari
 
 windows.ui.takeoutphotos.discovery.action.scanphotos = pindai foto…
 
-windows.ui.takeoutphotos.discovery.guarantee = memindai di tempat. seluruh arsip tidak disalin, hanya foto berkesan yang masuk, dan ekspor Anda tetap menjadi salinan utama.
+windows.ui.takeoutphotos.discovery.guarantee = pemindaian dilakukan di tempat. seluruh arsip tidak disalin, hanya foto berkesan yang masuk, dan ekspor Anda tetap menjadi salinan utama.
 
-windows.ui.takeoutphotos.discovery.kindphotos = kemungkinan ekspor Google Photos
+windows.ui.takeoutphotos.discovery.kindphotos = kemungkinan ekspor Google Foto
 
-windows.ui.takeoutphotos.discovery.kindphotosmixedexport = kemungkinan ekspor Google Photos · ekspor campuran
+windows.ui.takeoutphotos.discovery.kindphotosmixedexport = kemungkinan ekspor Google Foto · ekspor campuran
 
-windows.ui.takeoutphotos.discovery.kindphotosmixedzip = kemungkinan ekspor Google Photos · ZIP campuran
+windows.ui.takeoutphotos.discovery.kindphotosmixedzip = kemungkinan ekspor Google Foto · ZIP campuran
 
-windows.ui.takeoutphotos.discovery.mixedcaveat = produk Google Takeout lain dalam ekspor ini tidak diimpor di sini. untuk memasukkan produk Google Takeout lain yang didukung, minta ekspor terpisah tanpa Google Photos.
+windows.ui.takeoutphotos.discovery.mixedcaveat = produk Google Takeout lain dalam ekspor ini tidak diimpor di sini. untuk memasukkan produk Google Takeout lain yang didukung, minta ekspor terpisah tanpa Google Foto.
 
-windows.ui.takeoutphotos.discovery.reasonphotos = daftar ZIP cocok dengan Google Photos.
+windows.ui.takeoutphotos.discovery.reasonphotos = daftar ZIP cocok dengan Google Foto.
 
 windows.ui.takeoutphotos.discovery.reasonphotosgroup = { $count ->
-   *[other] daftar ZIP cocok dengan Google Photos di { $display } bagian.
+   *[other] daftar ZIP cocok dengan Google Foto di { $display } bagian.
 }
 
 windows.ui.takeoutphotos.empty.noeligible.body = aplikasi solstone tidak menemukan foto JPEG atau PNG yang memenuhi syarat untuk diperiksa pada ekspor ini. ekspor Anda tetap tidak tersentuh.
@@ -2737,9 +2737,9 @@ windows.ui.takeoutphotos.failed.encrypted.body = aplikasi solstone tidak dapat m
 
 windows.ui.takeoutphotos.failed.encrypted.heading = tidak dapat membaca arsip terenkripsi
 
-windows.ui.takeoutphotos.failed.folder.body = aplikasi solstone tidak dapat menyelesaikan pembacaan folder ini. periksa apakah folder berisi file lokal yang dapat dibaca tanpa pintasan, alias, atau file penampung khusus cloud, lalu coba lagi. tidak ada yang disalin.
+windows.ui.takeoutphotos.failed.folder.body = aplikasi solstone tidak dapat menyelesaikan pembacaan folder ini. periksa apakah folder berisi file lokal yang dapat dibaca tanpa pintasan, alias, atau placeholder khusus cloud, lalu coba lagi. tidak ada yang disalin.
 
-windows.ui.takeoutphotos.failed.folder.bodypartial = aplikasi solstone tidak dapat menyelesaikan pembacaan folder ini. periksa apakah folder berisi file lokal yang dapat dibaca tanpa pintasan, alias, atau file penampung khusus cloud, lalu pindai ulang untuk memasukkan sisa foto. ekspor Anda tetap di tempatnya.
+windows.ui.takeoutphotos.failed.folder.bodypartial = aplikasi solstone tidak dapat menyelesaikan pembacaan folder ini. periksa apakah folder berisi file lokal yang dapat dibaca tanpa pintasan, alias, atau placeholder khusus cloud, lalu pindai ulang untuk memasukkan sisa foto. ekspor Anda tetap di tempatnya.
 
 windows.ui.takeoutphotos.failed.folder.heading = tidak dapat membaca folder ekspor ini
 
@@ -2753,15 +2753,15 @@ windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } ekspo
 
 windows.ui.takeoutphotos.failed.generic.heading = tidak dapat menyelesaikan impor foto Google Takeout
 
-windows.ui.takeoutphotos.failed.limit.body = ekspor ini berisi lebih banyak file atau data daripada yang dapat dimuat satu impor di tempat. minta ekspor lengkap yang lebih sempit dari Google Takeout daripada mengecualikan bagian bernomor. tidak ada yang disalin.
+windows.ui.takeoutphotos.failed.limit.body = ekspor ini berisi lebih banyak file atau data daripada yang dapat dimuat satu impor di tempat. minta ekspor lengkap dari Google Takeout yang cakupannya lebih sempit daripada mengecualikan bagian bernomor. tidak ada yang disalin.
 
-windows.ui.takeoutphotos.failed.limit.bodypartial = ekspor ini melebihi batas untuk satu impor di tempat. minta ekspor lengkap yang lebih sempit dari Google Takeout daripada mengecualikan bagian bernomor. ekspor Anda tetap di tempatnya.
+windows.ui.takeoutphotos.failed.limit.bodypartial = ekspor ini melebihi batas untuk satu impor di tempat. minta ekspor lengkap dari Google Takeout yang cakupannya lebih sempit daripada mengecualikan bagian bernomor. ekspor Anda tetap di tempatnya.
 
 windows.ui.takeoutphotos.failed.limit.heading = ekspor terlalu besar untuk diimpor sekaligus
 
-windows.ui.takeoutphotos.failed.limittgz.body = ekspor TGZ ini melebihi batas untuk impor TGZ. ekstrak terlebih dulu lalu pilih foldernya, atau minta ekspor ZIP atau ekspor lengkap yang lebih sempit dari Google Takeout. tidak ada yang disalin.
+windows.ui.takeoutphotos.failed.limittgz.body = ekspor TGZ ini melebihi batas untuk impor TGZ. ekstrak terlebih dulu lalu pilih foldernya, atau minta ekspor ZIP atau ekspor lengkap dari Google Takeout yang cakupannya lebih sempit. tidak ada yang disalin.
 
-windows.ui.takeoutphotos.failed.limittgz.bodypartial = ekspor TGZ ini melebihi batas untuk impor TGZ. ekstrak terlebih dulu lalu pilih foldernya, atau minta ekspor ZIP atau ekspor lengkap yang lebih sempit dari Google Takeout untuk memasukkan sisa foto. ekspor Anda tetap di tempatnya.
+windows.ui.takeoutphotos.failed.limittgz.bodypartial = ekspor TGZ ini melebihi batas untuk impor TGZ. ekstrak terlebih dulu lalu pilih foldernya, atau minta ekspor ZIP atau ekspor lengkap dari Google Takeout yang cakupannya lebih sempit untuk memasukkan sisa foto. ekspor Anda tetap di tempatnya.
 
 windows.ui.takeoutphotos.failed.limittgz.heading = ekspor terlalu besar untuk impor TGZ
 
@@ -2773,7 +2773,7 @@ windows.ui.takeoutphotos.failed.space.heading = ruang tidak cukup untuk jurnal A
 
 windows.ui.takeoutphotos.heading = foto Google Takeout
 
-windows.ui.takeoutphotos.how.b1 = aplikasi solstone membaca secara lokal tanggal foto, lokasi, favorit, serta apakah item merupakan tangkapan layar, dibagikan, atau berada di Tong Sampah dari bagian ZIP atau TGZ Anda atau folder ekspor yang sudah diekstrak.
+windows.ui.takeoutphotos.how.b1 = dari bagian ZIP atau TGZ Anda atau folder ekspor yang sudah diekstrak, aplikasi solstone membaca secara lokal tanggal foto, lokasi, favorit, serta apakah item merupakan tangkapan layar, dibagikan, atau berada di Tong Sampah.
 
 windows.ui.takeoutphotos.how.b2 = jurnal Anda memilih foto berkesan mana yang termasuk dalam hari-hari Anda hanya dari detail tersebut; jalur file, nama file, nama album, dan daftar orang tetap berada di PC ini.
 
@@ -2783,9 +2783,9 @@ windows.ui.takeoutphotos.how.b4 = foto yang dibagikan tidak disertakan kecuali A
 
 windows.ui.takeoutphotos.how.b5 = versi ini membaca foto JPEG dan PNG; video dilewati, dan format foto lain seperti HEIC dilewati serta dihitung.
 
-windows.ui.takeoutphotos.how.b6 = arsip TGZ memerlukan pemrosesan baca lokal kedua untuk foto yang dipilih setelah Anda mengonfirmasi.
+windows.ui.takeoutphotos.how.b6 = arsip TGZ memerlukan pembacaan lokal kedua untuk foto yang dipilih setelah Anda mengonfirmasi.
 
-windows.ui.takeoutphotos.how.b7 = file penampung khusus cloud tidak diunduh, dan fitur ini tidak pernah masuk ke Google atau terus memeriksa ekspor Anda dengan sendirinya.
+windows.ui.takeoutphotos.how.b7 = placeholder khusus cloud tidak diunduh, dan fitur ini tidak pernah masuk ke Google atau terus memeriksa ekspor Anda dengan sendirinya.
 
 windows.ui.takeoutphotos.how.trigger = cara kerja pemindaian
 
@@ -2795,11 +2795,11 @@ windows.ui.takeoutphotos.interrupted.changedscanbody = karena ekspor berubah sel
 
 windows.ui.takeoutphotos.interrupted.changedtransferbody = karena ekspor berubah sejak pemindaian, mulai pemindaian baru untuk memasukkan sisa foto.
 
-windows.ui.takeoutphotos.interrupted.errorbodyinplace = sesuatu mengganggu impor ini sebelum selesai. pindai ulang ekspor yang tidak berubah lalu konfirmasi lagi untuk memasukkan sisa foto.
+windows.ui.takeoutphotos.interrupted.errorbodyinplace = impor ini terputus sebelum selesai. pindai ulang ekspor yang tidak berubah lalu konfirmasi lagi untuk memasukkan sisa foto.
 
 windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } pindai ulang ekspor yang tidak berubah lalu konfirmasi lagi untuk memasukkan sisa foto.
 
-windows.ui.takeoutphotos.interrupted.errorbodyrechoose = sesuatu mengganggu impor ini sebelum selesai. pilih lagi ekspor yang tidak berubah untuk memindai ulang dan mengonfirmasi pemasukan sisa foto.
+windows.ui.takeoutphotos.interrupted.errorbodyrechoose = impor ini terputus sebelum selesai. pilih lagi ekspor yang tidak berubah untuk memindai ulang dan mengonfirmasi pemasukan sisa foto.
 
 windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } pilih lagi ekspor yang tidak berubah untuk memindai ulang dan mengonfirmasi pemasukan sisa foto.
 
@@ -2839,7 +2839,7 @@ windows.ui.takeoutphotos.interrupted.scanbody = tidak ada yang masuk ke jurnal A
 
 windows.ui.takeoutphotos.interrupted.scanheading = pemindaian tidak selesai
 
-windows.ui.takeoutphotos.issue.cloud.body = aplikasi solstone tidak akan membuka file penampung khusus cloud agar tidak memicu unduhan. unduh ekspor lengkap secara lokal terlebih dulu, lalu pilih lagi.
+windows.ui.takeoutphotos.issue.cloud.body = aplikasi solstone tidak akan membuka placeholder khusus cloud agar tidak memicu unduhan. unduh ekspor lengkap secara lokal terlebih dulu, lalu pilih lagi.
 
 windows.ui.takeoutphotos.issue.cloud.heading = { $count ->
    *[other] { $display } file belum diunduh ke PC ini
@@ -2857,17 +2857,17 @@ windows.ui.takeoutphotos.issue.location.body = pilih file atau folder di drive l
 
 windows.ui.takeoutphotos.issue.location.heading = lokasi ekspor tidak didukung
 
-windows.ui.takeoutphotos.issue.mixed.body = pilih bagian ZIP atau TGZ bernomor yang berbeda dari satu ekspor Google Takeout.
+windows.ui.takeoutphotos.issue.mixed.body = pilih bagian ZIP atau TGZ bernomor dari satu ekspor Google Takeout, tanpa duplikat.
 
 windows.ui.takeoutphotos.issue.mixed.heading = bagian ini tidak dapat dipindai bersama
 
-windows.ui.takeoutphotos.issue.notphotos.body = aplikasi solstone tidak menemukan ekspor Google Photos di dalam pilihan Anda. file Anda tetap tidak tersentuh.
+windows.ui.takeoutphotos.issue.notphotos.body = aplikasi solstone tidak menemukan ekspor Google Foto di dalam pilihan Anda. file Anda tetap tidak tersentuh.
 
-windows.ui.takeoutphotos.issue.notphotos.bodysuggested = ini terlihat seperti { $kind }, bukan Google Photos. pilih melalui "pilih file…".
+windows.ui.takeoutphotos.issue.notphotos.bodysuggested = ini terlihat seperti { $kind }, bukan Google Foto. pilih melalui "pilih file…".
 
-windows.ui.takeoutphotos.issue.notphotos.heading = tidak ada Google Photos di sini
+windows.ui.takeoutphotos.issue.notphotos.heading = tidak ada Google Foto di sini
 
-windows.ui.takeoutphotos.issue.pickerlimit.body = Anda dapat memilih hingga 128 bagian arsip sekaligus, jadi pilihan ini dibersihkan, termasuk bagian yang dipilih sebelumnya. pilih ulang semua bagian dalam kelompok hingga 128 menggunakan "tambahkan bagian lainnya…" sebelum memulai satu pemindaian. batas ini tidak berarti Anda memerlukan ekspor baru, dan impor sebelumnya serta impor yang dijeda tetap tidak tersentuh.
+windows.ui.takeoutphotos.issue.pickerlimit.body = Anda dapat memilih maksimal 128 bagian arsip sekaligus, jadi pilihan ini dibersihkan, termasuk bagian yang dipilih sebelumnya. pilih ulang semua bagian dalam kelompok maksimal 128 menggunakan "tambahkan bagian lainnya…" sebelum memulai satu pemindaian. batas ini tidak berarti Anda memerlukan ekspor baru, dan impor sebelumnya serta impor yang dijeda tetap tidak tersentuh.
 
 windows.ui.takeoutphotos.issue.pickerlimit.heading = terlalu banyak bagian arsip dipilih sekaligus
 
@@ -2936,7 +2936,7 @@ windows.ui.takeoutphotos.scan.selectingdetail = jurnal Anda sedang memilih foto 
 windows.ui.takeoutphotos.scan.selectingheading = memilih foto berkesan dengan jurnal Anda…
 
 windows.ui.takeoutphotos.scan.unreadableskipped = { $count ->
-   *[other] { $display } item tidak dapat dibaca dilewati
+   *[other] { $display } item yang tidak dapat dibaca dilewati
 }
 
 windows.ui.takeoutphotos.scan.unsupportedskipped = { $count ->
@@ -2980,7 +2980,7 @@ windows.ui.takeoutphotos.transfer.progressfinished = { $count ->
 windows.ui.takeoutphotos.transfer.tgznote = membaca foto yang dipilih dari arsip TGZ Anda secara lokal.
 
 windows.ui.takeoutphotos.transfer.unreadableskipped = { $count ->
-   *[other] { $display } item tidak dapat dibaca dilewati selama pemindaian.
+   *[other] { $display } item yang tidak dapat dibaca dilewati selama pemindaian.
 }
 
 windows.ui.takeoutphotos.transfer.unsupportedskipped = { $count ->
@@ -3061,7 +3061,7 @@ windows.ui.thisdevicecouldntopenitssaved = PC ini tidak dapat membuka koneksi te
 
 windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = perangkat ini belum dipasangkan dengan jurnal Anda. impor menunggu di sini sampai Anda menghubungkan jurnal.
 
-windows.ui.thisdeviceisntonanetwork = PC ini tidak terhubung ke jaringan. pemasangan perlu menjangkau jurnal Anda secara langsung, jadi gabung ke Wi-Fi yang sama dengan jurnal Anda lalu coba lagi. semua yang sudah diterima aplikasi solstone ada di PC ini dan disinkronkan setelah Anda menghubungkan kembali.
+windows.ui.thisdeviceisntonanetwork = PC ini tidak terhubung ke jaringan. pemasangan perlu menjangkau jurnal Anda secara langsung, jadi gabung ke Wi-Fi yang sama dengan jurnal Anda lalu coba lagi. semua yang sudah diterima aplikasi solstone ada di PC ini dan disinkronkan setelah Anda terhubung kembali.
 
 windows.ui.thisjournallinkisntvalid = tautan jurnal ini tidak valid.
 
@@ -3149,7 +3149,7 @@ windows.ui.waitingforyoutoconfirmyourjournalsmark = menunggu Anda mengonfirmasi 
 
 windows.ui.waitingjournalupdate = menunggu pembaruan jurnal
 
-windows.ui.waitingreachjournal = menunggu sampai ke jurnal Anda
+windows.ui.waitingreachjournal = menunggu untuk sampai ke jurnal Anda
 
 windows.ui.waitingsynccount = { $count ->
    *[other] { $count } menunggu sinkronisasi
@@ -3173,11 +3173,11 @@ windows.ui.whatyousharestaysonthispc = apa yang Anda bagikan tetap berada di PC 
 
 windows.ui.whatyouturnongoesintoyour = apa yang Anda aktifkan masuk ke jurnal Anda.
 
-windows.ui.whilethisisonthesolstoneapptakesinsoundandallofi = selama ini aktif, aplikasi solstone menerima suara, dan semuanya masuk ke jurnal Anda.
+windows.ui.whilethisisonthesolstoneapptakesinsoundandallofi = selama sumber ini aktif, aplikasi solstone menerima suara, dan semuanya masuk ke jurnal Anda.
 
-windows.ui.whilethisisonthesolstoneapptakesinthescreenshots = selama ini aktif, aplikasi solstone menerima tangkapan layar yang Anda ambil di PC ini, dan jurnal Anda menyimpan setiap tangkapan layar pada menit Anda mengambilnya.
+windows.ui.whilethisisonthesolstoneapptakesinthescreenshots = selama sumber ini aktif, aplikasi solstone menerima tangkapan layar yang Anda ambil di PC ini, dan jurnal Anda menyimpan setiap tangkapan layar pada menit Anda mengambilnya.
 
-windows.ui.whilethisisonthesolstoneapptakesinwhatsonyourscr = selama ini aktif, aplikasi solstone menerima apa yang ada di layar Anda, dan semuanya masuk ke jurnal Anda.
+windows.ui.whilethisisonthesolstoneapptakesinwhatsonyourscr = selama sumber ini aktif, aplikasi solstone menerima apa yang ada di layar Anda, dan semuanya masuk ke jurnal Anda.
 
 windows.ui.windowsfromtheseappsneverreachyour = jendela dari aplikasi ini tidak pernah sampai ke jurnal Anda.
 
@@ -3189,7 +3189,7 @@ windows.ui.withcomputersound = dengan suara komputer
 
 windows.ui.yesterday = kemarin
 
-windows.ui.youcanturneachsourceonor = Anda dapat mengaktifkan atau menonaktifkan setiap sumber di sumber.
+windows.ui.youcanturneachsourceonor = Anda dapat mengaktifkan atau menonaktifkan setiap sumber di halaman sumber.
 
 windows.ui.youchoosewhichsourcesareon = Anda memilih sumber mana yang aktif.
 
@@ -3203,7 +3203,7 @@ windows.ui.yourjournalcanttakethiskindoffile = jurnal Anda tidak dapat menerima 
 
 windows.ui.yourjournalcouldntacceptthis = jurnal Anda tidak dapat menerima item ini. periksa jurnal Anda, atau keluarkan lalu coba mengimpornya lagi.
 
-windows.ui.yourjournaldoesntsupportthismove = jurnal Anda belum mendukung langkah ini. apa pun yang menunggu dikirim tetap ada di PC ini. perbarui jurnal Anda, lalu coba lagi.
+windows.ui.yourjournaldoesntsupportthismove = jurnal Anda belum mendukung pemindahan ini. apa pun yang menunggu dikirim tetap ada di PC ini. perbarui jurnal Anda, lalu coba lagi.
 
 windows.ui.yourjournalneedsanewlink = jurnal Anda memerlukan tautan baru
 
