@@ -384,8 +384,8 @@ m77696e646f77732e6578636c7573696f6e732e6163746976697479 = { $i18nCategory ->
 }
 
 m77696e646f77732e6578636c7573696f6e732e7265646163746564636f756e74 = { $i18nCategory ->
-    [one] { $display } more reached your journal with an excluded window blacked out
-   *[other] { $display } more reached your journal with an excluded window blacked out
+    [one] మినహాయించిన విండో నల్లగా ఉంచి మరో { $display } మీ జర్నల్‌కు చేరింది
+   *[other] మినహాయించిన విండో నల్లగా ఉంచి మరో { $display } మీ జర్నల్‌కు చేరాయి
 }
 
 m77696e646f77732e6578706f72742e736176696e6766726f6d6a6f75726e616c = మీ జర్నల్ నుండి కాపీని సేవ్ చేస్తోంది.
@@ -551,8 +551,8 @@ m77696e646f77732e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = మీ
 m77696e646f77732e666f6c646572732e6f6666 = ఈ ఫోల్డర్ ఆఫ్‌లో ఉంది. ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
 
 m77696e646f77732e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } on
-   *[other] { NUMBER($count, useGrouping: 0) } on
+    [one] { NUMBER($count, useGrouping: 0) } ఆన్‌లో
+   *[other] { NUMBER($count, useGrouping: 0) } ఆన్‌లో
 }
 
 m77696e646f77732e666f6c646572732e6f6e65696e74726f = ఇది ఆన్‌లో ఉన్నప్పుడు, solstone యాప్ { $folder } నుండి మార్పులను స్వీకరించి ఐదు నిమిషాల సెగ్మెంట్‌లుగా మీ జర్నల్‌కు చేర్చుతుంది.
@@ -580,15 +580,15 @@ m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465 = ఈ ఫోల�
 m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473 = మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్ ({ $name })
 
 m77696e646f77732e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $done } of { $total } item in your journal
-   *[other] { $done } of { $total } items in your journal
+    [one] { $total } అంశంలో { $done } మీ జర్నల్‌లో
+   *[other] { $total } అంశాలలో { $done } మీ జర్నల్‌లో
 }
 
 m77696e646f77732e666f6c646572732e706175736564636f6d7075746572 = మార్పులు ఈ PCలోనే వేచి ఉంటాయి.
 
 m77696e646f77732e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } paused
-   *[other] { NUMBER($count, useGrouping: 0) } paused
+    [one] { NUMBER($count, useGrouping: 0) } పాజ్‌లో
+   *[other] { NUMBER($count, useGrouping: 0) } పాజ్‌లో
 }
 
 m77696e646f77732e666f6c646572732e706175736564666f6c646572 = ఈ ఫోల్డర్‌కు సింక్‌ను మీరు పాజ్ చేశారు. మీరు కొనసాగించే వరకు మార్పులు ఈ PCలోనే వేచి ఉంటాయి.
@@ -732,8 +732,8 @@ m77696e646f77732e666f6c646572732e737461727466726f6d746f646179 = ఈ రోజు
 m77696e646f77732e666f6c646572732e7374617973 = మీరు ఫోల్డర్ నుండి ఫైల్‌ను తొలగించినా, పాజ్ చేసినా లేదా దీన్ని ఆఫ్ చేసినా, ఇప్పటికే మీ జర్నల్‌లో ఉన్నది అక్కడే ఉంటుంది.
 
 m77696e646f77732e666f6c646572732e74696c6570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $folder } · { $done } of { $total } in your journal
-   *[other] { $folder } · { $done } of { $total } in your journal
+    [one] { $folder } · మొత్తం { $total } లో { $done } మీ జర్నల్‌లో ఉంది
+   *[other] { $folder } · మొత్తం { $total } లో { $done } మీ జర్నల్‌లో ఉన్నాయి
 }
 
 m77696e646f77732e666f6c646572732e74696c657469746c65 = ఫోల్డర్‌లు
@@ -745,8 +745,8 @@ m77696e646f77732e666f6c646572732e756e706169726564 = మీరు జర్నల
 m77696e646f77732e666f6c646572732e756e7265616461626c65 = చదవలేకపోయింది: { $folder }.
 
 m77696e646f77732e666f6c646572732e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } waiting to sync
-   *[other] { $display } waiting to sync
+    [one] { $display } సింక్ కోసం వేచి ఉంది
+   *[other] { $display } సింక్ కోసం వేచి ఉన్నాయి
 }
 
 m77696e646f77732e666f6c646572732e77686174636f6d6573696e = స్వీకరించేవి
@@ -861,13 +861,13 @@ m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74 = { $i18nCategory ->
 m77696e646f77732e686f6d652e6164646d6f7265737562 = ఈ PC, జర్నల్, దిగుమతులు
 
 m77696e646f77732e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
-    [one] paused ({ $display })
-   *[other] paused ({ $display })
+    [one] పాజ్ అయింది ({ $display })
+   *[other] పాజ్ అయ్యాయి ({ $display })
 }
 
 m77696e646f77732e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] running quietly ({ $display })
-   *[other] running quietly ({ $display })
+    [one] నిశ్శబ్దంగా నడుస్తోంది ({ $display })
+   *[other] నిశ్శబ్దంగా నడుస్తున్నాయి ({ $display })
 }
 
 m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77 = ఇప్పుడు కాదు
@@ -884,13 +884,13 @@ m77696e646f77732e686f6d652e646973636f766572796f6273696469616e6f6e65 = { $vault }
 m77696e646f77732e686f6d652e646973636f766572797475726e6f6e = ఆన్ చేయండి
 
 m77696e646f77732e686f6d652e706175736564636f756e74 = { $i18nCategory ->
-    [one] { $display } paused
-   *[other] { $display } paused
+    [one] { $display } పాజ్ అయింది
+   *[other] { $display } పాజ్ అయ్యాయి
 }
 
 m77696e646f77732e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } running quietly
-   *[other] { $display } running quietly
+    [one] { $display } నిశ్శబ్దంగా నడుస్తోంది
+   *[other] { $display } నిశ్శబ్దంగా నడుస్తున్నాయి
 }
 
 m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
@@ -1347,15 +1347,15 @@ m77696e646f77732e696d706f72742e74696c6573656e64696e67636f756e74 = { $i18nCategor
 }
 
 m77696e646f77732e696d706f72742e74696c6573656e64696e67717565756564 = { $i18nCategory ->
-    [one] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
-   *[other] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+    [one] మొత్తం { $total } లో { $sent } · మరో { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] మొత్తం { $total } లో { $sent } · మరో { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = మీ జర్నల్ కోసం వేచి ఉంది
 
 m77696e646f77732e696d706f72742e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+    [one] { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m77696e646f77732e6c6f63616c2e636f6e6669726d = మీరు నిర్ధారించినప్పుడు, వేచి ఉన్న మీ జ్ఞాపకాలు ఈ జర్నల్‌కు వెళ్తాయి.
@@ -1592,32 +1592,32 @@ m77696e646f77732e706169722e756e7265616461626c65 = మీ జర్నల్ మ�
 m77696e646f77732e70696c6c2e68656c64 = మార్క్‌ను నిర్ధారించండి
 
 m77696e646f77732e70696c6c2e68656c6477616974696e67636f756e74 = { $i18nCategory ->
-    [one] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
+    [one] మార్క్‌ను నిర్ధారించండి · { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] మార్క్‌ను నిర్ధారించండి · { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m77696e646f77732e70696c6c2e6f66666c696e65 = ఆఫ్‌లైన్
 
 m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67636f756e74 = { $i18nCategory ->
-    [one] offline · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] offline · { NUMBER($count, useGrouping: 0) } waiting
+    [one] ఆఫ్‌లైన్ · { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] ఆఫ్‌లైన్ · { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m77696e646f77732e70696c6c2e7265616479746f726576696577636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready to review
-   *[other] { NUMBER($count, useGrouping: 0) } ready to review
+    [one] { NUMBER($count, useGrouping: 0) } సమీక్షించడానికి సిద్ధంగా ఉంది
+   *[other] { NUMBER($count, useGrouping: 0) } సమీక్షించడానికి సిద్ధంగా ఉన్నాయి
 }
 
 m77696e646f77732e70696c6c2e72656675736564 = మళ్ళీ పెయిరింగ్ చేయండి
 
 m77696e646f77732e70696c6c2e7265667573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] pair again · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] pair again · { NUMBER($count, useGrouping: 0) } waiting
+    [one] మళ్ళీ పెయిరింగ్ చేయండి · { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] మళ్ళీ పెయిరింగ్ చేయండి · { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m77696e646f77732e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } syncing
-   *[other] { NUMBER($count, useGrouping: 0) } syncing
+    [one] { NUMBER($count, useGrouping: 0) } సింక్ అవుతోంది
+   *[other] { NUMBER($count, useGrouping: 0) } సింక్ అవుతున్నాయి
 }
 
 m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = సింక్ అవుతోంది
@@ -1625,13 +1625,13 @@ m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = సింక్ అవ�
 m77696e646f77732e70696c6c2e73796e63706175736564 = సింక్ పాజ్ అయి ఉంది
 
 m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] sync paused · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] sync paused · { NUMBER($count, useGrouping: 0) } waiting
+    [one] సింక్ పాజ్ అయి ఉంది · { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] సింక్ పాజ్ అయి ఉంది · { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m77696e646f77732e70696c6c2e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+    [one] { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m77696e646f77732e7175616e746974792e686f757273 = { $i18nCategory ->
@@ -1756,8 +1756,8 @@ m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = ఈ PC లో
 m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = సేవ్ చేయడం పూర్తి కాని లేదా మీ జర్నల్‌లోకి వెళ్ళలేని అంశాలు. మీరు వాటిని తీసివేసే వరకు అవి ఇక్కడే ఉంటాయి.
 
 m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
-   *[other] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
+    [one] మళ్ళీ ప్రయత్నించడానికి ముందు { NUMBER($count, useGrouping: 0) } ఎక్కువ సేపు వేచి ఉంది.
+   *[other] మళ్ళీ ప్రయత్నించడానికి ముందు { NUMBER($count, useGrouping: 0) } ఎక్కువ సేపు వేచి ఉన్నాయి.
 }
 
 m77696e646f77732e746563686e6963616c2e72656d6f7665 = తీసివేయండి
@@ -1815,8 +1815,8 @@ m77696e646f77732e747261792e636865636b666f7275706461746573 = అప్‌డే�
 m77696e646f77732e747261792e636f6e6e6563746564616c6c6361756768747570 = కనెక్ట్ అయి ఉంది · అన్నీ తాజాగా ఉన్నాయి
 
 m77696e646f77732e747261792e636f6e6e656374656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] connected · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] connected · { NUMBER($count, useGrouping: 0) } waiting
+    [one] కనెక్ట్ అయి ఉంది · { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] కనెక్ట్ అయి ఉంది · { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m77696e646f77732e747261792e6c6573737468616e616d696e757465 = ఒక నిమిషం కంటే తక్కువ
@@ -2079,8 +2079,8 @@ m77696e646f77732e75692e64617961676f = { $i18nCategory ->
 m77696e646f77732e75692e646563656d626572 = డిసెంబర్
 
 m77696e646f77732e75692e64656c697665726564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } delivered
-   *[other] { NUMBER($count, useGrouping: 0) } delivered
+    [one] { NUMBER($count, useGrouping: 0) } చేరింది
+   *[other] { NUMBER($count, useGrouping: 0) } చేరాయి
 }
 
 m77696e646f77732e75692e6465736b746f706163746976697479 = డెస్క్‌టాప్ కార్యకలాపం
@@ -2171,8 +2171,8 @@ m77696e646f77732e75692e686f757261676f = { $i18nCategory ->
 }
 
 m77696e646f77732e75692e686f757273636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } hr
-   *[other] { NUMBER($count, useGrouping: 0) } hr
+    [one] { NUMBER($count, useGrouping: 0) } గం
+   *[other] { NUMBER($count, useGrouping: 0) } గం
 }
 
 m77696e646f77732e75692e686f776f6674656e746f636865636b666f7275706461746573 = అప్‌డేట్‌ల కోసం ఎంత తరచుగా తనిఖీ చేయాలి
@@ -2263,8 +2263,8 @@ m77696e646f77732e75692e6d696e75746561676f = { $i18nCategory ->
 }
 
 m77696e646f77732e75692e6d696e75746573636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } min
-   *[other] { NUMBER($count, useGrouping: 0) } min
+    [one] { NUMBER($count, useGrouping: 0) } ని
+   *[other] { NUMBER($count, useGrouping: 0) } ని
 }
 
 m77696e646f77732e75692e6d6f726561626f757474686973 = దీని గురించి మరింత
@@ -2328,8 +2328,8 @@ m77696e646f77732e75692e6e6f74617661696c61626c6572696768746e6f77 = ఇప్ప�
 m77696e646f77732e75692e6e6f74636865636b6564666f7275706461746573796574 = అప్‌డేట్‌ల కోసం ఇంకా తనిఖీ చేయలేదు
 
 m77696e646f77732e75692e6e6f746573696e6a6f75726e616c = { $i18nCategory ->
-    [one] { $sent } of { $found } note in your journal
-   *[other] { $sent } of { $found } notes in your journal
+    [one] { $found } నోట్‌లో { $sent } మీ జర్నల్‌లో
+   *[other] { $found } నోట్‌లలో { $sent } మీ జర్నల్‌లో
 }
 
 m77696e646f77732e75692e6e6f74676f696e67746f796f75726a6f75726e616c72696768746e6f77656163686f6e6573617973776879 = ప్రస్తుతం ఇవి మీ జర్నల్‌కు వెళ్లడం లేదు. ఒక్కో దాని పక్కన కారణం కనిపిస్తుంది.
@@ -2403,17 +2403,17 @@ m77696e646f77732e75692e7061697277697468796f75726a6f75726e616c6669727374 = ము
 m77696e646f77732e75692e706172747661756c7463616e74626572656164 = ఈ వాల్ట్‌లో కొంత భాగం చదవడం సాధ్యం కాదు. దానిలోని ఫోల్డర్‌ల అనుమతులు సరిచూడండి. వాల్ట్‌లో మిగతాది మీ జర్నల్‌లోకి వెళ్తూనే ఉంటుంది.
 
 m77696e646f77732e75692e706175736564686f7572736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } hr left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } hr left
+    [one] పాజ్ అయి ఉంది, { NUMBER($count, useGrouping: 0) } గం మిగిలి ఉంది
+   *[other] పాజ్ అయి ఉంది, { NUMBER($count, useGrouping: 0) } గం మిగిలి ఉంది
 }
 
-m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674 = paused, { $hours } { $minutes } left
+m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674 = పాజ్ అయి ఉంది, { $hours } { $minutes } మిగిలి ఉంది
 
 m77696e646f77732e75692e7061757365646c6573737468616e616d696e7574656c656674 = పాజ్ అయి ఉంది, ఒక నిమిషం కంటే తక్కువ మిగిలి ఉంది
 
 m77696e646f77732e75692e7061757365646d696e757465736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } min left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } min left
+    [one] పాజ్ అయి ఉంది, { NUMBER($count, useGrouping: 0) } ని మిగిలి ఉంది
+   *[other] పాజ్ అయి ఉంది, { NUMBER($count, useGrouping: 0) } ని మిగిలి ఉంది
 }
 
 m77696e646f77732e75692e706175736564756e74696c796f75726573756d65 = మీరు కొనసాగించే వరకు పాజ్ అయి ఉంది
@@ -2429,8 +2429,8 @@ m77696e646f77732e75692e7061757365726573756d65 = పాజ్ / కొనసా�
 m77696e646f77732e75692e706175736573616c6c736f7572636573 = మూలాలన్నీ పాజ్ అవుతాయి.
 
 m77696e646f77732e75692e70656e64696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } pending
-   *[other] { NUMBER($count, useGrouping: 0) } pending
+    [one] { NUMBER($count, useGrouping: 0) } వేచి ఉంది
+   *[other] { NUMBER($count, useGrouping: 0) } వేచి ఉన్నాయి
 }
 
 m77696e646f77732e75692e706c616365686f6c646572 = మీ జర్నల్ నుండి పెయిరింగ్ లింక్ పేస్ట్ చేయండి
@@ -2486,8 +2486,8 @@ m77696e646f77732e75692e73637265656e73686f7473 = స్క్రీన్‌ష�
 m77696e646f77732e75692e73637265656e73686f7473616c7265616479696e796f75726a6f75726e616c6172656e7462726f75676874696e616761 = మీ జర్నల్‌లో ఇప్పటికే ఉన్న స్క్రీన్‌షాట్‌లు మళ్ళీ చేరవు.
 
 m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c = { $i18nCategory ->
-    [one] { $done } of { $total } screenshot in your journal
-   *[other] { $done } of { $total } screenshots in your journal
+    [one] { $total } స్క్రీన్‌షాట్‌లో { $done } మీ జర్నల్‌లో
+   *[other] { $total } స్క్రీన్‌షాట్‌లలో { $done } మీ జర్నల్‌లో
 }
 
 m77696e646f77732e75692e73637265656e73686f7473796f7574616b657768696c65697473706175736564646f6e74636f6d65696e = పాజ్‌లో ఉన్నప్పుడు మీరు తీసే స్క్రీన్‌షాట్‌లను యాప్ స్వీకరించదు.
@@ -3256,8 +3256,8 @@ m77696e646f77732e75692e77616974696e676a6f75726e616c757064617465 = జర్న�
 m77696e646f77732e75692e77616974696e6772656163686a6f75726e616c = మీ జర్నల్‌కు కనెక్ట్ కావడానికి వేచి ఉంది
 
 m77696e646f77732e75692e77616974696e6773796e63636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting to sync
-   *[other] { NUMBER($count, useGrouping: 0) } waiting to sync
+    [one] { NUMBER($count, useGrouping: 0) } సింక్ కోసం వేచి ఉంది
+   *[other] { NUMBER($count, useGrouping: 0) } సింక్ కోసం వేచి ఉన్నాయి
 }
 
 m77696e646f77732e75692e77616974696e67746f676f746f796f75726a6f75726e616c = మీ జర్నల్‌కు వెళ్లేందుకు వేచి ఉంది

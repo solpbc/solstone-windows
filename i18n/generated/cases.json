@@ -5914,7 +5914,7 @@
         "display": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩ more reached your journal with an excluded window blacked out",
+      "logical_expected": "⁨sample⁩ weitere haben dein Journal mit geschwärztem ausgeschlossenem Fenster erreicht",
       "message_id": "windows.exclusions.redactedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.exclusions.redactedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -8598,7 +8598,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ on",
+      "logical_expected": "⁨0⁩ an",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -9064,7 +9064,7 @@
         "total": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ items in your journal",
+      "logical_expected": "⁨sample⁩ von ⁨sample⁩ Elementen in deinem Journal",
       "message_id": "windows.folders.pageprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.pageprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -9132,7 +9132,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ paused",
+      "logical_expected": "⁨0⁩ pausiert",
       "message_id": "windows.folders.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.pausedcount\", [[\"count\", 0]])",
@@ -11210,7 +11210,7 @@
         "total": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩ · ⁨sample⁩ of ⁨sample⁩ in your journal",
+      "logical_expected": "⁨sample⁩ · ⁨sample⁩ von ⁨sample⁩ in deinem Journal",
       "message_id": "windows.folders.tileprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.tileprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"folder\", \"sample\"], [\"total\", \"sample\"]])",
@@ -11396,7 +11396,7 @@
         "display": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩ waiting to sync",
+      "logical_expected": "⁨sample⁩ warten auf den Abgleich",
       "message_id": "windows.folders.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.waitingcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -13082,7 +13082,7 @@
         "display": "sample"
       },
       "locale": "de",
-      "logical_expected": "paused (⁨sample⁩)",
+      "logical_expected": "pausiert (⁨sample⁩)",
       "message_id": "windows.home.allpausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.home.allpausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -13126,7 +13126,7 @@
         "display": "sample"
       },
       "locale": "de",
-      "logical_expected": "running quietly (⁨sample⁩)",
+      "logical_expected": "laufen ruhig (⁨sample⁩)",
       "message_id": "windows.home.allrunningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.home.allrunningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -13342,7 +13342,7 @@
         "display": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩ paused",
+      "logical_expected": "⁨sample⁩ pausiert",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -13386,7 +13386,7 @@
         "display": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩ running quietly",
+      "logical_expected": "⁨sample⁩ laufen ruhig",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -20598,7 +20598,7 @@
         "total": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ · ⁨0⁩ more waiting",
+      "logical_expected": "⁨sample⁩ von ⁨sample⁩ · ⁨0⁩ weitere warten",
       "message_id": "windows.import.tilesendingqueued",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.tilesendingqueued\", [[\"count\", 0], [\"sent\", \"sample\"], [\"total\", \"sample\"]])",
@@ -20666,7 +20666,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ warten",
       "message_id": "windows.import.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.import.waitingcount\", [[\"count\", 0]])",
@@ -24298,7 +24298,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "confirm the mark · ⁨0⁩ waiting",
+      "logical_expected": "die mark bestätigen · ⁨0⁩ warten",
       "message_id": "windows.pill.heldwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.pill.heldwaitingcount\", [[\"count\", 0]])",
@@ -24366,7 +24366,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "offline · ⁨0⁩ waiting",
+      "logical_expected": "offline · ⁨0⁩ warten",
       "message_id": "windows.pill.offlinewaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.pill.offlinewaitingcount\", [[\"count\", 0]])",
@@ -24404,7 +24404,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ ready to review",
+      "logical_expected": "⁨0⁩ bereit zum Prüfen",
       "message_id": "windows.pill.readytoreviewcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.pill.readytoreviewcount\", [[\"count\", 0]])",
@@ -24472,7 +24472,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "logical_expected": "erneut koppeln · ⁨0⁩ warten",
       "message_id": "windows.pill.refusedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.pill.refusedwaitingcount\", [[\"count\", 0]])",
@@ -24510,7 +24510,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ syncing",
+      "logical_expected": "⁨0⁩ werden abgeglichen",
       "message_id": "windows.pill.syncingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.pill.syncingcount\", [[\"count\", 0]])",
@@ -24608,7 +24608,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "sync paused · ⁨0⁩ waiting",
+      "logical_expected": "Abgleich pausiert · ⁨0⁩ warten",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -24646,7 +24646,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ warten",
       "message_id": "windows.pill.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.pill.waitingcount\", [[\"count\", 0]])",
@@ -26298,7 +26298,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ waiting longer before trying again.",
+      "logical_expected": "⁨0⁩ warten länger vor dem nächsten Versuch.",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -27050,7 +27050,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "connected · ⁨0⁩ waiting",
+      "logical_expected": "verbunden · ⁨0⁩ warten",
       "message_id": "windows.tray.connectedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.tray.connectedwaitingcount\", [[\"count\", 0]])",
@@ -31172,7 +31172,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ delivered",
+      "logical_expected": "⁨0⁩ zugestellt",
       "message_id": "windows.ui.deliveredcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.deliveredcount\", [[\"count\", 0]])",
@@ -32502,7 +32502,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ hr",
+      "logical_expected": "⁨0⁩ h",
       "message_id": "windows.ui.hourscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.hourscount\", [[\"count\", 0]])",
@@ -34782,7 +34782,7 @@
         "sent": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ notes in your journal",
+      "logical_expected": "⁨sample⁩ von ⁨sample⁩ Notizen in deinem Journal",
       "message_id": "windows.ui.notesinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.notesinjournal\", [[\"count\", 0], [\"found\", \"sample\"], [\"sent\", \"sample\"]])",
@@ -35886,7 +35886,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "paused, ⁨0⁩ hr left",
+      "logical_expected": "pausiert, noch ⁨0⁩ h",
       "message_id": "windows.ui.pausedhoursleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.pausedhoursleft\", [[\"count\", 0]])",
@@ -35930,7 +35930,7 @@
         "minutes": "sample"
       },
       "locale": "de",
-      "logical_expected": "paused, ⁨sample⁩ ⁨sample⁩ left",
+      "logical_expected": "pausiert, noch ⁨sample⁩ ⁨sample⁩",
       "message_id": "windows.ui.pausedhoursminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.pausedhoursminutesleft\", [[\"hours\", \"sample\"], [\"minutes\", \"sample\"]])",
@@ -35998,7 +35998,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "paused, ⁨0⁩ min left",
+      "logical_expected": "pausiert, noch ⁨0⁩ min",
       "message_id": "windows.ui.pausedminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.pausedminutesleft\", [[\"count\", 0]])",
@@ -36216,7 +36216,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ pending",
+      "logical_expected": "⁨0⁩ ausstehend",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.pendingcount\", [[\"count\", 0]])",
@@ -37132,7 +37132,7 @@
         "total": "sample"
       },
       "locale": "de",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ screenshots in your journal",
+      "logical_expected": "⁨sample⁩ von ⁨sample⁩ Bildschirmfotos in deinem Journal",
       "message_id": "windows.ui.screenshotsinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.screenshotsinjournal\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -47536,7 +47536,7 @@
         "count": 0
       },
       "locale": "de",
-      "logical_expected": "⁨0⁩ waiting to sync",
+      "logical_expected": "⁨0⁩ warten auf den Abgleich",
       "message_id": "windows.ui.waitingsynccount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.waitingsynccount\", [[\"count\", 0]])",
@@ -102982,7 +102982,7 @@
         "display": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩ more reached your journal with an excluded window blacked out",
+      "logical_expected": "⁨sample⁩ más llegaron a tu diario con una ventana excluida en negro",
       "message_id": "windows.exclusions.redactedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.exclusions.redactedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -105666,7 +105666,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ on",
+      "logical_expected": "⁨0⁩ activadas",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -106132,7 +106132,7 @@
         "total": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ items in your journal",
+      "logical_expected": "⁨sample⁩ de ⁨sample⁩ elementos en tu diario",
       "message_id": "windows.folders.pageprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.pageprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -106200,7 +106200,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ paused",
+      "logical_expected": "⁨0⁩ en pausa",
       "message_id": "windows.folders.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.pausedcount\", [[\"count\", 0]])",
@@ -108278,7 +108278,7 @@
         "total": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩ · ⁨sample⁩ of ⁨sample⁩ in your journal",
+      "logical_expected": "⁨sample⁩ · ⁨sample⁩ de ⁨sample⁩ en tu diario",
       "message_id": "windows.folders.tileprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.tileprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"folder\", \"sample\"], [\"total\", \"sample\"]])",
@@ -108464,7 +108464,7 @@
         "display": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩ waiting to sync",
+      "logical_expected": "⁨sample⁩ en espera de sincronizarse",
       "message_id": "windows.folders.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.waitingcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -110150,7 +110150,7 @@
         "display": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "paused (⁨sample⁩)",
+      "logical_expected": "en pausa (⁨sample⁩)",
       "message_id": "windows.home.allpausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.home.allpausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -110194,7 +110194,7 @@
         "display": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "running quietly (⁨sample⁩)",
+      "logical_expected": "en curso discretamente (⁨sample⁩)",
       "message_id": "windows.home.allrunningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.home.allrunningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -110410,7 +110410,7 @@
         "display": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩ paused",
+      "logical_expected": "⁨sample⁩ en pausa",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -110454,7 +110454,7 @@
         "display": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩ running quietly",
+      "logical_expected": "⁨sample⁩ en curso discretamente",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -117666,7 +117666,7 @@
         "total": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ · ⁨0⁩ more waiting",
+      "logical_expected": "⁨sample⁩ de ⁨sample⁩ · ⁨0⁩ más en espera",
       "message_id": "windows.import.tilesendingqueued",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.tilesendingqueued\", [[\"count\", 0], [\"sent\", \"sample\"], [\"total\", \"sample\"]])",
@@ -117734,7 +117734,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ en espera",
       "message_id": "windows.import.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.import.waitingcount\", [[\"count\", 0]])",
@@ -121366,7 +121366,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "confirm the mark · ⁨0⁩ waiting",
+      "logical_expected": "confirma la marca · ⁨0⁩ en espera",
       "message_id": "windows.pill.heldwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.pill.heldwaitingcount\", [[\"count\", 0]])",
@@ -121434,7 +121434,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "offline · ⁨0⁩ waiting",
+      "logical_expected": "sin conexión · ⁨0⁩ en espera",
       "message_id": "windows.pill.offlinewaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.pill.offlinewaitingcount\", [[\"count\", 0]])",
@@ -121472,7 +121472,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ ready to review",
+      "logical_expected": "⁨0⁩ listas para revisar",
       "message_id": "windows.pill.readytoreviewcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.pill.readytoreviewcount\", [[\"count\", 0]])",
@@ -121540,7 +121540,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "logical_expected": "vuelve a vincular · ⁨0⁩ en espera",
       "message_id": "windows.pill.refusedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.pill.refusedwaitingcount\", [[\"count\", 0]])",
@@ -121578,7 +121578,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ syncing",
+      "logical_expected": "⁨0⁩ sincronizándose",
       "message_id": "windows.pill.syncingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.pill.syncingcount\", [[\"count\", 0]])",
@@ -121676,7 +121676,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "sync paused · ⁨0⁩ waiting",
+      "logical_expected": "sincronización en pausa · ⁨0⁩ en espera",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -121714,7 +121714,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ en espera",
       "message_id": "windows.pill.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.pill.waitingcount\", [[\"count\", 0]])",
@@ -123366,7 +123366,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ waiting longer before trying again.",
+      "logical_expected": "⁨0⁩ esperando más antes de volver a intentarlo.",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -124118,7 +124118,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "connected · ⁨0⁩ waiting",
+      "logical_expected": "conectado · ⁨0⁩ en espera",
       "message_id": "windows.tray.connectedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.tray.connectedwaitingcount\", [[\"count\", 0]])",
@@ -128240,7 +128240,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ delivered",
+      "logical_expected": "⁨0⁩ entregados",
       "message_id": "windows.ui.deliveredcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.deliveredcount\", [[\"count\", 0]])",
@@ -129570,7 +129570,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ hr",
+      "logical_expected": "⁨0⁩ h",
       "message_id": "windows.ui.hourscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.hourscount\", [[\"count\", 0]])",
@@ -131850,7 +131850,7 @@
         "sent": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ notes in your journal",
+      "logical_expected": "⁨sample⁩ de ⁨sample⁩ notas en tu diario",
       "message_id": "windows.ui.notesinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.notesinjournal\", [[\"count\", 0], [\"found\", \"sample\"], [\"sent\", \"sample\"]])",
@@ -132954,7 +132954,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "paused, ⁨0⁩ hr left",
+      "logical_expected": "en pausa, quedan ⁨0⁩ h",
       "message_id": "windows.ui.pausedhoursleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.pausedhoursleft\", [[\"count\", 0]])",
@@ -132998,7 +132998,7 @@
         "minutes": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "paused, ⁨sample⁩ ⁨sample⁩ left",
+      "logical_expected": "en pausa, quedan ⁨sample⁩ ⁨sample⁩",
       "message_id": "windows.ui.pausedhoursminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.pausedhoursminutesleft\", [[\"hours\", \"sample\"], [\"minutes\", \"sample\"]])",
@@ -133066,7 +133066,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "paused, ⁨0⁩ min left",
+      "logical_expected": "en pausa, quedan ⁨0⁩ min",
       "message_id": "windows.ui.pausedminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.pausedminutesleft\", [[\"count\", 0]])",
@@ -133284,7 +133284,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ pending",
+      "logical_expected": "⁨0⁩ pendientes",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.pendingcount\", [[\"count\", 0]])",
@@ -134200,7 +134200,7 @@
         "total": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ screenshots in your journal",
+      "logical_expected": "⁨sample⁩ de ⁨sample⁩ capturas de pantalla en tu diario",
       "message_id": "windows.ui.screenshotsinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.screenshotsinjournal\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -144604,7 +144604,7 @@
         "count": 0
       },
       "locale": "es-419",
-      "logical_expected": "⁨0⁩ waiting to sync",
+      "logical_expected": "⁨0⁩ en espera de sincronizarse",
       "message_id": "windows.ui.waitingsynccount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.waitingsynccount\", [[\"count\", 0]])",
@@ -151516,7 +151516,7 @@
         "display": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩ more reached your journal with an excluded window blacked out",
+      "logical_expected": "⁨sample⁩ de plus parvenue dans ton journal avec une fenêtre exclue masquée en noir",
       "message_id": "windows.exclusions.redactedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.exclusions.redactedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -154200,7 +154200,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ on",
+      "logical_expected": "⁨0⁩ actif",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -154666,7 +154666,7 @@
         "total": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ item in your journal",
+      "logical_expected": "⁨sample⁩ sur ⁨sample⁩ élément dans ton journal",
       "message_id": "windows.folders.pageprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.pageprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -154734,7 +154734,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ paused",
+      "logical_expected": "⁨0⁩ en pause",
       "message_id": "windows.folders.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.pausedcount\", [[\"count\", 0]])",
@@ -156812,7 +156812,7 @@
         "total": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩ · ⁨sample⁩ of ⁨sample⁩ in your journal",
+      "logical_expected": "⁨sample⁩ · ⁨sample⁩ sur ⁨sample⁩ dans ton journal",
       "message_id": "windows.folders.tileprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.tileprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"folder\", \"sample\"], [\"total\", \"sample\"]])",
@@ -156998,7 +156998,7 @@
         "display": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩ waiting to sync",
+      "logical_expected": "⁨sample⁩ en attente de synchronisation",
       "message_id": "windows.folders.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.waitingcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -158684,7 +158684,7 @@
         "display": "sample"
       },
       "locale": "fr",
-      "logical_expected": "paused (⁨sample⁩)",
+      "logical_expected": "en pause (⁨sample⁩)",
       "message_id": "windows.home.allpausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.home.allpausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -158728,7 +158728,7 @@
         "display": "sample"
       },
       "locale": "fr",
-      "logical_expected": "running quietly (⁨sample⁩)",
+      "logical_expected": "en cours discrètement (⁨sample⁩)",
       "message_id": "windows.home.allrunningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.home.allrunningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -158944,7 +158944,7 @@
         "display": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩ paused",
+      "logical_expected": "⁨sample⁩ en pause",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -158988,7 +158988,7 @@
         "display": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩ running quietly",
+      "logical_expected": "⁨sample⁩ en cours discrètement",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -166200,7 +166200,7 @@
         "total": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ · ⁨0⁩ more waiting",
+      "logical_expected": "⁨sample⁩ sur ⁨sample⁩ · encore ⁨0⁩ en attente",
       "message_id": "windows.import.tilesendingqueued",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.tilesendingqueued\", [[\"count\", 0], [\"sent\", \"sample\"], [\"total\", \"sample\"]])",
@@ -166268,7 +166268,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ en attente",
       "message_id": "windows.import.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.import.waitingcount\", [[\"count\", 0]])",
@@ -169900,7 +169900,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "confirm the mark · ⁨0⁩ waiting",
+      "logical_expected": "confirmer la marque · ⁨0⁩ en attente",
       "message_id": "windows.pill.heldwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.pill.heldwaitingcount\", [[\"count\", 0]])",
@@ -169968,7 +169968,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "offline · ⁨0⁩ waiting",
+      "logical_expected": "hors ligne · ⁨0⁩ en attente",
       "message_id": "windows.pill.offlinewaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.pill.offlinewaitingcount\", [[\"count\", 0]])",
@@ -170006,7 +170006,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ ready to review",
+      "logical_expected": "⁨0⁩ prête à examiner",
       "message_id": "windows.pill.readytoreviewcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.pill.readytoreviewcount\", [[\"count\", 0]])",
@@ -170074,7 +170074,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "logical_expected": "associer de nouveau · ⁨0⁩ en attente",
       "message_id": "windows.pill.refusedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.pill.refusedwaitingcount\", [[\"count\", 0]])",
@@ -170112,7 +170112,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ syncing",
+      "logical_expected": "⁨0⁩ en cours de synchronisation",
       "message_id": "windows.pill.syncingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.pill.syncingcount\", [[\"count\", 0]])",
@@ -170210,7 +170210,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "sync paused · ⁨0⁩ waiting",
+      "logical_expected": "synchronisation en pause · ⁨0⁩ en attente",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -170248,7 +170248,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ en attente",
       "message_id": "windows.pill.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.pill.waitingcount\", [[\"count\", 0]])",
@@ -171900,7 +171900,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ waiting longer before trying again.",
+      "logical_expected": "⁨0⁩ attend plus longtemps avant de réessayer.",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -172652,7 +172652,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "connected · ⁨0⁩ waiting",
+      "logical_expected": "connecté · ⁨0⁩ en attente",
       "message_id": "windows.tray.connectedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.tray.connectedwaitingcount\", [[\"count\", 0]])",
@@ -176774,7 +176774,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ delivered",
+      "logical_expected": "⁨0⁩ reçu",
       "message_id": "windows.ui.deliveredcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.deliveredcount\", [[\"count\", 0]])",
@@ -178104,7 +178104,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ hr",
+      "logical_expected": "⁨0⁩ h",
       "message_id": "windows.ui.hourscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.hourscount\", [[\"count\", 0]])",
@@ -179418,7 +179418,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ min",
+      "logical_expected": "⁨0⁩ min",
       "message_id": "windows.ui.minutescount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.minutescount\", [[\"count\", 0]])",
@@ -180384,7 +180384,7 @@
         "sent": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ note in your journal",
+      "logical_expected": "⁨sample⁩ sur ⁨sample⁩ note dans ton journal",
       "message_id": "windows.ui.notesinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.notesinjournal\", [[\"count\", 0], [\"found\", \"sample\"], [\"sent\", \"sample\"]])",
@@ -181488,7 +181488,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "paused, ⁨0⁩ hr left",
+      "logical_expected": "en pause, encore ⁨0⁩ h",
       "message_id": "windows.ui.pausedhoursleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.pausedhoursleft\", [[\"count\", 0]])",
@@ -181532,7 +181532,7 @@
         "minutes": "sample"
       },
       "locale": "fr",
-      "logical_expected": "paused, ⁨sample⁩ ⁨sample⁩ left",
+      "logical_expected": "en pause, encore ⁨sample⁩ ⁨sample⁩",
       "message_id": "windows.ui.pausedhoursminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.pausedhoursminutesleft\", [[\"hours\", \"sample\"], [\"minutes\", \"sample\"]])",
@@ -181600,7 +181600,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "paused, ⁨0⁩ min left",
+      "logical_expected": "en pause, encore ⁨0⁩ min",
       "message_id": "windows.ui.pausedminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.pausedminutesleft\", [[\"count\", 0]])",
@@ -181818,7 +181818,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ pending",
+      "logical_expected": "⁨0⁩ en attente",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.pendingcount\", [[\"count\", 0]])",
@@ -182734,7 +182734,7 @@
         "total": "sample"
       },
       "locale": "fr",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ screenshot in your journal",
+      "logical_expected": "⁨sample⁩ sur ⁨sample⁩ capture d’écran dans ton journal",
       "message_id": "windows.ui.screenshotsinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.screenshotsinjournal\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -193138,7 +193138,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ waiting to sync",
+      "logical_expected": "⁨0⁩ en attente de synchronisation",
       "message_id": "windows.ui.waitingsynccount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.waitingsynccount\", [[\"count\", 0]])",
@@ -200050,7 +200050,7 @@
         "display": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ more reached your journal with an excluded window blacked out",
+      "logical_expected": "⁨sample⁩ और फ़्रेम आपके जर्नल तक पहुँचा, जिसमें शामिल न की गई विंडो काली कर दी गई थी",
       "message_id": "windows.exclusions.redactedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.exclusions.redactedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -202734,7 +202734,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ on",
+      "logical_expected": "⁨0⁩ चालू",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -203200,7 +203200,7 @@
         "total": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ item in your journal",
+      "logical_expected": "⁨sample⁩ में से ⁨sample⁩ आइटम आपके जर्नल में",
       "message_id": "windows.folders.pageprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.pageprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -203268,7 +203268,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ paused",
+      "logical_expected": "⁨0⁩ रुका है",
       "message_id": "windows.folders.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.pausedcount\", [[\"count\", 0]])",
@@ -205346,7 +205346,7 @@
         "total": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ · ⁨sample⁩ of ⁨sample⁩ in your journal",
+      "logical_expected": "⁨sample⁩ · ⁨sample⁩ में से ⁨sample⁩ आपके जर्नल में",
       "message_id": "windows.folders.tileprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.tileprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"folder\", \"sample\"], [\"total\", \"sample\"]])",
@@ -205532,7 +205532,7 @@
         "display": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ waiting to sync",
+      "logical_expected": "⁨sample⁩ सिंक होने की प्रतीक्षा में",
       "message_id": "windows.folders.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.waitingcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -207218,7 +207218,7 @@
         "display": "sample"
       },
       "locale": "hi",
-      "logical_expected": "paused (⁨sample⁩)",
+      "logical_expected": "रुका (⁨sample⁩)",
       "message_id": "windows.home.allpausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.home.allpausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -207262,7 +207262,7 @@
         "display": "sample"
       },
       "locale": "hi",
-      "logical_expected": "running quietly (⁨sample⁩)",
+      "logical_expected": "चुपचाप सक्रिय (⁨sample⁩)",
       "message_id": "windows.home.allrunningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.home.allrunningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -207478,7 +207478,7 @@
         "display": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ paused",
+      "logical_expected": "⁨sample⁩ रुका",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -207522,7 +207522,7 @@
         "display": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ running quietly",
+      "logical_expected": "⁨sample⁩ चुपचाप सक्रिय",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -214734,7 +214734,7 @@
         "total": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ · ⁨0⁩ more waiting",
+      "logical_expected": "⁨sample⁩ में से ⁨sample⁩ · ⁨0⁩ और प्रतीक्षा में",
       "message_id": "windows.import.tilesendingqueued",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.tilesendingqueued\", [[\"count\", 0], [\"sent\", \"sample\"], [\"total\", \"sample\"]])",
@@ -214802,7 +214802,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ प्रतीक्षा में",
       "message_id": "windows.import.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.import.waitingcount\", [[\"count\", 0]])",
@@ -218434,7 +218434,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "confirm the mark · ⁨0⁩ waiting",
+      "logical_expected": "निशान की पुष्टि करें · ⁨0⁩ प्रतीक्षा में",
       "message_id": "windows.pill.heldwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.pill.heldwaitingcount\", [[\"count\", 0]])",
@@ -218502,7 +218502,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "offline · ⁨0⁩ waiting",
+      "logical_expected": "ऑफ़लाइन · ⁨0⁩ प्रतीक्षा में",
       "message_id": "windows.pill.offlinewaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.pill.offlinewaitingcount\", [[\"count\", 0]])",
@@ -218540,7 +218540,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ ready to review",
+      "logical_expected": "⁨0⁩ समीक्षा के लिए तैयार",
       "message_id": "windows.pill.readytoreviewcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.pill.readytoreviewcount\", [[\"count\", 0]])",
@@ -218608,7 +218608,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "logical_expected": "फिर जोड़ी बनाएँ · ⁨0⁩ प्रतीक्षा में",
       "message_id": "windows.pill.refusedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.pill.refusedwaitingcount\", [[\"count\", 0]])",
@@ -218646,7 +218646,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ syncing",
+      "logical_expected": "⁨0⁩ सिंक हो रहा है",
       "message_id": "windows.pill.syncingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.pill.syncingcount\", [[\"count\", 0]])",
@@ -218744,7 +218744,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "sync paused · ⁨0⁩ waiting",
+      "logical_expected": "सिंक रुका है · ⁨0⁩ प्रतीक्षा में",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -218782,7 +218782,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ प्रतीक्षा में",
       "message_id": "windows.pill.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.pill.waitingcount\", [[\"count\", 0]])",
@@ -220434,7 +220434,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ waiting longer before trying again.",
+      "logical_expected": "फिर कोशिश करने से पहले ⁨0⁩ ज़्यादा देर प्रतीक्षा कर रही है।",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -221186,7 +221186,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "connected · ⁨0⁩ waiting",
+      "logical_expected": "कनेक्शन है · ⁨0⁩ प्रतीक्षा में",
       "message_id": "windows.tray.connectedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.tray.connectedwaitingcount\", [[\"count\", 0]])",
@@ -225308,7 +225308,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ delivered",
+      "logical_expected": "⁨0⁩ पहुँच गया",
       "message_id": "windows.ui.deliveredcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.deliveredcount\", [[\"count\", 0]])",
@@ -226638,7 +226638,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ hr",
+      "logical_expected": "⁨0⁩ घंटा",
       "message_id": "windows.ui.hourscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.hourscount\", [[\"count\", 0]])",
@@ -227952,7 +227952,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ min",
+      "logical_expected": "⁨0⁩ मिनट",
       "message_id": "windows.ui.minutescount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.minutescount\", [[\"count\", 0]])",
@@ -228918,7 +228918,7 @@
         "sent": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ note in your journal",
+      "logical_expected": "⁨sample⁩ में से ⁨sample⁩ नोट आपके जर्नल में",
       "message_id": "windows.ui.notesinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.notesinjournal\", [[\"count\", 0], [\"found\", \"sample\"], [\"sent\", \"sample\"]])",
@@ -230022,7 +230022,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "paused, ⁨0⁩ hr left",
+      "logical_expected": "रुका है, ⁨0⁩ घंटा बाकी",
       "message_id": "windows.ui.pausedhoursleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.pausedhoursleft\", [[\"count\", 0]])",
@@ -230066,7 +230066,7 @@
         "minutes": "sample"
       },
       "locale": "hi",
-      "logical_expected": "paused, ⁨sample⁩ ⁨sample⁩ left",
+      "logical_expected": "रुका है, ⁨sample⁩ ⁨sample⁩ बाकी",
       "message_id": "windows.ui.pausedhoursminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.pausedhoursminutesleft\", [[\"hours\", \"sample\"], [\"minutes\", \"sample\"]])",
@@ -230134,7 +230134,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "paused, ⁨0⁩ min left",
+      "logical_expected": "रुका है, ⁨0⁩ मिनट बाकी",
       "message_id": "windows.ui.pausedminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.pausedminutesleft\", [[\"count\", 0]])",
@@ -230352,7 +230352,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ pending",
+      "logical_expected": "⁨0⁩ बाकी",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.pendingcount\", [[\"count\", 0]])",
@@ -231268,7 +231268,7 @@
         "total": "sample"
       },
       "locale": "hi",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ screenshot in your journal",
+      "logical_expected": "⁨sample⁩ में से ⁨sample⁩ स्क्रीनशॉट आपके जर्नल में",
       "message_id": "windows.ui.screenshotsinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.screenshotsinjournal\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -241672,7 +241672,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "⁨0⁩ waiting to sync",
+      "logical_expected": "⁨0⁩ सिंक होने की प्रतीक्षा में",
       "message_id": "windows.ui.waitingsynccount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.ui.waitingsynccount\", [[\"count\", 0]])",
@@ -248584,7 +248584,7 @@
         "display": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩ more reached your journal with an excluded window blacked out",
+      "logical_expected": "⁨sample⁩ in più sono arrivati nel tuo diario con una finestra esclusa oscurata",
       "message_id": "windows.exclusions.redactedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.exclusions.redactedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -251268,7 +251268,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ on",
+      "logical_expected": "⁨0⁩ attive",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -251734,7 +251734,7 @@
         "total": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ items in your journal",
+      "logical_expected": "⁨sample⁩ su ⁨sample⁩ elementi nel tuo diario",
       "message_id": "windows.folders.pageprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.pageprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -251802,7 +251802,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ paused",
+      "logical_expected": "⁨0⁩ in pausa",
       "message_id": "windows.folders.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.pausedcount\", [[\"count\", 0]])",
@@ -253880,7 +253880,7 @@
         "total": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩ · ⁨sample⁩ of ⁨sample⁩ in your journal",
+      "logical_expected": "⁨sample⁩ · ⁨sample⁩ su ⁨sample⁩ nel tuo diario",
       "message_id": "windows.folders.tileprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.tileprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"folder\", \"sample\"], [\"total\", \"sample\"]])",
@@ -254066,7 +254066,7 @@
         "display": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩ waiting to sync",
+      "logical_expected": "⁨sample⁩ in attesa di sincronizzazione",
       "message_id": "windows.folders.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.waitingcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -255752,7 +255752,7 @@
         "display": "sample"
       },
       "locale": "it",
-      "logical_expected": "paused (⁨sample⁩)",
+      "logical_expected": "in pausa (⁨sample⁩)",
       "message_id": "windows.home.allpausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.home.allpausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -255796,7 +255796,7 @@
         "display": "sample"
       },
       "locale": "it",
-      "logical_expected": "running quietly (⁨sample⁩)",
+      "logical_expected": "in esecuzione in silenzio (⁨sample⁩)",
       "message_id": "windows.home.allrunningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.home.allrunningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -256012,7 +256012,7 @@
         "display": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩ paused",
+      "logical_expected": "⁨sample⁩ in pausa",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -256056,7 +256056,7 @@
         "display": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩ running quietly",
+      "logical_expected": "⁨sample⁩ in esecuzione in silenzio",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -263268,7 +263268,7 @@
         "total": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ · ⁨0⁩ more waiting",
+      "logical_expected": "⁨sample⁩ su ⁨sample⁩ · altri ⁨0⁩ in attesa",
       "message_id": "windows.import.tilesendingqueued",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.tilesendingqueued\", [[\"count\", 0], [\"sent\", \"sample\"], [\"total\", \"sample\"]])",
@@ -263336,7 +263336,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ in attesa",
       "message_id": "windows.import.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.import.waitingcount\", [[\"count\", 0]])",
@@ -266968,7 +266968,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "confirm the mark · ⁨0⁩ waiting",
+      "logical_expected": "conferma la marca · ⁨0⁩ in attesa",
       "message_id": "windows.pill.heldwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.pill.heldwaitingcount\", [[\"count\", 0]])",
@@ -267036,7 +267036,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "offline · ⁨0⁩ waiting",
+      "logical_expected": "non in linea · ⁨0⁩ in attesa",
       "message_id": "windows.pill.offlinewaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.pill.offlinewaitingcount\", [[\"count\", 0]])",
@@ -267074,7 +267074,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ ready to review",
+      "logical_expected": "⁨0⁩ pronte da rivedere",
       "message_id": "windows.pill.readytoreviewcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.pill.readytoreviewcount\", [[\"count\", 0]])",
@@ -267142,7 +267142,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "logical_expected": "abbina di nuovo · ⁨0⁩ in attesa",
       "message_id": "windows.pill.refusedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.pill.refusedwaitingcount\", [[\"count\", 0]])",
@@ -267180,7 +267180,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ syncing",
+      "logical_expected": "⁨0⁩ in sincronizzazione",
       "message_id": "windows.pill.syncingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.pill.syncingcount\", [[\"count\", 0]])",
@@ -267278,7 +267278,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "sync paused · ⁨0⁩ waiting",
+      "logical_expected": "sincronizzazione in pausa · ⁨0⁩ in attesa",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -267316,7 +267316,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ in attesa",
       "message_id": "windows.pill.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.pill.waitingcount\", [[\"count\", 0]])",
@@ -268968,7 +268968,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ waiting longer before trying again.",
+      "logical_expected": "⁨0⁩ in attesa più a lungo prima di riprovare.",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -269720,7 +269720,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "connected · ⁨0⁩ waiting",
+      "logical_expected": "connesso · ⁨0⁩ in attesa",
       "message_id": "windows.tray.connectedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.tray.connectedwaitingcount\", [[\"count\", 0]])",
@@ -273842,7 +273842,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ delivered",
+      "logical_expected": "⁨0⁩ consegnati",
       "message_id": "windows.ui.deliveredcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.deliveredcount\", [[\"count\", 0]])",
@@ -275172,7 +275172,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ hr",
+      "logical_expected": "⁨0⁩ h",
       "message_id": "windows.ui.hourscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.hourscount\", [[\"count\", 0]])",
@@ -277452,7 +277452,7 @@
         "sent": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ notes in your journal",
+      "logical_expected": "⁨sample⁩ su ⁨sample⁩ note nel tuo diario",
       "message_id": "windows.ui.notesinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.notesinjournal\", [[\"count\", 0], [\"found\", \"sample\"], [\"sent\", \"sample\"]])",
@@ -278556,7 +278556,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "paused, ⁨0⁩ hr left",
+      "logical_expected": "in pausa, ⁨0⁩ h rimaste",
       "message_id": "windows.ui.pausedhoursleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.pausedhoursleft\", [[\"count\", 0]])",
@@ -278600,7 +278600,7 @@
         "minutes": "sample"
       },
       "locale": "it",
-      "logical_expected": "paused, ⁨sample⁩ ⁨sample⁩ left",
+      "logical_expected": "in pausa, ⁨sample⁩ ⁨sample⁩ rimasti",
       "message_id": "windows.ui.pausedhoursminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.pausedhoursminutesleft\", [[\"hours\", \"sample\"], [\"minutes\", \"sample\"]])",
@@ -278668,7 +278668,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "paused, ⁨0⁩ min left",
+      "logical_expected": "in pausa, ⁨0⁩ min rimasti",
       "message_id": "windows.ui.pausedminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.pausedminutesleft\", [[\"count\", 0]])",
@@ -278886,7 +278886,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ pending",
+      "logical_expected": "⁨0⁩ in attesa",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.pendingcount\", [[\"count\", 0]])",
@@ -279802,7 +279802,7 @@
         "total": "sample"
       },
       "locale": "it",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ screenshots in your journal",
+      "logical_expected": "⁨sample⁩ su ⁨sample⁩ screenshot nel tuo diario",
       "message_id": "windows.ui.screenshotsinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.screenshotsinjournal\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -290206,7 +290206,7 @@
         "count": 0
       },
       "locale": "it",
-      "logical_expected": "⁨0⁩ waiting to sync",
+      "logical_expected": "⁨0⁩ in attesa di sincronizzazione",
       "message_id": "windows.ui.waitingsynccount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.waitingsynccount\", [[\"count\", 0]])",
@@ -297118,7 +297118,7 @@
         "display": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ more reached your journal with an excluded window blacked out",
+      "logical_expected": "နောက်ထပ် ⁨sample⁩ ခုတွင် ချန်ထားသည့် ဝင်းဒိုးကို အမည်းဖြင့် ဖုံးပြီး သင့်ဂျာနယ်ထဲ ရောက်ရှိခဲ့သည်",
       "message_id": "windows.exclusions.redactedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.exclusions.redactedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -299802,7 +299802,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ on",
+      "logical_expected": "⁨0⁩ ခု ဖွင့်ထားသည်",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -300268,7 +300268,7 @@
         "total": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ items in your journal",
+      "logical_expected": "⁨sample⁩ ခုအနက် ⁨sample⁩ ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်",
       "message_id": "windows.folders.pageprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.pageprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -300336,7 +300336,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ paused",
+      "logical_expected": "⁨0⁩ ခု ခဏရပ်ထားသည်",
       "message_id": "windows.folders.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.pausedcount\", [[\"count\", 0]])",
@@ -302414,7 +302414,7 @@
         "total": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ · ⁨sample⁩ of ⁨sample⁩ in your journal",
+      "logical_expected": "⁨sample⁩ · ⁨sample⁩ ခုအနက် ⁨sample⁩ ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်",
       "message_id": "windows.folders.tileprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.tileprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"folder\", \"sample\"], [\"total\", \"sample\"]])",
@@ -302600,7 +302600,7 @@
         "display": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ waiting to sync",
+      "logical_expected": "⁨sample⁩ ခု ထပ်တူညှိရန် စောင့်နေသည်",
       "message_id": "windows.folders.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.waitingcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -304286,7 +304286,7 @@
         "display": "sample"
       },
       "locale": "my",
-      "logical_expected": "paused (⁨sample⁩)",
+      "logical_expected": "ခဏရပ်ထားသည် (⁨sample⁩)",
       "message_id": "windows.home.allpausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.home.allpausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -304330,7 +304330,7 @@
         "display": "sample"
       },
       "locale": "my",
-      "logical_expected": "running quietly (⁨sample⁩)",
+      "logical_expected": "တိတ်တဆိတ် လည်ပတ်နေသည် (⁨sample⁩)",
       "message_id": "windows.home.allrunningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.home.allrunningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -304546,7 +304546,7 @@
         "display": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ paused",
+      "logical_expected": "⁨sample⁩ ခု ခဏရပ်ထား",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -304590,7 +304590,7 @@
         "display": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ running quietly",
+      "logical_expected": "⁨sample⁩ ခု တိတ်တဆိတ် လည်ပတ်နေသည်",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -304634,7 +304634,7 @@
         "running": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩, ⁨sample⁩",
+      "logical_expected": "⁨sample⁩၊ ⁨sample⁩",
       "message_id": "windows.home.runningpausedpair",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.home.runningpausedpair\", [[\"paused\", \"sample\"], [\"running\", \"sample\"]])",
@@ -311802,7 +311802,7 @@
         "total": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ · ⁨0⁩ more waiting",
+      "logical_expected": "⁨sample⁩ အနက် ⁨sample⁩ · နောက်ထပ် ⁨0⁩ ခု စောင့်နေသည်",
       "message_id": "windows.import.tilesendingqueued",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.tilesendingqueued\", [[\"count\", 0], [\"sent\", \"sample\"], [\"total\", \"sample\"]])",
@@ -311870,7 +311870,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ ခု စောင့်နေသည်",
       "message_id": "windows.import.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.import.waitingcount\", [[\"count\", 0]])",
@@ -315502,7 +315502,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "confirm the mark · ⁨0⁩ waiting",
+      "logical_expected": "အမှတ်အသား အတည်ပြု · ⁨0⁩ ခု စောင့်နေသည်",
       "message_id": "windows.pill.heldwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.pill.heldwaitingcount\", [[\"count\", 0]])",
@@ -315570,7 +315570,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "offline · ⁨0⁩ waiting",
+      "logical_expected": "အော့ဖ်လိုင်း · ⁨0⁩ ခု စောင့်နေသည်",
       "message_id": "windows.pill.offlinewaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.pill.offlinewaitingcount\", [[\"count\", 0]])",
@@ -315608,7 +315608,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ ready to review",
+      "logical_expected": "⁨0⁩ ခု ပြန်စစ်နိုင်ပြီ",
       "message_id": "windows.pill.readytoreviewcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.pill.readytoreviewcount\", [[\"count\", 0]])",
@@ -315676,7 +315676,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "logical_expected": "ပြန်တွဲချိတ် · ⁨0⁩ ခု စောင့်နေသည်",
       "message_id": "windows.pill.refusedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.pill.refusedwaitingcount\", [[\"count\", 0]])",
@@ -315714,7 +315714,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ syncing",
+      "logical_expected": "⁨0⁩ ခု ဂျာနယ်ထဲ ပို့နေသည်",
       "message_id": "windows.pill.syncingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.pill.syncingcount\", [[\"count\", 0]])",
@@ -315812,7 +315812,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "sync paused · ⁨0⁩ waiting",
+      "logical_expected": "ထပ်တူညှိမှု ခဏရပ်ထားသည် · ⁨0⁩ ခု စောင့်နေသည်",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -315850,7 +315850,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ ခု စောင့်နေသည်",
       "message_id": "windows.pill.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.pill.waitingcount\", [[\"count\", 0]])",
@@ -317502,7 +317502,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ waiting longer before trying again.",
+      "logical_expected": "ထပ်မစမ်းမီ ⁨0⁩ ခု ပိုကြာအောင် စောင့်နေသည်။",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -318254,7 +318254,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "connected · ⁨0⁩ waiting",
+      "logical_expected": "ချိတ်ဆက်ထားသည် · ⁨0⁩ ခု စောင့်နေသည်",
       "message_id": "windows.tray.connectedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.tray.connectedwaitingcount\", [[\"count\", 0]])",
@@ -322376,7 +322376,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ delivered",
+      "logical_expected": "⁨0⁩ ခု ပို့ပြီး",
       "message_id": "windows.ui.deliveredcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.deliveredcount\", [[\"count\", 0]])",
@@ -323706,7 +323706,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ hr",
+      "logical_expected": "⁨0⁩ နာရီ",
       "message_id": "windows.ui.hourscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.hourscount\", [[\"count\", 0]])",
@@ -325020,7 +325020,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ min",
+      "logical_expected": "⁨0⁩ မိနစ်",
       "message_id": "windows.ui.minutescount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.minutescount\", [[\"count\", 0]])",
@@ -325986,7 +325986,7 @@
         "sent": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ notes in your journal",
+      "logical_expected": "မှတ်စု ⁨sample⁩ ခုအနက် ⁨sample⁩ ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်",
       "message_id": "windows.ui.notesinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.notesinjournal\", [[\"count\", 0], [\"found\", \"sample\"], [\"sent\", \"sample\"]])",
@@ -327090,7 +327090,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "paused, ⁨0⁩ hr left",
+      "logical_expected": "ခဏရပ်ထားသည်၊ ⁨0⁩ နာရီ ကျန်သည်",
       "message_id": "windows.ui.pausedhoursleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.pausedhoursleft\", [[\"count\", 0]])",
@@ -327134,7 +327134,7 @@
         "minutes": "sample"
       },
       "locale": "my",
-      "logical_expected": "paused, ⁨sample⁩ ⁨sample⁩ left",
+      "logical_expected": "ခဏရပ်ထားသည်၊ ⁨sample⁩ ⁨sample⁩ ကျန်သည်",
       "message_id": "windows.ui.pausedhoursminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.pausedhoursminutesleft\", [[\"hours\", \"sample\"], [\"minutes\", \"sample\"]])",
@@ -327202,7 +327202,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "paused, ⁨0⁩ min left",
+      "logical_expected": "ခဏရပ်ထားသည်၊ ⁨0⁩ မိနစ် ကျန်သည်",
       "message_id": "windows.ui.pausedminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.pausedminutesleft\", [[\"count\", 0]])",
@@ -327420,7 +327420,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ pending",
+      "logical_expected": "⁨0⁩ ခု ပို့ရန် စောင့်နေသည်",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.pendingcount\", [[\"count\", 0]])",
@@ -328336,7 +328336,7 @@
         "total": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ screenshots in your journal",
+      "logical_expected": "မျက်နှာပြင်ပုံ ⁨sample⁩ ပုံအနက် ⁨sample⁩ ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်",
       "message_id": "windows.ui.screenshotsinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.screenshotsinjournal\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -338740,7 +338740,7 @@
         "count": 0
       },
       "locale": "my",
-      "logical_expected": "⁨0⁩ waiting to sync",
+      "logical_expected": "⁨0⁩ ခု ထပ်တူညှိရန် စောင့်နေသည်",
       "message_id": "windows.ui.waitingsynccount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.ui.waitingsynccount\", [[\"count\", 0]])",
@@ -345652,7 +345652,7 @@
         "display": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩ more reached your journal with an excluded window blacked out",
+      "logical_expected": "మినహాయించిన విండో నల్లగా ఉంచి మరో ⁨sample⁩ మీ జర్నల్‌కు చేరాయి",
       "message_id": "windows.exclusions.redactedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.exclusions.redactedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -348336,7 +348336,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ on",
+      "logical_expected": "⁨0⁩ ఆన్‌లో",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -348802,7 +348802,7 @@
         "total": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ items in your journal",
+      "logical_expected": "⁨sample⁩ అంశాలలో ⁨sample⁩ మీ జర్నల్‌లో",
       "message_id": "windows.folders.pageprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.pageprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -348870,7 +348870,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ paused",
+      "logical_expected": "⁨0⁩ పాజ్‌లో",
       "message_id": "windows.folders.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.pausedcount\", [[\"count\", 0]])",
@@ -350948,7 +350948,7 @@
         "total": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩ · ⁨sample⁩ of ⁨sample⁩ in your journal",
+      "logical_expected": "⁨sample⁩ · మొత్తం ⁨sample⁩ లో ⁨sample⁩ మీ జర్నల్‌లో ఉన్నాయి",
       "message_id": "windows.folders.tileprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.tileprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"folder\", \"sample\"], [\"total\", \"sample\"]])",
@@ -351134,7 +351134,7 @@
         "display": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩ waiting to sync",
+      "logical_expected": "⁨sample⁩ సింక్ కోసం వేచి ఉన్నాయి",
       "message_id": "windows.folders.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.waitingcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -352820,7 +352820,7 @@
         "display": "sample"
       },
       "locale": "te",
-      "logical_expected": "paused (⁨sample⁩)",
+      "logical_expected": "పాజ్ అయ్యాయి (⁨sample⁩)",
       "message_id": "windows.home.allpausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.home.allpausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -352864,7 +352864,7 @@
         "display": "sample"
       },
       "locale": "te",
-      "logical_expected": "running quietly (⁨sample⁩)",
+      "logical_expected": "నిశ్శబ్దంగా నడుస్తున్నాయి (⁨sample⁩)",
       "message_id": "windows.home.allrunningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.home.allrunningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -353080,7 +353080,7 @@
         "display": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩ paused",
+      "logical_expected": "⁨sample⁩ పాజ్ అయ్యాయి",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -353124,7 +353124,7 @@
         "display": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩ running quietly",
+      "logical_expected": "⁨sample⁩ నిశ్శబ్దంగా నడుస్తున్నాయి",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -360336,7 +360336,7 @@
         "total": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ · ⁨0⁩ more waiting",
+      "logical_expected": "మొత్తం ⁨sample⁩ లో ⁨sample⁩ · మరో ⁨0⁩ వేచి ఉన్నాయి",
       "message_id": "windows.import.tilesendingqueued",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.tilesendingqueued\", [[\"count\", 0], [\"sent\", \"sample\"], [\"total\", \"sample\"]])",
@@ -360404,7 +360404,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ వేచి ఉన్నాయి",
       "message_id": "windows.import.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.import.waitingcount\", [[\"count\", 0]])",
@@ -364036,7 +364036,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "confirm the mark · ⁨0⁩ waiting",
+      "logical_expected": "మార్క్‌ను నిర్ధారించండి · ⁨0⁩ వేచి ఉన్నాయి",
       "message_id": "windows.pill.heldwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.pill.heldwaitingcount\", [[\"count\", 0]])",
@@ -364104,7 +364104,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "offline · ⁨0⁩ waiting",
+      "logical_expected": "ఆఫ్‌లైన్ · ⁨0⁩ వేచి ఉన్నాయి",
       "message_id": "windows.pill.offlinewaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.pill.offlinewaitingcount\", [[\"count\", 0]])",
@@ -364142,7 +364142,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ ready to review",
+      "logical_expected": "⁨0⁩ సమీక్షించడానికి సిద్ధంగా ఉన్నాయి",
       "message_id": "windows.pill.readytoreviewcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.pill.readytoreviewcount\", [[\"count\", 0]])",
@@ -364210,7 +364210,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "logical_expected": "మళ్ళీ పెయిరింగ్ చేయండి · ⁨0⁩ వేచి ఉన్నాయి",
       "message_id": "windows.pill.refusedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.pill.refusedwaitingcount\", [[\"count\", 0]])",
@@ -364248,7 +364248,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ syncing",
+      "logical_expected": "⁨0⁩ సింక్ అవుతున్నాయి",
       "message_id": "windows.pill.syncingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.pill.syncingcount\", [[\"count\", 0]])",
@@ -364346,7 +364346,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "sync paused · ⁨0⁩ waiting",
+      "logical_expected": "సింక్ పాజ్ అయి ఉంది · ⁨0⁩ వేచి ఉన్నాయి",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -364384,7 +364384,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ వేచి ఉన్నాయి",
       "message_id": "windows.pill.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.pill.waitingcount\", [[\"count\", 0]])",
@@ -366036,7 +366036,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ waiting longer before trying again.",
+      "logical_expected": "మళ్ళీ ప్రయత్నించడానికి ముందు ⁨0⁩ ఎక్కువ సేపు వేచి ఉన్నాయి.",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -366788,7 +366788,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "connected · ⁨0⁩ waiting",
+      "logical_expected": "కనెక్ట్ అయి ఉంది · ⁨0⁩ వేచి ఉన్నాయి",
       "message_id": "windows.tray.connectedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.tray.connectedwaitingcount\", [[\"count\", 0]])",
@@ -370910,7 +370910,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ delivered",
+      "logical_expected": "⁨0⁩ చేరాయి",
       "message_id": "windows.ui.deliveredcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.deliveredcount\", [[\"count\", 0]])",
@@ -372240,7 +372240,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ hr",
+      "logical_expected": "⁨0⁩ గం",
       "message_id": "windows.ui.hourscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.hourscount\", [[\"count\", 0]])",
@@ -373554,7 +373554,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ min",
+      "logical_expected": "⁨0⁩ ని",
       "message_id": "windows.ui.minutescount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.minutescount\", [[\"count\", 0]])",
@@ -374520,7 +374520,7 @@
         "sent": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ notes in your journal",
+      "logical_expected": "⁨sample⁩ నోట్‌లలో ⁨sample⁩ మీ జర్నల్‌లో",
       "message_id": "windows.ui.notesinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.notesinjournal\", [[\"count\", 0], [\"found\", \"sample\"], [\"sent\", \"sample\"]])",
@@ -375624,7 +375624,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "paused, ⁨0⁩ hr left",
+      "logical_expected": "పాజ్ అయి ఉంది, ⁨0⁩ గం మిగిలి ఉంది",
       "message_id": "windows.ui.pausedhoursleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.pausedhoursleft\", [[\"count\", 0]])",
@@ -375668,7 +375668,7 @@
         "minutes": "sample"
       },
       "locale": "te",
-      "logical_expected": "paused, ⁨sample⁩ ⁨sample⁩ left",
+      "logical_expected": "పాజ్ అయి ఉంది, ⁨sample⁩ ⁨sample⁩ మిగిలి ఉంది",
       "message_id": "windows.ui.pausedhoursminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.pausedhoursminutesleft\", [[\"hours\", \"sample\"], [\"minutes\", \"sample\"]])",
@@ -375736,7 +375736,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "paused, ⁨0⁩ min left",
+      "logical_expected": "పాజ్ అయి ఉంది, ⁨0⁩ ని మిగిలి ఉంది",
       "message_id": "windows.ui.pausedminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.pausedminutesleft\", [[\"count\", 0]])",
@@ -375954,7 +375954,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ pending",
+      "logical_expected": "⁨0⁩ వేచి ఉన్నాయి",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.pendingcount\", [[\"count\", 0]])",
@@ -376870,7 +376870,7 @@
         "total": "sample"
       },
       "locale": "te",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ screenshots in your journal",
+      "logical_expected": "⁨sample⁩ స్క్రీన్‌షాట్‌లలో ⁨sample⁩ మీ జర్నల్‌లో",
       "message_id": "windows.ui.screenshotsinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.screenshotsinjournal\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -387274,7 +387274,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "⁨0⁩ waiting to sync",
+      "logical_expected": "⁨0⁩ సింక్ కోసం వేచి ఉన్నాయి",
       "message_id": "windows.ui.waitingsynccount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.ui.waitingsynccount\", [[\"count\", 0]])",
@@ -394186,7 +394186,7 @@
         "display": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ more reached your journal with an excluded window blacked out",
+      "logical_expected": "อีก ⁨sample⁩ เฟรมส่งถึง journal ของคุณโดยปิดทับหน้าต่างที่เว้นไว้เป็นสีดำ",
       "message_id": "windows.exclusions.redactedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.exclusions.redactedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -396870,7 +396870,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ on",
+      "logical_expected": "เปิดอยู่ ⁨0⁩ โฟลเดอร์",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -397336,7 +397336,7 @@
         "total": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ items in your journal",
+      "logical_expected": "⁨sample⁩ จาก ⁨sample⁩ รายการอยู่ใน journal ของคุณ",
       "message_id": "windows.folders.pageprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.pageprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -397404,7 +397404,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ paused",
+      "logical_expected": "พักอยู่ ⁨0⁩ โฟลเดอร์",
       "message_id": "windows.folders.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.pausedcount\", [[\"count\", 0]])",
@@ -399482,7 +399482,7 @@
         "total": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ · ⁨sample⁩ of ⁨sample⁩ in your journal",
+      "logical_expected": "⁨sample⁩ · ⁨sample⁩ จาก ⁨sample⁩ รายการอยู่ใน journal ของคุณ",
       "message_id": "windows.folders.tileprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.tileprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"folder\", \"sample\"], [\"total\", \"sample\"]])",
@@ -399668,7 +399668,7 @@
         "display": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ waiting to sync",
+      "logical_expected": "รอซิงก์ ⁨sample⁩ รายการ",
       "message_id": "windows.folders.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.waitingcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -401354,7 +401354,7 @@
         "display": "sample"
       },
       "locale": "th",
-      "logical_expected": "paused (⁨sample⁩)",
+      "logical_expected": "พักอยู่ (⁨sample⁩)",
       "message_id": "windows.home.allpausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.home.allpausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -401398,7 +401398,7 @@
         "display": "sample"
       },
       "locale": "th",
-      "logical_expected": "running quietly (⁨sample⁩)",
+      "logical_expected": "ทำงานเงียบ ๆ (⁨sample⁩)",
       "message_id": "windows.home.allrunningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.home.allrunningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -401614,7 +401614,7 @@
         "display": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ paused",
+      "logical_expected": "⁨sample⁩ พักอยู่",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -401658,7 +401658,7 @@
         "display": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ running quietly",
+      "logical_expected": "⁨sample⁩ ทำงานเงียบ ๆ",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -401702,7 +401702,7 @@
         "running": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩, ⁨sample⁩",
+      "logical_expected": "⁨sample⁩ · ⁨sample⁩",
       "message_id": "windows.home.runningpausedpair",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.home.runningpausedpair\", [[\"paused\", \"sample\"], [\"running\", \"sample\"]])",
@@ -408870,7 +408870,7 @@
         "total": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ · ⁨0⁩ more waiting",
+      "logical_expected": "⁨sample⁩ จาก ⁨sample⁩ · รออีก ⁨0⁩ ไฟล์",
       "message_id": "windows.import.tilesendingqueued",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.tilesendingqueued\", [[\"count\", 0], [\"sent\", \"sample\"], [\"total\", \"sample\"]])",
@@ -408938,7 +408938,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "รอส่ง ⁨0⁩ ไฟล์",
       "message_id": "windows.import.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.import.waitingcount\", [[\"count\", 0]])",
@@ -412570,7 +412570,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "confirm the mark · ⁨0⁩ waiting",
+      "logical_expected": "ยืนยันเครื่องหมาย · รอส่ง ⁨0⁩ รายการ",
       "message_id": "windows.pill.heldwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.pill.heldwaitingcount\", [[\"count\", 0]])",
@@ -412638,7 +412638,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "offline · ⁨0⁩ waiting",
+      "logical_expected": "ออฟไลน์ · รอส่ง ⁨0⁩ รายการ",
       "message_id": "windows.pill.offlinewaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.pill.offlinewaitingcount\", [[\"count\", 0]])",
@@ -412676,7 +412676,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ ready to review",
+      "logical_expected": "พร้อมให้ตรวจทาน ⁨0⁩ รายการ",
       "message_id": "windows.pill.readytoreviewcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.pill.readytoreviewcount\", [[\"count\", 0]])",
@@ -412744,7 +412744,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "logical_expected": "จับคู่อีกครั้ง · รอส่ง ⁨0⁩ รายการ",
       "message_id": "windows.pill.refusedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.pill.refusedwaitingcount\", [[\"count\", 0]])",
@@ -412782,7 +412782,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ syncing",
+      "logical_expected": "กำลังซิงก์ ⁨0⁩ รายการ",
       "message_id": "windows.pill.syncingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.pill.syncingcount\", [[\"count\", 0]])",
@@ -412880,7 +412880,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "sync paused · ⁨0⁩ waiting",
+      "logical_expected": "พักการซิงก์ · รอส่ง ⁨0⁩ รายการ",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -412918,7 +412918,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "รอส่ง ⁨0⁩ รายการ",
       "message_id": "windows.pill.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.pill.waitingcount\", [[\"count\", 0]])",
@@ -414570,7 +414570,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ waiting longer before trying again.",
+      "logical_expected": "รอเวลานานขึ้นก่อนลองอีกครั้ง ⁨0⁩ รายการ",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -415322,7 +415322,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "connected · ⁨0⁩ waiting",
+      "logical_expected": "เชื่อมต่อแล้ว · รอส่ง ⁨0⁩ รายการ",
       "message_id": "windows.tray.connectedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.tray.connectedwaitingcount\", [[\"count\", 0]])",
@@ -419444,7 +419444,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ delivered",
+      "logical_expected": "ส่งถึงแล้ว ⁨0⁩ ช่วง",
       "message_id": "windows.ui.deliveredcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.deliveredcount\", [[\"count\", 0]])",
@@ -420774,7 +420774,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ hr",
+      "logical_expected": "⁨0⁩ ชม.",
       "message_id": "windows.ui.hourscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.hourscount\", [[\"count\", 0]])",
@@ -422088,7 +422088,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ min",
+      "logical_expected": "⁨0⁩ นาที",
       "message_id": "windows.ui.minutescount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.minutescount\", [[\"count\", 0]])",
@@ -423054,7 +423054,7 @@
         "sent": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ notes in your journal",
+      "logical_expected": "โน้ต ⁨sample⁩ จาก ⁨sample⁩ รายการอยู่ใน journal ของคุณ",
       "message_id": "windows.ui.notesinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.notesinjournal\", [[\"count\", 0], [\"found\", \"sample\"], [\"sent\", \"sample\"]])",
@@ -424158,7 +424158,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "paused, ⁨0⁩ hr left",
+      "logical_expected": "พักอยู่ เหลือ ⁨0⁩ ชม.",
       "message_id": "windows.ui.pausedhoursleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.pausedhoursleft\", [[\"count\", 0]])",
@@ -424202,7 +424202,7 @@
         "minutes": "sample"
       },
       "locale": "th",
-      "logical_expected": "paused, ⁨sample⁩ ⁨sample⁩ left",
+      "logical_expected": "พักอยู่ เหลือ ⁨sample⁩ ⁨sample⁩",
       "message_id": "windows.ui.pausedhoursminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.pausedhoursminutesleft\", [[\"hours\", \"sample\"], [\"minutes\", \"sample\"]])",
@@ -424270,7 +424270,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "paused, ⁨0⁩ min left",
+      "logical_expected": "พักอยู่ เหลือ ⁨0⁩ นาที",
       "message_id": "windows.ui.pausedminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.pausedminutesleft\", [[\"count\", 0]])",
@@ -424488,7 +424488,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ pending",
+      "logical_expected": "รอส่ง ⁨0⁩ ช่วง",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.pendingcount\", [[\"count\", 0]])",
@@ -425404,7 +425404,7 @@
         "total": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ screenshots in your journal",
+      "logical_expected": "ภาพหน้าจอ ⁨sample⁩ จาก ⁨sample⁩ ภาพอยู่ใน journal ของคุณ",
       "message_id": "windows.ui.screenshotsinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.screenshotsinjournal\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -435808,7 +435808,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "⁨0⁩ waiting to sync",
+      "logical_expected": "รอซิงก์ ⁨0⁩ รายการ",
       "message_id": "windows.ui.waitingsynccount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.ui.waitingsynccount\", [[\"count\", 0]])",
@@ -442720,7 +442720,7 @@
         "display": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ more reached your journal with an excluded window blacked out",
+      "logical_expected": "另有 ⁨sample⁩ 帧已送到你的 journal，其中被排除的窗口已涂黑",
       "message_id": "windows.exclusions.redactedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.exclusions.redactedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -445404,7 +445404,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ on",
+      "logical_expected": "⁨0⁩ 个已开启",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -445870,7 +445870,7 @@
         "total": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ items in your journal",
+      "logical_expected": "你的 journal 中已有 ⁨sample⁩/⁨sample⁩ 项",
       "message_id": "windows.folders.pageprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.pageprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -445938,7 +445938,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ paused",
+      "logical_expected": "⁨0⁩ 个已暂停",
       "message_id": "windows.folders.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.pausedcount\", [[\"count\", 0]])",
@@ -448016,7 +448016,7 @@
         "total": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ · ⁨sample⁩ of ⁨sample⁩ in your journal",
+      "logical_expected": "⁨sample⁩ · 你的 journal 中已有 ⁨sample⁩/⁨sample⁩",
       "message_id": "windows.folders.tileprogresscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.tileprogresscount\", [[\"count\", 0], [\"done\", \"sample\"], [\"folder\", \"sample\"], [\"total\", \"sample\"]])",
@@ -448202,7 +448202,7 @@
         "display": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ waiting to sync",
+      "logical_expected": "⁨sample⁩ 项等待同步",
       "message_id": "windows.folders.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.waitingcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -449888,7 +449888,7 @@
         "display": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "paused (⁨sample⁩)",
+      "logical_expected": "已暂停（⁨sample⁩）",
       "message_id": "windows.home.allpausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.home.allpausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -449932,7 +449932,7 @@
         "display": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "running quietly (⁨sample⁩)",
+      "logical_expected": "安静运行（⁨sample⁩）",
       "message_id": "windows.home.allrunningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.home.allrunningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -450148,7 +450148,7 @@
         "display": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ paused",
+      "logical_expected": "⁨sample⁩ 项已暂停",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -450192,7 +450192,7 @@
         "display": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ running quietly",
+      "logical_expected": "⁨sample⁩ 项安静运行",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -450236,7 +450236,7 @@
         "running": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩, ⁨sample⁩",
+      "logical_expected": "⁨sample⁩，⁨sample⁩",
       "message_id": "windows.home.runningpausedpair",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.home.runningpausedpair\", [[\"paused\", \"sample\"], [\"running\", \"sample\"]])",
@@ -457404,7 +457404,7 @@
         "total": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ · ⁨0⁩ more waiting",
+      "logical_expected": "⁨sample⁩/⁨sample⁩ · 另有 ⁨0⁩ 项等待",
       "message_id": "windows.import.tilesendingqueued",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.tilesendingqueued\", [[\"count\", 0], [\"sent\", \"sample\"], [\"total\", \"sample\"]])",
@@ -457472,7 +457472,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ 项等待",
       "message_id": "windows.import.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.import.waitingcount\", [[\"count\", 0]])",
@@ -461104,7 +461104,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "confirm the mark · ⁨0⁩ waiting",
+      "logical_expected": "确认标记 · ⁨0⁩ 项等待",
       "message_id": "windows.pill.heldwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.pill.heldwaitingcount\", [[\"count\", 0]])",
@@ -461172,7 +461172,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "offline · ⁨0⁩ waiting",
+      "logical_expected": "离线 · ⁨0⁩ 项等待",
       "message_id": "windows.pill.offlinewaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.pill.offlinewaitingcount\", [[\"count\", 0]])",
@@ -461210,7 +461210,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ ready to review",
+      "logical_expected": "⁨0⁩ 项可以检查了",
       "message_id": "windows.pill.readytoreviewcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.pill.readytoreviewcount\", [[\"count\", 0]])",
@@ -461278,7 +461278,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "pair again · ⁨0⁩ waiting",
+      "logical_expected": "重新配对 · ⁨0⁩ 项等待",
       "message_id": "windows.pill.refusedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.pill.refusedwaitingcount\", [[\"count\", 0]])",
@@ -461316,7 +461316,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ syncing",
+      "logical_expected": "⁨0⁩ 项正在同步",
       "message_id": "windows.pill.syncingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.pill.syncingcount\", [[\"count\", 0]])",
@@ -461414,7 +461414,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "sync paused · ⁨0⁩ waiting",
+      "logical_expected": "同步已暂停 · ⁨0⁩ 项等待",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -461452,7 +461452,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ waiting",
+      "logical_expected": "⁨0⁩ 项等待",
       "message_id": "windows.pill.waitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.pill.waitingcount\", [[\"count\", 0]])",
@@ -463104,7 +463104,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ waiting longer before trying again.",
+      "logical_expected": "⁨0⁩ 份副本正在等待更长时间后再重试。",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -463856,7 +463856,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "connected · ⁨0⁩ waiting",
+      "logical_expected": "已连接 · ⁨0⁩ 项等待",
       "message_id": "windows.tray.connectedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.tray.connectedwaitingcount\", [[\"count\", 0]])",
@@ -467978,7 +467978,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ delivered",
+      "logical_expected": "⁨0⁩ 段已送达",
       "message_id": "windows.ui.deliveredcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.deliveredcount\", [[\"count\", 0]])",
@@ -469308,7 +469308,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ hr",
+      "logical_expected": "⁨0⁩ 小时",
       "message_id": "windows.ui.hourscount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.hourscount\", [[\"count\", 0]])",
@@ -470622,7 +470622,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ min",
+      "logical_expected": "⁨0⁩ 分钟",
       "message_id": "windows.ui.minutescount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.minutescount\", [[\"count\", 0]])",
@@ -471588,7 +471588,7 @@
         "sent": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ notes in your journal",
+      "logical_expected": "你的 journal 中已有 ⁨sample⁩/⁨sample⁩ 条笔记",
       "message_id": "windows.ui.notesinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.notesinjournal\", [[\"count\", 0], [\"found\", \"sample\"], [\"sent\", \"sample\"]])",
@@ -472692,7 +472692,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "paused, ⁨0⁩ hr left",
+      "logical_expected": "已暂停，剩余 ⁨0⁩ 小时",
       "message_id": "windows.ui.pausedhoursleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.pausedhoursleft\", [[\"count\", 0]])",
@@ -472736,7 +472736,7 @@
         "minutes": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "paused, ⁨sample⁩ ⁨sample⁩ left",
+      "logical_expected": "已暂停，剩余 ⁨sample⁩ ⁨sample⁩",
       "message_id": "windows.ui.pausedhoursminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.pausedhoursminutesleft\", [[\"hours\", \"sample\"], [\"minutes\", \"sample\"]])",
@@ -472804,7 +472804,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "paused, ⁨0⁩ min left",
+      "logical_expected": "已暂停，剩余 ⁨0⁩ 分钟",
       "message_id": "windows.ui.pausedminutesleft",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.pausedminutesleft\", [[\"count\", 0]])",
@@ -473022,7 +473022,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ pending",
+      "logical_expected": "⁨0⁩ 段待处理",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.pendingcount\", [[\"count\", 0]])",
@@ -473938,7 +473938,7 @@
         "total": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ of ⁨sample⁩ screenshots in your journal",
+      "logical_expected": "你的 journal 中已有 ⁨sample⁩/⁨sample⁩ 张截图",
       "message_id": "windows.ui.screenshotsinjournal",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.screenshotsinjournal\", [[\"count\", 0], [\"done\", \"sample\"], [\"total\", \"sample\"]])",
@@ -484342,7 +484342,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ waiting to sync",
+      "logical_expected": "⁨0⁩ 项等待同步",
       "message_id": "windows.ui.waitingsynccount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.waitingsynccount\", [[\"count\", 0]])",

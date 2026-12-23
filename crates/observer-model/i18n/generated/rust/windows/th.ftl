@@ -379,8 +379,7 @@ m77696e646f77732e6578636c7573696f6e732e6163746976697479 = { $i18nCategory ->
 }
 
 m77696e646f77732e6578636c7573696f6e732e7265646163746564636f756e74 = { $i18nCategory ->
-    [one] { $display } more reached your journal with an excluded window blacked out
-   *[other] { $display } more reached your journal with an excluded window blacked out
+   *[other] อีก { $display } เฟรมส่งถึง journal ของคุณโดยปิดทับหน้าต่างที่เว้นไว้เป็นสีดำ
 }
 
 m77696e646f77732e6578706f72742e736176696e6766726f6d6a6f75726e616c = กำลังบันทึกสำเนาจาก journal ของคุณ
@@ -546,8 +545,7 @@ m77696e646f77732e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = แอ
 m77696e646f77732e666f6c646572732e6f6666 = โฟลเดอร์นี้ปิดอยู่ สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่
 
 m77696e646f77732e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } on
-   *[other] { NUMBER($count, useGrouping: 0) } on
+   *[other] เปิดอยู่ { NUMBER($count, useGrouping: 0) } โฟลเดอร์
 }
 
 m77696e646f77732e666f6c646572732e6f6e65696e74726f = เมื่อเปิดใช้ แอป solstone จะรับการเปลี่ยนแปลงจาก { $folder } และเพิ่มลงใน journal ของคุณเป็นช่วงละ 5 นาที
@@ -575,15 +573,13 @@ m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465 = ใช้โ�
 m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473 = โฟลเดอร์ภาพหน้าจอของคุณ ({ $name })
 
 m77696e646f77732e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $done } of { $total } item in your journal
-   *[other] { $done } of { $total } items in your journal
+   *[other] { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 }
 
 m77696e646f77732e666f6c646572732e706175736564636f6d7075746572 = ข้อมูลที่เปลี่ยนแปลงยังรออยู่บนพีซีเครื่องนี้
 
 m77696e646f77732e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } paused
-   *[other] { NUMBER($count, useGrouping: 0) } paused
+   *[other] พักอยู่ { NUMBER($count, useGrouping: 0) } โฟลเดอร์
 }
 
 m77696e646f77732e666f6c646572732e706175736564666f6c646572 = คุณพักการซิงก์โฟลเดอร์นี้ไว้ ข้อมูลที่เปลี่ยนแปลงจะรออยู่บนพีซีเครื่องนี้จนกว่าคุณจะทำต่อ
@@ -721,8 +717,7 @@ m77696e646f77732e666f6c646572732e737461727466726f6d746f646179 = เริ่ม�
 m77696e646f77732e666f6c646572732e7374617973 = สิ่งที่อยู่ใน journal ของคุณแล้วจะยังอยู่แม้คุณจะลบไฟล์จากโฟลเดอร์ พัก หรือปิดการตั้งค่านี้
 
 m77696e646f77732e666f6c646572732e74696c6570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $folder } · { $done } of { $total } in your journal
-   *[other] { $folder } · { $done } of { $total } in your journal
+   *[other] { $folder } · { $done } จาก { $total } รายการอยู่ใน journal ของคุณ
 }
 
 m77696e646f77732e666f6c646572732e74696c657469746c65 = โฟลเดอร์
@@ -734,8 +729,7 @@ m77696e646f77732e666f6c646572732e756e706169726564 = ข้อมูลที่�
 m77696e646f77732e666f6c646572732e756e7265616461626c65 = อ่าน { $folder } ไม่ได้
 
 m77696e646f77732e666f6c646572732e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } waiting to sync
-   *[other] { $display } waiting to sync
+   *[other] รอซิงก์ { $display } รายการ
 }
 
 m77696e646f77732e666f6c646572732e77686174636f6d6573696e = ข้อมูลที่จะรับ
@@ -849,13 +843,11 @@ m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74 = { $i18nCategory ->
 m77696e646f77732e686f6d652e6164646d6f7265737562 = พีซีเครื่องนี้ journal รายการนำเข้า
 
 m77696e646f77732e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
-    [one] paused ({ $display })
-   *[other] paused ({ $display })
+   *[other] พักอยู่ ({ $display })
 }
 
 m77696e646f77732e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] running quietly ({ $display })
-   *[other] running quietly ({ $display })
+   *[other] ทำงานเงียบ ๆ ({ $display })
 }
 
 m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77 = ไว้ทีหลัง
@@ -871,16 +863,14 @@ m77696e646f77732e686f6d652e646973636f766572796f6273696469616e6f6e65 = เปิ�
 m77696e646f77732e686f6d652e646973636f766572797475726e6f6e = เปิดใช้
 
 m77696e646f77732e686f6d652e706175736564636f756e74 = { $i18nCategory ->
-    [one] { $display } paused
-   *[other] { $display } paused
+   *[other] { $display } พักอยู่
 }
 
 m77696e646f77732e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } running quietly
-   *[other] { $display } running quietly
+   *[other] { $display } ทำงานเงียบ ๆ
 }
 
-m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
+m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972 = { $running } · { $paused }
 
 m77696e646f77732e686f6d652e74696c652e613131792e68696e74 = เปิดไทล์นี้
 
@@ -1319,15 +1309,13 @@ m77696e646f77732e696d706f72742e74696c6573656e64696e67636f756e74 = { $i18nCategor
 }
 
 m77696e646f77732e696d706f72742e74696c6573656e64696e67717565756564 = { $i18nCategory ->
-    [one] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
-   *[other] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+   *[other] { $sent } จาก { $total } · รออีก { NUMBER($count, useGrouping: 0) } ไฟล์
 }
 
 m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = กำลังรอ journal ของคุณ
 
 m77696e646f77732e696d706f72742e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] รอส่ง { NUMBER($count, useGrouping: 0) } ไฟล์
 }
 
 m77696e646f77732e6c6f63616c2e636f6e6669726d = เมื่อคุณยืนยัน ความทรงจำที่รออยู่จะส่งไปยัง journal นี้
@@ -1563,32 +1551,27 @@ m77696e646f77732e706169722e756e7265616461626c65 = แสดงเครื่อ
 m77696e646f77732e70696c6c2e68656c64 = ยืนยันเครื่องหมาย
 
 m77696e646f77732e70696c6c2e68656c6477616974696e67636f756e74 = { $i18nCategory ->
-    [one] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] ยืนยันเครื่องหมาย · รอส่ง { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e70696c6c2e6f66666c696e65 = ออฟไลน์
 
 m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67636f756e74 = { $i18nCategory ->
-    [one] offline · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] offline · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] ออฟไลน์ · รอส่ง { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e70696c6c2e7265616479746f726576696577636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready to review
-   *[other] { NUMBER($count, useGrouping: 0) } ready to review
+   *[other] พร้อมให้ตรวจทาน { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e70696c6c2e72656675736564 = จับคู่อีกครั้ง
 
 m77696e646f77732e70696c6c2e7265667573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] pair again · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] pair again · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] จับคู่อีกครั้ง · รอส่ง { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } syncing
-   *[other] { NUMBER($count, useGrouping: 0) } syncing
+   *[other] กำลังซิงก์ { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = กำลังซิงก์
@@ -1596,13 +1579,11 @@ m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = กำลังซิง
 m77696e646f77732e70696c6c2e73796e63706175736564 = พักการซิงก์แล้ว
 
 m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] sync paused · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] sync paused · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] พักการซิงก์ · รอส่ง { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e70696c6c2e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] รอส่ง { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e7175616e746974792e686f757273 = { $i18nCategory ->
@@ -1718,8 +1699,7 @@ m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = บนพีซ�
 m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = รายการที่บันทึกให้เสร็จหรือส่งเข้า journal ของคุณไม่ได้ รายการจะอยู่ที่นี่เว้นแต่คุณจะนำออก
 
 m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
-   *[other] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
+   *[other] รอเวลานานขึ้นก่อนลองอีกครั้ง { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e746563686e6963616c2e72656d6f7665 = นำออก
@@ -1773,8 +1753,7 @@ m77696e646f77732e747261792e636865636b666f7275706461746573 = ตรวจสอ�
 m77696e646f77732e747261792e636f6e6e6563746564616c6c6361756768747570 = เชื่อมต่อแล้ว · ตามทันทั้งหมดแล้ว
 
 m77696e646f77732e747261792e636f6e6e656374656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] connected · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] connected · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] เชื่อมต่อแล้ว · รอส่ง { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e747261792e6c6573737468616e616d696e757465 = ไม่ถึง 1 นาที
@@ -2036,8 +2015,7 @@ m77696e646f77732e75692e64617961676f = { $i18nCategory ->
 m77696e646f77732e75692e646563656d626572 = ธันวาคม
 
 m77696e646f77732e75692e64656c697665726564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } delivered
-   *[other] { NUMBER($count, useGrouping: 0) } delivered
+   *[other] ส่งถึงแล้ว { NUMBER($count, useGrouping: 0) } ช่วง
 }
 
 m77696e646f77732e75692e6465736b746f706163746976697479 = กิจกรรมบนเดสก์ท็อป
@@ -2127,8 +2105,7 @@ m77696e646f77732e75692e686f757261676f = { $i18nCategory ->
 }
 
 m77696e646f77732e75692e686f757273636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } hr
-   *[other] { NUMBER($count, useGrouping: 0) } hr
+   *[other] { NUMBER($count, useGrouping: 0) } ชม.
 }
 
 m77696e646f77732e75692e686f776f6674656e746f636865636b666f7275706461746573 = ความถี่ในการตรวจสอบการอัปเดต
@@ -2218,8 +2195,7 @@ m77696e646f77732e75692e6d696e75746561676f = { $i18nCategory ->
 }
 
 m77696e646f77732e75692e6d696e75746573636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } min
-   *[other] { NUMBER($count, useGrouping: 0) } min
+   *[other] { NUMBER($count, useGrouping: 0) } นาที
 }
 
 m77696e646f77732e75692e6d6f726561626f757474686973 = ข้อมูลเพิ่มเติม
@@ -2283,8 +2259,7 @@ m77696e646f77732e75692e6e6f74617661696c61626c6572696768746e6f77 = ตอนน�
 m77696e646f77732e75692e6e6f74636865636b6564666f7275706461746573796574 = ยังไม่ได้ตรวจสอบการอัปเดต
 
 m77696e646f77732e75692e6e6f746573696e6a6f75726e616c = { $i18nCategory ->
-    [one] { $sent } of { $found } note in your journal
-   *[other] { $sent } of { $found } notes in your journal
+   *[other] โน้ต { $sent } จาก { $found } รายการอยู่ใน journal ของคุณ
 }
 
 m77696e646f77732e75692e6e6f74676f696e67746f796f75726a6f75726e616c72696768746e6f77656163686f6e6573617973776879 = ตอนนี้ยังไม่ส่งเข้า journal ของคุณ ดูเหตุผลได้ในแต่ละรายการ
@@ -2358,17 +2333,15 @@ m77696e646f77732e75692e7061697277697468796f75726a6f75726e616c6669727374 = จั
 m77696e646f77732e75692e706172747661756c7463616e74626572656164 = อ่าน vault นี้บางส่วนไม่ได้ ตรวจสอบสิทธิ์ของโฟลเดอร์ภายใน ส่วนที่เหลือจะยังส่งไปยัง journal ของคุณ
 
 m77696e646f77732e75692e706175736564686f7572736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } hr left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } hr left
+   *[other] พักอยู่ เหลือ { NUMBER($count, useGrouping: 0) } ชม.
 }
 
-m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674 = paused, { $hours } { $minutes } left
+m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674 = พักอยู่ เหลือ { $hours } { $minutes }
 
 m77696e646f77732e75692e7061757365646c6573737468616e616d696e7574656c656674 = พักอยู่ เหลือไม่ถึง 1 นาที
 
 m77696e646f77732e75692e7061757365646d696e757465736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } min left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } min left
+   *[other] พักอยู่ เหลือ { NUMBER($count, useGrouping: 0) } นาที
 }
 
 m77696e646f77732e75692e706175736564756e74696c796f75726573756d65 = พักอยู่จนกว่าคุณจะทำต่อ
@@ -2384,8 +2357,7 @@ m77696e646f77732e75692e7061757365726573756d65 = พัก / ทำต่อ
 m77696e646f77732e75692e706175736573616c6c736f7572636573 = พักทุกแหล่งข้อมูล
 
 m77696e646f77732e75692e70656e64696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } pending
-   *[other] { NUMBER($count, useGrouping: 0) } pending
+   *[other] รอส่ง { NUMBER($count, useGrouping: 0) } ช่วง
 }
 
 m77696e646f77732e75692e706c616365686f6c646572 = วางลิงก์จับคู่จาก journal ของคุณ
@@ -2441,8 +2413,7 @@ m77696e646f77732e75692e73637265656e73686f7473 = ภาพหน้าจอ
 m77696e646f77732e75692e73637265656e73686f7473616c7265616479696e796f75726a6f75726e616c6172656e7462726f75676874696e616761 = ภาพหน้าจอที่อยู่ใน journal ของคุณแล้วจะไม่ถูกนำเข้าซ้ำ
 
 m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c = { $i18nCategory ->
-    [one] { $done } of { $total } screenshot in your journal
-   *[other] { $done } of { $total } screenshots in your journal
+   *[other] ภาพหน้าจอ { $done } จาก { $total } ภาพอยู่ใน journal ของคุณ
 }
 
 m77696e646f77732e75692e73637265656e73686f7473796f7574616b657768696c65697473706175736564646f6e74636f6d65696e = ภาพหน้าจอที่คุณถ่ายขณะพักจะไม่ถูกนำเข้า
@@ -3166,8 +3137,7 @@ m77696e646f77732e75692e77616974696e676a6f75726e616c757064617465 = กำลั�
 m77696e646f77732e75692e77616974696e6772656163686a6f75726e616c = รอเชื่อมต่อกับ journal ของคุณ
 
 m77696e646f77732e75692e77616974696e6773796e63636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting to sync
-   *[other] { NUMBER($count, useGrouping: 0) } waiting to sync
+   *[other] รอซิงก์ { NUMBER($count, useGrouping: 0) } รายการ
 }
 
 m77696e646f77732e75692e77616974696e67746f676f746f796f75726a6f75726e616c = รอส่งเข้า journal ของคุณ

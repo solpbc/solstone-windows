@@ -2701,7 +2701,7 @@ windows.local.pasteplaceholder = 粘贴配对链接
 windows.ui.amountsince = { $total }，自 { $date } 起
 
 windows.exclusions.redactedcount = { $count ->
-   *[other] 另有 { $display } 帧在涂黑排除窗口后已送到你的 journal
+   *[other] 另有 { $display } 帧已送到你的 journal，其中被排除的窗口已涂黑
     }
 
 windows.folders.oncount = { $count ->

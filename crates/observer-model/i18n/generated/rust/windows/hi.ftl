@@ -384,8 +384,8 @@ m77696e646f77732e6578636c7573696f6e732e6163746976697479 = { $i18nCategory ->
 }
 
 m77696e646f77732e6578636c7573696f6e732e7265646163746564636f756e74 = { $i18nCategory ->
-    [one] { $display } more reached your journal with an excluded window blacked out
-   *[other] { $display } more reached your journal with an excluded window blacked out
+    [one] { $display } और फ़्रेम आपके जर्नल तक पहुँचा, जिसमें शामिल न की गई विंडो काली कर दी गई थी
+   *[other] { $display } और फ़्रेम आपके जर्नल तक पहुँचे, जिनमें शामिल न की गई विंडो काली कर दी गई थी
 }
 
 m77696e646f77732e6578706f72742e736176696e6766726f6d6a6f75726e616c = आपके जर्नल से कॉपी सहेजी जा रही है।
@@ -551,8 +551,8 @@ m77696e646f77732e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = आप
 m77696e646f77732e666f6c646572732e6f6666 = यह फ़ोल्डर बंद है। आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
 
 m77696e646f77732e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } on
-   *[other] { NUMBER($count, useGrouping: 0) } on
+    [one] { NUMBER($count, useGrouping: 0) } चालू
+   *[other] { NUMBER($count, useGrouping: 0) } चालू
 }
 
 m77696e646f77732e666f6c646572732e6f6e65696e74726f = इसके चालू रहने पर solstone ऐप { $folder } से बदलाव लेता है और उन्हें 5 मिनट के खंडों में आपके जर्नल में जोड़ता है।
@@ -580,15 +580,15 @@ m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465 = फिर भ�
 m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473 = आपका स्क्रीनशॉट फ़ोल्डर ({ $name })
 
 m77696e646f77732e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $done } of { $total } item in your journal
-   *[other] { $done } of { $total } items in your journal
+    [one] { $total } में से { $done } आइटम आपके जर्नल में
+   *[other] { $total } में से { $done } आइटम आपके जर्नल में
 }
 
 m77696e646f77732e666f6c646572732e706175736564636f6d7075746572 = बदलाव इस PC पर रहते हैं।
 
 m77696e646f77732e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } paused
-   *[other] { NUMBER($count, useGrouping: 0) } paused
+    [one] { NUMBER($count, useGrouping: 0) } रुका है
+   *[other] { NUMBER($count, useGrouping: 0) } रुके हैं
 }
 
 m77696e646f77732e666f6c646572732e706175736564666f6c646572 = आपने इस फ़ोल्डर का सिंक रोक दिया है। फिर शुरू करने तक बदलाव इस PC पर रहते हैं।
@@ -732,8 +732,8 @@ m77696e646f77732e666f6c646572732e737461727466726f6d746f646179 = आज से �
 m77696e646f77732e666f6c646572732e7374617973 = फ़ोल्डर से फ़ाइल मिटाने, रोकने या बंद करने पर आपके जर्नल में पहले से मौजूद डेटा वहीं रहता है।
 
 m77696e646f77732e666f6c646572732e74696c6570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $folder } · { $done } of { $total } in your journal
-   *[other] { $folder } · { $done } of { $total } in your journal
+    [one] { $folder } · { $total } में से { $done } आपके जर्नल में
+   *[other] { $folder } · { $total } में से { $done } आपके जर्नल में
 }
 
 m77696e646f77732e666f6c646572732e74696c657469746c65 = फ़ोल्डर
@@ -745,8 +745,8 @@ m77696e646f77732e666f6c646572732e756e706169726564 = किसी जर्नल
 m77696e646f77732e666f6c646572732e756e7265616461626c65 = { $folder } पढ़ा नहीं जा सकता।
 
 m77696e646f77732e666f6c646572732e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } waiting to sync
-   *[other] { $display } waiting to sync
+    [one] { $display } सिंक होने की प्रतीक्षा में
+   *[other] { $display } सिंक होने की प्रतीक्षा में
 }
 
 m77696e646f77732e666f6c646572732e77686174636f6d6573696e = क्या आता है
@@ -861,13 +861,13 @@ m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74 = { $i18nCategory ->
 m77696e646f77732e686f6d652e6164646d6f7265737562 = यह PC, जर्नल, इंपोर्ट
 
 m77696e646f77732e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
-    [one] paused ({ $display })
-   *[other] paused ({ $display })
+    [one] रुका ({ $display })
+   *[other] रुके ({ $display })
 }
 
 m77696e646f77732e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] running quietly ({ $display })
-   *[other] running quietly ({ $display })
+    [one] चुपचाप सक्रिय ({ $display })
+   *[other] चुपचाप सक्रिय ({ $display })
 }
 
 m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77 = अभी नहीं
@@ -884,13 +884,13 @@ m77696e646f77732e686f6d652e646973636f766572796f6273696469616e6f6e65 = { $vault }
 m77696e646f77732e686f6d652e646973636f766572797475726e6f6e = चालू करें
 
 m77696e646f77732e686f6d652e706175736564636f756e74 = { $i18nCategory ->
-    [one] { $display } paused
-   *[other] { $display } paused
+    [one] { $display } रुका
+   *[other] { $display } रुके
 }
 
 m77696e646f77732e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } running quietly
-   *[other] { $display } running quietly
+    [one] { $display } चुपचाप सक्रिय
+   *[other] { $display } चुपचाप सक्रिय
 }
 
 m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
@@ -1347,15 +1347,15 @@ m77696e646f77732e696d706f72742e74696c6573656e64696e67636f756e74 = { $i18nCategor
 }
 
 m77696e646f77732e696d706f72742e74696c6573656e64696e67717565756564 = { $i18nCategory ->
-    [one] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
-   *[other] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+    [one] { $total } में से { $sent } · { NUMBER($count, useGrouping: 0) } और प्रतीक्षा में
+   *[other] { $total } में से { $sent } · { NUMBER($count, useGrouping: 0) } और प्रतीक्षा में
 }
 
 m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = आपके जर्नल की प्रतीक्षा
 
 m77696e646f77732e696d706f72742e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+    [one] { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
+   *[other] { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
 }
 
 m77696e646f77732e6c6f63616c2e636f6e6669726d = पुष्टि करने पर, प्रतीक्षा में मौजूद आपकी यादें इस जर्नल में जाएँगी।
@@ -1592,32 +1592,32 @@ m77696e646f77732e706169722e756e7265616461626c65 = आपके जर्नल �
 m77696e646f77732e70696c6c2e68656c64 = निशान की पुष्टि करें
 
 m77696e646f77732e70696c6c2e68656c6477616974696e67636f756e74 = { $i18nCategory ->
-    [one] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
+    [one] निशान की पुष्टि करें · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
+   *[other] निशान की पुष्टि करें · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
 }
 
 m77696e646f77732e70696c6c2e6f66666c696e65 = ऑफ़लाइन
 
 m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67636f756e74 = { $i18nCategory ->
-    [one] offline · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] offline · { NUMBER($count, useGrouping: 0) } waiting
+    [one] ऑफ़लाइन · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
+   *[other] ऑफ़लाइन · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
 }
 
 m77696e646f77732e70696c6c2e7265616479746f726576696577636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready to review
-   *[other] { NUMBER($count, useGrouping: 0) } ready to review
+    [one] { NUMBER($count, useGrouping: 0) } समीक्षा के लिए तैयार
+   *[other] { NUMBER($count, useGrouping: 0) } समीक्षा के लिए तैयार
 }
 
 m77696e646f77732e70696c6c2e72656675736564 = फिर जोड़ी बनाएँ
 
 m77696e646f77732e70696c6c2e7265667573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] pair again · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] pair again · { NUMBER($count, useGrouping: 0) } waiting
+    [one] फिर जोड़ी बनाएँ · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
+   *[other] फिर जोड़ी बनाएँ · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
 }
 
 m77696e646f77732e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } syncing
-   *[other] { NUMBER($count, useGrouping: 0) } syncing
+    [one] { NUMBER($count, useGrouping: 0) } सिंक हो रहा है
+   *[other] { NUMBER($count, useGrouping: 0) } सिंक हो रहे हैं
 }
 
 m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = सिंक हो रहा है
@@ -1625,13 +1625,13 @@ m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = सिंक हो र�
 m77696e646f77732e70696c6c2e73796e63706175736564 = सिंक रुका है
 
 m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] sync paused · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] sync paused · { NUMBER($count, useGrouping: 0) } waiting
+    [one] सिंक रुका है · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
+   *[other] सिंक रुका है · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
 }
 
 m77696e646f77732e70696c6c2e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+    [one] { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
+   *[other] { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
 }
 
 m77696e646f77732e7175616e746974792e686f757273 = { $i18nCategory ->
@@ -1756,8 +1756,8 @@ m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = इस PC पर
 m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = वे आइटम जो सहेजे नहीं जा सके या आपके जर्नल में नहीं जा सके। हटाने तक ये यहीं रहते हैं।
 
 m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
-   *[other] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
+    [one] फिर कोशिश करने से पहले { NUMBER($count, useGrouping: 0) } ज़्यादा देर प्रतीक्षा कर रही है।
+   *[other] फिर कोशिश करने से पहले { NUMBER($count, useGrouping: 0) } ज़्यादा देर प्रतीक्षा कर रही हैं।
 }
 
 m77696e646f77732e746563686e6963616c2e72656d6f7665 = हटाएँ
@@ -1815,8 +1815,8 @@ m77696e646f77732e747261792e636865636b666f7275706461746573 = अपडेट क�
 m77696e646f77732e747261792e636f6e6e6563746564616c6c6361756768747570 = कनेक्शन है · सब पूरा है
 
 m77696e646f77732e747261792e636f6e6e656374656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] connected · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] connected · { NUMBER($count, useGrouping: 0) } waiting
+    [one] कनेक्शन है · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
+   *[other] कनेक्शन है · { NUMBER($count, useGrouping: 0) } प्रतीक्षा में
 }
 
 m77696e646f77732e747261792e6c6573737468616e616d696e757465 = एक मिनट से कम
@@ -2079,8 +2079,8 @@ m77696e646f77732e75692e64617961676f = { $i18nCategory ->
 m77696e646f77732e75692e646563656d626572 = दिसंबर
 
 m77696e646f77732e75692e64656c697665726564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } delivered
-   *[other] { NUMBER($count, useGrouping: 0) } delivered
+    [one] { NUMBER($count, useGrouping: 0) } पहुँच गया
+   *[other] { NUMBER($count, useGrouping: 0) } पहुँच गए
 }
 
 m77696e646f77732e75692e6465736b746f706163746976697479 = डेस्कटॉप गतिविधि
@@ -2171,8 +2171,8 @@ m77696e646f77732e75692e686f757261676f = { $i18nCategory ->
 }
 
 m77696e646f77732e75692e686f757273636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } hr
-   *[other] { NUMBER($count, useGrouping: 0) } hr
+    [one] { NUMBER($count, useGrouping: 0) } घंटा
+   *[other] { NUMBER($count, useGrouping: 0) } घंटे
 }
 
 m77696e646f77732e75692e686f776f6674656e746f636865636b666f7275706461746573 = अपडेट कितनी बार ढूँढ़ें
@@ -2263,8 +2263,8 @@ m77696e646f77732e75692e6d696e75746561676f = { $i18nCategory ->
 }
 
 m77696e646f77732e75692e6d696e75746573636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } min
-   *[other] { NUMBER($count, useGrouping: 0) } min
+    [one] { NUMBER($count, useGrouping: 0) } मिनट
+   *[other] { NUMBER($count, useGrouping: 0) } मिनट
 }
 
 m77696e646f77732e75692e6d6f726561626f757474686973 = इसके बारे में और जानें
@@ -2328,8 +2328,8 @@ m77696e646f77732e75692e6e6f74617661696c61626c6572696768746e6f77 = अभी उ�
 m77696e646f77732e75692e6e6f74636865636b6564666f7275706461746573796574 = अभी तक अपडेट की जाँच नहीं हुई
 
 m77696e646f77732e75692e6e6f746573696e6a6f75726e616c = { $i18nCategory ->
-    [one] { $sent } of { $found } note in your journal
-   *[other] { $sent } of { $found } notes in your journal
+    [one] { $found } में से { $sent } नोट आपके जर्नल में
+   *[other] { $found } में से { $sent } नोट आपके जर्नल में
 }
 
 m77696e646f77732e75692e6e6f74676f696e67746f796f75726a6f75726e616c72696768746e6f77656163686f6e6573617973776879 = अभी आपके जर्नल में नहीं जा रहे हैं। हर आइटम के साथ उसकी वजह दी गई है।
@@ -2403,17 +2403,17 @@ m77696e646f77732e75692e7061697277697468796f75726a6f75726e616c6669727374 = पह
 m77696e646f77732e75692e706172747661756c7463616e74626572656164 = इस वॉल्ट का कुछ हिस्सा पढ़ा नहीं जा सकता। इसके अंदर के फ़ोल्डरों की अनुमतियाँ जाँचें। वॉल्ट का बाकी हिस्सा आपके जर्नल में जाता रहेगा।
 
 m77696e646f77732e75692e706175736564686f7572736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } hr left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } hr left
+    [one] रुका है, { NUMBER($count, useGrouping: 0) } घंटा बाकी
+   *[other] रुका है, { NUMBER($count, useGrouping: 0) } घंटे बाकी
 }
 
-m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674 = paused, { $hours } { $minutes } left
+m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674 = रुका है, { $hours } { $minutes } बाकी
 
 m77696e646f77732e75692e7061757365646c6573737468616e616d696e7574656c656674 = रुका है, एक मिनट से कम बाकी
 
 m77696e646f77732e75692e7061757365646d696e757465736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } min left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } min left
+    [one] रुका है, { NUMBER($count, useGrouping: 0) } मिनट बाकी
+   *[other] रुका है, { NUMBER($count, useGrouping: 0) } मिनट बाकी
 }
 
 m77696e646f77732e75692e706175736564756e74696c796f75726573756d65 = आपके फिर शुरू करने तक रुका है
@@ -2429,8 +2429,8 @@ m77696e646f77732e75692e7061757365726573756d65 = रोकें / फिर श�
 m77696e646f77732e75692e706175736573616c6c736f7572636573 = सभी डेटा स्रोत रोकता है।
 
 m77696e646f77732e75692e70656e64696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } pending
-   *[other] { NUMBER($count, useGrouping: 0) } pending
+    [one] { NUMBER($count, useGrouping: 0) } बाकी
+   *[other] { NUMBER($count, useGrouping: 0) } बाकी
 }
 
 m77696e646f77732e75692e706c616365686f6c646572 = अपने जर्नल से जोड़ी बनाने का लिंक पेस्ट करें
@@ -2486,8 +2486,8 @@ m77696e646f77732e75692e73637265656e73686f7473 = स्क्रीनशॉट
 m77696e646f77732e75692e73637265656e73686f7473616c7265616479696e796f75726a6f75726e616c6172656e7462726f75676874696e616761 = आपके जर्नल में पहले से मौजूद स्क्रीनशॉट दोबारा नहीं लिए जाते।
 
 m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c = { $i18nCategory ->
-    [one] { $done } of { $total } screenshot in your journal
-   *[other] { $done } of { $total } screenshots in your journal
+    [one] { $total } में से { $done } स्क्रीनशॉट आपके जर्नल में
+   *[other] { $total } में से { $done } स्क्रीनशॉट आपके जर्नल में
 }
 
 m77696e646f77732e75692e73637265656e73686f7473796f7574616b657768696c65697473706175736564646f6e74636f6d65696e = इसके रुके रहने के दौरान लिए गए स्क्रीनशॉट नहीं आते।
@@ -3256,8 +3256,8 @@ m77696e646f77732e75692e77616974696e676a6f75726e616c757064617465 = जर्न�
 m77696e646f77732e75692e77616974696e6772656163686a6f75726e616c = आपके जर्नल तक पहुँचने की प्रतीक्षा
 
 m77696e646f77732e75692e77616974696e6773796e63636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting to sync
-   *[other] { NUMBER($count, useGrouping: 0) } waiting to sync
+    [one] { NUMBER($count, useGrouping: 0) } सिंक होने की प्रतीक्षा में
+   *[other] { NUMBER($count, useGrouping: 0) } सिंक होने की प्रतीक्षा में
 }
 
 m77696e646f77732e75692e77616974696e67746f676f746f796f75726a6f75726e616c = आपके जर्नल में जाने की प्रतीक्षा

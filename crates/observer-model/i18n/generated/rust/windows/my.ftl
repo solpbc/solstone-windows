@@ -379,8 +379,7 @@ m77696e646f77732e6578636c7573696f6e732e6163746976697479 = { $i18nCategory ->
 }
 
 m77696e646f77732e6578636c7573696f6e732e7265646163746564636f756e74 = { $i18nCategory ->
-    [one] { $display } more reached your journal with an excluded window blacked out
-   *[other] { $display } more reached your journal with an excluded window blacked out
+   *[other] နောက်ထပ် { $display } ခုတွင် ချန်ထားသည့် ဝင်းဒိုးကို အမည်းဖြင့် ဖုံးပြီး သင့်ဂျာနယ်ထဲ ရောက်ရှိခဲ့သည်
 }
 
 m77696e646f77732e6578706f72742e736176696e6766726f6d6a6f75726e616c = ဂျာနယ်မှ မိတ္တူတစ်ခုကို သိမ်းနေသည်။
@@ -546,8 +545,7 @@ m77696e646f77732e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = အတ
 m77696e646f77732e666f6c646572732e6f6666 = ဤဖိုင်တွဲကို ပိတ်ထားသည်။ ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
 
 m77696e646f77732e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } on
-   *[other] { NUMBER($count, useGrouping: 0) } on
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ဖွင့်ထားသည်
 }
 
 m77696e646f77732e666f6c646572732e6f6e65696e74726f = ယင်းကို ဖွင့်ထားချိန်တွင် solstone အက်ပ်က { $folder } မှ ပြောင်းလဲမှုများကို လက်ခံပြီး ဂျာနယ်ထဲ 5 မိနစ်စာ အပိုင်းများအဖြစ် ထည့်သည်။
@@ -575,15 +573,13 @@ m77696e646f77732e666f6c646572732e6f7665726c61706f76657272696465 = ဤဖို�
 m77696e646f77732e666f6c646572732e6f7665726c617073637265656e73686f7473 = မျက်နှာပြင်ပုံ ဖိုင်တွဲ ({ $name })
 
 m77696e646f77732e666f6c646572732e7061676570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $done } of { $total } item in your journal
-   *[other] { $done } of { $total } items in your journal
+   *[other] { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 }
 
 m77696e646f77732e666f6c646572732e706175736564636f6d7075746572 = ပြောင်းလဲမှုများ ဤ PC တွင် စောင့်နေသည်။
 
 m77696e646f77732e666f6c646572732e706175736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } paused
-   *[other] { NUMBER($count, useGrouping: 0) } paused
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ခဏရပ်ထားသည်
 }
 
 m77696e646f77732e666f6c646572732e706175736564666f6c646572 = ဤဖိုင်တွဲအတွက် ထပ်တူညှိမှုကို ခဏရပ်ထားသည်။ ပြန်မစမချင်း ပြောင်းလဲမှုများ ဤ PC တွင် စောင့်နေသည်။
@@ -721,8 +717,7 @@ m77696e646f77732e666f6c646572732e737461727466726f6d746f646179 = ယနေ့မ�
 m77696e646f77732e666f6c646572732e7374617973 = ဖိုင်တွဲမှ ဖိုင်တစ်ခု ဖျက်လျှင်၊ ခဏရပ်လျှင် သို့မဟုတ် ယင်းကို ပိတ်လျှင် ဂျာနယ်ထဲ ရှိပြီးသားအရာများ ဆက်ရှိနေမည်။
 
 m77696e646f77732e666f6c646572732e74696c6570726f6772657373636f756e74 = { $i18nCategory ->
-    [one] { $folder } · { $done } of { $total } in your journal
-   *[other] { $folder } · { $done } of { $total } in your journal
+   *[other] { $folder } · { $total } ခုအနက် { $done } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 }
 
 m77696e646f77732e666f6c646572732e74696c657469746c65 = ဖိုင်တွဲများ
@@ -734,8 +729,7 @@ m77696e646f77732e666f6c646572732e756e706169726564 = ဂျာနယ်တစ်�
 m77696e646f77732e666f6c646572732e756e7265616461626c65 = { $folder } ကို ဖတ်မရပါ။
 
 m77696e646f77732e666f6c646572732e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } waiting to sync
-   *[other] { $display } waiting to sync
+   *[other] { $display } ခု ထပ်တူညှိရန် စောင့်နေသည်
 }
 
 m77696e646f77732e666f6c646572732e77686174636f6d6573696e = ဝင်လာမည့် အရာများ
@@ -849,13 +843,11 @@ m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74 = { $i18nCategory ->
 m77696e646f77732e686f6d652e6164646d6f7265737562 = ဤ PC၊ ဂျာနယ်၊ ထည့်သွင်းမှုများ
 
 m77696e646f77732e686f6d652e616c6c706175736564636f756e74 = { $i18nCategory ->
-    [one] paused ({ $display })
-   *[other] paused ({ $display })
+   *[other] ခဏရပ်ထားသည် ({ $display })
 }
 
 m77696e646f77732e686f6d652e616c6c72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] running quietly ({ $display })
-   *[other] running quietly ({ $display })
+   *[other] တိတ်တဆိတ် လည်ပတ်နေသည် ({ $display })
 }
 
 m77696e646f77732e686f6d652e646973636f766572796e6f746e6f77 = ယခု မဟုတ်သေးပါ
@@ -871,16 +863,14 @@ m77696e646f77732e686f6d652e646973636f766572796f6273696469616e6f6e65 = { $vault }
 m77696e646f77732e686f6d652e646973636f766572797475726e6f6e = ဖွင့်
 
 m77696e646f77732e686f6d652e706175736564636f756e74 = { $i18nCategory ->
-    [one] { $display } paused
-   *[other] { $display } paused
+   *[other] { $display } ခု ခဏရပ်ထား
 }
 
 m77696e646f77732e686f6d652e72756e6e696e67636f756e74 = { $i18nCategory ->
-    [one] { $display } running quietly
-   *[other] { $display } running quietly
+   *[other] { $display } ခု တိတ်တဆိတ် လည်ပတ်နေသည်
 }
 
-m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972 = { $running }, { $paused }
+m77696e646f77732e686f6d652e72756e6e696e6770617573656470616972 = { $running }၊ { $paused }
 
 m77696e646f77732e686f6d652e74696c652e613131792e68696e74 = ဤ tile ကို ဖွင့်သည်
 
@@ -1319,15 +1309,13 @@ m77696e646f77732e696d706f72742e74696c6573656e64696e67636f756e74 = { $i18nCategor
 }
 
 m77696e646f77732e696d706f72742e74696c6573656e64696e67717565756564 = { $i18nCategory ->
-    [one] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
-   *[other] { $sent } of { $total } · { NUMBER($count, useGrouping: 0) } more waiting
+   *[other] { $total } အနက် { $sent } · နောက်ထပ် { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m77696e646f77732e696d706f72742e74696c6577616974696e676a6f75726e616c = ဂျာနယ်ကို စောင့်နေသည်
 
 m77696e646f77732e696d706f72742e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m77696e646f77732e6c6f63616c2e636f6e6669726d = အတည်ပြုလိုက်သည့်အခါ စောင့်နေသည့် သင့်အမှတ်တရများ ဤဂျာနယ်သို့ ရောက်သွားမည်။
@@ -1563,32 +1551,27 @@ m77696e646f77732e706169722e756e7265616461626c65 = သင့်ဂျာနယ်
 m77696e646f77732e70696c6c2e68656c64 = အမှတ်အသား အတည်ပြု
 
 m77696e646f77732e70696c6c2e68656c6477616974696e67636f756e74 = { $i18nCategory ->
-    [one] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] confirm the mark · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] အမှတ်အသား အတည်ပြု · { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m77696e646f77732e70696c6c2e6f66666c696e65 = အော့ဖ်လိုင်း
 
 m77696e646f77732e70696c6c2e6f66666c696e6577616974696e67636f756e74 = { $i18nCategory ->
-    [one] offline · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] offline · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] အော့ဖ်လိုင်း · { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m77696e646f77732e70696c6c2e7265616479746f726576696577636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } ready to review
-   *[other] { NUMBER($count, useGrouping: 0) } ready to review
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ပြန်စစ်နိုင်ပြီ
 }
 
 m77696e646f77732e70696c6c2e72656675736564 = ပြန်တွဲချိတ်
 
 m77696e646f77732e70696c6c2e7265667573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] pair again · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] pair again · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] ပြန်တွဲချိတ် · { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m77696e646f77732e70696c6c2e73796e63696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } syncing
-   *[other] { NUMBER($count, useGrouping: 0) } syncing
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ဂျာနယ်ထဲ ပို့နေသည်
 }
 
 m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = ထပ်တူညှိနေသည်
@@ -1596,13 +1579,11 @@ m77696e646f77732e70696c6c2e73796e63696e676c696e676572 = ထပ်တူညှိ
 m77696e646f77732e70696c6c2e73796e63706175736564 = ထပ်တူညှိမှု ခဏရပ်ထားသည်
 
 m77696e646f77732e70696c6c2e73796e6370617573656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] sync paused · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] sync paused · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] ထပ်တူညှိမှု ခဏရပ်ထားသည် · { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m77696e646f77732e70696c6c2e77616974696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting
-   *[other] { NUMBER($count, useGrouping: 0) } waiting
+   *[other] { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m77696e646f77732e7175616e746974792e686f757273 = { $i18nCategory ->
@@ -1718,8 +1699,7 @@ m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = ဤ PC တွင
 m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = သိမ်းဆည်းမှု မပြီးဆုံးနိုင်ခဲ့သည့် သို့မဟုတ် သင့်ဂျာနယ်ထဲသို့ မဝင်နိုင်ခဲ့သည့် အရာများ။ ဖယ်ရှားမချင်း ဤနေရာတွင် ဆက်ရှိနေမည်။
 
 m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
-   *[other] { NUMBER($count, useGrouping: 0) } waiting longer before trying again.
+   *[other] ထပ်မစမ်းမီ { NUMBER($count, useGrouping: 0) } ခု ပိုကြာအောင် စောင့်နေသည်။
 }
 
 m77696e646f77732e746563686e6963616c2e72656d6f7665 = ဖယ်ရှား
@@ -1773,8 +1753,7 @@ m77696e646f77732e747261792e636865636b666f7275706461746573 = အပ်ဒိတ�
 m77696e646f77732e747261792e636f6e6e6563746564616c6c6361756768747570 = ချိတ်ဆက်ထားသည် · အားလုံး ပြီးပြီ
 
 m77696e646f77732e747261792e636f6e6e656374656477616974696e67636f756e74 = { $i18nCategory ->
-    [one] connected · { NUMBER($count, useGrouping: 0) } waiting
-   *[other] connected · { NUMBER($count, useGrouping: 0) } waiting
+   *[other] ချိတ်ဆက်ထားသည် · { NUMBER($count, useGrouping: 0) } ခု စောင့်နေသည်
 }
 
 m77696e646f77732e747261792e6c6573737468616e616d696e757465 = တစ်မိနစ်အောက်
@@ -2036,8 +2015,7 @@ m77696e646f77732e75692e64617961676f = { $i18nCategory ->
 m77696e646f77732e75692e646563656d626572 = ဒီဇင်ဘာ
 
 m77696e646f77732e75692e64656c697665726564636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } delivered
-   *[other] { NUMBER($count, useGrouping: 0) } delivered
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ပို့ပြီး
 }
 
 m77696e646f77732e75692e6465736b746f706163746976697479 = ဒက်စတော့ အသုံးပြုမှု
@@ -2127,8 +2105,7 @@ m77696e646f77732e75692e686f757261676f = { $i18nCategory ->
 }
 
 m77696e646f77732e75692e686f757273636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } hr
-   *[other] { NUMBER($count, useGrouping: 0) } hr
+   *[other] { NUMBER($count, useGrouping: 0) } နာရီ
 }
 
 m77696e646f77732e75692e686f776f6674656e746f636865636b666f7275706461746573 = အပ်ဒိတ် ရှိမရှိ မည်မျှမကြာခဏ စစ်ဆေးမည်
@@ -2218,8 +2195,7 @@ m77696e646f77732e75692e6d696e75746561676f = { $i18nCategory ->
 }
 
 m77696e646f77732e75692e6d696e75746573636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } min
-   *[other] { NUMBER($count, useGrouping: 0) } min
+   *[other] { NUMBER($count, useGrouping: 0) } မိနစ်
 }
 
 m77696e646f77732e75692e6d6f726561626f757474686973 = ဤအကြောင်း ပိုသိရန်
@@ -2283,8 +2259,7 @@ m77696e646f77732e75692e6e6f74617661696c61626c6572696768746e6f77 = ယခု မ�
 m77696e646f77732e75692e6e6f74636865636b6564666f7275706461746573796574 = အပ်ဒိတ် ရှိမရှိ မစစ်ရသေးပါ
 
 m77696e646f77732e75692e6e6f746573696e6a6f75726e616c = { $i18nCategory ->
-    [one] { $sent } of { $found } note in your journal
-   *[other] { $sent } of { $found } notes in your journal
+   *[other] မှတ်စု { $found } ခုအနက် { $sent } ခု သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 }
 
 m77696e646f77732e75692e6e6f74676f696e67746f796f75726a6f75726e616c72696768746e6f77656163686f6e6573617973776879 = ယခု ဂျာနယ်ထဲ မရောက်ပါ။ အကြောင်းရင်းကို တစ်ခုချင်းစီတွင် ဖော်ပြထားသည်။
@@ -2358,17 +2333,15 @@ m77696e646f77732e75692e7061697277697468796f75726a6f75726e616c6669727374 = ဂျ
 m77696e646f77732e75692e706172747661756c7463616e74626572656164 = ဤ vault ၏ တစ်ပိုင်းကို ဖတ်မရပါ။ အတွင်းရှိ ဖိုင်တွဲများ၏ ခွင့်ပြုချက်များကို စစ်ဆေးပါ။ vault ၏ ကျန်အပိုင်းက ဂျာနယ်ထဲ ဝင်နေဆဲ ဖြစ်သည်။
 
 m77696e646f77732e75692e706175736564686f7572736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } hr left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } hr left
+   *[other] ခဏရပ်ထားသည်၊ { NUMBER($count, useGrouping: 0) } နာရီ ကျန်သည်
 }
 
-m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674 = paused, { $hours } { $minutes } left
+m77696e646f77732e75692e706175736564686f7572736d696e757465736c656674 = ခဏရပ်ထားသည်၊ { $hours } { $minutes } ကျန်သည်
 
 m77696e646f77732e75692e7061757365646c6573737468616e616d696e7574656c656674 = ခဏရပ်ထားသည်၊ တစ်မိနစ်အောက် ကျန်သည်
 
 m77696e646f77732e75692e7061757365646d696e757465736c656674 = { $i18nCategory ->
-    [one] paused, { NUMBER($count, useGrouping: 0) } min left
-   *[other] paused, { NUMBER($count, useGrouping: 0) } min left
+   *[other] ခဏရပ်ထားသည်၊ { NUMBER($count, useGrouping: 0) } မိနစ် ကျန်သည်
 }
 
 m77696e646f77732e75692e706175736564756e74696c796f75726573756d65 = ပြန်မဆက်မချင်း ခဏရပ်ထားသည်
@@ -2384,8 +2357,7 @@ m77696e646f77732e75692e7061757365726573756d65 = ခဏရပ် / ဆက်လ�
 m77696e646f77732e75692e706175736573616c6c736f7572636573 = ရင်းမြစ်အားလုံးကို ခဏရပ်သည်။
 
 m77696e646f77732e75692e70656e64696e67636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } pending
-   *[other] { NUMBER($count, useGrouping: 0) } pending
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ပို့ရန် စောင့်နေသည်
 }
 
 m77696e646f77732e75692e706c616365686f6c646572 = ဂျာနယ်မှ တွဲချိတ်လင့်ခ်ကို ကူးထည့်ပါ။
@@ -2441,8 +2413,7 @@ m77696e646f77732e75692e73637265656e73686f7473 = မျက်နှာပြင�
 m77696e646f77732e75692e73637265656e73686f7473616c7265616479696e796f75726a6f75726e616c6172656e7462726f75676874696e616761 = ဂျာနယ်ထဲတွင် ရှိပြီးသား မျက်နှာပြင်ပုံများကို ထပ်မံ ထည့်သွင်းမည် မဟုတ်ပါ။
 
 m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c = { $i18nCategory ->
-    [one] { $done } of { $total } screenshot in your journal
-   *[other] { $done } of { $total } screenshots in your journal
+   *[other] မျက်နှာပြင်ပုံ { $total } ပုံအနက် { $done } ပုံ သင့်ဂျာနယ်ထဲတွင် ရှိသည်
 }
 
 m77696e646f77732e75692e73637265656e73686f7473796f7574616b657768696c65697473706175736564646f6e74636f6d65696e = ခဏရပ်ထားစဉ် ရိုက်သည့် မျက်နှာပြင်ပုံများ မရောက်ပါ။
@@ -3166,8 +3137,7 @@ m77696e646f77732e75692e77616974696e676a6f75726e616c757064617465 = ဂျာန�
 m77696e646f77732e75692e77616974696e6772656163686a6f75726e616c = ဂျာနယ်သို့ ရောက်ရန် စောင့်နေသည်
 
 m77696e646f77732e75692e77616974696e6773796e63636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } waiting to sync
-   *[other] { NUMBER($count, useGrouping: 0) } waiting to sync
+   *[other] { NUMBER($count, useGrouping: 0) } ခု ထပ်တူညှိရန် စောင့်နေသည်
 }
 
 m77696e646f77732e75692e77616974696e67746f676f746f796f75726a6f75726e616c = ဂျာနယ်ထဲ ပို့ရန် စောင့်နေသည်
