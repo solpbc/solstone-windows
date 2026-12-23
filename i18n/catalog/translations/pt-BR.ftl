@@ -100,7 +100,7 @@ windows.addmore.sectionlocal = neste PC
 
 windows.addmore.sectionlocalactive = já neste PC
 
-windows.addmore.sectionotherdevices = disponível nos seus outros dispositivos
+windows.addmore.sectionotherdevices = disponíveis nos seus outros dispositivos
 
 windows.addmore.sectionsyncs = conectar ao seu diário
 
@@ -112,7 +112,7 @@ windows.addmore.unsupportednote = atualize o seu diário para ver aqui as fontes
 
 windows.addmore.usedon = em uso em { $devices }
 
-windows.agents.automationwarning = use isto só para sessões em que você mesmo digita. evite isto se outra ferramenta controla ou encapsula { $agent } aqui, porque uma entrada automática parece igual à sua.
+windows.agents.automationwarning = use isto só para sessões em que quem digita é você. evite isto se outra ferramenta controla ou encapsula { $agent } aqui, porque uma entrada automática parece igual à sua.
 
 windows.agents.checking = verificando as sessões…
 
@@ -136,7 +136,7 @@ windows.agents.paused = em pausa enquanto o app solstone está em pausa.
 
 windows.agents.staysinjournal = o que já está no seu diário continua lá se você desativar isto.
 
-windows.agents.trouble = problema com as sessões do { $agent }. verifique se os registros de sessão do { $agent } podem ser lidos e se o seu diário está acessível e em dia, e tente novamente.
+windows.agents.trouble = problema com as sessões do { $agent }. verifique se os registros de sessão do { $agent } podem ser lidos e se o seu diário está acessível e atualizado, e tente novamente.
 
 windows.agents.troublesub = não foi possível concluir
 
@@ -194,7 +194,7 @@ windows.desktop.shared.about.journalunknown = diário desconhecido
 
 windows.desktop.shared.about.opensourcelocalfirst = open source, local primeiro.
 
-windows.desktop.shared.about.pendingsettingstab = journal
+windows.desktop.shared.about.pendingsettingstab = diário
 
 windows.desktop.shared.about.setupwelcomebody1 = o app solstone recebe o que você compartilha com ele, e tudo vai para o seu diário.
 
@@ -228,9 +228,9 @@ windows.desktop.shared.copy.choosedevice = escolher um dispositivo
 
 windows.desktop.shared.copy.decidingtitle = salvando sua escolha
 
-windows.desktop.shared.copy.decisionrefusedbody = não foi possível aplicar esta escolha. a sua conexão atual continua funcionando.
+windows.desktop.shared.copy.decisionrefusedbody = o seu diário não conseguiu aplicar esta escolha. a sua conexão atual continua funcionando.
 
-windows.desktop.shared.copy.decisionrefusedtitle = escolha precisa de atenção
+windows.desktop.shared.copy.decisionrefusedtitle = a escolha precisa de atenção
 
 windows.desktop.shared.copy.decisionunknownbody = o seu diário ainda não confirmou o resultado.
 
@@ -389,9 +389,9 @@ windows.exclusions.activity = { $count ->
 }
 
 windows.exclusions.activityredacted = { $count ->
-    [one] { $display } imagem da tela ficou de fora do seu diário nesta sessão · { $more } a mais chegaram ao seu diário com uma janela excluída escurecida
-    [many] { $display } de imagens da tela ficaram de fora do seu diário nesta sessão · { $more } a mais chegaram ao seu diário com uma janela excluída escurecida
-   *[other] { $display } imagens da tela ficaram de fora do seu diário nesta sessão · { $more } a mais chegaram ao seu diário com uma janela excluída escurecida
+    [one] { $display } imagem da tela ficou de fora do seu diário nesta sessão · { $more } a mais no seu diário com uma janela excluída escurecida
+    [many] { $display } de imagens da tela ficaram de fora do seu diário nesta sessão · { $more } a mais no seu diário com uma janela excluída escurecida
+   *[other] { $display } imagens da tela ficaram de fora do seu diário nesta sessão · { $more } a mais no seu diário com uma janela excluída escurecida
 }
 
 windows.export.savingfromjournal = salvando uma cópia do seu diário.
@@ -406,7 +406,7 @@ windows.folders.alreadyadded = { $folder } já foi adicionada.
 
 windows.folders.back = pastas
 
-windows.folders.backfillstatus = os dias mais antigos são processados depois dos recentes. acompanhe o progresso no estado do seu diário.
+windows.folders.backfillstatus = os dias mais antigos são processados depois dos recentes. acompanhe o progresso no estado, no seu diário.
 
 windows.folders.bringinmany = importar { $count } itens
 
@@ -436,7 +436,7 @@ windows.folders.cloud.downloadingone = 1 arquivo somente online aguardando baixa
 
 windows.folders.cloud.heading = arquivos somente online
 
-windows.folders.cloud.offnote = os arquivos somente online continuam na nuvem até você abri-los neste PC ou ativar isto. os arquivos que chegam só com os detalhes, pelo tipo ou pelo tamanho, ainda chegam sem baixar.
+windows.folders.cloud.offnote = os arquivos somente online continuam na nuvem até você abri-los neste PC ou ativar isto. os arquivos que chegam só com os detalhes, pelo tipo ou pelo tamanho, ainda chegam sem serem baixados.
 
 windows.folders.cloud.onnote = só são baixados os arquivos cujo conteúdo pode chegar. quando o seu diário já tem um arquivo, o app solstone pede ao windows que libere a cópia baixada, se ela não mudou. os downloads ficam em pausa em conexões limitadas e enquanto a Economia de bateria está ativada.
 
@@ -641,9 +641,9 @@ windows.folders.photos.statusnone = nenhuma foto escolhida ainda.
 windows.folders.photos.statusolderscanned = fotos mais antigas analisadas. abra o seu diário para ver as contagens e escolher até onde voltar.
 
 windows.folders.photos.statusoriginals = { $count ->
-    [one] { $display } arquivo de origem escolhido
-    [many] { $display } de arquivos de origem escolhidos
-   *[other] { $display } arquivos de origem escolhidos
+    [one] { $display } arquivo original escolhido
+    [many] { $display } de arquivos originais escolhidos
+   *[other] { $display } arquivos originais escolhidos
 }
 
 windows.folders.photos.statuspaused = a seleção de fotos está em pausa. nenhuma foto está chegando.
@@ -814,7 +814,7 @@ windows.glow.settings.scene.heading = cena
 
 windows.glow.settings.scene.stars = estrelas
 
-windows.glow.settings.sensitivity.heading = sensibilidade da voz
+windows.glow.settings.sensitivity.heading = sensibilidade à voz
 
 windows.glow.settings.sensitivity.help = o quanto a cena responde a uma voz baixa.
 
@@ -880,7 +880,7 @@ windows.home.tile.a11y.hint = abre este tile
 
 windows.home.tile.a11y.kind = tile
 
-windows.home.tile.a11y.moved = movido para { $position } de { $count }
+windows.home.tile.a11y.moved = movido para a posição { $position } de { $count }
 
 windows.home.tile.menu.earlier = mover para antes
 
@@ -960,7 +960,7 @@ windows.import.discovery.alldismissed = todas as sugestões desta verificação 
 
 windows.import.discovery.cancelled = verificação cancelada.
 
-windows.import.discovery.checkedheader = verificado { $folder } · { $when }
+windows.import.discovery.checkedheader = { $folder } verificada · { $when }
 
 windows.import.discovery.checkingdetail = lendo nomes de arquivos e listas de arquivos ZIP locais.
 
@@ -1034,7 +1034,7 @@ windows.import.discovery.detailsb4 = fica separado das suas pastas em sincroniza
 
 windows.import.discovery.detailstoggle = o que a verificação olha
 
-windows.import.discovery.dismissedtoggle = dispensados ({ $count })
+windows.import.discovery.dismissedtoggle = dispensadas ({ $count })
 
 windows.import.discovery.emptyclean = nenhuma exportação aceita encontrada em { $folder }.
 
@@ -1090,7 +1090,7 @@ windows.import.discovery.mixedcaveattakeout = ZIP misto · escolher isto leva o 
 
 windows.import.discovery.onetimeaccess = o app solstone não conseguiu abrir { $folder }. verifique as permissões da pasta ou escolha outra pasta.
 
-windows.import.discovery.onetimecloudbody = tente outra pasta neste computador ou escolha você mesmo o arquivo de exportação.
+windows.import.discovery.onetimecloudbody = tente outra pasta neste computador ou escolha manualmente o arquivo de exportação.
 
 windows.import.discovery.onetimecloudheadline = o app solstone não consegue verificar { $folder }
 
@@ -1112,7 +1112,7 @@ windows.import.discovery.pausedaccessbody = as sugestões anteriores foram ocult
 
 windows.import.discovery.pausedaccessheadline = verificação em pausa · o app solstone não consegue acessar { $folder }
 
-windows.import.discovery.pausedcloudbody = tente outra pasta neste computador ou escolha você mesmo o arquivo de exportação de { $folder }.
+windows.import.discovery.pausedcloudbody = tente outra pasta neste computador ou escolha manualmente o arquivo de exportação de { $folder }.
 
 windows.import.discovery.pausedcloudheadline = verificação em pausa · o app solstone não consegue verificar { $folder }
 
@@ -1186,7 +1186,7 @@ windows.import.discovery.splitgap = { $count ->
    *[other] as partes { $missing } não estão aqui, e o número total de partes não é conhecido. o app solstone não junta as partes automaticamente.
 }
 
-windows.import.discovery.splitguidance = para importar com clareza, peça uma exportação menor do Google Takeout só com o produto que você quer.
+windows.import.discovery.splitguidance = para importar sem problemas, peça uma exportação menor do Google Takeout só com o produto que você quer.
 
 windows.import.discovery.splitheading = { $count ->
     [one] possível exportação dividida · { $count } parte encontrada
@@ -1212,15 +1212,15 @@ windows.import.discovery.switchkeep = manter { $oldfolder }
 
 windows.import.discovery.xdghome = não há uma pasta Downloads separada neste computador. o app solstone não vai verificar a pasta pessoal inteira. escolha uma pasta específica.
 
-windows.import.errorchecksum = o arquivo não chegou inteiro. tente enviar de novo.
+windows.import.errorchecksum = o arquivo não chegou intacto. tente enviar de novo.
 
 windows.import.errorexpired = esta importação incompleta não está mais aberta no seu diário. tente novamente para começar de novo.
 
-windows.import.errornospace = não há espaço suficiente onde o seu diário fica para este arquivo, ou há importações incompletas demais aguardando lá. libere espaço ou conclua outras importações e tente novamente.
+windows.import.errornospace = não há espaço suficiente para este arquivo onde o seu diário fica, ou há importações incompletas demais aguardando lá. libere espaço ou conclua outras importações e tente novamente.
 
-windows.import.errorunreadable = não foi possível ler a cópia que aguardava neste PC. remova-a e escolha o arquivo de novo.
+windows.import.errorunreadable = não foi mais possível ler a cópia que aguardava neste PC. remova-a e escolha o arquivo de novo.
 
-windows.import.expiredword = expirado
+windows.import.expiredword = expirada
 
 windows.import.holdoffline = aguardando o seu diário reconectar.
 
@@ -1254,9 +1254,9 @@ windows.import.reviewaction = revisar no seu diário
 
 windows.import.reviewactiona11y = revisar { $name } no seu diário
 
-windows.import.reviewdetail = salvo no seu diário. veja a prévia e confirme para começar.
+windows.import.reviewdetail = salva no seu diário. veja a prévia e confirme para começar.
 
-windows.import.reviewdetailbody = salvo no seu diário. revise em até uma hora, antes de o seu diário remover a cópia que aguarda.
+windows.import.reviewdetailbody = salva no seu diário. revise em até uma hora, antes de o seu diário remover a cópia que aguarda.
 
 windows.import.reviewexpired = a cópia que aguardava no seu diário expirou. este dispositivo ainda tem o arquivo.
 
@@ -1323,18 +1323,18 @@ windows.import.tilea11y = importação, { $state }. { $sub }.
 windows.import.tilechecking = verificando o arquivo
 
 windows.import.tilediscovery = { $count ->
-    [one] { $count } exportação possível
-    [many] { $count } de exportações possíveis
-   *[other] { $count } exportações possíveis
+    [one] { $count } possível exportação
+    [many] { $count } de possíveis exportações
+   *[other] { $count } possíveis exportações
 }
 
 windows.import.tilediscoverya11y = { $count ->
-    [one] importação, { $count } exportação possível
-    [many] importação, { $count } de exportações possíveis
-   *[other] importação, { $count } exportações possíveis
+    [one] importação, { $count } possível exportação
+    [many] importação, { $count } de possíveis exportações
+   *[other] importação, { $count } possíveis exportações
 }
 
-windows.import.tilereadycount = { $display } pronto no seu diário
+windows.import.tilereadycount = { $display } prontas no seu diário
 
 windows.import.tilesendingbytes = { $sent } de { $total }
 
@@ -1394,7 +1394,7 @@ windows.local.link = conecte o seu diário para abrir este link.
 
 windows.local.pairinglink = link de pareamento
 
-windows.local.pasteplaceholder = colar o link de pareamento
+windows.local.pasteplaceholder = cole o link de pareamento
 
 windows.local.save = não foi possível salvar a sua escolha neste dispositivo. tente novamente.
 
@@ -1450,7 +1450,7 @@ windows.notice.theneedsyourpermission = { $value } precisa da sua permissão
 
 windows.notice.thesolstoneiconinthetaskbarsays = o ícone do solstone na barra de tarefas diz o que há de errado.
 
-windows.notice.windowsprivacysettingsareblockingitturn = as configurações de privacidade do windows estão bloqueando. ative o acesso de { $value } para apps da área de trabalho, e volta a ir para o seu diário.
+windows.notice.windowsprivacysettingsareblockingitturn = as configurações de privacidade do windows estão bloqueando. ative o acesso de { $value } para apps da área de trabalho, e isso volta a ir para o seu diário.
 
 windows.notice.yourjournalisbackinreach = já é possível conectar ao seu diário
 
@@ -1478,9 +1478,9 @@ windows.notices.device.permission.title = uma fonte neste PC precisou de permiss
 
 windows.notices.device.resolved = resolvido
 
-windows.notices.device.stopped.body = a recepção encontrou um problema. olhe o ícone do solstone na barra de tarefas se ainda não sumiu.
+windows.notices.device.stopped.body = a recepção encontrou um problema. olhe o ícone do solstone na barra de tarefas se o problema ainda não sumiu.
 
-windows.notices.device.stopped.recovered = o problema sumiu e a recepção retomou.
+windows.notices.device.stopped.recovered = o problema sumiu e a recepção foi retomada.
 
 windows.notices.device.stopped.title = a recepção encontrou um problema neste PC
 
@@ -1590,7 +1590,7 @@ windows.pill.offline = offline
 
 windows.pill.offlinewaiting = offline · { $waiting } aguardando
 
-windows.pill.readytoreview = { $display } pronto para revisar
+windows.pill.readytoreview = { $display } para revisar
 
 windows.pill.refused = parear de novo
 
@@ -2235,7 +2235,7 @@ windows.ui.leftout = ficou de fora
 
 windows.ui.lessthanaminuteleft = falta menos de um minuto
 
-windows.ui.madebysolpbc = feito pelo sol pbc.
+windows.ui.madebysolpbc = feito por sol pbc.
 
 windows.ui.march = março
 
