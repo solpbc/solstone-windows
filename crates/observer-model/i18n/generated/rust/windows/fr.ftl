@@ -557,9 +557,9 @@ m77696e646f77732e666f6c646572732e6e6f7468696e67756e74696c636f6e6669726d = l’ap
 m77696e646f77732e666f6c646572732e6f6666 = ce dossier est désactivé. ce qui est déjà dans ton journal y reste.
 
 m77696e646f77732e666f6c646572732e6f6e636f756e74 = { $i18nCategory ->
-    [one] { NUMBER($count, useGrouping: 0) } actif
-    [many] { NUMBER($count, useGrouping: 0) } actifs
-   *[other] { NUMBER($count, useGrouping: 0) } actifs
+    [one] { NUMBER($count, useGrouping: 0) } activé
+    [many] { NUMBER($count, useGrouping: 0) } activés
+   *[other] { NUMBER($count, useGrouping: 0) } activés
 }
 
 m77696e646f77732e666f6c646572732e6f6e65696e74726f = tant que cette source est activée, l’app solstone reçoit les modifications du dossier { $folder } et les ajoute à ton journal par segments de cinq minutes.

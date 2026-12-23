@@ -2889,9 +2889,9 @@ windows.exclusions.redactedcount = { $count ->
     }
 
 windows.folders.oncount = { $count ->
-    [one] { $count } actif
-    [many] { $count } actifs
-   *[other] { $count } actifs
+    [one] { $count } activé
+    [many] { $count } activés
+   *[other] { $count } activés
     }
 
 windows.folders.pageprogresscount = { $count ->

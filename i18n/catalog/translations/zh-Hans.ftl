@@ -2813,7 +2813,7 @@ windows.ui.pausedminutesleft = { $count ->
     }
 
 windows.ui.pendingcount = { $count ->
-   *[other] { $count } 段待处理
+   *[other] { $count } 段待发送
     }
 
 windows.ui.screenshotsinjournal = { $count ->

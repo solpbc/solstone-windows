@@ -3266,9 +3266,9 @@ windows.ui.yourshortcut = o seu atalho
 windows.ui.yousaidthismarkdoesntmatch = você disse que esta marca não corresponde à que o seu diário mostra, então este PC não está pareado. você pode ter colado o link errado, ou algo não está certo. cole um link novo do seu diário, ou escreva para support@solstone.app e a gente ajuda.
 
 windows.exclusions.redactedcount = { $count ->
-    [one] mais { $display } chegou ao seu diário com uma janela deixada de fora escurecida
-    [many] mais { $display } chegaram ao seu diário com uma janela deixada de fora escurecida
-   *[other] mais { $display } chegaram ao seu diário com uma janela deixada de fora escurecida
+    [one] mais { $display } chegou ao seu diário com uma janela deixada de fora tarjada
+    [many] mais { $display } chegaram ao seu diário com uma janela deixada de fora tarjada
+   *[other] mais { $display } chegaram ao seu diário com uma janela deixada de fora tarjada
     }
 
 windows.folders.oncount = { $count ->

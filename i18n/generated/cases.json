@@ -154200,7 +154200,7 @@
         "count": 0
       },
       "locale": "fr",
-      "logical_expected": "⁨0⁩ actif",
+      "logical_expected": "⁨0⁩ activé",
       "message_id": "windows.folders.oncount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.oncount\", [[\"count\", 0]])",
@@ -220434,7 +220434,7 @@
         "count": 0
       },
       "locale": "hi",
-      "logical_expected": "फिर कोशिश करने से पहले ⁨0⁩ ज़्यादा देर प्रतीक्षा कर रही है।",
+      "logical_expected": "⁨0⁩ कॉपी फिर कोशिश करने से पहले ज़्यादा देर तक प्रतीक्षा कर रही है।",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -304546,7 +304546,7 @@
         "display": "sample"
       },
       "locale": "my",
-      "logical_expected": "⁨sample⁩ ခု ခဏရပ်ထား",
+      "logical_expected": "⁨sample⁩ ခု ခဏရပ်ထားသည်",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -366036,7 +366036,7 @@
         "count": 0
       },
       "locale": "te",
-      "logical_expected": "మళ్ళీ ప్రయత్నించడానికి ముందు ⁨0⁩ ఎక్కువ సేపు వేచి ఉన్నాయి.",
+      "logical_expected": "⁨0⁩ మళ్ళీ ప్రయత్నించే ముందు ఎక్కువ సేపు వేచి ఉన్నాయి.",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -401614,7 +401614,7 @@
         "display": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ พักอยู่",
+      "logical_expected": "พักอยู่ ⁨sample⁩ แหล่ง",
       "message_id": "windows.home.pausedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.home.pausedcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -401658,7 +401658,7 @@
         "display": "sample"
       },
       "locale": "th",
-      "logical_expected": "⁨sample⁩ ทำงานเงียบ ๆ",
+      "logical_expected": "ทำงานเงียบ ๆ ⁨sample⁩ แหล่ง",
       "message_id": "windows.home.runningcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.home.runningcount\", [[\"count\", 0], [\"display\", \"sample\"]])",
@@ -412880,7 +412880,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "พักการซิงก์ · รอส่ง ⁨0⁩ รายการ",
+      "logical_expected": "พักการซิงก์อยู่ · รอส่ง ⁨0⁩ รายการ",
       "message_id": "windows.pill.syncpausedwaitingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.pill.syncpausedwaitingcount\", [[\"count\", 0]])",
@@ -414570,7 +414570,7 @@
         "count": 0
       },
       "locale": "th",
-      "logical_expected": "รอเวลานานขึ้นก่อนลองอีกครั้ง ⁨0⁩ รายการ",
+      "logical_expected": "มี ⁨0⁩ รายการกำลังรอนานขึ้นก่อนลองอีกครั้ง",
       "message_id": "windows.technical.refusedcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.technical.refusedcount\", [[\"count\", 0]])",
@@ -473022,7 +473022,7 @@
         "count": 0
       },
       "locale": "zh-Hans",
-      "logical_expected": "⁨0⁩ 段待处理",
+      "logical_expected": "⁨0⁩ 段待发送",
       "message_id": "windows.ui.pendingcount",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.pendingcount\", [[\"count\", 0]])",

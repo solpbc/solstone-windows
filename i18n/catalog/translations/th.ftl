@@ -2733,11 +2733,11 @@ windows.home.allrunningcount = { $count ->
     }
 
 windows.home.pausedcount = { $count ->
-   *[other] { $display } พักอยู่
+   *[other] พักอยู่ { $display } แหล่ง
     }
 
 windows.home.runningcount = { $count ->
-   *[other] { $display } ทำงานเงียบ ๆ
+   *[other] ทำงานเงียบ ๆ { $display } แหล่ง
     }
 
 windows.home.runningpausedpair = { $running } · { $paused }
@@ -2771,7 +2771,7 @@ windows.pill.syncingcount = { $count ->
     }
 
 windows.pill.syncpausedwaitingcount = { $count ->
-   *[other] พักการซิงก์ · รอส่ง { $count } รายการ
+   *[other] พักการซิงก์อยู่ · รอส่ง { $count } รายการ
     }
 
 windows.pill.waitingcount = { $count ->
@@ -2779,7 +2779,7 @@ windows.pill.waitingcount = { $count ->
     }
 
 windows.technical.refusedcount = { $count ->
-   *[other] รอเวลานานขึ้นก่อนลองอีกครั้ง { $count } รายการ
+   *[other] มี { $count } รายการกำลังรอนานขึ้นก่อนลองอีกครั้ง
     }
 
 windows.tray.connectedwaitingcount = { $count ->

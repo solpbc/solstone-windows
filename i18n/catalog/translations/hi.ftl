@@ -2888,8 +2888,8 @@ windows.pill.waitingcount = { $count ->
     }
 
 windows.technical.refusedcount = { $count ->
-    [one] फिर कोशिश करने से पहले { $count } ज़्यादा देर प्रतीक्षा कर रही है।
-   *[other] फिर कोशिश करने से पहले { $count } ज़्यादा देर प्रतीक्षा कर रही हैं।
+    [one] { $count } कॉपी फिर कोशिश करने से पहले ज़्यादा देर तक प्रतीक्षा कर रही है।
+   *[other] { $count } कॉपियाँ फिर कोशिश करने से पहले ज़्यादा देर तक प्रतीक्षा कर रही हैं।
     }
 
 windows.tray.connectedwaitingcount = { $count ->

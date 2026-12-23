@@ -2757,7 +2757,7 @@ windows.home.allrunningcount = { $count ->
     }
 
 windows.home.pausedcount = { $count ->
-   *[other] { $display } ခု ခဏရပ်ထား
+   *[other] { $display } ခု ခဏရပ်ထားသည်
     }
 
 windows.home.runningcount = { $count ->
