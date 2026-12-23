@@ -1363,7 +1363,7 @@ windows.sharedsources.one = အခြားစက်တစ်လုံးမှ
 
 windows.sharedsources.many = အခြားစက် { $count } လုံးမှ
 
-windows.sharedsources.also = ဖွင့်ထားသည့် အခြားစက်များ
+windows.sharedsources.also = အခြားစက်များတွင်လည်း
 
 windows.sharedsources.labelstateage = { $label } · { $state } · { $relative }
 

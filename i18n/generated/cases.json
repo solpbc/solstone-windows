@@ -317592,7 +317592,7 @@
       "folder": null,
       "inputs": {},
       "locale": "my",
-      "logical_expected": "ဖွင့်ထားသည့် အခြားစက်များ",
+      "logical_expected": "အခြားစက်များတွင်လည်း",
       "message_id": "windows.sharedsources.also",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.sharedsources.also\", [])",
