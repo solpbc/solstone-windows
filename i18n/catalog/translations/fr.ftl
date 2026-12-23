@@ -1891,7 +1891,7 @@ windows.folders.photos.scanolder = analyser les photos plus anciennes
 
 windows.folders.photos.setupintro = l’app solstone analyse d’abord les détails des photos pour que ton journal compte ce qui se trouve ici. les nouvelles photos correspondantes arrivent à partir de maintenant, et les plus anciennes restent telles quelles jusqu’à ce que tu choisisses dans ton journal jusqu’où remonter.
 
-windows.folders.photos.spanactivityonly = cette plage couvre tout le reste dans ce dossier. les photos plus anciennes restent telles quelles.
+windows.folders.photos.spanactivityonly = cette période couvre tout le reste dans ce dossier. les photos plus anciennes restent telles quelles.
 
 windows.folders.photos.status =
     { $count ->
@@ -2613,17 +2613,17 @@ windows.ui.takeoutphotos.transfer.unsupportedskipped = { $count ->
 }
 windows.ui.takeoutphotos.unsupported.body = ton journal a besoin d’une mise à jour pour choisir des photos à partir d’une analyse Google Takeout sur place. ton exportation reste à sa place et n’est pas copiée.
 windows.ui.takeoutphotos.unsupported.heading = mets ton journal à jour pour importer les photos Google Takeout
-windows.ui.takeoutphotos.discovery.kindphotos = exportation Google Photos possible
-windows.ui.takeoutphotos.discovery.kindphotosmixedzip = exportation Google Photos possible · ZIP mixte
-windows.ui.takeoutphotos.discovery.kindphotosmixedexport = exportation Google Photos possible · exportation mixte
+windows.ui.takeoutphotos.discovery.kindphotos = export Google Photos possible
+windows.ui.takeoutphotos.discovery.kindphotosmixedzip = export Google Photos possible · ZIP mixte
+windows.ui.takeoutphotos.discovery.kindphotosmixedexport = export Google Photos possible · export mixte
 windows.ui.takeoutphotos.discovery.reasonphotos = la liste du ZIP correspond à Google Photos.
 windows.ui.takeoutphotos.discovery.reasonphotosgroup = { $count ->
     [one] la liste du ZIP correspond à Google Photos dans { $display } partie.
     [many] les listes des ZIP correspondent à Google Photos sur { $display } de parties.
    *[other] les listes des ZIP correspondent à Google Photos sur { $display } parties.
 }
-windows.ui.takeoutphotos.discovery.guarantee = l’analyse se fait sur place. l’archive n’est pas copiée en entier, seules les photos mémorables sont importées et ton exportation reste la copie principale.
-windows.ui.takeoutphotos.discovery.mixedcaveat = les autres produits Google Takeout de cette exportation ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande une exportation séparée sans Google Photos.
+windows.ui.takeoutphotos.discovery.guarantee = l’analyse se fait sur place. l’archive n’est pas copiée en entier, seules les photos mémorables sont importées et ton export reste la copie principale.
+windows.ui.takeoutphotos.discovery.mixedcaveat = les autres produits Google Takeout de cet export ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande un export séparé sans Google Photos.
 windows.ui.takeoutphotos.discovery.action.scanphotos = analyser les photos…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = vérifier et analyser les photos depuis { $name }
 windows.import.recentarrivedplaina11y = { $name }, arrivé dans ton journal, { $relative }.
@@ -2880,7 +2880,7 @@ windows.local.doorhaveone = j’en ai déjà un
 windows.local.doorhaveonesub = coller un lien d’association depuis ton journal
 windows.local.pairinglink = lien d’association
 windows.local.pasteplaceholder = coller le lien d’association
-windows.ui.amountsince = { $total }, depuis { $date }
+windows.ui.amountsince = { $total }, depuis le { $date }
 
 windows.exclusions.redactedcount = { $count ->
     [one] { $display } de plus parvenue dans ton journal avec une fenêtre exclue masquée en noir

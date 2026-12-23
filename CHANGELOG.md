@@ -6,6 +6,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- in Spanish, French, German and Italian, wording across the solstone app is corrected and reads more naturally. a few lines in Simplified Chinese are corrected too, mostly on the import page.
+
 ### Fixed
 
 - when a folder, your screenshots or your Obsidian vault has just one thing to bring in, its progress line now says "item", "screenshot" or "note" instead of "items", "screenshots" or "notes".

@@ -168,7 +168,7 @@ windows.desktop.shared.updates.automaticupdates = actualizaciones automáticas
 
 windows.desktop.shared.updates.checkforupdatesautomatically = buscar actualizaciones automáticamente
 
-windows.desktop.shared.updates.checknow = revisar ahora
+windows.desktop.shared.updates.checknow = buscar ahora
 
 windows.desktop.shared.updates.dismiss = descartar
 
@@ -296,7 +296,7 @@ windows.ui.awindowthatclosesormovescan = una ventana que se cierra o se mueve pu
 
 windows.ui.backgrounddatauserestricted = el uso de datos en segundo plano está restringido
 
-windows.ui.checkedjustnow = se revisó justo ahora
+windows.ui.checkedjustnow = última búsqueda justo ahora
 
 windows.ui.checkingforupdates = buscando actualizaciones…
 
@@ -602,7 +602,7 @@ windows.ui.thatfoldersnamecant = no puedes usar el nombre de esa carpeta para un
 
 windows.ui.thatpairinglinkisntonethe = la app de solstone no puede leer ese enlace de vinculación. consigue uno nuevo en tu diario y vuelve a intentarlo.
 
-windows.ui.thepairingwindowclosedgetanew = la ventana de vinculación se cerró. obtén un enlace de vinculación nuevo de tu diario y luego vuelve a intentarlo.
+windows.ui.thepairingwindowclosedgetanew = se acabó el tiempo para vincular. obtén un enlace de vinculación nuevo de tu diario y luego vuelve a intentarlo.
 
 windows.ui.theserulesareactivenowbutcouldn = estas reglas están activas, pero no se pudieron guardar. puede que ya no estén después de reiniciar.
 
@@ -1100,21 +1100,21 @@ windows.exclusions.activity = { $count ->
 }
 
 windows.time.checkedminute = { $count ->
-    [one] se revisó hace { $display } minuto
-    [many] se revisó hace { $display } minutos
-   *[other] se revisó hace { $display } minutos
+    [one] última búsqueda hace { $display } minuto
+    [many] última búsqueda hace { $display } minutos
+   *[other] última búsqueda hace { $display } minutos
 }
 
 windows.time.checkedhour = { $count ->
-    [one] se revisó hace { $display } hora
-    [many] se revisó hace { $display } horas
-   *[other] se revisó hace { $display } horas
+    [one] última búsqueda hace { $display } hora
+    [many] última búsqueda hace { $display } horas
+   *[other] última búsqueda hace { $display } horas
 }
 
 windows.time.checkedday = { $count ->
-    [one] se revisó hace { $display } día
-    [many] se revisó hace { $display } días
-   *[other] se revisó hace { $display } días
+    [one] última búsqueda hace { $display } día
+    [many] última búsqueda hace { $display } días
+   *[other] última búsqueda hace { $display } días
 }
 
 windows.quantity.pages = { $count ->
@@ -2089,7 +2089,7 @@ windows.import.discovery.kindgemini = posible exportación de actividad de Gemin
 
 windows.import.discovery.kindhealth = posible exportación de Apple Health
 
-windows.import.discovery.kindjournal = posible exportación de Apple Journal
+windows.import.discovery.kindjournal = posible exportación de la app Diario de Apple
 
 windows.import.discovery.kindkeep = posible exportación de Google Keep
 
@@ -2108,21 +2108,21 @@ windows.import.discovery.actionimportkeepblogger = importar Google Keep y Blogge
 windows.import.discovery.a11yimportkeep = importar Google Keep desde { $name }
 windows.import.discovery.a11yimportblogger = importar Blogger desde { $name }
 windows.import.discovery.a11yimportkeepblogger = importar Google Keep y Blogger desde { $name }
-windows.import.discovery.reasonphotoskeep = la lista del ZIP coincide con Google Photos y Google Keep.
-windows.import.discovery.reasonphotosblogger = la lista del ZIP coincide con Google Photos y Blogger.
-windows.import.discovery.reasonphotoskeepblogger = la lista del ZIP coincide con Google Photos, Google Keep y Blogger.
-windows.import.discovery.mixedcaveatphotosdualkeep = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos, y solo entra Google Keep.
-windows.import.discovery.mixedcaveatphotosdualblogger = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos, y solo entra Blogger.
-windows.import.discovery.mixedcaveatphotosdualkeepblogger = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos, y solo entran Google Keep y Blogger.
-windows.import.discovery.mixedcaveatphotosnoteskeep = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep, nunca Google Photos, y tu diario elimina la copia subida al terminar.
-windows.import.discovery.mixedcaveatphotosnotesblogger = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Blogger, nunca Google Photos, y tu diario elimina la copia subida al terminar.
-windows.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep y Blogger, nunca Google Photos, y tu diario elimina la copia subida al terminar.
-windows.import.discovery.confirmwithphotoskeepsized = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
-windows.import.discovery.confirmwithphotoskeepunsized = todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
-windows.import.discovery.confirmwithphotosbloggersized = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Blogger, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
-windows.import.discovery.confirmwithphotosbloggerunsized = todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Blogger, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
-windows.import.discovery.confirmwithphotoskeepbloggersized = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep y Blogger, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
-windows.import.discovery.confirmwithphotoskeepbloggerunsized = todo el archivo va a tu diario para procesarlo al importar, incluido Google Photos. esta importación solo trae Google Keep y Blogger, nunca Google Photos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+windows.import.discovery.reasonphotoskeep = la lista del ZIP coincide con Google Fotos y Google Keep.
+windows.import.discovery.reasonphotosblogger = la lista del ZIP coincide con Google Fotos y Blogger.
+windows.import.discovery.reasonphotoskeepblogger = la lista del ZIP coincide con Google Fotos, Google Keep y Blogger.
+windows.import.discovery.mixedcaveatphotosdualkeep = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Google Keep.
+windows.import.discovery.mixedcaveatphotosdualblogger = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entra Blogger.
+windows.import.discovery.mixedcaveatphotosdualkeepblogger = las fotos se examinan donde están, sin copiar todo el archivo, y solo entran fotos memorables. para importar Google Keep y Blogger, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos, y solo entran Google Keep y Blogger.
+windows.import.discovery.mixedcaveatphotosnoteskeep = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
+windows.import.discovery.mixedcaveatphotosnotesblogger = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Blogger, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
+windows.import.discovery.mixedcaveatphotosnoteskeepblogger = ZIP mixto · si eliges esto, todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep y Blogger, nunca Google Fotos, y tu diario elimina la copia subida al terminar.
+windows.import.discovery.confirmwithphotoskeepsized = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+windows.import.discovery.confirmwithphotoskeepunsized = todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+windows.import.discovery.confirmwithphotosbloggersized = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Blogger, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+windows.import.discovery.confirmwithphotosbloggerunsized = todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Blogger, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+windows.import.discovery.confirmwithphotoskeepbloggersized = todo el archivo de { $size } va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep y Blogger, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
+windows.import.discovery.confirmwithphotoskeepbloggerunsized = todo el archivo va a tu diario para procesarlo al importar, incluido Google Fotos. esta importación solo trae Google Keep y Blogger, nunca Google Fotos. tu diario revisa el archivo y elimina automáticamente la copia subida al terminar la importación.
 windows.import.discovery.confirmbtnsendentire = enviar archivo completo
 
 windows.import.discovery.onetimeaccess = la app de solstone no pudo abrir { $folder }. revisa los permisos de la carpeta o elige otra carpeta.
@@ -2163,9 +2163,9 @@ windows.import.discovery.reasongemini = la lista del ZIP coincide con una export
 
 windows.import.discovery.reasonhealth = la lista del ZIP coincide con una exportación de Apple Health.
 
-windows.import.discovery.reasonjournalfolder = la carpeta coincide con la estructura de una exportación de Apple Journal.
+windows.import.discovery.reasonjournalfolder = la carpeta coincide con la estructura de una exportación de la app Diario de Apple.
 
-windows.import.discovery.reasonjournalzip = la lista del ZIP coincide con una exportación de Apple Journal.
+windows.import.discovery.reasonjournalzip = la lista del ZIP coincide con una exportación de la app Diario de Apple.
 
 windows.import.discovery.reasonkeep = la lista del ZIP coincide con una exportación de Google Keep.
 
@@ -2424,8 +2424,8 @@ windows.ui.takeoutphotos.failed.archive.bodypartial = una o más partes del arch
 windows.ui.takeoutphotos.failed.archive.heading = no se pudo leer este archivo comprimido
 windows.ui.takeoutphotos.failed.encrypted.body = la app de solstone no puede escanear un archivo comprimido protegido con contraseña. descomprímelo primero y elige la carpeta en su lugar. no se copió nada.
 windows.ui.takeoutphotos.failed.encrypted.heading = no se pudo leer el archivo comprimido cifrado
-windows.ui.takeoutphotos.failed.folder.body = la app de solstone no pudo terminar de leer esta carpeta. revisa que contenga archivos locales legibles, sin atajos, alias ni marcadores de posición de archivos que solo estén en la nube, y vuelve a intentarlo. no se copió nada.
-windows.ui.takeoutphotos.failed.folder.bodypartial = la app de solstone no pudo terminar de leer esta carpeta. revisa que contenga archivos locales legibles, sin atajos, alias ni marcadores de posición de archivos que solo estén en la nube, y luego vuelve a escanear para traer las fotos restantes. tu exportación se queda donde está.
+windows.ui.takeoutphotos.failed.folder.body = la app de solstone no pudo terminar de leer esta carpeta. revisa que contenga archivos locales legibles, sin accesos directos, alias ni marcadores de posición de archivos que solo estén en la nube, y vuelve a intentarlo. no se copió nada.
+windows.ui.takeoutphotos.failed.folder.bodypartial = la app de solstone no pudo terminar de leer esta carpeta. revisa que contenga archivos locales legibles, sin accesos directos, alias ni marcadores de posición de archivos que solo estén en la nube, y luego vuelve a escanear para traer las fotos restantes. tu exportación se queda donde está.
 windows.ui.takeoutphotos.failed.folder.heading = no se pudo leer esta carpeta de exportación
 windows.ui.takeoutphotos.failed.generic.body = algo salió mal antes de que terminara la importación. tu exportación se queda donde está y no se copia.
 windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } tu exportación se queda donde está y no se copia.
@@ -2493,13 +2493,13 @@ windows.ui.takeoutphotos.issue.gap.bodyplural = Google Takeout puede poner una f
 windows.ui.takeoutphotos.issue.gap.bodysingular = Google Takeout puede poner una foto en una parte y el archivo con su fecha en otra. agrega la parte { $missing } antes de escanear para que se pueda asociar cada foto con el archivo correspondiente aunque estén en partes distintas.
 windows.ui.takeoutphotos.issue.gap.headingplural = faltan las partes { $missing }
 windows.ui.takeoutphotos.issue.gap.headingsingular = falta la parte { $missing }
-windows.ui.takeoutphotos.issue.location.body = elige archivos o una carpeta en una unidad local, no un atajo, un alias ni una carpeta de red. no se copió nada.
+windows.ui.takeoutphotos.issue.location.body = elige archivos o una carpeta en una unidad local, no un acceso directo, un alias ni una carpeta de red. no se copió nada.
 windows.ui.takeoutphotos.issue.location.heading = ubicación de exportación no compatible
 windows.ui.takeoutphotos.issue.mixed.body = elige partes ZIP o TGZ distintas y numeradas de una sola exportación de Google Takeout.
 windows.ui.takeoutphotos.issue.mixed.heading = estas partes no se pueden escanear juntas
-windows.ui.takeoutphotos.issue.notphotos.body = la app de solstone no encontró una exportación de Google Photos en lo que elegiste. tus archivos quedan intactos.
-windows.ui.takeoutphotos.issue.notphotos.bodysuggested = esto parece { $kind } y no Google Photos. elígelo con "elegir archivos…" en su lugar.
-windows.ui.takeoutphotos.issue.notphotos.heading = no se encontró Google Photos aquí
+windows.ui.takeoutphotos.issue.notphotos.body = la app de solstone no encontró una exportación de Google Fotos en lo que elegiste. tus archivos quedan intactos.
+windows.ui.takeoutphotos.issue.notphotos.bodysuggested = esto parece { $kind } y no Google Fotos. elígelo con "elegir archivos…" en su lugar.
+windows.ui.takeoutphotos.issue.notphotos.heading = no se encontró Google Fotos aquí
 windows.ui.takeoutphotos.issue.pickerlimit.body = puedes elegir hasta 128 partes del archivo comprimido a la vez, por lo que se anuló esta selección, incluidas las partes elegidas antes. vuelve a elegir todas las partes en lotes de hasta 128, usando "agregar más partes…" antes de iniciar un solo escaneo. este límite no significa que necesites una exportación nueva, y las importaciones anteriores y cualquier importación en pausa permanecen intactas.
 windows.ui.takeoutphotos.issue.pickerlimit.heading = se eligieron demasiadas partes del archivo comprimido a la vez
 windows.ui.takeoutphotos.issue.unreadable.body = la app de solstone no pudo abrir esta exportación local. revisa que los archivos sean legibles en una unidad local y vuelve a intentarlo. no se copió nada.
@@ -2613,17 +2613,17 @@ windows.ui.takeoutphotos.transfer.unsupportedskipped = { $count ->
 }
 windows.ui.takeoutphotos.unsupported.body = tu diario necesita una actualización para elegir fotos a partir de un escaneo de tu exportación de Google Takeout en su ubicación actual. tu exportación se queda donde está y no se copia.
 windows.ui.takeoutphotos.unsupported.heading = actualiza tu diario para importar fotos de Google Takeout
-windows.ui.takeoutphotos.discovery.kindphotos = posible exportación de Google Photos
-windows.ui.takeoutphotos.discovery.kindphotosmixedzip = posible exportación de Google Photos · ZIP mixto
-windows.ui.takeoutphotos.discovery.kindphotosmixedexport = posible exportación de Google Photos · exportación mixta
-windows.ui.takeoutphotos.discovery.reasonphotos = la lista del ZIP coincide con Google Photos.
+windows.ui.takeoutphotos.discovery.kindphotos = posible exportación de Google Fotos
+windows.ui.takeoutphotos.discovery.kindphotosmixedzip = posible exportación de Google Fotos · ZIP mixto
+windows.ui.takeoutphotos.discovery.kindphotosmixedexport = posible exportación de Google Fotos · exportación mixta
+windows.ui.takeoutphotos.discovery.reasonphotos = la lista del ZIP coincide con Google Fotos.
 windows.ui.takeoutphotos.discovery.reasonphotosgroup = { $count ->
-    [one] la lista del ZIP coincide con Google Photos en 1 parte.
-    [many] las listas de los ZIP coinciden con Google Photos en { $display } de partes.
-   *[other] las listas de los ZIP coinciden con Google Photos en { $display } partes.
+    [one] la lista del ZIP coincide con Google Fotos en 1 parte.
+    [many] las listas de los ZIP coinciden con Google Fotos en { $display } de partes.
+   *[other] las listas de los ZIP coinciden con Google Fotos en { $display } partes.
 }
 windows.ui.takeoutphotos.discovery.guarantee = se escanea donde está. no se copia todo el archivo comprimido, solo entran fotos memorables y tu exportación sigue siendo la copia principal.
-windows.ui.takeoutphotos.discovery.mixedcaveat = otros productos de Google Takeout en esta exportación no se importan aquí. para importar otro producto compatible de Google Takeout, solicita una exportación por separado sin Google Photos.
+windows.ui.takeoutphotos.discovery.mixedcaveat = otros productos de Google Takeout en esta exportación no se importan aquí. para importar otro producto compatible de Google Takeout, solicita una exportación por separado sin Google Fotos.
 windows.ui.takeoutphotos.discovery.action.scanphotos = escanear fotos…
 windows.ui.takeoutphotos.discovery.a11y.scanphotos = revisar y escanear fotos de { $name }
 windows.import.recentarrivedplaina11y = { $name }, llegó a tu diario, { $relative }.
@@ -2880,7 +2880,7 @@ windows.local.doorhaveone = ya tengo uno
 windows.local.doorhaveonesub = pega un enlace de vinculación de tu diario
 windows.local.pairinglink = enlace de vinculación
 windows.local.pasteplaceholder = pega el enlace de vinculación
-windows.ui.amountsince = { $total }, desde { $date }
+windows.ui.amountsince = { $total }, desde el { $date }
 
 windows.exclusions.redactedcount = { $count ->
     [one] { $display } más llegó a tu diario con una ventana excluida en negro

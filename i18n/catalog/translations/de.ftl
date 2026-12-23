@@ -303,7 +303,7 @@ windows.desktop.shared.updates.checkforupdatesautomatically = automatisch nach A
 
 windows.desktop.shared.updates.checknow = jetzt prüfen
 
-windows.desktop.shared.updates.dismiss = verwerfen
+windows.desktop.shared.updates.dismiss = schließen
 
 windows.desktop.shared.updates.download = herunterladen
 
@@ -2216,7 +2216,7 @@ windows.ui.takeoutphotos.action.choosearchives = Archivteile wählen…
 windows.ui.takeoutphotos.action.chooseexporttoresume = Export zum Fortsetzen wählen…
 windows.ui.takeoutphotos.action.choosefolder = entpackten Ordner wählen…
 windows.ui.takeoutphotos.action.close = schließen
-windows.ui.takeoutphotos.action.dismiss = verwerfen
+windows.ui.takeoutphotos.action.dismiss = schließen
 windows.ui.takeoutphotos.action.done = fertig
 windows.ui.takeoutphotos.action.locateexport = Export suchen…
 windows.ui.takeoutphotos.action.openreview = in deinem Journal prüfen
@@ -2584,7 +2584,7 @@ windows.pair.local = mit dem Journal auf diesem Computer koppeln?
 
 windows.pair.localcheck = prüfe die mark in der Ansicht Netzwerk deines Journals, bevor du koppelst.
 
-windows.pair.localfail = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter derselben Computeranmeldung und versuch es noch einmal.
+windows.pair.localfail = das Journal auf diesem Computer konnte nicht überprüft werden. öffne dein Journal unter demselben Benutzerkonto und versuch es noch einmal.
 
 windows.pair.localmismatch = das Journal auf diesem Computer stimmt nicht mit dem Kopplungslink überein. beginne in deinem Journal erneut.
 

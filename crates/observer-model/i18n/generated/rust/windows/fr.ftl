@@ -634,7 +634,7 @@ m77696e646f77732e666f6c646572732e70686f746f732e7363616e6f6c646572 = analyser les
 
 m77696e646f77732e666f6c646572732e70686f746f732e7365747570696e74726f = l’app solstone analyse d’abord les détails des photos pour que ton journal compte ce qui se trouve ici. les nouvelles photos correspondantes arrivent à partir de maintenant, et les plus anciennes restent telles quelles jusqu’à ce que tu choisisses dans ton journal jusqu’où remonter.
 
-m77696e646f77732e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = cette plage couvre tout le reste dans ce dossier. les photos plus anciennes restent telles quelles.
+m77696e646f77732e666f6c646572732e70686f746f732e7370616e61637469766974796f6e6c79 = cette période couvre tout le reste dans ce dossier. les photos plus anciennes restent telles quelles.
 
 m77696e646f77732e666f6c646572732e70686f746f732e737461747573 = { $i18nCategory ->
     [one] { $inJournal } sur { $selected } photo choisie dans ton journal
@@ -1954,7 +1954,7 @@ m77696e646f77732e75692e616c6f75646572696e707574666f7271756965746d6963726f70686f6
 
 m77696e646f77732e75692e616c72656164796f6e686f6d65 = déjà à l’accueil
 
-m77696e646f77732e75692e616d6f756e7473696e6365 = { $total }, depuis { $date }
+m77696e646f77732e75692e616d6f756e7473696e6365 = { $total }, depuis le { $date }
 
 m77696e646f77732e75692e616e65776c696e6b66726f6d796f75726a6f75726e616c63616e626570617374656468657265 = tu peux coller ici un nouveau lien de ton journal.
 
@@ -2876,15 +2876,15 @@ m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e613131792
 
 m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e616374696f6e2e7363616e70686f746f73 = analyser les photos…
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = l’analyse se fait sur place. l’archive n’est pas copiée en entier, seules les photos mémorables sont importées et ton exportation reste la copie principale.
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e67756172616e746565 = l’analyse se fait sur place. l’archive n’est pas copiée en entier, seules les photos mémorables sont importées et ton export reste la copie principale.
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = exportation Google Photos possible
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f73 = export Google Photos possible
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274 = exportation Google Photos possible · exportation mixte
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865646578706f7274 = export Google Photos possible · export mixte
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970 = exportation Google Photos possible · ZIP mixte
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6b696e6470686f746f736d697865647a6970 = export Google Photos possible · ZIP mixte
 
-m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174 = les autres produits Google Takeout de cette exportation ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande une exportation séparée sans Google Photos.
+m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e6d69786564636176656174 = les autres produits Google Takeout de cet export ne sont pas importés ici. pour importer un autre produit Google Takeout pris en charge, demande un export séparé sans Google Photos.
 
 m77696e646f77732e75692e74616b656f757470686f746f732e646973636f766572792e726561736f6e70686f746f73 = la liste du ZIP correspond à Google Photos.
 
