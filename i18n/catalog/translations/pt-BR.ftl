@@ -1154,13 +1154,13 @@ windows.import.discovery.repeatmeta = última verificação { $when }
 
 windows.import.discovery.repeatmetapartial = última verificação { $when } · alguns itens ignorados
 
-windows.import.discovery.repeatoptinempty = se você pediu uma exportação que ainda não chegou, verifique { $folder } de novo quando o app solstone iniciar, quando este computador despertar, quando você abrir a importação, e cerca de a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também olham as listas de arquivos dentro dos ZIPs locais aqui, e mostram uma contagem na importação quando uma exportação nova chega.
+windows.import.discovery.repeatoptinempty = se você pediu uma exportação que ainda não chegou, o app solstone pode verificar { $folder } de novo quando iniciar, quando este computador despertar, quando você abrir a importação e aproximadamente a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também olham as listas de arquivos dentro dos ZIPs locais aqui, e mostram uma contagem na importação quando uma exportação nova chega.
 
 windows.import.discovery.repeatoptinenable = continuar verificando { $folder }
 
 windows.import.discovery.repeatoptinheading = continuar verificando { $folder }?
 
-windows.import.discovery.repeatoptinmatches = verifique { $folder } de novo quando o app solstone iniciar, quando este computador despertar, quando você abrir a importação, e cerca de a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também olham as listas de arquivos dentro dos ZIPs locais aqui. os resultados desta verificação continuam como estão. só exportações novas que chegarem depois mostram uma contagem na importação.
+windows.import.discovery.repeatoptinmatches = o app solstone pode verificar { $folder } de novo quando iniciar, quando este computador despertar, quando você abrir a importação e aproximadamente a cada 15 minutos enquanto o app estiver em execução. as verificações repetidas também olham as listas de arquivos dentro dos ZIPs locais aqui. os resultados desta verificação continuam como estão. só exportações novas que chegarem depois mostram uma contagem na importação.
 
 windows.import.discovery.repeatoptinnotnow = agora não
 

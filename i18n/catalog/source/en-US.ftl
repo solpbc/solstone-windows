@@ -2402,13 +2402,13 @@ windows.import.discovery.repeatmeta = last checked { $when }
 
 windows.import.discovery.repeatmetapartial = last checked { $when } · some items skipped
 
-windows.import.discovery.repeatoptinempty = if you requested an export that hasn't arrived yet, check { $folder } again when the solstone app starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too, and show a count on import when a new export lands.
+windows.import.discovery.repeatoptinempty = if you requested an export that hasn't arrived yet, the solstone app can check { $folder } again when it starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too, and show a count on import when a new export lands.
 
 windows.import.discovery.repeatoptinenable = keep checking { $folder }
 
 windows.import.discovery.repeatoptinheading = keep checking { $folder }?
 
-windows.import.discovery.repeatoptinmatches = check { $folder } again when the solstone app starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too. the results from this check stay as they are; only new exports arriving later show a count on import.
+windows.import.discovery.repeatoptinmatches = the solstone app can check { $folder } again when it starts, when this computer wakes, when you open import, and about every 15 minutes while the app is running. repeat checks inspect file lists inside local ZIP files here too. the results from this check stay as they are; only new exports arriving later show a count on import.
 
 windows.import.discovery.repeatoptinnotnow = not now
 

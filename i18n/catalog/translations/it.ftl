@@ -2255,13 +2255,13 @@ windows.import.discovery.repeatmeta = ultimo controllo { $when }
 
 windows.import.discovery.repeatmetapartial = ultimo controllo { $when } · alcuni elementi saltati
 
-windows.import.discovery.repeatoptinempty = se hai richiesto un'esportazione che non è ancora arrivata, ricontrolla { $folder } all'avvio dell'app di solstone, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali e mostrano un conteggio su importazione quando arriva una nuova esportazione.
+windows.import.discovery.repeatoptinempty = se hai richiesto un'esportazione che non è ancora arrivata, l'app di solstone può ricontrollare { $folder } al suo avvio, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali e mostrano un conteggio su importazione quando arriva una nuova esportazione.
 
 windows.import.discovery.repeatoptinenable = continua a controllare { $folder }
 
 windows.import.discovery.repeatoptinheading = continuare a controllare { $folder }?
 
-windows.import.discovery.repeatoptinmatches = ricontrolla { $folder } all'avvio dell'app di solstone, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali. i risultati di questo controllo restano così come sono; solo le nuove esportazioni che arrivano dopo mostrano un conteggio su importazione.
+windows.import.discovery.repeatoptinmatches = l'app di solstone può ricontrollare { $folder } al suo avvio, al risveglio di questo computer, quando apri importazione e circa ogni 15 minuti mentre l'app è in esecuzione. i controlli ripetuti leggono anche qui gli elenchi di file nei file ZIP locali. i risultati di questo controllo restano così come sono; solo le nuove esportazioni che arrivano dopo mostrano un conteggio su importazione.
 
 windows.import.discovery.repeatoptinnotnow = non ora
 
