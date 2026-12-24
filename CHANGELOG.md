@@ -4,7 +4,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.84] - 2026-12-24
 
 ### Added
 
@@ -12,7 +12,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Changed
 
-- in Spanish, French, German and Italian, wording across the solstone app is corrected and reads more naturally. a few lines in Simplified Chinese are corrected too, mostly on the import page.
+- in Spanish, French, German and Italian, wording across the solstone app is corrected and reads more naturally. some wording in Simplified Chinese, Hindi, Burmese, Telugu and Thai is corrected too.
 
 ### Fixed
 
