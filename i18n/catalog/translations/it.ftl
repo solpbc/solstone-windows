@@ -805,7 +805,7 @@ windows.ui.goodevening = buonasera
 
 windows.ui.goodmorning = buongiorno
 
-windows.ui.holdoneormoreofctrlalt = tieni premuti uno o più tasti tra Ctrl, Alt, Shift e Win, poi premi un altro tasto.
+windows.ui.holdoneormoreofctrlalt = tieni premuti uno o più tasti tra Ctrl, Alt, Maiusc e Win, poi premi un altro tasto.
 
 windows.ui.home = inizio
 
@@ -3066,13 +3066,13 @@ windows.folders.overlapheading.obsidian = questa cartella si sovrappone al tuo v
 
 windows.folders.overlapheading.screenshots = questa cartella si sovrappone alla cartella degli screenshot ({ $name }).
 
-windows.folders.previewfrom = da { $date }
+windows.folders.previewfrom = dal giorno { $date }
 
 windows.ui.key.alt = Alt
 
 windows.ui.key.ctrl = Ctrl
 
-windows.ui.key.shift = Shift
+windows.ui.key.shift = Maiusc
 
 windows.ui.key.space = Spazio
 

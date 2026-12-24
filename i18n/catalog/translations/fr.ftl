@@ -394,7 +394,7 @@ windows.ui.gettingthisdeviceready = préparation de ce PC en cours
 
 windows.ui.globalshortcut = raccourci global
 
-windows.ui.holdoneormoreofctrlalt = maintiens une ou plusieurs touches Ctrl, Alt, Shift ou Win enfoncées et appuie sur une touche.
+windows.ui.holdoneormoreofctrlalt = maintiens une ou plusieurs touches Ctrl, Alt, Maj ou Win enfoncées et appuie sur une touche.
 
 windows.ui.hourago = { $count ->
     [one] il y a { $count } heure
@@ -3054,11 +3054,11 @@ windows.ui.waitingsynccount = { $count ->
    *[other] { $count } en attente de synchronisation
     }
 
-windows.folders.overlapfact.folder = chevauche ton dossier { $name }.
+windows.folders.overlapfact.folder = ce dossier chevauche ton dossier { $name }.
 
-windows.folders.overlapfact.obsidian = chevauche ton coffre Obsidian ({ $name }).
+windows.folders.overlapfact.obsidian = ce dossier chevauche ton coffre Obsidian ({ $name }).
 
-windows.folders.overlapfact.screenshots = chevauche ton dossier de captures d’écran ({ $name }).
+windows.folders.overlapfact.screenshots = ce dossier chevauche ton dossier de captures d’écran ({ $name }).
 
 windows.folders.overlapheading.folder = ce dossier chevauche ton dossier { $name }.
 
@@ -3072,7 +3072,7 @@ windows.ui.key.alt = Alt
 
 windows.ui.key.ctrl = Ctrl
 
-windows.ui.key.shift = Shift
+windows.ui.key.shift = Maj
 
 windows.ui.key.space = Espace
 
