@@ -8832,7 +8832,7 @@
         "name": "sample"
       },
       "locale": "de",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "überschneidet sich mit deinem Ordner \"⁨sample⁩\".",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -8870,7 +8870,7 @@
         "name": "sample"
       },
       "locale": "de",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "überschneidet sich mit deinem Obsidian-Vault (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -8908,7 +8908,7 @@
         "name": "sample"
       },
       "locale": "de",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "überschneidet sich mit deinem Ordner für Bildschirmfotos (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -8946,7 +8946,7 @@
         "name": "sample"
       },
       "locale": "de",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "dieser Ordner überschneidet sich mit deinem Ordner \"⁨sample⁩\".",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -8984,7 +8984,7 @@
         "name": "sample"
       },
       "locale": "de",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "dieser Ordner überschneidet sich mit deinem Obsidian-Vault (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -9022,7 +9022,7 @@
         "name": "sample"
       },
       "locale": "de",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "dieser Ordner überschneidet sich mit deinem Ordner für Bildschirmfotos (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -10632,7 +10632,7 @@
         "date": "sample"
       },
       "locale": "de",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "ab ⁨sample⁩",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -33456,7 +33456,7 @@
       "folder": null,
       "inputs": {},
       "locale": "de",
-      "logical_expected": "Ctrl",
+      "logical_expected": "Strg",
       "message_id": "windows.ui.key.ctrl",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.key.ctrl\", [])",
@@ -33486,7 +33486,7 @@
       "folder": null,
       "inputs": {},
       "locale": "de",
-      "logical_expected": "Shift",
+      "logical_expected": "Umschalt",
       "message_id": "windows.ui.key.shift",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.key.shift\", [])",
@@ -33516,7 +33516,7 @@
       "folder": null,
       "inputs": {},
       "locale": "de",
-      "logical_expected": "Space",
+      "logical_expected": "Leertaste",
       "message_id": "windows.ui.key.space",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"de\", \"windows.ui.key.space\", [])",
@@ -106292,7 +106292,7 @@
         "name": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "se superpone con tu carpeta ⁨sample⁩.",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -106330,7 +106330,7 @@
         "name": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "se superpone con tu bóveda de Obsidian (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -106368,7 +106368,7 @@
         "name": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "se superpone con tu carpeta de capturas de pantalla (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -106406,7 +106406,7 @@
         "name": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "esta carpeta se superpone con tu carpeta ⁨sample⁩.",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -106444,7 +106444,7 @@
         "name": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "esta carpeta se superpone con tu bóveda de Obsidian (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -106482,7 +106482,7 @@
         "name": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "esta carpeta se superpone con tu carpeta de capturas de pantalla (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -108092,7 +108092,7 @@
         "date": "sample"
       },
       "locale": "es-419",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "desde el ⁨sample⁩",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -130976,7 +130976,7 @@
       "folder": null,
       "inputs": {},
       "locale": "es-419",
-      "logical_expected": "Space",
+      "logical_expected": "Espacio",
       "message_id": "windows.ui.key.space",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"es-419\", \"windows.ui.key.space\", [])",
@@ -155022,7 +155022,7 @@
         "name": "sample"
       },
       "locale": "fr",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "chevauche ton dossier ⁨sample⁩.",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -155060,7 +155060,7 @@
         "name": "sample"
       },
       "locale": "fr",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "chevauche ton coffre Obsidian (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -155098,7 +155098,7 @@
         "name": "sample"
       },
       "locale": "fr",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "chevauche ton dossier de captures d’écran (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -155136,7 +155136,7 @@
         "name": "sample"
       },
       "locale": "fr",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "ce dossier chevauche ton dossier ⁨sample⁩.",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -155174,7 +155174,7 @@
         "name": "sample"
       },
       "locale": "fr",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "ce dossier chevauche ton coffre Obsidian (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -155212,7 +155212,7 @@
         "name": "sample"
       },
       "locale": "fr",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "ce dossier chevauche ton dossier de captures d’écran (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -156822,7 +156822,7 @@
         "date": "sample"
       },
       "locale": "fr",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "à partir du ⁨sample⁩",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -179706,7 +179706,7 @@
       "folder": null,
       "inputs": {},
       "locale": "fr",
-      "logical_expected": "Space",
+      "logical_expected": "Espace",
       "message_id": "windows.ui.key.space",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"fr\", \"windows.ui.key.space\", [])",
@@ -203752,7 +203752,7 @@
         "name": "sample"
       },
       "locale": "hi",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "आपके फ़ोल्डर \"⁨sample⁩\" के साथ फ़ाइलें साझा करता है।",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -203790,7 +203790,7 @@
         "name": "sample"
       },
       "locale": "hi",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "आपके Obsidian वॉल्ट (⁨sample⁩) के साथ फ़ाइलें साझा करता है।",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -203828,7 +203828,7 @@
         "name": "sample"
       },
       "locale": "hi",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "आपके स्क्रीनशॉट फ़ोल्डर (⁨sample⁩) के साथ फ़ाइलें साझा करता है।",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -203866,7 +203866,7 @@
         "name": "sample"
       },
       "locale": "hi",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "यह फ़ोल्डर आपके फ़ोल्डर \"⁨sample⁩\" के साथ फ़ाइलें साझा करता है।",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -203904,7 +203904,7 @@
         "name": "sample"
       },
       "locale": "hi",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "यह फ़ोल्डर आपके Obsidian वॉल्ट (⁨sample⁩) के साथ फ़ाइलें साझा करता है।",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -203942,7 +203942,7 @@
         "name": "sample"
       },
       "locale": "hi",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "यह फ़ोल्डर आपके स्क्रीनशॉट फ़ोल्डर (⁨sample⁩) के साथ फ़ाइलें साझा करता है।",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -205552,7 +205552,7 @@
         "date": "sample"
       },
       "locale": "hi",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "⁨sample⁩ से",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"hi\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -252482,7 +252482,7 @@
         "name": "sample"
       },
       "locale": "it",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "si sovrappone alla cartella ⁨sample⁩.",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -252520,7 +252520,7 @@
         "name": "sample"
       },
       "locale": "it",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "si sovrappone al tuo vault di Obsidian (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -252558,7 +252558,7 @@
         "name": "sample"
       },
       "locale": "it",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "si sovrappone alla cartella degli screenshot (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -252596,7 +252596,7 @@
         "name": "sample"
       },
       "locale": "it",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "questa cartella si sovrappone alla cartella ⁨sample⁩.",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -252634,7 +252634,7 @@
         "name": "sample"
       },
       "locale": "it",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "questa cartella si sovrappone al tuo vault di Obsidian (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -252672,7 +252672,7 @@
         "name": "sample"
       },
       "locale": "it",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "questa cartella si sovrappone alla cartella degli screenshot (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -254282,7 +254282,7 @@
         "date": "sample"
       },
       "locale": "it",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "da ⁨sample⁩",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -277166,7 +277166,7 @@
       "folder": null,
       "inputs": {},
       "locale": "it",
-      "logical_expected": "Space",
+      "logical_expected": "Spazio",
       "message_id": "windows.ui.key.space",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"it\", \"windows.ui.key.space\", [])",
@@ -301212,7 +301212,7 @@
         "name": "sample"
       },
       "locale": "my",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "သင့် ⁨sample⁩ ဖိုင်တွဲနှင့် ထပ်နေသည်။",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -301250,7 +301250,7 @@
         "name": "sample"
       },
       "locale": "my",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "သင့် Obsidian vault (⁨sample⁩) နှင့် ထပ်နေသည်။",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -301288,7 +301288,7 @@
         "name": "sample"
       },
       "locale": "my",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "သင့် မျက်နှာပြင်ပုံများ ဖိုင်တွဲ (⁨sample⁩) နှင့် ထပ်နေသည်။",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -301326,7 +301326,7 @@
         "name": "sample"
       },
       "locale": "my",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "ဤဖိုင်တွဲသည် သင့် ⁨sample⁩ ဖိုင်တွဲနှင့် ထပ်နေသည်။",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -301364,7 +301364,7 @@
         "name": "sample"
       },
       "locale": "my",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "ဤဖိုင်တွဲသည် သင့် Obsidian vault (⁨sample⁩) နှင့် ထပ်နေသည်။",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -301402,7 +301402,7 @@
         "name": "sample"
       },
       "locale": "my",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "ဤဖိုင်တွဲသည် သင့် မျက်နှာပြင်ပုံများ ဖိုင်တွဲ (⁨sample⁩) နှင့် ထပ်နေသည်။",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -303012,7 +303012,7 @@
         "date": "sample"
       },
       "locale": "my",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "⁨sample⁩ မှစ၍",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"my\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -349942,7 +349942,7 @@
         "name": "sample"
       },
       "locale": "pt-BR",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "se sobrepõe à sua pasta ⁨sample⁩.",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"pt-BR\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -349980,7 +349980,7 @@
         "name": "sample"
       },
       "locale": "pt-BR",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "se sobrepõe ao seu cofre do Obsidian (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"pt-BR\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -350018,7 +350018,7 @@
         "name": "sample"
       },
       "locale": "pt-BR",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "se sobrepõe à sua pasta de capturas de tela (⁨sample⁩).",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"pt-BR\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -350056,7 +350056,7 @@
         "name": "sample"
       },
       "locale": "pt-BR",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "esta pasta se sobrepõe à sua pasta ⁨sample⁩.",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"pt-BR\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -350094,7 +350094,7 @@
         "name": "sample"
       },
       "locale": "pt-BR",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "esta pasta se sobrepõe ao seu cofre do Obsidian (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"pt-BR\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -350132,7 +350132,7 @@
         "name": "sample"
       },
       "locale": "pt-BR",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "esta pasta se sobrepõe à sua pasta de capturas de tela (⁨sample⁩).",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"pt-BR\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -351742,7 +351742,7 @@
         "date": "sample"
       },
       "locale": "pt-BR",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "desde ⁨sample⁩",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"pt-BR\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -374626,7 +374626,7 @@
       "folder": null,
       "inputs": {},
       "locale": "pt-BR",
-      "logical_expected": "Space",
+      "logical_expected": "Espaço",
       "message_id": "windows.ui.key.space",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"pt-BR\", \"windows.ui.key.space\", [])",
@@ -398672,7 +398672,7 @@
         "name": "sample"
       },
       "locale": "te",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "మీ ⁨sample⁩ ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -398710,7 +398710,7 @@
         "name": "sample"
       },
       "locale": "te",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "మీ Obsidian వాల్ట్‌తో (⁨sample⁩) ఓవర్‌ల్యాప్ అవుతుంది.",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -398748,7 +398748,7 @@
         "name": "sample"
       },
       "locale": "te",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్‌తో (⁨sample⁩) ఓవర్‌ల్యాప్ అవుతుంది.",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -398786,7 +398786,7 @@
         "name": "sample"
       },
       "locale": "te",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "ఈ ఫోల్డర్ మీ ⁨sample⁩ ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -398824,7 +398824,7 @@
         "name": "sample"
       },
       "locale": "te",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "ఈ ఫోల్డర్ మీ Obsidian వాల్ట్‌తో (⁨sample⁩) ఓవర్‌ల్యాప్ అవుతుంది.",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -398862,7 +398862,7 @@
         "name": "sample"
       },
       "locale": "te",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "ఈ ఫోల్డర్ మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్‌తో (⁨sample⁩) ఓవర్‌ల్యాప్ అవుతుంది.",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -400472,7 +400472,7 @@
         "date": "sample"
       },
       "locale": "te",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "⁨sample⁩ నుండి",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"te\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -447402,7 +447402,7 @@
         "name": "sample"
       },
       "locale": "th",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "ทับซ้อนกับโฟลเดอร์ ⁨sample⁩ ของคุณ",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -447440,7 +447440,7 @@
         "name": "sample"
       },
       "locale": "th",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "ทับซ้อนกับ Obsidian vault (⁨sample⁩) ของคุณ",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -447478,7 +447478,7 @@
         "name": "sample"
       },
       "locale": "th",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "ทับซ้อนกับโฟลเดอร์ภาพหน้าจอ (⁨sample⁩) ของคุณ",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -447516,7 +447516,7 @@
         "name": "sample"
       },
       "locale": "th",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "โฟลเดอร์นี้ทับซ้อนกับโฟลเดอร์ ⁨sample⁩ ของคุณ",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -447554,7 +447554,7 @@
         "name": "sample"
       },
       "locale": "th",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "โฟลเดอร์นี้ทับซ้อนกับ Obsidian vault (⁨sample⁩) ของคุณ",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -447592,7 +447592,7 @@
         "name": "sample"
       },
       "locale": "th",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "โฟลเดอร์นี้ทับซ้อนกับโฟลเดอร์ภาพหน้าจอ (⁨sample⁩) ของคุณ",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -449202,7 +449202,7 @@
         "date": "sample"
       },
       "locale": "th",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "ตั้งแต่ ⁨sample⁩",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"th\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -496132,7 +496132,7 @@
         "name": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "与你的 ⁨sample⁩ 文件夹重叠。",
       "message_id": "windows.folders.overlapfact.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapfact.folder\", [[\"name\", \"sample\"]])",
@@ -496170,7 +496170,7 @@
         "name": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "与你的 Obsidian 仓库（⁨sample⁩）重叠。",
       "message_id": "windows.folders.overlapfact.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapfact.obsidian\", [[\"name\", \"sample\"]])",
@@ -496208,7 +496208,7 @@
         "name": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "与你的截图文件夹（⁨sample⁩）重叠。",
       "message_id": "windows.folders.overlapfact.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapfact.screenshots\", [[\"name\", \"sample\"]])",
@@ -496246,7 +496246,7 @@
         "name": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "this folder overlaps with your ⁨sample⁩ folder.",
+      "logical_expected": "此文件夹与你的 ⁨sample⁩ 文件夹重叠。",
       "message_id": "windows.folders.overlapheading.folder",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapheading.folder\", [[\"name\", \"sample\"]])",
@@ -496284,7 +496284,7 @@
         "name": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "this folder overlaps with your Obsidian vault (⁨sample⁩).",
+      "logical_expected": "此文件夹与你的 Obsidian 仓库（⁨sample⁩）重叠。",
       "message_id": "windows.folders.overlapheading.obsidian",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapheading.obsidian\", [[\"name\", \"sample\"]])",
@@ -496322,7 +496322,7 @@
         "name": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "this folder overlaps with your screenshots folder (⁨sample⁩).",
+      "logical_expected": "此文件夹与你的截图文件夹（⁨sample⁩）重叠。",
       "message_id": "windows.folders.overlapheading.screenshots",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.overlapheading.screenshots\", [[\"name\", \"sample\"]])",
@@ -497932,7 +497932,7 @@
         "date": "sample"
       },
       "locale": "zh-Hans",
-      "logical_expected": "from ⁨sample⁩",
+      "logical_expected": "自 ⁨sample⁩ 起",
       "message_id": "windows.folders.previewfrom",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.folders.previewfrom\", [[\"date\", \"sample\"]])",
@@ -520816,7 +520816,7 @@
       "folder": null,
       "inputs": {},
       "locale": "zh-Hans",
-      "logical_expected": "Space",
+      "logical_expected": "空格",
       "message_id": "windows.ui.key.space",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.key.space\", [])",
