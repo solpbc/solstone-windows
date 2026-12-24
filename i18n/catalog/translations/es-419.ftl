@@ -3053,3 +3053,27 @@ windows.ui.waitingsynccount = { $count ->
     [many] { $count } en espera de sincronizarse
    *[other] { $count } en espera de sincronizarse
     }
+
+windows.folders.overlapfact.folder = se superpone con tu carpeta { $name }.
+
+windows.folders.overlapfact.obsidian = se superpone con tu bóveda de Obsidian ({ $name }).
+
+windows.folders.overlapfact.screenshots = se superpone con tu carpeta de capturas de pantalla ({ $name }).
+
+windows.folders.overlapheading.folder = esta carpeta se superpone con tu carpeta { $name }.
+
+windows.folders.overlapheading.obsidian = esta carpeta se superpone con tu bóveda de Obsidian ({ $name }).
+
+windows.folders.overlapheading.screenshots = esta carpeta se superpone con tu carpeta de capturas de pantalla ({ $name }).
+
+windows.folders.previewfrom = desde el { $date }
+
+windows.ui.key.alt = Alt
+
+windows.ui.key.ctrl = Ctrl
+
+windows.ui.key.shift = Shift
+
+windows.ui.key.space = Espacio
+
+windows.ui.key.win = Win

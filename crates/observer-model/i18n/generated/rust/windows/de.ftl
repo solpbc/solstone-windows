@@ -2163,7 +2163,7 @@ m77696e646f77732e75692e676f6f646576656e696e67 = guten Abend
 
 m77696e646f77732e75692e676f6f646d6f726e696e67 = guten Morgen
 
-m77696e646f77732e75692e686f6c646f6e656f726d6f72656f666374726c616c74 = halte mindestens eine der Tasten Ctrl, Alt, Shift oder Win gedrückt und drücke eine weitere Taste.
+m77696e646f77732e75692e686f6c646f6e656f726d6f72656f666374726c616c74 = halte mindestens eine der Tasten Strg, Alt, Umschalt oder Win gedrückt und drücke eine weitere Taste.
 
 m77696e646f77732e75692e686f6d65 = Start
 

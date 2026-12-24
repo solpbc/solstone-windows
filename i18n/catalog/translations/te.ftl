@@ -2931,3 +2931,27 @@ windows.ui.waitingsynccount = { $count ->
     [one] { $count } సింక్ కోసం వేచి ఉంది
    *[other] { $count } సింక్ కోసం వేచి ఉన్నాయి
     }
+
+windows.folders.overlapfact.folder = మీ { $name } ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.
+
+windows.folders.overlapfact.obsidian = మీ Obsidian వాల్ట్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+windows.folders.overlapfact.screenshots = మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+windows.folders.overlapheading.folder = ఈ ఫోల్డర్ మీ { $name } ఫోల్డర్‌తో ఓవర్‌ల్యాప్ అవుతుంది.
+
+windows.folders.overlapheading.obsidian = ఈ ఫోల్డర్ మీ Obsidian వాల్ట్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+windows.folders.overlapheading.screenshots = ఈ ఫోల్డర్ మీ స్క్రీన్‌షాట్‌ల ఫోల్డర్‌తో ({ $name }) ఓవర్‌ల్యాప్ అవుతుంది.
+
+windows.folders.previewfrom = { $date } నుండి
+
+windows.ui.key.alt = Alt
+
+windows.ui.key.ctrl = Ctrl
+
+windows.ui.key.shift = Shift
+
+windows.ui.key.space = Space
+
+windows.ui.key.win = Win

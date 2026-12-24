@@ -2811,3 +2811,27 @@ windows.ui.screenshotsinjournal = { $count ->
 windows.ui.waitingsynccount = { $count ->
    *[other] { $count } 项等待同步
     }
+
+windows.folders.overlapfact.folder = 与你的 { $name } 文件夹重叠。
+
+windows.folders.overlapfact.obsidian = 与你的 Obsidian 仓库（{ $name }）重叠。
+
+windows.folders.overlapfact.screenshots = 与你的截图文件夹（{ $name }）重叠。
+
+windows.folders.overlapheading.folder = 此文件夹与你的 { $name } 文件夹重叠。
+
+windows.folders.overlapheading.obsidian = 此文件夹与你的 Obsidian 仓库（{ $name }）重叠。
+
+windows.folders.overlapheading.screenshots = 此文件夹与你的截图文件夹（{ $name }）重叠。
+
+windows.folders.previewfrom = 自 { $date } 起
+
+windows.ui.key.alt = Alt
+
+windows.ui.key.ctrl = Ctrl
+
+windows.ui.key.shift = Shift
+
+windows.ui.key.space = 空格
+
+windows.ui.key.win = Win

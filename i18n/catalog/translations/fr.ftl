@@ -3053,3 +3053,27 @@ windows.ui.waitingsynccount = { $count ->
     [many] { $count } en attente de synchronisation
    *[other] { $count } en attente de synchronisation
     }
+
+windows.folders.overlapfact.folder = chevauche ton dossier { $name }.
+
+windows.folders.overlapfact.obsidian = chevauche ton coffre Obsidian ({ $name }).
+
+windows.folders.overlapfact.screenshots = chevauche ton dossier de captures d’écran ({ $name }).
+
+windows.folders.overlapheading.folder = ce dossier chevauche ton dossier { $name }.
+
+windows.folders.overlapheading.obsidian = ce dossier chevauche ton coffre Obsidian ({ $name }).
+
+windows.folders.overlapheading.screenshots = ce dossier chevauche ton dossier de captures d’écran ({ $name }).
+
+windows.folders.previewfrom = à partir du { $date }
+
+windows.ui.key.alt = Alt
+
+windows.ui.key.ctrl = Ctrl
+
+windows.ui.key.shift = Shift
+
+windows.ui.key.space = Espace
+
+windows.ui.key.win = Win

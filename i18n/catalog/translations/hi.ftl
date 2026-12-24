@@ -2931,3 +2931,27 @@ windows.ui.waitingsynccount = { $count ->
     [one] { $count } सिंक होने की प्रतीक्षा में
    *[other] { $count } सिंक होने की प्रतीक्षा में
     }
+
+windows.folders.overlapfact.folder = आपके फ़ोल्डर "{ $name }" के साथ फ़ाइलें साझा करता है।
+
+windows.folders.overlapfact.obsidian = आपके Obsidian वॉल्ट ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+windows.folders.overlapfact.screenshots = आपके स्क्रीनशॉट फ़ोल्डर ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+windows.folders.overlapheading.folder = यह फ़ोल्डर आपके फ़ोल्डर "{ $name }" के साथ फ़ाइलें साझा करता है।
+
+windows.folders.overlapheading.obsidian = यह फ़ोल्डर आपके Obsidian वॉल्ट ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+windows.folders.overlapheading.screenshots = यह फ़ोल्डर आपके स्क्रीनशॉट फ़ोल्डर ({ $name }) के साथ फ़ाइलें साझा करता है।
+
+windows.folders.previewfrom = { $date } से
+
+windows.ui.key.alt = Alt
+
+windows.ui.key.ctrl = Ctrl
+
+windows.ui.key.shift = Shift
+
+windows.ui.key.space = Space
+
+windows.ui.key.win = Win

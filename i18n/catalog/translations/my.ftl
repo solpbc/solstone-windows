@@ -2835,3 +2835,27 @@ windows.ui.screenshotsinjournal = { $count ->
 windows.ui.waitingsynccount = { $count ->
    *[other] { $count } ခု ထပ်တူညှိရန် စောင့်နေသည်
     }
+
+windows.folders.overlapfact.folder = သင့် { $name } ဖိုင်တွဲနှင့် ထပ်နေသည်။
+
+windows.folders.overlapfact.obsidian = သင့် Obsidian vault ({ $name }) နှင့် ထပ်နေသည်။
+
+windows.folders.overlapfact.screenshots = သင့် မျက်နှာပြင်ပုံများ ဖိုင်တွဲ ({ $name }) နှင့် ထပ်နေသည်။
+
+windows.folders.overlapheading.folder = ဤဖိုင်တွဲသည် သင့် { $name } ဖိုင်တွဲနှင့် ထပ်နေသည်။
+
+windows.folders.overlapheading.obsidian = ဤဖိုင်တွဲသည် သင့် Obsidian vault ({ $name }) နှင့် ထပ်နေသည်။
+
+windows.folders.overlapheading.screenshots = ဤဖိုင်တွဲသည် သင့် မျက်နှာပြင်ပုံများ ဖိုင်တွဲ ({ $name }) နှင့် ထပ်နေသည်။
+
+windows.folders.previewfrom = { $date } မှစ၍
+
+windows.ui.key.alt = Alt
+
+windows.ui.key.ctrl = Ctrl
+
+windows.ui.key.shift = Shift
+
+windows.ui.key.space = Space
+
+windows.ui.key.win = Win

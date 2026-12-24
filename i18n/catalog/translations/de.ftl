@@ -1212,7 +1212,7 @@ windows.ui.goodevening = guten Abend
 
 windows.ui.goodmorning = guten Morgen
 
-windows.ui.holdoneormoreofctrlalt = halte mindestens eine der Tasten Ctrl, Alt, Shift oder Win gedrückt und drücke eine weitere Taste.
+windows.ui.holdoneormoreofctrlalt = halte mindestens eine der Tasten Strg, Alt, Umschalt oder Win gedrückt und drücke eine weitere Taste.
 
 windows.ui.home = Start
 
@@ -2927,3 +2927,27 @@ windows.ui.waitingsynccount = { $count ->
     [one] { $count } wartet auf den Abgleich
    *[other] { $count } warten auf den Abgleich
     }
+
+windows.folders.overlapfact.folder = überschneidet sich mit deinem Ordner "{ $name }".
+
+windows.folders.overlapfact.obsidian = überschneidet sich mit deinem Obsidian-Vault ({ $name }).
+
+windows.folders.overlapfact.screenshots = überschneidet sich mit deinem Ordner für Bildschirmfotos ({ $name }).
+
+windows.folders.overlapheading.folder = dieser Ordner überschneidet sich mit deinem Ordner "{ $name }".
+
+windows.folders.overlapheading.obsidian = dieser Ordner überschneidet sich mit deinem Obsidian-Vault ({ $name }).
+
+windows.folders.overlapheading.screenshots = dieser Ordner überschneidet sich mit deinem Ordner für Bildschirmfotos ({ $name }).
+
+windows.folders.previewfrom = ab { $date }
+
+windows.ui.key.alt = Alt
+
+windows.ui.key.ctrl = Strg
+
+windows.ui.key.shift = Umschalt
+
+windows.ui.key.space = Leertaste
+
+windows.ui.key.win = Win

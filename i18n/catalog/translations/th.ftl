@@ -2605,7 +2605,7 @@ windows.local.demowhere = แสดงให้ดูว่าอยู่ที
 windows.local.dependency = เชื่อมต่อกับ journal ของคุณเพื่อตั้งค่านี้ ระหว่างนี้คุณยังเก็บความทรงจำไว้บนอุปกรณ์นี้ต่อไปได้
 windows.local.existing = ฉันมี journal อยู่แล้ว
 windows.local.failed = คอมพิวเตอร์เครื่องนี้เปิดหน้าตั้งค่าไม่ได้ คุณคัดลอกลิงก์ด้านล่างได้
-windows.local.help = เปิดแดชบอร์ดของ journal บนคอมพิวเตอร์ที่รันอยู่ หรือบนอุปกรณ์ที่จับคู่ไว้แล้ว บนหน้าจอแคบ ให้เริ่มจาก "เพิ่มเติม" ในมุมมองเครือข่าย เลื่อนไปที่อุปกรณ์ แล้วเลือก "จับคู่อุปกรณ์"
+windows.local.help = เปิดแดชบอร์ดของ journal บนคอมพิวเตอร์ที่รันอยู่ หรือบนอุปกรณ์ที่จับคู่ไว้แล้ว บนหน้าจอแคบ ให้เริ่มจาก "เพิ่มเติม" ในหน้าเครือข่าย เลื่อนไปที่อุปกรณ์ แล้วเลือก "จับคู่อุปกรณ์"
 windows.local.history = เชื่อมต่อกับ journal ของคุณก่อน เพื่อจะได้เลือกเพียงครั้งเดียวว่าจะย้อนกลับไปนานแค่ไหน
 windows.local.incomplete = ความทรงจำเสียงและหน้าจออาจขาดหายจากจำนวนนี้จนกว่าคุณจะเชื่อมต่อ
 windows.local.intro = คุณเริ่มได้เลย ความทรงจำของคุณจะรออยู่บนอุปกรณ์นี้จนกว่าจะเชื่อมต่อกับ journal
@@ -2811,3 +2811,27 @@ windows.ui.screenshotsinjournal = { $count ->
 windows.ui.waitingsynccount = { $count ->
    *[other] รอซิงก์ { $count } รายการ
     }
+
+windows.folders.overlapfact.folder = ทับซ้อนกับโฟลเดอร์ { $name } ของคุณ
+
+windows.folders.overlapfact.obsidian = ทับซ้อนกับ Obsidian vault ({ $name }) ของคุณ
+
+windows.folders.overlapfact.screenshots = ทับซ้อนกับโฟลเดอร์ภาพหน้าจอ ({ $name }) ของคุณ
+
+windows.folders.overlapheading.folder = โฟลเดอร์นี้ทับซ้อนกับโฟลเดอร์ { $name } ของคุณ
+
+windows.folders.overlapheading.obsidian = โฟลเดอร์นี้ทับซ้อนกับ Obsidian vault ({ $name }) ของคุณ
+
+windows.folders.overlapheading.screenshots = โฟลเดอร์นี้ทับซ้อนกับโฟลเดอร์ภาพหน้าจอ ({ $name }) ของคุณ
+
+windows.folders.previewfrom = ตั้งแต่ { $date }
+
+windows.ui.key.alt = Alt
+
+windows.ui.key.ctrl = Ctrl
+
+windows.ui.key.shift = Shift
+
+windows.ui.key.space = Space
+
+windows.ui.key.win = Win
