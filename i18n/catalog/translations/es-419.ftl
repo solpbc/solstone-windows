@@ -1042,8 +1042,6 @@ windows.ui.not = no
 
 windows.ui.presented = presentada
 
-windows.ui.your = tu
-
 windows.ui.arg0arg1arg2 = { $arg1 } de { $arg0 } de { $arg2 }
 
 windows.ui.arg0minago = hace { $arg0 } min

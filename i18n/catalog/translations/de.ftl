@@ -1788,8 +1788,6 @@ windows.ui.youchoosewhichsourcesareon = du wählst, welche Quellen an sind.
 
 windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = du siehst vor dem Übernehmen, wie viele Bildschirmfotos es gibt.
 
-windows.ui.your = dein
-
 windows.ui.yourjournal = dein · Journal
 
 windows.ui.yourjournalcanttakethiskindoffile = dein Journal kann diese Art von Datei nicht entgegennehmen

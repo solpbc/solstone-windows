@@ -1036,8 +1036,6 @@ windows.ui.not = 未
 
 windows.ui.presented = 出示
 
-windows.ui.your = 你的
-
 windows.ui.arg0arg1arg2 = { $arg0 } { $arg1 }，{ $arg2 }
 
 windows.ui.arg0minago = { $arg0 } 分钟前

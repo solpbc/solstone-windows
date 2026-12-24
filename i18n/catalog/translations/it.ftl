@@ -1383,8 +1383,6 @@ windows.ui.youchoosewhichsourcesareon = scegli tu quali fonti sono attive.
 
 windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = vedrai quanti screenshot ci sono prima che ne arrivi qualcuno.
 
-windows.ui.your = tuo
-
 windows.ui.yourjournal = tuo · diario
 
 windows.ui.yourjournalcanttakethiskindoffile = il tuo diario non può accettare questo tipo di file

@@ -3195,8 +3195,6 @@ windows.ui.youchoosewhichsourcesareon = Anda memilih sumber mana yang aktif.
 
 windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = Anda akan melihat jumlah tangkapan layar sebelum ada yang masuk.
 
-windows.ui.your = Anda
-
 windows.ui.yourjournal = jurnal · Anda
 
 windows.ui.yourjournalcanttakethiskindoffile = jurnal Anda tidak dapat menerima jenis file ini

@@ -1175,7 +1175,6 @@ windows.ui.not = not
 
 windows.ui.presented = presented
 
-windows.ui.your = your
 
 
 

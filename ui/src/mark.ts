@@ -290,7 +290,9 @@ export function renderMarkCard(
     name = t("windows.ui.noidentitypresented");
   } else {
     chips.append(genericChip(GENERIC_CHIPS[0], false), genericChip(GENERIC_CHIPS[1], true));
-    words = wordsElement(t("windows.ui.your"), t("windows.desktop.shared.about.pendingsettingstab"));
+    // One translated phrase, so each language puts the two words in its own order.
+    const [first, second] = t("windows.ui.yourjournal").split("·");
+    words = wordsElement(first.trim(), second.trim());
     name = t("windows.ui.yourjournalnotsetupyet");
   }
   words.setAttribute("aria-hidden", "true");

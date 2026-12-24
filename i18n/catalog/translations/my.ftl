@@ -1039,8 +1039,6 @@ windows.ui.not = မ
 
 windows.ui.presented = ပြထား
 
-windows.ui.your = သင့်
-
 windows.ui.arg0arg1arg2 = { $arg0 } { $arg1 }၊ { $arg2 }
 
 windows.ui.arg0minago = လွန်ခဲ့သော { $arg0 } မိနစ်က

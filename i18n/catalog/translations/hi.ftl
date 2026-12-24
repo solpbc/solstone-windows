@@ -1039,8 +1039,6 @@ windows.ui.not = नहीं
 
 windows.ui.presented = प्रस्तुत
 
-windows.ui.your = आपका
-
 windows.ui.arg0arg1arg2 = { $arg1 } { $arg0 }, { $arg2 }
 
 windows.ui.arg0minago = { $arg0 } मिनट पहले

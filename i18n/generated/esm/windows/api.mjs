@@ -9559,12 +9559,6 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.your": {
-    resourceKey: "m77696e646f77732e75692e796f7572",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
   "windows.ui.yourjournal": {
     resourceKey: "m77696e646f77732e75692e796f75726a6f75726e616c",
     formatIntent: "text",

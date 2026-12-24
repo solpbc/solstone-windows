@@ -1039,8 +1039,6 @@ windows.ui.not = కాదు
 
 windows.ui.presented = చూపించబడింది
 
-windows.ui.your = మీ
-
 windows.ui.arg0arg1arg2 = { $arg0 } { $arg1 }, { $arg2 }
 
 windows.ui.arg0minago = { $arg0 } ని క్రితం

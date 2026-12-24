@@ -3229,8 +3229,6 @@ windows.ui.youchoosewhichsourcesareon = você escolhe quais fontes estão ativad
 
 windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = você vê quantas capturas de tela há antes de qualquer uma entrar.
 
-windows.ui.your = seu
-
 windows.ui.yourjournal = seu · diário
 
 windows.ui.yourjournalcanttakethiskindoffile = o seu diário não aceita este tipo de arquivo

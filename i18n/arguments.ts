@@ -3921,7 +3921,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.youcanturneachsourceonor": [],
   "windows.ui.youchoosewhichsourcesareon": [],
   "windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei": [],
-  "windows.ui.your": [],
   "windows.ui.yourjournal": [],
   "windows.ui.yourjournalcanttakethiskindoffile": [],
   "windows.ui.yourjournalcouldntacceptthis": [],

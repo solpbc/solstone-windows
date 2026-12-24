@@ -1761,8 +1761,6 @@ windows.ui.youchoosewhichsourcesareon = คุณเลือกได้ว่�
 
 windows.ui.youllseehowmanyscreenshotstherearebeforeanycomei = คุณจะเห็นจำนวนภาพหน้าจอก่อนนำเข้า
 
-windows.ui.your = ของคุณ
-
 windows.ui.yourjournal = journal · ของคุณ
 
 windows.ui.yourjournalcanttakethiskindoffile = journal ของคุณรับไฟล์ประเภทนี้ไม่ได้
