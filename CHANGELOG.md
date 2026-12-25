@@ -15,6 +15,9 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 - this is a security fix. if you paired this PC again with your journal window open, another program on the PC could briefly have received a request meant for your journal. your journal can't tell whether that happened. the solstone app now closes the old window before giving up its local address.
 - if the page in your journal window stops running, the app now tries to reopen it where you were. words you hadn't sent can be lost.
+- in a narrow window, the menu button now opens the menu. before, nothing appeared, so you couldn't get to the "your journal", "this PC", "updates" and "help" pages from it.
+- in a narrow window, long labels, buttons and folder paths now move to a new line instead of being cut off or squeezed.
+- file sizes now use your language's decimal mark, such as 86,9 MB in German.
 
 ### Changed
 
