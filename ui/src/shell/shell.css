@@ -708,6 +708,20 @@ html:has(.desk-shell) #app {
   overflow-wrap: anywhere;
 }
 
+.desk-fact:has(> button) {
+  flex-wrap: wrap;
+}
+
+.desk-fact:has(> button) .desk-fact-value {
+  flex: 1 1 60%;
+}
+
+/* A path can shrink and break anywhere. A label can't. */
+.desk-fact > button {
+  flex: none;
+  margin-left: auto;
+}
+
 .desk-fact-line {
   margin: 0;
   padding: 8px 0;
