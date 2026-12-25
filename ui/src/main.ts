@@ -2363,13 +2363,14 @@ function formatStorageBytes(bytes: number): string {
 
 function storageRow(storage: StorageInfo | null): HTMLElement {
   const value = document.createElement("div");
-  value.style.display = "grid";
-  value.style.gridTemplateColumns = "minmax(0, 1fr) auto";
+  value.style.display = "flex";
+  value.style.flexWrap = "wrap";
   value.style.gap = "8px";
   value.style.alignItems = "start";
 
   const pathWrap = document.createElement("div");
   pathWrap.style.minWidth = "0";
+  pathWrap.style.flex = "1 1 160px";
   pathWrap.append(
     selectable(
       automation(
