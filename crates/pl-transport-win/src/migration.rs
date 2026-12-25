@@ -1720,10 +1720,12 @@ mod tests {
             if check_guard {
                 // Queue a writer instead of sampling a process-global mutex:
                 // parallel credential tests also write while this list is paused.
+                // A guard held across the await is not free until the release below,
+                // so the limit is only how long to queue behind those tests.
                 let probe = tokio::task::spawn_blocking(|| {
                     let _guard = crate::credential::owner_state_write_guard();
                 });
-                let acquired = tokio::time::timeout(std::time::Duration::from_secs(10), probe)
+                let acquired = tokio::time::timeout(std::time::Duration::from_secs(120), probe)
                     .await
                     .is_ok_and(|result| result.is_ok());
                 // Always release the list before asserting, including a red probe.
@@ -2824,11 +2826,12 @@ mod tests {
         started_rx.await.unwrap();
 
         // A queued writer tolerates unrelated parallel writers without mistaking
-        // their brief ownership for a lock held across this preparation await.
+        // their brief ownership for a lock held across this preparation await,
+        // which would not be free until the release below.
         let probe = tokio::task::spawn_blocking(|| {
             let _guard = crate::credential::owner_state_write_guard();
         });
-        let acquired = tokio::time::timeout(std::time::Duration::from_secs(10), probe)
+        let acquired = tokio::time::timeout(std::time::Duration::from_secs(120), probe)
             .await
             .is_ok_and(|result| result.is_ok());
         release_tx.send(()).unwrap();
