@@ -1418,7 +1418,7 @@ windows.notice.theisback = { $value } sudah kembali
 
 windows.notice.theneedsyourpermission = { $value } memerlukan izin Anda
 
-windows.notice.thesolstoneiconinthetaskbarsays = ikon solstone di bilah tugas menunjukkan masalahnya.
+windows.notice.thesolstoneiconinthetaskbarsays = ikon solstone di taskbar menunjukkan masalahnya.
 
 windows.notice.windowsprivacysettingsareblockingitturn = pengaturan privasi windows memblokirnya. aktifkan akses { $value } untuk aplikasi desktop agar masuk ke jurnal Anda lagi.
 
@@ -1430,7 +1430,7 @@ windows.notices.apionly = riwayat notifikasi belum siap di jurnal Anda. perbarui
 
 windows.notices.body = buka notifikasi di jurnal Anda.
 
-windows.notices.denied = notifikasi windows dinonaktifkan untuk solstone. buka Pengaturan > Sistem > Notifikasi untuk mengaktifkannya.
+windows.notices.denied = notifikasi windows dinonaktifkan untuk solstone. buka Pengaturan > Sistem > Pemberitahuan untuk mengaktifkannya.
 
 windows.notices.deniedcta = buka pengaturan windows
 
@@ -1448,7 +1448,7 @@ windows.notices.device.permission.title = sumber di PC ini memerlukan izin
 
 windows.notices.device.resolved = terselesaikan
 
-windows.notices.device.stopped.body = penerimaan mengalami masalah. periksa ikon solstone di bilah tugas jika belum hilang.
+windows.notices.device.stopped.body = penerimaan mengalami masalah. periksa ikon solstone di taskbar jika belum hilang.
 
 windows.notices.device.stopped.recovered = masalah sudah hilang dan penerimaan dilanjutkan.
 
@@ -1985,7 +1985,7 @@ windows.ui.couldntdownloadsolstone = tidak dapat mengunduh solstone { $value }
 
 windows.ui.couldntdownloadupdate = tidak dapat mengunduh pembaruan
 
-windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = tidak dapat menemukan folder Tangkapan Layar di PC ini. pilih folder tempat tangkapan layar disimpan.
+windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = tidak dapat menemukan folder tangkapan layar di PC ini. pilih folder tempat tangkapan layar disimpan.
 
 windows.ui.couldntfinishdiscardingwhatsleft = tidak dapat menyelesaikan pembuangan. sisanya masih di PC ini.
 
@@ -2043,7 +2043,7 @@ windows.ui.downloadingsolstone = mengunduh solstone { $v }
 
 windows.ui.downloadthelatestfromsolstoneappdownloadwindows = unduh yang terbaru dari solstone.app/download/windows
 
-windows.ui.edgeandfirefoxsettoenglish = Edge dan Firefox diatur ke bahasa Inggris
+windows.ui.edgeandfirefoxsettoenglish = Edge dan Firefox yang diatur ke bahasa Inggris
 
 windows.ui.enable = aktifkan
 
@@ -2161,7 +2161,7 @@ windows.ui.june = Juni
 
 windows.ui.keeponwhilepausedorscreenis = tetap aktif saat dijeda atau layar mati
 
-windows.ui.keepprivatewindowsoutofyourjournal = jangan masukkan jendela pribadi ke jurnal Anda: Edge dan Firefox diatur ke bahasa Inggris
+windows.ui.keepprivatewindowsoutofyourjournal = jangan masukkan jendela pribadi ke jurnal Anda: Edge dan Firefox yang diatur ke bahasa Inggris
 
 windows.ui.keptonthispc = disimpan di PC ini
 
@@ -2375,7 +2375,7 @@ windows.ui.pendingcount = { $count ->
    *[other] { $count } menunggu
 }
 
-windows.ui.placeholder = tempel tautan pemasangan dari jurnal Anda
+windows.ui.placeholder = tempel tautan pemasangan
 
 windows.ui.placeholder2 = kata kunci, mis. perbankan
 
