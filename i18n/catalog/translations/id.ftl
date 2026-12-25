@@ -2291,7 +2291,7 @@ windows.ui.nothingyetxec5a8da6 = belum ada.
 
 windows.ui.notonthiscomputer = tidak ada di komputer ini
 
-windows.ui.notreachingyourjournalrightnow = tidak sampai ke jurnal Anda saat ini
+windows.ui.notreachingyourjournalrightnow = tidak dapat terhubung ke jurnal Anda saat ini
 
 windows.ui.notreported = tidak dilaporkan
 
