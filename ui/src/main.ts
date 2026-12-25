@@ -3409,8 +3409,8 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   }
 
   const inputRow = document.createElement("div");
-  inputRow.style.display = "grid";
-  inputRow.style.gridTemplateColumns = "minmax(0, 1fr) auto";
+  inputRow.style.display = "flex";
+  inputRow.style.flexWrap = "wrap";
   inputRow.style.gap = "8px";
   inputRow.style.padding = "7px 0";
 
@@ -3428,6 +3428,7 @@ function renderPairingSection(dump: HealthDump, options: { setupStep?: boolean }
   input.style.background = "var(--bg-input)";
   input.style.color = "var(--fg)";
   input.style.minWidth = "0";
+  input.style.flex = "1 1 260px";
   const linkError = text("p", pairInputErrorText(pairInputError) ?? "");
   linkError.setAttribute("role", "alert");
   input.oninput = () => {
@@ -3768,8 +3769,8 @@ function renderExclusionsSection(rules: ExclusionRules, dump: HealthDump, desk =
   pane.append(subheadLabel(t("windows.desktop.shared.settings.excludedapps")));
   pane.append(helpCaption(t("windows.ui.windowsfromtheseappsneverreachyour")));
   const appPickRow = document.createElement("div");
-  appPickRow.style.display = "grid";
-  appPickRow.style.gridTemplateColumns = "minmax(0, 1fr) auto";
+  appPickRow.style.display = "flex";
+  appPickRow.style.flexWrap = "wrap";
   appPickRow.style.gap = "8px";
   appPickRow.style.padding = "7px 0";
 
@@ -3782,6 +3783,7 @@ function renderExclusionsSection(rules: ExclusionRules, dump: HealthDump, desk =
   appSelect.style.border = "1px solid var(--border)";
   appSelect.style.borderRadius = "var(--radius-control)";
   appSelect.style.minWidth = "0";
+  appSelect.style.flex = "1 1 auto";
   const choices = runningApps.filter(
     (app) =>
       app.exe_name.toLowerCase() !== SELF_EXE &&
@@ -3842,8 +3844,8 @@ function renderExclusionsSection(rules: ExclusionRules, dump: HealthDump, desk =
   pane.append(subheadLabel(t("windows.ui.titlekeywords")));
   pane.append(helpCaption(t("windows.ui.windowswhosetitlecontainsawordyou")));
   const titleRow = document.createElement("div");
-  titleRow.style.display = "grid";
-  titleRow.style.gridTemplateColumns = "minmax(0, 1fr) auto";
+  titleRow.style.display = "flex";
+  titleRow.style.flexWrap = "wrap";
   titleRow.style.gap = "8px";
   titleRow.style.padding = "7px 0";
 
@@ -3861,6 +3863,7 @@ function renderExclusionsSection(rules: ExclusionRules, dump: HealthDump, desk =
   titleInput.style.background = "var(--bg-input)";
   titleInput.style.color = "var(--fg)";
   titleInput.style.minWidth = "0";
+  titleInput.style.flex = "1 1 172px";
   titleInput.oninput = () => {
     titleDraft = titleInput.value;
   };
