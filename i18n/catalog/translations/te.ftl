@@ -4,7 +4,7 @@ windows.desktop.shared.about.opensourcelocalfirst = ఓపెన్ సోర్
 
 windows.desktop.shared.about.pendingsettingstab = జర్నల్
 
-windows.desktop.shared.about.setupwelcomebody1 = solstone యాప్ మీరు పంచుకున్నదాన్ని స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
+windows.desktop.shared.about.setupwelcomebody1 = solstone యాప్ మీరు దానితో పంచుకున్నదాన్ని స్వీకరిస్తుంది. అదంతా మీ జర్నల్‌లోకి వెళ్తుంది.
 
 windows.desktop.shared.about.textcontent = కాపీ చేయండి
 
