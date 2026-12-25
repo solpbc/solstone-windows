@@ -11334,10 +11334,15 @@ function deskShelfBody(dump: HealthDump): HTMLElement | null {
   if (deskRow === "updates") return latestUpdate ? renderUpdatesSection(latestUpdate) : loadingCaption();
   if (deskRow === "help") {
     const body = renderRouteContent("help", dump);
-    body.append(
+    const actions = document.createElement("div");
+    actions.style.display = "flex";
+    actions.style.flexWrap = "wrap";
+    actions.style.gap = "8px";
+    actions.append(
       actionButton(t("windows.desktop.shared.settings.gethelp"), undefined, true, () => void invoke("open_help")),
       actionButton(t("windows.desktop.shared.settings.reportaproblem"), undefined, true, () => void invoke("open_support_report")),
     );
+    body.append(actions);
     return body;
   }
   return null;
