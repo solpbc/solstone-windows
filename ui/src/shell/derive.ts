@@ -1550,10 +1550,16 @@ export function isValidImportId(value: string | null | undefined): value is stri
 export function formatTransferSize(bytes: number): string {
   const n = Number(bytes);
   if (!Number.isFinite(n) || n <= 0) return "0 B";
-  if (n < 1024) return `${Math.round(n)} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(n / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  const digits = (value: number, places: number): string =>
+    number(Number(value.toFixed(places)), {
+      minimumFractionDigits: places,
+      maximumFractionDigits: places,
+      useGrouping: false,
+    });
+  if (n < 1024) return `${digits(n, 0)} B`;
+  if (n < 1024 * 1024) return `${digits(n / 1024, 0)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${digits(n / (1024 * 1024), 1)} MB`;
+  return `${digits(n / (1024 * 1024 * 1024), 1)} GB`;
 }
 
 export type ImportUploadPhase = "sending" | "paused" | "checking";

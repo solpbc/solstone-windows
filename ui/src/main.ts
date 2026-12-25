@@ -2348,7 +2348,9 @@ function formatStorageBytes(bytes: number): string {
     value /= 1024;
     unit += 1;
   }
-  const rendered = unit === 0 ? String(Math.floor(value)) : value.toFixed(1);
+  const rendered = unit === 0
+    ? number(Math.floor(value), { useGrouping: false })
+    : number(Number(value.toFixed(1)), { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false });
   switch (unit) {
     case 0: return t("windows.ui.arg0bytes", { "arg0": rendered });
     case 1: return t("windows.ui.arg0kbx75b11ba1", { "arg0": rendered });

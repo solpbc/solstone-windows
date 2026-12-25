@@ -628,8 +628,14 @@ function formatByteSize(bytes: number): string {
     value /= 1024;
     idx += 1;
   }
-  const rounded = idx === 0 ? String(Math.round(value)) : value >= 10 ? value.toFixed(1) : value.toFixed(2);
-  return `${rounded.replace(/\.0+$/, "")} ${units[idx]}`;
+  const places = idx === 0 ? 0 : value >= 10 ? 1 : 2;
+  const rounded = Number(value.toFixed(places));
+  const shown = formatNumber(rounded, {
+    minimumFractionDigits: Number.isInteger(rounded) ? 0 : places,
+    maximumFractionDigits: places,
+    useGrouping: false,
+  });
+  return `${shown} ${units[idx]}`;
 }
 
 function formatPartNumbers(nums: readonly number[]): string {
