@@ -2079,7 +2079,9 @@ mod tests {
         export_id: &str,
         wanted: &str,
     ) -> ExportStatusSnapshot {
-        for _ in 0..200 {
+        // Checking a 16 MiB download takes seconds in a debug build on a busy machine.
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(60);
+        while tokio::time::Instant::now() < deadline {
             let snap = manager.status("st", Some(export_id));
             if snap.phase == wanted {
                 return snap;
