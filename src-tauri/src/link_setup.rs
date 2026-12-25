@@ -262,7 +262,7 @@ async fn close_access<S: crate::windows::JournalSurface>(
     if removed {
         reconcile_origin(state);
     }
-    surface.close_journal();
+    surface.close_journal().await;
     crate::windows::drain_journal_bridges(state).await;
     surface.clear_notices_for_unpair().await;
     state.sync_config.confirmation.lock().unwrap().clear();

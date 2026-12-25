@@ -79,7 +79,7 @@ pub fn import_contract(bytes: &[u8]) -> Result<ImportContract, HostContractError
 /// The adapter installed in every journal document. It acts only in the top
 /// document on the paired origin: WebView2 runs initialization scripts in
 /// frames too, whatever the main-frame-only option says.
-const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, origin, nonce, path, ask, answer, tilesNonce) => {
+const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, origin, nonce, path, ask, answer, tilesNonce, words) => {
   if (window !== window.top || location.origin !== origin) return;
   if (window[contract.capability] !== undefined) return;
   const fetch = window.fetch.bind(window);
@@ -146,10 +146,32 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
     window.addEventListener('sol-dashboard-lock-engaged', () => {
       postLock({type:'host.tile.lockEngaged', version:1, id:crypto.randomUUID()}).catch(() => {});
     });
-  const allTypes = Object.freeze([contract.pick, ...authTypes, ...exportTypes, ...lockTypes]);
+  const continuityTypes = words ? [words.ready, words.settled, words.wake] : [];
+  let state = Object.freeze({version:words?.messageVersion, session:documentId,
+    sequence:0, visibility:'visible', availability:'unknown'});
+  const apply = next => {
+    if (next?.session !== documentId || next.sequence <= state.sequence || state.visibility === 'retired') return;
+    // A screen lock can happen while the renderer is dead. Invalidate the
+    // grant here, before the replacement can answer for this showing.
+    if (next.screenLocked && next.visibility === 'visible') {
+      if (!window.solDashboardLock?.deviceScreenLocked) throw new Error('missing dashboard lock');
+      window.solDashboardLock.deviceScreenLocked();
+    }
+    state = Object.freeze(next);
+    if (state.visibility !== 'visible') {
+      clearTimeout(timer); timer = undefined;
+      clearTimeout(exportTimer); exportTimer = undefined;
+    } else {
+      if (items.size && !updating && !timer && state.visibility === 'visible') timer = setTimeout(update, 0);
+      if (activeExportId && !exporting && !exportTimer) exportTimer = setTimeout(pollExport, 0);
+    }
+    window.dispatchEvent(new CustomEvent(words.event, {detail:state}));
+  };
+  Object.defineProperty(window, '__solstoneContinuity', {value:apply});
+  const allTypes = Object.freeze([contract.pick, ...continuityTypes, ...authTypes, ...exportTypes, ...lockTypes]);
   const withTiles = Object.freeze([...allTypes, ...tileTypes]);
   const items = new Map();
-  let timer;
+  let timer, updating = false, exporting = false;
   let exportTimer;
   let activeExportId = null;
   let lastExportSerial = null;
@@ -170,7 +192,7 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
     }
     if (reply.phase === 'transferring' || reply.phase === 'verifying' || reply.phase === 'paused') {
       activeExportId = reply.export_id || activeExportId;
-      if (!exportTimer) exportTimer = setTimeout(pollExport, reply.phase === 'paused' ? 1000 : 250);
+      if (state.visibility === 'visible' && !exportTimer) exportTimer = setTimeout(pollExport, reply.phase === 'paused' ? 1000 : 250);
     } else {
       activeExportId = null;
       if (exportTimer) { clearTimeout(exportTimer); exportTimer = undefined; }
@@ -178,19 +200,26 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
   }
   async function pollExport() {
     exportTimer = undefined;
-    if (!exportContract || !activeExportId) return;
+    if (state.visibility !== 'visible' || !exportContract || !activeExportId) return;
+    if (exporting) return;
+    exporting = true;
     try {
       const reply = await post({type:exportContract.status, id:crypto.randomUUID(), export_id:activeExportId});
       emitExport(reply);
     } catch (_) {
-      exportTimer = setTimeout(pollExport, 500);
-    }
+      if (state.visibility === 'visible') exportTimer = setTimeout(pollExport, 500);
+    } finally { exporting = false; }
   }
   async function update() {
+    timer = undefined;
+    if (state.visibility !== 'visible' || updating) return;
+    updating = true;
     let allReview = true;
     for (const [item, record] of items) {
+      if (state.visibility !== 'visible') break;
       try {
         const status = await post({type:'host.status', id:record.id, item});
+        if (state.visibility !== 'visible') break;
         const serial = JSON.stringify(status);
         if (record.last !== serial) {
           record.last = serial;
@@ -207,13 +236,29 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
         }
       } catch (_) { allReview = false; /* Read the status again while the document is open. */ }
     }
-    timer = items.size ? setTimeout(update, allReview ? 2000 : 400) : undefined;
+    updating = false;
+    timer = items.size && state.visibility === 'visible' ? setTimeout(update, allReview ? 2000 : 400) : undefined;
   }
   Object.defineProperty(window, contract.capability, {value:Object.freeze({
     version:contract.version,
+    get continuity() { return state; },
     get types() { return tilesOn ? withTiles : allTypes; },
     async send(message) {
       if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
+      if (continuityTypes.includes(message.type)) {
+        const result = await postLock(message);
+        if (result?.grant) {
+          const url = new URL(result.grant);
+          if (url.origin !== origin || url.pathname !== '/_bridge/bootstrap') return {restored:false};
+          try {
+            const response = await fetch(url.href, {credentials:'same-origin', mode:'same-origin',
+              cache:'no-store', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(4000)});
+            return {restored:response.redirected && response.ok && response.url === origin + '/_solstone/authorized'};
+          } catch (_) { return {restored:false}; }
+        }
+        apply(result);
+        return result;
+      }
       if (lockTypes.includes(message.type)) return await postLock(message);
       if (authTypes.includes(message.type)) return await post(message);
       if (tileTypes.includes(message.type))
@@ -226,7 +271,7 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
       if (message.type !== contract.pick) return {type:contract.unsupported, id:message.id};
       const reply = await post(message);
       for (const item of reply.items || []) items.set(item.item, {id:message.id, name:item.name});
-      if (items.size && !timer) timer = setTimeout(update, 0);
+      if (items.size && !updating && !timer && state.visibility === 'visible') timer = setTimeout(update, 0);
       return reply;
     }
   })});
@@ -238,6 +283,22 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
           accept:[], multiple:true, context:{}, drop:event.detail.token}).catch(() => {});
     });
   });
+  // A local recovery document never runs the dashboard. An older shell
+  // has the device lock but no continuity host. Clear any prior grant
+  // before a cold return to that shell.
+  window.addEventListener('load', async () => {
+    const local = (location.pathname === '/_solstone/offline' && !!document.querySelector('a.retry')) ||
+      (location.pathname === '/_solstone/social-join' && !!document.getElementById('solstone-social-join'));
+    const legacy = !window.solDashboardHost && window.solDashboardLock?.deviceUnlockVersion === 1;
+    if (!local && !legacy) return;
+    if (legacy) {
+      epoch ??= post({type:'host.dashboard.epoch'});
+      const context = await epoch.catch(() => null);
+      if (!context?.recovering) return;
+      window.solDashboardLock.deviceScreenLocked();
+    }
+    postLock({type:'host.dashboard.cold', local, version:1, id:crypto.randomUUID()}).catch(() => {});
+  }, {once:true});
   document.addEventListener('DOMContentLoaded', () => {
     if (location.pathname === '/_solstone/social-join') {
       const root = document.getElementById('solstone-social-join');
@@ -398,12 +459,12 @@ pub fn page_script_with_tiles(
         .unwrap_or(Value::Null);
     let tiles_nonce_value: Value = tiles_nonce.map(Value::from).unwrap_or(Value::Null);
     format!(
-        "{PAGE_ADAPTER}({contract}, {auth}, {export}, {tiles}, {}, {}, {}, {}, {}, {tiles_nonce_value});",
+        "{PAGE_ADAPTER}({contract}, {auth}, {export}, {tiles}, {}, {}, {}, {}, {}, {tiles_nonce_value}, {});",
         Value::from(origin.ascii()),
         Value::from(nonce),
         Value::from(HOST_PATH),
         Value::from(HOST_HEADER),
-        Value::from(REPLY_HEADER)
+        Value::from(REPLY_HEADER),crate::continuity::CONTRACT
     )
 }
 
@@ -453,6 +514,11 @@ pub struct Pick {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Request {
     DashboardEpoch,
+    Continuity {
+        epoch: u64,
+        document: String,
+        message: Value,
+    },
     Dashboard {
         epoch: u64,
         document: String,
@@ -484,6 +550,9 @@ pub enum Request {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum DashboardAction {
+    Cold {
+        local: bool,
+    },
     Policy {
         pin: bool,
         seconds: u64,
@@ -602,9 +671,13 @@ pub fn parse_with_tiles(
     }
     let request = match kind {
         "host.dashboard.epoch" => Request::DashboardEpoch,
-        "dashboardLock.policy"
+        "continuity.ready"
+        | "continuity.settled"
+        | "continuity.wake"
+        | "dashboardLock.policy"
         | "dashboardLock.openSettings"
         | "dashboardLock.lock"
+        | "host.dashboard.cold"
         | "host.dashboard.pinReady"
         | "host.tile.lockEngaged" => {
             if id.is_none() || message.get("version")?.as_u64()? != 1 {
@@ -614,6 +687,13 @@ pub fn parse_with_tiles(
             if document.len() != 36 || !document.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
             {
                 return None;
+            }
+            if kind.starts_with("continuity.") {
+                return Some(Request::Continuity {
+                    epoch: message.get("epoch")?.as_u64()?,
+                    document: document.to_owned(),
+                    message: Value::Object(message.clone()),
+                });
             }
             let action = match kind {
                 "dashboardLock.policy" => {
@@ -625,6 +705,9 @@ pub fn parse_with_tiles(
                     DashboardAction::Policy { pin, seconds }
                 }
                 "dashboardLock.lock" => DashboardAction::Lock,
+                "host.dashboard.cold" => DashboardAction::Cold {
+                    local: message.get("local")?.as_bool()?,
+                },
                 "host.dashboard.pinReady" => DashboardAction::PinReady,
                 "host.tile.lockEngaged" => DashboardAction::LockEngaged,
                 _ => DashboardAction::OpenSettings,
@@ -1109,8 +1192,8 @@ mod tests {
             JournalOrigin::from_url(&Url::parse("http://127.0.0.1:61234/x").unwrap()).unwrap();
         let script = page_script(bundled_import_contract(), &origin, "n\"once");
         assert!(script.contains("window !== window.top || location.origin !== origin"));
-        assert!(script.ends_with(
-            r#", "http://127.0.0.1:61234", "n\"once", "/_solstone/import-host", "x-solstone-host", "x-solstone-reply", null);"#
+        assert!(script.contains(
+            r#", "http://127.0.0.1:61234", "n\"once", "/_solstone/import-host", "x-solstone-host", "x-solstone-reply", null, "#
         ));
         assert_eq!(
             endpoint(&origin),

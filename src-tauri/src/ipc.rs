@@ -289,19 +289,9 @@ pub async fn pair_session<S: crate::windows::JournalSurface>(
         "pairing attempt"
     );
 
-    let journal_bridge = state.journal_bridge.clone();
-
-    let shutdown_bridge = move || {
-        let journal_bridge = journal_bridge.clone();
-        async move {
-            let bridge = journal_bridge
-                .lock()
-                .ok()
-                .and_then(|mut bridge| bridge.take());
-            if let Some(bridge) = bridge {
-                bridge.shutdown_and_wait().await;
-            }
-        }
+    let shutdown_bridge = || async {
+        surface.close_journal().await;
+        crate::windows::drain_journal_bridges(state).await;
     };
 
     // Pair holds journal-open across the handshake, so an open waits behind pairing.
@@ -320,7 +310,6 @@ pub async fn pair_session<S: crate::windows::JournalSurface>(
         let export_manager = std::sync::Arc::clone(&state.export_manager);
         move || {
             export_manager.cancel_for_unpair();
-            surface_ref.close_journal();
             async move {
                 surface_ref.clear_notices_for_unpair().await;
             }
@@ -422,17 +411,10 @@ pub async fn answer_pairing_surface<S: crate::windows::JournalSurface>(
             probe.answer_closed.notify_one();
             probe.release_answer_cleanup.notified().await;
         }
-        let bridge = state
-            .journal_bridge
-            .lock()
-            .ok()
-            .and_then(|mut bridge| bridge.take());
-        if let Some(bridge) = bridge {
-            bridge.shutdown_and_wait().await;
-        }
+        surface.close_journal().await;
+        crate::windows::drain_journal_bridges(state).await;
         state.export_manager.cancel_for_unpair();
         surface.clear_notices_for_unpair().await;
-        surface.close_journal();
     }
 
     Ok(())
@@ -1464,18 +1446,9 @@ pub async fn connect_native_handoff_surface<S: crate::windows::JournalSurface>(
 ) -> Result<(), String> {
     let cfg = state.sync_config.clone();
     let sync = state.sync.clone();
-    let journal_bridge = state.journal_bridge.clone();
-    let shutdown_bridge = move || {
-        let journal_bridge = journal_bridge.clone();
-        async move {
-            let bridge = journal_bridge
-                .lock()
-                .ok()
-                .and_then(|mut bridge| bridge.take());
-            if let Some(bridge) = bridge {
-                bridge.shutdown_and_wait().await;
-            }
-        }
+    let shutdown_bridge = || async {
+        surface.close_journal().await;
+        crate::windows::drain_journal_bridges(state).await;
     };
     let _journal_open_guard = state.journal_open_lock.lock().await;
     let close_journal_window = {
@@ -1483,7 +1456,6 @@ pub async fn connect_native_handoff_surface<S: crate::windows::JournalSurface>(
         let export_manager = std::sync::Arc::clone(&state.export_manager);
         move || {
             export_manager.cancel_for_unpair();
-            surface_ref.close_journal();
             async move {
                 surface_ref.clear_notices_for_unpair().await;
             }
@@ -1574,18 +1546,9 @@ pub async fn connect_found_journal_surface<S: crate::windows::JournalSurface>(
 ) -> Result<(), String> {
     let cfg = state.sync_config.clone();
     let sync = state.sync.clone();
-    let journal_bridge = state.journal_bridge.clone();
-    let shutdown_bridge = move || {
-        let journal_bridge = journal_bridge.clone();
-        async move {
-            let bridge = journal_bridge
-                .lock()
-                .ok()
-                .and_then(|mut bridge| bridge.take());
-            if let Some(bridge) = bridge {
-                bridge.shutdown_and_wait().await;
-            }
-        }
+    let shutdown_bridge = || async {
+        surface.close_journal().await;
+        crate::windows::drain_journal_bridges(state).await;
     };
     let _journal_open_guard = state.journal_open_lock.lock().await;
     let close_journal_window = {
@@ -1593,7 +1556,6 @@ pub async fn connect_found_journal_surface<S: crate::windows::JournalSurface>(
         let export_manager = std::sync::Arc::clone(&state.export_manager);
         move || {
             export_manager.cancel_for_unpair();
-            surface_ref.close_journal();
             async move {
                 surface_ref.clear_notices_for_unpair().await;
             }

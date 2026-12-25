@@ -54,7 +54,7 @@ function buildAdapterInvocation(
   nonce = MASTER_NONCE,
   tilesNonce: string | null = TILES_NONCE,
 ): string {
-  return `${PAGE_ADAPTER}(${JSON.stringify(IMPORT_CONTRACT)}, ${JSON.stringify(AUTH_CONTRACT)}, ${JSON.stringify(EXPORT_CONTRACT)}, ${JSON.stringify(TILE_CONTRACT)}, ${JSON.stringify(origin)}, ${JSON.stringify(nonce)}, ${JSON.stringify(HOST_PATH)}, ${JSON.stringify(HOST_HEADER)}, ${JSON.stringify(REPLY_HEADER)}, ${JSON.stringify(tilesNonce)});`;
+  return `${PAGE_ADAPTER}(${JSON.stringify(IMPORT_CONTRACT)}, ${JSON.stringify(AUTH_CONTRACT)}, ${JSON.stringify(EXPORT_CONTRACT)}, ${JSON.stringify(TILE_CONTRACT)}, ${JSON.stringify(origin)}, ${JSON.stringify(nonce)}, ${JSON.stringify(HOST_PATH)}, ${JSON.stringify(HOST_HEADER)}, ${JSON.stringify(REPLY_HEADER)}, ${JSON.stringify(tilesNonce)}, ${readFileSync(resolve(REPO_ROOT,"contracts/journal-web-host/continuity-host-contract.json"), "utf8")});`;
 }
 
 function extractTilesAvailabilityTemplate(): string {
@@ -312,5 +312,60 @@ describe("journal window live tile availability adapter", () => {
     expect(frameCtx.solstoneJournalHost).toBeUndefined();
     vm.runInContext(buildTilesAvailabilityScript(TILES_NONCE, ORIGIN, true, 1), frameCtx);
     expect(frameDispatched).toBe(false);
+  });
+});
+
+describe("journal continuity", () => {
+  it("pauses a multi-item poll even across in-flight availability changes", async () => {
+    const { dom, pending } = createJournalDom();
+    dom.window.eval(buildAdapterInvocation());
+    const host = dom.window.solstoneJournalHost;
+    const picked = host.send({ type: IMPORT_CONTRACT.pick, id: "pick" });
+    pending[1].resolve({ items: [{ item: "a" }, { item: "b" }] });
+    await picked;
+    await flushMicrotasks();
+    expect(pending[2].message.item).toBe("a");
+    const push = (sequence: number, visibility: string) =>
+      dom.window.__solstoneContinuity({ ...host.continuity, sequence, visibility });
+    push(1, "visible");
+    await flushMicrotasks();
+    expect(pending).toHaveLength(3);
+    push(2, "hidden");
+    pending[2].resolve({ state: "queued" });
+    await flushMicrotasks();
+    expect(pending).toHaveLength(3);
+    push(3, "visible");
+    await flushMicrotasks();
+    expect(pending).toHaveLength(4);
+    dom.window.close();
+  });
+
+  it("starts with a session and uses the document's lock epoch for a blocked action", async () => {
+    const { dom, pending } = createJournalDom();
+    dom.window.eval(buildAdapterInvocation());
+    const host = dom.window.solstoneJournalHost;
+    expect(host.types).toEqual(expect.arrayContaining(["continuity.ready", "continuity.settled", "continuity.wake"]));
+    const { session } = host.continuity;
+    expect(session).toBeTruthy();
+    const wake = { type: "continuity.wake", session, sequence: 2, version: 1, reason: "blocked", id: "t:2" };
+    const reply = host.send(wake);
+    expect(pending[1].message.type).toBe("host.dashboard.epoch");
+    pending[1].resolve({ epoch: 7 });
+    await flushMicrotasks();
+    expect(pending[2].message).toMatchObject({ ...wake, epoch: 7, documentId: session });
+    const visible = { version: 1, session, sequence: 1, visibility: "visible", availability: "unknown" };
+    const hidden = { ...visible, sequence: 2, visibility: "hidden" };
+    const seen: unknown[] = [];
+    dom.window.addEventListener("solstone-journal-continuity", (event) => seen.push((event as CustomEvent).detail));
+    dom.window.__solstoneContinuity(hidden);
+    pending[2].resolve(visible);
+    expect(await reply).toEqual(visible);
+    expect(host.continuity).toEqual(hidden);
+    dom.window.__solstoneContinuity({ ...visible, sequence: 3, session: "other" });
+    const retired = { ...hidden, sequence: 4, visibility: "retired" };
+    dom.window.__solstoneContinuity(retired);
+    dom.window.__solstoneContinuity({ ...visible, sequence: 5 });
+    expect(seen).toEqual([hidden, retired]);
+    dom.window.close();
   });
 });

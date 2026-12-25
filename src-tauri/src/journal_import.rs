@@ -207,9 +207,19 @@ pub fn receive(app: &tauri::AppHandle, label: &str, host: &Arc<Host>, id: u64, h
         answer_request(&window, id, None);
         return;
     };
+    if let Request::Continuity {
+        epoch,
+        document,
+        message,
+    } = request
+    {
+        let reply = crate::dashboard_lock::continuity(&window, epoch, &document, &message);
+        answer_request(&window, id, reply);
+        return;
+    }
     if let Request::DashboardEpoch = request {
         let epoch = crate::dashboard_lock::document_epoch(&window);
-        answer_request(&window, id, Some(serde_json::json!({"epoch":epoch})));
+        answer_request(&window, id, epoch);
         return;
     }
     if let Request::Dashboard {
@@ -266,7 +276,7 @@ async fn answer(
 ) -> Value {
     let c = &host.contract;
     match request {
-        Request::DashboardEpoch | Request::Dashboard { .. } => {
+        Request::Continuity { .. } | Request::DashboardEpoch | Request::Dashboard { .. } => {
             unreachable!("dashboard messages run on the window thread")
         }
         Request::Ready => {

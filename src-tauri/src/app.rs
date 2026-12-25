@@ -1870,6 +1870,7 @@ pub fn run(
                                     crate::import::on_system_resumed();
                                     crate::folders::on_system_resumed();
                                     if platform_win::is_session_eligible() {
+                                        crate::dashboard_lock::screen_unlocked(&dashboard_app);
                                         crate::notices::release_held(&dashboard_app);
                                         Some(EngineCommand::SystemResume)
                                     } else {

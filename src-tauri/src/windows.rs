@@ -3,7 +3,7 @@
 
 //! On-demand windows: Settings, About, and the paired journal.
 //!
-//! Windows are created when requested and destroyed on close; the process stays
+//! A current journal can stay hidden between opens. The process stays
 //! tray-resident. None is auto-shown at launch. Settings panes: Status + Sources
 //! (Wave 1); Pairing (Wave 2). Our bundled window roots carry AutomationIds
 //! from the contract SoT (`observer_contract::settings::WINDOW_ROOT`,
@@ -710,11 +710,10 @@ impl JournalSurface for RecordSurface<'_> {
                     let Some(window) = opened_journal_window(&app) else {
                         return Ok(false);
                     };
+                    crate::dashboard_lock::reshow(&window, path.is_some())?;
                     if let Some(path) = path {
                         navigate_journal_guarded(&window, &path, &guard)?;
                     }
-                    window.unminimize()?;
-                    window.set_focus()?;
                     Ok(true)
                 });
                 let _ = tx.send(result);
@@ -723,8 +722,8 @@ impl JournalSurface for RecordSurface<'_> {
         .await
     }
 
-    fn close_journal(&self) {
-        self.app.close_journal();
+    async fn close_journal(&self) {
+        self.app.close_journal().await;
     }
 }
 
@@ -734,7 +733,7 @@ pub trait JournalSurface: Send + Sync {
         &self,
         path: Option<&str>,
     ) -> impl std::future::Future<Output = tauri::Result<bool>> + Send;
-    fn close_journal(&self);
+    fn close_journal(&self) -> impl std::future::Future<Output = ()> + Send;
     /// Clear in-memory and disk notice artifacts before a pairing teardown/replacement
     /// completes. Must never acquire `journal_open_lock`, `uploader_slot`, or
     /// `credential_access`.
@@ -750,6 +749,7 @@ impl JournalSurface for tauri::AppHandle {
 
     async fn focus_journal_if_present(&self, path: Option<&str>) -> tauri::Result<bool> {
         if let Some(window) = opened_journal_window(self) {
+            crate::dashboard_lock::reshow(&window, path.is_some())?;
             if let Some(path) = path {
                 navigate_journal(&window, path)?;
             } else if window
@@ -759,60 +759,64 @@ impl JournalSurface for tauri::AppHandle {
             {
                 navigate_journal(&window, "/")?;
             }
-            window.unminimize()?;
-            window.set_focus()?;
             Ok(true)
         } else {
             Ok(false)
         }
     }
 
-    fn close_journal(&self) {
-        if let Some(window) = opened_journal_window(self) {
-            let profile_name = live_journal_profile(window.label());
-            let retire = profile_name
-                .as_deref()
-                .zip(self.try_state::<crate::app::AppState>())
-                .is_some_and(|(name, state)| {
-                    pl_transport_win::journal_origin::should_retire_live_profile(
-                        &state.sync_config.state_path,
-                        name,
-                    )
-                });
-            #[cfg(windows)]
-            if retire {
-                if let Some(name) = profile_name {
-                    let close_win = window.clone();
-                    if self
-                        .run_on_main_thread(move || {
-                            // Extract the controller so `with_webview` returns and drops
-                            // Tauri's `window_id` lock before `Delete()` / `close()`.
-                            if let Some(controller) = take_journal_controller(&close_win) {
-                                let deleted = platform_win::locale::delete_webview_profile(
-                                    &controller,
-                                    &name,
-                                );
-                                tracing::info!(
-                                    target: "window",
-                                    label = "journal",
-                                    deleted,
-                                    "retired live journal webview profile"
-                                );
-                            }
-                            close_win.close().ok();
-                        })
-                        .is_err()
-                    {
-                        window.close().ok();
+    async fn close_journal(&self) {
+        let Some(window) = opened_journal_window(self) else {
+            spawn_journal_origin_sweep(self);
+            return;
+        };
+        // destroy() only posts a message. Keep the listener until the HWND
+        // and its WebView have actually been destroyed.
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let app = self.clone();
+        let label = window.label().to_owned();
+        crate::dashboard_lock::retire(&window);
+        let dispatched = self.run_on_main_thread(move || {
+            let Some(window) = app.get_webview_window(&label) else {
+                let _ = tx.send(());
+                return;
+            };
+            let signal = std::sync::Mutex::new(Some(tx));
+            window.on_window_event(move |event| {
+                if matches!(event, tauri::WindowEvent::Destroyed) {
+                    if let Some(tx) = signal.lock().unwrap().take() {
+                        let _ = tx.send(());
                     }
-                    return;
+                }
+            });
+            let _ = window.hide();
+            #[cfg(windows)]
+            if let Some(name) = live_journal_profile(&label) {
+                let state = app.state::<crate::app::AppState>();
+                if pl_transport_win::journal_origin::should_retire_live_profile(
+                    &state.sync_config.state_path,
+                    &name,
+                ) {
+                    if let Some(controller) = take_journal_controller(&window) {
+                        let deleted =
+                            platform_win::locale::delete_webview_profile(&controller, &name);
+                        tracing::info!(target: "window", label = "journal", deleted,
+                            "retired live journal webview profile");
+                    }
                 }
             }
-            #[cfg(not(windows))]
-            let _ = retire;
-            window.close().ok();
-        } else {
-            spawn_journal_origin_sweep(self);
+            let _ = window.destroy();
+        });
+        if dispatched.is_err()
+            || !matches!(
+                tokio::time::timeout(Duration::from_secs(5), rx).await,
+                Ok(Ok(()))
+            )
+        {
+            // The window still owns the address. A stale window cannot be
+            // surfaced again. The bridge now denies new upstream requests.
+            tracing::error!("journal destruction unconfirmed, retaining the listener");
+            let _ = window.destroy();
         }
     }
 
@@ -826,10 +830,7 @@ pub(crate) fn surface_existing_journal(app: &tauri::AppHandle) -> bool {
     let Some(window) = opened_journal_window(app) else {
         return false;
     };
-    let _ = window.unminimize();
-    let _ = window.show();
-    let _ = window.set_focus();
-    true
+    crate::dashboard_lock::reshow(&window, false).is_ok()
 }
 
 fn opened_journal_window(app: &tauri::AppHandle) -> Option<WebviewWindow> {
@@ -1390,7 +1391,7 @@ where
                         .as_ref()
                         .is_some_and(|access| setup_binding_still_valid(state, access, expected))
                     {
-                        surface.close_journal();
+                        surface.close_journal().await;
                         shutdown_journal_bridge_and_wait(state).await;
                         return Err(OpenJournalError::ConnectionChanged);
                     }
@@ -1595,7 +1596,7 @@ where
 
             if let Some(expected) = expected_binding {
                 if !setup_binding_still_valid(state, &access, expected) {
-                    surface.close_journal();
+                    surface.close_journal().await;
                     shutdown_journal_bridge_and_wait(state).await;
                     return Err(OpenJournalError::ConnectionChanged);
                 }
@@ -1709,7 +1710,7 @@ pub(crate) async fn launch_guarded_journal_window(
             "journal open failed"
         );
         log_journal_window_state(&window, "readiness_failed");
-        window.close().ok();
+        window.destroy().ok();
         log_journal_open_failed();
         return Err(OpenJournalError::OpenFailed);
     }
@@ -1717,6 +1718,13 @@ pub(crate) async fn launch_guarded_journal_window(
     let teardown_app = app.clone();
     let event_label = label.to_owned();
     window.on_window_event(move |event| {
+        if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            if let Some(w) = teardown_app.get_webview_window(&event_label) {
+                if crate::dashboard_lock::keep(&w) {
+                    api.prevent_close();
+                }
+            }
+        }
         if matches!(event, tauri::WindowEvent::Focused(true)) {
             crate::notices::on_journal_window_focused(&teardown_app, &event_label);
         }
@@ -2117,12 +2125,41 @@ fn build_journal_window(
     #[cfg(windows)]
     {
         let window = builder.build()?;
+        let owner = window
+            .hwnd()
+            .inspect_err(|_| {
+                let _ = window.destroy();
+            })?
+            .0 as isize;
         remember_live_journal_profile(label, profile_name);
         {
             let cleanup_app = app.clone();
             let cleanup_label = label.to_owned();
+            // Acquire before even attempting the bootstrap. The bridge can
+            // retire its opener, but the OS address stays owned on every
+            // failure path until the matching native window is destroyed.
+            let state = app.state::<crate::app::AppState>();
+            let lease = state
+                .journal_bridge
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .as_ref()
+                .map(|bridge| bridge.hold_until_destroyed());
+            let lease = std::sync::Mutex::new(lease);
             window.on_window_event(move |event| {
                 if matches!(event, tauri::WindowEvent::Destroyed) {
+                    if let Some(hold) = lease
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .take()
+                    {
+                        // Destroyed can run inside WM_DESTROY, before child
+                        // windows are gone. Never wait on the window thread.
+                        tauri::async_runtime::spawn(async move {
+                            platform_win::dashboard_hello::wait_for_destruction(owner).await;
+                            drop(hold);
+                        });
+                    }
                     forget_live_journal_profile(&cleanup_label);
                     spawn_journal_origin_sweep(&cleanup_app);
                 }
@@ -2192,7 +2229,7 @@ fn build_journal_window(
                 webview.environment(),
                 origin,
                 move |_fault| {
-                    terminate_window.close().ok();
+                    terminate_window.destroy().ok();
                 },
             );
             *installed_for_callback
@@ -2270,7 +2307,7 @@ fn build_journal_window(
             });
         }
         if let Err(error) = crate::dashboard_lock::install(&window, title.to_string()) {
-            let _ = window.close();
+            let _ = window.destroy();
             return Err(error);
         }
         if navigation
@@ -2287,12 +2324,12 @@ fn build_journal_window(
         if let Err(error) =
             window.set_size(tauri::Size::Logical(tauri::LogicalSize::new(1100.0, 800.0)))
         {
-            window.close().ok();
+            window.destroy().ok();
             return Err(error);
         }
         window.center().ok();
         if let Err(error) = window.show() {
-            window.close().ok();
+            window.destroy().ok();
             return Err(error);
         }
         window.set_focus().ok();
@@ -2322,7 +2359,7 @@ fn journal_build_stopped(
         filter = install.map_or(0, journal_window::FilterInstall::code),
         "journal window build stopped"
     );
-    window.close().ok();
+    window.destroy().ok();
     tauri::Error::InvalidWebviewUrl("journal document filter")
 }
 

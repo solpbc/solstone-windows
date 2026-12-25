@@ -90,6 +90,8 @@ pub fn verify(owner: isize, reason: &str) -> bool {
 #[derive(Clone, Copy)]
 pub enum WindowAction {
     Unlock,
+    FrameFailed,
+    Restored,
     Activated(bool),
 }
 
@@ -136,6 +138,8 @@ unsafe fn make_font(pt_px_96: i32, weight: i32, dpi: u32) -> HFONT {
 }
 
 struct Controls {
+    shield: HWND,
+    pending: usize,
     button: HWND,
     title: HWND,
     title_font: HFONT,
@@ -238,6 +242,15 @@ impl Controls {
         if GetClientRect(parent, &mut area).is_err() {
             return;
         }
+        let _ = SetWindowPos(
+            self.shield,
+            None,
+            0,
+            0,
+            area.right,
+            area.bottom,
+            SWP_NOACTIVATE | SWP_NOZORDER,
+        );
         let margin = scale_px(24, self.dpi);
         let max_width = scale_px(480, self.dpi);
         let width = (area.right - margin * 2).clamp(1, max_width);
@@ -261,6 +274,10 @@ impl Controls {
     }
 }
 
+const SHIELD: i32 = 0x5346;
+const WM_START_FRAME: u32 = WM_APP + 0x54;
+const WM_FINISH_FRAME: u32 = WM_APP + 0x55;
+const FRAME_TIMER: usize = 0x5347;
 const BUTTON: i32 = 0x5344;
 const TITLE: i32 = 0x5345;
 const WM_SOLSTONE_COVER_THEME: u32 = WM_APP + 0x53;
@@ -291,13 +308,48 @@ unsafe extern "system" fn proc(
                 ));
                 return result;
             }
-            WM_SIZE => controls.layout(hwnd),
+            WM_SIZE => {
+                controls.layout(hwnd);
+                if wp.0 == SIZE_RESTORED as usize || wp.0 == SIZE_MAXIMIZED as usize {
+                    (controls.dispatch.clone())(WindowAction::Restored);
+                }
+            }
             WM_DPICHANGED => {
                 let new_dpi = ((wp.0 >> 16) & 0xffff) as u32;
                 controls.set_dpi(hwnd, new_dpi);
             }
             WM_SOLSTONE_COVER_THEME => {
                 controls.set_theme(hwnd, wp.0 != 0);
+                return LRESULT(0);
+            }
+            WM_START_FRAME => {
+                controls.pending = wp.0;
+                let _ = KillTimer(hwnd, FRAME_TIMER);
+                if wp.0 != 0 && SetTimer(hwnd, FRAME_TIMER, 5000, None) == 0 {
+                    controls.pending = 0;
+                    (controls.dispatch.clone())(WindowAction::FrameFailed);
+                    return LRESULT(0);
+                }
+                return LRESULT(1);
+            }
+            WM_TIMER if wp.0 == FRAME_TIMER => {
+                let _ = KillTimer(hwnd, FRAME_TIMER);
+                if controls.pending != 0 {
+                    controls.pending = 0;
+                    (controls.dispatch.clone())(WindowAction::FrameFailed);
+                }
+                return LRESULT(0);
+            }
+            WM_FINISH_FRAME => {
+                if controls.pending == wp.0 && wp.0 != 0 {
+                    controls.pending = 0;
+                    let _ = KillTimer(hwnd, FRAME_TIMER);
+                    if lp.0 == 1 && windows::Win32::Graphics::Dwm::DwmFlush().is_ok() {
+                        let _ = ShowWindow(controls.shield, SW_HIDE);
+                    } else {
+                        (controls.dispatch.clone())(WindowAction::FrameFailed);
+                    }
+                }
                 return LRESULT(0);
             }
             WM_ERASEBKGND if !controls.bg_brush.is_invalid() => {
@@ -337,7 +389,7 @@ pub fn install_controls(
             WINDOW_EX_STYLE::default(),
             w!("STATIC"),
             &HSTRING::from(title),
-            WS_CHILD | WINDOW_STYLE(1),
+            WS_CHILD | WS_CLIPSIBLINGS | WINDOW_STYLE(1),
             0,
             0,
             1,
@@ -351,7 +403,7 @@ pub fn install_controls(
             WINDOW_EX_STYLE::default(),
             w!("BUTTON"),
             &HSTRING::from(action),
-            WS_CHILD | WS_TABSTOP | WINDOW_STYLE(BS_DEFPUSHBUTTON as u32),
+            WS_CHILD | WS_CLIPSIBLINGS | WS_TABSTOP | WINDOW_STYLE(BS_DEFPUSHBUTTON as u32),
             0,
             0,
             1,
@@ -367,7 +419,23 @@ pub fn install_controls(
                 return Err(err);
             }
         };
+        let shield = CreateWindowExW(
+            WINDOW_EX_STYLE::default(),
+            w!("STATIC"),
+            w!(""),
+            WS_CHILD | WS_CLIPSIBLINGS,
+            0,
+            0,
+            1,
+            1,
+            parent,
+            HMENU(SHIELD as _),
+            None,
+            None,
+        )?;
         let controls = Box::new(Controls {
+            shield,
+            pending: 0,
             title: title_hwnd,
             button: button_hwnd,
             title_font: make_font(19, FW_SEMIBOLD.0 as i32, dpi),
@@ -411,6 +479,116 @@ pub fn set_window_title(owner: isize, title: &str) -> bool {
     unsafe { SetWindowTextW(HWND(owner as _), &HSTRING::from(title)).is_ok() }
 }
 
+/// Match the WebView's audio to its native cover. Hidden documents may
+/// continue to run scripts and play audio even when the HWND is hidden.
+pub fn mute(controller: &WebViewController, muted: bool) -> bool {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_8;
+    use windows_core::Interface;
+    unsafe {
+        controller
+            .CoreWebView2()
+            .and_then(|v| v.cast::<ICoreWebView2_8>())
+            .and_then(|v| v.SetIsMuted(muted))
+            .is_ok()
+    }
+}
+
+pub fn low_memory() -> bool {
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    unsafe { GlobalMemoryStatusEx(&mut status).is_ok() && status.dwMemoryLoad >= 95 }
+}
+
+pub fn on_renderer_loss(controller: &WebViewController, lost: impl Fn() + 'static) -> bool {
+    use webview2_com::{
+        Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2ProcessFailedEventArgs,
+            COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+        },
+        ProcessFailedEventHandler,
+    };
+    let handler = ProcessFailedEventHandler::create(Box::new(
+        move |_, args: Option<ICoreWebView2ProcessFailedEventArgs>| {
+            if let Some(args) = args {
+                let mut kind = Default::default();
+                unsafe {
+                    args.ProcessFailedKind(&mut kind)?;
+                }
+                if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED {
+                    lost();
+                }
+            }
+            Ok(())
+        },
+    ));
+    let mut token = 0;
+    unsafe {
+        controller
+            .CoreWebView2()
+            .and_then(|v| v.add_ProcessFailed(&handler, &mut token))
+            .is_ok()
+    }
+}
+
+/// WM_DESTROY starts destruction. The HWND is valid through WM_NCDESTROY.
+pub async fn wait_for_destruction(owner: isize) {
+    while unsafe { IsWindow(HWND(owner as _)).as_bool() } {
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+}
+
+/// The renderer can report a new lock while Windows still has its old
+/// surface. Keep an opaque sibling in front through the native paint. The
+/// in-memory preview lives only for this call and is never read or saved.
+unsafe fn after_frame(controller: &WebViewController, parent: HWND) {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use webview2_com::{
+        CapturePreviewCompletedHandler,
+        Microsoft::Web::WebView2::Win32::COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
+    };
+    use windows_webview::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
+    static NEXT: AtomicUsize = AtomicUsize::new(1);
+    let ticket = WPARAM(NEXT.fetch_add(1, Ordering::Relaxed));
+    if SendMessageW(parent, WM_START_FRAME, ticket, LPARAM(0)).0 == 0 {
+        return;
+    }
+    let failed = || SendMessageW(parent, WM_FINISH_FRAME, ticket, LPARAM(0));
+    let Ok(view) = controller.CoreWebView2() else {
+        failed();
+        return;
+    };
+    let Ok(stream) = CreateStreamOnHGlobal(Default::default(), true) else {
+        failed();
+        return;
+    };
+    let handler = CapturePreviewCompletedHandler::create(Box::new(move |result| {
+        let _ = PostMessageW(
+            parent,
+            WM_FINISH_FRAME,
+            ticket,
+            LPARAM(isize::from(result.is_ok())),
+        );
+        Ok(())
+    }));
+    if view
+        .CapturePreview(
+            COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
+            &stream,
+            &handler,
+        )
+        .is_err()
+    {
+        failed();
+    }
+}
+
+pub fn flush_cover() -> bool {
+    unsafe { windows::Win32::Graphics::Dwm::DwmFlush().is_ok() }
+}
+
 pub fn show_cover(
     controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
     owner: isize,
@@ -425,7 +603,28 @@ pub fn show_cover(
         else {
             return false;
         };
-        let was_covered = IsWindowVisible(button).as_bool();
+        let Ok(shield) = GetDlgItem(parent, SHIELD) else {
+            return false;
+        };
+        let was_covered = GetWindowLongW(button, GWL_STYLE) as u32 & WS_VISIBLE.0 != 0;
+        if covered {
+            SendMessageW(parent, WM_START_FRAME, WPARAM(0), LPARAM(0));
+            let mut r = RECT::default();
+            if GetClientRect(parent, &mut r).is_err()
+                || SetWindowPos(
+                    shield,
+                    HWND_TOP,
+                    0,
+                    0,
+                    r.right,
+                    r.bottom,
+                    SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                )
+                .is_err()
+            {
+                return false;
+            }
+        }
         if controller.SetIsVisible(!covered).is_err() {
             return false;
         }
@@ -449,7 +648,25 @@ pub fn show_cover(
             let raise = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
             let _ = SetWindowPos(heading, HWND_TOP, 0, 0, 0, 0, raise);
             let _ = SetWindowPos(button, HWND_TOP, 0, 0, 0, 0, raise);
-            let _ = InvalidateRect(parent, None, true);
+            // Paint the opaque background underneath both siblings before
+            // the compositor can cache the window. A static without sibling
+            // clipping can erase the title and the retry button.
+            use windows::Win32::Graphics::Gdi::{
+                RedrawWindow, RDW_ALLCHILDREN, RDW_ERASE, RDW_INVALIDATE, RDW_UPDATENOW,
+            };
+            if !RedrawWindow(
+                parent,
+                None,
+                None,
+                RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW,
+            )
+            .as_bool()
+            {
+                return false;
+            }
+        }
+        if was_covered && !covered {
+            after_frame(controller, parent);
         }
         if covered && GetForegroundWindow() == parent {
             let _ = SetFocus(button);
@@ -483,10 +700,34 @@ mod tests {
                 None,
             )
             .expect("host window");
-            install_controls(parent.0 as isize, "locked", "unlock", false, |_| {})
-                .expect("install controls");
+            let failures = std::rc::Rc::new(std::cell::Cell::new(0));
+            let events = failures.clone();
+            install_controls(parent.0 as isize, "locked", "unlock", false, move |event| {
+                if matches!(event, WindowAction::FrameFailed) {
+                    events.set(events.get() + 1);
+                }
+            })
+            .expect("install controls");
+            SendMessageW(parent, WM_START_FRAME, WPARAM(42), LPARAM(0));
+            SendMessageW(parent, WM_TIMER, WPARAM(FRAME_TIMER), LPARAM(0));
+            assert_eq!(failures.get(), 1);
+            SendMessageW(parent, WM_START_FRAME, WPARAM(43), LPARAM(0));
+            SendMessageW(parent, WM_FINISH_FRAME, WPARAM(42), LPARAM(0));
+            assert_eq!(failures.get(), 1);
+            SendMessageW(parent, WM_FINISH_FRAME, WPARAM(43), LPARAM(0));
+            assert_eq!(failures.get(), 2);
             let title = GetDlgItem(parent, TITLE).expect("title control");
             let button = GetDlgItem(parent, BUTTON).expect("button control");
+            for child in [
+                title,
+                button,
+                GetDlgItem(parent, SHIELD).expect("opaque cover"),
+            ] {
+                assert_ne!(
+                    GetWindowLongW(child, GWL_STYLE) as u32 & WS_CLIPSIBLINGS.0,
+                    0
+                );
+            }
             assert_ne!(SendMessageW(title, WM_GETFONT, WPARAM(0), LPARAM(0)).0, 0);
             assert_ne!(SendMessageW(button, WM_GETFONT, WPARAM(0), LPARAM(0)).0, 0);
             SendMessageW(parent, WM_SOLSTONE_COVER_THEME, WPARAM(1), LPARAM(0));

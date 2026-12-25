@@ -27,15 +27,49 @@ use crate::{
     journal_version::JournalVersionController, post_connect::PostConnectController, TransportError,
 };
 
+/// The app and the WebView independently own the listener. A failed launch
+/// or delayed destroy may outlive the app's handle. The last owner stops it.
+struct Listener(Mutex<Option<shared_bridge::JournalBridgeHandle>>);
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        if let Some(handle) = self
+            .0
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+        {
+            handle.begin_shutdown();
+        }
+    }
+}
+
 pub struct JournalBridgeHandle {
-    inner: Arc<Mutex<Option<shared_bridge::JournalBridgeHandle>>>,
+    inner: Arc<Listener>,
     status_task: Option<JoinHandle<()>>,
     lifecycle: Arc<BridgeLifecycle>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Connection {
+    Unknown,
+    Available,
+    Unavailable,
+    Refused,
+}
+
 impl JournalBridgeHandle {
+    pub fn hold_until_destroyed(&self) -> impl Send + Sync + 'static + use<> {
+        self.inner.clone()
+    }
+
+    pub fn connection(&self) -> tokio::sync::watch::Receiver<Connection> {
+        self.lifecycle.connection.subscribe()
+    }
+
     pub fn port(&self) -> u16 {
         self.inner
+            .0
             .lock()
             .expect("journal bridge handle lock")
             .as_ref()
@@ -45,6 +79,7 @@ impl JournalBridgeHandle {
 
     pub fn contacted(&self) -> bool {
         self.inner
+            .0
             .lock()
             .expect("journal bridge handle lock")
             .as_ref()
@@ -55,6 +90,7 @@ impl JournalBridgeHandle {
     #[cfg(feature = "transport-tests")]
     pub fn bootstrap_url(&self) -> String {
         self.inner
+            .0
             .lock()
             .expect("journal bridge handle lock")
             .as_ref()
@@ -68,6 +104,7 @@ impl JournalBridgeHandle {
     pub fn issue_url_for_path(&self, path: &str) -> Result<String, BrowserAuthorizationError> {
         let authorizer = self
             .inner
+            .0
             .lock()
             .expect("journal bridge handle lock")
             .as_ref()
@@ -79,14 +116,7 @@ impl JournalBridgeHandle {
 
     pub fn begin_shutdown(mut self) {
         self.stop_status_task();
-        if let Some(handle) = self
-            .inner
-            .lock()
-            .expect("journal bridge handle lock")
-            .take()
-        {
-            handle.begin_shutdown();
-        }
+        // Listener::drop sends shutdown after the last window goes away.
     }
 
     pub async fn shutdown_and_wait(mut self) {
@@ -95,9 +125,13 @@ impl JournalBridgeHandle {
             task.abort();
             let _ = task.await;
         }
-        let handle = self
-            .inner
-            .lock()
+        let Some(listener) = Arc::get_mut(&mut self.inner) else {
+            tracing::warn!("journal listener retained until window destruction");
+            return;
+        };
+        let handle = listener
+            .0
+            .get_mut()
             .expect("journal bridge handle lock")
             .take();
         if let Some(handle) = handle {
@@ -250,7 +284,14 @@ pub async fn start_for_window_with_preferred_port(
                 if head.method != "GET" {
                     return None;
                 }
-                if head.path() == "/_solstone/offline" {
+                if head.path() == "/_solstone/authorized" {
+                    // The bridge checks the cookie before dispatching local routes.
+                    Some(LocalResponse {
+                        status: 200,
+                        content_type: "text/plain".into(),
+                        body: Vec::new(),
+                    })
+                } else if head.path() == "/_solstone/offline" {
                     Some(LocalResponse {
                         status: 200,
                         content_type: "text/html; charset=utf-8".into(),
@@ -301,7 +342,11 @@ async fn start_with_policy(
         .iter()
         .map(|endpoint| endpoint.host.clone())
         .collect();
-    let opener = Arc::new(WindowsCarrierOpener { client_slot });
+    let lifecycle = Arc::new(BridgeLifecycle::new(&access));
+    let opener = Arc::new(WindowsCarrierOpener {
+        client_slot,
+        live: lifecycle.active.clone(),
+    });
     let config = JournalBridgeConfig {
         opener,
         bridge_names: BridgeNames {
@@ -313,12 +358,15 @@ async fn start_with_policy(
         endpoint_hosts,
         policy,
     };
-    let handle = shared_bridge::start(config)
+    let mut extensions = shared_bridge::BridgeExtensions::default();
+    if matches!(config.policy.bootstrap_mode, BootstrapMode::OneTimeToken) {
+        extensions.refusal_header_name = Some("X-SPL-Loopback-Refused".into());
+    }
+    let handle = shared_bridge::start_with_extensions(config, extensions)
         .await
         .map_err(BridgeStartError::from)?;
     let subscription = handle.subscribe_status();
-    let lifecycle = Arc::new(BridgeLifecycle::new(&access));
-    let inner = Arc::new(Mutex::new(Some(handle)));
+    let inner = Arc::new(Listener(Mutex::new(Some(handle))));
     let task_lifecycle = lifecycle.clone();
     let task_inner = inner.clone();
     let status_task = tokio::spawn(async move {
@@ -334,6 +382,7 @@ async fn start_with_policy(
 }
 
 struct WindowsCarrierOpener {
+    live: Arc<AtomicBool>,
     client_slot: ClientSlot,
 }
 
@@ -342,6 +391,7 @@ pub(crate) fn check_proxy_headers_for_test(
     client: Arc<crate::ObserverClient>,
 ) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
     WindowsCarrierOpener {
+        live: Arc::new(AtomicBool::new(true)),
         client_slot: ClientSlot::new(client),
     }
     .proxy_headers(&[])
@@ -353,7 +403,10 @@ impl CarrierOpener for WindowsCarrierOpener {
         upstream_headers: &[(String, String)],
     ) -> Result<Vec<(String, String)>, spl_transport::TransportError> {
         let client = self.client_slot.load();
-        if client.keyed_relay().is_some() && !client.keyed_current() {
+        if !self.live.load(Ordering::Acquire)
+            || self.client_slot.is_retired()
+            || (client.keyed_relay().is_some() && !client.keyed_current())
+        {
             return Err(spl_transport::TransportError::NoEndpoint);
         }
         Ok(client.proxy_headers(upstream_headers))
@@ -369,6 +422,9 @@ impl CarrierOpener for WindowsCarrierOpener {
         >,
     > {
         Box::pin(async move {
+            if !self.live.load(Ordering::Acquire) || self.client_slot.is_retired() {
+                return Err(spl_transport::TransportError::NoEndpoint);
+            }
             let client = self.client_slot.load();
             client
                 .open_carrier(client.operation_observer())
@@ -389,7 +445,8 @@ fn map_carrier_open_error(error: CarrierOpenError) -> spl_transport::TransportEr
 }
 
 struct BridgeLifecycle {
-    active: AtomicBool,
+    connection: tokio::sync::watch::Sender<Connection>,
+    active: Arc<AtomicBool>,
     carrier_live: AtomicBool,
     journal_version: Arc<JournalVersionController>,
     post_connect: Arc<PostConnectController>,
@@ -404,7 +461,8 @@ struct BridgeLifecycle {
 impl BridgeLifecycle {
     fn new(access: &CredentialAccess) -> Self {
         Self {
-            active: AtomicBool::new(true),
+            connection: tokio::sync::watch::channel(Connection::Unknown).0,
+            active: Arc::new(AtomicBool::new(true)),
             carrier_live: AtomicBool::new(false),
             journal_version: access.journal_version(),
             post_connect: access.post_connect(),
@@ -421,6 +479,20 @@ impl BridgeLifecycle {
         if !self.active.load(Ordering::Acquire) {
             return;
         }
+        let next = if status.terminal_reason.is_some() {
+            Connection::Refused
+        } else if status.carrier_live {
+            Connection::Available
+        } else if status.last_failure.is_some() {
+            Connection::Unavailable
+        } else {
+            Connection::Unknown
+        };
+        self.connection.send_if_modified(|current| {
+            let changed = *current != next;
+            *current = next;
+            changed
+        });
         if status.terminal_reason.is_some() {
             let client = self.client_slot.load();
             let binding = client.journal_identity().client_cert_sha256;
@@ -483,7 +555,7 @@ impl BridgeLifecycle {
 async fn run_status_subscription(
     mut subscription: shared_bridge::JournalBridgeStatusSubscription,
     lifecycle: Arc<BridgeLifecycle>,
-    inner: Arc<Mutex<Option<shared_bridge::JournalBridgeHandle>>>,
+    inner: Arc<Listener>,
 ) {
     loop {
         match subscription.recv().await {
@@ -491,6 +563,7 @@ async fn run_status_subscription(
             Err(broadcast::error::RecvError::Lagged(_)) => {
                 lifecycle.mark_unknown();
                 let snapshot = inner
+                    .0
                     .lock()
                     .expect("journal bridge handle lock")
                     .as_ref()
@@ -721,7 +794,18 @@ mod tests {
         .expect("ephemeral start");
         let port = first.port();
         assert_ne!(port, 0);
+        // Launch can fail after navigation and before a queued destroy runs.
+        let window = first.hold_until_destroyed();
         first.shutdown_and_wait().await;
+        assert!(std::net::TcpListener::bind(("127.0.0.1", port)).is_err());
+        drop(window);
+        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            while std::net::TcpListener::bind(("127.0.0.1", port)).is_err() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("listener released on destruction");
 
         let zero = start_for_window_with_preferred_port(
             access.clone(),

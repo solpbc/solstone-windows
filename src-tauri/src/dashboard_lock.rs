@@ -27,6 +27,9 @@ struct View {
     pin_handoff_sent: bool,
     failed: bool,
     loaded: bool,
+    page: journal_window::continuity::Page,
+    reload_on_show: bool,
+    can_keep: bool,
 }
 struct Device {
     enabled: bool,
@@ -83,14 +86,15 @@ pub fn journal_covered(label: &str) -> bool {
     let Some(v) = current(&mut d, label) else {
         return false;
     };
-    derive_view_state(
-        availability,
-        enabled,
-        v.pin,
-        v.pin_handoff_pending,
-        &v.admission,
-    )
-    .covered
+    v.page.covered()
+        || derive_view_state(
+            availability,
+            enabled,
+            v.pin,
+            v.pin_handoff_pending,
+            &v.admission,
+        )
+        .covered
 }
 fn window_is_dark(window: &WebviewWindow) -> bool {
     matches!(window.theme(), Ok(tauri::Theme::Dark))
@@ -311,8 +315,8 @@ fn paint(window: &WebviewWindow) {
     let scheduled = window.run_on_main_thread(move || {
         paint_on_main_thread(&window_for_main);
     });
-    if scheduled.is_err() && device().enabled {
-        let _ = window.close();
+    if scheduled.is_err() {
+        let _ = window.destroy();
     }
 }
 
@@ -331,9 +335,7 @@ fn paint_on_main_thread(window: &WebviewWindow) {
             label = "journal",
             "dashboard lock paint exhausted reentrancy budget"
         );
-        if device().enabled {
-            let _ = window.close();
-        }
+        let _ = window.destroy();
     }
 }
 
@@ -347,9 +349,7 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         return;
     }
     let Some(controller) = take_controller(window) else {
-        if device().enabled {
-            let _ = window.close();
-        }
+        let _ = window.destroy();
         return;
     };
     let (
@@ -395,8 +395,8 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
             None
         };
         (
-            render.protected,
-            render.covered,
+            render.protected || v.page.covered() || v.pin,
+            render.covered || v.page.covered(),
             v.unlocked_title.clone(),
             v.applied_title.clone(),
             v.document.clone(),
@@ -412,12 +412,21 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         )
     };
     if !hello::protect_preview(owner, protected) && protected {
-        let _ = window.close();
+        let _ = window.destroy();
         return;
     }
     let masked = masked_window_title();
-    let heading_copy = copy(title);
-    let button_copy = copy(button);
+    let offline = current(&mut device(), window.label()).is_some_and(|v| v.page.offline());
+    let heading_copy = if offline {
+        message("windows.desktop.shared.app.offlinetitle", &[])
+    } else {
+        copy(title)
+    };
+    let button_copy = if offline {
+        message("windows.desktop.shared.copy.tryagain", &[])
+    } else {
+        copy(button)
+    };
     let outcome = apply_cover_and_title(
         covered,
         protected,
@@ -434,9 +443,12 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         CoverApplyOutcome::Applied => {}
         CoverApplyOutcome::Stop => return,
         CoverApplyOutcome::CloseFailClosed => {
-            let _ = window.close();
+            let _ = window.destroy();
             return;
         }
+    }
+    if !covered {
+        hello::mute(&controller, false);
     }
     drop(controller);
     crate::notices::note_cover(window.app_handle(), covered);
@@ -472,7 +484,41 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
     }
 }
 
+fn retry_picture(window: &WebviewWindow) -> bool {
+    let retry = current(&mut device(), window.label()).is_some_and(|v| v.page.retry_frame());
+    if retry {
+        paint(window);
+    }
+    retry
+}
+
+pub fn screen_unlocked(app: &tauri::AppHandle) {
+    let label = device().view.as_ref().map(|v| v.label.clone());
+    if let Some(w) = label.and_then(|label| app.get_webview_window(&label)) {
+        retry_picture(&w);
+    }
+}
+
 fn clicked(window: &WebviewWindow) {
+    if retry_picture(window) {
+        return;
+    }
+    let retry = current(&mut device(), window.label())
+        .filter(|v| v.page.offline() && !v.page.hidden())
+        .map(|v| v.page.retry());
+    if let Some(update) = retry {
+        if let Some(state) = update {
+            send(window, state);
+        } else if window
+            .url()
+            .is_ok_and(|u| u.path() == journal_window::OFFLINE_PATH)
+        {
+            let _ = window.eval("document.querySelector('a.retry')?.click()");
+        } else if window.reload().is_err() {
+            let _ = window.destroy();
+        }
+        return;
+    }
     let Ok(owner) = window.hwnd().map(|hwnd| hwnd.0 as isize) else {
         return;
     };
@@ -489,6 +535,9 @@ fn clicked(window: &WebviewWindow) {
         let Some(v) = current(&mut d, window.label()) else {
             return;
         };
+        if v.page.covered() {
+            return;
+        }
         if unavailable {
             if let Some(doc) = v.document.as_ref().filter(|_| v.pin) {
                 let doc = json!(doc);
@@ -550,6 +599,15 @@ pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<
         dark,
         move |action| match action {
             hello::WindowAction::Unlock => clicked(&win),
+            hello::WindowAction::FrameFailed => {
+                if let Some(v) = current(&mut device(), win.label()) {
+                    v.page.frame_failed();
+                }
+                paint(&win);
+            }
+            hello::WindowAction::Restored => {
+                retry_picture(&win);
+            }
             hello::WindowAction::Activated(focused) => {
                 {
                     let mut d = device();
@@ -557,6 +615,9 @@ pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<
                         d.opened_settings_from_journal = false;
                     }
                     if let Some(v) = current(&mut d, win.label()) {
+                        if focused {
+                            v.page.retry_frame();
+                        }
                         let was_admitted = v.admission.unlocked();
                         v.admission.focus(focused, Instant::now());
                         if was_admitted && !v.admission.unlocked() {
@@ -592,6 +653,9 @@ pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<
             pin_handoff_sent: false,
             failed: false,
             loaded: false,
+            page: Default::default(),
+            reload_on_show: false,
+            can_keep: false,
         });
     }
     // Construction here is on the UI STA. Require a successful synchronous
@@ -658,6 +722,7 @@ pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<
         _ => {}
     });
     let app = window.app_handle().clone();
+    watch_connection(window);
     tauri::async_runtime::spawn(async move {
         probe(&app).await;
     });
@@ -672,6 +737,7 @@ fn maybe_prompt(window: &WebviewWindow) {
             && d.availability == Availability::Available
             && d.view.as_ref().is_some_and(|v| {
                 v.label == window.label()
+                    && !v.page.covered()
                     && v.loaded
                     && !v.failed
                     && !v.pin_handoff_pending
@@ -699,6 +765,14 @@ pub fn navigation(window: &WebviewWindow) {
         let mut d = device();
         d.opened_settings_from_journal = false;
         if let Some(v) = current(&mut d, window.label()) {
+            // A navigation that raced a close must never reactivate a hidden
+            // document. Explicit targets reopen the view before navigating.
+            if v.page.hidden() {
+                drop(d);
+                let _ = window.destroy();
+                return;
+            }
+            v.page.navigation();
             v.document_epoch = v.document_epoch.wrapping_add(1);
             v.admission.document_changed();
             v.document = None;
@@ -709,10 +783,12 @@ pub fn navigation(window: &WebviewWindow) {
         }
     }
     paint(window);
+    watch_response(window);
 }
 
-pub fn document_epoch(window: &WebviewWindow) -> Option<u64> {
-    current(&mut device(), window.label()).map(|v| v.document_epoch)
+pub fn document_epoch(window: &WebviewWindow) -> Option<serde_json::Value> {
+    current(&mut device(), window.label())
+        .map(|v| json!({"epoch":v.document_epoch,"recovering":v.page.covered()}))
 }
 
 pub fn page(window: &WebviewWindow, epoch: u64, document: String, action: DashboardAction) {
@@ -725,6 +801,7 @@ pub fn page(window: &WebviewWindow, epoch: u64, document: String, action: Dashbo
         return;
     }
     match action {
+        DashboardAction::Cold { local } => v.page.cold_document(local),
         DashboardAction::Policy { pin, seconds } => {
             v.document = Some(document);
             v.pin = pin;
@@ -781,7 +858,7 @@ pub fn page(window: &WebviewWindow, epoch: u64, document: String, action: Dashbo
 
 pub fn screen_locked(app: &tauri::AppHandle) {
     crate::web_tile::lock_event();
-    let label = {
+    let (label, update) = {
         let mut d = device();
         d.epoch = d.epoch.wrapping_add(1);
         d.opened_settings_from_journal = false;
@@ -790,11 +867,16 @@ pub fn screen_locked(app: &tauri::AppHandle) {
         v.failed = false;
         v.pin_handoff_pending = false;
         v.pin_handoff_sent = false;
-        v.label.clone()
+        (v.label.clone(), v.page.screen_locked())
     };
     if let Some(w) = app.get_webview_window(&label) {
         paint(&w);
-        let _ = w.eval("window.solDashboardLock?.deviceScreenLocked()");
+        if let Some(update) = update {
+            watch_response(&w);
+            send(&w, update);
+        } else {
+            let _ = w.eval("window.solDashboardLock?.deviceScreenLocked()");
+        }
     }
 }
 
@@ -826,4 +908,240 @@ pub fn tile_protected() -> bool {
 /// The Hello prompt's reason line, shared with the journal view.
 pub fn hello_reason() -> String {
     copy("reason")
+}
+
+fn send(window: &WebviewWindow, state: serde_json::Value) {
+    if window
+        .eval(format!("window.__solstoneContinuity?.({state})"))
+        .is_err()
+    {
+        let _ = window.destroy();
+    }
+}
+
+/// Only the authenticated top document gets here. The navigation epoch is
+/// independent of the two sequence numbers inside the document.
+pub fn continuity(
+    window: &WebviewWindow,
+    epoch: u64,
+    document: &str,
+    message: &serde_json::Value,
+) -> Option<serde_json::Value> {
+    use journal_window::continuity::Action;
+    let mut d = device();
+    let v = current(&mut d, window.label())?;
+    if epoch != v.document_epoch {
+        return None;
+    }
+    match v.page.message(document, message)? {
+        Action::Ready | Action::Blocked => v.page.retry(),
+        Action::Settled { .. } => {
+            drop(d);
+            paint(window);
+            maybe_prompt(window);
+            Some(json!({}))
+        }
+        Action::Refused => {
+            drop(d);
+            let state = window.state::<crate::app::AppState>();
+            let guard = state.journal_bridge.lock().ok()?;
+            let bridge = guard.as_ref()?;
+            let grant = bridge.issue_url_for_path("/_solstone/authorized").ok()?;
+            Some(json!({"grant":grant}))
+        }
+    }
+}
+
+/// Called on the window thread. An older journal never sends ready. Its
+/// window closes normally, as does a window without native audio control.
+pub fn keep(window: &WebviewWindow) -> bool {
+    let Some(controller) = take_controller(window) else {
+        return false;
+    };
+    let state = {
+        let mut d = device();
+        let Some(v) = current(&mut d, window.label()) else {
+            return false;
+        };
+        if !v.can_keep {
+            return false;
+        }
+        let Some(state) = v.page.hide() else {
+            return false;
+        };
+        v.admission.lock();
+        v.failed = false;
+        state
+    };
+    if !hello::mute(&controller, true) {
+        return false;
+    }
+    send(window, state);
+    paint_on_main_thread(window);
+    // Replace the last compositor picture *before* Windows hides and caches it.
+    if !hello::flush_cover() || window.hide().is_err() {
+        return false;
+    }
+    crate::tiles::set_journal_open(window.app_handle(), window.label(), false);
+    true
+}
+
+pub fn retire(window: &WebviewWindow) {
+    let state = current(&mut device(), window.label()).and_then(|v| v.page.retire());
+    if let Some(state) = state {
+        send(window, state);
+    }
+}
+
+/// No timeout is evidence of a lock decision. It only enables recovery.
+fn watch_response(window: &WebviewWindow) {
+    let Some(showing) = current(&mut device(), window.label()).and_then(|v| v.page.deadline())
+    else {
+        return;
+    };
+    let window = window.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(6)).await;
+        let retry = current(&mut device(), window.label()).is_some_and(|v| v.page.silent(showing));
+        if retry {
+            paint(&window);
+        }
+    });
+}
+
+pub fn reshow(window: &WebviewWindow, targeted: bool) -> tauri::Result<()> {
+    let (state, reload) = {
+        let mut d = device();
+        let Some(v) = current(&mut d, window.label()) else {
+            return Err(tauri::Error::InvalidWebviewUrl("retired journal"));
+        };
+        if v.page.retired() {
+            return Err(tauri::Error::InvalidWebviewUrl("retired journal"));
+        }
+        // Opening a hidden, dead page is an explicit owner action.
+        (v.page.show(), std::mem::take(&mut v.reload_on_show))
+    };
+    if let Some(state) = state {
+        crate::tiles::set_journal_open(window.app_handle(), window.label(), true);
+        watch_response(window);
+        // A fragment target can keep this document. It needs the showing
+        // too. A replacement gets its own epoch and ignores the old session.
+        if !reload {
+            send(window, state);
+        } else if !targeted {
+            window.reload()?;
+        }
+    }
+    retry_picture(window);
+    window.unminimize()?;
+    window.show()?;
+    window.set_focus()
+}
+
+fn watch_connection(window: &WebviewWindow) {
+    use pl_transport_win::journal_bridge::Connection;
+    let state = window.state::<crate::app::AppState>();
+    let Some(mut rx) = state
+        .journal_bridge
+        .lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|b| b.connection()))
+    else {
+        return;
+    };
+    let app = window.app_handle().clone();
+    let label = window.label().to_owned();
+    if let Some(controller) = take_controller(window) {
+        let app = app.clone();
+        let label = label.clone();
+        let registered = hello::on_renderer_loss(&controller, move || {
+            let Some(w) = app.get_webview_window(&label) else {
+                return;
+            };
+            {
+                let mut d = device();
+                let Some(v) = current(&mut d, &label) else {
+                    return;
+                };
+                if v.page.hidden() {
+                    v.reload_on_show = true;
+                    return;
+                }
+                if !v.page.recover_renderer() {
+                    v.document_epoch = v.document_epoch.wrapping_add(1);
+                    drop(d);
+                    paint(&w);
+                    return;
+                }
+            }
+            if w.reload().is_err() {
+                let _ = w.destroy();
+            }
+        });
+        if let Some(v) = current(&mut device(), window.label()) {
+            v.can_keep = registered;
+        }
+    }
+    tauri::async_runtime::spawn(async move {
+        let mut last = Connection::Unknown;
+        loop {
+            let next = *rx.borrow_and_update();
+            let Some(w) = app.get_webview_window(&label) else {
+                break;
+            };
+            if next == Connection::Refused {
+                retire(&w);
+                let _ = w.destroy();
+                break;
+            }
+            if last != next {
+                // A transient carrier loss must not make the journal cover an
+                // admitted PIN page. An owner wake bypasses this grace period.
+                if next == Connection::Unavailable {
+                    match tokio::time::timeout(std::time::Duration::from_secs(15), rx.changed())
+                        .await
+                    {
+                        Ok(Ok(())) => continue,
+                        Ok(Err(_)) => break,
+                        Err(_) => {}
+                    }
+                }
+                last = next;
+                let update = current(&mut device(), &label).and_then(|v| match next {
+                    Connection::Available => v.page.connection(true),
+                    Connection::Unavailable => v.page.connection(false),
+                    _ => None,
+                });
+                if let Some(state) = update {
+                    send(&w, state);
+                }
+            }
+            let delay = if next == Connection::Unavailable {
+                5
+            } else {
+                30
+            };
+            match tokio::time::timeout(std::time::Duration::from_secs(delay), rx.changed()).await {
+                Ok(Ok(())) => continue,
+                Ok(Err(_)) => break,
+                Err(_) => {}
+            }
+            if next == Connection::Unavailable {
+                // The bridge dials on demand. An unavailable hint suppresses
+                // policy reads, so let the page ask again even without a stream.
+                let retry = current(&mut device(), &label).and_then(|v| v.page.retry());
+                if let Some(state) = retry {
+                    send(&w, state);
+                }
+            }
+            if hello::low_memory() {
+                let _ = w.clone().run_on_main_thread(move || {
+                    if current(&mut device(), w.label()).is_some_and(|v| v.page.hidden()) {
+                        retire(&w);
+                        let _ = w.destroy();
+                    }
+                });
+            }
+        }
+    });
 }

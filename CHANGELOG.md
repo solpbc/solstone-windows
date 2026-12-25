@@ -4,6 +4,17 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- this is a security fix. if you paired this PC again with your journal window open, another program on the PC could briefly have received a request meant for your journal. your journal can't tell whether that happened. the solstone app now closes the old window before giving up its local address.
+- if the page in your journal window stops running, the app now tries to reopen it where you were. words you hadn't sent can be lost.
+
+### Changed
+
+- with journal 2.0.120 or later, you can close the journal window and come back to the same page, even to words you were typing. quitting the solstone app clears the page. your PC can also clear it to free up memory.
+
 ## [2.0.84] - 2026-12-24
 
 ### Added

@@ -256,6 +256,9 @@ pub async fn accept(app: &tauri::AppHandle, id: &str, digest: &str) {
                 return;
             }
             if presentation_covered(app) {
+                if !session_covered() {
+                    crate::windows::surface_existing_journal(app);
+                }
                 return;
             }
             open_tap_locked(app, &bound, &record).await;

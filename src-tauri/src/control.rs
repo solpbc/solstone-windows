@@ -322,7 +322,7 @@ mod tests {
             Ok(self.focus_returns.load(Ordering::SeqCst))
         }
 
-        fn close_journal(&self) {
+        async fn close_journal(&self) {
             self.journal_closed.fetch_add(1, Ordering::SeqCst);
         }
     }
