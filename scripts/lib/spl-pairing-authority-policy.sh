@@ -67,7 +67,7 @@ if [ -n "$search_dirs" ]; then
 fi
 
 # 5. Dependency pins for spl-core and spl-transport
-expected_rev="2e7fe575a41ee96a7b333d8764892a15822bdf97"
+expected_rev="91c4949688358a8564a33a46ae23bb6196aa5789"
 expected_git="https://github.com/solpbc/spl-rust"
 
 if [ -f "$ROOT/Cargo.toml" ]; then
