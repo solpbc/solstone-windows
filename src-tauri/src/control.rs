@@ -582,6 +582,58 @@ mod tests {
         assert_eq!(surface.journal_focused.load(Ordering::SeqCst), 0);
     }
 
+    fn refuse(state: &crate::app::AppState) {
+        let mut sync = state.sync.lock().unwrap();
+        sync.pairing.phase = observer_model::PairingPhase::Failed;
+        sync.pairing.detail = Some("journal_refused".to_owned());
+    }
+
+    #[tokio::test]
+    async fn open_journal_after_a_refusal_ends_the_kept_page_and_opens_settings() {
+        let state = test_app_state(None);
+        refuse(&state);
+        let surface = FakeJournalSurface::new();
+        surface.focus_returns.store(true, Ordering::SeqCst);
+
+        let result = crate::windows::open_journal(&state, &surface, None).await;
+        assert!(result.is_ok());
+        assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 1);
+        assert_eq!(surface.journal_closed.load(Ordering::SeqCst), 1);
+        assert_eq!(surface.journal_focused.load(Ordering::SeqCst), 0);
+    }
+
+    #[tokio::test]
+    async fn a_refusal_while_the_journal_opens_leads_to_settings_and_not_to_an_error() {
+        let (state, _binding) = native_browser_fixture().await;
+        let surface = FakeJournalSurface::new();
+        let guard = state.journal_open_lock.lock().await;
+        for refused in [false, true] {
+            let result = crate::windows::open_journal_locked(
+                &guard,
+                &state,
+                &surface,
+                crate::windows::OpenIntent::Normal(None),
+                None,
+                || async { pl_transport_win::SocialJoinCapability::Unreachable },
+                |_, _| async {
+                    if refused {
+                        refuse(&state);
+                    }
+                    Err(crate::windows::OpenJournalError::OpenFailed)
+                },
+            )
+            .await;
+            assert_eq!(result.is_ok(), refused);
+            assert_eq!(
+                surface.settings_opened.load(Ordering::SeqCst),
+                usize::from(refused)
+            );
+            assert!(state.journal_bridge.lock().unwrap().is_none());
+        }
+        drop(guard);
+        stop_native_browser(&state).await;
+    }
+
     #[tokio::test]
     async fn open_journal_while_not_paired_reports_unpaired() {
         let state = test_app_state(None);

@@ -599,9 +599,16 @@ pub(crate) enum LaunchOutcome {
     HeadlessTest,
 }
 
-/// Dispatch opening journal based on pairing phase.
+fn journal_open_leads_to_settings(state: &crate::app::AppState) -> bool {
+    state.sync.lock().is_ok_and(|sync| {
+        observer_model::journal_open_choice(&sync.pairing)
+            == observer_model::JournalOpenChoice::Settings
+    })
+}
+
+/// Dispatch opening the journal based on the pairing state.
 pub async fn dispatch_open_journal<T, FSettings, FBridge, FutSettings, FutBridge>(
-    phase: observer_model::PairingPhase,
+    choice: observer_model::JournalOpenChoice,
     on_settings: FSettings,
     on_bridge: FBridge,
 ) -> Result<T, OpenJournalError>
@@ -611,7 +618,7 @@ where
     FBridge: FnOnce() -> FutBridge,
     FutBridge: std::future::Future<Output = Result<T, OpenJournalError>>,
 {
-    match observer_model::journal_open_choice(phase) {
+    match choice {
         observer_model::JournalOpenChoice::Settings => on_settings().await,
         observer_model::JournalOpenChoice::Bridge => on_bridge().await,
     }
@@ -1264,17 +1271,30 @@ where
     L: FnOnce(String, String) -> LFut,
     LFut: std::future::Future<Output = Result<LaunchOutcome, OpenJournalError>>,
 {
-    let phase = state
+    let (phase, choice) = state
         .sync
         .lock()
-        .map(|s| s.pairing.phase)
-        .unwrap_or(observer_model::PairingPhase::NotPaired);
+        .map(|s| {
+            (
+                s.pairing.phase,
+                observer_model::journal_open_choice(&s.pairing),
+            )
+        })
+        .unwrap_or((
+            observer_model::PairingPhase::NotPaired,
+            observer_model::JournalOpenChoice::Bridge,
+        ));
 
     dispatch_open_journal(
-        phase,
+        choice,
         || async {
             if expected_binding.is_some() {
                 return Err(OpenJournalError::ConnectionChanged);
+            }
+            if phase == observer_model::PairingPhase::Failed {
+                // The page kept from before has nothing left to come back to.
+                surface.close_journal().await;
+                shutdown_journal_bridge_and_wait(state).await;
             }
             let _ = surface.open_settings();
             Ok(OpenOutcome::OpenedSettings)
@@ -1618,6 +1638,10 @@ where
                 Ok(LaunchOutcome::HeadlessTest) => return Ok(OpenOutcome::Created),
                 Err(error) => {
                     shutdown_journal_bridge_and_wait(state).await;
+                    if expected_binding.is_none() && journal_open_leads_to_settings(state) {
+                        let _ = surface.open_settings();
+                        return Ok(OpenOutcome::OpenedSettings);
+                    }
                     return Err(error);
                 }
             }
@@ -1705,9 +1729,16 @@ pub(crate) async fn launch_guarded_journal_window(
     };
     log_journal_window_state(&window, "built");
     let started = Instant::now();
-    let navigated = tokio::time::timeout(JOURNAL_READY_TIMEOUT, page_loaded.notified())
-        .await
-        .is_ok();
+    // A refusal ends the window, and then no page ever loads in it.
+    let refused = async {
+        while !journal_open_leads_to_settings(state) {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        }
+    };
+    let navigated = tokio::select! {
+        loaded = tokio::time::timeout(JOURNAL_READY_TIMEOUT, page_loaded.notified()) => loaded.is_ok(),
+        () = refused => false,
+    };
     let elapsed_ms = started.elapsed().as_millis() as u64;
     let usable_reason = journal_window_is_usable(&window);
     let usable = usable_reason.is_none();

@@ -461,16 +461,20 @@ pub const MARK_REJECTED_DETAIL: &str = "mark_rejected";
 pub const PAIRING_CANCELLED_DETAIL: &str = "pairing_cancelled";
 pub const SAME_COMPUTER_UNVERIFIED_DETAIL: &str = "same_computer_unverified";
 
-/// How `--open-journal` / tray Open Journal should route based on honest pairing phase.
+/// How `--open-journal` / tray Open Journal should route based on honest pairing state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JournalOpenChoice {
     Settings,
     Bridge,
 }
 
-pub fn journal_open_choice(phase: PairingPhase) -> JournalOpenChoice {
-    match phase {
+pub fn journal_open_choice(pairing: &PairingState) -> JournalOpenChoice {
+    match pairing.phase {
         PairingPhase::AwaitingConfirmation => JournalOpenChoice::Settings,
+        // The journal refuses this PC. Its window would only close again.
+        PairingPhase::Failed if pairing.detail.as_deref() == Some("journal_refused") => {
+            JournalOpenChoice::Settings
+        }
         _ => JournalOpenChoice::Bridge,
     }
 }
@@ -1347,6 +1351,26 @@ mod tests {
     use super::*;
     use std::sync::Arc;
     use strum::IntoEnumIterator;
+
+    #[test]
+    fn a_refused_journal_leads_to_settings_and_any_other_failure_to_its_window() {
+        let at = |phase, detail: Option<&str>| {
+            journal_open_choice(&PairingState {
+                phase,
+                detail: detail.map(str::to_owned),
+                ..Default::default()
+            })
+        };
+        assert_eq!(
+            at(PairingPhase::Failed, Some("journal_refused")),
+            JournalOpenChoice::Settings
+        );
+        assert_eq!(
+            at(PairingPhase::Failed, Some("io")),
+            JournalOpenChoice::Bridge
+        );
+        assert_eq!(at(PairingPhase::Paired, None), JournalOpenChoice::Bridge);
+    }
 
     #[test]
     fn accept_iana_tz_keeps_real_ids_and_omits_windows_names() {

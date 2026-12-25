@@ -1104,8 +1104,16 @@ fn watch_connection(window: &WebviewWindow) {
                 break;
             };
             if next == Connection::Refused {
+                let showing = current(&mut device(), &label).is_some_and(|v| !v.page.hidden());
                 retire(&w);
+                // Destroying takes a turn or two, and Settings may start first.
+                let _ = w.hide();
                 let _ = w.destroy();
+                if showing {
+                    // The journal refuses this PC. Settings says so, in place
+                    // of a window that closes without a word.
+                    let _ = crate::windows::open_settings(&app);
+                }
                 break;
             }
             if last != next {
