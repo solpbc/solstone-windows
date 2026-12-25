@@ -7,7 +7,7 @@
 pub use journal_window::dashboard_lock::HelloAvailability as Availability;
 use journal_window::dashboard_lock::{scale_px, VerifierAvailability};
 pub type WebViewController = webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller;
-use windows::core::{factory, w, HSTRING};
+use windows::core::{factory, w, HSTRING, PCWSTR};
 use windows::Foundation::IAsyncOperation;
 use windows::Security::Credentials::UI::{
     UserConsentVerificationResult, UserConsentVerifier, UserConsentVerifierAvailability,
@@ -25,6 +25,7 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::System::WinRT::{
     IUserConsentVerifierInterop, RoInitialize, RoUninitialize, RO_INIT_MULTITHREADED,
 };
+use windows::Win32::UI::Controls::SetWindowTheme;
 use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -216,6 +217,16 @@ impl Controls {
         let _ = InvalidateRect(parent, None, true);
     }
 
+    /// The system's own button, light or dark like the cover behind it.
+    unsafe fn theme_button(&self) {
+        let theme = if self.dark {
+            w!("DarkMode_Explorer")
+        } else {
+            PCWSTR::null()
+        };
+        let _ = SetWindowTheme(self.button, theme, PCWSTR::null());
+    }
+
     unsafe fn set_theme(&mut self, parent: HWND, dark: bool) {
         if self.dark == dark {
             return;
@@ -232,6 +243,7 @@ impl Controls {
                 let _ = DeleteObject(HGDIOBJ(old.0));
             }
         }
+        self.theme_button();
         let _ = InvalidateRect(parent, None, true);
         let _ = InvalidateRect(self.title, None, true);
         let _ = InvalidateRect(self.button, None, true);
@@ -448,6 +460,7 @@ pub fn install_controls(
             dispatch: std::rc::Rc::new(dispatch),
         });
         controls.apply_fonts();
+        controls.theme_button();
         controls.layout(parent);
         crate::window_strip::forward_keys(button_hwnd);
         let raw = Box::into_raw(controls);
