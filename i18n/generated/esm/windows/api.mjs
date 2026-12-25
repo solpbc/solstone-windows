@@ -9631,6 +9631,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.window.exitfullscreen": {
+    resourceKey: "m77696e646f77732e77696e646f772e6578697466756c6c73637265656e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
 };
 
 const BUNDLES = new Map();

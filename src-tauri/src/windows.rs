@@ -314,6 +314,10 @@ fn paint_caption(window: &WebviewWindow, red: u8, green: u8, blue: u8) {
 }
 
 pub(crate) fn paint_caption_rgb(window: &WebviewWindow, red: u8, green: u8, blue: u8) {
+    // Home has no title bar to color.
+    if window.label() == "settings" {
+        return;
+    }
     paint_caption(window, red, green, blue);
 }
 
@@ -468,8 +472,8 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
         WebviewUrl::App("index.html".into())
     };
 
-    // Native decorations stay. This window is opaque, so the webview's ground
-    // is the ground. About uses this same caption.
+    // The system frame stays, without its bar: `window_top` draws the strip
+    // and the buttons over the page. It shows once they are there.
     let builder =
         shared_webview_environment(app, WebviewWindowBuilder::new(app, "settings", url), None)?;
     let builder = if crate::glow::ENABLED {
@@ -481,9 +485,21 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
         .title("solstone")
         .inner_size(1180.0, 760.0)
         .min_inner_size(360.0, 480.0)
-        .visible(true)
+        .visible(false)
+        .on_page_load(|window, payload| {
+            if payload.event() == PageLoadEvent::Finished {
+                #[cfg(windows)]
+                crate::window_top::home_loaded(&window);
+            }
+        })
         .build()?;
-    bind_caption(&window);
+    #[cfg(windows)]
+    if let Err(error) = crate::window_top::install(&window, crate::window_top::Kind::Home) {
+        // It keeps the system's bar then, which is better than no Home.
+        tracing::warn!(target: "window", label = "settings", %error, "window strip");
+    }
+    window.show()?;
+    window.set_focus()?;
 
     let teardown_app = app.clone();
     let minimized_tracker = std::sync::Mutex::new(MinimizedTracker::default());
@@ -534,6 +550,17 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
 /// Open (or focus) the Settings window on the deck, with status in the pane.
 pub fn open_settings(app: &tauri::AppHandle) -> tauri::Result<()> {
     open_settings_internal(app, "sources")
+}
+
+/// Bring Home to the front as the owner left it.
+pub fn show_home(app: &tauri::AppHandle) -> tauri::Result<()> {
+    on_ui_thread(app, |app| match app.get_webview_window("settings") {
+        Some(window) => {
+            let _ = window.unminimize();
+            window.set_focus()
+        }
+        None => build_settings(&app, "sources"),
+    })
 }
 
 /// Open (or focus) the Settings window on the deck. Same destination as [`open_settings`].
@@ -833,7 +860,7 @@ pub(crate) fn surface_existing_journal(app: &tauri::AppHandle) -> bool {
     crate::dashboard_lock::reshow(&window, false).is_ok()
 }
 
-fn opened_journal_window(app: &tauri::AppHandle) -> Option<WebviewWindow> {
+pub(crate) fn opened_journal_window(app: &tauri::AppHandle) -> Option<WebviewWindow> {
     let state = app.try_state::<crate::app::AppState>()?;
     let labels = state
         .journal_window
@@ -1933,7 +1960,7 @@ fn build_journal_window(
     )?
     .title(&initial_title)
     .inner_size(1100.0, 800.0)
-    .min_inner_size(640.0, 480.0)
+    .min_inner_size(360.0, 449.0)
     .visible(false);
     // Null until the window is registered. A failed attempt never replaces this.
     let builder = builder.initialization_script(
@@ -2311,6 +2338,9 @@ fn build_journal_window(
             let _ = window.destroy();
             return Err(error);
         }
+        if let Err(error) = crate::window_top::install(&window, crate::window_top::Kind::Journal) {
+            tracing::warn!(target: "window", label = "journal", %error, "window strip");
+        }
         if navigation
             .navigate(bootstrap_url, |url| window.navigate(url))
             .is_err()
@@ -2322,13 +2352,15 @@ fn build_journal_window(
             ));
         }
 
-        if let Err(error) =
-            window.set_size(tauri::Size::Logical(tauri::LogicalSize::new(1100.0, 800.0)))
-        {
-            window.destroy().ok();
-            return Err(error);
+        if !crate::window_top::restore(&window) {
+            if let Err(error) =
+                window.set_size(tauri::Size::Logical(tauri::LogicalSize::new(1100.0, 800.0)))
+            {
+                window.destroy().ok();
+                return Err(error);
+            }
+            window.center().ok();
         }
-        window.center().ok();
         if let Err(error) = window.show() {
             window.destroy().ok();
             return Err(error);
@@ -2393,8 +2425,7 @@ fn build_about(app: &tauri::AppHandle) -> tauri::Result<()> {
         return Ok(());
     }
 
-    // Same caption as settings: native buttons, no caption text, color from the
-    // sun-arc ground. Opaque, so that ground is the page and not Mica.
+    // Native buttons, no caption text, color from the sun-arc ground. Opaque, so that ground is the page and not Mica.
     let window = shared_webview_environment(
         app,
         WebviewWindowBuilder::new(app, "about", WebviewUrl::App("index.html".into())),

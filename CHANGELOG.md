@@ -6,6 +6,11 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- your journal can fill the screen, with a close button always in view. press F11 to start and Esc to go back to a window.
+- new keys: Ctrl+W closes the window in front, and Ctrl+0 brings home to the front. with an up-to-date journal, Ctrl+1 to Ctrl+9 open its views in the order of its menu.
+
 ### Fixed
 
 - this is a security fix. if you paired this PC again with your journal window open, another program on the PC could briefly have received a request meant for your journal. your journal can't tell whether that happened. the solstone app now closes the old window before giving up its local address.
@@ -14,6 +19,9 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Changed
 
 - with journal 2.0.120 or later, you can close the journal window and come back to the same page, even to words you were typing. quitting the solstone app clears the page. your PC can also clear it to free up memory.
+- the title bar is gone from home and from your journal window. the background runs to the top edge, and you move a window by the empty strip beside its buttons.
+- your journal window opens at the size and place you left it, and you can make it much narrower.
+- your journal window no longer goes back a page or reloads when you press a browser key such as F5.
 
 ## [2.0.84] - 2026-12-24
 

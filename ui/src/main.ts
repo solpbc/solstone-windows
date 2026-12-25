@@ -14711,6 +14711,11 @@ export function start(): void {
     focusPaneTitleOnRender = true;
   }
 
+  // The app draws Home's window buttons over the page and keeps this right for
+  // the owner's text size.
+  const top = document.documentElement.style;
+  if (label === "settings" && !top.getPropertyValue("--window-top")) top.setProperty("--window-top", "32px");
+
   const styleEl = document.createElement("style");
   styleEl.textContent = NATIVE_FEEL_CSS + MARK_CSS;
   document.head.append(styleEl);

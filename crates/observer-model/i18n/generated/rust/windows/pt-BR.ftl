@@ -3460,3 +3460,5 @@ m77696e646f77732e75692e796f757273686f7274637574 = o seu atalho
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = você disse que esta marca não corresponde à que o seu diário mostra, então este PC não está pareado. você pode ter colado o link errado, ou algo não está certo. cole um link novo do seu diário, ou escreva para support@solstone.app e a gente ajuda.
 
+m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = exit full screen
+

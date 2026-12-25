@@ -449,6 +449,7 @@ pub fn install_controls(
         });
         controls.apply_fonts();
         controls.layout(parent);
+        crate::window_strip::forward_keys(button_hwnd);
         let raw = Box::into_raw(controls);
         if !SetWindowSubclass(parent, Some(proc), BUTTON as usize, raw as usize).as_bool() {
             let _ = DestroyWindow(button_hwnd);
@@ -648,6 +649,7 @@ pub fn show_cover(
             let raise = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
             let _ = SetWindowPos(heading, HWND_TOP, 0, 0, 0, 0, raise);
             let _ = SetWindowPos(button, HWND_TOP, 0, 0, 0, 0, raise);
+            crate::window_strip::raise(owner);
             // Paint the opaque background underneath both siblings before
             // the compositor can cache the window. A static without sibling
             // clipping can erase the title and the retry button.

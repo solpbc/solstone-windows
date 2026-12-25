@@ -79,7 +79,7 @@ pub fn import_contract(bytes: &[u8]) -> Result<ImportContract, HostContractError
 /// The adapter installed in every journal document. It acts only in the top
 /// document on the paired origin: WebView2 runs initialization scripts in
 /// frames too, whatever the main-frame-only option says.
-const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, origin, nonce, path, ask, answer, tilesNonce, words) => {
+const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, origin, nonce, path, ask, answer, tilesNonce, words, frame) => {
   if (window !== window.top || location.origin !== origin) return;
   if (window[contract.capability] !== undefined) return;
   const fetch = window.fetch.bind(window);
@@ -168,7 +168,51 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
     window.dispatchEvent(new CustomEvent(words.event, {detail:state}));
   };
   Object.defineProperty(window, '__solstoneContinuity', {value:apply});
-  const allTypes = Object.freeze([contract.pick, ...continuityTypes, ...authTypes, ...exportTypes, ...lockTypes]);
+  // The window around the page: the room its buttons take, and a view asked
+  // for by number. The app sets the room again at the start of each document.
+  const windowTypes = [frame.menu, frame.escape];
+  let room;
+  let pageKnowsWindow = false;
+  Object.defineProperty(window, '__solstoneWindow', {value: detail => {
+    if ('strip' in detail) room = Object.freeze(detail);
+    window.dispatchEvent(new CustomEvent(frame.event, {detail}));
+  }});
+  // Escape belongs to the page first. A page that never asked for the window
+  // can't say when it had no use for the key: it had none if the press changed
+  // nothing while the page handled it. The browser closes its own dialogs
+  // afterwards, and a field keeps the key.
+  let watching = null, changed = false;
+  // Hiding what is hidden already changes nothing.
+  const note = records => {
+    changed ||= records.some(one => one.type !== 'attributes' ||
+      one.oldValue !== one.target.getAttributeNS(one.attributeNamespace, one.attributeName));
+  };
+  const watched = () => {
+    window.removeEventListener('keydown', escapeEnds);
+    if (watching) note(watching.takeRecords());
+    watching?.disconnect();
+    watching = null;
+  };
+  function escapeEnds(event) {
+    watched();
+    if (event.key === 'Escape' && !event.defaultPrevented && !changed)
+      postLock({type:frame.escape, version:1, id:crypto.randomUUID()}).catch(() => {});
+  }
+  window.addEventListener('keydown', event => {
+    watched();
+    if (pageKnowsWindow || event.key !== 'Escape' || event.repeat || event.isComposing || document.fullscreenElement ||
+        document.querySelector('dialog[open], :popover-open, body.has-managed-dialog') ||
+        event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+    changed = false;
+    watching = new MutationObserver(note);
+    watching.observe(document, {subtree:true, childList:true, attributes:true, attributeOldValue:true, characterData:true});
+    // Added during the press, so it comes after the page's own listeners.
+    window.addEventListener('keydown', escapeEnds);
+  }, true);
+  // The window has no way back, forward or to a reload.
+  for (const type of ['mousedown', 'mouseup', 'auxclick'])
+    window.addEventListener(type, event => { if (event.button === 3 || event.button === 4) event.preventDefault(); }, true);
+  const allTypes = Object.freeze([contract.pick, ...continuityTypes, ...authTypes, ...exportTypes, ...lockTypes, ...windowTypes]);
   const withTiles = Object.freeze([...allTypes, ...tileTypes]);
   const items = new Map();
   let timer, updating = false, exporting = false;
@@ -242,6 +286,7 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
   Object.defineProperty(window, contract.capability, {value:Object.freeze({
     version:contract.version,
     get continuity() { return state; },
+    get [frame.property]() { pageKnowsWindow = true; return room; },
     get types() { return tilesOn ? withTiles : allTypes; },
     async send(message) {
       if (!message || typeof message.id !== 'string' || typeof message.type !== 'string') throw new TypeError();
@@ -259,7 +304,7 @@ const PAGE_ADAPTER: &str = r#"((contract, auth, exportContract, tileContract, or
         apply(result);
         return result;
       }
-      if (lockTypes.includes(message.type)) return await postLock(message);
+      if (lockTypes.includes(message.type) || windowTypes.includes(message.type)) return await postLock(message);
       if (authTypes.includes(message.type)) return await post(message);
       if (tileTypes.includes(message.type))
         return tilesOn ? await post(message) : {type:contract.unsupported, id:message.id};
@@ -459,12 +504,14 @@ pub fn page_script_with_tiles(
         .unwrap_or(Value::Null);
     let tiles_nonce_value: Value = tiles_nonce.map(Value::from).unwrap_or(Value::Null);
     format!(
-        "{PAGE_ADAPTER}({contract}, {auth}, {export}, {tiles}, {}, {}, {}, {}, {}, {tiles_nonce_value}, {});",
+        "{PAGE_ADAPTER}({contract}, {auth}, {export}, {tiles}, {}, {}, {}, {}, {}, {tiles_nonce_value}, {}, {});",
         Value::from(origin.ascii()),
         Value::from(nonce),
         Value::from(HOST_PATH),
         Value::from(HOST_HEADER),
-        Value::from(REPLY_HEADER),crate::continuity::CONTRACT
+        Value::from(REPLY_HEADER),
+        crate::continuity::CONTRACT,
+        crate::window_host::CONTRACT
     )
 }
 
@@ -523,6 +570,12 @@ pub enum Request {
         epoch: u64,
         document: String,
         action: DashboardAction,
+    },
+    /// About the window around the page (`window.*`), from the document that
+    /// carries this navigation epoch.
+    Window {
+        epoch: u64,
+        message: crate::window_host::Message,
     },
     /// The page carries the v2 contract, so a drop can go to it.
     Ready,
@@ -716,6 +769,19 @@ pub fn parse_with_tiles(
                 epoch: message.get("epoch")?.as_u64()?,
                 document: document.to_owned(),
                 action,
+            }
+        }
+        kind if kind.starts_with("window.") => {
+            let id = id?;
+            if message.get("version")?.as_u64()? != 1 {
+                return None;
+            }
+            match crate::window_host::parse(kind, message) {
+                Some(parsed) => Request::Window {
+                    epoch: message.get("epoch")?.as_u64()?,
+                    message: parsed,
+                },
+                None => Request::Unsupported(id),
             }
         }
         "host.ready" => Request::Ready,
@@ -977,6 +1043,47 @@ mod tests {
             parse(&c, &envelope(msg), "secret"),
             Some(Request::Unsupported(_))
         ));
+    }
+
+    #[test]
+    fn a_window_message_needs_the_nonce_a_version_a_document_and_a_known_shape() {
+        use crate::window_host::Message;
+        let c = contract();
+        let menu = json!({"type":"window.menu","id":"one","epoch":7,"version":1,
+            "items":[{"id":"home","label":"home"}]});
+        let read = |message: &Value, nonce| parse(&c, &envelope(message.clone()), nonce);
+        assert_eq!(
+            read(&menu, "secret"),
+            Some(Request::Window {
+                epoch: 7,
+                message: Message::Menu
+            })
+        );
+        assert_eq!(read(&menu, "other"), None);
+        for (field, value) in [
+            ("version", json!(2)),
+            ("version", Value::Null),
+            ("epoch", Value::Null),
+            ("epoch", json!("7")),
+            ("id", Value::Null),
+        ] {
+            let mut message = menu.clone();
+            message[field] = value;
+            assert_eq!(read(&message, "secret"), None, "{field}");
+        }
+        for (field, value) in [
+            ("items", json!([{"id":"home"}])),
+            ("items", Value::Null),
+            ("type", json!("window.close")),
+        ] {
+            let mut message = menu.clone();
+            message[field] = value;
+            assert_eq!(
+                read(&message, "secret"),
+                Some(Request::Unsupported("one".into())),
+                "{field}"
+            );
+        }
     }
 
     #[test]

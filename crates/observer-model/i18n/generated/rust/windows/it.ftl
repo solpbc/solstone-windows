@@ -3460,3 +3460,5 @@ m77696e646f77732e75692e796f757273686f7274637574 = la tua scorciatoia
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = hai detto che questa marca non corrisponde a quella che il tuo diario mostra, quindi questo PC non è abbinato. potresti aver incollato il link sbagliato, o qualcosa non va. incolla un link nuovo dal tuo diario, oppure scrivi a support@solstone.app e ti aiutiamo.
 
+m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = exit full screen
+

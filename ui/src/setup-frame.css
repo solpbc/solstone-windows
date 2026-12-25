@@ -28,6 +28,7 @@
   --accent-fg: #1A1A1A;
 
   height: 100%;
+  padding-top: var(--window-top, 0px);
   display: flex;
   flex-direction: column;
   background: var(--setup-ground);

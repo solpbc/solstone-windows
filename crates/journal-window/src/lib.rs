@@ -11,7 +11,10 @@ pub mod continuity;
 pub mod dashboard_lock;
 pub mod export_host;
 pub mod import_host;
+pub mod placement;
 pub mod tile_host;
+pub mod window_host;
+pub mod window_strip;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct JournalOrigin {

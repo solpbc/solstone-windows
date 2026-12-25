@@ -37,6 +37,10 @@ pub mod connection_cost;
 pub mod dashboard_hello;
 #[allow(unsafe_code)]
 pub mod locale;
+/// The top of Home and of the journal window, without a system bar.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+pub mod window_strip;
 pub use connection_cost::{connection_cost, PlatformConnectionCost, PlatformConnectionCostKind};
 #[allow(unsafe_code)]
 pub mod desktop_activity;

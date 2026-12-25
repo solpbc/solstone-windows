@@ -67,7 +67,7 @@ html:has(.desk-shell) #app {
 }
 
 .desk-shell .settings-rail {
-  margin: 16px 0 16px 16px;
+  margin: calc(16px + var(--window-top, 0px)) 0 16px 16px;
   padding: 12px;
   border-radius: 16px;
   background: var(--desk-glass);
@@ -84,7 +84,7 @@ html:has(.desk-shell) #app {
 .desk-shell[data-width="phone"] .settings-rail {
   position: absolute;
   z-index: 3;
-  top: 64px;
+  top: calc(64px + var(--window-top, 0px));
   left: 16px;
   bottom: 16px;
   width: 220px;
@@ -142,7 +142,10 @@ html:has(.desk-shell) #app {
   overflow: auto;
 }
 
+/* The window's buttons lie over the top edge. Nothing scrolls behind them, so
+   each column starts below. */
 .desk-deck {
+  margin-top: var(--window-top, 0px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -151,7 +154,7 @@ html:has(.desk-shell) #app {
 
 .desk-shell:not([data-row="home"]) .desk-deck {
   grid-column: 1 / -1;
-  margin: 16px;
+  margin: calc(16px + var(--window-top, 0px)) 16px 16px;
   padding: 20px 22px 28px;
   border-radius: 16px;
   background: var(--desk-pane);
@@ -562,7 +565,11 @@ html:has(.desk-shell) #app {
 }
 
 .desk-pane {
-  margin: 0;
+  margin: var(--window-top, 0px) 0 0;
+  /* The pane itself still runs to the top edge, hairline and all. */
+  box-shadow:
+    1px calc(-1 * var(--window-top, 0px)) 0 0 var(--desk-pane),
+    0 calc(-1 * var(--window-top, 0px)) 0 0 var(--desk-hairline);
   padding: 28px 20px 16px;
   border-radius: 0;
   background: var(--desk-pane);
@@ -2784,7 +2791,7 @@ html:has(.desk-shell[data-width="phone"]) #setup-sun .sunarc-twilight {
   box-sizing: border-box;
   width: 100%;
   max-width: min(680px, calc(100vw - 48px));
-  max-height: calc(100vh - 48px);
+  max-height: calc(100vh - 48px - 2 * var(--window-top, 0px));
   padding: 22px 24px 20px;
   border-radius: 18px;
   border: 1px solid var(--gg-line-2);

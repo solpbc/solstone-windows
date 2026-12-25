@@ -3338,3 +3338,5 @@ m77696e646f77732e75692e796f757273686f7274637574 = dein Tastaturkürzel
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = du hast angegeben, dass diese mark nicht mit der in deinem Journal übereinstimmt. deshalb wurde dieser PC nicht gekoppelt. vielleicht hast du den falschen Link eingefügt oder etwas stimmt nicht. füge einen neuen Link aus deinem Journal ein oder schreib an support@solstone.app. wir helfen dir.
 
+m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = exit full screen
+

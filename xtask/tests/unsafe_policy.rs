@@ -69,6 +69,15 @@ const APPROVED_NODES: &[ApprovedNode] = &[
         name: "dashboard_hello",
         owner: None,
     },
+    // The strip and the window buttons over the page, on the window's own
+    // thread. Each subclass and window data pointer shares one frame, which the
+    // window owns until WM_NCDESTROY; callbacks hold their own reference to it.
+    ApprovedNode {
+        path: "crates/platform-win/src/lib.rs",
+        kind: ApprovedKind::ModDecl,
+        name: "window_strip",
+        owner: None,
+    },
     // User-language queries borrow owned UTF-16 buffers; WebView2 environment
     // creation stays on the UI STA and pumps its single completion callback.
     ApprovedNode {

@@ -3338,3 +3338,5 @@ m77696e646f77732e75692e796f757273686f7274637574 = your shortcut
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = you said this mark doesn't match the one your journal shows, so this PC isn't paired. you may have pasted the wrong link, or something isn't right. paste a fresh link from your journal, or email support@solstone.app and we'll help.
 
+m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = exit full screen
+

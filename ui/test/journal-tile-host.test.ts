@@ -25,6 +25,9 @@ const EXPORT_CONTRACT = JSON.parse(
 const TILE_CONTRACT = JSON.parse(
   readFileSync(resolve(REPO_ROOT, "contracts/journal-web-host/tile-host-contract.json"), "utf8"),
 );
+const WINDOW_CONTRACT = JSON.parse(
+  readFileSync(resolve(REPO_ROOT, "contracts/journal-web-host/window-host-contract.json"), "utf8"),
+);
 
 const HOST_PATH = "/_solstone/import-host";
 const HOST_HEADER = "x-solstone-host";
@@ -54,7 +57,7 @@ function buildAdapterInvocation(
   nonce = MASTER_NONCE,
   tilesNonce: string | null = TILES_NONCE,
 ): string {
-  return `${PAGE_ADAPTER}(${JSON.stringify(IMPORT_CONTRACT)}, ${JSON.stringify(AUTH_CONTRACT)}, ${JSON.stringify(EXPORT_CONTRACT)}, ${JSON.stringify(TILE_CONTRACT)}, ${JSON.stringify(origin)}, ${JSON.stringify(nonce)}, ${JSON.stringify(HOST_PATH)}, ${JSON.stringify(HOST_HEADER)}, ${JSON.stringify(REPLY_HEADER)}, ${JSON.stringify(tilesNonce)}, ${readFileSync(resolve(REPO_ROOT,"contracts/journal-web-host/continuity-host-contract.json"), "utf8")});`;
+  return `${PAGE_ADAPTER}(${JSON.stringify(IMPORT_CONTRACT)}, ${JSON.stringify(AUTH_CONTRACT)}, ${JSON.stringify(EXPORT_CONTRACT)}, ${JSON.stringify(TILE_CONTRACT)}, ${JSON.stringify(origin)}, ${JSON.stringify(nonce)}, ${JSON.stringify(HOST_PATH)}, ${JSON.stringify(HOST_HEADER)}, ${JSON.stringify(REPLY_HEADER)}, ${JSON.stringify(tilesNonce)}, ${readFileSync(resolve(REPO_ROOT,"contracts/journal-web-host/continuity-host-contract.json"), "utf8")}, ${JSON.stringify(WINDOW_CONTRACT)});`;
 }
 
 function extractTilesAvailabilityTemplate(): string {
@@ -312,6 +315,68 @@ describe("journal window live tile availability adapter", () => {
     expect(frameCtx.solstoneJournalHost).toBeUndefined();
     vm.runInContext(buildTilesAvailabilityScript(TILES_NONCE, ORIGIN, true, 1), frameCtx);
     expect(frameDispatched).toBe(false);
+  });
+});
+
+describe("journal window messages", () => {
+  it("sends the window's messages for this document only, under the bridge's own nonce", async () => {
+    const { dom, pending, calls } = createJournalDom();
+    dom.window.eval(buildAdapterInvocation());
+    const host = dom.window.solstoneJournalHost;
+    for (const [index, message] of [
+      { type: WINDOW_CONTRACT.menu, version: 1, id: "menu", items: [{ id: "home", label: "home" }] },
+      { type: WINDOW_CONTRACT.escape, version: 1, id: "escape" },
+    ].entries()) {
+      expect(host.types).toContain(message.type);
+      void host.send(message);
+      await flushMicrotasks();
+      // The app names the document once. Every message then carries it.
+      if (index === 0) {
+        expect(pending.at(-1)!.message.type).toBe("host.dashboard.epoch");
+        pending.at(-1)!.resolve({ epoch: 7 });
+        await flushMicrotasks();
+      }
+      expect(pending.at(-1)!.message).toMatchObject({ ...message, epoch: 7 });
+      expect(pending.at(-1)!.nonce).toBe(MASTER_NONCE);
+    }
+    expect(calls.filter(({ message }) => message.type === "host.dashboard.epoch")).toHaveLength(1);
+  });
+
+  it("tells the page about its room, and a page that never asks gets Escape seen for it", async () => {
+    const press = (dom: JSDOM) =>
+      dom.window.document.body.dispatchEvent(
+        new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
+    const room = { version: 1, strip: 32, start: 0, end: 32 };
+    const asked = createJournalDom();
+    asked.dom.window.eval(buildAdapterInvocation());
+    asked.dom.window.eval(`window.__solstoneWindow(${JSON.stringify(room)})`);
+    expect(asked.dom.window.solstoneJournalHost[WINDOW_CONTRACT.property]).toEqual(room);
+    const quiet = asked.pending.length;
+    press(asked.dom);
+    await flushMicrotasks();
+    expect(asked.pending).toHaveLength(quiet);
+
+    // Pages that don't know the window: one with no use for Escape, one that
+    // closes something with it, and one where the owner is typing.
+    const seen: Record<string, boolean> = {};
+    for (const [name, use] of Object.entries({
+      unused: "",
+      used: "document.addEventListener('keydown',()=>document.body.classList.toggle('open'))",
+      typing: "document.body.appendChild(document.createElement('input')).focus()",
+    })) {
+      const older = createJournalDom();
+      older.dom.window.eval(buildAdapterInvocation());
+      older.dom.window.eval(use);
+      const before = older.pending.length;
+      const target = older.dom.window.document.activeElement ?? older.dom.window.document.body;
+      target.dispatchEvent(
+        new older.dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      await flushMicrotasks();
+      seen[name] = older.pending.length > before;
+    }
+    expect(seen).toEqual({ unused: true, used: false, typing: false });
   });
 });
 

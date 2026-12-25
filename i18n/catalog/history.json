@@ -25502,6 +25502,18 @@
       "arguments": [],
       "protected_slots": [],
       "selector": null
+    },
+    {
+      "id": "windows.window.exitfullscreen",
+      "resource": "m77696e646f77732e77696e646f772e6578697466756c6c73637265656e",
+      "namespace": "windows.window",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
     }
   ]
 }

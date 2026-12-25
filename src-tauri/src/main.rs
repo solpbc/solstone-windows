@@ -47,6 +47,8 @@ mod tray;
 mod update;
 mod update_feed;
 mod web_tile;
+#[cfg(windows)]
+mod window_top;
 mod windows;
 
 use std::process::ExitCode;

@@ -3932,5 +3932,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.yourjournalsmarkunavailablerightnow": [],
   "windows.ui.yourjournalstoppedacceptingthisdeviceimportswait": [],
   "windows.ui.yourshortcut": [],
-  "windows.ui.yousaidthismarkdoesntmatch": []
+  "windows.ui.yousaidthismarkdoesntmatch": [],
+  "windows.window.exitfullscreen": []
 };

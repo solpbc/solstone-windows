@@ -290,7 +290,7 @@ fn refresh_view(app: &tauri::AppHandle) {
 /// Extract a cloned WebView2 controller handle on the Tauri main UI thread,
 /// dropping `with_webview`'s internal `window_id` mutex before any Win32,
 /// COM, or `WebviewWindow` call runs. Callers must already be on the UI thread.
-fn take_controller(window: &WebviewWindow) -> Option<hello::WebViewController> {
+pub fn take_controller(window: &WebviewWindow) -> Option<hello::WebViewController> {
     thread_local! {
         static SLOT: std::cell::RefCell<Option<hello::WebViewController>> =
             const { std::cell::RefCell::new(None) };
@@ -452,6 +452,7 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
     }
     drop(controller);
     crate::notices::note_cover(window.app_handle(), covered);
+    crate::window_top::page_shows(window, !covered);
     if is_dirty() {
         return;
     }
@@ -773,6 +774,7 @@ pub fn navigation(window: &WebviewWindow) {
                 return;
             }
             v.page.navigation();
+            crate::window_top::navigation();
             v.document_epoch = v.document_epoch.wrapping_add(1);
             v.admission.document_changed();
             v.document = None;
@@ -784,6 +786,10 @@ pub fn navigation(window: &WebviewWindow) {
     }
     paint(window);
     watch_response(window);
+}
+
+pub fn is_current_document(window: &WebviewWindow, epoch: u64) -> bool {
+    current(&mut device(), window.label()).is_some_and(|v| v.document_epoch == epoch)
 }
 
 pub fn document_epoch(window: &WebviewWindow) -> Option<serde_json::Value> {
@@ -978,10 +984,13 @@ pub fn keep(window: &WebviewWindow) -> bool {
     }
     send(window, state);
     paint_on_main_thread(window);
+    // A hidden window has no place to keep.
+    crate::window_top::remember(window);
     // Replace the last compositor picture *before* Windows hides and caches it.
     if !hello::flush_cover() || window.hide().is_err() {
         return false;
     }
+    crate::window_top::put_away();
     crate::tiles::set_journal_open(window.app_handle(), window.label(), false);
     true
 }
@@ -1010,6 +1019,10 @@ fn watch_response(window: &WebviewWindow) {
 }
 
 pub fn reshow(window: &WebviewWindow, targeted: bool) -> tauri::Result<()> {
+    if current(&mut device(), window.label()).is_some_and(|v| !v.page.retired()) {
+        // Under the cover, and before the page hears that it shows again.
+        crate::window_top::before_show(window);
+    }
     let (state, reload) = {
         let mut d = device();
         let Some(v) = current(&mut d, window.label()) else {
@@ -1058,6 +1071,7 @@ fn watch_connection(window: &WebviewWindow) {
             let Some(w) = app.get_webview_window(&label) else {
                 return;
             };
+            crate::window_top::navigation();
             {
                 let mut d = device();
                 let Some(v) = current(&mut d, &label) else {
