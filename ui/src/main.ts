@@ -11214,7 +11214,9 @@ function glowSettings(view: GlowView, dump: HealthDump): HTMLElement {
   }
   picker.value = settings.mic?.id ?? "";
   picker.onchange = () => save({ mic: micDevices.find((d) => d.id === picker.value) ?? null });
-  inputs.append(valueRow(t("windows.glow.settings.mic.label"), picker));
+  const micRow = valueRow(t("windows.glow.settings.mic.label"), picker);
+  micRow.style.gridTemplateColumns = "fit-content(132px) minmax(0, 1fr)";
+  inputs.append(micRow);
   if (glowDevices?.denied || isAccessDenied(sourceByKind(dump, "mic"))) {
     inputs.append(helpCaption(t("windows.glow.settings.mic.denied")));
     const openOsWrap = document.createElement("div");
