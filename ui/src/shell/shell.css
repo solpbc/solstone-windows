@@ -92,6 +92,9 @@ html:has(.desk-shell) #app {
   background: var(--desk-card);
   backdrop-filter: none;
   box-shadow: var(--desk-shadow);
+  /* The older settings page keeps its rail off screen below 720px. */
+  visibility: visible;
+  transform: none;
 }
 
 .desk-shell[data-width="narrower"][data-shelf="closed"] .settings-rail,
