@@ -1129,7 +1129,7 @@ pub(crate) fn social_join_page_for_target(target: &str) -> String {
         still_not_ready_status: &still_not_ready_status,
         unreachable_status: &unreachable_status,
     };
-    journal_window::social_join_page_html(hold_state, &copy)
+    journal_window::social_join_page_html(observer_model::i18n::locale(), hold_state, &copy)
 }
 
 async fn open_journal_inner<S: JournalSurface>(
@@ -1470,6 +1470,7 @@ where
             let offline_html: Arc<dyn Fn(&str) -> String + Send + Sync> = Arc::new(|target| {
                 let next = journal_window::offline_next_from_target(target);
                 journal_window::offline_page_html(
+                    observer_model::i18n::locale(),
                     &observer_model::i18n::message("windows.import.holdoffline", &[]),
                     &observer_model::i18n::message("windows.desktop.shared.copy.offlinebody", &[]),
                     &observer_model::i18n::message("windows.desktop.shared.copy.tryagain", &[]),

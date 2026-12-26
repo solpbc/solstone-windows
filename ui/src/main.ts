@@ -1620,6 +1620,13 @@ body {
   cursor: default;
 }
 
+/* Korean is written with spaces, so a line ends at one and never inside a word.
+   Only a run too long for its line breaks. */
+:root:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 /* Keep HTML hidden authoritative over author display rules. */
 [hidden] {
   display: none !important;

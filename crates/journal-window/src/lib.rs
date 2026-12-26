@@ -636,7 +636,14 @@ pub fn offline_redirect_url(origin: &JournalOrigin, failed_url: &str) -> Option<
 
 /// Calm, localized, self-contained HTML shown in the journal window when the
 /// paired journal cannot be reached (replacing raw `502 journal unreachable`).
-pub fn offline_page_html(title: &str, body: &str, retry_label: &str, next_path: &str) -> String {
+pub fn offline_page_html(
+    locale: &str,
+    title: &str,
+    body: &str,
+    retry_label: &str,
+    next_path: &str,
+) -> String {
+    let locale = escape_html(locale);
     let safe_next = safe_offline_next_path(next_path);
     let title = escape_html(title);
     let body = escape_html(body);
@@ -644,7 +651,7 @@ pub fn offline_page_html(title: &str, body: &str, retry_label: &str, next_path: 
     let href = escape_html(&safe_next);
     format!(
         r#"<!doctype html>
-<html>
+<html lang="{locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -666,6 +673,11 @@ pub fn offline_page_html(title: &str, body: &str, retry_label: &str, next_path: 
     --accent: #e8913a;
     --line: #484038;
   }}
+}}
+/* Korean is written with spaces, so a line ends at one and never inside a word. */
+:root:lang(ko) {{
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }}
 html, body {{
   height: 100%;
@@ -728,7 +740,12 @@ a.retry:focus-visible {{
 /// invite is held on this device because the paired journal needs an update or is
 /// still being set up or restored. Never embeds raw DIDs, space addresses, or
 /// HTTP status codes.
-pub fn social_join_page_html(state: SocialJoinHoldState, copy: &SocialJoinPageCopy<'_>) -> String {
+pub fn social_join_page_html(
+    locale: &str,
+    state: SocialJoinHoldState,
+    copy: &SocialJoinPageCopy<'_>,
+) -> String {
+    let locale = escape_html(locale);
     let (title, body) = match state {
         SocialJoinHoldState::NeedsUpdate => (copy.needs_update_title, copy.needs_update_body),
         SocialJoinHoldState::NotReady => (copy.not_ready_title, copy.not_ready_body),
@@ -766,7 +783,7 @@ pub fn social_join_page_html(state: SocialJoinHoldState, copy: &SocialJoinPageCo
     let state_token = state.query_token();
     format!(
         r#"<!doctype html>
-<html>
+<html lang="{locale}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -790,6 +807,11 @@ pub fn social_join_page_html(state: SocialJoinHoldState, copy: &SocialJoinPageCo
     --accent: #e8913a;
     --line: #484038;
   }}
+}}
+/* Korean is written with spaces, so a line ends at one and never inside a word. */
+:root:lang(ko) {{
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }}
 html, body {{
   height: 100%;
@@ -1201,6 +1223,7 @@ mod tests {
         }
 
         let html = offline_page_html(
+            "en-US",
             "waiting for your journal to reconnect.",
             "anything waiting stays <safe>.",
             "try again",
@@ -1262,7 +1285,7 @@ mod tests {
             unreachable_status: "ST_UNREACHABLE",
         };
 
-        let html_a = social_join_page_html(SocialJoinHoldState::NeedsUpdate, &copy);
+        let html_a = social_join_page_html("en-US", SocialJoinHoldState::NeedsUpdate, &copy);
         assert!(html_a.contains(r#"data-state="needs_update""#));
         assert!(html_a.contains("T_NEEDS_UPDATE &lt;tag&gt;"));
         assert!(html_a.contains("B_NEEDS_UPDATE &lt;/script&gt;"));
@@ -1287,7 +1310,7 @@ mod tests {
             assert!(!body_a.contains(code), "unexpected status code {code}");
         }
 
-        let html_b = social_join_page_html(SocialJoinHoldState::NotReady, &copy);
+        let html_b = social_join_page_html("en-US", SocialJoinHoldState::NotReady, &copy);
         assert!(html_b.contains(r#"data-state="not_ready""#));
         assert!(html_b.contains(r#"<h1 id="social-join-title">T_NOT_READY</h1>"#));
         assert!(html_b.contains(r#"<p id="social-join-body">B_NOT_READY</p>"#));
