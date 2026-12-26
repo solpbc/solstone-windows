@@ -86,11 +86,20 @@ if [ -f "$ROOT/Cargo.toml" ]; then
 fi
 
 if [ -f "$ROOT/Cargo.lock" ]; then
-  # Ensure lock contains spl-core and spl-transport with the exact git+https source
   expected_lock_source="git+$expected_git?rev=$expected_rev#$expected_rev"
-  if ! grep -q "$expected_lock_source" "$ROOT/Cargo.lock"; then
-    report_violation "Cargo.lock missing exact source $expected_lock_source"
-  fi
+  for package in spl-core spl-transport; do
+    if ! awk -v package="$package" -v expected="$expected_lock_source" '
+      $0 == "[[package]]" { selected = 0 }
+      $0 == "name = \"" package "\"" { selected = 1; packages++ }
+      selected && /^source = / {
+        if ($0 != "source = \"" expected "\"") bad = 1
+        sources++
+      }
+      END { exit (bad || !packages || sources != packages) }
+    ' "$ROOT/Cargo.lock"; then
+      report_violation "Cargo.lock $package source is not the pinned shared revision"
+    fi
+  done
 fi
 
 # 6. Live workspace check: verify cargo tree reaches spl-core and spl-transport in normal+build graph

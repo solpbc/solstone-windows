@@ -3,68 +3,56 @@
 # Copyright (c) 2026 sol pbc
 
 set -eu
-
-script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-repo_root=$(CDPATH= cd -- "$script_dir/../.." && pwd)
-temporary=$(mktemp -d "${TMPDIR:-/tmp}/transparency-guard.XXXXXX")
+cd "$(dirname "$0")/../.."
+temporary=$(mktemp -d "${TMPDIR:-/var/tmp}/transparency-guard.XXXXXX")
 trap 'rm -rf "$temporary"' EXIT HUP INT TERM
 
-fail() {
-  echo "transparency-guard.test.sh: assertion failed: $1" >&2
-  exit 1
+CARGO_NET_OFFLINE=true "${CARGO:-cargo}" build --locked -q -p xtask
+xtask="${CARGO_TARGET_DIR:-target}/debug/xtask"
+test -x "$xtask"
+mkdir "$temporary/bin"
+for tool in cargo curl git minisign gh wrangler scp; do
+  printf '%s\n' '#!/bin/sh' 'echo "$0" >> "$WITNESS"' 'exit 99' > "$temporary/bin/$tool"
+  chmod +x "$temporary/bin/$tool"
+done
+cp transparency-head-log.jsonl "$temporary/head"
+candidate=xtask/tests/fixtures/rust-release-manifest/release-candidate/0.2.11
+test -d "$candidate"
+printf 'unread\n' > "$temporary/input"
+
+isolated() {
+  env -i PATH="$temporary/bin:$PATH" HOME="$temporary" WITNESS="$temporary/work" \
+    CARGO_NET_OFFLINE=true "$@"
 }
 
-fake_bin="$temporary/bin"
-witness="$temporary/transport-witness"
-mkdir "$fake_bin"
-: > "$witness"
-for tool in gh wrangler scp; do
-  fake="$fake_bin/$tool"
-  {
-    echo '#!/usr/bin/env sh'
-    echo 'echo invoked >> "$TRANSPARENCY_GUARD_WITNESS"'
-    echo 'exit 99'
-  } > "$fake"
-  chmod +x "$fake"
+for tool in cargo curl minisign; do
+  isolated "$tool" || test "$?" = 99
+  test -s "$temporary/work"
+  rm "$temporary/work"
 done
 
-release_dir="$repo_root/xtask/tests/fixtures/rust-release-manifest/release-candidate/0.2.11"
-if output=$(PATH="$fake_bin:$PATH" \
-  TRANSPARENCY_GUARD_WITNESS="$witness" \
-  MAKEFLAGS= \
-  make -s -C "$repo_root" publish-transparency RELEASE_DIR="$release_dir" 2>&1); then
-  fail "make publish-transparency must be suspended by default"
-fi
+refuses() {
+  exec 3< "$temporary/input"
+  status=0
+  isolated ${switch:+"$switch"} "$@" <&3 >"$temporary/out" 2>"$temporary/err" || status=$?
+  if [ "$status" != 2 ] || ! grep -q 'retired' "$temporary/err" ||
+     [ -s "$temporary/out" ] || [ -e "$temporary/work" ] ||
+     ! read -r line <&3 || [ "$line" != unread ]; then
+    echo "expected immediate retirement refusal for $* ($switch), got $status" >&2
+    cat "$temporary/err" >&2
+    exit 1
+  fi
+  exec 3<&-
+  cmp "$temporary/head" transparency-head-log.jsonl
+}
 
-case "$output" in
-  *"transparency is suspended for the Rust conversion freeze"*) ;;
-  *) fail "suspension diagnostic missing" ;;
-esac
-[ ! -s "$witness" ] || fail "a delivery command was invoked while suspended"
-
-if output=$(env \
-  -u TRANSPARENCY_BASE_URL \
-  -u TRANSPARENCY_S3_ENDPOINT \
-  -u TRANSPARENCY_BUCKET \
-  -u TRANSPARENCY_S3_ACCESS_KEY_ID \
-  -u TRANSPARENCY_S3_SECRET_ACCESS_KEY \
-  -u TRANSPARENCY_MINISIGN_KEY \
-  -u TRANSPARENCY_MINISIGN_PUB \
-  -u TRANSPARENCY_ARCHIVE_CHANNEL \
-  -u TRANSPARENCY_GENESIS \
-  PATH="$fake_bin:$PATH" \
-  TRANSPARENCY_GUARD_WITNESS="$witness" \
-  TRANSPARENCY_ACTIVATED=1 \
-  MAKEFLAGS= \
-  make -s -C "$repo_root" publish-transparency RELEASE_DIR="$release_dir" 2>&1); then
-  fail "make publish-transparency must fail closed without configuration"
-fi
-
-expected="terminal transparency configuration: observed TRANSPARENCY_S3_ENDPOINT missing, expected all required publisher variables; restore the environment and retry"
-case "$output" in
-  *"$expected"*) ;;
-  *) fail "actionable transparency diagnostic missing" ;;
-esac
-[ ! -s "$witness" ] || fail "a delivery command was invoked"
-
-echo "transparency-guard.test.sh: fail-closed configuration boundary verified"
+for switch in '' TRANSPARENCY_ACTIVATED=1; do
+  refuses make -s publish-transparency RELEASE_DIR="$candidate"
+  refuses make -s publish-transparency
+  refuses make -s resign-transparency-pointer
+  refuses "$xtask" transparency publish --release-dir "$candidate"
+  refuses "$xtask" transparency publish
+  refuses "$xtask" transparency resign-pointer
+  refuses "$xtask" transparency resign-pointer extra
+done
+echo "v1 transparency commands refused with and without activation"

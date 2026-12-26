@@ -15,7 +15,7 @@ is no GitHub Actions release path: `.github/workflows/` does not exist by policy
 | Verify Rust release-manifest evidence offline | `make check-rust-release-manifest` |
 | Source-bound build and atomic finalization | Set the release commit, advisory digest, and the three mirror-packet variables below, then run `make package` |
 | Prove one exact signed candidate by isolated install and explicit smoke | `make prove-rust-release-native RELEASE_DIR=target/release-candidate/<VERSION>` |
-| Run the retired in-repo v1 publisher | Dormant; do not override `TRANSPARENCY_ACTIVATED=0`; see [Release transparency](#release-transparency) for v2 records |
+| Check the release record after publication | See [Release transparency](#release-transparency). |
 | Pull the box's `Releases/` for a controlled aggregate workflow | `make pull-releases` |
 | R2 direct-publication guard (**primary channel remains R2**) | `make publish-r2` (always fails closed) |
 | GitHub direct-publication guard (required release mirror) | `make publish` (always fails closed) |
@@ -494,103 +494,16 @@ followed by an independent audit. Records are published at
 [trust.solstone.app](https://trust.solstone.app/). The v2 record is produced
 outside this repository; a late or failed record never holds app delivery.
 
-### Dormant v1 publisher
+The v1 publisher is retired. The Make targets and direct xtask commands for
+publishing and signing the latest pointer exit with status 2.
 
-The in-repo v1 publisher is retired. The Makefile defaults
-`TRANSPARENCY_ACTIVATED=0` and both transparency targets exit 2 unless it is set
-to `1`; that flag does not by itself authorize a publish. Do not override that
-guard during a release. The remainder of this section describes the dormant
-v1 transaction contract. When
-active, run `make publish-transparency
-RELEASE_DIR=target/release-candidate/<VERSION>` only after authoritative
-delivery; transparency publication never gates or rolls back that delivery.
-Both publishing and retrying require the local checkout to sit on the
-candidate's exact commit with a clean working tree; xtask inherits this from
-the release validator's live-checkout facts and refuses a dirty or mismatched
-checkout. It snapshot-copies and re-validates the retained candidate, archives
-the complete evidence and artifact bytes first, then publishes only the
-manifest, native proof when required, signed ledger entry, derived ledger, and
-signed latest pointer. Artifact bytes never reach the public transparency
-surface.
+The v1 schemas and test vectors remain available for historical checks.
+The public key filename is `solpbc-transparency-1.pub`.
+Its published path is `releases/keys/solpbc-transparency-1.pub`.
+The repository does not include the v1 transparency public key.
 
-The command is environment-driven. `TRANSPARENCY_S3_ENDPOINT`,
-`TRANSPARENCY_BUCKET`, `TRANSPARENCY_S3_ACCESS_KEY_ID`,
-`TRANSPARENCY_S3_SECRET_ACCESS_KEY`, `TRANSPARENCY_MINISIGN_KEY`,
-`TRANSPARENCY_MINISIGN_PUB`, and `TRANSPARENCY_ARCHIVE_CHANNEL` are required.
-`TRANSPARENCY_BASE_URL` defaults to `https://transparency.solstone.app`, and
-`TRANSPARENCY_GENESIS=1` is explicit one-time approval for a verified empty
-product prefix. The public trust-anchor filename
-`solpbc-transparency-1.pub` and served location
-`releases/keys/solpbc-transparency-1.pub` are public contract. Rotation
-increments the numeric suffix and uses cross-signed successor files.
-`TRANSPARENCY_MINISIGN_PUB` supplies only the operator's local path to that key;
-it does not change the public filename or served location. The publisher does
-not upload the key; the operator provisions the served location. Do not give a
-local key a `.key` suffix because the repository ignore policy silently hides
-that suffix. No production public key is committed to this repository.
-
-xtask asks once for the secret-key passphrase with a no-echo terminal reader,
-keeps the bytes only in memory for that command invocation, and feeds the exact
-newline-terminated bytes to each required pinned-minisign signing process on
-stdin. If passphrase acquisition fails, xtask falls back to minisign's existing
-interactive no-echo prompt for each required signature. A failed stdin-fed
-signature is terminal for that attempt and does not trigger the fallback.
-
-Successful stdin feeding reduces a fresh publish from two operator prompts to
-one; the adoption, staged-retry, and resign counts remain 0, 0, and 1.
-
-| Operator path | Successful reader | Acquisition-failure fallback |
-|---|---:|---:|
-| Fresh publish | 1 prompt | 2 minisign prompts |
-| Create-only PUT adoption | 0 prompts, then 1 on the next invocation | 0 prompts, then 1 minisign prompt on the next invocation |
-| Byte-staged retry | 0 prompts | 0 prompts |
-| `make resign-transparency-pointer` | 1 prompt | 1 minisign prompt |
-
-The passphrase never enters argv, the child environment, a file, or an operator
-diagnostic.
-
-Publication is idempotent and retryable, including when immutable evidence was
-created but the mutable pointer was not committed. A staged retry reuses the
-same entry and signature bytes and archives them before resuming public writes.
-Each version key is one-shot and permanent. If a create-only race records a
-different but valid own attempt, the next invocation first archives the adopted
-bytes and then resumes.
-
-Only a successful `ARCHIVED <digest>` channel result creates the durable local
-acknowledgment
-`.release-transparency-recovery/solstone-windows/<VERSION>/archive-ack.v1`.
-The pointer recovery pair lives below the same operator-local directory, and
-both records survive `make clean`. The ephemeral `stage-manifest.v1` below
-`target/release-transparency-stage/` is a byte-reuse record, not an archive
-acknowledgment.
-
-The pointer signature is written before its body, and the body is the commit
-boundary. Consumers retry on a pointer/signature mismatch because that
-recognized transient can occur between those two writes. Mutable writes are
-unreachable after a failed immutable-byte verification.
-
-A staged retry remains valid even when its pointer has aged beyond fourteen
-days. Complete that retry with the persisted bytes, then run
-`make resign-transparency-pointer` to refresh only `signed_at`, `valid_until`,
-and the pointer signature without changing the chain length or tip digest.
-
-If the remote version prefix is empty and no `archive-ack.v1` acknowledgment
-exists, a local attempt never reached publication and the operator may discard
-only that version's directories at
-`target/release-transparency-stage/solstone-windows/<VERSION>/` and
-`.release-transparency-recovery/solstone-windows/<VERSION>/`. If either a remote
-version object or an `archive-ack.v1` acknowledgment exists, the version is
-permanent; cut the next version instead of deleting, replacing, or weakening
-retention.
-
-The surface attests what was released, that it is immutable, and that history
-is publicly reconstructible. It does not claim that binaries provably match
-source.
-
-The tracked [transparency head log](../transparency-head-log.jsonl) is a second
-head witness carried by ordinary repository commits. GitHub is optional and
-non-authoritative, is never required, and cannot gate release or transparency
-publication.
+Run `make gate-minisign` to sign and verify a fixture with a temporary key
+and check that verification rejects a changed file.
 
 ## Build-box gotchas
 

@@ -321,6 +321,7 @@ pub enum RunnerMutation {
     PortableExecutableDiverges,
     NupkgMemberMissing,
     NupkgMemberCaseCollision,
+    DuplicateNotice(&'static str),
     NupkgNoticeMissing,
     NupkgNoticeChanged,
     PortableNoticeMissing,
@@ -360,6 +361,8 @@ pub enum NativeProofMutation {
     InstallerMissingApp,
     InstalledAppDiverges,
     InstallerMissingNotice,
+    InstallerMissingRustNotice,
+    InstalledRustNoticeDiverges,
     InstalledNoticeDiverges,
     DumpStateWrongVersion,
     DumpStateMalformed,
@@ -374,6 +377,7 @@ pub enum NativeProofMutation {
     SmokeMutatesArtifact,
     SmokeMutatesManifest,
     SmokeMutatesSourceNotice,
+    SmokeMutatesRustSource,
     HostStateCaptureFailure,
     HostStateRestoreFailure,
     HostStateRestoreMissingOk,
@@ -1609,11 +1613,19 @@ impl FakeReleaseRunner {
             )
             .map_err(|_| CommandRunnerError::UnexpectedInvocation)?;
         }
-        fs::write(
-            install_root.join("current/RUST_DEPENDENCY_NOTICES.txt"),
-            RUST_DEPENDENCY_NOTICE_BYTES,
-        )
-        .map_err(|_| CommandRunnerError::UnexpectedInvocation)?;
+        if self.native_proof_mutation != NativeProofMutation::InstallerMissingRustNotice {
+            let bytes =
+                if self.native_proof_mutation == NativeProofMutation::InstalledRustNoticeDiverges {
+                    THIRD_PARTY_NOTICE_BYTES
+                } else {
+                    RUST_DEPENDENCY_NOTICE_BYTES
+                };
+            fs::write(
+                install_root.join("current/RUST_DEPENDENCY_NOTICES.txt"),
+                bytes,
+            )
+            .map_err(|_| CommandRunnerError::UnexpectedInvocation)?;
+        }
         Ok(Self::output(Vec::new()))
     }
 
@@ -1740,12 +1752,16 @@ impl FakeReleaseRunner {
                 mutate_companion_after_smoke(&self.checkout)?;
                 Ok(Self::output(b"SMOKE_OK\n".to_vec()))
             }
-            NativeProofMutation::SmokeMutatesSourceNotice => {
-                fs::write(
-                    self.checkout.join("THIRD_PARTY_NOTICES.md"),
-                    b"mutated source notice",
-                )
-                .map_err(|_| CommandRunnerError::UnexpectedInvocation)?;
+            NativeProofMutation::SmokeMutatesSourceNotice
+            | NativeProofMutation::SmokeMutatesRustSource => {
+                let name =
+                    if self.native_proof_mutation == NativeProofMutation::SmokeMutatesRustSource {
+                        "RUST_DEPENDENCY_NOTICES.txt"
+                    } else {
+                        "THIRD_PARTY_NOTICES.md"
+                    };
+                fs::write(self.checkout.join(name), b"mutated source notice")
+                    .map_err(|_| CommandRunnerError::UnexpectedInvocation)?;
                 Ok(Self::output(b"SMOKE_OK\n".to_vec()))
             }
             _ => Ok(Self::output(
@@ -2033,13 +2049,13 @@ fn emit_velopack_output(
     let nupkg_notice = match mutation {
         RunnerMutation::NupkgNoticeMissing => None,
         RunnerMutation::NupkgNoticeChanged | RunnerMutation::BothNoticesChanged => {
-            Some(b"changed notice".as_slice())
+            Some(rust_notice_bytes)
         }
         _ => Some(notice_bytes),
     };
     let nupkg_rust_notice = match mutation {
         RunnerMutation::NupkgRustNoticeMissing => None,
-        RunnerMutation::NupkgRustNoticeChanged => Some(b"changed rust notices".as_slice()),
+        RunnerMutation::NupkgRustNoticeChanged => Some(notice_bytes),
         _ => Some(rust_notice_bytes),
     };
     let full = match mutation {
@@ -2069,13 +2085,13 @@ fn emit_velopack_output(
     let portable_notice = match mutation {
         RunnerMutation::PortableNoticeMissing => None,
         RunnerMutation::PortableNoticeChanged | RunnerMutation::BothNoticesChanged => {
-            Some(b"changed notice".as_slice())
+            Some(rust_notice_bytes)
         }
         _ => Some(notice_bytes),
     };
     let portable_rust_notice = match mutation {
         RunnerMutation::PortableRustNoticeMissing => None,
-        RunnerMutation::PortableRustNoticeChanged => Some(b"changed rust notices".as_slice()),
+        RunnerMutation::PortableRustNoticeChanged => Some(notice_bytes),
         _ => Some(rust_notice_bytes),
     };
     let portable = match mutation {
@@ -2085,6 +2101,13 @@ fn emit_velopack_output(
             portable_rust_notice,
         ),
         _ => build_velopack_portable_with_notices(app_bytes, portable_notice, portable_rust_notice),
+    };
+    let (full, portable) = match mutation {
+        RunnerMutation::DuplicateNotice(member) if member.starts_with("lib/") => {
+            (duplicate_member(full, member), portable)
+        }
+        RunnerMutation::DuplicateNotice(member) => (full, duplicate_member(portable, member)),
+        _ => (full, portable),
     };
     let delta = format!("inert delta for {VERSION}").into_bytes();
     let setup = match setup_signer {
@@ -2206,21 +2229,6 @@ pub fn build_velopack_nupkg(
 }
 
 #[allow(dead_code)]
-pub fn build_velopack_nupkg_with_notice(
-    app_name: &str,
-    app_bytes: &[u8],
-    notice_bytes: Option<&[u8]>,
-    add_case_colliding_canonical: bool,
-) -> Vec<u8> {
-    build_velopack_nupkg_with_notices(
-        app_name,
-        app_bytes,
-        notice_bytes,
-        Some(RUST_DEPENDENCY_NOTICE_BYTES),
-        add_case_colliding_canonical,
-    )
-}
-
 pub fn build_velopack_nupkg_with_notices(
     app_name: &str,
     app_bytes: &[u8],
@@ -2270,17 +2278,6 @@ pub fn build_velopack_portable(app_bytes: &[u8]) -> Vec<u8> {
 }
 
 #[allow(dead_code)]
-pub fn build_velopack_portable_with_notice(
-    app_bytes: &[u8],
-    notice_bytes: Option<&[u8]>,
-) -> Vec<u8> {
-    build_velopack_portable_with_notices(
-        app_bytes,
-        notice_bytes,
-        Some(RUST_DEPENDENCY_NOTICE_BYTES),
-    )
-}
-
 pub fn build_velopack_portable_with_notices(
     app_bytes: &[u8],
     notice_bytes: Option<&[u8]>,
@@ -2313,6 +2310,26 @@ pub fn build_velopack_portable_with_notices(
         b"share registration script",
     ));
     build_zip_members(&members)
+}
+
+pub fn duplicate_member(bytes: Vec<u8>, name: &str) -> Vec<u8> {
+    // Write a distinct name first because ZipWriter rejects duplicate names.
+    let alias = format!("{}!", &name[..name.len() - 1]);
+    let mut zip = ZipWriter::new_append(Cursor::new(bytes)).unwrap();
+    zip.start_file(&alias, SimpleFileOptions::default())
+        .unwrap();
+    zip.write_all(b"duplicate").unwrap();
+    let mut bytes = zip.finish().unwrap().into_inner();
+    let mut count = 0;
+    while let Some(i) = bytes
+        .windows(alias.len())
+        .position(|w| w == alias.as_bytes())
+    {
+        bytes[i..i + name.len()].copy_from_slice(name.as_bytes());
+        count += 1;
+    }
+    assert_eq!(count, 2);
+    bytes
 }
 
 fn build_zip_members(members: &[(&str, &[u8])]) -> Vec<u8> {

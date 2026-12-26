@@ -31,18 +31,46 @@ pub enum ContainerKind {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ReleaseContainerError {
-    InvalidArchive { container: ContainerKind },
-    InvalidEntryName { container: ContainerKind },
-    DuplicateEntryName { container: ContainerKind },
-    EntryCaseCollision { container: ContainerKind },
-    EncryptedEntry { container: ContainerKind },
-    UnsafeUnixMode { container: ContainerKind },
-    CanonicalMemberIsDirectory { container: ContainerKind },
-    MissingCanonicalMember { container: ContainerKind },
-    DuplicateCanonicalMember { container: ContainerKind },
-    EmptyCanonicalMember { container: ContainerKind },
-    CanonicalMemberSizeMismatch { container: ContainerKind },
-    CanonicalMemberReadFailed { container: ContainerKind },
+    InvalidArchive {
+        container: ContainerKind,
+    },
+    InvalidEntryName {
+        container: ContainerKind,
+    },
+    DuplicateEntryName {
+        container: ContainerKind,
+    },
+    DuplicateNotice {
+        container: ContainerKind,
+        member: &'static str,
+    },
+    EntryCaseCollision {
+        container: ContainerKind,
+    },
+    EncryptedEntry {
+        container: ContainerKind,
+    },
+    UnsafeUnixMode {
+        container: ContainerKind,
+    },
+    CanonicalMemberIsDirectory {
+        container: ContainerKind,
+    },
+    MissingCanonicalMember {
+        container: ContainerKind,
+    },
+    DuplicateCanonicalMember {
+        container: ContainerKind,
+    },
+    EmptyCanonicalMember {
+        container: ContainerKind,
+    },
+    CanonicalMemberSizeMismatch {
+        container: ContainerKind,
+    },
+    CanonicalMemberReadFailed {
+        container: ContainerKind,
+    },
 }
 
 impl fmt::Display for ReleaseContainerError {
@@ -57,6 +85,9 @@ impl fmt::Display for ReleaseContainerError {
                 formatter,
                 "{} contains an unsafe or non-portable entry name; rebuild it with portable relative entry names",
                 container.label()
+            ),
+            Self::DuplicateNotice { container, member } => write!(
+                formatter, "{} contains duplicate copies of {member}; rebuild it with one copy", container.label()
             ),
             Self::DuplicateEntryName { container } => write!(
                 formatter,
@@ -126,6 +157,112 @@ impl ContainerKind {
         match self {
             Self::Nupkg => NUPKG_EXECUTABLE,
             Self::Portable => PORTABLE_EXECUTABLE,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Notice {
+    ThirdParty,
+    Rust,
+}
+
+pub(crate) const NOTICES: [Notice; 2] = [Notice::ThirdParty, Notice::Rust];
+
+impl Notice {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::ThirdParty => "THIRD_PARTY_NOTICES.md",
+            Self::Rust => "RUST_DEPENDENCY_NOTICES.txt",
+        }
+    }
+
+    pub(crate) fn member(self, container: ContainerKind) -> &'static str {
+        match (self, container) {
+            (Self::ThirdParty, ContainerKind::Nupkg) => "lib/app/THIRD_PARTY_NOTICES.md",
+            (Self::ThirdParty, ContainerKind::Portable) => "current/THIRD_PARTY_NOTICES.md",
+            (Self::Rust, ContainerKind::Nupkg) => "lib/app/RUST_DEPENDENCY_NOTICES.txt",
+            (Self::Rust, ContainerKind::Portable) => "current/RUST_DEPENDENCY_NOTICES.txt",
+        }
+    }
+
+    pub(crate) fn verify(
+        self,
+        full: &[u8],
+        zip: &[u8],
+        expected: PackagedExecutableEvidence,
+    ) -> Result<VerifiedNotice, NoticeError> {
+        let read = |bytes: &[u8], kind| {
+            let member = self.member(kind);
+            ContainerMemberReader::read(bytes, kind, member)
+                .map_err(|cause| NoticeError::Read { member, cause })
+        };
+        let nupkg = read(full, ContainerKind::Nupkg)?;
+        let portable = read(zip, ContainerKind::Portable)?;
+        if nupkg != expected || portable != expected {
+            return Err(NoticeError::Mismatch {
+                notice: self,
+                expected,
+                nupkg,
+                portable,
+            });
+        }
+        Ok(VerifiedNotice {
+            notice: self,
+            expected,
+            nupkg,
+            portable,
+        })
+    }
+}
+
+pub(crate) struct VerifiedNotice {
+    pub notice: Notice,
+    expected: PackagedExecutableEvidence,
+    nupkg: PackagedExecutableEvidence,
+    portable: PackagedExecutableEvidence,
+}
+
+impl VerifiedNotice {
+    pub fn matches(&self, installed: &PackagedExecutableEvidence) -> bool {
+        installed == &self.expected && installed == &self.nupkg && installed == &self.portable
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum NoticeError {
+    Read {
+        member: &'static str,
+        cause: ReleaseContainerError,
+    },
+    Mismatch {
+        notice: Notice,
+        expected: PackagedExecutableEvidence,
+        nupkg: PackagedExecutableEvidence,
+        portable: PackagedExecutableEvidence,
+    },
+}
+
+impl fmt::Display for NoticeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        use ReleaseContainerError::*;
+        match self {
+            Self::Read { member, cause } => {
+                let reason = match cause {
+                    MissingCanonicalMember { .. } => "is missing",
+                    CanonicalMemberIsDirectory { .. } => "is a directory",
+                    DuplicateCanonicalMember { .. } => "appears more than once",
+                    EmptyCanonicalMember { .. } => "is empty",
+                    CanonicalMemberSizeMismatch { .. } => "has an inconsistent size",
+                    CanonicalMemberReadFailed { .. } => "could not be verified",
+                    _ => return write!(f, "Could not verify {member}. {cause}"),
+                };
+                write!(f, "{member} {reason}; rebuild and finalize the package again")
+            }
+            Self::Mismatch { notice, expected, nupkg, portable } => write!(
+                f, "Packaged copies disagree with {} (source sha256={}, bytes={}, full nupkg sha256={}, bytes={}, portable ZIP sha256={}, bytes={}); rebuild both containers and retry",
+                notice.name(), expected.sha256, expected.bytes, nupkg.sha256, nupkg.bytes, portable.sha256, portable.bytes
+            )
         }
     }
 }
@@ -415,6 +552,13 @@ fn validate_entry_names(
                 .map_err(|_| ReleaseContainerError::InvalidEntryName { container })?;
         }
         if !exact.insert(name.as_str()) {
+            // The executable check reads the directory before the notice checks.
+            for notice in NOTICES {
+                let member = notice.member(container);
+                if member == name {
+                    return Err(ReleaseContainerError::DuplicateNotice { container, member });
+                }
+            }
             return Err(ReleaseContainerError::DuplicateEntryName { container });
         }
         check_case_collision(&mut folded, name)

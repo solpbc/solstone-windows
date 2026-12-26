@@ -74,7 +74,7 @@ call "%VSINSTALL%\VC\Auxiliary\Build\vcvarsall.bat" x64 >nul || ( echo ERROR: vc
 :: The offline workspace graph test includes dependencies of non-Windows targets.
 cargo fetch --locked || exit /b 1
 echo === cargo test --locked (workspace, minus app) ===
-cargo test --locked --workspace --exclude solstone-windows-app --features pl-transport-win/awaiting-hold,pl-transport-win/transport-tests -- --skip transparency || exit /b 1
+cargo test --locked --workspace --exclude solstone-windows-app --features pl-transport-win/awaiting-hold,pl-transport-win/transport-tests || exit /b 1
 
 :: The Tauri app crate embeds ui/dist at compile time, so the webview bundle is
 :: built first. Testing and building with --features custom-protocol matches what

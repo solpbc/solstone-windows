@@ -19,7 +19,7 @@ use crate::release_advisory::{
 use crate::release_clock::Clock;
 use crate::release_container::{
     compare_executable_baseline, pe_member_names, ContainerKind, ContainerMemberReader,
-    ExecutableContainerReader, ReleaseContainerError,
+    ExecutableContainerReader, Notice, NoticeError, ReleaseContainerError, NOTICES,
 };
 use crate::release_exec::{CommandOutput, CommandRunner};
 use crate::release_finalizer_fs::{
@@ -46,12 +46,6 @@ use crate::rust_release_manifest::{
 use crate::version_gate;
 
 const STAGED_EXECUTABLE: &str = "solstone-windows-app.exe";
-const STAGED_NOTICE: &str = "THIRD_PARTY_NOTICES.md";
-const NUPKG_NOTICE: &str = "lib/app/THIRD_PARTY_NOTICES.md";
-const PORTABLE_NOTICE: &str = "current/THIRD_PARTY_NOTICES.md";
-const STAGED_RUST_NOTICES: &str = "RUST_DEPENDENCY_NOTICES.txt";
-const NUPKG_RUST_NOTICES: &str = "lib/app/RUST_DEPENDENCY_NOTICES.txt";
-const PORTABLE_RUST_NOTICES: &str = "current/RUST_DEPENDENCY_NOTICES.txt";
 const SIGNING_POLICY: &str = "packaging/signing-policy.json";
 /// Every executable Velopack signs inside each package: the app, its execution
 /// stub and the updater. The setup is signed separately.
@@ -137,8 +131,7 @@ pub enum FinalizeError {
     MainThreadStack {
         reserve: Option<u64>,
     },
-    ThirdPartyNotice,
-    RustDependencyNotice,
+    NoticeSource(Notice),
     ShareTargetPayload(&'static str),
     DeltaSeed,
     VelopackInventory,
@@ -160,17 +153,7 @@ pub enum FinalizeError {
     },
     ExecutableContainer(ReleaseContainerError),
     ExecutableRead(ExecutableReadSource),
-    NoticeContainer(ReleaseContainerError),
-    NoticeDivergence {
-        expected: PackagedExecutableEvidence,
-        nupkg: PackagedExecutableEvidence,
-        portable: PackagedExecutableEvidence,
-    },
-    RustNoticeDivergence {
-        expected: PackagedExecutableEvidence,
-        nupkg: PackagedExecutableEvidence,
-        portable: PackagedExecutableEvidence,
-    },
+    PackageNotice(NoticeError),
     CandidateAssembly,
     EvidenceConstruction,
     ManifestValidation,
@@ -264,14 +247,7 @@ impl fmt::Display for FinalizeError {
                 ),
             },
             Self::ShareTargetPayload(member) => write!(formatter, "packaged share target member {member} is missing or differs from the staged release"),
-            Self::ThirdPartyNotice => write!(
-                formatter,
-                "the third-party notice is missing, empty, or changed before packaging; restore THIRD_PARTY_NOTICES.md and restart"
-            ),
-            Self::RustDependencyNotice => write!(
-                formatter,
-                "the Rust dependency notices are missing, empty, or changed before packaging; restore RUST_DEPENDENCY_NOTICES.txt and restart"
-            ),
+            Self::NoticeSource(notice) => write!(formatter, "Could not stage or verify {}; restore the source file and retry",notice.name()),
             Self::DeltaSeed => write!(
                 formatter,
                 "an explicit delta-base full package could not be copied exactly; restore the allowlisted historical package and restart"
@@ -345,35 +321,7 @@ impl fmt::Display for FinalizeError {
                     "portable ZIP could not be stable-read for executable comparison; restore one regular contained portable package and restart the transaction"
                 ),
             },
-            Self::NoticeContainer(cause) => fmt_notice_container_error(cause, formatter),
-            Self::NoticeDivergence {
-                expected,
-                nupkg,
-                portable,
-            } => write!(
-                formatter,
-                "packaged third-party notice differs from THIRD_PARTY_NOTICES.md (source sha256={}, bytes={}; full nupkg sha256={}, bytes={}; portable ZIP sha256={}, bytes={}); rebuild both containers in this transaction and retry",
-                expected.sha256,
-                expected.bytes,
-                nupkg.sha256,
-                nupkg.bytes,
-                portable.sha256,
-                portable.bytes
-            ),
-            Self::RustNoticeDivergence {
-                expected,
-                nupkg,
-                portable,
-            } => write!(
-                formatter,
-                "packaged Rust dependency notices differ from RUST_DEPENDENCY_NOTICES.txt (source sha256={}, bytes={}; full nupkg sha256={}, bytes={}; portable ZIP sha256={}, bytes={}); rebuild both containers in this transaction and retry",
-                expected.sha256,
-                expected.bytes,
-                nupkg.sha256,
-                nupkg.bytes,
-                portable.sha256,
-                portable.bytes
-            ),
+            Self::PackageNotice(error) => error.fmt(formatter),
             Self::CandidateAssembly => write!(
                 formatter,
                 "candidate assembly failed before evidence rendering; discard the temporary candidate and restart"
@@ -410,45 +358,6 @@ impl fmt::Display for FinalizeError {
 }
 
 impl std::error::Error for FinalizeError {}
-
-fn fmt_notice_container_error(
-    cause: &ReleaseContainerError,
-    formatter: &mut fmt::Formatter<'_>,
-) -> fmt::Result {
-    match cause {
-        ReleaseContainerError::CanonicalMemberIsDirectory { container } => write!(
-            formatter,
-            "{} stores the third-party notice as a directory; rebuild it with the notice as one regular file",
-            container.label()
-        ),
-        ReleaseContainerError::MissingCanonicalMember { container } => write!(
-            formatter,
-            "{} is missing the exact third-party notice member; rebuild that container in this transaction",
-            container.label()
-        ),
-        ReleaseContainerError::DuplicateCanonicalMember { container } => write!(
-            formatter,
-            "{} contains the third-party notice more than once; rebuild it with exactly one notice member",
-            container.label()
-        ),
-        ReleaseContainerError::EmptyCanonicalMember { container } => write!(
-            formatter,
-            "{} contains an empty third-party notice; rebuild that container in this transaction",
-            container.label()
-        ),
-        ReleaseContainerError::CanonicalMemberSizeMismatch { container } => write!(
-            formatter,
-            "{} third-party notice size disagrees with its streamed bytes; rebuild that container in this transaction",
-            container.label()
-        ),
-        ReleaseContainerError::CanonicalMemberReadFailed { container } => write!(
-            formatter,
-            "{} third-party notice could not be streamed and verified; rebuild that container in this transaction",
-            container.label()
-        ),
-        _ => write!(formatter, "third-party notice verification failed: {cause}"),
-    }
-}
 
 #[derive(Clone, Debug)]
 struct TransactionPaths {
@@ -646,28 +555,18 @@ fn run_mutating_transaction<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
     if reserve.is_none_or(|reserve| reserve < crate::pe_stack::MAIN_THREAD_STACK_RESERVE) {
         return Err(FinalizeError::MainThreadStack { reserve });
     }
-    let notice_bytes = checkout
-        .read(STAGED_NOTICE, "third-party notice")
-        .map_err(|_| FinalizeError::ThirdPartyNotice)?;
-    let expected_notice =
-        nonempty_evidence(&notice_bytes).ok_or(FinalizeError::ThirdPartyNotice)?;
-    write_new_synced(
-        &paths.stage.join(STAGED_NOTICE),
-        &notice_bytes,
-        FinalizeError::ThirdPartyNotice,
-    )?;
-    let rust_notice_bytes = checkout
-        .read(STAGED_RUST_NOTICES, "Rust dependency notices")
-        .map_err(|_| FinalizeError::RustDependencyNotice)?;
-    let expected_rust_notice =
-        nonempty_evidence(&rust_notice_bytes).ok_or(FinalizeError::RustDependencyNotice)?;
-    write_new_synced(
-        &paths.stage.join(STAGED_RUST_NOTICES),
-        &rust_notice_bytes,
-        FinalizeError::RustDependencyNotice,
-    )?;
+    let mut staged_notices = Vec::new();
+    for notice in NOTICES {
+        let error = FinalizeError::NoticeSource(notice);
+        let bytes = checkout
+            .read(notice.name(), notice.name())
+            .map_err(|_| error.clone())?;
+        let expected = nonempty_evidence(&bytes).ok_or_else(|| error.clone())?;
+        write_new_synced(&paths.stage.join(notice.name()), &bytes, error)?;
+        staged_notices.push((notice, expected));
+    }
     crate::rust_notices::check_repo(checkout.canonical_path())
-        .map_err(|_| FinalizeError::RustDependencyNotice)?;
+        .map_err(|_| FinalizeError::NoticeSource(Notice::Rust))?;
 
     record_phase(runner, PHASE_5_VELOPACK)?;
     let seed_digests = seed_delta_bases(checkout, &paths.output, &request.delta_base_fulls)?;
@@ -896,33 +795,15 @@ fn run_mutating_transaction<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
         .map_err(FinalizeError::ExecutableContainer)?;
     let portable = ExecutableContainerReader::read_portable(&portable_bytes)
         .map_err(FinalizeError::ExecutableContainer)?;
-    let nupkg_notice = ContainerMemberReader::read_nupkg(&nupkg_bytes, NUPKG_NOTICE)
-        .map_err(FinalizeError::NoticeContainer)?;
-    let portable_notice = ContainerMemberReader::read_portable(&portable_bytes, PORTABLE_NOTICE)
-        .map_err(FinalizeError::NoticeContainer)?;
-    if nupkg_notice != expected_notice || portable_notice != expected_notice {
-        return Err(FinalizeError::NoticeDivergence {
-            expected: expected_notice,
-            nupkg: nupkg_notice,
-            portable: portable_notice,
-        });
-    }
-    let nupkg_rust_notice = ContainerMemberReader::read_nupkg(&nupkg_bytes, NUPKG_RUST_NOTICES)
-        .map_err(FinalizeError::NoticeContainer)?;
-    let portable_rust_notice =
-        ContainerMemberReader::read_portable(&portable_bytes, PORTABLE_RUST_NOTICES)
-            .map_err(FinalizeError::NoticeContainer)?;
-    if nupkg_rust_notice != expected_rust_notice || portable_rust_notice != expected_rust_notice {
-        return Err(FinalizeError::RustNoticeDivergence {
-            expected: expected_rust_notice,
-            nupkg: nupkg_rust_notice,
-            portable: portable_rust_notice,
-        });
+    for (notice, expected) in staged_notices {
+        notice
+            .verify(&nupkg_bytes, &portable_bytes, expected)
+            .map_err(FinalizeError::PackageNotice)?;
     }
 
     // The packaged equality authority is deliberately container-only. create_transaction_paths
     // creates and verifies a new, empty stage, the build uses a transaction-local CARGO_TARGET_DIR,
-    // exactly one executable and the tracked third-party notice are copied into that stage, and the
+    // the executable and both tracked notices are copied into that stage, and the
     // selected vpk action packs only that directory. Those structural bindings make the pre-pack
     // executable transaction-bound without
     // requiring signed container bytes to equal it; vpk signs private copies and leaves the stage

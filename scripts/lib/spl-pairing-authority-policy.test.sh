@@ -5,6 +5,7 @@
 set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)
 POLICY_SCRIPT=$SCRIPT_DIR/spl-pairing-authority-policy.sh
 
 TEST_ROOT=$(mktemp -d "${TMPDIR:-/var/tmp}/spl-policy-test.XXXXXX")
@@ -22,22 +23,7 @@ setup_clean_fixture() {
   mkdir -p "$TEST_ROOT/crates/observer-pl/src"
   mkdir -p "$TEST_ROOT/crates/pl-transport-win/src"
   mkdir -p "$TEST_ROOT/src-tauri/src"
-  cat <<'EOF' > "$TEST_ROOT/Cargo.toml"
-[workspace.dependencies]
-spl-core = { git = "https://github.com/solpbc/spl-rust", rev = "91c4949688358a8564a33a46ae23bb6196aa5789" }
-spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "91c4949688358a8564a33a46ae23bb6196aa5789" }
-EOF
-  cat <<'EOF' > "$TEST_ROOT/Cargo.lock"
-[[package]]
-name = "spl-core"
-version = "0.1.0"
-source = "git+https://github.com/solpbc/spl-rust?rev=91c4949688358a8564a33a46ae23bb6196aa5789#91c4949688358a8564a33a46ae23bb6196aa5789"
-
-[[package]]
-name = "spl-transport"
-version = "0.1.0"
-source = "git+https://github.com/solpbc/spl-rust?rev=91c4949688358a8564a33a46ae23bb6196aa5789#91c4949688358a8564a33a46ae23bb6196aa5789"
-EOF
+  cp "$ROOT/Cargo.toml" "$ROOT/Cargo.lock" "$TEST_ROOT/"
   touch "$TEST_ROOT/crates/observer-pl/src/lib.rs"
   touch "$TEST_ROOT/crates/pl-transport-win/src/pairing.rs"
 }
@@ -64,53 +50,43 @@ if sh "$POLICY_SCRIPT" --root "$TEST_ROOT" >/dev/null 2>&1; then
   exit 1
 fi
 
-# Test 5: Fails when Cargo.toml uses tag= instead of rev=
-setup_clean_fixture
-cat <<'EOF' > "$TEST_ROOT/Cargo.toml"
-[workspace.dependencies]
-spl-core = { git = "https://github.com/solpbc/spl-rust", tag = "v0.7.2" }
-spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "91c4949688358a8564a33a46ae23bb6196aa5789" }
-EOF
-if sh "$POLICY_SCRIPT" --root "$TEST_ROOT" >/dev/null 2>&1; then
-  echo "expected policy failure when tag= is used in Cargo.toml" >&2
-  exit 1
-fi
+for override in 'tag = "v0.7.2"' 'branch = "main"' 'path = "../spl-core"' 'rev = "wrong"'; do
+  setup_clean_fixture
+  sed -i "/^spl-core = /s|rev = \"[^\"]*\"|$override|" "$TEST_ROOT/Cargo.toml"
+  if sh "$POLICY_SCRIPT" --root "$TEST_ROOT" >/dev/null 2>&1; then
+    echo "unexpectedly accepted $override" >&2
+    exit 1
+  fi
+done
 
-# Test 6: Fails when Cargo.toml uses branch=
 setup_clean_fixture
-cat <<'EOF' > "$TEST_ROOT/Cargo.toml"
-[workspace.dependencies]
-spl-core = { git = "https://github.com/solpbc/spl-rust", branch = "main" }
-spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "91c4949688358a8564a33a46ae23bb6196aa5789" }
-EOF
-if sh "$POLICY_SCRIPT" --root "$TEST_ROOT" >/dev/null 2>&1; then
-  echo "expected policy failure when branch= is used in Cargo.toml" >&2
-  exit 1
-fi
+rm "$TEST_ROOT/Cargo.lock"
+sh "$POLICY_SCRIPT" --root "$TEST_ROOT" >/dev/null
+rm "$TEST_ROOT/Cargo.toml"
+sh "$POLICY_SCRIPT" --root "$TEST_ROOT" >/dev/null
 
-# Test 7: Fails when Cargo.toml uses path=
-setup_clean_fixture
-cat <<'EOF' > "$TEST_ROOT/Cargo.toml"
-[workspace.dependencies]
-spl-core = { path = "../spl-core" }
-spl-transport = { git = "https://github.com/solpbc/spl-rust", rev = "91c4949688358a8564a33a46ae23bb6196aa5789" }
-EOF
-if sh "$POLICY_SCRIPT" --root "$TEST_ROOT" >/dev/null 2>&1; then
-  echo "expected policy failure when path= is used in Cargo.toml" >&2
-  exit 1
-fi
-
-# Test 8: Fails when Cargo.lock is missing exact rev source
-setup_clean_fixture
-cat <<'EOF' > "$TEST_ROOT/Cargo.lock"
-[[package]]
-name = "spl-core"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-EOF
-if sh "$POLICY_SCRIPT" --root "$TEST_ROOT" >/dev/null 2>&1; then
-  echo "expected policy failure when Cargo.lock source is wrong" >&2
-  exit 1
-fi
+# Leave a valid source on another package even when both pins are wrong.
+for wrong in spl-core spl-transport both; do
+  setup_clean_fixture
+  awk -v wrong="$wrong" '
+    /^name = / { target = ($2 == "=" && ($3 == "\"spl-core\"" || $3 == "\"spl-transport\"")) }
+    target && /^name = / { change = (wrong == "both" || $3 == "\"" wrong "\"") }
+    target && /^source = / {
+      good = $0
+      if (change) sub(/#[^"]+/, "#wrong")
+    }
+    { print }
+    END { print "\n[[package]]\nname = \"other\"\nversion = \"0.1.0\""; print good }
+  ' "$ROOT/Cargo.lock" > "$TEST_ROOT/Cargo.lock"
+  if sh "$POLICY_SCRIPT" --root "$TEST_ROOT" >"$TEST_ROOT/log" 2>&1; then
+    echo "unexpectedly accepted wrong $wrong lock source" >&2
+    exit 1
+  fi
+  for package in spl-core spl-transport; do
+    if [ "$wrong" = both ] || [ "$wrong" = "$package" ]; then
+      grep -F "Cargo.lock $package" "$TEST_ROOT/log"
+    fi
+  done
+done
 
 echo "spl-pairing-authority-policy tests passed"

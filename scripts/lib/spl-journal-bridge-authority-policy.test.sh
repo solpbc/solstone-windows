@@ -20,6 +20,12 @@ fn opener(client: &spl_transport::TransportClient) { let _ = client.open_carrier
 EOF
 
 sh "$POLICY" --root "$TEST_ROOT" >/dev/null
+printf '\n[[package]]\nname = "spl-core"\nversion = "0.1.0"\nsource = "wrong"\n' >> "$TEST_ROOT/Cargo.lock"
+if sh "$POLICY" --root "$TEST_ROOT" >/dev/null 2>&1; then
+  echo "conflicting spl-core source unexpectedly passed" >&2
+  exit 1
+fi
+cp "$ROOT/Cargo.lock" "$TEST_ROOT/Cargo.lock"
 printf 'use observer_pl::frame::Frame;\n' > "$TEST_ROOT/crates/pl-transport-win/src/stale.rs"
 if sh "$POLICY" --root "$TEST_ROOT" >/dev/null 2>&1; then
   echo "stale copied import fixture unexpectedly passed" >&2
@@ -47,7 +53,7 @@ fi
 rm "$TEST_ROOT/crates/pl-transport-win/src/client.rs"
 sh "$POLICY" --root "$TEST_ROOT" >/dev/null
 
-sed 's/rev = "91c4949688358a8564a33a46ae23bb6196aa5789"/branch = "main"/' "$ROOT/Cargo.toml" > "$TEST_ROOT/Cargo.toml"
+sed 's/rev = "[^"]*"/branch = "main"/' "$ROOT/Cargo.toml" > "$TEST_ROOT/Cargo.toml"
 if sh "$POLICY" --root "$TEST_ROOT" >/dev/null 2>&1; then
   echo "non-exact dependency fixture unexpectedly passed" >&2
   exit 1

@@ -27,6 +27,12 @@ touch "$TEST_ROOT/crates/pl-transport-win/src/journal_bridge.rs"
 touch "$TEST_ROOT/crates/observer-pl/src/lib.rs"
 
 sh "$POLICY" --root "$TEST_ROOT" >/dev/null
+printf '\n[[package]]\nname = "spl-core"\nversion = "0.1.0"\nsource = "wrong"\n' >> "$TEST_ROOT/Cargo.lock"
+if sh "$POLICY" --root "$TEST_ROOT" >/dev/null 2>&1; then
+  echo "conflicting spl-core source unexpectedly passed" >&2
+  exit 1
+fi
+cp "$ROOT/Cargo.lock" "$TEST_ROOT/Cargo.lock"
 printf '%s\n' 'async fn send(&self) {}' >> "$TEST_ROOT/crates/pl-transport-win/src/client.rs"
 if sh "$POLICY" --root "$TEST_ROOT" >/dev/null 2>&1; then
   echo "expected policy failure for obsolete ObserverClient::send" >&2

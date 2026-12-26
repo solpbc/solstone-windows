@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 use crate::artifact_fs::{child_process_path_text, ContainedRoot, UnixModePolicy};
 use crate::release_clock::Clock;
 use crate::release_container::{
-    ContainerKind, ContainerMemberReader, ExecutableContainerReader, ReleaseContainerError,
+    ContainerKind, ExecutableContainerReader, Notice, NoticeError, ReleaseContainerError, NOTICES,
 };
 use crate::release_exec::CommandRunner;
 use crate::release_finalizer_fs::create_contained_directory;
@@ -35,12 +35,6 @@ use crate::rust_release_manifest::{
 };
 
 const INSTALLED_EXECUTABLE: &str = "current/solstone-windows-app.exe";
-const SOURCE_NOTICE: &str = "THIRD_PARTY_NOTICES.md";
-const NUPKG_NOTICE: &str = "lib/app/THIRD_PARTY_NOTICES.md";
-const INSTALLED_NOTICE: &str = "current/THIRD_PARTY_NOTICES.md";
-const SOURCE_RUST_NOTICES: &str = "RUST_DEPENDENCY_NOTICES.txt";
-const NUPKG_RUST_NOTICES: &str = "lib/app/RUST_DEPENDENCY_NOTICES.txt";
-const INSTALLED_RUST_NOTICES: &str = "current/RUST_DEPENDENCY_NOTICES.txt";
 const PROOF_ROOT: &str = "target/release-native-proof";
 const HOST_STATE_SCRIPT: &str = "scripts/native-proof-host-state.ps1";
 const PROOF_TEMP_ATTEMPTS: usize = 16;
@@ -94,11 +88,8 @@ pub enum NativeProofError {
     ExecutableContainer(ReleaseContainerError),
     ExecutableRead(ContainerKind),
     ContainerBaseline,
-    ThirdPartyNotice,
-    RustDependencyNotice,
-    NoticeContainer(ReleaseContainerError),
-    NoticeContainerBaseline,
-    RustNoticeContainerBaseline,
+    NoticeSource(Notice),
+    PackageNotice(NoticeError),
     ProofRoot,
     PreexistingInstalledApp,
     HostStateCapture,
@@ -107,10 +98,8 @@ pub enum NativeProofError {
     InstalledAppMissing,
     InstalledAppInvalid,
     InstalledBaselineMismatch,
-    InstalledNoticeInvalid,
-    InstalledNoticeBaselineMismatch,
-    InstalledRustNoticeInvalid,
-    InstalledRustNoticeBaselineMismatch,
+    InstalledNoticeInvalid(Notice),
+    InstalledNoticeBaselineMismatch(Notice),
     DumpStateInvocation,
     DumpStateFailed,
     DumpStateMalformed,
@@ -123,7 +112,7 @@ pub enum NativeProofError {
     HostStateRestore(Option<Box<NativeProofError>>),
     PostSmokeClassification,
     CandidateMutated,
-    NoticeSourceChanged,
+    NoticeSourceChanged(Notice),
     Clock,
     Receipt,
 }
@@ -194,23 +183,8 @@ impl fmt::Display for NativeProofError {
                 formatter,
                 "native proof nupkg or portable executable disagrees with the finalization receipt baseline; restore both finalized containers and retry"
             ),
-            Self::ThirdPartyNotice => write!(
-                formatter,
-                "native proof could not stable-read one nonempty source third-party notice; restore THIRD_PARTY_NOTICES.md at the proved source commit and retry"
-            ),
-            Self::RustDependencyNotice => write!(
-                formatter,
-                "native proof could not stable-read one nonempty source Rust dependency notices file; restore RUST_DEPENDENCY_NOTICES.txt at the proved source commit and retry"
-            ),
-            Self::NoticeContainer(cause) => fmt_notice_container_error(cause, formatter),
-            Self::NoticeContainerBaseline => write!(
-                formatter,
-                "native proof nupkg or portable third-party notice disagrees with the source notice; rebuild and re-finalize both containers"
-            ),
-            Self::RustNoticeContainerBaseline => write!(
-                formatter,
-                "native proof nupkg or portable Rust dependency notices disagree with the source notices; rebuild and re-finalize both containers"
-            ),
+            Self::NoticeSource(notice) => write!(formatter, "Could not read a stable, nonempty copy of {}. Restore the proved source commit and retry.", notice.name()),
+            Self::PackageNotice(error) => error.fmt(formatter),
             Self::ProofRoot => write!(
                 formatter,
                 "native proof could not create one newly empty isolated install root; remove unsafe links or stale permissions beneath target and retry"
@@ -243,22 +217,8 @@ impl fmt::Display for NativeProofError {
                 formatter,
                 "native proof installed app disagrees with the finalization receipt and container baseline; rebuild and re-finalize both containers"
             ),
-            Self::InstalledNoticeInvalid => write!(
-                formatter,
-                "native proof installed third-party notice is missing, empty, or not one stable regular file; rebuild the installer and retry a clean install"
-            ),
-            Self::InstalledNoticeBaselineMismatch => write!(
-                formatter,
-                "native proof installed third-party notice disagrees with the source and package copies; rebuild and re-finalize both containers"
-            ),
-            Self::InstalledRustNoticeInvalid => write!(
-                formatter,
-                "native proof installed Rust dependency notices are missing, empty, or not one stable regular file; rebuild the installer and retry a clean install"
-            ),
-            Self::InstalledRustNoticeBaselineMismatch => write!(
-                formatter,
-                "native proof installed Rust dependency notices disagree with the source and package copies; rebuild and re-finalize both containers"
-            ),
+            Self::InstalledNoticeInvalid(notice) => write!(formatter, "Installed {} is missing, empty or unstable. Please rebuild the installer and retry.",notice.name()),
+            Self::InstalledNoticeBaselineMismatch(notice) => write!(formatter, "Installed {} disagrees with the source and packages. Please rebuild and finalize both containers again.",notice.name()),
             Self::DumpStateInvocation => write!(
                 formatter,
                 "native proof could not invoke the explicitly installed app with --dump-state; repair that installed binary and retry"
@@ -305,10 +265,7 @@ impl fmt::Display for NativeProofError {
                 formatter,
                 "native proof companion manifest changed during install or smoke; discard the mutated candidate and re-finalize"
             ),
-            Self::NoticeSourceChanged => write!(
-                formatter,
-                "native proof source third-party notice changed during install or smoke; restore the proved source commit and retry"
-            ),
+            Self::NoticeSourceChanged(notice) => write!(formatter, "Source file {} changed during installation or smoke testing. Restore the proved source commit and retry.", notice.name()),
             Self::Clock => write!(
                 formatter,
                 "native proof UTC proof time could not be obtained; restore the system clock and retry"
@@ -322,38 +279,6 @@ impl fmt::Display for NativeProofError {
 }
 
 impl std::error::Error for NativeProofError {}
-
-fn fmt_notice_container_error(
-    cause: &ReleaseContainerError,
-    formatter: &mut fmt::Formatter<'_>,
-) -> fmt::Result {
-    match cause {
-        ReleaseContainerError::MissingCanonicalMember { container } => write!(
-            formatter,
-            "{} is missing the exact third-party notice member; rebuild and re-finalize that container",
-            container.label()
-        ),
-        ReleaseContainerError::CanonicalMemberIsDirectory { container } => write!(
-            formatter,
-            "{} stores the third-party notice as a directory; rebuild and re-finalize that container",
-            container.label()
-        ),
-        ReleaseContainerError::DuplicateCanonicalMember { container } => write!(
-            formatter,
-            "{} contains the third-party notice more than once; rebuild and re-finalize that container",
-            container.label()
-        ),
-        ReleaseContainerError::EmptyCanonicalMember { container } => write!(
-            formatter,
-            "{} contains an empty third-party notice; rebuild and re-finalize that container",
-            container.label()
-        ),
-        _ => write!(
-            formatter,
-            "native proof package third-party notice verification failed: {cause}"
-        ),
-    }
-}
 
 pub fn prove_native<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
     runtime: NativeProofRuntime<'_>,
@@ -432,11 +357,6 @@ pub fn prove_native<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
 
     record_step(runner, STEP_4_CONTAINERS)?;
     let names = BundleNames::for_version(&manifest.version);
-    let source_notice_bytes = checkout
-        .read(SOURCE_NOTICE, "native proof source third-party notice")
-        .map_err(|_| NativeProofError::ThirdPartyNotice)?;
-    let source_notice =
-        byte_evidence(&source_notice_bytes).ok_or(NativeProofError::ThirdPartyNotice)?;
     let nupkg_bytes = candidate
         .read(names.full_package(), "native proof full nupkg")
         .map_err(|_| NativeProofError::ExecutableRead(ContainerKind::Nupkg))?;
@@ -452,28 +372,16 @@ pub fn prove_native<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
     {
         return Err(NativeProofError::ContainerBaseline);
     }
-    let nupkg_notice = ContainerMemberReader::read_nupkg(&nupkg_bytes, NUPKG_NOTICE)
-        .map_err(NativeProofError::NoticeContainer)?;
-    let portable_notice = ContainerMemberReader::read_portable(&portable_bytes, INSTALLED_NOTICE)
-        .map_err(NativeProofError::NoticeContainer)?;
-    if nupkg_notice != source_notice || portable_notice != source_notice {
-        return Err(NativeProofError::NoticeContainerBaseline);
-    }
-    let source_rust_notice_bytes = checkout
-        .read(
-            SOURCE_RUST_NOTICES,
-            "native proof source Rust dependency notices",
-        )
-        .map_err(|_| NativeProofError::RustDependencyNotice)?;
-    let source_rust_notice =
-        byte_evidence(&source_rust_notice_bytes).ok_or(NativeProofError::RustDependencyNotice)?;
-    let nupkg_rust_notice = ContainerMemberReader::read_nupkg(&nupkg_bytes, NUPKG_RUST_NOTICES)
-        .map_err(NativeProofError::NoticeContainer)?;
-    let portable_rust_notice =
-        ContainerMemberReader::read_portable(&portable_bytes, INSTALLED_RUST_NOTICES)
-            .map_err(NativeProofError::NoticeContainer)?;
-    if nupkg_rust_notice != source_rust_notice || portable_rust_notice != source_rust_notice {
-        return Err(NativeProofError::RustNoticeContainerBaseline);
+    let mut notices = Vec::new();
+    for notice in NOTICES {
+        let bytes = checkout
+            .read(notice.name(), notice.name())
+            .map_err(|_| NativeProofError::NoticeSource(notice))?;
+        let expected = byte_evidence(&bytes).ok_or(NativeProofError::NoticeSource(notice))?;
+        let verified = notice
+            .verify(&nupkg_bytes, &portable_bytes, expected)
+            .map_err(NativeProofError::PackageNotice)?;
+        notices.push((verified, bytes));
     }
 
     record_step(runner, STEP_5_INSTALL_ROOT)?;
@@ -546,33 +454,16 @@ pub fn prove_native<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
         {
             return Err(NativeProofError::InstalledBaselineMismatch);
         }
-        let installed_notice_bytes = installed_root
-            .read(
-                INSTALLED_NOTICE,
-                "native proof installed third-party notice",
-            )
-            .map_err(|_| NativeProofError::InstalledNoticeInvalid)?;
-        let installed_notice = byte_evidence(&installed_notice_bytes)
-            .ok_or(NativeProofError::InstalledNoticeInvalid)?;
-        if installed_notice != source_notice
-            || installed_notice != nupkg_notice
-            || installed_notice != portable_notice
-        {
-            return Err(NativeProofError::InstalledNoticeBaselineMismatch);
-        }
-        let installed_rust_notice_bytes = installed_root
-            .read(
-                INSTALLED_RUST_NOTICES,
-                "native proof installed Rust dependency notices",
-            )
-            .map_err(|_| NativeProofError::InstalledRustNoticeInvalid)?;
-        let installed_rust_notice = byte_evidence(&installed_rust_notice_bytes)
-            .ok_or(NativeProofError::InstalledRustNoticeInvalid)?;
-        if installed_rust_notice != source_rust_notice
-            || installed_rust_notice != nupkg_rust_notice
-            || installed_rust_notice != portable_rust_notice
-        {
-            return Err(NativeProofError::InstalledRustNoticeBaselineMismatch);
+        for (verified, _) in &notices {
+            let notice = verified.notice;
+            let bytes = installed_root
+                .read(notice.member(ContainerKind::Portable), notice.name())
+                .map_err(|_| NativeProofError::InstalledNoticeInvalid(notice))?;
+            let installed =
+                byte_evidence(&bytes).ok_or(NativeProofError::InstalledNoticeInvalid(notice))?;
+            if !verified.matches(&installed) {
+                return Err(NativeProofError::InstalledNoticeBaselineMismatch(notice));
+            }
         }
 
         record_step(runner, STEP_8_DUMP_STATE)?;
@@ -652,20 +543,14 @@ pub fn prove_native<R: CommandRunner + ?Sized, C: Clock + ?Sized>(
     {
         return Err(NativeProofError::CandidateMutated);
     }
-    let final_source_notice = checkout
-        .read(SOURCE_NOTICE, "native proof source third-party notice")
-        .map_err(|_| NativeProofError::NoticeSourceChanged)?;
-    if final_source_notice != source_notice_bytes {
-        return Err(NativeProofError::NoticeSourceChanged);
-    }
-    let final_source_rust_notice = checkout
-        .read(
-            SOURCE_RUST_NOTICES,
-            "native proof source Rust dependency notices",
-        )
-        .map_err(|_| NativeProofError::NoticeSourceChanged)?;
-    if final_source_rust_notice != source_rust_notice_bytes {
-        return Err(NativeProofError::NoticeSourceChanged);
+    for (verified, original) in notices {
+        let notice = verified.notice;
+        let current = checkout
+            .read(notice.name(), notice.name())
+            .map_err(|_| NativeProofError::NoticeSourceChanged(notice))?;
+        if current != original {
+            return Err(NativeProofError::NoticeSourceChanged(notice));
+        }
     }
 
     record_step(runner, STEP_11_RECEIPT)?;

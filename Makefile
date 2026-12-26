@@ -36,12 +36,6 @@ WIN_TARGET_NATIVE_C_CRATES := --exclude $(TAURI_BIN) --exclude pl-transport-win
 # committed (public hygiene): WIN_REMOTE_HOST=user@host make win-host-ci.
 WIN_REMOTE_HOST ?=
 WIN_SCP ?= scp -o ControlMaster=auto -o ControlPath=/tmp/sw-%r@%h:%p -o ControlPersist=60s
-# The in-repo v1 publisher is retired. Each changed app release gets a v2 record
-# produced outside this repository, followed by an independent audit. Records are
-# published at trust.solstone.app. Keep the v1 targets dormant.
-# This flag alone does not authorize a v1 publish.
-TRANSPARENCY_ACTIVATED ?= 0
-
 .PHONY: install ui-deps-update rust-toolchain preflight-toolchain preflight-cargo-deny \
 	        provision-cargo-deny provision-advisory-cargo-home preflight-release-tools build test ui-test pseudo-locale \
 	        test-scripts gate-minisign ci ci-full i18n-dev check-windows-target audit contract purity-check rust-notices-check check-observer-contract check-rust-release-manifest check-release-advisory-config package prove-rust-release-native publish-transparency resign-transparency-pointer publish-origin publish publish-r2 \
@@ -50,7 +44,7 @@ TRANSPARENCY_ACTIVATED ?= 0
 	        smoke screenshots journal-live brand-sync help
 
 help:
-	@echo "verbs: install ui-deps-update rust-toolchain provision-cargo-deny provision-advisory-cargo-home build test ci ci-full check-windows-target audit contract purity-check rust-notices-check check-observer-contract check-rust-release-manifest check-release-advisory-config package prove-rust-release-native publish-transparency resign-transparency-pointer smoke screenshots journal-live run clean"
+	@echo "verbs: install ui-deps-update rust-toolchain provision-cargo-deny provision-advisory-cargo-home build test ci ci-full check-windows-target audit contract purity-check rust-notices-check check-observer-contract check-rust-release-manifest check-release-advisory-config package prove-rust-release-native smoke screenshots journal-live run clean"
 	@echo "release: package runs the source-bound provenance transaction -> target/release-candidate/<VERSION>/ (requires EXPECTED_RELEASE_COMMIT, SOLSTONE_ADVISORY_TREE_SHA256, and the signed mirror packet environment)"
 	@echo "proof: prove-rust-release-native RELEASE_DIR=<candidate> installs and smokes one exact signed candidate"
 	@echo "delivery: publish-origin CANDIDATE_DIR=<candidate> FINALIZATION_RECEIPT=<json> SOURCE_CHECKOUT=<exact-source-tree> CLEARANCE=<json> PUBLICATION_RECEIPT=<json>"
@@ -123,7 +117,7 @@ build: preflight-toolchain
 # Local cross-platform tests (pure tier + capture-engine), host-testable, no live
 # target. The windows-only crates test remotely via win-host-ci.
 test: preflight-toolchain
-	$(CARGO) test --locked --workspace $(REMOTE_CRATES) --features pl-transport-win/awaiting-hold -- --skip transparency
+	$(CARGO) test --locked --workspace $(REMOTE_CRATES) --features pl-transport-win/awaiting-hold
 
 # Explicit real TCP/TLS/process execution; native win-ci activates the same feature.
 .PHONY: test-transport
@@ -135,6 +129,7 @@ test-scripts:
 	python3 scripts/lib/rust-notices-vendor.test.py
 	sh scripts/lib/deterministic-gates.test.sh
 	sh scripts/lib/publication-guard.test.sh
+	sh scripts/lib/transparency-guard.test.sh
 	bash scripts/lib/publish-origin.test.sh
 	sh scripts/lib/make-audit-ordering.test.sh
 	sh scripts/lib/advisory-audit-real-tool.test.sh
@@ -178,7 +173,7 @@ ci: preflight-toolchain preflight-cargo-deny
 	$(CARGO) run --locked -q -p xtask -- rust-notices check
 	$(MAKE) check-observer-contract
 	MANIFEST= RELEASE_DIR= $(MAKE) check-rust-release-manifest
-	$(CARGO) test --locked --workspace $(REMOTE_CRATES) --features pl-transport-win/awaiting-hold -- --skip transparency
+	$(CARGO) test --locked --workspace $(REMOTE_CRATES) --features pl-transport-win/awaiting-hold
 	$(CARGO) deny --offline --locked check bans licenses sources
 	$(MAKE) ui-test
 	$(MAKE) test-scripts
@@ -420,24 +415,9 @@ prove-rust-release-native:
 	  fi; \
 	  SOLSTONE_PROOF_POWERSHELL="$(PWSH)" SOLSTONE_VERSION_GATE_CARGO="$(CARGO)" CARGO_NET_OFFLINE=true "$$xtask_bin" rust-release-manifest prove-native --release-dir "$(RELEASE_DIR)"
 
-# Publish evidence for one already-delivered validated candidate. Artifact bytes
-# go only to the operator archive channel; the public surface receives evidence.
-publish-transparency:
-	@set -eu; \
-	  if [ "$(TRANSPARENCY_ACTIVATED)" != 1 ]; then \
-	    echo "the in-repo v1 transparency publisher is retired; v2 app records are produced outside this repository (see trust.solstone.app); TRANSPARENCY_ACTIVATED=1 does not by itself authorize a publish" >&2; \
-	    exit 2; \
-	  fi; \
-	  if [ -z "$(RELEASE_DIR)" ]; then \
-	    echo "ERROR: RELEASE_DIR is required; pass target/release-candidate/<VERSION> and retry transparency publication." >&2; \
-	    exit 1; \
-	  fi; \
-	  CARGO_NET_OFFLINE=true $(CARGO) run --locked -q -p xtask -- transparency publish --release-dir "$(RELEASE_DIR)"
-
-# Refresh only the signed latest pointer. This deliberately has no candidate input.
-resign-transparency-pointer:
-	@test "$(TRANSPARENCY_ACTIVATED)" = 1 || { echo "the in-repo v1 transparency publisher is retired; v2 app records are produced outside this repository (see trust.solstone.app); TRANSPARENCY_ACTIVATED=1 does not by itself authorize a publish" >&2; exit 2; }
-	CARGO_NET_OFFLINE=true $(CARGO) run --locked -q -p xtask -- transparency resign-pointer
+publish-transparency resign-transparency-pointer:
+	@echo "The v1 publisher is retired. Use the external v2 release record workflow." >&2
+	@exit 2
 
 # Real-tool acceptance for the declared minisign development prerequisite.
 gate-minisign:

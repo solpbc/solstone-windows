@@ -1302,6 +1302,33 @@ fn velopack_inventory_assets_and_ledger_mutations_never_reach_candidate_evidence
 }
 
 #[test]
+fn duplicate_notice_stops_finalization_before_manifest_render() {
+    for member in [
+        "lib/app/THIRD_PARTY_NOTICES.md",
+        "lib/app/RUST_DEPENDENCY_NOTICES.txt",
+        "current/THIRD_PARTY_NOTICES.md",
+        "current/RUST_DEPENDENCY_NOTICES.txt",
+    ] {
+        let checkout = FakeReleaseCheckout::new("duplicate-notice", false);
+        let runner = FakeReleaseRunner::with_mutation(
+            &checkout,
+            false,
+            RunnerMutation::DuplicateNotice(member),
+        );
+        let error = run_engine_failure(&checkout, &runner, request(SelectionMode::Unsigned, false));
+        assert!(error.to_string().contains(member), "{error}");
+        assert_failure_contract(
+            &checkout,
+            &runner,
+            &error,
+            PHASE_6_BASELINE_CANDIDATE,
+            false,
+            false,
+        );
+    }
+}
+
+#[test]
 fn archive_and_cross_container_mutations_fail_before_manifest_render() {
     // The precise ZIP-name and comparator errors live in
     // release_container_baseline.rs. The engine must stop in Phase 6.
@@ -1352,6 +1379,14 @@ fn archive_and_cross_container_mutations_fail_before_manifest_render() {
         let runner = FakeReleaseRunner::with_mutation(&checkout, false, mutation);
         let error = run_engine_failure(&checkout, &runner, request(SelectionMode::Unsigned, false));
         let diagnostic = error.to_string();
+        if label.contains("notice") {
+            let name = if label.contains("rust") {
+                "RUST_DEPENDENCY_NOTICES.txt"
+            } else {
+                "THIRD_PARTY_NOTICES.md"
+            };
+            assert!(diagnostic.contains(name), "{label}: {diagnostic}");
+        }
         match (mutation, &error) {
             (
                 RunnerMutation::NupkgExecutableDiverges
@@ -1388,25 +1423,34 @@ fn archive_and_cross_container_mutations_fail_before_manifest_render() {
             ) => {}
             (
                 RunnerMutation::NupkgNoticeMissing | RunnerMutation::NupkgRustNoticeMissing,
-                FinalizeError::NoticeContainer(ReleaseContainerError::MissingCanonicalMember {
-                    container: ContainerKind::Nupkg,
+                FinalizeError::PackageNotice(xtask::release_container::NoticeError::Read {
+                    member: _,
+                    cause:
+                        ReleaseContainerError::MissingCanonicalMember {
+                            container: ContainerKind::Nupkg,
+                        },
                 }),
             ) => {}
             (
                 RunnerMutation::PortableNoticeMissing | RunnerMutation::PortableRustNoticeMissing,
-                FinalizeError::NoticeContainer(ReleaseContainerError::MissingCanonicalMember {
-                    container: ContainerKind::Portable,
+                FinalizeError::PackageNotice(xtask::release_container::NoticeError::Read {
+                    member: _,
+                    cause:
+                        ReleaseContainerError::MissingCanonicalMember {
+                            container: ContainerKind::Portable,
+                        },
                 }),
             ) => {}
             (
                 RunnerMutation::NupkgNoticeChanged
                 | RunnerMutation::PortableNoticeChanged
                 | RunnerMutation::BothNoticesChanged,
-                FinalizeError::NoticeDivergence {
+                FinalizeError::PackageNotice(xtask::release_container::NoticeError::Mismatch {
+                    notice: xtask::release_container::Notice::ThirdParty,
                     expected,
                     nupkg,
                     portable,
-                },
+                }),
             ) => {
                 assert_eq!(expected.sha256, hex_sha256(THIRD_PARTY_NOTICE_BYTES));
                 if mutation == RunnerMutation::BothNoticesChanged {
@@ -1420,11 +1464,12 @@ fn archive_and_cross_container_mutations_fail_before_manifest_render() {
             }
             (
                 RunnerMutation::NupkgRustNoticeChanged | RunnerMutation::PortableRustNoticeChanged,
-                FinalizeError::RustNoticeDivergence {
+                FinalizeError::PackageNotice(xtask::release_container::NoticeError::Mismatch {
+                    notice: xtask::release_container::Notice::Rust,
                     expected,
                     nupkg,
                     portable,
-                },
+                }),
             ) => {
                 assert_eq!(expected.sha256, hex_sha256(RUST_DEPENDENCY_NOTICE_BYTES));
                 assert_ne!(nupkg, portable);
