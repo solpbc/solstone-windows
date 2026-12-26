@@ -1680,7 +1680,7 @@ windows.socialjoin.checking = 확인 중…
 
 windows.socialjoin.discardinvite = 초대 버리기
 
-windows.socialjoin.needsupdatebody = 이 초대를 열려면 공유를 지원하는 최신 버전의 내 저널이 필요합니다. 초대는 이 기기에 저장되어 있으므로 다시 받지 않아도 됩니다. 내 저널을 업데이트한 다음 다시 시도하세요.
+windows.socialjoin.needsupdatebody = 이 초대를 열려면 공유를 지원하는 더 새로운 버전의 내 저널이 필요합니다. 초대는 이 기기에 저장되어 있으므로 다시 받지 않아도 됩니다. 내 저널을 업데이트한 다음 다시 시도하세요.
 
 windows.socialjoin.needsupdatetitle = 내 저널에서 아직 이 초대를 열 수 없습니다
 
@@ -1730,7 +1730,7 @@ windows.tile.notice.gate = 타일을 열려면 더 새로운 버전의 Microsoft
 
 windows.tile.notice.offline = 지금은 내 저널에 연결할 수 없습니다. 이 타일을 열려면 다시 연결하세요.
 
-windows.tile.notice.unpaired = 이 타일을 열려면 저널을 연결하세요.
+windows.tile.notice.unpaired = 이 타일을 열려면 내 저널을 연결하세요.
 
 windows.tile.window.title = { $name } · { $origin }
 
@@ -2621,7 +2621,7 @@ windows.ui.takeoutphotos.completed.matched.allbody = { $count ->
        *[other] 선택된 사진 { $display }장 모두 이미 내 저널에 있는 사진과 일치하여, 사본을 더 추가하지 않고 연결했습니다.
     }
 
-windows.ui.takeoutphotos.completed.matched.heading = Google 테이크아웃 사진이 일치합니다
+windows.ui.takeoutphotos.completed.matched.heading = Google 테이크아웃 사진이 일치했습니다
 
 windows.ui.takeoutphotos.completed.matched.partialbody = { $count ->
        *[other] 선택된 사진 { $display }장은 이미 내 저널에 있는 사진과 일치하여, 사본을 더 추가하지 않고 연결했습니다.
@@ -2909,7 +2909,7 @@ windows.ui.takeoutphotos.recap.suppressed = { $count ->
        *[other] 선택된 사진 { $display }장은 이전에 내 저널에서 제거되어 이번에도 들어오지 않았습니다.
     }
 
-windows.ui.takeoutphotos.review.body = 스캔이 끝났습니다. 무엇이든 들어오기 전에 내 저널에서 선택된 사진, 날짜 범위, 세부 정보를 검토하세요. 내보내기 파일은 원래 위치에 그대로 있습니다.
+windows.ui.takeoutphotos.review.body = 스캔이 끝났습니다. 항목이 들어오기 전에 내 저널에서 선택된 사진, 날짜 범위, 세부 정보를 검토하세요. 내보내기 파일은 원래 위치에 그대로 있습니다.
 
 windows.ui.takeoutphotos.review.bodyresuming = 변경하지 않은 내보내기 파일의 재스캔이 끝났습니다. 남은 사진을 가져오려면 내 저널에서 확인하세요. 내보내기 파일은 원래 위치에 그대로 있습니다.
 
