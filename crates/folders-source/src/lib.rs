@@ -913,6 +913,13 @@ mod tests {
             });
         }
 
+        /// Start again with a list that doesn't say what bytes a file had.
+        fn forget_bytes(&mut self, name: &str) {
+            self.change_list(|folder| {
+                folder["files"][name]["content_hash"] = serde_json::Value::Null;
+            });
+        }
+
         /// Change the saved folder, as an earlier version could, and start again.
         fn change_list(&mut self, change: impl FnOnce(&mut serde_json::Value)) {
             let path = self.tmp.path().join("state/ledger.json");
@@ -2070,7 +2077,17 @@ mod tests {
 
     #[test]
     fn a_downloaded_document_is_still_freed_after_a_restart() {
-        for (is_turned_off, is_locked) in [(false, false), (true, false), (false, true)] {
+        // What happens before the next look, and whether the file is read again then.
+        for (meanwhile, is_read_again) in [
+            ("nothing", false),
+            ("nothing", true),
+            ("turned off", false),
+            ("turned off", true),
+            ("in use", true),
+            ("renamed", false),
+            ("renamed", true),
+        ] {
+            let case = format!("{meanwhile}, read again: {is_read_again}");
             let mut f = NoteFolder::new("one\n");
             let id = f.engine.folders()[0].id.clone();
             let mut kinds = FolderKinds {
@@ -2080,31 +2097,121 @@ mod tests {
             };
             f.engine.set_kinds(&id, kinds);
             f.engine.set_downloads_from_cloud(&id, true);
+            f.platform.set_file_id("essay.md", "id-essay");
             f.write("essay.md", long_note(2), f.platform.now_ms());
-            let path = f.folder.join("essay.md");
-            f.platform.set_placeholder(&path, true);
+            let mut name = "essay.md";
+            f.platform.set_placeholder(&f.folder.join(name), true);
             f.look();
             f.look();
             assert_eq!(f.engine.folders()[0].pending.len(), 1);
 
             f.reopen();
-            // Turned off before the next look, or in use by something else during it.
-            if is_turned_off {
-                kinds.documents = false;
-                f.engine.set_kinds(&id, kinds);
+            if is_read_again {
+                f.forget_bytes(name);
             }
-            f.platform.locked.store(is_locked, Ordering::SeqCst);
+            match meanwhile {
+                "turned off" => {
+                    kinds.documents = false;
+                    f.engine.set_kinds(&id, kinds);
+                }
+                "in use" => {
+                    f.platform.locked.store(true, Ordering::SeqCst);
+                    f.look();
+                    f.platform.locked.store(false, Ordering::SeqCst);
+                }
+                "renamed" => {
+                    f.rename(name, "moved.md");
+                    name = "moved.md";
+                }
+                _ => {}
+            }
             f.look();
-            f.platform.locked.store(false, Ordering::SeqCst);
-            f.look();
-            let sent: &[Sent] = if is_turned_off {
+            let sent: &[Sent] = if meanwhile == "turned off" {
                 &[]
             } else {
-                &[sent("added", "essay.md", None)]
+                &[sent("added", name, None)]
             };
-            assert_eq!(f.take(), sent);
+            assert_eq!(f.take(), sent, "{case}");
             f.engine.flush_cloud_releases();
-            assert_eq!(f.platform.take_released(), [path]);
+            let freed = [f.folder.join(name)];
+            assert_eq!(f.platform.take_released(), freed, "{case}");
+        }
+    }
+
+    #[test]
+    fn a_waiting_document_is_read_at_a_start_only_when_its_record_doesnt_match() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("essay.md", &long_note(2));
+        for is_read_again in [false, true] {
+            f.reopen();
+            if is_read_again {
+                f.forget_bytes("essay.md");
+            }
+            f.platform.opened_paths.lock().unwrap().clear();
+            f.look();
+            let was_read = !f.platform.opened_paths.lock().unwrap().is_empty();
+            assert_eq!(was_read, is_read_again);
+        }
+        assert_eq!(f.take(), [sent("added", "essay.md", None)]);
+    }
+
+    #[test]
+    fn a_new_version_left_with_the_old_hash_by_an_earlier_version_still_goes() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("paper.pdf", "a paper");
+        f.take();
+        f.save("paper.pdf", "a paper, revised");
+        f.platform.advance_ms(3_700_000);
+        f.look();
+        let old = f.engine.folders()[0].files["a.md"].content_hash.clone();
+        assert_eq!(f.engine.folders()[0].pending.len(), 1);
+        f.change_list(|folder| {
+            folder["pending"][0]["content_hash"] = old.clone().into();
+            folder["files"]["paper.pdf"]["content_hash"] = old.into();
+        });
+
+        f.look();
+        f.platform.advance_ms(3_700_000);
+        f.look();
+        assert_eq!(f.take(), [sent("revised", "paper.pdf", None)]);
+    }
+
+    #[test]
+    fn an_edit_to_a_file_in_use_goes_once_it_can_be_read() {
+        let export = |said: &str| {
+            format!(
+                r#"{{"version":"1.0.0","segments":[{{"startTime":0,"endTime":1,"body":"{said}"}}]}}"#
+            )
+        };
+        for (name, text, edited, was_sent) in [
+            ("essay.md", long_note(2), long_note(2) + "more\n", false),
+            ("essay.md", long_note(2), "short\n".to_owned(), false),
+            ("talk.json", export("Hello."), export("Goodbye."), false),
+            ("b.md", "two\n".to_owned(), "three\n".to_owned(), true),
+        ] {
+            let edit = |is_in_use: bool| {
+                let mut f = NoteFolder::new("one\n");
+                let mut rules = SupportedList::default();
+                rules.transcript_extensions.insert("json".into());
+                f.engine.set_supported_list(rules);
+                f.save(name, &text);
+                if was_sent {
+                    f.take();
+                }
+                f.platform.locked.store(is_in_use, Ordering::SeqCst);
+                f.save(name, &edited);
+                f.platform.locked.store(false, Ordering::SeqCst);
+                f.save("other.md", "other\n");
+                let mut edited = f.take();
+                edited.sort();
+                // Then the edit is undone.
+                f.save(name, &text);
+                let kind = f.engine.folders()[0].files[name].kind;
+                (edited, f.take(), kind)
+            };
+            let expected = edit(false);
+            assert_eq!(expected.0.len(), 2, "{name}");
+            assert_eq!(edit(true), expected, "{name}");
         }
     }
 
@@ -2149,6 +2256,34 @@ mod tests {
         for stop_after in 0..reads {
             assert_eq!(look_until(stop_after), (stop_after, false, all.clone()));
         }
+    }
+
+    #[test]
+    fn a_stopped_look_keeps_the_count_of_what_waits_to_be_downloaded() {
+        use std::sync::atomic::AtomicBool;
+        let mut f = NoteFolder::new("one\n");
+        f.write("cloud.md", "online\n", f.platform.now_ms());
+        f.platform.set_placeholder(&f.folder.join("cloud.md"), true);
+        f.look();
+        let waiting = |f: &NoteFolder| {
+            let folder = &f.engine.folders()[0];
+            (folder.cloud_waiting, folder.cloud_waiting_bytes)
+        };
+        assert_eq!(waiting(&f), (1, 7));
+
+        for name in ["b.md", "d.md"] {
+            f.write(name, "new\n", f.platform.now_ms());
+        }
+        f.platform.advance_ms(5_000);
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&stop);
+        *f.platform.on_open.lock().unwrap() = Some(Box::new(move || {
+            flag.store(true, Ordering::SeqCst);
+        }));
+        f.engine
+            .scan_all_with_options(true, CloudDownloadPauseReason::None, Some(&stop));
+        assert_eq!(f.engine.folders()[0].pending.len(), 1);
+        assert_eq!(waiting(&f), (1, 7));
     }
 
     #[test]
@@ -5328,7 +5463,13 @@ mod tests {
 
         // Case 2: Folder photo opt-out (SetPhotoPath { enabled: false }) AND folder Pause
         // arriving via handle.action while prepare_wanted_upload is blocked must prevent upload.
-        for opt_out_mode in ["photo_off", "folder_pause", "kinds_photos_off"] {
+        // Off then holds even when the app quits without waiting for that preparation.
+        for opt_out_mode in [
+            "photo_off",
+            "folder_pause",
+            "kinds_photos_off",
+            "off_then_quit",
+        ] {
             let dir = tempfile::tempdir().unwrap();
             let root = dir.path().join(format!("Photos_{opt_out_mode}"));
             let state = dir.path().join("app");
@@ -5361,7 +5502,7 @@ mod tests {
                 candidate_ids: Mutex::new(Vec::new()),
             });
             let (handle, fut) = start(
-                state,
+                state.clone(),
                 platform.clone(),
                 transport.clone(),
                 Arc::new(|| false),
@@ -5403,6 +5544,7 @@ mod tests {
                     include_history: false,
                 },
                 "folder_pause" => FolderActionRequest::Pause { id: id.clone() },
+                "off_then_quit" => FolderActionRequest::TurnOff { id: id.clone() },
                 _ => FolderActionRequest::SetKinds {
                     id: id.clone(),
                     kinds: FolderKinds {
@@ -5418,6 +5560,25 @@ mod tests {
             // Yield so action_task pushes Command::Action into the channel before release.
             // Not a sleep: the paused clock is stopped while preparation is blocked.
             tokio::task::yield_now().await;
+            if opt_out_mode == "off_then_quit" {
+                let quitting = handle.clone();
+                let quit = tokio::spawn(async move { quitting.shutdown().await });
+                tokio::task::yield_now().await;
+                tokio::time::advance(std::time::Duration::from_secs(4)).await;
+                for _ in 0..200 {
+                    if worker.is_finished() {
+                        break;
+                    }
+                    let wait = || std::thread::sleep(std::time::Duration::from_millis(5));
+                    tokio::task::spawn_blocking(wait).await.unwrap();
+                }
+                assert!(worker.is_finished(), "it waited for the preparation");
+                quit.await.unwrap();
+                let _ = release_tx.send(());
+                let open = Engine::open(state, platform);
+                assert_eq!(open.folders()[0].mode, FolderMode::Off);
+                continue;
+            }
             let _ = release_tx.send(());
 
             let after_doc = tokio::time::timeout(std::time::Duration::from_secs(5), action_task)

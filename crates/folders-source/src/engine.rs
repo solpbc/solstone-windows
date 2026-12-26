@@ -2449,13 +2449,6 @@ impl Engine {
         // at a path that hasn't settled waits for the look that can match the two. What
         // is on a mounted disk that is out isn't gone.
         let disappeared_paths: Vec<String> = if walk.complete {
-            let before_req = self.ledger.folders[idx].cloud_requested.len();
-            self.ledger.folders[idx]
-                .cloud_requested
-                .retain(|req| seen_paths.contains(&req.rel_path));
-            if self.ledger.folders[idx].cloud_requested.len() != before_req {
-                changed = true;
-            }
             self.ledger.folders[idx]
                 .files
                 .iter()
@@ -2657,6 +2650,14 @@ impl Engine {
         // Delete-before-send & removed events on unmatched disappeared paths
         // (runs ONLY when `walk.complete`).
         if walk.complete {
+            // By now a request has followed its file to a new name.
+            let before_req = self.ledger.folders[idx].cloud_requested.len();
+            self.ledger.folders[idx]
+                .cloud_requested
+                .retain(|req| seen_paths.contains(&req.rel_path));
+            if self.ledger.folders[idx].cloud_requested.len() != before_req {
+                changed = true;
+            }
             let folder_id = self.ledger.folders[idx].id.clone();
             for old_rel in disappeared_paths {
                 if matched_disappeared.contains(&old_rel) {
@@ -3117,6 +3118,13 @@ impl Engine {
                 file.size_bytes,
                 file.mtime_ns,
             );
+            // A file that can't be read just now is left as it was, download and all, for
+            // the next look to find.
+            let request = arrived_from_cloud.then(|| CloudRequestedFile {
+                rel_path: file.rel_path.clone(),
+                size_bytes: file.size_bytes,
+                mtime_ns: file.mtime_ns,
+            });
             let note_bytes =
                 if needs_text_sample(file.metadata.extension.as_deref(), &self.supported)
                     && file.size_bytes <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
@@ -3127,19 +3135,10 @@ impl Engine {
                         self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
                     ) {
                         Ok(bytes) => Some(bytes),
-                        Err(_) if arrived_from_cloud => {
-                            // Brief lock right after cloud download: keep release
-                            // ownership and retry on the next scan instead of misclassifying.
-                            self.ledger.folders[idx]
-                                .cloud_requested
-                                .push(CloudRequestedFile {
-                                    rel_path: file.rel_path,
-                                    size_bytes: file.size_bytes,
-                                    mtime_ns: file.mtime_ns,
-                                });
+                        Err(_) => {
+                            self.ledger.folders[idx].cloud_requested.extend(request);
                             continue;
                         }
-                        Err(_) => None,
                     }
                 } else {
                     None
@@ -3179,10 +3178,17 @@ impl Engine {
                 if let Some(ref nb) = note_bytes {
                     Some(sha256_hex(nb))
                 } else {
-                    self.platform
-                        .read_file(&root, &file.abs_path, self.supported.max_content_bytes)
-                        .map(|b| sha256_hex(&b))
-                        .ok()
+                    match self.platform.read_file(
+                        &root,
+                        &file.abs_path,
+                        self.supported.max_content_bytes,
+                    ) {
+                        Ok(bytes) => Some(sha256_hex(&bytes)),
+                        Err(_) => {
+                            self.ledger.folders[idx].cloud_requested.extend(request);
+                            continue;
+                        }
+                    }
                 }
             } else {
                 None
@@ -6120,6 +6126,18 @@ fn drop_stale_documents(folder: &mut FolderRecord) {
             None => false,
             // Some were marked as notes, but a note's change carries its text.
             Some(file) if file.kind == FileKind::Note => file.content_hash == ev.content_hash,
+            // As it was when the change was made, so there is nothing to check. An earlier
+            // version could give a new version's change the old one's hash, so those are
+            // read again.
+            Some(file)
+                if !ev.is_revision
+                    && file.content_hash == ev.content_hash
+                    && file.size_bytes == ev.metadata.size_bytes
+                    && file.mtime_ns.div_euclid(1_000_000)
+                        == i128::from(ev.metadata.modified_ms) =>
+            {
+                true
+            }
             Some(file) => {
                 file.content_hash.clone_from(&ev.content_hash);
                 // Until its size or time changes, a copy this app downloaded is still

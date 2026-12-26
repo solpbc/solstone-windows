@@ -707,6 +707,13 @@ describe("the folders page, detail view, and tile", () => {
       expect(pane().textContent).not.toContain(line);
     }
 
+    // Nor does a screen reader come across it later.
+    await poll(makeDoc({ choice_unsaved: true }));
+    const region = document.getElementById("solstone-live-region")!;
+    await vi.waitFor(() => expect(region.textContent).toBe(line));
+    await poll(makeDoc({ folders: [makeFolder()] }));
+    expect(region.textContent).toBe("");
+
     const folders = [makeFolder({ mode: "off" })];
     renderDesk(makeDoc({ folders, choice_unsaved: true }), { selected: "fld_work" });
     expect(pane().querySelector(".desk-folder-title")?.textContent).toBe("Work");

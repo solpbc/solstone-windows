@@ -1601,7 +1601,7 @@ async fn sync_folder_photos<T: FolderTransport>(
                 let root_prep = root.clone();
                 let mut ps_prep = ps_snapshot.clone();
                 let item_prep = item.clone();
-                let prepared = tokio::task::spawn_blocking(move || {
+                let prepare = tokio::task::spawn_blocking(move || {
                     let edge = PlatformPhotoEdge::new(plat, counters, Some(on_hydrated));
                     ps_prep.prepare_wanted_upload(
                         &edge,
@@ -1610,9 +1610,13 @@ async fn sync_folder_photos<T: FolderTransport>(
                         allow_remote,
                         folder_healthy,
                     )
-                })
-                .await
-                .ok();
+                });
+                // Quitting doesn't wait for a photo to download. One that still finishes is
+                // recorded beside the list, for the next start.
+                let Some(prepared) = before_quit(quit, prepare).await else {
+                    return;
+                };
+                let prepared = prepared.ok();
 
                 // Always absorb any crash-safe selected-photo Cloud Files hydration
                 // sidecar into `pending_cloud_releases`, regardless of whether prep

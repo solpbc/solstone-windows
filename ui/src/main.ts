@@ -8247,9 +8247,18 @@ function unsavedChoice(source: UnsavedSource): HTMLElement {
 }
 
 function forgetSavedChoices(): void {
-  if (!latestFolders?.choice_unsaved) unsavedAnnounced.delete("folders");
-  if (!obsidianUnsaved) unsavedAnnounced.delete("obsidian");
-  if (!latestScreenshots?.choice_unsaved) unsavedAnnounced.delete("screenshots");
+  const unsaved: Record<UnsavedSource, boolean | undefined> = {
+    folders: latestFolders?.choice_unsaved,
+    obsidian: obsidianUnsaved,
+    screenshots: latestScreenshots?.choice_unsaved,
+  };
+  for (const source of unsavedAnnounced) {
+    if (unsaved[source]) continue;
+    unsavedAnnounced.delete(source);
+    // It isn't true any more, for a reader that comes to it later.
+    const region = ensureLiveRegion();
+    if (region.textContent === t("windows.local.save")) region.textContent = "";
+  }
 }
 
 function deskAction(labelText: string, onClick: () => void, automationId?: string): HTMLButtonElement {
