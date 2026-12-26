@@ -1781,6 +1781,46 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    #[allow(clippy::join_absolute_paths)] // The name only looks like one here.
+    #[test]
+    fn files_on_a_disk_that_is_out_arent_taken_for_deleted_or_renamed() {
+        let mut f = NoteFolder::new("one\n");
+        // A link named as Windows names a disk mounted in a folder, and a plain one.
+        // Both dangle while what they lead to is out.
+        let names = [("card", r"\\?\Volume{1}"), ("plain", r"\plain")];
+        for (link, name) in names {
+            fs::create_dir(f.folder.join(name)).unwrap();
+            std::os::unix::fs::symlink(name, f.folder.join(link)).unwrap();
+        }
+        let notes = ["card/kept.md", "card/gone.md", "plain/a.md", "beside.md"];
+        for name in notes {
+            f.save(name, name);
+        }
+        assert_eq!(f.take().len(), notes.len());
+
+        for (link, name) in names {
+            fs::rename(f.folder.join(name), f.tmp.path().join(link)).unwrap();
+        }
+        fs::remove_file(f.folder.join("beside.md")).unwrap();
+        f.save("copy.md", "card/kept.md");
+        let mut went = f.take();
+        went.sort();
+        assert_eq!(
+            went,
+            [
+                sent("added", "copy.md", Some("card/kept.md")),
+                sent("removed", "beside.md", None),
+                sent("removed", "plain/a.md", None)
+            ]
+        );
+
+        fs::rename(f.tmp.path().join("card"), f.folder.join(names[0].1)).unwrap();
+        fs::remove_file(f.folder.join("card/gone.md")).unwrap();
+        f.look();
+        assert_eq!(f.take(), [sent("removed", "card/gone.md", None)]);
+    }
+
     /// Bytes no note can have.
     const NOT_TEXT: &[u8] = b"\xff\xfe not utf-8";
 

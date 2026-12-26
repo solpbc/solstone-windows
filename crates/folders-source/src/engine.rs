@@ -2444,7 +2444,8 @@ impl Engine {
         // deletions. Unrelated partial downloads (e.g. a leftover `.crdownload`
         // in Downloads) are skipped individually and must never suppress rename
         // or delete-before-send reconciliation for the rest of the folder. A file now
-        // at a path that hasn't settled waits for the look that can match the two.
+        // at a path that hasn't settled waits for the look that can match the two. What
+        // is on a mounted disk that is out isn't gone.
         let disappeared_paths: Vec<String> = if walk.complete {
             let before_req = self.ledger.folders[idx].cloud_requested.len();
             self.ledger.folders[idx]
@@ -2458,6 +2459,7 @@ impl Engine {
                 .iter()
                 .filter(|(rel, tracked)| {
                     !seen_paths.contains(*rel)
+                        && !is_under_any(rel, &walk.mounts_out)
                         && tracked
                             .file_id
                             .as_ref()
