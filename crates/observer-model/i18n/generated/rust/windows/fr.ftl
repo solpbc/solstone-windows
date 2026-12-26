@@ -3460,5 +3460,5 @@ m77696e646f77732e75692e796f757273686f7274637574 = ton raccourci
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = tu as indiqué que cette marque ne correspond pas à celle de ton journal. ce PC n’est donc pas associé. tu as peut-être collé le mauvais lien, ou il y a un problème. colle un nouveau lien de ton journal ou écris à support@solstone.app pour obtenir de l’aide.
 
-m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = exit full screen
+m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = quitter le mode plein écran
 
