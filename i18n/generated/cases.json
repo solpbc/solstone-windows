@@ -438832,7 +438832,7 @@
       "folder": null,
       "inputs": {},
       "locale": "pt-BR",
-      "logical_expected": "sair da tela cheia",
+      "logical_expected": "sair da tela inteira",
       "message_id": "windows.window.exitfullscreen",
       "own_reader": "fluent-js",
       "own_reader_call": "render(\"pt-BR\", \"windows.window.exitfullscreen\", [])",
