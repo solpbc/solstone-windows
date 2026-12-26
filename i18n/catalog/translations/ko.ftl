@@ -3218,3 +3218,5 @@ windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = 내 저널이 더 
 windows.ui.yourshortcut = 내 단축키
 
 windows.ui.yousaidthismarkdoesntmatch = 이 표식이 내 저널에 표시된 표식과 일치하지 않는다고 답했으므로 이 PC는 페어링되지 않았습니다. 잘못된 링크를 붙여넣었거나 무언가 잘못되었을 수 있습니다. 내 저널에서 받은 새 링크를 붙여넣거나 support@solstone.app으로 이메일을 보내세요. sol pbc가 돕겠습니다.
+
+windows.window.exitfullscreen = 전체 화면 종료
