@@ -18,6 +18,8 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - in a narrow window, the menu button now opens the menu. before, nothing appeared, so you couldn't get to the "your journal", "this PC", "updates" and "help" pages from it.
 - in a narrow window, long labels, buttons and folder paths now move to a new line instead of being cut off or squeezed.
 - file sizes now use your language's decimal mark, such as 86,9 MB in German.
+- if you close your journal window while it's still loading, no error comes up later, and you can open it again right away. before, the app could say that it couldn't open your journal, and opening it again could take up to 45 seconds.
+- after you search a page in your journal window with Ctrl+F and close the search, the keyboard now works in the page right away. before, it did nothing until you clicked the page.
 
 ### Changed
 
