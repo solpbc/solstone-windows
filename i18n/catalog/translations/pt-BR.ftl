@@ -308,7 +308,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = descartar páginas do navega
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = descartar páginas
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = as páginas do navegador que ainda aguardam envio serão removidas deste PC.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = as páginas do navegador que ainda aguardam ir para o seu diário serão excluídas deste PC.
 
 windows.desktop.shared.copy.sourcesbrowserheld = páginas novas do navegador não estão sendo recebidas agora.
 
@@ -1686,13 +1686,13 @@ windows.technical.listfailed = não foi possível ler os itens retidos agora.
 
 windows.technical.onthisdevice = neste PC
 
-windows.technical.quarantinenote = itens que não puderam terminar de ser salvos ou ir para o seu diário. eles continuam aqui, a menos que você os remova.
+windows.technical.quarantinenote = itens que não puderam terminar de ser salvos ou ir para o seu diário. eles continuam aqui, a menos que você os exclua.
 
-windows.technical.remove = remover
+windows.technical.remove = excluir
 
-windows.technical.removeconfirm = remover deste PC?
+windows.technical.removeconfirm = excluir deste PC?
 
-windows.technical.removefailed = não foi possível remover este item agora.
+windows.technical.removefailed = não foi possível excluir este item agora.
 
 windows.tile.menu.manage = gerenciar nos tiles
 
@@ -2381,7 +2381,7 @@ windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = capturas de tela q
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = capturas de tela que você tira enquanto isto está em pausa não entram.
 
-windows.ui.segmentsthathavenotreachedyourjournal = os segmentos que ainda não chegaram ao seu diário ficam neste PC até o seu diário confirmar o recebimento, ou até você escolher remover um item retido nos detalhes técnicos.
+windows.ui.segmentsthathavenotreachedyourjournal = os segmentos que ainda não chegaram ao seu diário ficam neste PC até o seu diário confirmar o recebimento, ou até você escolher excluir um item retido nos detalhes técnicos.
 
 windows.ui.selecteddevice = dispositivo selecionado
 
@@ -3462,3 +3462,5 @@ windows.ui.key.space = Espaço
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = sair da tela inteira
+
+windows.ui.goodlateafternoon = boa tarde

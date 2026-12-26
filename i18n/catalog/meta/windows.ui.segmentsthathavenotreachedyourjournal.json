@@ -1,6 +1,6 @@
 {
-  "description": "Windows app. segments that have not reached your journal yet are never deleted.",
-  "context": "The Windows app, speaking to the owner.",
+  "description": "segments that have not reached your journal stay on this PC until your journal confirms receipt, or until you choose to delete a held item in technical details.",
+  "context": "The Windows app, speaking to the owner. Refers to the delete action on held items in technical details.",
   "surfaces": [
     "windows-app"
   ],
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 132,
-  "source_revision": "dc06fb93cbbcf0eab9792af7f792a05919fea340273fdc531b7f6fe4c7db7f00",
+  "max_length": 200,
+  "source_revision": "d722e63a31cfe2bcf9c915be7405080941dcf86915391fe63a5d6fdf149c1235",
   "risk": "routine",
   "auto_merge": true
 }

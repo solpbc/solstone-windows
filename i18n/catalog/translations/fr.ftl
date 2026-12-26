@@ -116,7 +116,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = supprimer les pages web en a
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = supprimer les pages
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = les pages web encore en attente d’envoi seront supprimées de ce PC.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = les pages de navigateur encore en attente d’entrer dans ton journal seront supprimées de ce PC.
 
 windows.desktop.shared.copy.sourcesbrowserheld = l’app ne reçoit pas de nouvelles pages web pour l’instant.
 
@@ -534,7 +534,7 @@ windows.ui.screenalsoaddstheappsyouuse = la source écran ajoute aussi à ton jo
 
 windows.ui.screenpreview = aperçu de l’écran
 
-windows.ui.segmentsthathavenotreachedyourjournal = les segments qui ne sont pas encore arrivés dans ton journal restent sur ce PC jusqu’à ce que ton journal confirme leur réception, ou jusqu’à ce que tu choisisses de retirer un élément retenu dans les détails techniques.
+windows.ui.segmentsthathavenotreachedyourjournal = les segments qui ne sont pas encore arrivés dans ton journal restent sur ce PC jusqu’à ce que ton journal confirme leur réception, ou jusqu’à ce que tu choisisses de supprimer un élément retenu dans les détails techniques.
 
 windows.ui.selecteddevice = appareil sélectionné
 
@@ -2841,10 +2841,10 @@ windows.screen.turnoffactivity = désactiver l’activité
 windows.screenshots.unreadable = impossible de lire { $folder }.
 windows.technical.listfailed = impossible de lire les éléments retenus pour le moment.
 windows.technical.onthisdevice = sur ce PC
-windows.technical.quarantinenote = éléments qui n’ont pas pu être entièrement enregistrés ou arriver dans ton journal. ils restent ici sauf si tu les retires.
-windows.technical.remove = retirer
-windows.technical.removeconfirm = retirer de ce PC ?
-windows.technical.removefailed = impossible de retirer cet élément pour le moment.
+windows.technical.quarantinenote = éléments qui n’ont pas pu être entièrement enregistrés ou arriver dans ton journal. ils restent ici sauf si tu les supprimes.
+windows.technical.remove = supprimer
+windows.technical.removeconfirm = supprimer de ce PC ?
+windows.technical.removefailed = impossible de supprimer cet élément pour le moment.
 windows.tile.menu.manage = gérer dans les tuiles
 windows.tile.menu.moreoptions = plus d’options
 windows.tile.menu.reload = recharger
@@ -3079,3 +3079,5 @@ windows.ui.key.space = Espace
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = quitter le mode plein écran
+
+windows.ui.goodlateafternoon = bonjour

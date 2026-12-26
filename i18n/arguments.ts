@@ -2685,6 +2685,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.goesalongwithit": [],
   "windows.ui.goodafternoon": [],
   "windows.ui.goodevening": [],
+  "windows.ui.goodlateafternoon": [],
   "windows.ui.goodmorning": [],
   "windows.ui.holdoneormoreofctrlalt": [],
   "windows.ui.home": [],

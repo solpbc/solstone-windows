@@ -116,7 +116,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = भेजने की प�
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = पेज हटाएँ
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = जिन ब्राउज़र पेजों को भेजना बाकी है, वे इस PC से हटा दिए जाएँगे।
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = आपके जर्नल में जाने की प्रतीक्षा कर रहे ब्राउज़र पेज इस PC से मिटा दिए जाएँगे।
 
 windows.desktop.shared.copy.sourcesbrowserheld = अभी नए ब्राउज़र पेज नहीं लिए जा रहे हैं।
 
@@ -531,7 +531,7 @@ windows.ui.screenalsoaddstheappsyouuse = स्क्रीन आपके इ�
 
 windows.ui.screenpreview = स्क्रीन का प्रीव्यू
 
-windows.ui.segmentsthathavenotreachedyourjournal = जो खंड अभी आपके जर्नल तक नहीं पहुँचे हैं, वे तब तक इस PC पर रहते हैं जब तक आपका जर्नल उनके मिलने की पुष्टि न कर दे, या जब तक आप तकनीकी विवरण में जाकर रोका गया कोई आइटम हटाने का विकल्प न चुनें।
+windows.ui.segmentsthathavenotreachedyourjournal = जो खंड अभी आपके जर्नल तक नहीं पहुँचे हैं, वे तब तक इस PC पर रहते हैं जब तक आपका जर्नल उनके मिलने की पुष्टि न कर दे, या जब तक आप तकनीकी विवरण में जाकर रोका गया कोई आइटम मिटाने का विकल्प न चुनें।
 
 windows.ui.selecteddevice = चुना गया डिवाइस
 
@@ -2749,10 +2749,10 @@ windows.screen.turnoffactivity = स्क्रीन गतिविधि ब
 windows.screenshots.unreadable = { $folder } पढ़ा नहीं जा सका।
 windows.technical.listfailed = अभी रोककर रखे गए आइटम पढ़े नहीं जा सके।
 windows.technical.onthisdevice = इस PC पर
-windows.technical.quarantinenote = वे आइटम जो सहेजे नहीं जा सके या आपके जर्नल में नहीं जा सके। हटाने तक ये यहीं रहते हैं।
-windows.technical.remove = हटाएँ
-windows.technical.removeconfirm = इस PC से हटाएँ?
-windows.technical.removefailed = अभी यह आइटम हटाया नहीं जा सका।
+windows.technical.quarantinenote = वे आइटम जो सहेजे नहीं जा सके या आपके जर्नल में नहीं जा सके। जब तक आप इन्हें मिटाते नहीं, ये यहीं रहते हैं।
+windows.technical.remove = मिटाएँ
+windows.technical.removeconfirm = इस PC से मिटाएँ?
+windows.technical.removefailed = अभी यह आइटम मिटाया नहीं जा सका।
 windows.tile.menu.manage = "टाइलें" में प्रबंधित करें
 windows.tile.menu.moreoptions = और विकल्प
 windows.tile.menu.reload = फिर लोड करें
@@ -2957,3 +2957,5 @@ windows.ui.key.space = Space
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = फ़ुल स्क्रीन से बाहर निकलें
+
+windows.ui.goodlateafternoon = शुभ दोपहर

@@ -300,7 +300,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = buang halaman browser yang m
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = buang halaman
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = halaman browser yang masih menunggu dikirim akan dihapus dari PC ini.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = halaman browser yang masih menunggu masuk ke jurnal Anda akan dihapus dari PC ini.
 
 windows.desktop.shared.copy.sourcesbrowserheld = saat ini halaman browser baru tidak diterima.
 
@@ -1700,17 +1700,17 @@ windows.technical.listfailed = tidak dapat membaca item yang ditahan saat ini.
 
 windows.technical.onthisdevice = di PC ini
 
-windows.technical.quarantinenote = item yang tidak dapat selesai disimpan atau masuk ke jurnal Anda. item tersebut tetap di sini kecuali Anda mengeluarkannya.
+windows.technical.quarantinenote = item yang tidak dapat selesai disimpan atau masuk ke jurnal Anda. item tersebut tetap di sini kecuali Anda menghapusnya.
 
 windows.technical.refusedcount = { $count ->
    *[other] { $count } menunggu lebih lama sebelum mencoba lagi.
 }
 
-windows.technical.remove = keluarkan
+windows.technical.remove = hapus
 
-windows.technical.removeconfirm = keluarkan dari PC ini?
+windows.technical.removeconfirm = hapus dari PC ini?
 
-windows.technical.removefailed = tidak dapat mengeluarkan item ini saat ini.
+windows.technical.removefailed = tidak dapat menghapus item ini saat ini.
 
 windows.tile.menu.manage = kelola di petak
 
@@ -2433,7 +2433,7 @@ windows.ui.screenshotsinjournal = { $count ->
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = tangkapan layar yang Anda ambil saat dijeda tidak masuk.
 
-windows.ui.segmentsthathavenotreachedyourjournal = segmen yang belum sampai ke jurnal Anda tetap berada di PC ini sampai jurnal Anda mengonfirmasi penerimaan, atau sampai Anda memilih untuk mengeluarkan item yang ditahan di detail teknis.
+windows.ui.segmentsthathavenotreachedyourjournal = segmen yang belum sampai ke jurnal Anda tetap berada di PC ini sampai jurnal Anda mengonfirmasi penerimaan, atau sampai Anda memilih untuk menghapus item yang ditahan di detail teknis.
 
 windows.ui.selecteddevice = perangkat yang dipilih
 
@@ -3220,3 +3220,5 @@ windows.ui.yourshortcut = pintasan Anda
 windows.ui.yousaidthismarkdoesntmatch = Anda menyatakan tanda ini tidak cocok dengan yang ditampilkan jurnal Anda, jadi PC ini belum dipasangkan. Anda mungkin menempel tautan yang salah, atau ada sesuatu yang tidak beres. tempel tautan baru dari jurnal Anda, atau kirim email ke support@solstone.app dan kami akan membantu.
 
 windows.window.exitfullscreen = keluar dari layar penuh
+
+windows.ui.goodlateafternoon = selamat sore

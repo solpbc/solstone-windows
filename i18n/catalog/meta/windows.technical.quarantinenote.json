@@ -1,6 +1,6 @@
 {
-  "description": "Whole message: windows.technical.quarantinenote",
-  "context": "Technical details note explaining copies the journal could not take.",
+  "description": "items that couldn't finish saving or go into your journal. they stay here unless you delete them.",
+  "context": "Technical details note explaining held copies the journal could not take. Matches the delete button on each item.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 600,
-  "source_revision": "4ebc1924c77571d7fefa3d9f274674d7b46c6b37e46952d7de998b7470f6cecb",
+  "source_revision": "3d0dfb6e148add16aeceefbdc48ceb72d959c31dc5a277a90e7cf5c7fbb3e7f6",
   "risk": "routine",
   "auto_merge": true
 }

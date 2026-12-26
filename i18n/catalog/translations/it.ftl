@@ -162,7 +162,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = scarta le pagine del browser
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = scarta le pagine
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = le pagine del browser ancora in attesa di invio saranno rimosse da questo PC.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = le pagine del browser ancora in attesa di entrare nel tuo diario saranno eliminate da questo PC.
 
 windows.desktop.shared.copy.sourcesbrowserheld = non si stanno prendendo nuove pagine del browser ora.
 
@@ -1103,7 +1103,7 @@ windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = gli screenshot gi�
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = gli screenshot che fai durante la pausa non arrivano nel tuo diario.
 
-windows.ui.segmentsthathavenotreachedyourjournal = i segmenti che non sono ancora arrivati nel tuo diario restano su questo PC finché il tuo diario non conferma la ricezione, o finché non scegli di rimuovere un elemento trattenuto nei dettagli tecnici.
+windows.ui.segmentsthathavenotreachedyourjournal = i segmenti che non hanno ancora raggiunto il tuo diario restano su questo PC finché il tuo diario non conferma la ricezione, o finché non scegli di eliminare un elemento trattenuto nei dettagli tecnici.
 
 windows.ui.selecteddevice = dispositivo selezionato
 
@@ -2841,10 +2841,10 @@ windows.screen.turnoffactivity = disattiva attività
 windows.screenshots.unreadable = non è possibile leggere { $folder }.
 windows.technical.listfailed = non è stato possibile leggere gli elementi trattenuti in questo momento.
 windows.technical.onthisdevice = su questo PC
-windows.technical.quarantinenote = elementi che non hanno potuto terminare il salvataggio o entrare nel tuo diario. restano qui a meno che tu non li rimuova.
-windows.technical.remove = rimuovi
-windows.technical.removeconfirm = rimuovere da questo PC?
-windows.technical.removefailed = non è stato possibile rimuovere questo elemento in questo momento.
+windows.technical.quarantinenote = elementi che non hanno potuto terminare il salvataggio o entrare nel tuo diario. restano qui a meno che tu non li elimini.
+windows.technical.remove = elimina
+windows.technical.removeconfirm = eliminare da questo PC?
+windows.technical.removefailed = non è stato possibile eliminare questo elemento in questo momento.
 windows.tile.menu.manage = gestisci in riquadri
 windows.tile.menu.moreoptions = altre opzioni
 windows.tile.menu.reload = ricarica
@@ -3079,3 +3079,5 @@ windows.ui.key.space = Spazio
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = esci da schermo intero
+
+windows.ui.goodlateafternoon = buon pomeriggio

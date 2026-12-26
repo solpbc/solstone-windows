@@ -1,6 +1,6 @@
 {
-  "description": "Whole message: windows.technical.removefailed",
-  "context": "Technical details inline error when removing a held local copy fails.",
+  "description": "couldn't delete this item right now.",
+  "context": "Technical details inline error when permanently deleting a held local copy fails.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 600,
-  "source_revision": "bda4c9afb30b762e1dee8e160b585e7575669c342458fce509432ac930bb259d",
+  "source_revision": "f5a86ef0e1cc38742c894e19b27ca1cbf43ccaac3eac8e400257b0d6e03d2b7e",
   "risk": "routine",
   "auto_merge": true
 }

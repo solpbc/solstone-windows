@@ -121,7 +121,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = discard waiting browser page
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = discard pages
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = browser pages still waiting to be sent will be removed from this PC.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = browser pages still waiting to go into your journal will be deleted from this PC.
 
 windows.desktop.shared.copy.sourcesbrowserheld = new browser pages aren't being taken in right now.
 
@@ -605,7 +605,7 @@ windows.ui.screenalsoaddstheappsyouuse = screen also adds the apps you use, with
 windows.ui.screenpreview = screen preview
 
 
-windows.ui.segmentsthathavenotreachedyourjournal = segments that have not reached your journal stay on this PC until your journal confirms receipt, or until you choose to remove a held item in technical details.
+windows.ui.segmentsthathavenotreachedyourjournal = segments that have not reached your journal stay on this PC until your journal confirms receipt, or until you choose to delete a held item in technical details.
 
 windows.ui.selecteddevice = selected device
 
@@ -3033,18 +3033,18 @@ windows.ui.whatiswaiting = what is waiting
 
 windows.technical.onthisdevice = on this PC
 
-windows.technical.quarantinenote = items that couldn't finish saving or go into your journal. they stay here unless you remove them.
+windows.technical.quarantinenote = items that couldn't finish saving or go into your journal. they stay here unless you delete them.
 
 windows.technical.refusedcount = { $count ->
     [one] { $count } waiting longer before trying again.
    *[other] { $count } waiting longer before trying again.
     }
 
-windows.technical.remove = remove
+windows.technical.remove = delete
 
-windows.technical.removeconfirm = remove from this PC?
+windows.technical.removeconfirm = delete from this PC?
 
-windows.technical.removefailed = couldn't remove this item right now.
+windows.technical.removefailed = couldn't delete this item right now.
 
 windows.technical.listfailed = couldn't read held items right now.
 
@@ -3182,3 +3182,5 @@ windows.local.doorhaveonesub = paste a pairing link from your journal
 
 windows.ui.amountsince = { $total }, since { $date }
 windows.window.exitfullscreen = exit full screen
+
+windows.ui.goodlateafternoon = good afternoon

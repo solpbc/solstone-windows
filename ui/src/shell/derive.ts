@@ -145,10 +145,24 @@ export function deckColumns(width: WidthClass): 2 | 3 {
   return 2;
 }
 
+export function isIndonesianLocale(tag: string): boolean {
+  const primary = tag.trim().toLowerCase().replace(/_/g, "-").split("-")[0];
+  return primary === "id" || primary === "in";
+}
+
+export function greetingMessageId(hour: number, activeLocale: string = locale): string {
+  if (hour >= 5 && hour <= 11) return "windows.ui.goodmorning";
+  if (isIndonesianLocale(activeLocale)) {
+    if (hour >= 12 && hour <= 14) return "windows.ui.goodafternoon";
+    if (hour >= 15 && hour <= 17) return "windows.ui.goodlateafternoon";
+    return "windows.ui.goodevening";
+  }
+  if (hour >= 12 && hour <= 16) return "windows.ui.goodafternoon";
+  return "windows.ui.goodevening";
+}
+
 export function greeting(hour: number): string {
-  if (hour >= 5 && hour <= 11) return t("windows.ui.goodmorning");
-  if (hour >= 12 && hour <= 16) return t("windows.ui.goodafternoon");
-  return t("windows.ui.goodevening");
+  return t(greetingMessageId(hour, locale));
 }
 
 /** Stored bit when present. Otherwise the live computer-sound key if the microphone is on, else true. */

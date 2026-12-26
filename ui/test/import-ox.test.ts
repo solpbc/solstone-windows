@@ -835,15 +835,26 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     });
 
     const removeBtn = byId("settings.import.row.rev1.remove") as HTMLButtonElement;
+    expect(removeBtn.textContent).toBe(t("windows.ui.removex7e5608ab"));
+    expect(removeBtn.textContent).not.toBe(t("windows.technical.remove"));
     removeBtn.focus();
     removeBtn.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     const dialog = document.querySelector("dialog.desk-import-confirm") as HTMLDialogElement;
     expect(dialog).not.toBeNull();
+    expect(dialog.querySelector("h2, h3, .desk-confirm-title")?.textContent ?? dialog.textContent).toContain(
+      t("windows.ui.removearg0", { arg0: "export.zip" }),
+    );
     expect(dialog.querySelector("p")?.textContent).toBe(
       "this removes the copy on this device. the waiting copy in your journal stays there until you discard it or it expires.",
     );
+    const dialogButtons = Array.from(dialog.querySelectorAll("button"));
+    const confirmRemoveBtn = dialogButtons.find(
+      (btn) => btn.textContent === t("windows.ui.removex7e5608ab"),
+    );
+    expect(confirmRemoveBtn).toBeDefined();
+    expect(confirmRemoveBtn!.textContent).not.toBe(t("windows.technical.remove"));
 
     const cancelBtn = dialog.querySelector("button") as HTMLButtonElement;
     cancelBtn.click();

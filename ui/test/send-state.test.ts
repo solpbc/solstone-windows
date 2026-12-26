@@ -5,6 +5,7 @@ import "./setup";
 import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { t } from "../src/i18n";
 import { automationContract } from "../src/lib/contract";
 import * as app from "../src/main";
 import { observingDump, sampleMarkSpec } from "./fixtures";
@@ -293,19 +294,27 @@ describe("desktop shell sync status and technical details held items", () => {
     expect(document.querySelectorAll(".desk-technical-held-row").length).toBe(1);
     expect(document.querySelectorAll(".desk-technical-note").length).toBeGreaterThanOrEqual(2);
 
-    // Clicking remove opens inline confirmation WITHOUT invoking removal yet.
+    // Clicking delete opens inline confirmation WITHOUT invoking removal yet.
     const removeBtn = document.querySelector<HTMLButtonElement>(".desk-technical-held-row button");
     expect(removeBtn).not.toBeNull();
+    expect(removeBtn!.textContent).toBe(t("windows.technical.remove"));
+    expect(removeBtn!.textContent).not.toBe(t("windows.ui.removex7e5608ab"));
     removeBtn!.click();
     expect(invokeMock).not.toHaveBeenCalledWith("remove_quarantined_segment", expect.anything());
+    expect(document.querySelector(".desk-technical-confirm")?.textContent).toBe(
+      t("windows.technical.removeconfirm"),
+    );
 
-    // Confirming when remove fails surfaces inline error and keeps the row.
+    // Confirming when delete fails surfaces inline error and keeps the row.
     const confirmBtn = document.querySelector<HTMLButtonElement>(".desk-technical-remove-confirm");
     expect(confirmBtn).not.toBeNull();
+    expect(confirmBtn!.textContent).toBe(t("windows.technical.remove"));
     confirmBtn!.click();
     await flushMicrotasks();
     expect(invokeMock).toHaveBeenCalledWith("remove_quarantined_segment", { name: "42" });
-    expect(document.querySelector(".desk-technical-error")).not.toBeNull();
+    expect(document.querySelector(".desk-technical-error")?.textContent).toBe(
+      t("windows.technical.removefailed"),
+    );
     expect(document.querySelectorAll(".desk-technical-held-row").length).toBe(1);
 
     // Retrying confirm when remove succeeds removes the row and clears error.

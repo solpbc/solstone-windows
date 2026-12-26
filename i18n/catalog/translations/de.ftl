@@ -249,7 +249,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = wartende Browserseiten verwe
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = Seiten verwerfen
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = Browserseiten, die noch aufs Senden warten, werden von diesem PC entfernt.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem PC gelöscht.
 
 windows.desktop.shared.copy.sourcesbrowserheld = neue Browserseiten werden gerade nicht entgegengenommen.
 
@@ -1508,7 +1508,7 @@ windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = Bildschirmfotos im
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = Bildschirmfotos aus der Pause kommen nicht ins Journal.
 
-windows.ui.segmentsthathavenotreachedyourjournal = Segmente, die dein Journal noch nicht erreicht haben, bleiben auf diesem PC, bis dein Journal den Erhalt bestätigt oder du ein zurückgehaltenes Element in den technischen Details entfernst.
+windows.ui.segmentsthathavenotreachedyourjournal = Segmente, die dein Journal noch nicht erreicht haben, bleiben auf diesem PC, bis dein Journal den Erhalt bestätigt oder du ein zurückgehaltenes Element in den technischen Details löschst.
 
 windows.ui.selecteddevice = ausgewähltes Gerät
 
@@ -2745,10 +2745,10 @@ windows.screen.turnoffactivity = Desktop-Aktivität ausschalten
 windows.screenshots.unreadable = { $folder } kann nicht gelesen werden.
 windows.technical.listfailed = zurückgehaltene Elemente konnten gerade nicht gelesen werden.
 windows.technical.onthisdevice = auf diesem PC
-windows.technical.quarantinenote = Elemente, die nicht fertig gespeichert werden oder nicht in dein Journal gehen konnten. sie bleiben hier, solange du sie nicht entfernst.
-windows.technical.remove = entfernen
-windows.technical.removeconfirm = von diesem PC entfernen?
-windows.technical.removefailed = dieses Element konnte gerade nicht entfernt werden.
+windows.technical.quarantinenote = Elemente, die nicht fertig gespeichert werden oder nicht in dein Journal gehen konnten. sie bleiben hier, solange du sie nicht löschst.
+windows.technical.remove = löschen
+windows.technical.removeconfirm = von diesem PC löschen?
+windows.technical.removefailed = dieses Element konnte gerade nicht gelöscht werden.
 windows.tile.menu.manage = in Kacheln verwalten
 windows.tile.menu.moreoptions = weitere Optionen
 windows.tile.menu.reload = neu laden
@@ -2953,3 +2953,5 @@ windows.ui.key.space = Leertaste
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = Vollbildmodus beenden
+
+windows.ui.goodlateafternoon = guten Tag

@@ -424,6 +424,9 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     ) as HTMLButtonElement | undefined;
     expect(discardBtn).toBeDefined();
     discardBtn!.click();
+    expect(document.querySelector(".desk-pane")?.textContent).toContain(
+      t("windows.desktop.shared.copy.sourcesbrowserdiscardconfirm"),
+    );
     const confirmBtn = Array.from(document.querySelectorAll(".desk-pane button")).find(
       (b) => b.textContent === discardCommitLabel,
     ) as HTMLButtonElement | undefined;

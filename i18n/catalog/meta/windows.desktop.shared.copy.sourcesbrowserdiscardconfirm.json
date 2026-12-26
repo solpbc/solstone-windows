@@ -1,6 +1,6 @@
 {
-  "description": "Windows app. browser pages still waiting to be sent will be removed from this PC.",
-  "context": "The Windows app, speaking to the owner. The same sentence is on macOS as macos.desktop.shared.copy.sourcesbrowserdiscardconfirm.",
+  "description": "browser pages still waiting to go into your journal will be deleted from this PC.",
+  "context": "The Windows app, speaking to the owner. Confirmation under the discard pages action. Sibling on macOS: macos.desktop.shared.copy.sourcesbrowserdiscardconfirm, Linux: linux.window.browserdiscardconfirm.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 136,
-  "source_revision": "f161e246f73c9a3bb2c17429034c2c6f360328497e195c0ea10745550c055a27",
+  "source_revision": "418f42f1a5e1ed52dd352e1483791f4bdb0368c659eca91f315822f7eb0008dd",
   "risk": "routine",
   "auto_merge": true
 }

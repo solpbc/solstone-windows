@@ -6379,6 +6379,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.ui.goodlateafternoon": {
+    resourceKey: "m77696e646f77732e75692e676f6f646c61746561667465726e6f6f6e",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.ui.goodmorning": {
     resourceKey: "m77696e646f77732e75692e676f6f646d6f726e696e67",
     formatIntent: "text",

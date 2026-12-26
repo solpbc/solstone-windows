@@ -1,6 +1,6 @@
 {
-  "description": "Whole message: windows.technical.remove",
-  "context": "Technical details button label to remove a held local copy.",
+  "description": "Delete button for a held local copy in technical details.",
+  "context": "Technical details button label to permanently delete a held local copy from this PC. Distinct from import-list 'remove' (windows.ui.removex7e5608ab), where the owner's original file stays intact.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 600,
-  "source_revision": "d257dacfdc4ab27815b38826a31678bbb77e1a516b0c365afa7277a9515652a1",
+  "source_revision": "0f56f5bbdaba9fb6acf87bbee442ac7e1f04ae5e46c7de333d33f550e9ee0c23",
   "risk": "routine",
   "auto_merge": true
 }

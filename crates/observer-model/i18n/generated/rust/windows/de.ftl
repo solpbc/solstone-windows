@@ -304,7 +304,7 @@ m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f777
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264636f6d6d6974 = Seiten verwerfen
 
-m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264636f6e6669726d = Browserseiten, die noch aufs Senden warten, werden von diesem PC entfernt.
+m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264636f6e6669726d = Browserseiten, die noch darauf warten, in dein Journal zu gehen, werden von diesem PC gelöscht.
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657268656c64 = neue Browserseiten werden gerade nicht entgegengenommen.
 
@@ -1757,18 +1757,18 @@ m77696e646f77732e746563686e6963616c2e6c6973746661696c6564 = zurückgehaltene Ele
 
 m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = auf diesem PC
 
-m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = Elemente, die nicht fertig gespeichert werden oder nicht in dein Journal gehen konnten. sie bleiben hier, solange du sie nicht entfernst.
+m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = Elemente, die nicht fertig gespeichert werden oder nicht in dein Journal gehen konnten. sie bleiben hier, solange du sie nicht löschst.
 
 m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } wartet länger vor dem nächsten Versuch.
    *[other] { NUMBER($count, useGrouping: 0) } warten länger vor dem nächsten Versuch.
 }
 
-m77696e646f77732e746563686e6963616c2e72656d6f7665 = entfernen
+m77696e646f77732e746563686e6963616c2e72656d6f7665 = löschen
 
-m77696e646f77732e746563686e6963616c2e72656d6f7665636f6e6669726d = von diesem PC entfernen?
+m77696e646f77732e746563686e6963616c2e72656d6f7665636f6e6669726d = von diesem PC löschen?
 
-m77696e646f77732e746563686e6963616c2e72656d6f76656661696c6564 = dieses Element konnte gerade nicht entfernt werden.
+m77696e646f77732e746563686e6963616c2e72656d6f76656661696c6564 = dieses Element konnte gerade nicht gelöscht werden.
 
 m77696e646f77732e74696c652e6d656e752e6d616e616765 = in Kacheln verwalten
 
@@ -2161,6 +2161,8 @@ m77696e646f77732e75692e676f6f6461667465726e6f6f6e = guten Tag
 
 m77696e646f77732e75692e676f6f646576656e696e67 = guten Abend
 
+m77696e646f77732e75692e676f6f646c61746561667465726e6f6f6e = guten Tag
+
 m77696e646f77732e75692e676f6f646d6f726e696e67 = guten Morgen
 
 m77696e646f77732e75692e686f6c646f6e656f726d6f72656f666374726c616c74 = halte mindestens eine der Tasten Strg, Alt, Umschalt oder Win gedrückt und drücke eine weitere Taste.
@@ -2506,7 +2508,7 @@ m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c = { $i18nCategor
 
 m77696e646f77732e75692e73637265656e73686f7473796f7574616b657768696c65697473706175736564646f6e74636f6d65696e = Bildschirmfotos aus der Pause kommen nicht ins Journal.
 
-m77696e646f77732e75692e7365676d656e747374686174686176656e6f7472656163686564796f75726a6f75726e616c = Segmente, die dein Journal noch nicht erreicht haben, bleiben auf diesem PC, bis dein Journal den Erhalt bestätigt oder du ein zurückgehaltenes Element in den technischen Details entfernst.
+m77696e646f77732e75692e7365676d656e747374686174686176656e6f7472656163686564796f75726a6f75726e616c = Segmente, die dein Journal noch nicht erreicht haben, bleiben auf diesem PC, bis dein Journal den Erhalt bestätigt oder du ein zurückgehaltenes Element in den technischen Details löschst.
 
 m77696e646f77732e75692e73656c6563746564646576696365 = ausgewähltes Gerät
 

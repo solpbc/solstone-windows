@@ -116,7 +116,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = ပို့ရန် စေ
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = စာမျက်နှာများ ဖယ်ပစ်
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = ပို့ရန် စောင့်နေသေးသည့် ဘရောက်ဇာ စာမျက်နှာများကို ဤ PC မှ ဖယ်ရှားမည်။
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = သင့်ဂျာနယ်ထဲသို့ ဝင်ရန် စောင့်နေဆဲ ဘရောက်ဇာ စာမျက်နှာများကို ဤ PC မှ ဖျက်မည်။
 
 windows.desktop.shared.copy.sourcesbrowserheld = ဘရောက်ဇာစာမျက်နှာ အသစ်များကို ယခု လက်မခံပါ။
 
@@ -531,7 +531,7 @@ windows.ui.screenalsoaddstheappsyouuse = မျက်နှာပြင် ရ�
 
 windows.ui.screenpreview = မျက်နှာပြင် အစမ်းကြည့်
 
-windows.ui.segmentsthathavenotreachedyourjournal = သင့်ဂျာနယ်ထဲ မရောက်သေးသည့် အပိုင်းများသည် သင့်ဂျာနယ်က လက်ခံရရှိကြောင်း အတည်ပြုသည်အထိ သို့မဟုတ် နည်းပညာအသေးစိတ်တွင် ဆိုင်းထားသည့် အရာကို ဖယ်ရှားရန် ရွေးချယ်သည်အထိ ဤ PC ပေါ်တွင် ဆက်ရှိနေသည်။
+windows.ui.segmentsthathavenotreachedyourjournal = သင့်ဂျာနယ်သို့ မရောက်သေးသည့် အပိုင်းများသည် သင့်ဂျာနယ်က လက်ခံရရှိကြောင်း အတည်ပြုသည့်အထိ သို့မဟုတ် နည်းပညာအသေးစိတ်တွင် ဆိုင်းထားသည့် အရာကို ဖျက်ရန် ရွေးချယ်သည်အထိ ဤ PC ပေါ်တွင် ဆက်ရှိနေသည်။
 
 windows.ui.selecteddevice = ရွေးထားသည့် စက်
 
@@ -2683,10 +2683,10 @@ windows.screen.turnoffactivity = မျက်နှာပြင်အသုံ�
 windows.screenshots.unreadable = { $folder } ကို ဖတ်မရပါ။
 windows.technical.listfailed = ဆိုင်းထားသည့် အရာများကို ယခု ဖတ်မရပါ။
 windows.technical.onthisdevice = ဤ PC တွင်
-windows.technical.quarantinenote = သိမ်းဆည်းမှု မပြီးဆုံးနိုင်ခဲ့သည့် သို့မဟုတ် သင့်ဂျာနယ်ထဲသို့ မဝင်နိုင်ခဲ့သည့် အရာများ။ ဖယ်ရှားမချင်း ဤနေရာတွင် ဆက်ရှိနေမည်။
-windows.technical.remove = ဖယ်ရှား
-windows.technical.removeconfirm = ဤ PC မှ ဖယ်ရှားမည်လား။
-windows.technical.removefailed = ဤအရာကို ယခု ဖယ်ရှားမရပါ။
+windows.technical.quarantinenote = သိမ်းဆည်းမှု မပြီးပြတ်နိုင်ခဲ့သော သို့မဟုတ် သင့်ဂျာနယ်ထဲသို့ မဝင်နိုင်ခဲ့သော အရာများ။ သင်မဖျက်မချင်း ဤနေရာတွင် ရှိနေမည်။
+windows.technical.remove = ဖျက်
+windows.technical.removeconfirm = ဤ PC မှ ဖျက်မည်လား။
+windows.technical.removefailed = ဤအရာကို ယခု ဖျက်မရပါ။
 windows.tile.menu.manage = tiles တွင် စီမံ
 windows.tile.menu.moreoptions = နောက်ထပ် ရွေးစရာများ
 windows.tile.menu.reload = ပြန်ဖွင့်
@@ -2861,3 +2861,5 @@ windows.ui.key.space = Space
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = မျက်နှာပြင်အပြည့်မှ ထွက်
+
+windows.ui.goodlateafternoon = နေ့လယ်ခင်း မင်္ဂလာပါ

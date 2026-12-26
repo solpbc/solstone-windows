@@ -38,3 +38,33 @@ it.each(compiler.locales)("puts the placeholder's two words in the order %s uses
   expect(words.join(" ")).toBe(t("windows.ui.yourjournal"));
   if (locale === "th") expect(words[0]).toBe("journal");
 });
+
+it("uses four Indonesian greeting dayparts while keeping other locales on three", async () => {
+  vi.resetModules();
+  vi.stubGlobal("__SOLSTONE_LOCALE__", {locale:"id", formatLocale:"id"});
+  const idDerive = await import("../src/shell/derive");
+  expect(idDerive.greeting(14)).toBeTruthy();
+  expect(idDerive.greeting(15)).toBeTruthy();
+  expect(idDerive.greeting(14)).not.toBe(idDerive.greeting(15));
+  expect(idDerive.greeting(15)).toBe(idDerive.greeting(17));
+  expect(idDerive.greeting(17)).not.toBe(idDerive.greeting(18));
+  expect(idDerive.greeting(18)).toBe(idDerive.greeting(4));
+
+  vi.resetModules();
+  vi.stubGlobal("__SOLSTONE_LOCALE__", {locale:"de", formatLocale:"de"});
+  const deDerive = await import("../src/shell/derive");
+  expect(deDerive.greeting(12)).toBe(deDerive.greeting(16));
+  expect(deDerive.greeting(16)).not.toBe(deDerive.greeting(17));
+});
+
+it("distinguishes permanent held-item deletion from import-list removal across compiled locales", async () => {
+  for (const loc of compiler.locales) {
+    vi.resetModules();
+    vi.stubGlobal("__SOLSTONE_LOCALE__", {locale:loc, formatLocale:loc});
+    const {t} = await import("../src/i18n");
+    expect(t("windows.technical.remove")).not.toBe(t("windows.ui.removex7e5608ab"));
+    expect(t("windows.technical.removeconfirm")).toBeTruthy();
+    expect(t("windows.technical.removefailed")).toBeTruthy();
+    expect(t("windows.desktop.shared.copy.sourcesbrowserdiscardconfirm")).toBeTruthy();
+  }
+});

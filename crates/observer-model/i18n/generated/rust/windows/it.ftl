@@ -308,7 +308,7 @@ m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f777
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264636f6d6d6974 = scarta le pagine
 
-m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264636f6e6669726d = le pagine del browser ancora in attesa di invio saranno rimosse da questo PC.
+m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264636f6e6669726d = le pagine del browser ancora in attesa di entrare nel tuo diario saranno eliminate da questo PC.
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657268656c64 = non si stanno prendendo nuove pagine del browser ora.
 
@@ -1816,7 +1816,7 @@ m77696e646f77732e746563686e6963616c2e6c6973746661696c6564 = non è stato possibi
 
 m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = su questo PC
 
-m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = elementi che non hanno potuto terminare il salvataggio o entrare nel tuo diario. restano qui a meno che tu non li rimuova.
+m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = elementi che non hanno potuto terminare il salvataggio o entrare nel tuo diario. restano qui a meno che tu non li elimini.
 
 m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } in attesa più a lungo prima di riprovare.
@@ -1824,11 +1824,11 @@ m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory 
    *[other] { NUMBER($count, useGrouping: 0) } in attesa più a lungo prima di riprovare.
 }
 
-m77696e646f77732e746563686e6963616c2e72656d6f7665 = rimuovi
+m77696e646f77732e746563686e6963616c2e72656d6f7665 = elimina
 
-m77696e646f77732e746563686e6963616c2e72656d6f7665636f6e6669726d = rimuovere da questo PC?
+m77696e646f77732e746563686e6963616c2e72656d6f7665636f6e6669726d = eliminare da questo PC?
 
-m77696e646f77732e746563686e6963616c2e72656d6f76656661696c6564 = non è stato possibile rimuovere questo elemento in questo momento.
+m77696e646f77732e746563686e6963616c2e72656d6f76656661696c6564 = non è stato possibile eliminare questo elemento in questo momento.
 
 m77696e646f77732e74696c652e6d656e752e6d616e616765 = gestisci in riquadri
 
@@ -2228,6 +2228,8 @@ m77696e646f77732e75692e676f6f6461667465726e6f6f6e = buon pomeriggio
 
 m77696e646f77732e75692e676f6f646576656e696e67 = buonasera
 
+m77696e646f77732e75692e676f6f646c61746561667465726e6f6f6e = buon pomeriggio
+
 m77696e646f77732e75692e676f6f646d6f726e696e67 = buongiorno
 
 m77696e646f77732e75692e686f6c646f6e656f726d6f72656f666374726c616c74 = tieni premuti uno o più tasti tra Ctrl, Alt, Maiusc e Win, poi premi un altro tasto.
@@ -2582,7 +2584,7 @@ m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c = { $i18nCategor
 
 m77696e646f77732e75692e73637265656e73686f7473796f7574616b657768696c65697473706175736564646f6e74636f6d65696e = gli screenshot che fai durante la pausa non arrivano nel tuo diario.
 
-m77696e646f77732e75692e7365676d656e747374686174686176656e6f7472656163686564796f75726a6f75726e616c = i segmenti che non sono ancora arrivati nel tuo diario restano su questo PC finché il tuo diario non conferma la ricezione, o finché non scegli di rimuovere un elemento trattenuto nei dettagli tecnici.
+m77696e646f77732e75692e7365676d656e747374686174686176656e6f7472656163686564796f75726a6f75726e616c = i segmenti che non hanno ancora raggiunto il tuo diario restano su questo PC finché il tuo diario non conferma la ricezione, o finché non scegli di eliminare un elemento trattenuto nei dettagli tecnici.
 
 m77696e646f77732e75692e73656c6563746564646576696365 = dispositivo selezionato
 

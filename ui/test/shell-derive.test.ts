@@ -12,6 +12,7 @@ import {
   deckColumns,
   derivedComputerSoundWanted,
   greeting,
+  greetingMessageId,
   headerWhilePaused,
   journalFacts,
   journalPill,
@@ -809,12 +810,39 @@ describe("deck and shelf", () => {
 });
 
 describe("greeting", () => {
-  it("follows the hour bands", () => {
+  it("follows the three hour bands for English and other three-daypart locales", () => {
+    for (const loc of ["en-US", "de"]) {
+      expect(greetingMessageId(4, loc)).toBe("windows.ui.goodevening");
+      expect(greetingMessageId(5, loc)).toBe("windows.ui.goodmorning");
+      expect(greetingMessageId(11, loc)).toBe("windows.ui.goodmorning");
+      expect(greetingMessageId(12, loc)).toBe("windows.ui.goodafternoon");
+      expect(greetingMessageId(14, loc)).toBe("windows.ui.goodafternoon");
+      expect(greetingMessageId(15, loc)).toBe("windows.ui.goodafternoon");
+      expect(greetingMessageId(16, loc)).toBe("windows.ui.goodafternoon");
+      expect(greetingMessageId(17, loc)).toBe("windows.ui.goodevening");
+      expect(greetingMessageId(18, loc)).toBe("windows.ui.goodevening");
+      expect(greetingMessageId(23, loc)).toBe("windows.ui.goodevening");
+    }
     expect(greeting(5)).toBe("good morning");
     expect(greeting(11)).toBe("good morning");
     expect(greeting(12)).toBe("good afternoon");
     expect(greeting(16)).toBe("good afternoon");
     expect(greeting(17)).toBe("good evening");
     expect(greeting(4)).toBe("good evening");
+  });
+
+  it("splits Indonesian afternoon into siang (12-14) and sore (15-17) with malam from 18-4", () => {
+    for (const loc of ["id", "id-ID", "in", "in-ID", "in_ID", "id_ID"]) {
+      expect(greetingMessageId(4, loc)).toBe("windows.ui.goodevening");
+      expect(greetingMessageId(5, loc)).toBe("windows.ui.goodmorning");
+      expect(greetingMessageId(11, loc)).toBe("windows.ui.goodmorning");
+      expect(greetingMessageId(12, loc)).toBe("windows.ui.goodafternoon");
+      expect(greetingMessageId(14, loc)).toBe("windows.ui.goodafternoon");
+      expect(greetingMessageId(15, loc)).toBe("windows.ui.goodlateafternoon");
+      expect(greetingMessageId(16, loc)).toBe("windows.ui.goodlateafternoon");
+      expect(greetingMessageId(17, loc)).toBe("windows.ui.goodlateafternoon");
+      expect(greetingMessageId(18, loc)).toBe("windows.ui.goodevening");
+      expect(greetingMessageId(23, loc)).toBe("windows.ui.goodevening");
+    }
   });
 });

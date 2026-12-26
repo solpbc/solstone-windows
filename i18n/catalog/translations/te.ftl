@@ -116,7 +116,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = వేచి ఉన్న �
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = పేజీలను వదలండి
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = పంపడానికి ఇంకా వేచి ఉన్న బ్రౌజర్ పేజీలు ఈ PC‌నుండి తీసివేయబడతాయి.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = మీ జర్నల్‌లోకి వెళ్ళడానికి ఇంకా వేచి ఉన్న బ్రౌజర్ పేజీలు ఈ PC నుండి తొలగించబడతాయి.
 
 windows.desktop.shared.copy.sourcesbrowserheld = కొత్త బ్రౌజర్ పేజీలు ఇప్పుడు స్వీకరించబడడం లేదు.
 
@@ -531,7 +531,7 @@ windows.ui.screenalsoaddstheappsyouuse = స్క్రీన్ మూలం �
 
 windows.ui.screenpreview = స్క్రీన్ ప్రివ్యూ
 
-windows.ui.segmentsthathavenotreachedyourjournal = మీ జర్నల్‌కు ఇంకా చేరని సెగ్మెంట్‌లు, మీ జర్నల్ స్వీకరించినట్లు నిర్ధారించే వరకు లేదా సాంకేతిక వివరాలలో నిలిచి ఉన్న అంశాన్ని మీరు తీసివేయాలని ఎంచుకునే వరకు ఈ PCలోనే ఉంటాయి.
+windows.ui.segmentsthathavenotreachedyourjournal = మీ జర్నల్‌కు ఇంకా చేరని సెగ్మెంట్‌లు, మీ జర్నల్ స్వీకరించినట్లు నిర్ధారించే వరకు లేదా సాంకేతిక వివరాలలో నిలిచి ఉన్న అంశాన్ని మీరు తొలగించాలని ఎంచుకునే వరకు ఈ PCలోనే ఉంటాయి.
 
 windows.ui.selecteddevice = ఎంచుకున్న పరికరం
 
@@ -2749,10 +2749,10 @@ windows.screen.turnoffactivity = స్క్రీన్ కార్యకల�
 windows.screenshots.unreadable = { $folder } ఫోల్డర్‌ను చదవడం సాధ్యం కాలేదు.
 windows.technical.listfailed = ప్రస్తుతం నిలిచి ఉన్న అంశాలను చదవడం సాధ్యం కాలేదు.
 windows.technical.onthisdevice = ఈ PC లో
-windows.technical.quarantinenote = సేవ్ చేయడం పూర్తి కాని లేదా మీ జర్నల్‌లోకి వెళ్ళలేని అంశాలు. మీరు వాటిని తీసివేసే వరకు అవి ఇక్కడే ఉంటాయి.
-windows.technical.remove = తీసివేయండి
-windows.technical.removeconfirm = ఈ PC నుండి తీసివేయాలా?
-windows.technical.removefailed = ప్రస్తుతం ఈ అంశాన్ని తీసివేయడం సాధ్యం కాలేదు.
+windows.technical.quarantinenote = సేవ్ చేయడం పూర్తి కాని లేదా మీ జర్నల్‌లోకి వెళ్ళలేని అంశాలు. మీరు వాటిని తొలగించే వరకు అవి ఇక్కడే ఉంటాయి.
+windows.technical.remove = తొలగించండి
+windows.technical.removeconfirm = ఈ PC నుండి తొలగించాలా?
+windows.technical.removefailed = ప్రస్తుతం ఈ అంశాన్ని తొలగించడం సాధ్యం కాలేదు.
 windows.tile.menu.manage = టైల్‌లలో నిర్వహించండి
 windows.tile.menu.moreoptions = మరిన్ని ఆప్షన్‌లు
 windows.tile.menu.reload = మళ్ళీ లోడ్ చేయండి
@@ -2957,3 +2957,5 @@ windows.ui.key.space = Space
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = పూర్తి స్క్రీన్ నుండి బయటకు రండి
+
+windows.ui.goodlateafternoon = శుభ మధ్యాహ్నం

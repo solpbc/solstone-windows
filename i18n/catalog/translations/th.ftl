@@ -246,7 +246,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = ละทิ้งหน้�
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = ละทิ้งหน้าเว็บ
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = หน้าจากเบราว์เซอร์ที่ยังรอส่งจะถูกนำออกจากพีซีเครื่องนี้
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = หน้าจากเบราว์เซอร์ที่ยังรอเข้า journal ของคุณจะถูกลบออกจากพีซีเครื่องนี้
 
 windows.desktop.shared.copy.sourcesbrowserheld = ตอนนี้ไม่ได้รับหน้าเว็บใหม่
 
@@ -1481,7 +1481,7 @@ windows.ui.screenshotsalreadyinyourjournalarentbroughtinaga = ภาพหน้
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = ภาพหน้าจอที่คุณถ่ายขณะพักจะไม่ถูกนำเข้า
 
-windows.ui.segmentsthathavenotreachedyourjournal = ช่วงที่ยังส่งไม่ถึง journal ของคุณจะยังอยู่บนพีซีเครื่องนี้จนกว่า journal จะยืนยันว่าได้รับแล้ว หรือจนกว่าคุณจะเลือกนำรายการที่พักไว้ออกในรายละเอียดทางเทคนิค
+windows.ui.segmentsthathavenotreachedyourjournal = ช่วงที่ยังส่งไม่ถึง journal ของคุณจะยังอยู่บนพีซีเครื่องนี้จนกว่า journal จะยืนยันว่าได้รับแล้ว หรือจนกว่าคุณจะเลือกลบรายการที่พักไว้ในรายละเอียดทางเทคนิค
 
 windows.ui.selecteddevice = อุปกรณ์ที่เลือก
 
@@ -2659,10 +2659,10 @@ windows.screen.turnoffactivity = ปิดกิจกรรมบนหน้�
 windows.screenshots.unreadable = อ่าน { $folder } ไม่ได้
 windows.technical.listfailed = ตอนนี้อ่านรายการที่พักไว้ไม่ได้
 windows.technical.onthisdevice = บนพีซีเครื่องนี้
-windows.technical.quarantinenote = รายการที่บันทึกให้เสร็จหรือส่งเข้า journal ของคุณไม่ได้ รายการจะอยู่ที่นี่เว้นแต่คุณจะนำออก
-windows.technical.remove = นำออก
-windows.technical.removeconfirm = นำออกจากพีซีเครื่องนี้ไหม?
-windows.technical.removefailed = ตอนนี้นำรายการนี้ออกไม่ได้
+windows.technical.quarantinenote = รายการที่บันทึกให้เสร็จหรือส่งเข้า journal ของคุณไม่ได้ รายการจะอยู่ที่นี่เว้นแต่คุณจะลบ
+windows.technical.remove = ลบ
+windows.technical.removeconfirm = ลบออกจากพีซีเครื่องนี้ไหม?
+windows.technical.removefailed = ตอนนี้ลบรายการนี้ไม่ได้
 windows.tile.menu.manage = จัดการในไทล์
 windows.tile.menu.moreoptions = ตัวเลือกเพิ่มเติม
 windows.tile.menu.reload = โหลดใหม่
@@ -2837,3 +2837,5 @@ windows.ui.key.space = Space
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = ออกจากโหมดเต็มหน้าจอ
+
+windows.ui.goodlateafternoon = สวัสดีตอนบ่าย

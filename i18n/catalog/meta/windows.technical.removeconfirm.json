@@ -1,6 +1,6 @@
 {
-  "description": "Whole message: windows.technical.removeconfirm",
-  "context": "Technical details inline confirmation prompt before removing a held local copy.",
+  "description": "delete from this PC?",
+  "context": "Technical details inline confirmation prompt before permanently deleting a held local copy from this PC.",
   "surfaces": [
     "windows-app"
   ],
@@ -10,7 +10,7 @@
   "arguments": [],
   "format_intent": "text",
   "max_length": 600,
-  "source_revision": "49b85daa515d93d0298b12b025567237770a5511f713ea5d45480000b2451621",
+  "source_revision": "354ee174721c3d2f613a6bd6bc27aee8fa982a80ba04f61b0422c6d20f677159",
   "risk": "routine",
   "auto_merge": true
 }

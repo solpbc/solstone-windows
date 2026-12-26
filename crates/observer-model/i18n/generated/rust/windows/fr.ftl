@@ -308,7 +308,7 @@ m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f777
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264636f6d6d6974 = supprimer les pages
 
-m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264636f6e6669726d = les pages web encore en attente d’envoi seront supprimées de ce PC.
+m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657264697363617264636f6e6669726d = les pages de navigateur encore en attente d’entrer dans ton journal seront supprimées de ce PC.
 
 m77696e646f77732e6465736b746f702e7368617265642e636f70792e736f757263657362726f7773657268656c64 = l’app ne reçoit pas de nouvelles pages web pour l’instant.
 
@@ -1816,7 +1816,7 @@ m77696e646f77732e746563686e6963616c2e6c6973746661696c6564 = impossible de lire l
 
 m77696e646f77732e746563686e6963616c2e6f6e74686973646576696365 = sur ce PC
 
-m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = éléments qui n’ont pas pu être entièrement enregistrés ou arriver dans ton journal. ils restent ici sauf si tu les retires.
+m77696e646f77732e746563686e6963616c2e71756172616e74696e656e6f7465 = éléments qui n’ont pas pu être entièrement enregistrés ou arriver dans ton journal. ils restent ici sauf si tu les supprimes.
 
 m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory ->
     [one] { NUMBER($count, useGrouping: 0) } attend plus longtemps avant de réessayer.
@@ -1824,11 +1824,11 @@ m77696e646f77732e746563686e6963616c2e72656675736564636f756e74 = { $i18nCategory 
    *[other] { NUMBER($count, useGrouping: 0) } attendent plus longtemps avant de réessayer.
 }
 
-m77696e646f77732e746563686e6963616c2e72656d6f7665 = retirer
+m77696e646f77732e746563686e6963616c2e72656d6f7665 = supprimer
 
-m77696e646f77732e746563686e6963616c2e72656d6f7665636f6e6669726d = retirer de ce PC ?
+m77696e646f77732e746563686e6963616c2e72656d6f7665636f6e6669726d = supprimer de ce PC ?
 
-m77696e646f77732e746563686e6963616c2e72656d6f76656661696c6564 = impossible de retirer cet élément pour le moment.
+m77696e646f77732e746563686e6963616c2e72656d6f76656661696c6564 = impossible de supprimer cet élément pour le moment.
 
 m77696e646f77732e74696c652e6d656e752e6d616e616765 = gérer dans les tuiles
 
@@ -2228,6 +2228,8 @@ m77696e646f77732e75692e676f6f6461667465726e6f6f6e = bonjour
 
 m77696e646f77732e75692e676f6f646576656e696e67 = bonsoir
 
+m77696e646f77732e75692e676f6f646c61746561667465726e6f6f6e = bonjour
+
 m77696e646f77732e75692e676f6f646d6f726e696e67 = bonjour
 
 m77696e646f77732e75692e686f6c646f6e656f726d6f72656f666374726c616c74 = maintiens une ou plusieurs touches Ctrl, Alt, Maj ou Win enfoncées et appuie sur une touche.
@@ -2582,7 +2584,7 @@ m77696e646f77732e75692e73637265656e73686f7473696e6a6f75726e616c = { $i18nCategor
 
 m77696e646f77732e75692e73637265656e73686f7473796f7574616b657768696c65697473706175736564646f6e74636f6d65696e = l’app ne reçoit pas les captures d’écran que tu prends pendant la pause.
 
-m77696e646f77732e75692e7365676d656e747374686174686176656e6f7472656163686564796f75726a6f75726e616c = les segments qui ne sont pas encore arrivés dans ton journal restent sur ce PC jusqu’à ce que ton journal confirme leur réception, ou jusqu’à ce que tu choisisses de retirer un élément retenu dans les détails techniques.
+m77696e646f77732e75692e7365676d656e747374686174686176656e6f7472656163686564796f75726a6f75726e616c = les segments qui ne sont pas encore arrivés dans ton journal restent sur ce PC jusqu’à ce que ton journal confirme leur réception, ou jusqu’à ce que tu choisisses de supprimer un élément retenu dans les détails techniques.
 
 m77696e646f77732e75692e73656c6563746564646576696365 = appareil sélectionné
 

@@ -116,7 +116,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = descartar las páginas del n
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = descartar páginas
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = las páginas del navegador que todavía están en espera para enviarse se quitarán de esta PC.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = las páginas del navegador que todavía esperan entrar en tu diario se eliminarán de esta PC.
 
 windows.desktop.shared.copy.sourcesbrowserheld = en este momento no se están recibiendo páginas nuevas del navegador.
 
@@ -534,7 +534,7 @@ windows.ui.screenalsoaddstheappsyouuse = al activar pantalla, también llegan a 
 
 windows.ui.screenpreview = vista previa de la pantalla
 
-windows.ui.segmentsthathavenotreachedyourjournal = los segmentos que todavía no han llegado a tu diario se quedan en esta PC hasta que tu diario confirme que los recibió, o hasta que elijas quitar un elemento retenido en detalles técnicos.
+windows.ui.segmentsthathavenotreachedyourjournal = los segmentos que todavía no han llegado a tu diario se quedan en esta PC hasta que tu diario confirme que los recibió, o hasta que elijas eliminar un elemento retenido en detalles técnicos.
 
 windows.ui.selecteddevice = dispositivo seleccionado
 
@@ -2841,10 +2841,10 @@ windows.screen.turnoffactivity = desactivar actividad
 windows.screenshots.unreadable = no se puede leer { $folder }.
 windows.technical.listfailed = no se pudieron leer los elementos retenidos ahora mismo.
 windows.technical.onthisdevice = en esta PC
-windows.technical.quarantinenote = elementos que no pudieron terminar de guardarse o entrar en tu diario. se quedan aquí a menos que los quites.
-windows.technical.remove = quitar
-windows.technical.removeconfirm = ¿quitar de esta PC?
-windows.technical.removefailed = no se pudo quitar este elemento ahora mismo.
+windows.technical.quarantinenote = elementos que no pudieron terminar de guardarse o entrar en tu diario. se quedan aquí a menos que los elimines.
+windows.technical.remove = eliminar
+windows.technical.removeconfirm = ¿eliminar de esta PC?
+windows.technical.removefailed = no se pudo eliminar este elemento ahora mismo.
 windows.tile.menu.manage = administrar en mosaicos
 windows.tile.menu.moreoptions = más opciones
 windows.tile.menu.reload = recargar
@@ -3079,3 +3079,5 @@ windows.ui.key.space = Espacio
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = salir de pantalla completa
+
+windows.ui.goodlateafternoon = buenas tardes

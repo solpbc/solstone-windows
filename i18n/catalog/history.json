@@ -16960,6 +16960,18 @@
       "selector": null
     },
     {
+      "id": "windows.ui.goodlateafternoon",
+      "resource": "m77696e646f77732e75692e676f6f646c61746561667465726e6f6f6e",
+      "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.ui.goodmorning",
       "resource": "m77696e646f77732e75692e676f6f646d6f726e696e67",
       "namespace": "windows.ui",

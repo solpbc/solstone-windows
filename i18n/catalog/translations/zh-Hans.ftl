@@ -116,7 +116,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = 丢弃等待中的浏览器�
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = 丢弃页面
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = 仍在等待发送的浏览器页面会从这台电脑上移除。
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = 仍在等待进入你的 journal 的浏览器页面会从这台 PC 删除。
 
 windows.desktop.shared.copy.sourcesbrowserheld = 现在不会收下新的浏览器页面。
 
@@ -528,7 +528,7 @@ windows.ui.screenalsoaddstheappsyouuse = 屏幕也会把你使用的应用，连
 
 windows.ui.screenpreview = 屏幕预览
 
-windows.ui.segmentsthathavenotreachedyourjournal = 尚未送到你的 journal 的段会留在这台 PC 上，直到你的 journal 确认收到，或你在技术详细信息中选择移除暂留项。
+windows.ui.segmentsthathavenotreachedyourjournal = 尚未送到你的 journal 的段会留在这台 PC 上，直到你的 journal 确认收到，或你在技术详细信息中选择删除暂留项。
 
 windows.ui.selecteddevice = 已选设备
 
@@ -2659,10 +2659,10 @@ windows.screen.turnoffactivity = 关闭屏幕活动
 windows.screenshots.unreadable = 无法读取 { $folder }。
 windows.technical.listfailed = 目前无法读取暂留项。
 windows.technical.onthisdevice = 在这台 PC 上
-windows.technical.quarantinenote = 这里的暂留项未能完成保存或未能进入你的 journal。除非你移除它们，否则会留在这里。
-windows.technical.remove = 移除
-windows.technical.removeconfirm = 从这台 PC 移除？
-windows.technical.removefailed = 目前无法移除该项。
+windows.technical.quarantinenote = 这里的暂留项未能完成保存或未能进入你的 journal。除非你删除它们，否则会留在这里。
+windows.technical.remove = 删除
+windows.technical.removeconfirm = 从这台 PC 删除？
+windows.technical.removefailed = 目前无法删除该项。
 windows.tile.menu.manage = 在卡片中管理
 windows.tile.menu.moreoptions = 更多选项
 windows.tile.menu.reload = 重新加载
@@ -2837,3 +2837,5 @@ windows.ui.key.space = 空格
 windows.ui.key.win = Win
 
 windows.window.exitfullscreen = 退出全屏
+
+windows.ui.goodlateafternoon = 下午好
