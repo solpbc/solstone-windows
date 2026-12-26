@@ -2375,7 +2375,7 @@ windows.ui.pendingcount = { $count ->
        *[other] { $count }個未到着
     }
 
-windows.ui.placeholder = ジャーナルのペアリングリンクを貼り付け
+windows.ui.placeholder = ペアリングリンクを貼り付け
 
 windows.ui.placeholder2 = キーワード（例: 銀行）
 

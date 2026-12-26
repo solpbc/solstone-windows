@@ -2375,7 +2375,7 @@ windows.ui.pendingcount = { $count ->
        *[other] { $count }개 대기 중
     }
 
-windows.ui.placeholder = 내 저널에서 받은 페어링 링크를 붙여넣으세요
+windows.ui.placeholder = 페어링 링크 붙여넣기
 
 windows.ui.placeholder2 = 키워드, 예: 은행
 
