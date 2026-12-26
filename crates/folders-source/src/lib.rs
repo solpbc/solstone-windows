@@ -110,6 +110,8 @@ mod tests {
         reparse_errors: Mutex<BTreeSet<PathBuf>>,
         busy_releases: Mutex<BTreeSet<PathBuf>>,
         opened_paths: Mutex<BTreeSet<PathBuf>>,
+        /// No file can be opened, as while something else is using it.
+        locked: std::sync::atomic::AtomicBool,
         fetched_paths: Mutex<Vec<PathBuf>>,
         released_paths: Mutex<Vec<PathBuf>>,
         on_prepare_preview: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
@@ -138,6 +140,7 @@ mod tests {
                 reparse_errors: Mutex::new(BTreeSet::new()),
                 busy_releases: Mutex::new(BTreeSet::new()),
                 opened_paths: Mutex::new(BTreeSet::new()),
+                locked: Default::default(),
                 fetched_paths: Mutex::new(Vec::new()),
                 released_paths: Mutex::new(Vec::new()),
                 on_prepare_preview: Mutex::new(None),
@@ -302,6 +305,9 @@ mod tests {
             self.opened_paths.lock().unwrap().insert(key.clone());
             if self.placeholders.lock().unwrap().contains(&key) {
                 return Err(std::io::Error::other("file is not available locally"));
+            }
+            if self.locked.load(Ordering::SeqCst) {
+                return Err(std::io::Error::other("file is in use"));
             }
             let resolved = fs::canonicalize(path)?;
             if !classify::strip_verbatim_prefix(&resolved).starts_with(root) {
@@ -2057,21 +2063,92 @@ mod tests {
     }
 
     #[test]
-    fn a_downloaded_document_is_still_freed_when_it_goes_after_a_restart() {
+    fn a_downloaded_document_is_still_freed_after_a_restart() {
+        for (is_turned_off, is_locked) in [(false, false), (true, false), (false, true)] {
+            let mut f = NoteFolder::new("one\n");
+            let id = f.engine.folders()[0].id.clone();
+            let mut kinds = FolderKinds {
+                notes: false,
+                other: false,
+                ..FolderKinds::default()
+            };
+            f.engine.set_kinds(&id, kinds);
+            f.engine.set_downloads_from_cloud(&id, true);
+            f.write("essay.md", long_note(2), f.platform.now_ms());
+            let path = f.folder.join("essay.md");
+            f.platform.set_placeholder(&path, true);
+            f.look();
+            f.look();
+            assert_eq!(f.engine.folders()[0].pending.len(), 1);
+
+            f.reopen();
+            // Turned off before the next look, or in use by something else during it.
+            if is_turned_off {
+                kinds.documents = false;
+                f.engine.set_kinds(&id, kinds);
+            }
+            f.platform.locked.store(is_locked, Ordering::SeqCst);
+            f.look();
+            f.platform.locked.store(false, Ordering::SeqCst);
+            f.look();
+            let sent: &[Sent] = if is_turned_off {
+                &[]
+            } else {
+                &[sent("added", "essay.md", None)]
+            };
+            assert_eq!(f.take(), sent);
+            f.engine.flush_cloud_releases();
+            assert_eq!(f.platform.take_released(), [path]);
+        }
+    }
+
+    #[test]
+    fn a_long_note_cut_short_and_undone_still_goes_when_notes_are_off() {
+        for was_sent in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            let id = f.engine.folders()[0].id.clone();
+            let kinds = FolderKinds {
+                notes: false,
+                other: false,
+                ..FolderKinds::default()
+            };
+            f.engine.set_kinds(&id, kinds);
+            let essay = long_note(2);
+            let saved = f.platform.now_ms();
+            f.save("essay.md", &essay);
+            let (essay, saved) = if was_sent {
+                f.take();
+                let saved = f.platform.now_ms();
+                f.save("essay.md", &(essay.clone() + "more\n"));
+                f.platform.advance_ms(3_700_000);
+                f.look();
+                (essay + "more\n", saved)
+            } else {
+                (essay, saved)
+            };
+            f.save("essay.md", "short\n");
+            assert_eq!(f.engine.folders()[0].pending, []);
+            // The undo gives it its old time back too.
+            f.save_at("essay.md", &essay, saved);
+            f.platform.advance_ms(3_700_000);
+            f.look();
+            let verb = if was_sent { "revised" } else { "added" };
+            assert_eq!(f.take(), [sent(verb, "essay.md", None)]);
+        }
+    }
+
+    #[test]
+    fn a_wait_an_earlier_version_left_for_a_file_sent_as_details_ends() {
         let mut f = NoteFolder::new("one\n");
-        let id = f.engine.folders()[0].id.clone();
-        f.engine.set_downloads_from_cloud(&id, true);
-        f.write("report.pdf", "%PDF", f.platform.now_ms());
-        f.platform
-            .set_placeholder(&f.folder.join("report.pdf"), true);
+        f.save("essay.md", &long_note(2));
+        f.take();
+        f.save("essay.md", &(long_note(2) + "more\n"));
+        f.change_list(|folder| {
+            folder["files"]["essay.md"]["delivery"] = "metadata_only".into();
+        });
+        f.platform.advance_ms(3_700_000);
         f.look();
-        f.look();
-        assert_eq!(f.engine.folders()[0].pending.len(), 1);
-        f.reopen();
-        f.look();
-        assert_eq!(f.take(), [sent("added", "report.pdf", None)]);
-        f.engine.flush_cloud_releases();
-        assert_eq!(f.platform.take_released(), [f.folder.join("report.pdf")]);
+        assert_eq!(f.take(), []);
     }
 
     #[test]

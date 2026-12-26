@@ -3182,10 +3182,6 @@ impl Engine {
             let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) else {
                 continue;
             };
-            // Read again only to check its bytes, so whose copy it is hasn't changed.
-            let is_same_copy = tracked.mtime_ns == READ_AGAIN
-                && new_hash.is_some()
-                && new_hash == tracked.content_hash;
             tracked.fill_last_note_ms();
             tracked.file_id = file.file_id;
             tracked.size_bytes = file.size_bytes;
@@ -3195,8 +3191,7 @@ impl Engine {
             tracked.excluded_before_span = false;
             // Local edits belong to the owner; only freshly cloud-fetched updates
             // remain owned for release by this app.
-            tracked.fetched_from_cloud =
-                arrived_from_cloud || (is_same_copy && tracked.fetched_from_cloud);
+            tracked.fetched_from_cloud = arrived_from_cloud;
 
             if new_hash.is_some() && new_hash == tracked.content_hash {
                 if arrived_from_cloud {
@@ -5873,6 +5868,11 @@ fn drop_unreadable(folder: &mut FolderRecord, rel_path: &str) -> bool {
     if folder.pending.len() == before {
         return false;
     }
+    // If it gets those bytes back, they are still to go.
+    if let Some(tracked) = folder.files.get_mut(rel_path) {
+        tracked.content_hash = None;
+        tracked.mtime_ns = READ_AGAIN;
+    }
     if !folder.pending.iter().any(|ev| ev.backfill) {
         folder.backfill_total = 0;
         folder.backfill_done = 0;
@@ -6076,11 +6076,14 @@ fn remember_left_name(
 /// everything else in its window.
 fn drop_stale_documents(folder: &mut FolderRecord) {
     let files = &mut folder.files;
+    let downloaded = &mut folder.cloud_requested;
     for file in files.values_mut() {
-        if file.kind == FileKind::Note {
+        if file.kind == FileKind::Note || file.delivery != DeliveryMode::Content {
             file.pending_revision_save_ms = None;
             file.pending_revision_hash = None;
-        } else if let Some(text) = &file.last_note_text
+        }
+        if file.kind != FileKind::Note
+            && let Some(text) = &file.last_note_text
             && file.last_sent_hash != Some(sha256_hex(text.as_bytes()))
         {
             // The journal has had the document since, so it no longer holds this text.
@@ -6097,6 +6100,15 @@ fn drop_stale_documents(folder: &mut FolderRecord) {
             Some(file) if file.kind == FileKind::Note => file.content_hash == ev.content_hash,
             Some(file) => {
                 file.content_hash.clone_from(&ev.content_hash);
+                // Until its size or time changes, a copy this app downloaded is still
+                // its own to free.
+                if file.fetched_from_cloud && file.mtime_ns != READ_AGAIN {
+                    downloaded.push(CloudRequestedFile {
+                        rel_path: ev.rel_path.clone(),
+                        size_bytes: file.size_bytes,
+                        mtime_ns: file.mtime_ns,
+                    });
+                }
                 file.mtime_ns = READ_AGAIN;
                 true
             }
