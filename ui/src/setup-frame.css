@@ -403,6 +403,16 @@
   .setup-frame .setup-progress-text {
     margin-inline-start: 0;
   }
+
+  .setup-frame .wizard-step-title {
+    font-size: clamp(20px, 11.5vw - 7px, 34px) !important;
+  }
+}
+
+@media (max-width: 300px) {
+  .setup-frame .setup-switch-row > label {
+    flex-wrap: wrap;
+  }
 }
 
 .setup-frame .setup-dot {
