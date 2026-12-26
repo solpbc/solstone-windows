@@ -992,6 +992,34 @@ fn scheduled_download_action_with_cost(
     }
 }
 
+/// Only a retained, authenticated selection can supply an install action.
+/// An empty cache is normal when the owner hasn't downloaded the offer.
+fn restore_pending(
+    state: &mut UpdateState,
+    scan: Option<DualCacheScan>,
+    cleanup: Result<(), String>,
+) -> Option<VelopackAsset> {
+    if let Err(error) = cleanup {
+        tracing::warn!(target: "update", %error, "pending cache cleanup failed");
+        reduce(state, UpdateEvent::PendingMissing);
+    } else if let Some(scan) = scan {
+        if let Some(selected) = scan.selected {
+            let asset = into_admitted(selected).asset;
+            reduce(
+                state,
+                UpdateEvent::Downloaded {
+                    version: asset.Version.clone(),
+                },
+            );
+            return Some(asset);
+        }
+        if scan.rejected || !scan.deferred_expired.is_empty() || state.expects_package() {
+            reduce(state, UpdateEvent::PendingMissing);
+        }
+    }
+    None
+}
+
 impl UpdateController {
     /// Build the controller: construct the `UpdateManager` (`None` if the app is
     /// not Velopack-installed), load persisted prefs+status, and rehydrate any
@@ -1009,11 +1037,7 @@ impl UpdateController {
             Err(_) => observer_update::fresh_update_document(),
         };
 
-        let mut state = UpdateState::new();
-        state.prefs = doc.prefs;
-        state.explicit_choices = doc.explicit_choices.unwrap_or_default();
-        state.status = doc.status;
-        state.config_valid = manager.is_some();
+        let mut state = UpdateState::from_document(doc, manager.is_some());
 
         let mut staged_asset = None;
         if restore_pending {
@@ -1051,39 +1075,8 @@ impl UpdateController {
                         });
                         let keep = scan.as_ref().map(keep_names_for_scan).unwrap_or_default();
                         let keep_refs: Vec<&str> = keep.iter().map(String::as_str).collect();
-                        let rejected = scan.as_ref().is_some_and(|s| s.rejected);
-                        let has_deferred = scan
-                            .as_ref()
-                            .is_some_and(|s| !s.deferred_expired.is_empty());
-                        if let Some(admitted) = scan.and_then(|s| s.selected).map(into_admitted) {
-                            match retain_pending_with_auth(m, &state_root, &keep_refs) {
-                                Ok(()) => {
-                                    reduce(
-                                        &mut state,
-                                        UpdateEvent::Downloaded {
-                                            version: admitted.asset.Version.clone(),
-                                        },
-                                    );
-                                    staged_asset = Some(admitted.asset);
-                                }
-                                Err(error) => {
-                                    tracing::warn!(target: "update", %error, "pending cache cleanup failed");
-                                    reduce(&mut state, UpdateEvent::PendingMissing);
-                                }
-                            }
-                        } else {
-                            let outcome_staged_or_found = matches!(
-                                state.status.last_check_outcome,
-                                Some(UpdateOutcome::Staged) | Some(UpdateOutcome::Found)
-                            );
-                            if let Err(error) = retain_pending_with_auth(m, &state_root, &keep_refs)
-                            {
-                                tracing::warn!(target: "update", %error, "pending cache cleanup failed");
-                            }
-                            if rejected || has_deferred || outcome_staged_or_found {
-                                reduce(&mut state, UpdateEvent::PendingMissing);
-                            }
-                        }
+                        let cleanup = retain_pending_with_auth(m, &state_root, &keep_refs);
+                        staged_asset = restore_pending(&mut state, scan, cleanup);
                     }
                 }
                 Err(error) => {
@@ -1523,14 +1516,14 @@ impl UpdateController {
         };
         let info = {
             let rt = self.inner.rt.lock().expect("update rt");
-            match &rt.available_info {
-                Some(i) => i.clone(),
-                None => return,
+            let Some(info) = &rt.available_info else {
+                return;
+            };
+            if !self.try_begin() {
+                return;
             }
+            info.clone()
         };
-        if !self.try_begin() {
-            return;
-        }
         self.signal(UpdateEvent::DownloadStarted);
 
         let (tx, rx) = mpsc::channel::<i16>();
@@ -1728,8 +1721,15 @@ impl UpdateController {
     }
 
     pub fn dismiss(&self) {
-        self.inner.rt.lock().expect("update rt").available_info = None;
-        self.apply(UpdateEvent::Dismissed);
+        {
+            let mut rt = self.inner.rt.lock().expect("update rt");
+            if self.inner.busy.load(Ordering::SeqCst) {
+                return;
+            }
+            rt.available_info = None;
+            reduce(&mut rt.state, UpdateEvent::Dismissed);
+        }
+        self.emit();
     }
 
     pub fn set_auto_check(&self, on: bool) {
@@ -2328,6 +2328,126 @@ mod boundary_tests {
             now,
         );
         manager_with_source_version(root, source, helper_bytes, version)
+    }
+
+    fn reopen(text: &str) -> UpdateState {
+        let doc = observer_update::load_update_document(text).unwrap();
+        UpdateState::from_document(observer_update::open_update_document(doc), true)
+    }
+
+    fn save(state: &UpdateState) -> String {
+        let rt = Mutex::new(Runtime {
+            state: state.clone(),
+            available_info: None,
+            staged_asset: None,
+            last_automatic_failure_at: None,
+        });
+        let mut saved = String::new();
+        persist_runtime(&rt, |doc| {
+            saved = serde_json::to_string(doc).unwrap();
+            Ok(())
+        })
+        .unwrap();
+        saved
+    }
+
+    fn empty_scan() -> DualCacheScan {
+        DualCacheScan {
+            selected: None,
+            deferred_expired: Vec::new(),
+            rejected: false,
+            last_deferred_reason: None,
+        }
+    }
+
+    #[test]
+    fn old_results_survive_two_restarts_without_inventing_a_check_or_package() {
+        use observer_update::{Recovery, UpdateDisplay};
+        // Both 2.0.84 and 2.0.85 wrote this shape. Neither can tell a
+        // dismissed failure from a successful "up_to_date" check.
+        for (outcome, version, failed, display, recovery) in [
+            ("found", Some("2.0.85"), false, UpdateDisplay::Quiet, None),
+            ("up_to_date", None, false, UpdateDisplay::Quiet, None),
+            (
+                "failed",
+                None,
+                false,
+                UpdateDisplay::Failed,
+                Some(Recovery::Check),
+            ),
+            (
+                "failed",
+                Some("2.0.86"),
+                true,
+                UpdateDisplay::FailedWithAvailable,
+                Some(Recovery::Check),
+            ),
+            (
+                "staged",
+                Some("2.0.86"),
+                false,
+                UpdateDisplay::Failed,
+                Some(Recovery::Install),
+            ),
+            (
+                "found",
+                Some("2.0.85"),
+                true,
+                UpdateDisplay::Failed,
+                Some(Recovery::Install),
+            ),
+        ] {
+            let mut text = serde_json::json!({
+                "prefs":{"auto_check":false,"interval":"week","auto_download":false},
+                "status":{"last_checked_at":123,"last_check_outcome":outcome,
+                    "available_version":version,"failed_with_available":failed},
+                "daily_background":true,
+                "explicit_choices":{"auto_check":false,"interval":"week","auto_download":false}
+            })
+            .to_string();
+            for _ in 0..2 {
+                let mut s = reopen(&text);
+                s.reconcile_installed_version(&semver::Version::parse("2.0.84").unwrap());
+                assert!(restore_pending(&mut s, Some(empty_scan()), Ok(())).is_none());
+                let v = s.view(true);
+                assert_eq!((v.display, v.recovery), (display, recovery));
+                assert_eq!(v.actions.can_dismiss, recovery.is_some());
+                assert_eq!(v.actions.can_retry, recovery == Some(Recovery::Check));
+                assert!(
+                    !v.actions.can_download && !v.actions.can_install && v.actions.can_check_now
+                );
+                assert_eq!(v.last_checked_at, Some(123));
+                assert_eq!(v.available_version.as_deref(), version);
+                assert!(!v.prefs.auto_check && !v.prefs.auto_download);
+                let saved = s.status.clone();
+                if recovery.is_some() {
+                    reduce(&mut s, UpdateEvent::Dismissed);
+                    assert_eq!(s.view(true).display, UpdateDisplay::Quiet);
+                    assert_eq!(s.notice(), None);
+                }
+                text = save(&s);
+                assert_eq!(reopen(&text).status, saved);
+            }
+        }
+    }
+
+    #[test]
+    fn startup_package_errors_override_quiet_history() {
+        for (rejected, expired, cleanup) in [
+            (true, false, Ok(())),
+            (false, true, Ok(())),
+            (false, false, Err("cleanup".to_owned())),
+        ] {
+            let mut s = reopen(r#"{"status":{"last_check_outcome":"up_to_date"}}"#);
+            let mut scan = empty_scan();
+            scan.rejected = rejected;
+            if expired {
+                scan.deferred_expired.push(NAME.to_owned());
+            }
+            assert!(restore_pending(&mut s, Some(scan), cleanup).is_none());
+            assert_eq!(s.notice(), Some(UpdateNotice::InstallFailed));
+            assert!(!s.view(true).actions.can_install);
+        }
     }
 
     #[test]

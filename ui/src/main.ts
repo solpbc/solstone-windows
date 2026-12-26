@@ -558,6 +558,7 @@ const STORE_APPS_LABEL =
 // state text never claims "up to date" without an earned up-to-date result.
 
 type UpdateDisplayKind =
+  | "quiet"
   | "never_checked"
   | "up_to_date"
   | "checking"
@@ -5526,10 +5527,12 @@ function renderStorageCard(): HTMLElement {
 }
 
 function renderUpdatesCard(): HTMLElement {
+  const glance = text("div", latestUpdate ? updateHeadline(latestUpdate) : t("windows.ui.notavailablerightnow"));
+  if (latestUpdate?.display === "quiet") lastCheckedEl = glance;
   return homeCard(
     t("windows.desktop.shared.settings.updates"),
-    text("div", latestUpdate ? updateHeadline(latestUpdate) : t("windows.ui.notavailablerightnow")),
-    actionButton(t("windows.desktop.shared.updates.checknow"), undefined, latestUpdate !== null, () => void invoke("update_check_now")),
+    glance,
+    actionButton(t("windows.desktop.shared.updates.checknow"), undefined, latestUpdate?.actions.can_check_now ?? false, () => void invoke("update_check_now")),
   );
 }
 
@@ -12027,8 +12030,12 @@ function setLatestHealth(dump: HealthDump | null): void {
 
 // Mirror of observer_update::last_checked_relative (the Rust-tested canonical
 // spec, where the <60s "just now" threshold is pinned). This ticks the live clock.
-function lastCheckedRelative(checkedAt: number | null, secsNow: number): string {
+function lastCheckedRelative(view: UpdateView, secsNow: number): string {
+  const checkedAt = view.last_checked_at;
   if (checkedAt == null) {
+    if (view.display !== "never_checked") {
+      return t("windows.import.discovery.repeatmeta", { when: t("windows.ui.unknown") });
+    }
     return t("windows.desktop.shared.updates.nevercheckedforupdates");
   }
   const secs = Math.max(0, secsNow - checkedAt);
@@ -12054,6 +12061,8 @@ function updateHeadline(view: UpdateView): string {
     return stagedV ? t("windows.ui.installingsolstone", { "v": String(stagedV) }) : t("windows.ui.installing");
   }
   switch (view.display) {
+    case "quiet":
+      return lastCheckedRelative(view, nowSecs());
     case "never_checked":
       return t("windows.ui.notcheckedforupdatesyet");
     case "up_to_date":
@@ -12097,23 +12106,13 @@ function costDeferralText(deferral: "metered" | "roaming" | "restricted" | "unkn
   }
 }
 
-// The quiet subtitle under the headline. `live` marks the last-checked clock so
-// the 1s tick only rewrites those states; static subtitles never tick. Returns
-// null where the headline + progress bar already say everything (checking,
-// downloading).
-function updateSubtitle(
-  view: UpdateView,
-  secsNow: number,
-): { text: string; live: boolean } | null {
+function updateSubtitle(view: UpdateView): string | null {
   if (view.activity === "installing") {
-    return { text: t("windows.ui.thisonlytakesamoment"), live: false };
+    return t("windows.ui.thisonlytakesamoment");
   }
   if (view.display === "checking" || view.activity === "checking") {
     if (view.downloaded_version) {
-      return {
-        text: t("windows.ui.solstonearg0installsthenexttimethesolstoneappsta", { "arg0": String(view.downloaded_version) }),
-        live: false,
-      };
+      return t("windows.ui.solstonearg0installsthenexttimethesolstoneappsta", { "arg0": String(view.downloaded_version) });
     }
     return null;
   }
@@ -12132,30 +12131,20 @@ function updateSubtitle(
     } else if (view.recovery === "install") {
       text += t("windows.ui.theupdatecouldntbeinstalled");
     }
-    return { text, live: false };
+    return text;
   }
   if (view.cost_deferral) {
-    return { text: costDeferralText(view.cost_deferral), live: false };
+    return costDeferralText(view.cost_deferral);
   }
-  switch (view.display) {
-    case "never_checked":
-      return {
-        text: view.prefs.auto_check
-          ? t("windows.ui.automaticchecksareon")
-          : t("windows.ui.automaticchecksareoff"),
-        live: false,
-      };
-    case "unavailable":
-      return {
-        text: t("windows.ui.downloadthelatestfromsolstoneappdownloadwindows"),
-        live: false,
-      };
-    case "up_to_date":
-    case "available":
-    case "failed":
-    case "failed_with_available":
-      return { text: lastCheckedRelative(view.last_checked_at, secsNow), live: true };
+  if (view.display === "never_checked") {
+    return view.prefs.auto_check
+      ? t("windows.ui.automaticchecksareon")
+      : t("windows.ui.automaticchecksareoff");
   }
+  if (view.display === "unavailable") {
+    return t("windows.ui.downloadthelatestfromsolstoneappdownloadwindows");
+  }
+  return null;
 }
 
 function actionButton(
@@ -12413,7 +12402,7 @@ function renderUpdatesSection(view: UpdateView): HTMLElement {
 
   // Focal state headline + a quiet subtitle (the macOS Updates header hierarchy),
   // not another label : value row. The headline carries the contract state id.
-  const headline = automation(text("div", updateHeadline(view)), ids["settings.updates.state"]);
+  const headline = automation(document.createElement("div"), ids["settings.updates.state"]);
   headline.style.fontSize = "16px";
   headline.style.fontWeight = "650";
   headline.style.color = "var(--fg)";
@@ -12421,34 +12410,21 @@ function renderUpdatesSection(view: UpdateView): HTMLElement {
   headline.style.margin = "0";
   pane.append(headline);
 
-  // The last-checked clock lives in the subtitle and ticks live (<60s "just
-  // now") only where the subtitle *is* the clock; static subtitles (staged,
-  // unavailable, never-checked) never tick, so lastCheckedEl stays null there.
-  lastCheckedEl = null;
-  const subtitle = updateSubtitle(view, nowSecs());
-  if (subtitle) {
-    const sub = text("div", subtitle.text);
-    sub.style.fontSize = "13px";
-    sub.style.color = "var(--fg-subtle)";
-    sub.style.margin = "3px 0 0";
-    if (subtitle.live) {
-      automation(sub, ids["settings.updates.lastChecked"]);
-      lastCheckedEl = sub;
+  // The time is the entire message when the last result has been dismissed
+  // or can't be confirmed. Keep one live clock in either position.
+  lastCheckedEl = automation(text("div", lastCheckedRelative(view, nowSecs())), ids["settings.updates.lastChecked"]);
+  if (view.display === "quiet") {
+    headline.append(lastCheckedEl);
+  } else {
+    headline.textContent = updateHeadline(view);
+    const subtitle = updateSubtitle(view);
+    const lines = subtitle ? [text("div", subtitle), lastCheckedEl] : [lastCheckedEl];
+    for (const line of lines) {
+      line.style.fontSize = "13px";
+      line.style.color = "var(--fg-subtle)";
+      line.style.margin = "3px 0 0";
+      pane.append(line);
     }
-    pane.append(sub);
-  }
-  // Always render settings.updates.lastChecked regardless of state (including checking,
-  // downloading, staged, and never-checked).
-  if (lastCheckedEl == null) {
-    const lastCheckedDiv = automation(
-      text("div", lastCheckedRelative(view.last_checked_at, nowSecs())),
-      ids["settings.updates.lastChecked"],
-    );
-    lastCheckedDiv.style.fontSize = "13px";
-    lastCheckedDiv.style.color = "var(--fg-subtle)";
-    lastCheckedDiv.style.margin = "3px 0 0";
-    lastCheckedEl = lastCheckedDiv;
-    pane.append(lastCheckedDiv);
   }
 
   // Progress — determinate for a download, an indeterminate sweep while a check
@@ -12507,7 +12483,7 @@ function renderUpdatesSection(view: UpdateView): HTMLElement {
   if ((view.display === "failed" || view.display === "failed_with_available" || view.recovery === "download") && view.recovery !== "install") {
     const isDownloadRecovery = view.recovery === "download";
     actions.append(
-      actionButton(t("windows.desktop.shared.settings.textcontent"), ids["settings.updates.retry"], isDownloadRecovery ? a.can_download : a.can_retry, () => {
+      actionButton(t("windows.desktop.shared.settings.textcontent"), ids["settings.updates.retry"], a.can_retry, () => {
         if (isDownloadRecovery) {
           void invoke("update_download");
         } else {
@@ -14990,7 +14966,7 @@ export function start(): void {
   setInterval(() => {
     if (settingsInactive()) return;
     if (lastCheckedEl && latestUpdate) {
-      const nextText = lastCheckedRelative(latestUpdate.last_checked_at, nowSecs());
+      const nextText = lastCheckedRelative(latestUpdate, nowSecs());
       if (lastCheckedEl.textContent !== nextText) {
         lastCheckedEl.textContent = nextText;
       }

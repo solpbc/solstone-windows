@@ -2,6 +2,7 @@
 // Copyright (c) 2026 sol pbc
 
 export type UpdateDisplayKind =
+  | "quiet"
   | "never_checked"
   | "up_to_date"
   | "checking"

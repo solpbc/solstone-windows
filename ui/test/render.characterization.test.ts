@@ -331,6 +331,25 @@ describe("settings renderer characterization", () => {
     },
   );
 
+  it.each([null, 1_700_000_000])("keeps one clock and a working check for quiet history at %s", (when) => {
+    const dump = observingDump();
+    app.__test__.setRoute("updates");
+    app.__test__.setHealth(dump);
+    app.__test__.setUpdate(updateView("quiet", { last_checked_at: when, available_version: "2.0.86" }));
+    app.__test__.renderSettings(dump);
+
+    const headline = present(ids["settings.updates.state"]);
+    const clock = present(ids["settings.updates.lastChecked"]);
+    expect(headline.contains(clock)).toBe(true);
+    expect(clock.textContent?.trim()).toBeTruthy();
+    for (const key of ["download", "install", "retry", "dismiss", "notes"]) {
+      absent(ids[`settings.updates.${key}`]);
+    }
+    invokeMock.mockClear();
+    (present(ids["settings.updates.checkNow"]) as HTMLButtonElement).click();
+    expect(invokeMock).toHaveBeenCalledWith("update_check_now");
+  });
+
   it("download failure recovery invokes update_download", async () => {
     const dump = observingDump();
     app.__test__.setRoute("updates");

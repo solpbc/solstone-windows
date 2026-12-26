@@ -486,6 +486,7 @@ fn update_line(notice: UpdateNotice) -> String {
         UpdateNotice::Ready => message("windows.tray.updateready", &[]),
         UpdateNotice::Available => message("windows.tray.updateavailable", &[]),
         UpdateNotice::CheckFailed => message("windows.tray.updatecheckfailed", &[]),
+        UpdateNotice::InstallFailed => message("windows.ui.couldntinstallupdate", &[]),
     }
 }
 

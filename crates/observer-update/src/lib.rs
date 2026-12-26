@@ -382,6 +382,9 @@ pub struct UpdateState {
     pub download_failed: bool,
     #[serde(default)]
     pub install_failed: bool,
+    /// The check history remains intact when the owner closes its message.
+    #[serde(skip)]
+    quiet: bool,
     #[serde(default)]
     pub prefs: UpdatePrefs,
     /// Owner choices carried through every save, including a background status write.
@@ -409,6 +412,7 @@ impl Default for UpdateState {
             cost_deferral: None,
             download_failed: false,
             install_failed: false,
+            quiet: false,
             prefs: UpdatePrefs::default(),
             explicit_choices: ExplicitUpdateChoices::default(),
             config_valid: true,
@@ -419,6 +423,29 @@ impl Default for UpdateState {
 impl UpdateState {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Older dismissals could write the same result as a successful check.
+    /// Keep the time and outcome without claiming a saved success is current.
+    pub fn from_document(doc: UpdateDocument, config_valid: bool) -> Self {
+        Self {
+            prefs: doc.prefs,
+            explicit_choices: doc.explicit_choices.unwrap_or_default(),
+            quiet: doc.status.last_check_outcome == Some(UpdateOutcome::UpToDate),
+            status: doc.status,
+            config_valid,
+            ..Self::default()
+        }
+    }
+
+    /// An empty cache is expected before a download. Older missing packages
+    /// were saved as Found with the failure flag after the first restart.
+    pub fn expects_package(&self) -> bool {
+        match self.status.last_check_outcome {
+            Some(UpdateOutcome::Staged) => true,
+            Some(UpdateOutcome::Found) => self.status.failed_with_available,
+            _ => false,
+        }
     }
 
     /// Owner setter. Records the choice and the effective preference together.
@@ -470,9 +497,39 @@ impl UpdateState {
         self.staged.is_some()
     }
 
-    /// The honest display state the UI paints. "up to date" requires a completed
-    /// feed check satisfied by the installed version; before any check it is
-    /// `NeverChecked`, never a false "up to date".
+    /// A saved version is history. Only live objects can advertise an update.
+    fn recovery(&self) -> Option<Recovery> {
+        if !self.config_valid || self.quiet {
+            None
+        } else if self.install_failed || (!self.is_staged() && self.expects_package()) {
+            Some(Recovery::Install)
+        } else if self.download_failed {
+            Some(Recovery::Download)
+        } else if self.status.last_check_outcome == Some(UpdateOutcome::Failed) {
+            Some(Recovery::Check)
+        } else {
+            None
+        }
+    }
+
+    /// The tray, icon and settings badge keep their settled notice during a check.
+    pub fn notice(&self) -> Option<UpdateNotice> {
+        if !self.config_valid {
+            return None;
+        }
+        if self.is_staged() {
+            return Some(UpdateNotice::Ready);
+        }
+        if self.available.is_some() {
+            return Some(UpdateNotice::Available);
+        }
+        match self.recovery() {
+            Some(Recovery::Install) => Some(UpdateNotice::InstallFailed),
+            Some(Recovery::Check) => Some(UpdateNotice::CheckFailed),
+            Some(Recovery::Download) | None => None,
+        }
+    }
+
     pub fn display(&self) -> UpdateDisplay {
         if !self.config_valid {
             return UpdateDisplay::Unavailable;
@@ -480,97 +537,38 @@ impl UpdateState {
         match self.activity {
             UpdateActivity::Checking => return UpdateDisplay::Checking,
             UpdateActivity::Downloading => return UpdateDisplay::Downloading,
-            // Applying the staged update; about to relaunch.
             UpdateActivity::Installing => return UpdateDisplay::Staged,
             UpdateActivity::Idle => {}
         }
-        self.settled_display()
-    }
-
-    /// The display with no check or download in flight: what the owner is left with
-    /// once the current one ends, and what the update notice is read from.
-    fn settled_display(&self) -> UpdateDisplay {
         if self.is_staged() {
             return UpdateDisplay::Staged;
         }
-        if self.install_failed {
-            return UpdateDisplay::Failed;
+        if self.quiet {
+            return UpdateDisplay::Quiet;
         }
-        if self.download_failed {
-            return if self.available.is_some() {
-                UpdateDisplay::FailedWithAvailable
-            } else {
-                UpdateDisplay::Failed
-            };
-        }
-        if matches!(self.status.last_check_outcome, Some(UpdateOutcome::Failed)) {
-            if self.status.failed_with_available {
-                return UpdateDisplay::FailedWithAvailable;
-            } else {
-                return UpdateDisplay::Failed;
-            }
-        }
-        if self.available.is_some() {
-            return UpdateDisplay::Available;
-        }
-        match self.status.last_check_outcome {
-            Some(UpdateOutcome::UpToDate) => UpdateDisplay::UpToDate,
-            // Found/Staged without a live transient: fall back to failed / failed-with-available
-            // rather than claiming an up-to-date state after losing or missing files.
-            Some(UpdateOutcome::Found) | Some(UpdateOutcome::Staged) => {
-                if self.status.failed_with_available {
-                    UpdateDisplay::FailedWithAvailable
-                } else {
-                    UpdateDisplay::Failed
-                }
-            }
-            None => UpdateDisplay::NeverChecked,
-            Some(UpdateOutcome::Failed) => unreachable!(),
-        }
-    }
-
-    /// The update the tray menu names on its update line, if any. The icon's dot and
-    /// the updates row's badge show exactly when this is `Some`, so the dot always has
-    /// words in the menu. Read from the settled state, so a check or a download in
-    /// flight never takes the line away and puts it back.
-    pub fn notice(&self) -> Option<UpdateNotice> {
-        if !self.config_valid {
-            return None;
-        }
-        match self.settled_display() {
-            UpdateDisplay::Staged => Some(UpdateNotice::Ready),
-            UpdateDisplay::Available | UpdateDisplay::FailedWithAvailable => {
-                Some(UpdateNotice::Available)
-            }
-            // A download or install that failed still has a version waiting.
-            UpdateDisplay::Failed
-                if (self.download_failed || self.install_failed)
-                    && self.status.available_version.is_some() =>
+        match self.recovery() {
+            Some(Recovery::Check)
+                if self.status.failed_with_available && self.status.available_version.is_some() =>
             {
-                Some(UpdateNotice::Available)
+                UpdateDisplay::FailedWithAvailable
             }
-            UpdateDisplay::Failed => Some(UpdateNotice::CheckFailed),
-            _ => None,
+            Some(Recovery::Download) if self.available.is_some() => {
+                UpdateDisplay::FailedWithAvailable
+            }
+            Some(_) => UpdateDisplay::Failed,
+            None if self.available.is_some() => UpdateDisplay::Available,
+            None => match self.status.last_check_outcome {
+                Some(UpdateOutcome::UpToDate) => UpdateDisplay::UpToDate,
+                None => UpdateDisplay::NeverChecked,
+                _ => UpdateDisplay::Quiet,
+            },
         }
     }
 
     /// The full computed snapshot pushed to the webview over `update://changed`.
     pub fn view(&self, explicit_allowed: bool) -> UpdateView {
         let display = self.display();
-        let recovery = if self.install_failed {
-            Some(Recovery::Install)
-        } else if self.download_failed {
-            Some(Recovery::Download)
-        } else if self.status.last_check_outcome == Some(UpdateOutcome::Failed)
-            || matches!(
-                display,
-                UpdateDisplay::Failed | UpdateDisplay::FailedWithAvailable
-            )
-        {
-            Some(Recovery::Check)
-        } else {
-            None
-        };
+        let recovery = self.recovery();
         UpdateView {
             display,
             notice: self.notice(),
@@ -595,7 +593,7 @@ impl UpdateState {
             installs_next_start: self.is_staged(),
             recovery,
             prefs: self.prefs,
-            actions: UpdateActions::derive(self, display, explicit_allowed),
+            actions: UpdateActions::derive(self, recovery, explicit_allowed),
         }
     }
 }
@@ -604,6 +602,8 @@ impl UpdateState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum UpdateDisplay {
+    /// Only the last check time is shown.
+    Quiet,
     /// No check has ever completed.
     NeverChecked,
     /// Last check confirmed the running version is current.
@@ -632,6 +632,7 @@ pub enum UpdateNotice {
     Ready,
     Available,
     CheckFailed,
+    InstallFailed,
 }
 
 /// Recovery action available to the owner after a failure.
@@ -661,7 +662,7 @@ pub struct UpdateActions {
 
 impl UpdateActions {
     /// Derive actionability from state. Check-now remains enabled while staged.
-    pub fn derive(state: &UpdateState, display: UpdateDisplay, explicit_allowed: bool) -> Self {
+    fn derive(state: &UpdateState, recovery: Option<Recovery>, explicit_allowed: bool) -> Self {
         let in_flight = state.in_flight();
         let is_staged = state.is_staged();
         let config_valid = state.config_valid;
@@ -678,10 +679,7 @@ impl UpdateActions {
             }
             (None, _) => false,
         };
-        let failed = matches!(
-            display,
-            UpdateDisplay::Failed | UpdateDisplay::FailedWithAvailable
-        );
+        let can_download = config_valid && !in_flight && explicit_allowed && has_unadmitted_target;
 
         Self {
             can_check_now: config_valid && !in_flight,
@@ -689,10 +687,16 @@ impl UpdateActions {
                 state.activity,
                 UpdateActivity::Checking | UpdateActivity::Downloading
             ),
-            can_download: config_valid && !in_flight && explicit_allowed && has_unadmitted_target,
-            can_install: !in_flight && is_staged,
-            can_retry: config_valid && !in_flight && failed,
-            can_dismiss: !in_flight && (state.available.is_some() || failed),
+            can_download,
+            can_install: config_valid && !in_flight && is_staged,
+            can_retry: match recovery {
+                Some(Recovery::Download) => can_download,
+                Some(Recovery::Check) => !in_flight && !is_staged,
+                _ => false,
+            },
+            can_dismiss: config_valid
+                && !in_flight
+                && (state.available.is_some() || recovery.is_some()),
             frequency_enabled: state.prefs.auto_check,
         }
     }
@@ -823,28 +827,23 @@ pub fn reduce(state: &mut UpdateState, event: UpdateEvent) {
             state.install_failed = false;
         }
         UpdateEvent::InstallFailed => {
+            state.quiet = false;
             state.activity = UpdateActivity::Idle;
             state.install_failed = true;
         }
         UpdateEvent::Dismissed => {
-            state.install_failed = false;
-            state.activity = UpdateActivity::Idle;
+            if state.in_flight() || (state.available.is_none() && state.recovery().is_none()) {
+                return;
+            }
+            state.quiet = true;
             state.available = None;
             state.download_pct = None;
             state.cost_deferral = None;
             state.download_failed = false;
-            // Clear a failed block so the pane returns to its last durable state.
-            if matches!(state.status.last_check_outcome, Some(UpdateOutcome::Failed)) {
-                state.status.last_check_outcome = state
-                    .status
-                    .available_version
-                    .as_ref()
-                    .map(|_| UpdateOutcome::Found)
-                    .or(Some(UpdateOutcome::UpToDate));
-                state.status.failed_with_available = false;
-            }
+            state.install_failed = false;
         }
         UpdateEvent::CheckResult { now, result } => {
+            state.quiet = false;
             state.install_failed = false;
             state.activity = UpdateActivity::Idle;
             state.status.last_checked_at = Some(now);
@@ -880,6 +879,7 @@ pub fn reduce(state: &mut UpdateState, event: UpdateEvent) {
             }
         }
         UpdateEvent::Downloaded { version } => {
+            state.quiet = false;
             state.activity = UpdateActivity::Idle;
             state.download_pct = None;
             state.available = None;
@@ -892,6 +892,7 @@ pub fn reduce(state: &mut UpdateState, event: UpdateEvent) {
             state.staged = Some(StagedUpdate { version });
         }
         UpdateEvent::CheckFailed { now } => {
+            state.quiet = false;
             state.install_failed = false;
             state.activity = UpdateActivity::Idle;
             state.download_pct = None;
@@ -903,6 +904,7 @@ pub fn reduce(state: &mut UpdateState, event: UpdateEvent) {
             state.status.failed_with_available = state.status.available_version.is_some();
         }
         UpdateEvent::DownloadFailed => {
+            state.quiet = false;
             state.install_failed = false;
             state.activity = UpdateActivity::Idle;
             state.download_pct = None;
@@ -914,6 +916,7 @@ pub fn reduce(state: &mut UpdateState, event: UpdateEvent) {
             state.download_failed = false;
         }
         UpdateEvent::PendingMissing => {
+            state.quiet = false;
             state.activity = UpdateActivity::Idle;
             state.staged = None;
             state.install_failed = true;
@@ -2184,5 +2187,105 @@ mod installed_offer_tests {
         assert_eq!(s.view(true).notice, s.notice());
         let json = serde_json::to_value(s.view(true)).unwrap();
         assert_eq!(json["notice"], "available");
+    }
+    #[test]
+    fn dismiss_leaves_the_failed_check_intact_until_another_result() {
+        for previous_offer in [false, true] {
+            let mut s = UpdateState::new();
+            if previous_offer {
+                found(&mut s, "2.0.86");
+            }
+            reduce(&mut s, UpdateEvent::CheckFailed { now: 20 });
+            let failed = s.status.clone();
+            reduce(&mut s, UpdateEvent::Dismissed);
+            assert_eq!(s.status, failed);
+            assert_quiet(&s);
+            reduce(&mut s, UpdateEvent::CheckStarted);
+            assert!(!s.view(true).actions.can_check_now);
+            reduce(&mut s, UpdateEvent::CheckFailed { now: 30 });
+            let v = s.view(true);
+            assert_eq!(v.notice, Some(UpdateNotice::CheckFailed));
+            assert_eq!(v.recovery, Some(Recovery::Check));
+            assert!(v.actions.can_retry && !v.actions.can_download);
+            reduce(
+                &mut s,
+                UpdateEvent::CheckResult {
+                    now: 40,
+                    result: CheckOutcome::UpToDate,
+                },
+            );
+            assert_eq!(s.display(), UpdateDisplay::UpToDate);
+            assert_eq!(s.status.last_checked_at, Some(40));
+        }
+    }
+
+    fn assert_quiet(s: &UpdateState) {
+        let v = s.view(true);
+        assert_eq!(v.notice, None, "{v:?}");
+        assert_eq!(v.recovery, None);
+        assert_eq!(v.display, UpdateDisplay::Quiet);
+        assert_eq!(v.last_checked_at, s.status.last_checked_at);
+        let a = v.actions;
+        assert!(a.can_check_now);
+        assert!(!a.can_dismiss && !a.can_retry && !a.can_download && !a.can_install);
+    }
+
+    #[test]
+    fn dismiss_closes_an_offer_without_a_failure_or_a_download() {
+        let mut s = UpdateState::new();
+        found(&mut s, "2.0.86");
+        let offer = s.status.clone();
+        reduce(&mut s, UpdateEvent::Dismissed);
+        assert_eq!(s.status, offer);
+        assert_quiet(&s);
+        found(&mut s, "2.0.86");
+        assert!(s.view(true).actions.can_download);
+        reduce(&mut s, UpdateEvent::DownloadStarted);
+        reduce(&mut s, UpdateEvent::Dismissed);
+        assert_eq!(s.display(), UpdateDisplay::Downloading);
+        reduce(&mut s, UpdateEvent::DownloadFailed);
+        assert!(s.view(true).actions.can_retry);
+        assert!(!s.view(false).actions.can_retry);
+        reduce(&mut s, UpdateEvent::Dismissed);
+        assert_quiet(&s);
+    }
+
+    #[test]
+    fn a_saved_offer_is_history_until_the_next_check() {
+        let mut s = UpdateState::new();
+        found(&mut s, "2.0.86");
+        reduce(&mut s, UpdateEvent::DownloadStarted);
+        let mut resumed = UpdateState::new();
+        resumed.status = s.status.clone();
+        assert_quiet(&resumed);
+        reduce(&mut resumed, UpdateEvent::CheckFailed { now: 2 });
+        assert_eq!(resumed.display(), UpdateDisplay::FailedWithAvailable);
+        assert_eq!(resumed.notice(), Some(UpdateNotice::CheckFailed));
+        assert!(!resumed.view(true).actions.can_download);
+    }
+
+    #[test]
+    fn dismissing_an_install_warning_keeps_the_verified_package() {
+        let mut s = UpdateState::new();
+        reduce(
+            &mut s,
+            UpdateEvent::Downloaded {
+                version: "2.0.86".into(),
+            },
+        );
+        reduce(&mut s, UpdateEvent::InstallFailed);
+        let v = s.view(true);
+        assert_eq!(v.recovery, Some(Recovery::Install));
+        assert!(v.actions.can_dismiss);
+        reduce(&mut s, UpdateEvent::Dismissed);
+        let ready = s.view(true);
+        assert_eq!(ready.notice, Some(UpdateNotice::Ready));
+        assert!(ready.actions.can_install && !ready.actions.can_dismiss);
+        assert_eq!(ready.recovery, None);
+        reduce(&mut s, UpdateEvent::PendingMissing);
+        let lost = s.view(true);
+        assert_eq!(lost.recovery, Some(Recovery::Install));
+        assert!(!lost.actions.can_retry && !lost.actions.can_install);
+        assert_eq!(lost.notice, Some(UpdateNotice::InstallFailed));
     }
 }

@@ -13,6 +13,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- after a failed check for updates, choosing "dismiss" could make the app say it was up to date. dismissing an update could make it look like the check failed. reopening the app before downloading the update could make it look like the install failed.
 - if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
 - a file with accented letters, a long dash, or characters from a language like Japanese, Korean or Hindi in its name could stop all your folders from syncing, even after you reopened the app. a picture with a name like that could stop your screenshots the same way.
 - a WebP picture that was cut short could stop your screenshots from syncing too.
