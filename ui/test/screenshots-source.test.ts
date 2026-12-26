@@ -7,6 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { automationContract } from "../src/lib/contract";
+import { t } from "../src/i18n";
 import * as app from "../src/main";
 import {
   counterFacts,
@@ -402,6 +403,16 @@ describe("the screenshots page and tile", () => {
     invokeMock.mockResolvedValue({ v: 1, status: status({ state: "folder_missing" }) });
     await app.__test__.pollScreenshotsStatus();
     expect(invokeMock).toHaveBeenCalledWith("screenshots_status");
+  });
+
+  it("says a choice couldn't be saved until it is, even once it's off", async () => {
+    const alerts = (): (string | null)[] =>
+      Array.from(pane().querySelectorAll('[role="alert"]')).map((node) => node.textContent);
+    renderDesk(status({ state: "off", choice_unsaved: true }));
+    expect(alerts()).toEqual([t("windows.local.save")]);
+    invokeMock.mockResolvedValue({ v: 1, status: status({ state: "off" }) });
+    await app.__test__.pollScreenshotsStatus();
+    expect(alerts()).toEqual([]);
   });
 
   it("uses no forbidden owner words", () => {

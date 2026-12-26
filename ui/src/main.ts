@@ -1193,6 +1193,8 @@ type ObsidianDocument = {
   status: ObsidianStatus;
   refusal?: ObsidianRefusal | null;
   failed?: boolean;
+  /** The source is off, but that isn't saved yet. */
+  choice_unsaved?: boolean;
 };
 type ObsidianVault = { name: string; path: string };
 let latestObsidian: ObsidianStatus | null = null;
@@ -1214,6 +1216,8 @@ type ScreenshotsStatus = {
   cant_come_in: number;
   unreadable: number;
   last_checked_ms: number | null;
+  /** A choice the owner made here isn't saved yet. */
+  choice_unsaved?: boolean;
 };
 type ScreenshotsDocument = { v: number; status: ScreenshotsStatus };
 let latestScreenshots: ScreenshotsStatus | null = null;
@@ -1526,6 +1530,7 @@ async function refreshRemotes(
 
 let obsidianWantsFolder = false;
 let obsidianFailed = false;
+let obsidianUnsaved = false;
 let micDevices: MicDeviceRef[] = [];
 let runningApps: RunningApp[] = [];
 let titleDraft = "";
@@ -4870,6 +4875,7 @@ async function applyObsidianDocument(run: Promise<ObsidianDocument | null>): Pro
       latestObsidian = document.status;
       obsidianRefusal = document.refusal ?? null;
       if (document.failed) obsidianFailed = true;
+      obsidianUnsaved = document.choice_unsaved ?? false;
     }
   } catch {
     obsidianFailed = true;
@@ -4923,6 +4929,7 @@ function renderObsidianRows(status: ObsidianStatus): HTMLElement[] {
       refusal.style.marginTop = "6px";
       block.append(automation(refusal, ids["settings.sources.obsidian.refusal"]));
     }
+    if (obsidianUnsaved) block.append(unsavedChoice());
     rows.push(valueRow("", block));
     return rows;
   }
@@ -8227,6 +8234,13 @@ function deskReason(sentence: string): HTMLElement {
   return node;
 }
 
+/** A choice made on this page counts already, but isn't saved yet. */
+function unsavedChoice(): HTMLElement {
+  const line = deskReason(t("windows.local.save"));
+  line.setAttribute("role", "alert");
+  return line;
+}
+
 function deskAction(labelText: string, onClick: () => void, automationId?: string): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
@@ -10283,6 +10297,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
   if (deskPane === "obsidian") {
     const status = latestObsidian;
     const ready = status?.state === "off" && obsidianWantsFolder && !status.vault;
+    if (obsidianUnsaved) body.append(unsavedChoice());
     if (status?.state === "needs_attention" && status.attention) {
       body.append(automation(deskReason(obsidianAttentionText(status.attention)), ids["settings.sources.obsidian.attention"]));
       const attentionActions = document.createElement("div");
@@ -12793,8 +12808,10 @@ async function refreshObsidianStatus(): Promise<void> {
       return;
     }
     const next = doc ? doc.status : null;
-    const changed = JSON.stringify(next) !== JSON.stringify(latestObsidian);
+    const unsaved = doc?.choice_unsaved ?? false;
+    const changed = JSON.stringify(next) !== JSON.stringify(latestObsidian) || unsaved !== obsidianUnsaved;
     latestObsidian = next;
+    obsidianUnsaved = unsaved;
     let foundChanged = false;
     if (next?.state === "off") {
       const listed = await invoke<ObsidianVault[] | null>("obsidian_found_vaults").catch(() => null);
@@ -13094,9 +13111,10 @@ function pollScreenshotsStatus(): Promise<void> {
   }
   if (
     !latestScreenshots ||
-    latestScreenshots.state === "off" ||
-    latestScreenshots.state === "not_set_up" ||
-    latestScreenshots.state === "no_folder"
+    (!latestScreenshots.choice_unsaved &&
+      (latestScreenshots.state === "off" ||
+        latestScreenshots.state === "not_set_up" ||
+        latestScreenshots.state === "no_folder"))
   ) {
     return Promise.resolve();
   }
@@ -13189,6 +13207,7 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
       status.state === "paused" ||
       status.state === "folder_unreadable",
   });
+  if (status.choice_unsaved) body.append(unsavedChoice());
   // The reason, and the state's one action.
   if (page.reason) {
     const folderName = status.folder_name ?? t("windows.ui.screenshots");
@@ -13332,7 +13351,7 @@ function pollFoldersStatus(): Promise<void> {
   if (settingsInactive() || foldersBusy) {
     return Promise.resolve();
   }
-  if (!latestFolders || latestFolders.folders.length === 0) {
+  if (!latestFolders || (latestFolders.folders.length === 0 && !latestFolders.choice_unsaved)) {
     return Promise.resolve();
   }
   return refreshFoldersStatus();
@@ -13590,6 +13609,7 @@ function renderFoldersPage(body: HTMLElement): HTMLElement {
   if (selected) {
     return renderFolderDetail(body, doc, selected);
   }
+  if (doc.choice_unsaved) body.append(unsavedChoice());
 
   // Inline path check notices (already added / overlap warning / refusal).
   if (folderPendingCheck && historyAvailable()) {
@@ -13759,6 +13779,7 @@ function renderFolderDetail(
   const labelLine = text("p", folder.label);
   labelLine.className = "desk-folder-label";
   body.append(labelLine);
+  if (doc.choice_unsaved) body.append(unsavedChoice());
 
   // Per-folder controls (pause/resume + turn off / turn on).
   if (folder.mode === "on" || folder.mode === "paused" || folder.mode === "off") {
@@ -14524,7 +14545,7 @@ function pollObsidianStatus(): Promise<void> {
   if (settingsInactive() || obsidianBusy) {
     return Promise.resolve();
   }
-  if (!latestObsidian || latestObsidian.state === "off") {
+  if (!latestObsidian || (latestObsidian.state === "off" && !obsidianUnsaved)) {
     return Promise.resolve();
   }
   return refreshObsidianStatus();
@@ -15189,6 +15210,7 @@ export const __test__ = {
     obsidianRefusal = refusal;
     obsidianBusy = false;
     obsidianFailed = false;
+    obsidianUnsaved = false;
   },
   setPreview(v: PreviewSnapshot | null) {
     applyPreview(v ?? {});
@@ -15334,6 +15356,7 @@ export const __test__ = {
     obsidianRefusal = null;
     obsidianBusy = false;
     obsidianFailed = false;
+    obsidianUnsaved = false;
     browserDiscard = "idle";
     browserReopenBusy = false;
     browserStoreFailure = null;

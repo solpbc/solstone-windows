@@ -686,6 +686,22 @@ describe("the folders page, detail view, and tile", () => {
     expect(byId(ids["settings.sources.folders.cloudStatus"])).toBeNull();
   });
 
+  it("says a choice couldn't be saved until it is, on the page and on a folder's own", async () => {
+    const alerts = (): (string | null)[] =>
+      Array.from(pane().querySelectorAll('[role="alert"]')).map((node) => node.textContent);
+    // The only folder was just removed.
+    renderDesk(makeDoc({ choice_unsaved: true }));
+    expect(alerts()).toEqual([t("windows.local.save")]);
+    invokeMock.mockResolvedValue(makeDoc());
+    await app.__test__.pollFoldersStatus();
+    expect(alerts()).toEqual([]);
+
+    const folders = [makeFolder({ mode: "off" })];
+    renderDesk(makeDoc({ folders, choice_unsaved: true }), { selected: "fld_work" });
+    expect(pane().querySelector(".desk-folder-title")?.textContent).toBe("Work");
+    expect(alerts()).toEqual([t("windows.local.save")]);
+  });
+
   it("lets an owner using only folders pause from home and polls only while folders exist", async () => {
     const dump = { ...observingDump(), app_state: "idle" as const };
     app.__test__.setRoute("home");
