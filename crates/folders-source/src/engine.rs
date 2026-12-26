@@ -42,7 +42,6 @@ use crate::classify::{
     expected_cloud_kind, folder_label, folder_name, is_junk_entry, is_partial_download,
     join_rel_path, normalize_path, paths_equal, strip_verbatim_prefix, symlink_stays_inside,
 };
-use crate::note_diff::net_line_diff;
 use crate::platform::{
     FolderPlatform, PlatformPhotoEdge, file_id_to_inode, lasting_file_id_to_inode,
 };
@@ -153,7 +152,7 @@ pub struct TrackedFile {
     pub excluded_before_span: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_sent_hash: Option<String>,
-    /// Baseline note text last sent/acknowledged for computing net window diffs.
+    /// Baseline note text last sent/acknowledged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_note_text: Option<String>,
     /// The time of the last note change the journal acknowledged. It ignores a
@@ -6088,7 +6087,7 @@ fn queue_note_change(
         .and_then(|t| t.last_note_text.as_deref());
     let undone = baseline
         .zip(change.text.as_deref())
-        .is_some_and(|(before, after)| net_line_diff(before, after).is_none());
+        .is_some_and(|(before, after)| before.lines().eq(after.lines()));
     let verb = if baseline.is_some() || change.text.is_none() {
         ActivityVerb::Edited
     } else {

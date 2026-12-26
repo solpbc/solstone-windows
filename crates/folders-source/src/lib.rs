@@ -13,7 +13,6 @@ pub mod classify;
 #[path = "../vendor/solstone-folder-eligibility/src/eligibility.rs"]
 mod eligibility;
 pub mod engine;
-pub mod note_diff;
 pub mod platform;
 pub mod stamp;
 mod text_exports;
@@ -1554,6 +1553,48 @@ mod tests {
             [
                 sent("renamed", "final.pdf -> sent.pdf", None),
                 sent("revised", "sent.pdf", None)
+            ]
+        );
+    }
+
+    #[test]
+    fn note_edits_compare_lines_and_keep_the_full_text() {
+        for (before, after, changed) in [
+            ("", "\n", true),
+            ("a", "", true),
+            ("a", "a\n", false),
+            ("a\n", "a\n\n", true),
+            ("a\nb\n", "a\r\nb\r\n", false),
+            ("a\n", "a\r", true),
+            ("café\n", "cafe\u{301}\r\n", true),
+            (&"x\n".repeat(501), &"y\n".repeat(501), true),
+        ] {
+            let mut f = NoteFolder::new(before);
+            f.save("a.md", after);
+            if changed {
+                assert_eq!(f.take(), [sent("edited", "a.md", Some(after))]);
+            } else {
+                assert_eq!(f.take(), []);
+            }
+        }
+    }
+
+    #[test]
+    fn only_an_undo_in_the_same_window_can_drop_the_restored_lines() {
+        let mut f = NoteFolder::new("A\n");
+        f.save("a.md", "B\n");
+        f.save("a.md", "A\r\n");
+        assert_eq!(f.take(), []);
+
+        f.save("a.md", "B\n");
+        f.next_window();
+        f.save("a.md", "A\r\n");
+        f.reopen();
+        assert_eq!(
+            f.take(),
+            [
+                sent("edited", "a.md", Some("B\n")),
+                sent("edited", "a.md", Some("A\r\n"))
             ]
         );
     }
