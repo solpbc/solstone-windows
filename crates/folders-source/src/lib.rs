@@ -100,6 +100,7 @@ mod tests {
         home: PathBuf,
         zones: Mutex<HashMap<PathBuf, ZoneIdentifier>>,
         file_ids: Mutex<HashMap<String, String>>,
+        replace_after_fetch: std::sync::atomic::AtomicBool,
         converted: Mutex<Vec<FileKind>>,
         placeholders: Mutex<BTreeSet<PathBuf>>,
         cloud_folders: Mutex<BTreeSet<PathBuf>>,
@@ -127,6 +128,7 @@ mod tests {
                 home,
                 zones: Mutex::new(HashMap::new()),
                 file_ids: Mutex::new(HashMap::new()),
+                replace_after_fetch: Default::default(),
                 converted: Mutex::new(Vec::new()),
                 placeholders: Mutex::new(BTreeSet::new()),
                 cloud_folders: Mutex::new(BTreeSet::new()),
@@ -372,6 +374,9 @@ mod tests {
                         .unwrap()
                         .as_nanos() as i128,
                 });
+            }
+            if self.replace_after_fetch.swap(false, Ordering::SeqCst) {
+                self.set_file_id(path.file_name().unwrap().to_str().unwrap(), "replacement");
             }
             outcome
         }
@@ -3398,6 +3403,75 @@ mod tests {
             }
             f.open().flush_cloud_releases();
             assert_eq!(f.platform.take_released().len(), 1);
+        }
+    }
+
+    #[test]
+    fn cloud_sidecar_identity_comes_from_download_before_callback() {
+        for replaced in [true, false] {
+            let f = Recovery::new();
+            fs::remove_file(&f.path).unwrap();
+            f.platform.set_placeholder(&f.root.join("a.jpg"), true);
+            f.platform
+                .replace_after_fetch
+                .store(replaced, Ordering::SeqCst);
+            let (state, id) = (f.state.clone(), f.id.clone());
+            let edge = PlatformPhotoEdge::new(
+                f.platform.clone(),
+                Arc::default(),
+                Some(Arc::new(move |root, rel, stamp| {
+                    record_photo_cloud_hydrated_sidecar(&state, &id, root, rel, stamp);
+                })),
+            );
+            edge.hash_accessible_original(&f.root, "a.jpg", 100, true)
+                .unwrap();
+            f.open().flush_cloud_releases();
+            assert_eq!(f.platform.take_released().len(), usize::from(!replaced));
+        }
+    }
+
+    #[test]
+    fn cloud_sidecar_upgrade_preserves_only_proven_jobs_and_busy_delay() {
+        for (backup, overlap) in [(true, false), (false, false), (false, true)] {
+            let f = Recovery::new();
+            let ledger = f.state.join("ledger.json");
+            let mut data: serde_json::Value =
+                serde_json::from_slice(&fs::read(&ledger).unwrap()).unwrap();
+            let folder = &mut data["folders"][0];
+            let job = serde_json::json!({"rel_path":"a.jpg","size_bytes":5,"mtime_ns":70});
+            folder["files"]["a.jpg"] = serde_json::json!({
+                "rel_path":"a.jpg","size_bytes":5,"mtime_ns":70,"file_id":"original",
+                "kind":"photo","delivery":"metadata_only"
+            });
+            folder["pending_cloud_releases"] = serde_json::json!([
+                {"rel_path":"a.jpg","size_bytes":5,"mtime_ns":70,"attempts":2,"retry_after_ms":2_000_000_001_000_i64},
+                {"rel_path":"unknown.jpg","size_bytes":5,"mtime_ns":70},
+                {"rel_path":"note.md","size_bytes":7,"mtime_ns":100}
+            ]);
+            fs::write(&ledger, serde_json::to_vec(&data).unwrap()).unwrap();
+            if backup {
+                fs::remove_file(&ledger).unwrap();
+                fs::write(
+                    f.state.join("ledger.json.bak"),
+                    serde_json::to_vec(&data).unwrap(),
+                )
+                .unwrap();
+            }
+            if overlap {
+                fs::write(&f.path, serde_json::to_vec(&[job]).unwrap()).unwrap();
+            } else {
+                fs::remove_file(&f.path).unwrap();
+            }
+            let engine = f.open();
+            let due = engine.take_due_cloud_releases(8);
+            assert_eq!(due.len(), 1);
+            assert_eq!(due[0].rel_path, "note.md");
+            let queue = &engine.folders()[0].pending_cloud_releases;
+            assert_eq!(queue.len(), if backup { 1 } else { 2 });
+            if !backup {
+                assert_eq!(queue[0].photo_inode, Some(file_id_to_inode("original")));
+                assert_eq!(queue[0].attempts, 2);
+            }
         }
     }
 

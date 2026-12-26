@@ -446,20 +446,44 @@ impl Engine {
         photo_counters: Arc<PhotoIoCounters>,
     ) -> Self {
         let loaded = load_ledger(&state_dir);
-        if let Some(ledger) = &loaded {
+        if let Some((ledger, false)) = &loaded {
             sweep_orphan_photo_states(&state_dir, &ledger.folders);
         }
-        let mut ledger = loaded.unwrap_or_else(|| Ledger {
-            v: LEDGER_VERSION,
-            folders: Vec::new(),
-            pending_photo_turn_offs: BTreeSet::new(),
+        let (mut ledger, backup) = loaded.unwrap_or_else(|| {
+            (
+                Ledger {
+                    v: LEDGER_VERSION,
+                    ..Ledger::default()
+                },
+                false,
+            )
         });
+        let photo_states = load_photo_states(&state_dir, &ledger.folders);
         let mut ids = Vec::new();
         for folder in &mut ledger.folders {
             folder.is_cloud_folder = platform.is_cloud_folder(&folder.path);
+            let photos = photo_states.get(&folder.id);
+            let mut queue = std::mem::take(&mut folder.pending_cloud_releases);
+            // Older selected photos shared the ordinary queue without an identity.
+            // A backup alone cannot tell us whether the primary already claimed one.
+            queue.retain_mut(|job| {
+                if job.photo_inode.is_none() {
+                    let tracked = folder.files.get(&job.rel_path);
+                    if !is_still_photo_ext(extension_lower(Path::new(&job.rel_path)).as_deref())
+                        || tracked
+                            .is_some_and(|f| f.fetched_from_cloud || f.kind == FileKind::Screenshot)
+                    {
+                        return true;
+                    }
+                    job.photo_inode = legacy_photo_inode(folder, photos, &job.rel_path);
+                }
+                !backup
+                    && job.photo_inode.is_some()
+                    && crate::platform::validate_confined_rel_path(&job.rel_path).is_some()
+            });
+            folder.pending_cloud_releases = queue;
             ids.push(folder.id.clone());
         }
-        let photo_states = load_photo_states(&state_dir, &ledger.folders);
         let mut engine = Self {
             state_dir,
             platform,
@@ -4028,22 +4052,14 @@ impl Engine {
             for entry in entries {
                 let inode = match (entry.root, entry.inode) {
                     (Some(root), Some(inode)) if root == folder.path => inode,
-                    (None, None) if make_folder_id(&folder.name, &folder.path) == folder.id => {
-                        // Legacy records need independent evidence from the original walk.
-                        let tracked = folder
-                            .files
-                            .get(&entry.rel_path)
-                            .and_then(|f| f.file_id.as_deref())
-                            .map(file_id_to_inode)
-                            .or_else(|| {
-                                self.photo_states
-                                    .get(folder_id)?
-                                    .items
-                                    .values()
-                                    .find(|item| item.rel_path == entry.rel_path)?
-                                    .inode
-                            });
-                        let Some(inode) = tracked else { continue };
+                    (None, None) => {
+                        let Some(inode) = legacy_photo_inode(
+                            folder,
+                            self.photo_states.get(folder_id),
+                            &entry.rel_path,
+                        ) else {
+                            continue;
+                        };
                         inode
                     }
                     _ => continue,
@@ -4869,7 +4885,27 @@ fn clean_platform_str(raw: Option<&str>) -> Option<String> {
     Some(trimmed[..end].to_owned())
 }
 
-fn load_ledger(state_dir: &Path) -> Option<Ledger> {
+fn legacy_photo_inode(
+    folder: &FolderRecord,
+    photos: Option<&PhotoFolderState>,
+    rel: &str,
+) -> Option<(u64, u64)> {
+    if make_folder_id(&folder.name, &folder.path) != folder.id {
+        return None;
+    }
+    let tracked = folder
+        .files
+        .get(rel)
+        .and_then(|f| f.file_id.as_deref())
+        .map(file_id_to_inode);
+    let photo = photos.and_then(|ps| ps.items.values().find(|item| item.rel_path == rel)?.inode);
+    match (tracked, photo) {
+        (Some(a), Some(b)) if a != b => None,
+        _ => tracked.or(photo),
+    }
+}
+
+fn load_ledger(state_dir: &Path) -> Option<(Ledger, bool)> {
     let path = state_dir.join(LEDGER_FILE);
     let (bytes, backup) = match fs::read(&path) {
         Ok(b) => (b, false),
@@ -4878,18 +4914,10 @@ fn load_ledger(state_dir: &Path) -> Option<Ledger> {
         }
         Err(_) => return None,
     };
-    let mut ledger = serde_json::from_slice::<Ledger>(&bytes)
+    let ledger = serde_json::from_slice::<Ledger>(&bytes)
         .ok()
         .filter(|l| l.v == LEDGER_VERSION)?;
-    if backup {
-        // The lost generation may already have claimed these copies.
-        for folder in &mut ledger.folders {
-            folder
-                .pending_cloud_releases
-                .retain(|job| job.photo_inode.is_none());
-        }
-    }
-    Some(ledger)
+    Some((ledger, backup))
 }
 
 fn valid_folder_id_filename(folder_id: &str) -> bool {
