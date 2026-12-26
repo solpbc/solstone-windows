@@ -178,8 +178,16 @@
   background: var(--setup-ground);
   display: flex;
   align-items: center;
+  /* In a narrow window the last button takes its own line, never cut off by the
+     sheet's edge. */
+  flex-wrap: wrap;
+  row-gap: 8px;
   box-sizing: border-box;
   flex-shrink: 0;
+}
+
+.setup-frame .setup-footer > :last-child {
+  margin-inline-start: auto;
 }
 
 .setup-frame .setup-footer-spacer {
