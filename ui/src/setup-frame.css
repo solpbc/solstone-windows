@@ -410,6 +410,16 @@
 }
 
 @media (max-width: 300px) {
+  /* Leave room for both chips, including the corners of a rotated chip. */
+  .setup-frame .setup-columns:has(.mark-card),
+  .setup-frame .setup-card:has(.mark-card) {
+    padding-inline: 8px;
+  }
+
+  .setup-frame .setup-card .mark-card {
+    padding-inline: 12px;
+  }
+
   .setup-frame .setup-switch-row > label {
     flex-wrap: wrap;
   }

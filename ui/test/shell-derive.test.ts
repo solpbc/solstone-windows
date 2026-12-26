@@ -1,3 +1,4 @@
+import { t } from "../src/i18n";
 import { describe, expect, it } from "vitest";
 import {
   audioTile,
@@ -397,6 +398,20 @@ describe("setting-up line", () => {
 });
 
 describe("journal pill and pause header", () => {
+  it.each([0, 3])("explains a refused pairing with %i waiting", (waiting) => {
+    const input = { ...caughtUp, paired: false, local: false, pairingDetail: "journal_refused", refused: true, waiting };
+    const headline = waiting ? t("windows.pill.refusedwaitingcount", { count: waiting }) : t("windows.pill.refused");
+    expect(journalPill(input)).toBe(headline);
+    expect(journalPillVisual(input)).toBe("neutral");
+    expect(statusLead(input)).toEqual({ headline, lines: [t("windows.ui.thispccantconnecttoyour")] });
+  });
+
+  it("does not ask a PC without a previous pairing to pair again", () => {
+    const input = { ...caughtUp, paired: false, local: false, pairingDetail: "io" };
+    expect(journalPill(input)).toBe(t("windows.desktop.shared.app.notpaired"));
+    expect(statusLead(input).lines).not.toContain(t("windows.ui.thispccantconnecttoyour"));
+  });
+
   it.each([
     ["keyed_retained", "couldn't verify the connection"],
     ["keyed_unfinished", "pairing isn't confirmed"],

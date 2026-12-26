@@ -1091,7 +1091,8 @@ export function journalPill(input: JournalPillInput): string {
   const notice = pairingNotice(input.pairingDetail);
   if (notice) return notice;
   const n = input.waiting;
-  if (!input.paired) {
+  // A refusal ends the pairing, but still tells us how to reconnect.
+  if (!input.paired && !input.refused) {
     if (!input.local) return t("windows.desktop.shared.app.notpaired");
     return n > 0 ? t("windows.local.waiting", { count: n, display: number(n) }) : t("windows.ui.onthisdevice");
   }
@@ -1183,10 +1184,10 @@ export function statusLead(input: JournalPillInput): StatusLead {
       lines: [t("windows.ui.yourjournalstoppedacceptingthisdeviceimportswait")],
     };
   }
-  if (input.paired && !input.needsNewLink && input.refused) {
+  if (input.refused) {
     return {
-      headline: t("windows.pill.refused"),
-      lines: [],
+      headline: journalPill(input),
+      lines: [t("windows.ui.thispccantconnecttoyour")],
     };
   }
   if (linkConnected && input.waiting > 0) {
