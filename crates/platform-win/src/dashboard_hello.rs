@@ -603,6 +603,14 @@ pub fn flush_cover() -> bool {
     unsafe { windows::Win32::Graphics::Dwm::DwmFlush().is_ok() }
 }
 
+/// The cover's button while it shows, or the window itself.
+pub(crate) unsafe fn takes_keys(owner: HWND) -> HWND {
+    match GetDlgItem(owner, BUTTON) {
+        Ok(button) if GetWindowLongW(button, GWL_STYLE) as u32 & WS_VISIBLE.0 != 0 => button,
+        _ => owner,
+    }
+}
+
 pub fn show_cover(
     controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
     owner: isize,

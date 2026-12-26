@@ -44,11 +44,13 @@ use windows::Win32::Graphics::Gdi::{
     SYS_COLOR_INDEX,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
+use windows::Win32::UI::Accessibility::{
+    SetWinEventHook, UnhookWinEvent, HCF_HIGHCONTRASTON, HIGHCONTRASTW, HWINEVENTHOOK,
+};
 use windows::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, ReleaseCapture, SetCapture, TrackMouseEvent, TME_LEAVE, TME_NONCLIENT,
+    GetKeyState, ReleaseCapture, SetCapture, SetFocus, TrackMouseEvent, TME_LEAVE, TME_NONCLIENT,
     TRACKMOUSEEVENT, VK_CONTROL, VK_MENU, VK_SHIFT,
 };
 use windows::Win32::UI::Shell::{
@@ -109,6 +111,7 @@ struct Frame {
     back: HWND,
     close: HWND,
     view: ICoreWebView2Controller,
+    find_bar: HWINEVENTHOOK,
     /// Which window button has the pointer, and which is held.
     hot: Cell<Part>,
     pressed: Cell<Part>,
@@ -792,7 +795,9 @@ unsafe extern "system" fn frame_proc(
 ) -> LRESULT {
     if message == WM_NCDESTROY {
         let _ = RemoveWindowSubclass(window, Some(frame_proc), id);
-        drop(Rc::from_raw(data as *const Frame));
+        let frame = Rc::from_raw(data as *const Frame);
+        let _ = UnhookWinEvent(frame.find_bar);
+        drop(frame);
         return DefSubclassProc(window, message, wparam, lparam);
     }
     // Any call below can come back in here, or end the window.
@@ -1196,6 +1201,7 @@ pub fn install(
             back,
             close,
             view: view.clone(),
+            find_bar: watch_find_bar(&view),
             hot: Cell::default(),
             pressed: Cell::default(),
             zoomed: Cell::default(),
@@ -1276,6 +1282,45 @@ unsafe fn keys(view: &ICoreWebView2Controller, owner: isize) {
     ));
     let mut token = 0;
     let _ = view.add_AcceleratorKeyPressed(&handler, &mut token);
+}
+
+/// The browser's find bar is a window in the browser's own process. Closed, it
+/// stays the foreground window, hidden, and every key goes to it.
+unsafe fn watch_find_bar(view: &ICoreWebView2Controller) -> HWINEVENTHOOK {
+    let mut browser = 0;
+    let _ = view
+        .CoreWebView2()
+        .and_then(|view| view.BrowserProcessId(&mut browser));
+    if browser == 0 {
+        return HWINEVENTHOOK::default();
+    }
+    SetWinEventHook(
+        EVENT_OBJECT_HIDE,
+        EVENT_OBJECT_HIDE,
+        None,
+        Some(find_bar_hidden),
+        browser,
+        0,
+        WINEVENT_OUTOFCONTEXT,
+    )
+}
+
+unsafe extern "system" fn find_bar_hidden(
+    _: HWINEVENTHOOK,
+    _: u32,
+    window: HWND,
+    object: i32,
+    _: i32,
+    _: u32,
+    _: u32,
+) {
+    if object != OBJID_WINDOW.0 || window != GetForegroundWindow() {
+        return;
+    }
+    let owner = GetAncestor(window, GA_ROOTOWNER);
+    with(owner.0 as isize, |_| {
+        let _ = SetFocus(crate::dashboard_hello::takes_keys(owner));
+    });
 }
 
 /// The page's own menu keeps copy, paste, look up and spelling.
