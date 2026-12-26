@@ -261,9 +261,7 @@ pub fn sanitize_suggested_filename(raw: &str) -> String {
             cleaned.push(ch);
         }
     }
-    if cleaned.len() > 200 {
-        cleaned.truncate(200);
-    }
+    cleaned.truncate(cleaned.floor_char_boundary(200));
     cleaned
 }
 
@@ -303,6 +301,23 @@ pub fn failed_reply(id: &str, export_id: Option<&str>, error_code: &str) -> Valu
 mod tests {
     use super::*;
     use sha2::{Digest, Sha256};
+
+    #[test]
+    fn suggested_names_end_on_whole_characters_within_the_byte_limit() {
+        assert_eq!(
+            sanitize_suggested_filename("a/b\\.日?記.zip. "),
+            "日_記.zip"
+        );
+        for ch in ["é", "記", "🌞"] {
+            let exact = format!("{}{ch}", "a".repeat(200 - ch.len()));
+            assert_eq!(sanitize_suggested_filename(&format!("{exact}日")), exact);
+            let prefix = "a".repeat(199);
+            assert_eq!(
+                sanitize_suggested_filename(&format!("{prefix}{ch}")),
+                prefix
+            );
+        }
+    }
 
     #[test]
     fn bundled_export_contract_matches_pinned_sha256() {

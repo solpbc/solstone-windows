@@ -13,6 +13,9 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- on a small screen, home and your journal could open with part of the window off the screen, including the close button on home.
+- after you moved your journal window and closed it, it could reopen in its old position.
+- a tile you removed from home could come back while the app was loading its picture. other tiles could disappear until the next refresh.
 - after a failed check for updates, choosing "dismiss" could make the app say it was up to date. dismissing an update could make it look like the check failed. reopening the app before downloading the update could make it look like the install failed.
 - if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
 - a file with accented letters, a long dash, or characters from a language like Japanese, Korean or Hindi in its name could stop all your folders from syncing, even after you reopened the app. a picture with a name like that could stop your screenshots the same way.

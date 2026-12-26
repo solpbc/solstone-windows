@@ -11,6 +11,7 @@
 //! in `pl_transport_win::tile_pins`, which the repository-local gate tests.
 
 use std::collections::HashSet;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -87,21 +88,10 @@ fn should_skip_unobserved_sync(input: &Input) -> bool {
 impl Inner {
     fn apply_publish(
         &mut self,
-        mut next: State,
+        next: State,
         is_paired: bool,
         active_journal_label: Option<&str>,
     ) -> (bool, crate::web_tile::Published, Option<(bool, u64)>) {
-        // A pass built on an older status read keeps the newer read's lock and availability.
-        if next.binding == self.state.binding && next.read < self.state.read {
-            next.lock_revision.clone_from(&self.state.lock_revision);
-            next.availability.clone_from(&self.state.availability);
-            next.read = self.state.read;
-            next.synced |= self.state.synced;
-            if self.state.availability == Availability::Off {
-                next.stored = Stored::default();
-                next.refused = false;
-            }
-        }
         let binding_changed = next.binding != self.state.binding;
         if binding_changed {
             // Reset dedupe tracking across bindings while preserving whether
@@ -185,6 +175,8 @@ struct State {
     /// available here now; the pairing is untouched.
     refused: bool,
     stored: Stored,
+    // A list in flight across a local removal or revocation is no longer usable.
+    pin_epoch: u64,
     /// A decoded status for this binding has been applied. Until then
     /// `availability` is only what this pairing stored, or the default.
     synced: bool,
@@ -200,6 +192,7 @@ impl Default for State {
             lock_revision: None,
             refused: false,
             stored: Stored::default(),
+            pin_epoch: 0,
             synced: false,
             read: 0,
         }
@@ -340,14 +333,31 @@ fn active_journal_host(
     host
 }
 
-fn publish(app: &tauri::AppHandle, next: State) {
+/// Resolve the result against the live pairing, save and publish in one turn.
+/// The caller finishes all network work before entering.
+fn publish(
+    app: &tauri::AppHandle,
+    binding: &str,
+    update: impl FnOnce(&State, &Path) -> Option<State>,
+) {
     let shared = app.state::<Shared>();
     let (changed, active_journal, push) = {
         let mut inner = shared
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let is_paired = paired(app);
+        let state = app.state::<AppState>();
+        let is_paired = {
+            let Ok(sync) = state.sync.lock() else { return };
+            let paired = sync.pairing.phase == PairingPhase::Paired;
+            if !binding.is_empty() && (!paired || sync.pairing.binding != binding) {
+                return;
+            }
+            paired
+        };
+        let Some(next) = update(&inner.state, &state.sync_config.state_path) else {
+            return;
+        };
         let active_journal = active_journal_host(app);
         let active_label = active_journal.as_ref().map(|(label, _)| label.as_str());
         let (changed, seen, push) = inner.apply_publish(next, is_paired, active_label);
@@ -374,21 +384,138 @@ fn snapshot(app: &tauri::AppHandle) -> State {
         .clone()
 }
 
-fn save(app: &tauri::AppHandle, binding: &str, stored: Option<&Stored>) {
-    let state = app.state::<AppState>();
-    if let Err(error) = pins::store(&state.sync_config.state_path, binding, stored) {
-        tracing::warn!(%error, "could not update the stored tile pins");
+/// A refused write belongs to a retired or replaced pairing. An I/O failure
+/// still allows the current pairing to use the new list in memory.
+fn save(path: &Path, binding: &str, stored: Option<&Stored>) -> bool {
+    match pins::store(path, binding, stored) {
+        Ok(written) => written,
+        Err(error) => {
+            tracing::warn!(%error, "could not update the stored tile pins");
+            true
+        }
     }
 }
 
-fn off_clear_allowed(current: &State, binding: &str) -> bool {
-    current.binding == binding && current.availability == Availability::Off
+enum PinUpdate {
+    Keep,
+    Refused,
+    Retry,
+    List { epoch: u64, stored: Stored },
 }
 
-fn clear_off_pins_if_active(app: &tauri::AppHandle, binding: &str) {
-    let current = snapshot(app);
-    if off_clear_allowed(&current, binding) {
-        save(app, binding, None);
+impl PinUpdate {
+    fn from_reply(mut start: State, status: &mut pins::StatusTiles, reply: PinsReply) -> Self {
+        match reply {
+            PinsReply::Replace(snapshot) => {
+                start.stored.pins_rev = Some(snapshot.pins_rev);
+                start.stored.items = snapshot.items;
+            }
+            PinsReply::NotModified => {
+                if let Availability::On(rev) = &status.availability {
+                    start.stored.pins_rev = Some(rev.clone());
+                }
+            }
+            PinsReply::Off => {
+                status.availability = Availability::Off;
+                return Self::Keep;
+            }
+            PinsReply::Unavailable => {
+                tracing::info!("the journal refused tiles to this device");
+                return Self::Refused;
+            }
+            PinsReply::Corrupt => {
+                tracing::warn!("the journal's tiles registry is unreadable; keeping the last pins");
+                return Self::Keep;
+            }
+            PinsReply::Failed => return Self::Retry,
+        }
+        Self::List {
+            epoch: start.pin_epoch,
+            stored: start.stored,
+        }
+    }
+}
+
+impl State {
+    fn load(path: &Path, binding: &str) -> Self {
+        let mut next = Self {
+            binding: binding.to_owned(),
+            ..Self::default()
+        };
+        if !binding.is_empty() {
+            if let Some(stored) = pins::read(path, binding) {
+                next.stored = stored;
+                next.availability = Availability::Unknown;
+            }
+        }
+        next
+    }
+
+    fn offline(&self, binding: &str, read: u64) -> Option<Self> {
+        if self.binding != binding || self.read != read || self.availability == Availability::Off {
+            return None;
+        }
+        let mut next = self.clone();
+        next.availability = Availability::Unknown;
+        Some(next)
+    }
+
+    fn unpin(&self, path: &Path, binding: &str, tile_id: &str) -> Option<Self> {
+        if self.binding != binding || self.availability == Availability::Off {
+            return None;
+        }
+        let mut next = self.clone();
+        next.pin_epoch = next.pin_epoch.wrapping_add(1);
+        next.stored.items.retain(|item| item.tile_id != tile_id);
+        next.stored.pins_rev = None;
+        next.stored.prune_icons(CHIP_PX);
+        save(path, binding, Some(&next.stored)).then_some(next)
+    }
+
+    fn with_read(
+        &self,
+        path: &Path,
+        binding: &str,
+        read: u64,
+        status: &pins::StatusTiles,
+        pins: PinUpdate,
+    ) -> Option<Self> {
+        if self.binding != binding {
+            return None;
+        }
+        if read <= self.read
+            && (self.availability == Availability::Off
+                || !matches!(pins, PinUpdate::List { epoch, .. } if epoch == self.pin_epoch))
+        {
+            return None;
+        }
+        let mut next = self.clone();
+        if read > self.read {
+            next.read = read;
+            next.synced = true;
+            next.lock_revision
+                .clone_from(&status.dashboard_lock_revision);
+            next.availability = status.availability.clone();
+            if next.availability == Availability::Off {
+                next.pin_epoch = next.pin_epoch.wrapping_add(1);
+                next.stored = Stored::default();
+                next.refused = false;
+                return save(path, binding, None).then_some(next);
+            }
+        }
+        // A newer status alone does not supersede a useful pin fetch.
+        match pins {
+            PinUpdate::List { epoch, stored } if epoch == self.pin_epoch => {
+                if stored != self.stored && !save(path, binding, Some(&stored)) {
+                    return None;
+                }
+                next.stored = stored;
+                next.refused = false;
+            }
+            PinUpdate::Refused => next.refused = true,
+            _ => {}
+        }
+        Some(next)
     }
 }
 
@@ -442,132 +569,57 @@ async fn fetch_icons(client: &ObserverClient, stored: &mut Stored) {
     stored.prune_icons(CHIP_PX);
 }
 
-fn save_allowed_for_read(current: &State, binding: &str, read: u64) -> bool {
-    current.binding == binding && (current.read < read || current.availability != Availability::Off)
-}
-
-fn read_still_current_for_save(app: &tauri::AppHandle, binding: &str, read: u64) -> bool {
-    let current = snapshot(app);
-    save_allowed_for_read(&current, binding, read)
-}
-
 /// One pass. Returns whether a transient failure wants an early retry.
 async fn sync(app: &tauri::AppHandle, input: &Input, force_pins: bool) -> bool {
     if should_skip_unobserved_sync(input) {
         return false;
     }
-    let mut next = snapshot(app);
-    if next.binding != input.binding {
-        // A new pairing (or none): start from what this pairing stored.
-        next = State {
-            binding: input.binding.clone(),
-            ..State::default()
-        };
-        if !input.binding.is_empty() {
-            let state = app.state::<AppState>();
-            if let Some(stored) = pins::read(&state.sync_config.state_path, &input.binding) {
-                next.stored = stored;
-                next.availability = Availability::Unknown;
-            }
+    let binding = input.binding.as_str();
+    publish(app, binding, |live, path| {
+        if live.binding == binding || app.state::<Shared>().input.borrow().binding != binding {
+            return None;
         }
-        publish(app, next.clone());
-    }
-    if input.binding.is_empty() {
+        Some(State::load(path, binding))
+    });
+    if binding.is_empty() {
         return false;
     }
+    let start = snapshot(app);
+    if start.binding != binding {
+        return false;
+    }
+    let offline = |live: &State, _: &Path| live.offline(binding, start.read);
     if !input.online {
-        if next.availability != Availability::Off {
-            next.availability = Availability::Unknown;
-        }
-        publish(app, next);
+        publish(app, binding, offline);
         return false;
     }
-    let Some(client) = current(app, &input.binding).await else {
+    let Some(client) = current(app, binding).await else {
         return false;
     };
     let read = READS.issue();
-    let status = match client.status_document().await {
+    let mut status = match client.status_document().await {
         Ok(status) => pins::decode_status(&status),
         Err(_) => {
-            if next.availability != Availability::Off {
-                next.availability = Availability::Unknown;
-            }
-            publish(app, next);
+            publish(app, binding, offline);
             return true;
         }
     };
-    next.lock_revision = status.dashboard_lock_revision;
-    next.synced = true;
-    next.read = read;
-    let rev = match status.availability {
-        Availability::Off => {
-            next.stored = Stored::default();
-            next.availability = Availability::Off;
-            next.refused = false;
-            publish(app, next);
-            // Clear persisted pins only if `Off` won read-order in `publish`; an older `Off`
-            // read must never erase pins persisted by a newer `On` pass.
-            clear_off_pins_if_active(app, &input.binding);
-            return false;
+    let mut change = PinUpdate::Keep;
+    if let Availability::On(rev) = &status.availability {
+        if force_pins || start.stored.pins_rev.as_ref() != Some(rev) || start.refused {
+            let reply = client.tile_pins(start.stored.pins_rev.as_deref()).await;
+            change = PinUpdate::from_reply(start, &mut status, reply);
+            if let PinUpdate::List { stored, .. } = &mut change {
+                fetch_icons(&client, stored).await;
+            }
         }
-        // Status never decodes to unknown; both keep the last list.
-        Availability::Unreadable | Availability::Unknown => {
-            next.availability = Availability::Unreadable;
-            publish(app, next);
-            return false;
-        }
-        Availability::On(rev) => rev,
-    };
-    next.availability = Availability::On(rev.clone());
-    if !force_pins && next.stored.pins_rev.as_deref() == Some(rev.as_str()) && !next.refused {
-        publish(app, next);
-        return false;
     }
-    let mut retry = false;
-    match client.tile_pins(next.stored.pins_rev.as_deref()).await {
-        PinsReply::Replace(snapshot) => {
-            let mut stored = Stored {
-                pins_rev: Some(snapshot.pins_rev),
-                items: snapshot.items,
-                icons: std::mem::take(&mut next.stored.icons),
-            };
-            fetch_icons(&client, &mut stored).await;
-            if current(app, &input.binding).await.is_none() {
-                return false;
-            }
-            if read_still_current_for_save(app, &input.binding, read) {
-                save(app, &input.binding, Some(&stored));
-            }
-            next.stored = stored;
-            next.refused = false;
-        }
-        PinsReply::NotModified => {
-            next.stored.pins_rev = Some(rev);
-            next.refused = false;
-            let before = next.stored.icons.len();
-            fetch_icons(&client, &mut next.stored).await;
-            if next.stored.icons.len() != before
-                && read_still_current_for_save(app, &input.binding, read)
-            {
-                save(app, &input.binding, Some(&next.stored));
-            }
-        }
-        PinsReply::Off => {
-            save(app, &input.binding, None);
-            next.stored = Stored::default();
-            next.availability = Availability::Off;
-        }
-        PinsReply::Unavailable => {
-            // Not now, for this device. Never an unpair.
-            tracing::info!("the journal refused tiles to this device");
-            next.refused = true;
-        }
-        PinsReply::Corrupt => {
-            tracing::warn!("the journal's tiles registry is unreadable; keeping the last pins");
-        }
-        PinsReply::Failed => retry = true,
+    let retry = matches!(change, PinUpdate::Retry);
+    if current(app, binding).await.is_some() {
+        publish(app, binding, |live, path| {
+            live.with_read(path, binding, read, &status, change)
+        });
     }
-    publish(app, next);
     retry
 }
 
@@ -721,14 +773,9 @@ pub async fn unpin(app: &tauri::AppHandle, tile_id: &str) -> UnpinReply {
     };
     let reply = client.unpin_tile(tile_id).await;
     if reply == UnpinReply::Done {
-        let mut next = snapshot(app);
-        if next.binding == binding {
-            next.stored.items.retain(|item| item.tile_id != tile_id);
-            next.stored.pins_rev = None;
-            next.stored.prune_icons(CHIP_PX);
-            save(app, &binding, Some(&next.stored));
-            publish(app, next);
-        }
+        publish(app, &binding, |live, path| {
+            live.unpin(path, &binding, tile_id)
+        });
         app.state::<Shared>().wake.notify_one();
     }
     reply
@@ -860,44 +907,25 @@ pub async fn fresh_status(
 ) -> Option<pins::StatusTiles> {
     let read = READS.issue();
     let status = pins::decode_status(&client.status_document().await.ok()?);
-    let mut next = snapshot(app);
-    if next.binding.is_empty() && current(app, binding).await.is_some() {
-        next = State {
-            binding: binding.to_owned(),
-            ..State::default()
+    current(app, binding).await?;
+    let mut pins_stale = false;
+    publish(app, binding, |live, path| {
+        let initial;
+        let base = if live.binding.is_empty() {
+            initial = State::load(path, binding);
+            &initial
+        } else {
+            live
         };
-        let state = app.state::<AppState>();
-        if let Some(stored) = pins::read(&state.sync_config.state_path, binding) {
-            next.stored = stored;
-            next.availability = Availability::Unknown;
-        }
-    }
-    // An older read finishing late never overwrites a newer one.
-    if next.binding == binding && read > next.read {
-        next.lock_revision
-            .clone_from(&status.dashboard_lock_revision);
-        next.synced = true;
-        next.read = read;
-        let pins_stale = match &status.availability {
-            Availability::On(rev) => next.stored.pins_rev.as_deref() != Some(rev.as_str()),
+        let next = base.with_read(path, binding, read, &status, PinUpdate::Keep)?;
+        pins_stale = match &status.availability {
+            Availability::On(rev) => next.stored.pins_rev.as_ref() != Some(rev),
             _ => true,
         };
-        let is_off = status.availability == Availability::Off;
-        if is_off {
-            next.stored = Stored::default();
-            next.refused = false;
-        }
-        next.availability = match &status.availability {
-            Availability::Unknown => Availability::Unreadable,
-            other => other.clone(),
-        };
-        publish(app, next);
-        if is_off {
-            clear_off_pins_if_active(app, binding);
-        }
-        if pins_stale {
-            wake(app);
-        }
+        Some(next)
+    });
+    if pins_stale {
+        wake(app);
     }
     Some(status)
 }
@@ -1002,6 +1030,7 @@ mod tests {
             lock_revision: decoded.dashboard_lock_revision,
             refused: false,
             stored: Stored::default(),
+            pin_epoch: 0,
             synced: true,
             read,
         }
@@ -1104,58 +1133,6 @@ mod tests {
     }
 
     #[test]
-    fn older_read_never_clobbers_newer_availability_in_either_direction() {
-        let mut inner = Inner::default();
-        let active = Some("journal-1");
-
-        // Case 1: Cold-launch !online race — fresh_status published read=1 On, then
-        // an older sync snapshot (read=0, Off, synced=false) publishes.
-        let on_read_1 = synced_state(
-            "bind-a",
-            json!({"capabilities": ["tiles"], "tiles_pins_rev": "rev-1"}),
-            1,
-        );
-        let (_, _, push1) = inner.apply_publish(on_read_1, true, active);
-        assert_eq!(push1, Some((true, 1)));
-
-        let stale_offline_zero = State {
-            binding: "bind-a".into(),
-            availability: Availability::Off,
-            synced: false,
-            read: 0,
-            ..State::default()
-        };
-        let (_, seen_stale, push_stale) = inner.apply_publish(stale_offline_zero, true, active);
-        assert_eq!(push_stale, None);
-        assert!(seen_stale.on);
-        assert!(seen_stale.synced);
-        assert_eq!(inner.state.read, 1);
-        assert!(matches!(inner.state.availability, Availability::On(_)));
-
-        // Case 2: Revocation clobber — fresh_status published read=2 Off, then an older
-        // in-flight sync pass (read=1, On, with pins) finishes and publishes.
-        let off_read_2 = synced_state("bind-a", json!({"capabilities": []}), 2);
-        let (_, seen_off, push_off) = inner.apply_publish(off_read_2, true, active);
-        assert_eq!(push_off.map(|(on, _)| on), Some(false));
-        assert!(!seen_off.on);
-
-        let mut stale_on_read_1 = synced_state(
-            "bind-a",
-            json!({"capabilities": ["tiles"], "tiles_pins_rev": "rev-1"}),
-            1,
-        );
-        stale_on_read_1.stored.pins_rev = Some("rev-1".into());
-        stale_on_read_1.refused = true;
-        let (_, seen_after, push_after) = inner.apply_publish(stale_on_read_1, true, active);
-        assert_eq!(push_after, None);
-        assert!(!seen_after.on);
-        assert_eq!(inner.state.read, 2);
-        assert_eq!(inner.state.availability, Availability::Off);
-        assert!(inner.state.stored.pins_rev.is_none());
-        assert!(!inner.state.refused);
-    }
-
-    #[test]
     fn journal_window_lifecycle_handles_preregistration_and_superseded_teardown() {
         let mut inner = Inner::default();
         let mut windows = HashSet::new();
@@ -1225,46 +1202,22 @@ mod tests {
         assert_eq!(inner.last_pushed, None);
     }
 
-    #[test]
-    fn save_eligibility_allows_off_to_on_and_blocks_superseded_revocation() {
-        // Fresh pairing / Off -> On: prior snapshot is Off with read=0 while current pass has read=1.
-        let fresh_off = State {
-            binding: "bind-a".into(),
-            availability: Availability::Off,
-            read: 0,
-            ..State::default()
+    const ICON: &str = "bafkreidyipv2axmgxe2kjwqqqmqher2rfb3npr6au6zc77cynfl3zia3lu";
+
+    fn finish_icon(change: &mut PinUpdate) {
+        let PinUpdate::List { stored, .. } = change else {
+            panic!("list expected")
         };
-        assert!(save_allowed_for_read(&fresh_off, "bind-a", 1));
-
-        // Prior explicit Off at read=1, new pass observed On at read=2 -> allowed to persist pins.
-        let prev_off = synced_state("bind-a", json!({"capabilities": []}), 1);
-        assert!(save_allowed_for_read(&prev_off, "bind-a", 2));
-
-        // Concurrent higher-read On snapshot must NOT suppress persisting pins fetched for that pairing.
-        let newer_on = synced_state(
-            "bind-a",
-            json!({"capabilities": ["tiles"], "tiles_pins_rev": "r2"}),
-            3,
+        stored.icons.insert(
+            ICON.into(),
+            StoredIcon {
+                content_type: "image/png".into(),
+                bytes: b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0@\0\0\0@".to_vec(),
+            },
         );
-        assert!(save_allowed_for_read(&newer_on, "bind-a", 2));
-
-        // Concurrent revocation: same-read or newer-read Off while pass read=2 is saving -> blocked.
-        let revoked_same = synced_state("bind-a", json!({"capabilities": []}), 2);
-        assert!(!save_allowed_for_read(&revoked_same, "bind-a", 2));
-        let revoked = synced_state("bind-a", json!({"capabilities": []}), 3);
-        assert!(!save_allowed_for_read(&revoked, "bind-a", 2));
-
-        // Different binding -> blocked.
-        let other_binding = synced_state(
-            "bind-b",
-            json!({"capabilities": ["tiles"], "tiles_pins_rev": "r1"}),
-            1,
-        );
-        assert!(!save_allowed_for_read(&other_binding, "bind-a", 2));
     }
 
-    #[test]
-    fn off_revocation_clears_persisted_pins_even_after_older_sync_publish() {
+    fn fixture() -> (tempfile::TempDir, std::path::PathBuf, State) {
         let dir = tempfile::tempdir().expect("tempdir");
         let state_path = dir.path().join("pairing.json");
         let cred = pl_transport_win::Credential {
@@ -1288,51 +1241,199 @@ mod tests {
         .save(&state_path)
         .expect("save paired state");
 
+        let card = |id: &str| PinItem {
+            tile_id: id.into(),
+            manifest_cid: "manifest".into(),
+            name: id.into(),
+            short_name: None,
+            theme_color: None,
+            background_color: None,
+            icons: vec![pins::PinIcon {
+                cid: ICON.into(),
+                content_type: "image/png".into(),
+                sizes: Some("64x64".into()),
+                purpose: None,
+            }],
+            origin: PinOrigin::OwnerFile,
+            pinned_at_ms: 1,
+        };
         let stored = Stored {
             pins_rev: Some("r1".into()),
-            items: vec![],
-            icons: std::collections::BTreeMap::new(),
+            items: vec![card("a"), card("b")],
+            ..Stored::default()
         };
-        assert!(pins::store(&state_path, &binding, Some(&stored)).expect("store pins"));
-        assert!(pins::read(&state_path, &binding).is_some());
+        assert!(pins::store(&state_path, &binding, Some(&stored)).unwrap());
+        let state = State::load(&state_path, &binding);
+        (dir, state_path, state)
+    }
 
-        // Simulate fresh_status(Off, read=2) publishing Off and clearing disk, followed by an
-        // older in-flight sync pass (read=1) calling apply_publish.
-        let mut inner = Inner::default();
-        let off = synced_state(&binding, json!({"capabilities": []}), 2);
-        let _ = inner.apply_publish(off, true, Some("journal-1"));
-        assert!(off_clear_allowed(&inner.state, &binding));
-        assert!(pins::store(&state_path, &binding, None).expect("clear pins on Off"));
+    fn on(rev: &str) -> pins::StatusTiles {
+        pins::StatusTiles {
+            availability: Availability::On(rev.into()),
+            dashboard_lock_revision: Some(json!(rev)),
+        }
+    }
 
-        let mut older_on = synced_state(
-            &binding,
-            json!({"capabilities": ["tiles"], "tiles_pins_rev": "r1"}),
-            1,
-        );
-        older_on.stored = stored.clone();
-        assert!(!save_allowed_for_read(&inner.state, &binding, 1));
-        let _ = inner.apply_publish(older_on, true, Some("journal-1"));
+    fn replies(start: &State) -> [PinsReply; 2] {
+        [
+            PinsReply::Replace(pins::PinsSnapshot {
+                pins_rev: "r2".into(),
+                items: start.stored.items.clone(),
+            }),
+            PinsReply::NotModified,
+        ]
+    }
 
-        // Memory stays Off with empty stored pins and disk stays clear (idempotent clear on woken sync).
-        assert_eq!(inner.state.availability, Availability::Off);
-        assert!(inner.state.stored.pins_rev.is_none());
-        assert!(off_clear_allowed(&inner.state, &binding));
-        assert!(pins::store(&state_path, &binding, None).expect("idempotent clear"));
-        assert!(pins::read(&state_path, &binding).is_none());
+    #[test]
+    fn icons_finishing_after_unpin_keep_the_removal_even_offline() {
+        for index in 0..2 {
+            let (_dir, path, start) = fixture();
+            let binding = &start.binding;
+            let mut status = on("r2");
+            let mut pending =
+                PinUpdate::from_reply(start.clone(), &mut status, replies(&start)[index].clone());
+            let removed = start.unpin(&path, binding, "a").unwrap();
+            let saved = || std::fs::read(path.with_extension("tiles.json")).unwrap();
+            let good = saved();
+            finish_icon(&mut pending);
+            let next = removed
+                .with_read(&path, binding, 2, &status, pending)
+                .unwrap();
+            let mut inner = Inner::default();
+            let (_, seen, _) = inner.apply_publish(next, true, None);
+            assert_eq!(seen.lock_revision, Some(json!("r2")));
+            assert_eq!(saved(), good);
+            let offline = State::load(&path, binding);
+            assert_eq!(offline.stored, inner.state.stored);
+            assert_eq!(offline.stored.pins_rev, None);
+            assert_eq!(view_of(&offline).pins, view_of(&inner.state).pins);
+            assert_eq!(view_of(&offline).pins.len(), 1);
+            assert_eq!(view_of(&offline).pins[0].tile_id, "b");
+        }
+    }
 
-        // Converse: when a newer On read (read=3) wins in apply_publish, a superseded Off read (read=2)
-        // must NOT be allowed to erase the newly persisted pins.
-        let newer_on = synced_state(
-            &binding,
-            json!({"capabilities": ["tiles"], "tiles_pins_rev": "r2"}),
-            3,
-        );
-        let _ = inner.apply_publish(newer_on, true, Some("journal-1"));
-        assert!(pins::store(&state_path, &binding, Some(&stored)).expect("store r2 pins"));
-        let stale_off = synced_state(&binding, json!({"capabilities": []}), 2);
-        let _ = inner.apply_publish(stale_off, true, Some("journal-1"));
-        assert!(!off_clear_allowed(&inner.state, &binding));
-        assert!(pins::read(&state_path, &binding).is_some());
+    #[test]
+    fn an_older_not_modified_can_still_supply_a_missing_icon() {
+        let (_dir, path, start) = fixture();
+        let binding = &start.binding;
+        let mut status = on("r1");
+        let mut pending = PinUpdate::from_reply(start.clone(), &mut status, PinsReply::NotModified);
+        let live = start
+            .with_read(&path, binding, 3, &on("r3"), PinUpdate::Keep)
+            .unwrap();
+        assert!(view_of(&live).pins[0].icon.is_none());
+        finish_icon(&mut pending);
+        let next = live.with_read(&path, binding, 2, &status, pending).unwrap();
+        assert_eq!(next.lock_revision, Some(json!("r3")));
+        assert_eq!(next.availability, Availability::On("r3".into()));
+        assert_eq!(view_of(&next).pins[0].icon.as_ref().unwrap().cid, ICON);
+        assert_eq!(pins::read(&path, binding).unwrap(), next.stored);
+    }
+
+    #[test]
+    fn newer_status_keeps_its_lock_and_cards_when_an_older_read_says_off() {
+        let (_dir, path, start) = fixture();
+        let binding = &start.binding;
+        let bytes = || std::fs::read(path.with_extension("tiles.json")).unwrap();
+        let saved = bytes();
+        let live = start
+            .with_read(&path, binding, 3, &on("r3"), PinUpdate::Keep)
+            .unwrap();
+        assert!(live.offline(binding, start.read).is_none());
+        let mut status = on("r2");
+        let stale = PinUpdate::from_reply(start.clone(), &mut status, PinsReply::Off);
+        assert!(live.with_read(&path, binding, 2, &status, stale).is_none());
+        assert_eq!(bytes(), saved);
+        assert_eq!(view_of(&live).pins.len(), 2);
+        assert_eq!(live.lock_revision, Some(json!("r3")));
+        for reply in [
+            PinsReply::Unavailable,
+            PinsReply::Corrupt,
+            PinsReply::Failed,
+        ] {
+            let mut status = on("r4");
+            let change = PinUpdate::from_reply(live.clone(), &mut status, reply.clone());
+            let next = live.with_read(&path, binding, 4, &status, change).unwrap();
+            assert_eq!(next.refused, reply == PinsReply::Unavailable);
+            assert_eq!(view_of(&next).pins, view_of(&live).pins);
+            assert_eq!(bytes(), saved);
+        }
+    }
+
+    #[test]
+    fn off_revokes_pending_lists_and_a_late_unpin_cannot_recreate_the_cache() {
+        let (_dir, path, start) = fixture();
+        let binding = &start.binding;
+        let mut status = on("r1");
+        let change = PinUpdate::from_reply(start.clone(), &mut status, PinsReply::Off);
+        let off = start.with_read(&path, binding, 2, &status, change).unwrap();
+        assert!(!offer_on(true, &off));
+        assert!(view_of(&off).pins.is_empty());
+        assert!(off.unpin(&path, binding, "a").is_none());
+        let live = off
+            .with_read(&path, binding, 3, &on("r3"), PinUpdate::Keep)
+            .unwrap();
+        for reply in replies(&start) {
+            let delayed = || PinUpdate::from_reply(start.clone(), &mut on("r1"), reply.clone());
+            for read in [1, 2] {
+                assert!(off
+                    .with_read(&path, binding, read, &on("r1"), delayed())
+                    .is_none());
+            }
+            assert!(live
+                .with_read(&path, binding, 1, &on("r1"), delayed())
+                .is_none());
+            assert!(view_of(&live).pins.is_empty());
+            assert!(!path.with_extension("tiles.json").exists());
+        }
+    }
+
+    #[test]
+    fn save_eligibility_allows_off_to_on_and_blocks_superseded_revocation() {
+        let (_dir, path, start) = fixture();
+        let binding = &start.binding;
+        let off = start
+            .with_read(
+                &path,
+                binding,
+                1,
+                &pins::decode_status(&json!({})),
+                PinUpdate::Keep,
+            )
+            .unwrap();
+        let fetch =
+            || PinUpdate::from_reply(off.clone(), &mut on("r2"), replies(&start)[0].clone());
+        let newer = off
+            .with_read(&path, binding, 3, &on("r3"), PinUpdate::Keep)
+            .unwrap();
+        let changed = State::load(&path, "other");
+        assert!(changed
+            .with_read(&path, binding, 2, &on("r2"), fetch())
+            .is_none());
+        assert!(changed
+            .with_read(&path, binding, 4, &on("r4"), PinUpdate::Keep)
+            .is_none());
+        assert!(!path.with_extension("tiles.json").exists());
+        let next = newer
+            .with_read(&path, binding, 2, &on("r2"), fetch())
+            .unwrap();
+        assert_eq!(next.availability, Availability::On("r3".into()));
+        assert_eq!(next.lock_revision, Some(json!("r3")));
+        assert_eq!(pins::read(&path, binding).unwrap(), next.stored);
+        assert_eq!(view_of(&next).pins.len(), 2);
+        let fresh = off
+            .with_read(&path, binding, 2, &on("r2"), fetch())
+            .unwrap();
+        assert_eq!(fresh.stored, next.stored);
+        std::fs::remove_file(&path).unwrap();
+        let unavailable = pins::decode_status(&json!({}));
+        assert!(fresh
+            .with_read(&path, binding, 4, &unavailable, PinUpdate::Keep)
+            .is_none());
+        assert_eq!(pins::read(&path, binding).unwrap(), fresh.stored);
+        assert!(off
+            .with_read(&path, binding, 2, &on("r2"), fetch())
+            .is_none());
     }
 
     #[test]

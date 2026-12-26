@@ -498,6 +498,10 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
         // It keeps the system's bar then, which is better than no Home.
         tracing::warn!(target: "window", label = "settings", %error, "window strip");
     }
+    #[cfg(windows)]
+    if let Err(error) = crate::window_top::fit_new(&window, crate::window_top::Kind::Home) {
+        tracing::warn!(target: "window", label = "settings", %error, "window size");
+    }
     window.show()?;
     window.set_focus()?;
 
@@ -2452,12 +2456,10 @@ fn build_journal_window(
 
         if !crate::window_top::restore(&window) {
             if let Err(error) =
-                window.set_size(tauri::Size::Logical(tauri::LogicalSize::new(1100.0, 800.0)))
+                crate::window_top::fit_new(&window, crate::window_top::Kind::Journal)
             {
-                window.destroy().ok();
-                return Err(error);
+                tracing::warn!(target: "window", label = "journal", %error, "window size");
             }
-            window.center().ok();
         }
         if let Err(error) = window.show() {
             window.destroy().ok();

@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use journal_window::placement::Placement;
 use journal_window::window_host::{self, Message, Page};
-use journal_window::window_strip::Shortcut;
+use journal_window::window_strip::{Shortcut, Span};
 use observer_model::i18n::message as copy;
 use platform_win::window_strip::{self, Document, Event};
 use tauri::{Manager, WebviewWindow};
@@ -335,6 +335,35 @@ fn set_ground(window: &WebviewWindow, ground: Option<(u8, u8, u8)>) {
     });
 }
 
+/// Both the monitor and the frame are measured after the strip is installed,
+/// before showing the window. All coordinates include the native border.
+pub fn fit_new(window: &WebviewWindow, kind: Kind) -> tauri::Result<()> {
+    let Some(monitor) = window.current_monitor()? else {
+        return Ok(());
+    };
+    let rect = |pos: tauri::PhysicalPosition<i32>, size: tauri::PhysicalSize<u32>| Span {
+        left: pos.x,
+        top: pos.y,
+        right: pos.x + size.width as i32,
+        bottom: pos.y + size.height as i32,
+    };
+    let area = monitor.work_area();
+    let work = rect(area.position, area.size);
+    let outer = rect(window.outer_position()?, window.outer_size()?);
+    let span = outer.fit_new(work, kind == Kind::Journal);
+    if span != outer {
+        window_strip::put(
+            window.hwnd()?.0 as isize,
+            &Placement {
+                span,
+                maximized: false,
+                dpi: (monitor.scale_factor() * 96.0).round() as u32,
+            },
+        );
+    }
+    Ok(())
+}
+
 fn place_file() -> std::path::PathBuf {
     platform_win::local_data_root().join("journal-window.json")
 }
@@ -344,18 +373,25 @@ pub fn remember(window: &WebviewWindow) {
     let Some(place) = owner(window).and_then(window_strip::placement) else {
         return;
     };
-    let mut journal = journal();
-    if journal.placement.replace(place) == Some(place) {
-        return;
-    }
-    let path = place_file();
-    let next = path.with_extension("json.new");
-    // A half-written file must not cost the owner the last good one.
-    let saved = std::fs::write(&next, place.write().to_string())
-        .and_then(|()| std::fs::rename(&next, &path));
-    if let Err(error) = saved {
+    if let Err(error) = save_place(&place_file(), &mut journal().placement, place) {
         tracing::warn!(target: "window", label = "journal", %error, "window place not saved");
     }
+}
+
+fn save_place(
+    path: &std::path::Path,
+    last: &mut Option<Placement>,
+    place: Placement,
+) -> std::io::Result<()> {
+    if *last == Some(place) {
+        return Ok(());
+    }
+    let next = path.with_extension("json.new");
+    // A half-written file must not cost the owner the last good one.
+    std::fs::write(&next, place.write().to_string())?;
+    std::fs::rename(next, path)?;
+    *last = Some(place);
+    Ok(())
 }
 
 /// Put a new journal window where the last one was left. `false` when there
@@ -391,4 +427,40 @@ pub fn before_show(window: &WebviewWindow) {
             window_strip::keep_on_screen(owner);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn close_retries_the_same_place_after_a_failed_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("journal-window.json");
+        let stage = path.with_extension("json.new");
+        let mut last = None;
+        let mut place = Placement {
+            span: Span {
+                left: 50,
+                top: 40,
+                right: 750,
+                bottom: 600,
+            },
+            maximized: false,
+            dpi: 96,
+        };
+        save_place(&path, &mut last, place).unwrap();
+        let good = std::fs::read(&path).unwrap();
+        std::fs::create_dir(&stage).unwrap();
+        place.span.left = 120;
+        assert!(save_place(&path, &mut last, place).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), good);
+        std::fs::remove_dir(stage).unwrap();
+        save_place(&path, &mut last, place).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        assert_eq!(
+            Placement::read(&serde_json::from_slice(&bytes).unwrap()),
+            Some(place)
+        );
+    }
 }
