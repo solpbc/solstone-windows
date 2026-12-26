@@ -148,6 +148,7 @@ fn copy(key: &str) -> String {
 fn guide_copy() -> glow_window::Copy {
     use observer_model::i18n::glow_guide_keys as k;
     glow_window::Copy {
+        locale: observer_model::i18n::locale(),
         title: copy("name"),
         guide_title: message(k::TITLE, &[]),
         guide_body: message(k::BODY, &[]),

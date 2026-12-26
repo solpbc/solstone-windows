@@ -7,6 +7,34 @@
 
 use serde_json::{json, Value};
 
+/// DirectWrite normally allows a line break between Hangul syllables and at
+/// a shortcut's plus signs. Join them only in the drawing buffer. The original
+/// string still names the accessible control. WRAP can split an overlong word.
+#[cfg(any(windows, test))]
+pub(crate) fn display_text(text: &str, locale: &str) -> Vec<u16> {
+    if locale != "ko" {
+        return text.encode_utf16().collect();
+    }
+    let mut wide = Vec::with_capacity(text.len());
+    let mut previous = ' ';
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if !previous.is_whitespace()
+            && !ch.is_whitespace()
+            && (matches!(ch, '가'..='힣' | '+') || previous == '+')
+        {
+            wide.push(0x2060); // WORD JOINER
+        }
+        if ch == ' ' && chars.peek() == Some(&'×') {
+            wide.push(0x00a0);
+        } else {
+            wide.extend_from_slice(ch.encode_utf16(&mut [0; 2]));
+        }
+        previous = ch;
+    }
+    wide
+}
+
 /// Resolved initial scene mode before the Glow window becomes visible.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InitialMode {
@@ -423,6 +451,22 @@ pub fn composite_editor_pixels(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_korean_drawing_buffer_joins_words_and_shortcuts() {
+        let text = "두 달 \u{2068}5\u{2069}개월 Ctrl+M 👩‍💻 각 ×";
+        let drawn = String::from_utf16(&display_text(text, "ko")).unwrap();
+        assert_eq!(
+            drawn,
+            "두 달 \u{2068}5\u{2069}\u{2060}개\u{2060}월 Ctrl\u{2060}+\u{2060}M 👩‍💻 각\u{a0}×"
+        );
+        for locale in ["ja", "zh-Hans", "en-US"] {
+            assert_eq!(
+                display_text(text, locale),
+                text.encode_utf16().collect::<Vec<_>>()
+            );
+        }
+    }
 
     #[test]
     fn editor_layout_sizes_tightly_and_clears_anchor_on_voice_return() {

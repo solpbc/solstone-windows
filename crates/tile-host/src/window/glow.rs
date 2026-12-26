@@ -81,6 +81,7 @@ macro_rules! v2 {
 }
 
 pub struct Copy {
+    pub locale: &'static str,
     pub title: String,
     pub guide_title: String,
     pub guide_body: String,
@@ -423,6 +424,7 @@ impl Drop for Dib {
 
 /// Reusable Direct2D + DirectWrite graphics context on the STA thread.
 struct D2d {
+    locale: &'static str,
     factory: ID2D1Factory,
     dwrite: IDWriteFactory,
     rt: ID2D1DCRenderTarget,
@@ -431,7 +433,7 @@ struct D2d {
 }
 
 impl D2d {
-    fn new() -> Result<Self, String> {
+    fn new(locale: &'static str) -> Result<Self, String> {
         // SAFETY: STA COM apartment is already initialized by caller.
         unsafe {
             let factory: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)
@@ -457,6 +459,7 @@ impl D2d {
                 .CreateStrokeStyle(&join_props, None)
                 .map_err(|_| "d2d_stroke")?;
             Ok(Self {
+                locale,
                 factory,
                 dwrite,
                 rt,
@@ -511,7 +514,11 @@ impl D2d {
                     DWRITE_FONT_STYLE_NORMAL,
                     DWRITE_FONT_STRETCH_NORMAL,
                     size.max(8.0),
-                    w!(""),
+                    match self.locale {
+                        "ja" => w!("ja"),
+                        "ko" => w!("ko"),
+                        _ => w!(""),
+                    },
                 )
                 .map_err(|_| "dwrite_format")?;
             fmt.SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP)
@@ -539,7 +546,7 @@ impl D2d {
         max_w: f32,
         max_h: f32,
     ) -> Result<(IDWriteTextLayout, DWRITE_TEXT_METRICS), String> {
-        let wide: Vec<u16> = text.encode_utf16().collect();
+        let wide = glow_layout::display_text(text, self.locale);
         unsafe {
             let layout = self
                 .dwrite
@@ -1767,7 +1774,7 @@ fn show(opening: Opening) -> Result<(), String> {
         .map_err(|_| "bounds")?;
 
         let scale = GetDpiForWindow(hwnd) as f32 / 96.0;
-        let mut d2d = D2d::new()?;
+        let mut d2d = D2d::new(copy.locale)?;
 
         let make_child =
             |name: &str, text: &str, id: usize, style: WINDOW_STYLE, ex: WINDOW_EX_STYLE| {
