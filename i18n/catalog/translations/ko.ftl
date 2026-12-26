@@ -38,7 +38,7 @@ windows.about.unknown = 저널 버전을 알 수 없음
 
 windows.addmore.browseall = 내 저널에서 모든 가져오기 도구 보기
 
-windows.addmore.browsealldesc = 일기, 블로그, AI 채팅, 메모, 신체
+windows.addmore.browsealldesc = 일기 앱, 블로그, AI 채팅, 메모, 신체
 
 windows.addmore.choosefiles = 이 PC에서 파일 선택
 
@@ -106,7 +106,7 @@ windows.addmore.unsupportednote = 여기에서 저널 소스와 가져오기 도
 
 windows.addmore.usedon = 사용 중인 기기: { $devices }
 
-windows.agents.automationwarning = 직접 입력하는 세션에만 사용하세요. 여기에서 다른 도구가 { $agent } 세션을 조작하거나 감싸서 실행한다면 사용하지 마세요. 자동으로 입력된 내용도 직접 입력한 내용과 똑같아 보이기 때문입니다.
+windows.agents.automationwarning = 직접 입력하는 세션에만 사용하세요. 여기에서 다른 도구가 { $agent }의 실행을 제어하거나 래핑한다면 사용하지 마세요. 자동으로 입력된 내용도 직접 입력한 내용과 똑같아 보이기 때문입니다.
 
 windows.agents.checking = 세션 확인 중…
 
@@ -114,9 +114,9 @@ windows.agents.checkingdetail = { $agent } 세션을 확인하는 중…
 
 windows.agents.choicehelper = "계속 켜 두기"를 선택하면 기존 기록이 내 저널에 들어가고, 새 세션을 위해 소스가 계속 켜져 있습니다. "한 번만 가져오기"를 선택하면 기존 기록을 한 번 가져오고 소스는 꺼진 상태로 유지됩니다.
 
-windows.agents.claudecodebreath = solstone 앱은 Claude Code에 입력한 내용을 그 직전의 답변과 함께 받고, 세션이 30분 동안 조용하면 그 세션의 마지막 답변도 받습니다. 이 모든 것은 내 저널에 들어갑니다. 도구 출력과 비대화형 세션 또는 SDK 세션은 제외됩니다. Claude Code가 보관하는 대화 기록보다 오래된 프롬프트는 답변 없이 들어옵니다.
+windows.agents.claudecodebreath = solstone 앱은 Claude Code에 입력한 내용을 그 직전의 답변과 함께 받고, 세션에 30분 동안 활동이 없으면 그 세션의 마지막 답변도 받습니다. 이 모든 것은 내 저널에 들어갑니다. 도구 출력과 비대화형 세션 또는 SDK 세션은 제외됩니다. Claude Code가 보관하는 대화 기록보다 오래된 프롬프트는 답변 없이 들어옵니다.
 
-windows.agents.codexbreath = solstone 앱은 Codex에 입력한 내용을 그 직전의 답변과 함께 받고, 세션이 30분 동안 조용하면 그 세션의 마지막 답변도 받습니다. 이 모든 것은 내 저널에 들어갑니다. 도구 출력과 비대화형 세션 또는 SDK 세션은 제외됩니다.
+windows.agents.codexbreath = solstone 앱은 Codex에 입력한 내용을 그 직전의 답변과 함께 받고, 세션에 30분 동안 활동이 없으면 그 세션의 마지막 답변도 받습니다. 이 모든 것은 내 저널에 들어갑니다. 도구 출력과 비대화형 세션 또는 SDK 세션은 제외됩니다.
 
 windows.agents.importing = 기록 가져오는 중…
 
@@ -324,7 +324,7 @@ windows.desktop.shared.settings.add = 추가
 
 windows.desktop.shared.settings.excludedapps = 제외한 앱
 
-windows.desktop.shared.settings.gethelp = 도움받기
+windows.desktop.shared.settings.gethelp = 도움 받기
 
 windows.desktop.shared.settings.help = 도움말
 
@@ -684,9 +684,9 @@ windows.folders.previewfailed = 이 폴더를 읽지 못해 안에 무엇이 몇
 
 windows.folders.previewfrom = { $date }부터
 
-windows.folders.previewmetaone = 다른 파일 1개(세부 정보만)
+windows.folders.previewmetaone = 기타 파일 1개(세부 정보만)
 
-windows.folders.previewmetaonly = 다른 파일 { $meta }개(세부 정보만)
+windows.folders.previewmetaonly = 기타 파일 { $meta }개(세부 정보만)
 
 windows.folders.previewspan = 항목 { $count }개 · { $start }부터 { $end }까지
 
@@ -810,7 +810,7 @@ windows.glow.settings.sensitivity.heading = 음성 감도
 
 windows.glow.settings.sensitivity.help = 조용한 목소리에 배경이 얼마나 강하게 반응하는지 정합니다.
 
-windows.glow.settings.sensitivity.reset = 3배로 초기화
+windows.glow.settings.sensitivity.reset = 3x로 초기화
 
 windows.glow.settings.shortcut.heading = 단축키
 
@@ -976,9 +976,9 @@ windows.import.discovery.confirmbtnsendentire = 전체 파일 보내기
 
 windows.import.discovery.confirmdestination = 보낼 곳
 
-windows.import.discovery.confirmhealthsized = 가져오기 처리를 위해 { $size } 파일 전체가 내 저널로 전송됩니다. 무엇이든 추가하기 전에 미리 보고 확인할 수 있도록 내 저널이 파일을 한 시간 동안 보관하며, 실행이 끝나면 업로드한 사본을 자동으로 삭제합니다.
+windows.import.discovery.confirmhealthsized = 가져오기 처리를 위해 { $size } 파일 전체가 내 저널로 전송됩니다. 항목을 추가하기 전에 미리 보고 확인할 수 있도록 내 저널이 파일을 한 시간 동안 보관하며, 실행이 끝나면 업로드한 사본을 자동으로 삭제합니다.
 
-windows.import.discovery.confirmhealthunsized = 가져오기 처리를 위해 파일 전체가 내 저널로 전송됩니다. 무엇이든 추가하기 전에 미리 보고 확인할 수 있도록 내 저널이 파일을 한 시간 동안 보관하며, 실행이 끝나면 업로드한 사본을 자동으로 삭제합니다.
+windows.import.discovery.confirmhealthunsized = 가져오기 처리를 위해 파일 전체가 내 저널로 전송됩니다. 항목을 추가하기 전에 미리 보고 확인할 수 있도록 내 저널이 파일을 한 시간 동안 보관하며, 실행이 끝나면 업로드한 사본을 자동으로 삭제합니다.
 
 windows.import.discovery.confirmmixedbloggersized = 이 가져오기는 Blogger만 가져오지만, 가져오기 처리를 위해 { $size } 파일 전체가 내 저널로 전송됩니다. 내 저널은 파일을 확인하고, 가져오기가 끝나면 업로드한 사본을 자동으로 삭제합니다.
 
@@ -1171,7 +1171,7 @@ windows.import.discovery.scopemanual = 내 저널이 가져올 수 있는 내보
 windows.import.discovery.skippedbody = solstone 앱은 아무것도 저절로 다운로드되지 않도록 클라우드 자리 표시자를 건너뜁니다. 진행 중인 다운로드, 링크, 숨겨진 항목, 암호화되었거나 읽을 수 없는 ZIP 파일, 목록 한도를 넘는 압축 파일도 건너뛰며, 매우 큰 폴더에서 확인 한도에 도달하면 나머지 항목도 건너뜁니다.
 
 windows.import.discovery.skippedcounted = { $count ->
-       *[other] { $folder } 폴더에서 확인할 수 없는 항목 { $count }개를 건너뛰었습니다.
+       *[other] { $folder } 폴더에서 확인하지 못한 항목 { $count }개를 건너뛰었습니다.
     }
 
 windows.import.discovery.skippedlimit = { $folder } 폴더의 일부 항목을 확인하지 못했습니다.
@@ -1267,7 +1267,7 @@ windows.import.sendagainaction = 검토 목록으로 다시 보내기
 windows.import.sendagainactiona11y = { $name } 항목을 검토 목록으로 다시 보내기
 
 windows.import.stageddays = { $count ->
-       *[other] 내 저널에서 { $display }일을 검토할 준비가 되었습니다.
+       *[other] 내 저널에서 { $display }일 치를 검토할 준비가 되었습니다.
     }
 
 windows.import.stagedfile = 내 저널에서 { $file } 파일을 검토할 준비가 되었습니다.
@@ -1326,7 +1326,7 @@ windows.local.confirm = 확인하면 대기 중인 기억이 이 저널로 들�
 
 windows.local.connectsubmit = 연결
 
-windows.local.create = 저널 만들기
+windows.local.create = 내 저널 만들기
 
 windows.local.demodevices = 기기
 
@@ -1336,7 +1336,7 @@ windows.local.demopair = 기기 페어링
 
 windows.local.demowhere = 위치 보기
 
-windows.local.dependency = 이 항목을 설정하려면 저널을 연결하세요. 그동안 이 기기에서 계속 기억을 모을 수 있습니다.
+windows.local.dependency = 이 항목을 설정하려면 내 저널을 연결하세요. 그동안 이 기기에서 계속 기억을 모을 수 있습니다.
 
 windows.local.doorcreate = 저널 설정
 
@@ -1350,11 +1350,11 @@ windows.local.failed = 이 컴퓨터에서 설정 페이지를 열지 못했습�
 
 windows.local.help = 내 저널이 실행되는 컴퓨터나 이미 내 저널과 페어링된 기기에서 내 저널의 대시보드를 여세요. 좁은 화면에서는 "더 보기"부터 시작하세요. 네트워크 화면에서 기기까지 스크롤한 다음 기기 페어링을 선택하세요.
 
-windows.local.history = 얼마나 이전까지 가져올지 한 번만 선택하면 되도록 먼저 저널을 연결하세요.
+windows.local.history = 얼마나 이전까지 가져올지 한 번만 선택하면 되도록 먼저 내 저널을 연결하세요.
 
 windows.local.incomplete = 연결할 때까지 오디오와 화면 기억이 이 개수에서 빠져 있을 수 있습니다.
 
-windows.local.intro = 지금 시작할 수 있습니다. 기억은 저널을 연결할 때까지 이 기기에서 대기합니다.
+windows.local.intro = 지금 시작할 수 있습니다. 기억은 내 저널을 연결할 때까지 이 기기에서 대기합니다.
 
 windows.local.legendbook = 내 저널에서
 
@@ -1362,7 +1362,7 @@ windows.local.legenddevice = 이 기기에서
 
 windows.local.legendplay = 애니메이션 다시 재생
 
-windows.local.link = 이 링크를 열려면 저널을 연결하세요.
+windows.local.link = 이 링크를 열려면 내 저널을 연결하세요.
 
 windows.local.pairinglink = 페어링 링크
 
@@ -1370,9 +1370,9 @@ windows.local.pasteplaceholder = 페어링 링크 붙여넣기
 
 windows.local.save = 이 기기에 선택한 내용을 저장하지 못했습니다. 다시 시도하세요.
 
-windows.local.start = 기억하기 시작
+windows.local.start = 기억 시작하기
 
-windows.local.wait = 기억은 저널을 연결할 때까지 이 기기에서 대기합니다.
+windows.local.wait = 기억은 내 저널을 연결할 때까지 이 기기에서 대기합니다.
 
 windows.local.waiting = { $count ->
        *[other] 기억 { $display }개 대기 중
