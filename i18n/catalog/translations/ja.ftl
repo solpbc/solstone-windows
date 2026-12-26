@@ -1694,23 +1694,23 @@ windows.socialjoin.stillneedsupdate = たった今確認しました。ジャー
 
 windows.socialjoin.stillnotready = たった今確認しました。ジャーナルはまだセットアップ中か復元中です。
 
-windows.socialjoin.unreachable = 現在、ジャーナルを確認できませんでした。招待はまだこのデバイスに保存されています。しばらくしてから、もう一度お試しください。
+windows.socialjoin.unreachable = 現在、ジャーナルを確認できません。招待はまだこのデバイスに保存されています。しばらくしてから、もう一度お試しください。
 
-windows.technical.listfailed = 現在、保留中の項目を読み取れませんでした。
+windows.technical.listfailed = 現在、保留中の項目を読み取れません。
 
 windows.technical.onthisdevice = このPC上
 
-windows.technical.quarantinenote = 保存を完了できなかった項目や、ジャーナルに入れられなかった項目です。外さない限り、ここに残ります。
+windows.technical.quarantinenote = 保存を完了できなかった項目、またはジャーナルに入れられなかった項目です。削除しない限り、ここに残ります。
 
 windows.technical.refusedcount = { $count ->
        *[other] { $count }件は、通常より長く待ってから再試行します。
     }
 
-windows.technical.remove = 外す
+windows.technical.remove = 削除
 
 windows.technical.removeconfirm = このPCから削除しますか？
 
-windows.technical.removefailed = 現在、この項目を外せませんでした。
+windows.technical.removefailed = 現在、この項目を削除できません。
 
 windows.tile.menu.manage = タイルページで管理
 
@@ -1774,7 +1774,7 @@ windows.tray.onsavedonthispc = オン、このPCに保存済み
 
 windows.tray.solstonewaitingforyoutoconfirmyour = solstone · ジャーナルのしるしの確認を待っています
 
-windows.tray.starting = 開始しています…
+windows.tray.starting = 起動しています…
 
 windows.tray.storagefaultforowner = このPCに保存できません
 
@@ -1806,9 +1806,9 @@ windows.ui.activex96879611 = アクティブ
 
 windows.ui.activity = アクティビティ
 
-windows.ui.activityisstillon = アクティビティはまだオンです。
+windows.ui.activityisstillon = アクティビティは引き続きオンです。
 
-windows.ui.addappnameswindowtitlesandpage = アプリ名、ウィンドウのタイトル、ページのアドレス、操作中かどうか、このPCがロックされているかどうかをジャーナルに追加します。画面がオンの間はオンになり、画面と一緒に一時停止します。ページのアドレスにはサイトとパスが含まれ、?や#より後ろは含まれません。
+windows.ui.addappnameswindowtitlesandpage = アプリ名、ウィンドウのタイトル、ページのアドレス、操作中かどうか、このPCがロックされているかどうかをジャーナルに追加します。画面がオンの間はオンになり、画面と一緒に一時停止します。ページのアドレスにはサイトとパスが含まれ、?または#より後ろは含まれません。
 
 windows.ui.addmore = さらに追加
 
@@ -1889,7 +1889,7 @@ windows.ui.backgrounddatauserestricted = バックグラウンドのデータ使
 
 windows.ui.browsers = ブラウザ
 
-windows.ui.browserstateunavailable = 現在、ブラウザの状態は利用できません。しばらくしてから、もう一度お試しください。
+windows.ui.browserstateunavailable = 現在、ブラウザの状態を確認できません。しばらくしてから、もう一度お試しください。
 
 windows.ui.change = 変更
 
@@ -2115,7 +2115,7 @@ windows.ui.hourscount = { $count ->
 
 windows.ui.howoftentocheckforupdates = アップデートを確認する頻度
 
-windows.ui.idle = 操作なし
+windows.ui.idle = 待機中
 
 windows.ui.ifyouhaventyetaddthe = まだの場合は、このPCのブラウザにsolstoneの拡張機能を追加してください。共有したものはジャーナルに入ります。
 
@@ -2159,7 +2159,7 @@ windows.ui.july = 7月
 
 windows.ui.june = 6月
 
-windows.ui.keeponwhilepausedorscreenis = 一時停止中や画面がオフの間もオンのままにする
+windows.ui.keeponwhilepausedorscreenis = 一時停止中または画面がオフの間もオンのままにする
 
 windows.ui.keepprivatewindowsoutofyourjournal = プライベートウィンドウをジャーナルに入れない: 英語に設定されたEdgeとFirefox
 
@@ -2277,7 +2277,7 @@ windows.ui.notesinjournal = { $count ->
        *[other] { $found }件中{ $sent }件のメモがジャーナルにあります
     }
 
-windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = 現在、ジャーナルに入っていません。理由はそれぞれに表示されます。
+windows.ui.notgoingtoyourjournalrightnoweachonesayswhy = 現在、ジャーナルに送信していません。理由はそれぞれに表示されます。
 
 windows.ui.nothingexcludedyet = 除外したものはまだありません
 
@@ -2295,7 +2295,7 @@ windows.ui.notreachingyourjournalrightnow = 現在ジャーナルに接続でき
 
 windows.ui.notreported = 報告なし
 
-windows.ui.notyet = まだ
+windows.ui.notyet = まだありません
 
 windows.ui.nousagedataiseversentupdate = アップデートの確認では、updates.solstone.appから署名付きのアップデートファイルを取得します。どのウェブサイトを開いたときとも同じように、通常のサーバーログが残ります。使用状況データは送信されません。
 
@@ -2345,7 +2345,7 @@ windows.ui.pairtodelivertoyourjournal = ジャーナルに届けるにはペア�
 
 windows.ui.pairwithyourjournalfirst = 先にジャーナルとペアリングしてください
 
-windows.ui.partvaultcantberead = この保管庫 (Vault)の一部を読み取れません。中にあるフォルダの権限を確認してください。保管庫 (Vault)の残りの部分は、引き続きジャーナルに入ります。
+windows.ui.partvaultcantberead = この保管庫（Vault）の一部を読み取れません。中にあるフォルダの権限を確認してください。保管庫（Vault）の残りの部分は、引き続きジャーナルに入ります。
 
 windows.ui.pausedhoursleft = { $count ->
        *[other] 一時停止中、残り{ $count }時間
@@ -2417,7 +2417,7 @@ windows.ui.savingonthisdevicearg0ofarg1 = このデバイスに保存してい�
 
 windows.ui.screen = 画面
 
-windows.ui.screenalsoaddstheappsyouuse = 画面では、使っているアプリも、ウィンドウのタイトルやページのアドレスとともにジャーナルに入ります。設定でオフにできます。
+windows.ui.screenalsoaddstheappsyouuse = 画面では、使っているアプリも、ウィンドウのタイトルとページのアドレスとともにジャーナルに入ります。設定でオフにできます。
 
 windows.ui.screenarg0computersoundarg1micarg2desktopactivit = 画面: { $arg0 } · コンピューターの音: { $arg1 } · マイク: { $arg2 } · デスクトップのアクティビティ: { $arg3 }
 
@@ -2433,7 +2433,7 @@ windows.ui.screenshotsinjournal = { $count ->
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = 一時停止中に撮ったスクリーンショットは入りません。
 
-windows.ui.segmentsthathavenotreachedyourjournal = ジャーナルに届いていない区間は、ジャーナルが受け取りを確認するまで、または技術的な詳細で保留中の項目を外すことを選ぶまで、このPCに残ります。
+windows.ui.segmentsthathavenotreachedyourjournal = ジャーナルに届いていない区間は、ジャーナルが受け取りを確認するまで、または技術的な詳細で保留中の項目を削除することを選ぶまで、このPCに残ります。
 
 windows.ui.selecteddevice = 選択したデバイス
 
@@ -2469,13 +2469,13 @@ windows.ui.skip = スキップ
 
 windows.ui.sofar = これまで
 
-windows.ui.solstoneappcantreadvault = solstoneアプリはこの保管庫 (Vault)を読み取れません。フォルダがあることと、フォルダのあるドライブが接続されていることを確認してください。接続できない間、ジャーナルの内容は何も変わりません。
+windows.ui.solstoneappcantreadvault = solstoneアプリはこの保管庫（Vault）を読み取れません。フォルダがあることと、フォルダのあるドライブが接続されていることを確認してください。接続できない間、ジャーナルの内容は何も変わりません。
 
-windows.ui.solstoneappcouldntsaveits = solstoneアプリは、この保管庫 (Vault)をどこまで読み取ったかを保存できませんでした。このコンピューターに空き容量があることを確認してください。
+windows.ui.solstoneappcouldntsaveits = solstoneアプリは、この保管庫（Vault）をどこまで読み取ったかを保存できませんでした。このコンピューターに空き容量があることを確認してください。
 
-windows.ui.solstoneappdidntfindvault = solstoneアプリは、このコンピューターで保管庫 (Vault)を見つけられませんでした。代わりにフォルダを選択してください。
+windows.ui.solstoneappdidntfindvault = solstoneアプリは、このコンピューターで保管庫（Vault）を見つけられませんでした。代わりにフォルダを選択してください。
 
-windows.ui.solstoneapptakesnotesonevault = solstoneアプリは、このコンピューターにある1つの保管庫 (Vault)のメモを受け取ります。まずすべてのメモがジャーナルに入り、その後は変更されるたびに1件ずつ入ります。保管庫 (Vault)はそのまま残ります。
+windows.ui.solstoneapptakesnotesonevault = solstoneアプリは、このコンピューターにある1つの保管庫（Vault）のメモを受け取ります。まずすべてのメモがジャーナルに入り、その後は変更されるたびに1件ずつ入ります。保管庫（Vault）はそのまま残ります。
 
 windows.ui.solstonearg0installsthenexttimethesolstoneappsta = solstone { $arg0 }は、windowsへのサインイン時も含め、次にsolstoneアプリが起動したときにインストールされます
 
@@ -2676,7 +2676,7 @@ windows.ui.takeoutphotos.details.localdups = { $count ->
     }
 
 windows.ui.takeoutphotos.details.otherleftout = { $count ->
-       *[other] そのほかに含めていない項目{ $display }件
+       *[other] そのほかに除外された項目{ $display }件
     }
 
 windows.ui.takeoutphotos.details.summary = インポートの詳細
@@ -2789,9 +2789,9 @@ windows.ui.takeoutphotos.how.b7 = クラウド上のみのファイルはダウ�
 
 windows.ui.takeoutphotos.how.trigger = スキャンのしくみ
 
-windows.ui.takeoutphotos.interrupted.changedheading = 一時停止 · エクスポートが変更されました
+windows.ui.takeoutphotos.interrupted.changedheading = 一時停止中 · エクスポートが変更されました
 
-windows.ui.takeoutphotos.interrupted.changedscanbody = スキャン中にエクスポートが変更されたため、新しくスキャンを開始してください。ジャーナルには何も入っていません。
+windows.ui.takeoutphotos.interrupted.changedscanbody = スキャン中にエクスポートが変更されたため、新しくスキャンを開始してください。ジャーナルには何も入りませんでした。
 
 windows.ui.takeoutphotos.interrupted.changedtransferbody = スキャン後にエクスポートが変更されたため、残りの写真を取り込むには、新しくスキャンを開始してください。
 
@@ -2835,7 +2835,7 @@ windows.ui.takeoutphotos.interrupted.restartheadingcounts = { $count ->
 
 windows.ui.takeoutphotos.interrupted.restartheadingplain = インポートは一時停止中
 
-windows.ui.takeoutphotos.interrupted.scanbody = ジャーナルには何も入っていません。エクスポートはそのまま残ります。
+windows.ui.takeoutphotos.interrupted.scanbody = ジャーナルには何も入りませんでした。エクスポートはそのまま残ります。
 
 windows.ui.takeoutphotos.interrupted.scanheading = スキャンが完了しませんでした
 
@@ -2867,7 +2867,7 @@ windows.ui.takeoutphotos.issue.notphotos.bodysuggested = これはGoogle フォ�
 
 windows.ui.takeoutphotos.issue.notphotos.heading = ここにGoogle フォトは見つかりませんでした
 
-windows.ui.takeoutphotos.issue.pickerlimit.body = 一度に選べるアーカイブのパートは128個までなので、以前に選んだパートも含めて、この選択は解除されました。"さらにパートを追加…"を使って、すべてのパートを最大128個ずつ選び直してから、スキャンを1回だけ開始してください。この上限は、新しいエクスポートが必要だという意味ではありません。以前のインポートや一時停止中のインポートには影響しません。
+windows.ui.takeoutphotos.issue.pickerlimit.body = 一度に選べるアーカイブのパートは128個までなので、以前に選んだパートも含めて、この選択は解除されました。"さらにパートを追加…"を使って、すべてのパートを最大128個ずつ選び直してから、スキャンを1回だけ開始してください。この上限は、新しいエクスポートが必要だという意味ではありません。以前のインポートと、一時停止中のインポートには影響しません。
 
 windows.ui.takeoutphotos.issue.pickerlimit.heading = 一度に選んだアーカイブのパートが多すぎます
 
@@ -2911,7 +2911,7 @@ windows.ui.takeoutphotos.recap.suppressed = { $count ->
 
 windows.ui.takeoutphotos.review.body = スキャンが完了しました。何かが入る前に、選んだ写真、期間、詳細をジャーナルで確認してください。エクスポートはそのまま残ります。
 
-windows.ui.takeoutphotos.review.bodyresuming = 変更していないエクスポートの再スキャンが完了しました。残りの写真を取り込むには、ジャーナルで確認してください。エクスポートはそのまま残ります。
+windows.ui.takeoutphotos.review.bodyresuming = 変更していないエクスポートの再スキャンが完了しました。残りの写真を取り込むには、ジャーナルで確定してください。エクスポートはそのまま残ります。
 
 windows.ui.takeoutphotos.review.heading = ジャーナルで確認できます
 
@@ -3011,9 +3011,9 @@ windows.ui.thatcomboisinusebyanother = その組み合わせは別のアプリ�
 
 windows.ui.thatdidnotfinish = 完了しませんでした
 
-windows.ui.thatfolderisntobsidianvault = そのフォルダはObsidianの保管庫 (Vault)ではないため、何も送信されませんでした。
+windows.ui.thatfolderisntobsidianvault = そのフォルダはObsidianの保管庫（Vault）ではないため、何も送信されませんでした。
 
-windows.ui.thatfoldersnamecant = そのフォルダの名前は、ジャーナルで保管庫 (Vault)の名前として使えません。フォルダの名前を変更して、もう一度お試しください。
+windows.ui.thatfoldersnamecant = そのフォルダの名前は、ジャーナルで保管庫（Vault）の名前として使えません。フォルダの名前を変更して、もう一度お試しください。
 
 windows.ui.thatpairinglinkisntonethe = そのペアリングリンクは、solstoneアプリが読み取れるものではありません。ジャーナルから新しいペアリングリンクを取得して、もう一度お試しください。
 
@@ -3057,7 +3057,7 @@ windows.ui.thiscouldntbereadadditagain = 読み取れませんでした。もう
 
 windows.ui.thisdevicecantconvertthisphoto = このデバイスはこの写真を変換できません
 
-windows.ui.thisdevicecouldntopenitssaved = このPCは、保存済みのジャーナルへの接続を開けませんでした。送信待ちのものはまだここにあります。再接続するには、もう一度ペアリングしてください。
+windows.ui.thisdevicecouldntopenitssaved = このPCは、保存済みのジャーナルへの接続を開けませんでした。送信待ちのものは引き続きここにあります。再接続するには、もう一度ペアリングしてください。
 
 windows.ui.thisdeviceisnotpairedwithyourjournalimportswaith = このデバイスはジャーナルとペアリングされていません。ジャーナルを接続するまで、インポートはここで待機します。
 
@@ -3087,9 +3087,9 @@ windows.ui.thisremovesthecopyonthisdeviceyourjournalmaystil = このデバイス
 
 windows.ui.thissetuplinkcouldnotbeused = このセットアップリンクを使えませんでした。ジャーナルに戻って新しいリンクを取得するか、ここにペアリングリンクを貼り付けてください。
 
-windows.ui.thisstepcouldnotfinishtryagain = この手順を完了できませんでした。もう一度お試しください。
+windows.ui.thisstepcouldnotfinishtryagain = このステップを完了できませんでした。もう一度お試しください。
 
-windows.ui.thisstepcouldntfinishtryagain = この手順を完了できませんでした。もう一度お試しください。
+windows.ui.thisstepcouldntfinishtryagain = このステップを完了できませんでした。もう一度お試しください。
 
 windows.ui.titlekeywords = タイトルのキーワード
 
@@ -3123,7 +3123,7 @@ windows.ui.untiliresume = 自分で再開するまで
 
 windows.ui.usethislink = このリンクを使う
 
-windows.ui.usevault = この保管庫 (Vault)を使う
+windows.ui.usevault = この保管庫（Vault）を使う
 
 windows.ui.value15minutes = 15分
 
@@ -3131,11 +3131,11 @@ windows.ui.value1hour = 1時間
 
 windows.ui.value30minutes = 30分
 
-windows.ui.vaults = 保管庫 (Vault)
+windows.ui.vaults = 保管庫（Vault）
 
-windows.ui.vaultscomputer = このコンピューターの保管庫 (Vault)
+windows.ui.vaultscomputer = このコンピューターの保管庫（Vault）
 
-windows.ui.vaultwithnamealreadyjournal = この名前の保管庫 (Vault)は、すでにジャーナルにあります
+windows.ui.vaultwithnamealreadyjournal = この名前の保管庫（Vault）は、すでにジャーナルにあります
 
 windows.ui.viewdetails = 詳細を表示
 
