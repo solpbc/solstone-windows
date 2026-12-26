@@ -65,7 +65,7 @@ fn keep_state_through_setup() {
         return;
     }
     let restored = platform_win::setup_over::restore_state_from_rollback(&root);
-    if restored.moved == 0 && restored.failed.is_empty() {
+    if restored == platform_win::setup_over::Restored::default() {
         return;
     }
     observer_log::init(&platform_win::logs_dir(), None);
@@ -75,6 +75,9 @@ fn keep_state_through_setup() {
 fn log_restore(restored: &platform_win::setup_over::Restored) {
     if restored.moved > 0 {
         tracing::info!(target: "setup", moved = restored.moved, "owner state restored after setup");
+    }
+    if restored.waiting > 0 {
+        tracing::info!(target: "setup", waiting = restored.waiting, "older items left in the kept folder, their place is in use");
     }
     for (entry, error) in &restored.failed {
         tracing::warn!(target: "setup", %entry, %error, "owner state still to restore, retrying on next launch");

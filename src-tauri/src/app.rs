@@ -1031,6 +1031,10 @@ pub fn run(
                         outcome = "acquired",
                         "single instance"
                     );
+                    // These are read once and saved whole, so no other launch moves them.
+                    crate::log_restore(&platform_win::setup_over::finish_interrupted_stores(
+                        &platform_win::local_data_root(),
+                    ));
                 }
             }
 

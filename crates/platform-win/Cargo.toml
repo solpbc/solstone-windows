@@ -82,6 +82,9 @@ tokio = { workspace = true, features = ["net", "time", "io-util"] }
 winreg = "0.55"
 
 [dev-dependencies]
+browser-host.workspace = true
+glow-input.workspace = true
+solstone-agent-sessions = { path = "../../vendor/solstone-agent-sessions" }
 solstone-vault.workspace = true
 tempfile = "3"
 

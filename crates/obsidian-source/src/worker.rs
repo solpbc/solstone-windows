@@ -458,7 +458,17 @@ impl<J: Journal> Worker<J> {
             return;
         }
         self.cancel.store(false, Ordering::Release);
-        if let Some(Err(error)) = self.with_engine(Engine::restart_send).await {
+        let restarted = self.with_engine(|engine| {
+            engine.restart_send()?;
+            // A source that is off writes nothing above. Saving that it is off keeps an
+            // older store, put back later, from sending to this journal unchecked.
+            if engine.is_on() {
+                Ok(())
+            } else {
+                engine.turn_off()
+            }
+        });
+        if let Some(Err(error)) = restarted.await {
             tracing::warn!(target: "obsidian", %error, "Couldn't start the Obsidian first send again");
         }
         self.next_scan.defer(Duration::ZERO);

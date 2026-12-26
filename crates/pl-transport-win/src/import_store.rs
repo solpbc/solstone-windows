@@ -2394,6 +2394,32 @@ mod tests {
         assert!(!Store::open(store.root().into()).unwrap().interrupted);
     }
 
+    #[test]
+    fn imports_left_by_an_interrupted_setup_open_beside_new_ones() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("notes.txt");
+        let root = dir.path().join("Solstone");
+        let kept = dir.path().join("Solstone.kept.aB3dE6gH9jK2mN5p");
+        let ids = [&kept, &root].map(|side| {
+            let mut store = Store::open(side.join("import")).unwrap();
+            fs::write(&source, side.to_string_lossy().as_bytes()).unwrap();
+            let item = stage(store.root(), &source, new_id().unwrap(), 1).unwrap();
+            let id = item.id.clone();
+            store.put(item).unwrap();
+            (id, side.to_string_lossy().into_owned())
+        });
+
+        let restored = platform_win::setup_over::finish_interrupted_restore(&root);
+        assert!(restored.failed.is_empty(), "{:?}", restored.failed);
+        assert!(!kept.exists());
+
+        let store = Store::open(root.join("import")).unwrap();
+        assert_eq!(store.items.len(), 2);
+        for (id, bytes) in ids {
+            assert_eq!(fs::read_to_string(store.payload(&id)).unwrap(), bytes);
+        }
+    }
+
     #[cfg(feature = "transport-tests")]
     #[test]
     fn any_file_is_held_and_a_handoff_survives_reopening() {

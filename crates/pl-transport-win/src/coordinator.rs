@@ -4078,6 +4078,91 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn recordings_left_by_an_interrupted_setup_are_each_delivered_once() {
+        const SHARED: u64 = 5_666_667;
+        const OLDER: u64 = 5_666_600;
+        const REFUSED: u64 = 5_666_500;
+        let file_name = observer_model::SCREEN_FILE_NAME;
+        let dir = TestRoot::new("interrupted-setup");
+        let root = dir.path().join("Solstone");
+        let kept = dir.path().join("Solstone.kept.aB3dE6gH9jK2mN5p");
+        let live = root.join("segments");
+        let write = |folder: std::path::PathBuf, name: &str, text: &str| {
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join(name), text).unwrap();
+        };
+        // Setup stopped the app partway through a window, and the app has since
+        // recorded in that same window.
+        let waiting = kept.join(format!("segments/{SHARED}.incomplete"));
+        write(waiting.clone(), file_name, "older, same window");
+        write(kept.join(format!("segments/{OLDER}")), file_name, "older");
+        let refused = kept.join(format!("segments/quarantine/{REFUSED}"));
+        write(refused.clone(), file_name, "refused");
+        write(refused, crate::sealed::REFUSED_BY_MARKER, "journal-a");
+        write(live.join(SHARED.to_string()), file_name, "newer");
+
+        let launch = || {
+            let restored = platform_win::setup_over::finish_interrupted_restore(&root);
+            assert!(restored.failed.is_empty(), "{:?}", restored.failed);
+            let mut recovery = platform_win::LocalRecoveryFs::new(live.clone(), 300);
+            observer_recovery::recover_all(&mut recovery).unwrap();
+            restored.waiting
+        };
+        let key = |index: u64| civil::segment_key_string_local(index * 300, 0, 300);
+        // Each answer names the bytes the journal wrote: other bytes would not match.
+        let sent = |journal: &str, answers: Vec<(u64, &str)>| {
+            let client = FakeClient::for_journal(
+                journal,
+                answers
+                    .iter()
+                    .map(|(index, text)| {
+                        accepted_ingest(&key(*index), file_name, text.as_bytes(), 1)
+                    })
+                    .collect(),
+                vec![],
+            );
+            let store = Box::new(crate::sealed::LocalSealedStore::new(&live, 300));
+            let coordinator = coordinator_with_client(client.clone(), store, Default::default());
+            async move {
+                for _ in 0..3 {
+                    coordinator.tick().await.unwrap();
+                }
+                let posts = client.posts.lock().unwrap().clone();
+                posts
+                    .into_iter()
+                    .map(|post| post.segment)
+                    .collect::<Vec<_>>()
+            }
+        };
+
+        // The journal that refused the set-aside one is not asked again, and the
+        // window both sides have goes out once, with the newer recording.
+        assert_eq!(launch(), 1);
+        assert_eq!(
+            sent("journal-a", vec![(OLDER, "older"), (SHARED, "newer")]).await,
+            [key(OLDER), key(SHARED)]
+        );
+        assert!(waiting.exists());
+
+        // The window is free now. Another journal also gets the refused one.
+        assert_eq!(launch(), 0);
+        assert!(!kept.exists());
+        assert_eq!(
+            sent(
+                "journal-b",
+                vec![(REFUSED, "refused"), (SHARED, "older, same window")]
+            )
+            .await,
+            [key(REFUSED), key(SHARED)]
+        );
+
+        assert_eq!(launch(), 0);
+        assert!(sent("journal-b", vec![]).await.is_empty());
+        let left = std::fs::read_dir(live.join("quarantine")).map_or(0, |entries| entries.count());
+        assert_eq!(left, 0);
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn a_segment_one_journal_refused_is_offered_to_the_next_journal_once() {
         let root = TestRoot::new("refused-follows-pairing");
         let file_name = "display_1_screen.mp4";

@@ -637,6 +637,19 @@ async fn a_restart_sends_the_vault_again_after_the_same_name_check() {
 }
 
 #[tokio::test]
+async fn a_restart_of_a_source_never_turned_on_is_saved_as_off() {
+    let mut f = fixture();
+    let source = f.temp.path().join("state/source.json");
+    assert!(!source.exists());
+
+    f.handle.restart_send();
+    f.worker.restart_if_asked().await;
+
+    assert_eq!(state(&f).status.state, State::Off);
+    assert!(source.exists());
+}
+
+#[tokio::test]
 async fn a_changed_pairing_alone_sends_nothing_again() {
     let mut f = fixture();
     write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);

@@ -3826,6 +3826,7 @@ dependencies = [
  "observer-log",
  "observer-model",
  "observer-pl",
+ "observer-recovery",
  "observer-segment",
  "observer-update",
  "platform-win",
@@ -3856,7 +3857,9 @@ dependencies = [
 name = "platform-win"
 version = "2.0.85"
 dependencies = [
+ "browser-host",
  "folders-source",
+ "glow-input",
  "journal-window",
  "observer-audio",
  "observer-hotkey",
@@ -3865,6 +3868,7 @@ dependencies = [
  "observer-segment",
  "screenshots-source",
  "serde_json",
+ "solstone-agent-sessions",
  "solstone-folder-sync",
  "solstone-vault",
  "source-counters",

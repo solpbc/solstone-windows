@@ -31,6 +31,32 @@ struct Interval {
     end: Option<Moment>,
 }
 
+/// Put an older record's intervals in front of a newer one's, for a record that was
+/// left behind. Neither may be open in the app. One still unfinished ends where the
+/// newer record starts, which can only keep more back. `false` if either can't be
+/// read as a record, with both left as they are.
+pub fn join(older: &Path, newer: &Path) -> io::Result<bool> {
+    let read = |path| Ok::<_, io::Error>(serde_json::from_slice::<Vec<Interval>>(&fs::read(path)?));
+    let (Ok(mut rows), Ok(later)) = (read(older)?, read(newer)?) else {
+        return Ok(false);
+    };
+    if let (Some(last), Some(next)) = (rows.last_mut(), later.first()) {
+        last.end = last.end.or(Some(next.start));
+    }
+    rows.extend(later);
+    save(newer, &rows)?;
+    Ok(true)
+}
+
+fn save(path: &Path, rows: &[Interval]) -> io::Result<()> {
+    let temp = path.with_extension("new");
+    let mut file = File::create(&temp)?;
+    file.write_all(&serde_json::to_vec(rows)?)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(temp, path)
+}
+
 pub struct History {
     path: PathBuf,
     intervals: Mutex<Option<Vec<Interval>>>,
@@ -69,12 +95,7 @@ impl History {
     }
 
     fn save(&self, rows: &[Interval]) -> io::Result<()> {
-        let temp = self.path.with_extension("new");
-        let mut file = File::create(&temp)?;
-        file.write_all(&serde_json::to_vec(rows)?)?;
-        file.sync_all()?;
-        drop(file);
-        fs::rename(temp, &self.path)
+        save(&self.path, rows)
     }
 
     pub fn begin(&self, start: Moment) -> io::Result<()> {
