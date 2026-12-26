@@ -32,7 +32,6 @@ function keyEcho(key: string, values?: Record<string, string | number>): string 
 function mountSlot() {
   const actions: Array<[string, string | undefined]> = [];
   const openedImports: string[] = [];
-  const announcements: string[] = [];
   const ctrl = createTakeoutPhotosSlotController({
     onAction: (action, id) => {
       actions.push([action, id]);
@@ -40,14 +39,11 @@ function mountSlot() {
     onOpenImport: (importId) => {
       openedImports.push(importId);
     },
-    announce: (msg) => {
-      announcements.push(msg);
-    },
     translate: keyEcho,
     formatCount: (n) => String(n),
     document,
   });
-  return { ctrl, actions, openedImports, announcements };
+  return { ctrl, actions, openedImports };
 }
 
 describe("Takeout Photos isolated Windows component — parsing, guards, and DOM", () => {

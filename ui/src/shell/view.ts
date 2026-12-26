@@ -189,6 +189,30 @@ export function renderDesk(view: DeskView, parts: DeskParts, actions: DeskAction
   return shell;
 }
 
+function setBadge(button: HTMLElement, visible: boolean): void {
+  const dot = button.querySelector(".desk-badge");
+  if (!visible) dot?.remove();
+  else if (!dot) {
+    const badge = el("span", "desk-badge");
+    badge.setAttribute("aria-hidden", "true");
+    button.append(badge);
+  }
+}
+
+function setOpenerBadge(button: HTMLElement, visible: boolean): void {
+  setBadge(button, visible);
+  if (visible) button.setAttribute("aria-description", t("windows.desktop.shared.copy.settingstabattentiona11y"));
+  else button.removeAttribute("aria-description");
+}
+
+export function patchDeskBadges(shell: HTMLElement, badges: DeskView["badges"]): void {
+  for (const row of shell.querySelectorAll<HTMLElement>("[data-shelf-row]")) {
+    setBadge(row, badges.includes(row.dataset.shelfRow!));
+  }
+  const opener = shell.querySelector<HTMLElement>(".desk-shelf-button");
+  if (opener) setOpenerBadge(opener, shell.dataset.shelf === "closed" && badges.length > 0);
+}
+
 function renderShelf(view: DeskView, actions: DeskActions): HTMLElement {
   const rail = el("nav", "settings-rail");
   rail.id = "settings-nav";
@@ -199,11 +223,8 @@ function renderShelf(view: DeskView, actions: DeskActions): HTMLElement {
     button.type = "button";
     button.append(glyph(item.mark), el("span", "desk-shelf-name", item.label));
     if (item.row === view.row) button.setAttribute("aria-current", "page");
-    if (view.badges.includes(item.row)) {
-      const dot = el("span", "desk-badge");
-      dot.setAttribute("aria-hidden", "true");
-      button.append(dot);
-    }
+    button.dataset.shelfRow = item.row;
+    setBadge(button, view.badges.includes(item.row));
     button.onclick = () => actions.onShelf(item.row);
     rail.append(button);
   }
@@ -255,13 +276,7 @@ function renderDeck(view: DeskView, parts: DeskParts, actions: DeskActions): HTM
     opener.type = "button";
     opener.setAttribute("aria-label", t("windows.ui.opennavigation"));
     opener.append(glyph("side"));
-    // The tucked-away shelf hides its rows' badges, so the button carries their dot.
-    if (!view.shelfOpen && view.badges.length > 0) {
-      const dot = el("span", "desk-badge");
-      dot.setAttribute("aria-hidden", "true");
-      opener.append(dot);
-      opener.setAttribute("aria-description", t("windows.desktop.shared.copy.settingstabattentiona11y"));
-    }
+    setOpenerBadge(opener, !view.shelfOpen && view.badges.length > 0);
     opener.onclick = () => actions.onShelfToggle();
     head.append(opener);
   }

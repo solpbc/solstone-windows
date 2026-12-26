@@ -15,10 +15,8 @@ import {
   formatTransferSize,
   importTileView,
   isValidImportId,
-  journalPill,
-  journalPillVisual,
+  journalStatus,
   sortImportRows,
-  statusLead,
   type CounterDocument,
   type JournalPillInput,
 } from "../src/shell/derive";
@@ -33,16 +31,11 @@ type ImportRow = ImportDoc["rows"][number];
 
 const caughtUp: JournalPillInput = {
   paired: true,
-  needsNewLink: false,
   refused: false,
-  syncPaused: false,
   held: false,
   offline: false,
   connecting: false,
-  waitingToSync: false,
   waiting: 0,
-  sourceNeedsAttention: false,
-  importsNeedOwner: false,
   importsReadyToReview: 0,
 };
 
@@ -125,49 +118,39 @@ function byId(id: string): HTMLElement | null {
 
 describe("import OX pure derivations", () => {
   it("status pill visual and label honor waiting > holds > ready_to_review > connected without import fault duplication", () => {
-    expect(journalPill(caughtUp)).toBe("connected");
-    expect(journalPillVisual(caughtUp)).toBe("connected");
+    expect(journalStatus(caughtUp).pill).toBe("connected");
+    expect(journalStatus(caughtUp).pillKind).toBe("connected");
 
     const oneReview = { ...caughtUp, importsReadyToReview: 1 };
-    expect(journalPill(oneReview)).toBe("1 ready to review");
-    expect(journalPillVisual(oneReview)).toBe("review");
+    expect(journalStatus(oneReview).pill).toBe("1 ready to review");
+    expect(journalStatus(oneReview).pillKind).toBe("review");
 
     const threeReview = { ...caughtUp, importsReadyToReview: 3 };
-    expect(journalPill(threeReview)).toBe("3 ready to review");
-    expect(journalPillVisual(threeReview)).toBe("review");
-
-    // Import faults belong on the import tile, not on Status.
-    const faultOnly = { ...caughtUp, importsNeedOwner: true, waiting: 0 };
-    expect(journalPill(faultOnly)).toBe("connected");
-    expect(journalPillVisual(faultOnly)).toBe("connected");
-
-    const faultAndReview = { ...caughtUp, importsNeedOwner: true, importsReadyToReview: 2 };
-    expect(journalPill(faultAndReview)).toBe("2 ready to review");
-    expect(journalPillVisual(faultAndReview)).toBe("review");
+    expect(journalStatus(threeReview).pill).toBe("3 ready to review");
+    expect(journalStatus(threeReview).pillKind).toBe("review");
 
     // Journal/auth holds stay neutral and never show caught up.
     const heldJournal = { ...caughtUp, heldForJournal: true, waiting: 0 };
-    expect(journalPillVisual(heldJournal)).toBe("neutral");
+    expect(journalStatus(heldJournal).pillKind).toBe("neutral");
 
     const heldAuth = { ...caughtUp, heldForAuth: true, waiting: 0 };
-    expect(journalPill(heldAuth)).toBe("pair again");
-    expect(journalPillVisual(heldAuth)).toBe("neutral");
+    expect(journalStatus(heldAuth).pill).toBe("pair again");
+    expect(journalStatus(heldAuth).pillKind).toBe("neutral");
 
     // Waiting and active syncing outrank heldForJournal and ready_to_review.
-    const waitingAndReview = { ...caughtUp, waitingToSync: true, waiting: 1, importsReadyToReview: 2 };
-    expect(journalPillVisual(waitingAndReview)).toBe("waiting");
-    expect(journalPill(waitingAndReview)).toContain("1");
+    const waitingAndReview = { ...caughtUp, waiting: 1, importsReadyToReview: 2 };
+    expect(journalStatus(waitingAndReview).pillKind).toBe("waiting");
+    expect(journalStatus(waitingAndReview).pill).toContain("1");
 
     const syncingAndHeld = {
       ...caughtUp,
-      waitingToSync: true,
       waiting: 2,
       activelyTransferring: true,
       heldForJournal: true,
       importsReadyToReview: 3,
     };
-    expect(journalPillVisual(syncingAndHeld)).toBe("syncing");
-    expect(journalPill(syncingAndHeld)).toContain("2");
+    expect(journalStatus(syncingAndHeld).pillKind).toBe("syncing");
+    expect(journalStatus(syncingAndHeld).pill).toContain("2");
 
     const lingerAndReview = {
       ...caughtUp,
@@ -176,63 +159,59 @@ describe("import OX pure derivations", () => {
       heldForJournal: true,
       importsReadyToReview: 2,
     };
-    expect(journalPillVisual(lingerAndReview)).toBe("syncing");
-    expect(journalPill(lingerAndReview)).not.toMatch(/\d/);
+    expect(journalStatus(lingerAndReview).pillKind).toBe("syncing");
+    expect(journalStatus(lingerAndReview).pill).not.toMatch(/\d/);
   });
 
   it("status pane lead distinguishes caught up, ready to review, and journal/auth holds without duplicating import faults", () => {
-    expect(statusLead(caughtUp)).toEqual({
+    expect(journalStatus(caughtUp).lead).toEqual({
       headline: "all caught up",
       lines: ["everything is in your journal"],
     });
-    expect(statusLead({ ...caughtUp, importsReadyToReview: 1 })).toEqual({
+    expect(journalStatus({ ...caughtUp, importsReadyToReview: 1 }).lead).toEqual({
       headline: "1 import ready to review",
       lines: ["open import to review and start."],
     });
-    expect(statusLead({ ...caughtUp, importsReadyToReview: 3 })).toEqual({
+    expect(journalStatus({ ...caughtUp, importsReadyToReview: 3 }).lead).toEqual({
       headline: "3 imports ready to review",
       lines: ["open import to review and start."],
     });
-    expect(statusLead({ ...caughtUp, importsNeedOwner: true, importsReadyToReview: 2 })).toEqual({
-      headline: "2 imports ready to review",
-      lines: ["open import to review and start."],
-    });
-    expect(statusLead({ ...caughtUp, heldForJournal: true, waiting: 0 }).headline).not.toBe(
+    expect(journalStatus({ ...caughtUp, heldForJournal: true, waiting: 0 }).lead.headline).not.toBe(
       "all caught up",
     );
-    expect(statusLead({ ...caughtUp, heldForAuth: true, waiting: 0 }).headline).not.toBe(
+    expect(journalStatus({ ...caughtUp, heldForAuth: true, waiting: 0 }).lead.headline).not.toBe(
       "all caught up",
     );
-    const activeLead = statusLead({
+    const activeLead = journalStatus({
       ...caughtUp,
       waiting: 4,
       activelyTransferring: true,
       heldForJournal: true,
       importsReadyToReview: 2,
-    });
+    }).lead;
     expect(activeLead.leadIsCount).toBe(true);
     expect(activeLead.syncingPulse).toBe(true);
     expect(activeLead.headline).toContain("4");
     expect(activeLead.lines.length).toBe(1);
 
-    const calmWaitingLead = statusLead({
+    const calmWaitingLead = journalStatus({
       ...caughtUp,
       waiting: 4,
       activelyTransferring: false,
       heldForJournal: true,
-    });
+    }).lead;
     expect(calmWaitingLead.leadIsCount).toBe(true);
     expect(calmWaitingLead.syncingPulse).toBe(false);
     expect(calmWaitingLead.headline).toContain("4");
     expect(calmWaitingLead.lines.length).toBe(2);
 
-    const lingerLead = statusLead({
+    const lingerLead = journalStatus({
       ...caughtUp,
       waiting: 0,
       syncingLingers: true,
       heldForJournal: true,
       importsReadyToReview: 2,
-    });
+    }).lead;
     expect(lingerLead.leadIsCount).toBe(false);
     expect(lingerLead.syncingPulse).toBe(true);
     expect(lingerLead.headline).not.toMatch(/\d/);
@@ -422,6 +401,136 @@ describe("import OX WebView2 UI, focus, and accessibility", () => {
     app.__test__.setLabel("settings");
     Object.defineProperty(window, "innerWidth", { value: 1180, writable: true, configurable: true });
     invokeMock.mockResolvedValue(null);
+  });
+
+  it.each([1180, 800])("updates the shelf during search and Import at width %i", async (width) => {
+    window.innerWidth = width;
+    const listeners = new Map<string, (event: { payload: unknown }) => void>();
+    listenMock.mockImplementation(async (name, cb) => {
+      listeners.set(name, cb as (event: { payload: unknown }) => void);
+      return () => {};
+    });
+    const dump = deskDump();
+    const doc = importDoc();
+    invokeMock.mockImplementation(async (cmd) => {
+      if (cmd === "get_health") return dump;
+      if (cmd === "import_status") return doc;
+      return null;
+    });
+    app.start();
+    await vi.waitFor(() => expect(listeners.has("update://changed")).toBe(true));
+    app.__test__.setRoute("home");
+    app.__test__.renderSettings(dump);
+    const update = (notice: string | null) => listeners.get("update://changed")!({ payload: { notice } });
+    const badges = () => Array.from(document.querySelectorAll<HTMLElement>(".settings-nav-item:has(.desk-badge)"),
+      (el) => el.dataset.shelfRow);
+    const opener = () => document.querySelector(".desk-shelf-button");
+    for (const pane of ["addMore", "import"]) {
+      app.__test__.openDeskSource(pane);
+      const search = document.querySelector<HTMLInputElement>(".desk-add-search");
+      const active = pane === "addMore" ? search! : byId(ids["settings.import.choose"])!;
+      expect(active, pane).not.toBeNull();
+      active.focus();
+      if (search) {
+        search.value = "photo";
+        search.dispatchEvent(new Event("input"));
+        search.setSelectionRange(1, 4);
+      }
+      const scroller = document.querySelector<HTMLElement>(".desk-pane")!;
+      scroller.scrollTop = 48;
+      update("available");
+      expect(badges()).toEqual(["updates"]);
+      if (width === 800) {
+        expect(opener()?.querySelector(".desk-badge")).not.toBeNull();
+        expect(opener()?.getAttribute("aria-description")).toBeTruthy();
+      }
+      app.__test__.setHotkey({
+        config: { enabled: true, ctrl: true, shift: true, win: false, alt: false, vk: 80 },
+        registration: "combo_taken",
+      });
+      listeners.get("health://changed")!({ payload: deskDump({ link: "offline" }) });
+      expect(badges().sort()).toEqual(["journal", "thisPc", "updates"]);
+      update(null);
+      expect(badges().sort()).toEqual(["journal", "thisPc"]);
+      app.__test__.setHotkey(null);
+      listeners.get("health://changed")!({ payload: dump });
+      expect(badges()).toEqual([]);
+      if (width === 800) {
+        expect(opener()!.querySelector(".desk-badge")).toBeNull();
+        expect(opener()!.hasAttribute("aria-description")).toBe(false);
+      }
+      expect(document.activeElement).toBe(active);
+      expect(scroller.isConnected).toBe(true);
+      expect(scroller.scrollTop).toBe(48);
+      if (search) expect([search.value, search.selectionStart, search.selectionEnd]).toEqual(["photo", 1, 4]);
+      active.blur();
+    }
+  });
+
+  it.each([
+    ["empty", { scanned_total: 0 }],
+    ["ineligible", { skipped_unsupported_format: 5 }],
+    ["unselected", {}],
+    ["matched", { matched_on_receipt: 1 }],
+    ["excluded", { left_out_at_receipt: 1 }],
+    ["received", { received_count: 1 }],
+  ])("announces the visible %s result once through Import refreshes", async (variant, counts) => {
+    const dump = deskDump();
+    const doc = importDoc({
+      intake: { copying: false, accepted: 1, total: 1, done: 1, refused: [] },
+    });
+    const phase = {
+      kind: "completed", import_id: null, scanned_total: 5,
+      skipped_unsupported_format: 0, skipped_unreadable: 0,
+      received_count: 0, matched_on_receipt: 0, suppressed_at_receipt: 0, left_out_at_receipt: 0,
+      locally_collapsed_copies: 0, left_out_total: 0, earliest_date: null, latest_date: null,
+      ...counts,
+    };
+    const photos = { service_available: true, availability: "ready", destination_mark: null, phase };
+    invokeMock.mockImplementation(async (cmd) => cmd === "takeout_photos_state" ? photos : null);
+    app.__test__.setHealth(dump);
+    app.__test__.setImport(doc);
+    app.__test__.openDeskSource("import");
+    const live = byId(ids["settings.import.liveRegion"])!;
+    let writes = 0;
+    const observer = new MutationObserver((records) => { writes += records.length; });
+    observer.observe(live, { childList: true });
+    await vi.waitFor(() => expect(document.querySelector('[data-tp-phase="completed"]')).not.toBeNull());
+    const card = document.querySelector('[data-tp-phase="completed"]')!;
+    const heading = card.querySelector(".tp-heading")!.textContent;
+    expect(heading).toBeTruthy();
+    expect(live.textContent).toBe(heading);
+    expect(card.getAttribute("aria-live")).not.toBe("polite");
+    app.__test__.renderSettings(dump);
+    app.__test__.renderSettings(dump);
+    expect(writes + observer.takeRecords().length).toBe(1);
+    expect(live.textContent).toBe(heading);
+    photos.phase.kind = "idle";
+    await app.__test__.refreshImportDiscoveryStatus();
+    await vi.waitFor(() => expect(document.querySelector('[data-tp-phase="completed"]')).toBeNull());
+    if (variant === "received") {
+      invokeMock.mockImplementation(async (cmd) => {
+        if (cmd === "import_open_journal_page") throw new Error("unavailable");
+        if (cmd === "import_status") return doc;
+        return cmd === "takeout_photos_state" ? photos : null;
+      });
+      byId(ids["settings.import.more"])!.click();
+      await vi.waitFor(() => expect(live.textContent).toBe(t("windows.ui.thisstepcouldntfinishtryagain")));
+    }
+    const beforeResult = writes;
+    photos.phase.kind = "completed";
+    await app.__test__.refreshImportDiscoveryStatus();
+    await vi.waitFor(() => expect(writes).toBe(beforeResult + 1));
+    expect(live.textContent).toBe(heading);
+    app.__test__.setImport({ ...doc, recent: "another import" });
+    app.__test__.renderSettings(dump);
+    expect(live.textContent).toBe("another import");
+    window.innerWidth = 800;
+    app.__test__.renderSettings(dump);
+    expect(card.isConnected).toBe(false);
+    expect(live.textContent).toBe("another import");
+    expect(writes + observer.takeRecords().length).toBe(beforeResult + 2);
+    observer.disconnect();
   });
 
   it("renders main landmark, semantic lists, ready-to-review / expired / device / recent sections, and counters", async () => {

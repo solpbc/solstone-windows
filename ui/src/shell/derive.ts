@@ -46,12 +46,6 @@ const ALWAYS_VISIBLE_SOURCES: readonly SourceId[] = [
   "folders",
 ];
 
-const SOURCE_ORDER: readonly SourceId[] = [
-  ...ALWAYS_VISIBLE_SOURCES,
-  "claude_code",
-  "codex",
-];
-
 export interface AgentSessionSourceStatus {
   detected: boolean;
   enabled: boolean;
@@ -138,11 +132,6 @@ export function widthClass(innerWidth: number): WidthClass {
   if (innerWidth >= 1100) return "full";
   if (innerWidth >= 720) return "narrower";
   return "phone";
-}
-
-export function deckColumns(width: WidthClass): 2 | 3 {
-  if (width === "full") return 3;
-  return 2;
 }
 
 export function isIndonesianLocale(tag: string): boolean {
@@ -971,62 +960,19 @@ export type JournalPillInput = {
   local?: boolean;
   pairingDetail?: string | null;
   paired: boolean;
-  needsNewLink: boolean;
   refused: boolean;
-  syncPaused: boolean;
   held: boolean;
   offline: boolean;
   connecting: boolean;
-  waitingToSync: boolean;
   waiting: number;
   activelyTransferring?: boolean;
   syncingLingers?: boolean;
-  sourceNeedsAttention: boolean;
-  importsNeedOwner?: boolean;
   importsReadyToReview?: number;
   heldForJournal?: boolean;
   heldForAuth?: boolean;
 };
 
 export type JournalPillKind = "connected" | "syncing" | "waiting" | "review" | "neutral";
-
-/**
- * Pill indicator visual kind.
- * Precedence when paired and connected:
- * waiting > 0 ("syncing" pulsing orange if activelyTransferring, else calm "waiting")
- * > syncingLingers ("syncing" pulsing orange)
- * > heldForJournal ("neutral")
- * > importsReadyToReview > 0 ("review" orange bullseye)
- * > "connected" (green dot).
- */
-export function journalPillVisual(input: JournalPillInput): JournalPillKind {
-  if (
-    !input.paired ||
-    input.needsNewLink ||
-    input.refused ||
-    input.syncPaused ||
-    input.held ||
-    input.heldForAuth ||
-    input.offline ||
-    input.connecting
-  ) {
-    return "neutral";
-  }
-  if (input.waiting > 0) {
-    return input.activelyTransferring ? "syncing" : "waiting";
-  }
-  if (input.syncingLingers) {
-    return "syncing";
-  }
-  if (input.waitingToSync) {
-    return "waiting";
-  }
-  if (input.heldForJournal) {
-    return "neutral";
-  }
-  if ((input.importsReadyToReview ?? 0) > 0) return "review";
-  return "connected";
-}
 
 /** Audio's companion line. Computer sound wins over a microphone name, on or paused. */
 export function audioSubline(input: {
@@ -1102,41 +1048,6 @@ function pairingNotice(detail: JournalPillInput["pairingDetail"]): string | null
   }
 }
 
-/** Journal words only. `sourceNeedsAttention` is ignored on purpose. */
-export function journalPill(input: JournalPillInput): string {
-  const notice = pairingNotice(input.pairingDetail);
-  if (notice) return notice;
-  const n = input.waiting;
-  // A refusal ends the pairing, but still tells us how to reconnect.
-  if (!input.paired && !input.refused) {
-    if (!input.local) return t("windows.desktop.shared.app.notpaired");
-    return n > 0 ? t("windows.local.waiting", { count: n, display: number(n) }) : t("windows.ui.onthisdevice");
-  }
-  if (input.needsNewLink) return t("windows.ui.yourjournalneedsanewlink");
-  if (input.refused || input.heldForAuth) {
-    return n === 0
-      ? t("windows.pill.refused")
-      : t("windows.pill.refusedwaitingcount", { count: n });
-  }
-  if (input.syncPaused) return n === 0 ? t("windows.pill.syncpaused") : t("windows.pill.syncpausedwaitingcount", { count: n });
-  if (input.held) return n === 0 ? t("windows.pill.held") : t("windows.pill.heldwaitingcount", { count: n });
-  if (input.offline) return n === 0 ? t("windows.pill.offline") : t("windows.pill.offlinewaitingcount", { count: n });
-  if (input.connecting) return t("windows.ui.connecting");
-  if (n > 0) {
-    return input.activelyTransferring
-      ? t("windows.pill.syncingcount", { count: n })
-      : t("windows.pill.waitingcount", { count: n });
-  }
-  if (input.syncingLingers) return t("windows.pill.syncinglinger");
-  if (input.waitingToSync) return t("windows.ui.waitingtosync");
-  if (input.heldForJournal) return t("windows.ui.waitingjournalupdate");
-  const ready = input.importsReadyToReview ?? 0;
-  if (ready > 0) {
-    return t("windows.pill.readytoreviewcount", { count: ready });
-  }
-  return t("windows.ui.connected");
-}
-
 export type StatusLead = {
   headline: string;
   lines: readonly string[];
@@ -1144,127 +1055,74 @@ export type StatusLead = {
   syncingPulse?: boolean;
 };
 
-/**
- * Status-pane lead. Caught up is the phone's two lines.
- * Active transfer shows pulsing count + "syncing to your journal…"; linger shows
- * pulsing "syncing to your journal…" with no zero. Calm connected backlog shows
- * count + "waiting to sync" + "connected".
- * Offline with a count leads with the pill's words, then where it waits.
- * A quiet offline lead is the word only: no zero, and nothing is on the device.
- */
-export function statusLead(input: JournalPillInput): StatusLead {
+/** Home's indicator, short label and expanded status share one priority order.
+ * A pairing notice replaces the words without changing the connection indicator. */
+export function journalStatus(input: JournalPillInput): {
+  pill: string;
+  pillKind: JournalPillKind;
+  lead: StatusLead;
+} {
   const notice = pairingNotice(input.pairingDetail);
-  if (notice) return { headline: notice, lines: [] };
-  const ready = input.importsReadyToReview ?? 0;
-  const linkConnected =
-    input.paired &&
-    !input.needsNewLink &&
-    !input.refused &&
-    !input.heldForAuth &&
-    !input.syncPaused &&
-    !input.held &&
-    !input.offline &&
-    !input.connecting;
-  const connectedIdle =
-    linkConnected &&
-    input.waiting === 0 &&
-    !input.waitingToSync &&
-    !input.syncingLingers;
-  if (input.paired && input.needsNewLink) {
-    return {
-      headline: t("windows.ui.yourjournalneedsanewlink"),
-      lines: [],
-    };
+  function result(pillKind: JournalPillKind, pill: string, lead: StatusLead = { headline: pill, lines: [] }) {
+    return notice
+      ? { pillKind, pill: notice, lead: { headline: notice, lines: [] } }
+      : { pillKind, pill, lead };
   }
-  if (input.paired && !input.refused && !input.heldForAuth && input.syncPaused) {
-    return {
-      headline:
-        input.waiting === 0
-          ? t("windows.pill.syncpaused")
-          : t("windows.pill.syncpausedwaitingcount", { count: input.waiting }),
-      lines: [],
-    };
+
+  const n = input.waiting;
+  if (!input.paired && !input.refused) {
+    const pill = !input.local ? t("windows.desktop.shared.app.notpaired")
+      : n > 0 ? t("windows.local.waiting", { count: n, display: number(n) })
+      : t("windows.ui.onthisdevice");
+    return result("neutral", pill, { headline: "", lines: [] });
   }
-  if (input.paired && !input.refused && !input.heldForAuth && input.held) {
-    return {
-      headline:
-        input.waiting === 0
-          ? t("windows.pill.held")
-          : t("windows.pill.heldwaitingcount", { count: input.waiting }),
-      lines: [],
-    };
+  if (input.refused || input.heldForAuth) {
+    const pill = n === 0 ? t("windows.pill.refused") : t("windows.pill.refusedwaitingcount", { count: n });
+    return result("neutral", pill, input.paired && input.heldForAuth
+      ? { headline: t("windows.pill.refused"), lines: [t("windows.ui.yourjournalstoppedacceptingthisdeviceimportswait")] }
+      : { headline: pill, lines: [t("windows.ui.thispccantconnecttoyour")] });
   }
-  if (input.paired && !input.needsNewLink && input.heldForAuth) {
-    return {
-      headline: t("windows.pill.refused"),
-      lines: [t("windows.ui.yourjournalstoppedacceptingthisdeviceimportswait")],
-    };
+  if (input.held) {
+    return result("neutral", n === 0 ? t("windows.pill.held") : t("windows.pill.heldwaitingcount", { count: n }));
   }
-  if (input.refused) {
-    return {
-      headline: journalPill(input),
-      lines: [t("windows.ui.thispccantconnecttoyour")],
-    };
+  if (input.offline) {
+    if (n === 0) return result("neutral", t("windows.pill.offline"), { headline: t("windows.ui.offline"), lines: [] });
+    const pill = t("windows.pill.offlinewaitingcount", { count: n });
+    return result("neutral", pill, { headline: pill, lines: [t("windows.ui.onthisdevice")] });
   }
-  if (linkConnected && input.waiting > 0) {
-    const display = number(input.waiting, { useGrouping: false });
-    if (input.activelyTransferring) {
-      return {
-        headline: display,
-        lines: [t("windows.ui.syncingtoyourjournal")],
+  if (input.connecting) return result("neutral", t("windows.ui.connecting"));
+  if (n > 0) {
+    const active = Boolean(input.activelyTransferring);
+    return result(
+      active ? "syncing" : "waiting",
+      active ? t("windows.pill.syncingcount", { count: n }) : t("windows.pill.waitingcount", { count: n }),
+      {
+        headline: number(n, { useGrouping: false }),
+        lines: active ? [t("windows.ui.syncingtoyourjournal")] : [t("windows.ui.waitingtosync"), t("windows.ui.connected")],
         leadIsCount: true,
-        syncingPulse: true,
-      };
-    }
-    return {
-      headline: display,
-      lines: [t("windows.ui.waitingtosync"), t("windows.ui.connected")],
-      leadIsCount: true,
-      syncingPulse: false,
-    };
+        syncingPulse: active,
+      },
+    );
   }
-  if (linkConnected && input.syncingLingers) {
-    return {
-      headline: t("windows.ui.syncingtoyourjournal"),
-      lines: [],
-      leadIsCount: false,
-      syncingPulse: true,
-    };
+  if (input.syncingLingers) {
+    return result("syncing", t("windows.pill.syncinglinger"), {
+      headline: t("windows.ui.syncingtoyourjournal"), lines: [], leadIsCount: false, syncingPulse: true,
+    });
   }
-  if (linkConnected && input.waitingToSync) {
-    return { headline: t("windows.ui.waitingtosync"), lines: [t("windows.ui.onthisdevice")] };
+  if (input.heldForJournal) {
+    const pill = t("windows.ui.waitingjournalupdate");
+    return result("neutral", pill, { headline: pill, lines: [t("windows.ui.importswaituntilyourjournalisupdated")] });
   }
-  if (connectedIdle && input.heldForJournal) {
-    return {
-      headline: t("windows.ui.waitingjournalupdate"),
-      lines: [t("windows.ui.importswaituntilyourjournalisupdated")],
-    };
-  }
-  if (connectedIdle && ready === 0) {
-    return { headline: t("windows.ui.allcaughtup"), lines: [t("windows.ui.everythingisinyourjournal")] };
-  }
-  if (connectedIdle && ready > 0) {
-    return {
-      headline: t("windows.import.statusreviewheadline", {
-        count: ready,
-        display: number(ready, { useGrouping: false }),
-      }),
+  const ready = input.importsReadyToReview ?? 0;
+  if (ready > 0) {
+    return result("review", t("windows.pill.readytoreviewcount", { count: ready }), {
+      headline: t("windows.import.statusreviewheadline", { count: ready, display: number(ready, { useGrouping: false }) }),
       lines: [t("windows.import.statusreviewsub")],
-    };
+    });
   }
-  if (input.paired && input.offline) {
-    if (input.waiting > 0) {
-      return {
-        headline: t("windows.pill.offlinewaitingcount", { count: input.waiting }),
-        lines: [t("windows.ui.onthisdevice")],
-      };
-    }
-    return { headline: t("windows.ui.offline"), lines: [] };
-  }
-  if (input.paired && input.connecting) {
-    return { headline: t("windows.ui.connecting"), lines: [] };
-  }
-  return { headline: "", lines: [] };
+  return result("connected", t("windows.ui.connected"), {
+    headline: t("windows.ui.allcaughtup"), lines: [t("windows.ui.everythingisinyourjournal")],
+  });
 }
 
 export type JournalLinkWord = "connected" | "connecting" | "offline";
@@ -1301,51 +1159,6 @@ export function pauseTimeLeft(secondsLeft: number | null): PauseTimeLeft {
   return { kind: "minutes", minutes: Math.ceil(secondsLeft / 60) };
 }
 
-export function headerWhilePaused(paused: boolean): {
-  timeLeft: boolean;
-  resume: boolean;
-  pauseDurations: boolean;
-} {
-  return paused
-    ? { timeLeft: true, resume: true, pauseDurations: false }
-    : { timeLeft: false, resume: false, pauseDurations: false };
-}
-
-export type MenuRowKind =
-  | "attention"
-  | "status"
-  | "pause"
-  | "resume"
-  | "openSettings"
-  | "openJournal"
-  | "about"
-  | "quit";
-
-export type MenuRow = {
-  kind: MenuRowKind;
-  source?: SourceId;
-  disabled?: boolean;
-};
-
-export function menuRows(input: {
-  needsAttention: readonly SourceId[];
-  paused: boolean;
-  paired: boolean;
-  journalReachable: boolean;
-}): MenuRow[] {
-  const rows: MenuRow[] = [];
-  const first = SOURCE_ORDER.find((source) => input.needsAttention.includes(source));
-  if (first) rows.push({ kind: "attention", source: first });
-  rows.push({ kind: "status", disabled: true });
-  rows.push(input.paused ? { kind: "resume" } : { kind: "pause" });
-  rows.push({ kind: "openSettings" });
-  if (input.paired) rows.push({ kind: "openJournal", disabled: !input.journalReachable });
-  rows.push({ kind: "about" }, { kind: "quit" });
-  return rows;
-}
-
-export type RestartPlace = "audio" | "screen" | "technicalDetails" | "absent";
-
 export type RestartPaneInput = {
   phaseError: boolean;
   pausedActivityFault?: boolean;
@@ -1370,15 +1183,6 @@ export function canRestartInPane(
     input.screenFaulted ||
     input.activityFaulted;
   return !anySourceFault && input.storageFault;
-}
-
-export function restartPlace(input: RestartPaneInput): RestartPlace {
-  if (input.pausedActivityFault && input.activityFaulted) return "screen";
-  if (!input.phaseError) return "absent";
-  if (input.micFaulted || input.systemAudioFaulted) return "audio";
-  if (input.screenFaulted || input.activityFaulted) return "screen";
-  if (input.storageFault) return "technicalDetails";
-  return "absent";
 }
 
 /** `settings://navigate` payload. `sources` is the deck with status. A source id opens that page. */
@@ -1422,10 +1226,6 @@ export function legacyRoute(route: string): { row: ShelfRow; pane: Pane } {
     default:
       return { row: "home", pane: "status" };
   }
-}
-
-export function statusRowOpens(source: SourceId): Pane {
-  return source;
 }
 
 export type CounterSourceName =
@@ -1500,10 +1300,6 @@ export function quantity(
   count: number,
 ): string {
   return t(`windows.quantity.${kind}`, { count, display: number(count) });
-}
-
-export function countTotal(count: number, one: string, many: string): string {
-  return `${number(count)} ${count === 1 ? one : many}`;
 }
 
 /**

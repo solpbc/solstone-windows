@@ -193,7 +193,6 @@ export interface TakeoutPhotosContext {
 export interface TakeoutPhotosMountOptions {
   onAction: (action: string, id?: string) => Promise<void> | void;
   onOpenImport?: (importId: string) => void;
-  announce?: (message: string) => void;
   translate?: TakeoutPhotosTranslator;
   formatCount?: (n: number) => string;
   document?: Document;
@@ -202,7 +201,7 @@ export interface TakeoutPhotosMountOptions {
 export interface TakeoutPhotosSlotController {
   activeRunRoot: HTMLElement;
   idleCardRoot: HTMLElement;
-  update(raw: unknown, ctx?: TakeoutPhotosContext): void;
+  update(raw: unknown, ctx?: TakeoutPhotosContext): { key: string; message: string } | null;
   getDocument(): TakeoutPhotosDocument;
 }
 
@@ -688,7 +687,6 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
   let currentCtx: TakeoutPhotosContext = {};
   let confirmingCancel = false;
   let confirmingCancelRunId: string | null = null;
-  let lastAnnouncedPhase: string | null = null;
 
   function dispatch(action: string, id?: string): void {
     void Promise.resolve(opts.onAction(action, id));
@@ -2466,8 +2464,9 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
 
     const card = createEl(doc, "section", "tp-card", {
       "data-tp-phase": currentDoc.phase.kind,
-      "aria-live": "polite",
     });
+    // The persistent Import status region announces the result once, even as the card is rebuilt.
+    if (currentDoc.phase.kind !== "completed") card.setAttribute("aria-live", "polite");
 
     switch (currentDoc.phase.kind) {
       case "preparing":
@@ -2504,27 +2503,7 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
     renderIdleCard();
   }
 
-  function maybeAnnounce(phase: TakeoutPhotosPhase): void {
-    if (!opts.announce) return;
-    const key = phase.kind === "failed" ? `failed:${phase.reason}` : phase.kind;
-    if (key === lastAnnouncedPhase) return;
-    lastAnnouncedPhase = key;
-    if (phase.kind === "ready_to_review") {
-      opts.announce(tr("windows.ui.takeoutphotos.review.heading"));
-    } else if (phase.kind === "completed") {
-      const headingKey =
-        phase.received_count > 0
-          ? "windows.ui.takeoutphotos.completed.received.heading"
-          : phase.matched_on_receipt > 0
-            ? "windows.ui.takeoutphotos.completed.matched.heading"
-            : "windows.ui.takeoutphotos.completed.stayedout.heading";
-      opts.announce(tr(headingKey));
-    } else if (phase.kind === "failed") {
-      opts.announce(tr("windows.ui.takeoutphotos.failed.generic.heading"));
-    }
-  }
-
-  function update(raw: unknown, ctx?: TakeoutPhotosContext): void {
+  function update(raw: unknown, ctx?: TakeoutPhotosContext): { key: string; message: string } | null {
     const next = parseTakeoutPhotosDocument(raw);
     if (
       next.phase.kind !== "transferring" ||
@@ -2536,7 +2515,18 @@ export function createTakeoutPhotosSlotController(opts: TakeoutPhotosMountOption
     currentDoc = next;
     currentCtx = ctx ?? {};
     render();
-    maybeAnnounce(next.phase);
+    const phase = next.phase;
+    if (phase.kind === "ready_to_review") {
+      return { key: phase.kind, message: tr("windows.ui.takeoutphotos.review.heading") };
+    }
+    if (phase.kind === "failed") {
+      return { key: `failed:${phase.reason}`, message: tr("windows.ui.takeoutphotos.failed.generic.heading") };
+    }
+    if (phase.kind === "completed") {
+      const message = activeRunRoot.querySelector("h3")?.textContent ?? "";
+      return { key: `completed:${phase.import_id}:${message}`, message };
+    }
+    return null;
   }
 
   render();

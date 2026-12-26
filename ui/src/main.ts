@@ -78,8 +78,7 @@ import {
   importTileView,
   isValidImportId,
   journalFacts,
-  journalPill,
-  journalPillVisual,
+  journalStatus,
   legacyRoute,
   localDescriptionKey,
   mergeStagedReviewsForImport,
@@ -93,7 +92,6 @@ import {
   shouldShowObsidianDiscovery,
   sortImportRows,
   spaceOnTile,
-  statusLead,
   startedLabel,
   widthClass,
   type AgentSessionId,
@@ -128,7 +126,7 @@ import {
   type PreviewSummaryValue,
 } from "./shell/derive";
 import { otherDevices, deviceLine, remoteCard, updateSharedClocks, type KnownSources, type OtherDevice } from "./shell/shared-sources";
-import { patchDeskJournalFoot, patchDeskPill, patchDeskTile, renderDesk, type DeskQuietItem, type DeskStatusRow, type DeskTile, type DeskView } from "./shell/view";
+import { patchDeskBadges, patchDeskJournalFoot, patchDeskPill, patchDeskTile, renderDesk, type DeskQuietItem, type DeskStatusRow, type DeskTile, type DeskView } from "./shell/view";
 import {
   arrangeHome,
   isMovableCard,
@@ -652,7 +650,8 @@ let renderBeaconFired = false;
 let focusPaneTitleOnRender = false;
 let focusDeskPaneTitle = false;
 let liveRegionEl: HTMLDivElement | null = null;
-let lastLiveAnnouncement = "";
+// The live region outlives the page nodes when the window changes width.
+let importAnnouncements: { error?: string; intake?: string; recent?: string; photo?: string } = {};
 let importPageRoot: HTMLDivElement | null = null;
 type ProofConsumerState = "mic" | "system_audio" | "screen" | "closed";
 let openProofKind: ProofConsumerState = "closed";
@@ -2265,7 +2264,8 @@ function sourcePill(
   return el;
 }
 
-function sourceSaveFailureMessage(failure: FailedSourceWrite): string {
+function sourceSaveFailureMessage(failure: FailedSourceWrite, switchOn: boolean): string {
+  if (switchOn) return t("windows.local.save");
   return failure.attempted
     ? t("windows.ui.couldnotsaveturningthisonitstaysofftryagain")
     : t("windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon");
@@ -4621,24 +4621,54 @@ async function discardWaitingBrowserPages(): Promise<void> {
   requestRerender();
 }
 
+function browserStorageFailed(status: BrowserStatus | null): boolean {
+  return status?.custody.failed === true || status?.local_io_failed === true;
+}
+
+function browserRetryButton(): HTMLButtonElement {
+  const button = deskAction(t("windows.desktop.shared.copy.tryagain"), async () => {
+    browserReopenBusy = true;
+    requestRerender();
+    const next = await invoke<BrowserStatus | null>("browser_reopen_custody").catch(() => null);
+    if (next) latestBrowser = next;
+    browserReopenBusy = false;
+    requestRerender();
+  });
+  button.disabled = browserReopenBusy;
+  return button;
+}
+
 async function openBrowserStore(brand: string): Promise<void> {
-  try {
-    const ok = await invoke<boolean>("open_browser_store", { brand });
-    if (ok) {
-      browserStoreFailure = null;
-    } else {
-      browserStoreFailure = brand;
-    }
-  } catch {
-    browserStoreFailure = brand;
-  }
+  const opened = await invoke<boolean>("open_browser_store", { brand }).catch(() => false);
+  browserStoreFailure = opened ? null : brand;
   requestRerender();
 }
 
+function appendBrowserStores(container: HTMLElement, status: BrowserStatus, button: typeof quietButton): void {
+  for (const brand of status.stores) {
+    const name = BROWSER_NAMES[brand] ?? brand;
+    const add = button(t("windows.ui.addto", { value: name }), () => void openBrowserStore(brand));
+    add.dataset.brand = brand;
+    container.append(add);
+  }
+  if (!browserStoreFailure || !status.stores.includes(browserStoreFailure)) {
+    browserStoreFailure = null;
+    return;
+  }
+  const err = text("div", t("windows.ui.couldntopenthestorepagein", {
+    value: BROWSER_NAMES[browserStoreFailure] ?? browserStoreFailure,
+  }));
+  automation(err, ids["settings.sources.browser.storeError"]);
+  err.style.color = "var(--danger)";
+  container.append(err);
+}
+
 function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
-  const rows: HTMLElement[] = [valueRow(t("windows.desktop.shared.copy.sourcesbrowserpages"), selectable(text("div", browserStateText(status))))];
-  const offerVisible = status.connected.length === 0 && status.capture !== "not_paired";
-  if (!offerVisible) {
+  const failed = browserStorageFailed(status);
+  const state = text("div", failed ? t("windows.browser.storagefailed") : browserStateText(status));
+  const rows: HTMLElement[] = [valueRow(t("windows.desktop.shared.copy.sourcesbrowserpages"), selectable(state))];
+  if (failed) rows.push(valueRow("", browserRetryButton()));
+  if (status.connected.length || status.capture === "not_paired") {
     browserStoreFailure = null;
   } else {
     const block = document.createElement("div");
@@ -4646,23 +4676,8 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
     automation(guidance, ids["settings.sources.browser.offer"]);
     const storesContainer = document.createElement("div");
     automation(storesContainer, ids["settings.sources.browser.stores"]);
-    for (const brand of status.stores) {
-      const btn = quietButton(t("windows.ui.addto", { "value": String(BROWSER_NAMES[brand] ?? brand) }), () => {
-        void openBrowserStore(brand);
-      });
-      btn.dataset.brand = brand;
-      storesContainer.append(btn);
-    }
+    appendBrowserStores(storesContainer, status, quietButton);
     block.append(guidance, storesContainer);
-    if (browserStoreFailure !== null) {
-      const err = text(
-        "div",
-        t("windows.ui.couldntopenthestorepagein", { "value": String(BROWSER_NAMES[browserStoreFailure] ?? browserStoreFailure) }),
-      );
-      automation(err, ids["settings.sources.browser.storeError"]);
-      err.style.color = "var(--danger)";
-      block.append(err);
-    }
     rows.push(valueRow("", block));
   }
   const waiting = status.custody.waiting;
@@ -5051,7 +5066,7 @@ function renderSourceControl(
     );
   }
   if (failed) {
-    const failEl = text("div", sourceSaveFailureMessage(failed));
+    const failEl = text("div", sourceSaveFailureMessage(failed, switchOn));
     failEl.classList.add("save-failure");
     failEl.style.flexBasis = "100%";
     wrap.style.flexWrap = "wrap";
@@ -5842,7 +5857,7 @@ function renderWizardSourceControl(
   const control = document.createElement("div");
   control.append(toggle);
   if (failure) {
-    const failEl = text("div", sourceSaveFailureMessage(failure));
+    const failEl = text("div", sourceSaveFailureMessage(failure, enabled));
     failEl.classList.add("save-failure");
     const retry = actionButton(t("windows.desktop.shared.settings.textcontent"), ids["settings.sources.saveRetry"], true, () => {
       void invoke("retry_save").then(() => retryHealth());
@@ -7567,19 +7582,14 @@ function deskJournalInput(dump: HealthDump): JournalPillInput {
     paired,
     local: localMode(dump),
     pairingDetail: dump.sync.pairing.detail,
-    needsNewLink: false,
     refused: phase === "failed" && dump.sync.pairing.detail === "journal_refused",
-    syncPaused: false,
     held: phase === "awaiting_confirmation",
     offline: phase === "paired" && link === "offline",
     connecting:
       phase === "pairing" || (phase === "paired" && (link == null || link === "connecting")),
-    waitingToSync: phase === "paired" && waiting > 0 && link === "connected",
     waiting,
     activelyTransferring: Boolean(dump.sync.actively_transferring),
     syncingLingers: Boolean(dump.sync.syncing_lingers),
-    sourceNeedsAttention: false,
-    importsNeedOwner: latestImport?.needs_owner ?? dump.sync.imports_need_owner ?? false,
     importsReadyToReview,
     heldForJournal: Boolean(latestImport?.held_for_journal),
     heldForAuth: Boolean(latestImport?.held_for_auth),
@@ -7760,14 +7770,12 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
     running: screen?.status === "active",
     permissionAsked: true,
   });
-  const browserStorageFailed = Boolean(
-    latestBrowser && (latestBrowser.custody.failed === true || latestBrowser.local_io_failed === true),
-  );
+  const storageFailed = browserStorageFailed(latestBrowser);
   const browsers = browsersTile({
     capture: latestBrowser?.capture ?? "unavailable",
     deliveryFailed: latestBrowser?.delivery === "failed",
     custodyFull: latestBrowser?.custody.full === true,
-    custodyFailed: browserStorageFailed,
+    custodyFailed: storageFailed,
     configured: browsersConfigured(),
     appPaused: paused,
   });
@@ -7946,7 +7954,7 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
           ? screenTileAttention(dump)
           : id === "browsers"
             ? browsers.word === "needs attention"
-              ? browserStorageFailed
+              ? storageFailed
                 ? t("windows.browser.storagefailed")
                 : BROWSER_COPY.full
               : ""
@@ -7991,7 +7999,7 @@ function deskTilesFor(dump: HealthDump): DeskTile[] {
   });
 }
 
-function deskStatusRows(dump?: HealthDump): DeskStatusRow[] {
+function deskStatusRows(dump: HealthDump, readyCount: number): DeskStatusRow[] {
   const now = nowSecs();
   const rows: DeskStatusRow[] = (["audio", "screen", "browsers", "obsidian", "screenshots", "folders"] as const).map((id) => {
     const fact = factFor(id);
@@ -8006,15 +8014,6 @@ function deskStatusRows(dump?: HealthDump): DeskStatusRow[] {
     };
   });
   const importRows = latestImport ? sortImportRows(latestImport.rows) : [];
-  const readyFromLocal = latestImport
-    ? (latestImport.ready_to_review ??
-        importRows.filter((r) => r.state === "ready_to_review").length)
-    : undefined;
-  const extraStaged = latestHealth ? visibleCatalogStagedReviews(latestHealth).length : 0;
-  const readyCount =
-    readyFromLocal !== undefined
-      ? readyFromLocal + extraStaged
-      : Math.max(latestHealth?.sync.imports_ready_to_review ?? 0, extraStaged);
   const sendingRow = importRows.find((r) => r.state === "sending");
   const pausedRow = importRows.find((r) => r.state === "paused");
   const hasWaiting = Boolean(
@@ -8433,15 +8432,15 @@ function ensureLiveRegion(): HTMLDivElement {
   region.setAttribute("aria-atomic", "true");
   region.dataset.automationId = ids["settings.import.liveRegion"];
   document.body.append(region);
+  importAnnouncements = {};
   liveRegionEl = region;
   return region;
 }
 
-function announceImport(message: string): void {
+function announceImport(message: string, newResult: boolean): void {
   const region = ensureLiveRegion();
   const trimmed = message.trim();
-  if (!trimmed || trimmed === lastLiveAnnouncement) return;
-  lastLiveAnnouncement = trimmed;
+  if (!trimmed || (!newResult && trimmed === region.textContent)) return;
   region.textContent = trimmed;
 }
 
@@ -8886,6 +8885,7 @@ async function runDiscoveryAction(action: DiscoveryActionName, id?: string): Pro
 
 async function importAction(command: string, args?: Record<string, unknown>): Promise<void> {
   importActionError = null;
+  importAnnouncements.error = undefined;
   try { await invoke(command, args); } catch { importActionError = t("windows.ui.thisstepcouldntfinishtryagain"); }
   await refreshImportStatus();
   requestRerender();
@@ -9379,9 +9379,6 @@ function createImportPageNodes(): { body: HTMLDivElement; nodes: ImportPageNodes
     onOpenImport: (importId) => {
       void importAction("import_open_journal_item", { id: importId });
     },
-    announce: (msg) => {
-      announceImport(msg);
-    },
   });
   takeoutPhotosSlot.append(takeoutPhotosCtrl.activeRunRoot);
   takeoutPhotosIdleSlot.append(takeoutPhotosCtrl.idleCardRoot);
@@ -9540,6 +9537,7 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
 
   // Banners (intake progress, error, interrupted intake)
   let announcement = "";
+  let intakeLine: string | undefined;
   const bannerChildren: HTMLElement[] = [];
   const intake = latestImport?.intake;
   if (intake) {
@@ -9551,7 +9549,8 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
       : intake.accepted === 0
         ? t("windows.ui.nothingwassavedonthisdevice")
         : t("windows.ui.savedonthisdevicearg0", { arg0: String(intake.accepted) });
-    announcement = line;
+    intakeLine = line;
+    if (line !== importAnnouncements.intake) announcement = line;
     bannerChildren.push(deskReason(line));
     for (const refused of intake.refused) {
       bannerChildren.push(
@@ -9560,11 +9559,9 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     }
   }
   if (importActionError) {
-    announcement = importActionError;
     bannerChildren.push(deskReason(importActionError));
   }
   if (latestImport && !latestImport.available) {
-    announcement = latestImport.recent;
     const reopenBtn = deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
       importReopenBusy = true;
       requestRerender();
@@ -9799,7 +9796,7 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
     },
   );
 
-  nodes.takeoutPhotosCtrl.update(latestTakeoutPhotos, {
+  const photoAnnouncement = nodes.takeoutPhotosCtrl.update(latestTakeoutPhotos, {
     pairedConfirmed,
     busy: takeoutPhotosBusy,
     markLabel: localChips ? (deskJournalName(dump) ?? undefined) : undefined,
@@ -9820,13 +9817,22 @@ function patchImportPage(body: HTMLDivElement, dump: HealthDump): void {
   if (facts) desiredTop.push(nodes.factsSlot);
   syncChildrenOrder(body, desiredTop);
 
-  if (!announcement && discoveryAnnouncement) {
-    announcement = discoveryAnnouncement;
+  const recent = pairedConfirmed || sortedRows.length > 0 ? latestImport?.recent : undefined;
+  const error = latestImport?.available === false ? latestImport.recent : importActionError ?? undefined;
+  if (error && error !== importAnnouncements.error) announcement = error;
+  importAnnouncements.error = error;
+  const changedRecent = recent !== importAnnouncements.recent ? recent : "";
+  importAnnouncements.intake = intakeLine;
+  importAnnouncements.recent = recent;
+  if (!photoAnnouncement) importAnnouncements.photo = undefined;
+  announcement ||= discoveryAnnouncement;
+  // Leave the result pending while a more urgent notice is speaking.
+  if (!announcement && photoAnnouncement && photoAnnouncement.key !== importAnnouncements.photo) {
+    importAnnouncements.photo = photoAnnouncement.key;
+    announceImport(photoAnnouncement.message, true);
+  } else if (announcement || changedRecent) {
+    announceImport(announcement || changedRecent || "", false);
   }
-  if (!announcement && latestImport?.recent && (pairedConfirmed || sortedRows.length > 0)) {
-    announcement = latestImport.recent;
-  }
-  if (announcement) announceImport(announcement);
 }
 
 function renderImportPage(dump: HealthDump): HTMLElement {
@@ -10190,48 +10196,24 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
   }
   if (deskPane === "browsers") {
     const capture = latestBrowser?.capture;
-    const browserStorageFailed = Boolean(
-      latestBrowser && (latestBrowser.custody.failed === true || latestBrowser.local_io_failed === true),
-    );
-    if (browserStorageFailed) {
-      body.append(deskReason(t("windows.browser.storagefailed")));
-      const reopenBtn = deskAction(t("windows.desktop.shared.copy.tryagain"), () => {
-        browserReopenBusy = true;
-        requestRerender();
-        void invoke<BrowserStatus | null>("browser_reopen_custody")
-          .then((next) => {
-            if (next) latestBrowser = next;
-          })
-          .catch(() => undefined)
-          .finally(() => {
-            browserReopenBusy = false;
-            requestRerender();
-          });
-      });
-      reopenBtn.disabled = browserReopenBusy;
-      body.append(reopenBtn);
-    } else if (latestBrowser && (capture === "intake_off" || latestBrowser.custody.full)) {
+    const failed = browserStorageFailed(latestBrowser);
+    const full = latestBrowser && (capture === "intake_off" || latestBrowser.custody.full);
+    const setup = !latestBrowser || capture === "not_paired" || capture === "unavailable" || !browsersConfigured();
+    const offer = !failed && !full && setup && isPairedAndConfirmed(dump) && latestBrowser?.stores.length;
+    if (!offer) browserStoreFailure = null;
+    if (failed) {
+      body.append(deskReason(t("windows.browser.storagefailed")), browserRetryButton());
+    } else if (full) {
       body.append(deskReason(BROWSER_COPY.full));
-    } else if (
-      !latestBrowser ||
-      capture === "not_paired" ||
-      capture === "unavailable" ||
-      !browsersConfigured()
-    ) {
+    } else if (setup) {
       if (!isPairedAndConfirmed(dump)) {
         body.append(deskReason(t("windows.local.dependency")));
         if (localMode(dump)) body.append(journalChoices(openConnect));
       } else body.append(deskReason(BROWSER_COPY.setup));
-      if (isPairedAndConfirmed(dump) && latestBrowser && latestBrowser.stores.length > 0) {
+      if (offer && latestBrowser) {
         const stores = document.createElement("div");
         stores.className = "desk-actions";
-        for (const brand of latestBrowser.stores) {
-          stores.append(
-            deskAction(t("windows.ui.addto", { "value": String(BROWSER_NAMES[brand] ?? brand) }), () => {
-              void openBrowserStore(brand);
-            }),
-          );
-        }
+        appendBrowserStores(stores, latestBrowser, deskAction);
         body.append(stores);
       }
     }
@@ -11400,6 +11382,15 @@ function deskPaneTitle(): string {
   return deskSourceName(deskPane);
 }
 
+function deskBadges(dump: HealthDump, journal: JournalPillInput) {
+  return shelfBadges({
+    unknownJournal: (dump.sync.unknown_journals?.length ?? 0) > 0,
+    journalOffline: journal.offline,
+    shortcutNeedsRepair: latestHotkey?.registration === "combo_taken" || latestHotkey?.registration === "failed",
+    updateAvailable: latestUpdate?.notice != null,
+  });
+}
+
 function renderDesktopShell(dump: HealthDump): HTMLElement {
   const glow = currentGlow(dump);
   if (deskRow === "glow" && !glow) deskRow = "home";
@@ -11425,9 +11416,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         })()
       : null;
   const journal = deskJournalInput(dump);
-  const lead = statusLead(journal);
-  const pill = journalPill(journal);
-  const pillKind = journalPillVisual(journal);
+  const { lead, pill, pillKind } = journalStatus(journal);
   const allTiles = deskTilesFor(dump);
   if (
     deskRow === "home" &&
@@ -11478,16 +11467,11 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
     journalName: deskJournalName(dump),
     journalChips: deskJournalChips(dump),
     pausedLine: deskPausedLine(dump),
-    badges: shelfBadges({
-      unknownJournal: (dump.sync.unknown_journals?.length ?? 0) > 0,
-      journalOffline: journal.offline,
-      shortcutNeedsRepair: latestHotkey?.registration === "combo_taken" || latestHotkey?.registration === "failed",
-      updateAvailable: (latestUpdate?.notice ?? null) !== null,
-    }),
+    badges: deskBadges(dump, journal),
     tiles,
     quietTiles,
     quietOpen: deskQuietOpen,
-    rows: deskStatusRows(dump),
+    rows: deskStatusRows(dump, journal.importsReadyToReview ?? 0),
     paneTitle: twoDoorOpen ? t("windows.desktop.shared.copy.setupjournalcardheading") : deskPaneTitle(),
     titleGlyph: deskTitleGlyph(),
     paneIsStatus: statusOpen,
@@ -11769,8 +11753,8 @@ function patchHomeDeskChrome(shell: HTMLElement, dump: HealthDump): void {
   ensureShellCss();
   ensureLiveRegion();
   const journal = deskJournalInput(dump);
-  const pill = journalPill(journal);
-  const pillKind = journalPillVisual(journal);
+  const { pill, pillKind } = journalStatus(journal);
+  patchDeskBadges(shell, deskBadges(dump, journal));
   patchDeskPill(shell, { pill, connected: pillKind === "connected", pillKind });
   const greetingEl = shell.querySelector<HTMLElement>(".desk-greeting");
   const nextGreeting = greeting(new Date().getHours());
@@ -12689,6 +12673,11 @@ function requestRerender(): void {
     return;
   }
   if (isInteractiveControlActive()) {
+    // Search keeps the pending render until blur. Its navigation can update independently.
+    if (deskPane === "addMore" && latestHealth && document.activeElement?.matches(".desk-add-search")) {
+      const shell = root.querySelector<HTMLElement>(".desk-shell");
+      if (shell) patchDeskBadges(shell, deskBadges(latestHealth, deskJournalInput(latestHealth)));
+    }
     pendingRerender = true;
     return;
   }
@@ -15370,7 +15359,6 @@ export const __test__ = {
     takeoutPhotosFetchPromise = null;
     importPageRoot = null;
     focusDeskPaneTitle = false;
-    lastLiveAnnouncement = "";
     liveRegionEl?.remove();
     liveRegionEl = null;
     obsidianFound = [];

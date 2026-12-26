@@ -18,6 +18,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - with "choose photos with your journal" on for a folder, a photo could still go into your journal whole if it was already waiting when you turned that on, or if the solstone app started while your journal was offline. now only its details go, unless your journal asks for the photo.
 - if part of a folder couldn't be reached when you turned on "choose photos with your journal", such as a drive that wasn't connected, older photos there could later come into your journal as if they were new. if you turn it on now, they stay as they are until you scan older photos.
 - if the app couldn't read its list of your folders when it started, it could start with an empty list, and you'd have to add your folders again. now your folders come back once the app can read the list. if the list is damaged, you still have to add them again.
+- if turning audio off didn't save, a warning could say your microphone or computer sound was off while it was still on.
+- if the app couldn't read browser pages on this PC, the option to try again could be missing from sources. if the store page for the solstone extension didn't open, you could get no warning.
+- the dots in the menu could fall behind while you had import or add more open.
+- after you checked Google Takeout photos, your screen reader could announce a different result from the one on screen.
 - after a failed check for updates, choosing "dismiss" could make the app say it was up to date. dismissing an update could make it look like the check failed. reopening the app before downloading the update could make it look like the install failed.
 - if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
 - a file with accented letters, a long dash, or characters from a language like Japanese, Korean or Hindi in its name could stop all your folders from syncing, even after you reopened the app. a picture with a name like that could stop your screenshots the same way.

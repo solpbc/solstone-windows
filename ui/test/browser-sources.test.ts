@@ -236,6 +236,91 @@ describe("desktop browsers tile, pane, cold boot, and live poll", () => {
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   });
 
+  describe.each(["sources", "home"] as const)("%s recovery", (route) => {
+    function show(status: BrowserStatusFixture) {
+      const dump = deskPairedDump();
+      app.__test__.setRoute(route);
+      app.__test__.setBrowser(status);
+      app.__test__.renderSettings(dump);
+      if (route === "home") app.__test__.openDeskSource("browsers");
+    }
+
+    it.each([true, false])("keeps retry until storage recovers (custody failure %s)", async (custody) => {
+      const failed = {
+        ...browserStatus({ capture: "unavailable", delivery: "failed" }),
+        local_io_failed: !custody,
+        custody: { ...browserStatus().custody, failed: custody },
+      };
+      let result = failed as BrowserStatusFixture;
+      invokeMock.mockImplementation(async (cmd) => cmd === "browser_reopen_custody" ? result : null);
+      show(failed);
+      const retry = () => Array.from(document.querySelectorAll("button")).find(
+        (b) => b.textContent === t("windows.desktop.shared.copy.tryagain"),
+      );
+      expect(document.body.textContent).toContain(t("windows.browser.storagefailed"));
+      retry()!.click();
+      expect(invokeMock).toHaveBeenCalledWith("browser_reopen_custody");
+      await vi.waitFor(() => expect(retry()?.disabled).toBe(false));
+      result = browserStatus();
+      retry()!.click();
+      await vi.waitFor(() => expect(retry()).toBeUndefined());
+      expect(document.body.textContent).not.toContain(t("windows.browser.storagefailed"));
+    });
+
+    it("clears a store error on success and when the affected store goes away", async () => {
+      let succeeds = false;
+      invokeMock.mockImplementation(async (cmd) => cmd === "open_browser_store" ? succeeds : null);
+      show(browserStatus());
+      const add = () => Array.from(document.querySelectorAll("button")).find(
+        (b) => b.textContent === t("windows.ui.addto", { value: "Chrome" }),
+      )!;
+      const error = () => document.querySelector('[data-automation-id="' + ids["settings.sources.browser.storeError"] + '"]');
+      add().click();
+      await vi.waitFor(() => expect(error()?.textContent).toContain("Chrome"));
+      succeeds = true;
+      add().click();
+      await vi.waitFor(() => expect(error()).toBeNull());
+      succeeds = false;
+      add().click();
+      await vi.waitFor(() => expect(error()).not.toBeNull());
+      show(browserStatus({ stores: ["edge"] }));
+      expect(error()).toBeNull();
+      show(browserStatus());
+      expect(error()).toBeNull();
+    });
+  });
+
+  it("opens each recovery from status and resumes from the narrow paused header", () => {
+    invokeMock.mockResolvedValue(null);
+    const width = window.innerWidth;
+    try {
+      window.innerWidth = 800;
+      const dump = deskPairedDump();
+      app.__test__.setRoute("home");
+      app.__test__.renderSettings({
+        ...dump, app_state: "error",
+        sources: [
+          { kind: "system_audio", status: "faulted", reason: "unknown", detail: "audio" },
+          { kind: "screen", status: "faulted", reason: "unknown", detail: "screen" },
+        ],
+      } as never);
+      for (const [index, pane] of ["audio", "screen"].entries()) {
+        document.querySelectorAll<HTMLButtonElement>(".desk-status-row")[index].click();
+        expect(app.__test__.getDesk().pane).toBe(pane);
+        document.querySelector<HTMLButtonElement>('[data-automation-id="tray.menu.restartObserving"]')!.click();
+        expect(invokeMock).toHaveBeenCalledWith("resume");
+        invokeMock.mockClear();
+        document.querySelector<HTMLButtonElement>(".desk-close")!.click();
+      }
+      app.__test__.renderSettings(deskPairedDump(true));
+      expect(document.querySelector(".desk-paused")?.textContent).toBeTruthy();
+      document.querySelector<HTMLButtonElement>(".desk-resume")!.click();
+      expect(invokeMock).toHaveBeenCalledWith("resume");
+    } finally {
+      window.innerWidth = width;
+    }
+  });
+
   it("keeps unconfigured browsers in add more and shows ready to set up and pane store actions when opened", () => {
     const dump = deskPairedDump();
     app.__test__.setRoute("home");

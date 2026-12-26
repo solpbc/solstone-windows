@@ -9,25 +9,18 @@ import {
   aboutJournalValue,
   audioSubline,
   sourceSubline,
-  deckColumns,
   derivedComputerSoundWanted,
   greeting,
   greetingMessageId,
-  headerWhilePaused,
   journalFacts,
-  journalPill,
-  journalPillVisual,
+  journalStatus,
   legacyRoute,
   settingsNavigate,
-  menuRows,
   obsidianTile,
   pauseTimeLeft,
-  restartPlace,
   screenTile,
   shelfBadges,
   spaceOnTile,
-  statusLead,
-  statusRowOpens,
   widthClass,
   type AudioTileInput,
   type CounterDocument,
@@ -61,15 +54,11 @@ const quietScreen: ScreenTileInput = {
 
 const caughtUp: JournalPillInput = {
   paired: true,
-  needsNewLink: false,
   refused: false,
-  syncPaused: false,
   held: false,
   offline: false,
   connecting: false,
-  waitingToSync: false,
   waiting: 0,
-  sourceNeedsAttention: false,
 };
 
 describe("audio", () => {
@@ -398,19 +387,19 @@ describe("setting-up line", () => {
   });
 });
 
-describe("journal pill and pause header", () => {
+describe("journal status and pause duration", () => {
   it.each([0, 3])("explains a refused pairing with %i waiting", (waiting) => {
     const input = { ...caughtUp, paired: false, local: false, pairingDetail: "journal_refused", refused: true, waiting };
     const headline = waiting ? t("windows.pill.refusedwaitingcount", { count: waiting }) : t("windows.pill.refused");
-    expect(journalPill(input)).toBe(headline);
-    expect(journalPillVisual(input)).toBe("neutral");
-    expect(statusLead(input)).toEqual({ headline, lines: [t("windows.ui.thispccantconnecttoyour")] });
+    expect(journalStatus(input).pill).toBe(headline);
+    expect(journalStatus(input).pillKind).toBe("neutral");
+    expect(journalStatus(input).lead).toEqual({ headline, lines: [t("windows.ui.thispccantconnecttoyour")] });
   });
 
   it("does not ask a PC without a previous pairing to pair again", () => {
     const input = { ...caughtUp, paired: false, local: false, pairingDetail: "io" };
-    expect(journalPill(input)).toBe(t("windows.desktop.shared.app.notpaired"));
-    expect(statusLead(input).lines).not.toContain(t("windows.ui.thispccantconnecttoyour"));
+    expect(journalStatus(input).pill).toBe(t("windows.desktop.shared.app.notpaired"));
+    expect(journalStatus(input).lead.lines).not.toContain(t("windows.ui.thispccantconnecttoyour"));
   });
 
   it.each([
@@ -419,46 +408,36 @@ describe("journal pill and pause header", () => {
     ["keyed_ended", "this pairing has ended"],
   ])("keeps journal pill and status consistent for %s", (pairingDetail, expected) => {
     const input = { ...caughtUp, paired: false, pairingDetail };
-    expect(journalPill(input)).toBe(expected);
-    expect(statusLead(input).headline).toBe(expected);
-    expect(journalPillVisual(input)).toBe("neutral");
-  });
-
-  it("ignores a source fault and does not become a source state word", () => {
-    const calm = journalPill(caughtUp);
-    const faulted = journalPill({ ...caughtUp, sourceNeedsAttention: true });
-    expect(faulted).toBe(calm);
-    expect(faulted).not.toBe("needs attention");
-    expect(faulted).not.toBe("on");
-    expect(faulted).not.toBe("off");
+    expect(journalStatus(input).pill).toBe(expected);
+    expect(journalStatus(input).lead.headline).toBe(expected);
+    expect(journalStatus(input).pillKind).toBe("neutral");
   });
 
   it("leads caught up with the journal line, keeps holds honest, and does not duplicate import faults", () => {
-    const calm = statusLead(caughtUp);
-    expect(statusLead({ ...caughtUp, importsNeedOwner: true, waiting: 0 })).toEqual(calm);
-    expect(statusLead({ ...caughtUp, heldForJournal: true, waiting: 0 })).not.toEqual(calm);
-    expect(journalPillVisual({ ...caughtUp, heldForJournal: true, waiting: 0 })).toBe("neutral");
-    expect(statusLead({ ...caughtUp, heldForAuth: true, waiting: 0 })).not.toEqual(calm);
-    expect(journalPillVisual({ ...caughtUp, heldForAuth: true, waiting: 0 })).toBe("neutral");
+    const calm = journalStatus(caughtUp).lead;
+    expect(journalStatus({ ...caughtUp, heldForJournal: true, waiting: 0 }).lead).not.toEqual(calm);
+    expect(journalStatus({ ...caughtUp, heldForJournal: true, waiting: 0 }).pillKind).toBe("neutral");
+    expect(journalStatus({ ...caughtUp, heldForAuth: true, waiting: 0 }).lead).not.toEqual(calm);
+    expect(journalStatus({ ...caughtUp, heldForAuth: true, waiting: 0 }).pillKind).toBe("neutral");
     expect(calm.headline).toBe("all caught up");
     expect(calm.lines).toContain("everything is in your journal");
     expect(calm.lines.join(" ")).not.toContain("on this device");
 
-    const waiting = statusLead({ ...caughtUp, offline: true, waiting: 4 });
-    expect(waiting.headline).toBe(journalPill({ ...caughtUp, offline: true, waiting: 4 }));
+    const waiting = journalStatus({ ...caughtUp, offline: true, waiting: 4 }).lead;
+    expect(waiting.headline).toBe(journalStatus({ ...caughtUp, offline: true, waiting: 4 }).pill);
     expect(waiting.lines).toEqual(["on this device"]);
 
-    const quiet = statusLead({ ...caughtUp, offline: true, waiting: 0 });
+    const quiet = journalStatus({ ...caughtUp, offline: true, waiting: 0 }).lead;
     expect(quiet.headline).toContain("offline");
     expect(quiet.headline).not.toMatch(/\d/);
     expect(quiet.lines.join(" ")).not.toMatch(/\d/);
     expect(quiet.lines).not.toContain("on this device");
 
     for (const waiting of [0, 3]) {
-      const connecting = { ...caughtUp, connecting: true, waitingToSync: false, waiting };
-      expect(journalPill(connecting)).toBe("connecting…");
-      expect(journalPillVisual(connecting)).toBe("neutral");
-      expect(statusLead(connecting)).toEqual({ headline: "connecting…", lines: [] });
+      const connecting = { ...caughtUp, connecting: true, waiting };
+      expect(journalStatus(connecting).pill).toBe("connecting…");
+      expect(journalStatus(connecting).pillKind).toBe("neutral");
+      expect(journalStatus(connecting).lead).toEqual({ headline: "connecting…", lines: [] });
     }
   });
 
@@ -472,24 +451,13 @@ describe("journal pill and pause header", () => {
   });
 
   it("keeps an offline line, and the count only when there is one", () => {
-    const quiet = journalPill({ ...caughtUp, offline: true, waiting: 0 });
-    const counted = journalPill({ ...caughtUp, offline: true, waiting: 4 });
+    const quiet = journalStatus({ ...caughtUp, offline: true, waiting: 0 }).pill;
+    const counted = journalStatus({ ...caughtUp, offline: true, waiting: 4 }).pill;
     expect(quiet.trim().length).toBeGreaterThan(0);
     expect(counted).not.toBe(quiet);
     expect(counted).toContain("4");
     expect(quiet).not.toMatch(/\d/);
     expect(quiet).toContain("offline");
-  });
-
-  it("uses a journal word for the computer-only cases", () => {
-    expect(journalPill({ ...caughtUp, syncPaused: true, waiting: 2 })).toContain("sync paused");
-    expect(journalPill({ ...caughtUp, needsNewLink: true })).toBe("your journal needs a new link");
-    expect(journalPill({ ...caughtUp, refused: true, waiting: 0 })).toBe("pair again");
-  });
-
-  it("shows the time left and one resume while paused, and no pause durations", () => {
-    expect(headerWhilePaused(true)).toEqual({ timeLeft: true, resume: true, pauseDurations: false });
-    expect(headerWhilePaused(false).resume).toBe(false);
   });
 
   it("rounds a pause up to whole minutes and keeps indefinite apart", () => {
@@ -500,97 +468,7 @@ describe("journal pill and pause header", () => {
   });
 });
 
-describe("menu", () => {
-  it("names the first source that needs attention, once", () => {
-    const rows = menuRows({
-      needsAttention: ["obsidian", "screen"],
-      paused: false,
-      paired: true,
-      journalReachable: true,
-    });
-    const attention = rows.filter((row) => row.kind === "attention");
-    expect(attention).toEqual([{ kind: "attention", source: "screen" }]);
-    expect(rows.some((row) => row.kind === "status" && row.disabled)).toBe(true);
-    expect(rows.some((row) => row.kind === "pause")).toBe(true);
-    expect(rows.some((row) => row.kind === "resume")).toBe(false);
-    expect(rows.some((row) => row.kind === "openJournal")).toBe(true);
-  });
-
-  it("shows resume instead of pause, and omits the journal when unpaired", () => {
-    const rows = menuRows({
-      needsAttention: [],
-      paused: true,
-      paired: false,
-      journalReachable: false,
-    });
-    expect(rows.some((row) => row.kind === "attention")).toBe(false);
-    expect(rows.some((row) => row.kind === "resume")).toBe(true);
-    expect(rows.some((row) => row.kind === "pause")).toBe(false);
-    expect(rows.some((row) => row.kind === "openJournal")).toBe(false);
-  });
-});
-
 describe("restart", () => {
-  it("sits on the audio page for a microphone fault, and nowhere when the phase is not error", () => {
-    expect(
-      restartPlace({
-        phaseError: true,
-        micFaulted: true,
-        systemAudioFaulted: false,
-        screenFaulted: false,
-        activityFaulted: false,
-        storageFault: false,
-      }),
-    ).toBe("audio");
-    expect(
-      restartPlace({
-        phaseError: false,
-        micFaulted: true,
-        systemAudioFaulted: false,
-        screenFaulted: false,
-        activityFaulted: false,
-        storageFault: true,
-      }),
-    ).toBe("absent");
-  });
-
-  it("puts a storage-only fault in technical details", () => {
-    expect(
-      restartPlace({
-        phaseError: true,
-        micFaulted: false,
-        systemAudioFaulted: false,
-        screenFaulted: false,
-        activityFaulted: false,
-        storageFault: true,
-      }),
-    ).toBe("technicalDetails");
-  });
-
-  it("puts a screen or activity fault on the screen page, and an audio fault wins", () => {
-    const quiet = {
-      phaseError: true,
-      micFaulted: false,
-      systemAudioFaulted: false,
-      screenFaulted: false,
-      activityFaulted: false,
-      storageFault: false,
-    };
-    expect(restartPlace({ ...quiet, screenFaulted: true })).toBe("screen");
-    expect(restartPlace({ ...quiet, activityFaulted: true })).toBe("screen");
-    expect(restartPlace({ ...quiet, systemAudioFaulted: true })).toBe("audio");
-    expect(
-      restartPlace({
-        ...quiet,
-        micFaulted: true,
-        screenFaulted: true,
-        activityFaulted: true,
-        storageFault: true,
-      }),
-    ).toBe("audio");
-    expect(restartPlace(quiet)).toBe("absent");
-  });
-
   it("allows both audio and screen panes to show restart when both have retriable faults", () => {
     const both = {
       phaseError: true,
@@ -685,19 +563,11 @@ describe("routes and widths", () => {
     expect(legacyRoute("help")).toEqual({ row: "help", pane: "status" });
   });
 
-  it("opens a status row onto that source", () => {
-    expect(statusRowOpens("audio")).toBe("audio");
-    expect(statusRowOpens("browsers")).toBe("browsers");
-  });
-
   it("picks the width from the inner width alone", () => {
     expect(widthClass(719)).toBe("phone");
     expect(widthClass(720)).toBe("narrower");
     expect(widthClass(1099)).toBe("narrower");
     expect(widthClass(1100)).toBe("full");
-    expect(deckColumns(widthClass(1100))).toBe(3);
-    expect(deckColumns(widthClass(800))).toBe(2);
-    expect(deckColumns(widthClass(400))).toBe(2);
   });
 
   it("names computer sound ahead of a microphone", () => {

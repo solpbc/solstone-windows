@@ -1192,6 +1192,31 @@ describe("setup recovery and proof lifetimes", () => {
     expect(document.querySelector("meter")?.getAttribute("aria-valuenow")).toBe("0.4");
   });
 
+  it.each(["mic", "system_audio", "done"] as const)("uses each live switch for failed audio saves in %s", async (wizard) => {
+    app.__test__.setRoute(wizard === "done" ? "sources" : "home");
+    const base = dump();
+    const saved = { ...base, setup: { ...base.setup, wizard, notice_dismissed: true } };
+    for (const attempted of [false, true]) {
+      for (const mic of [true, false]) {
+        const failed_sources = [{ kind: "mic" as const, attempted }, { kind: "system_audio" as const, attempted }];
+        app.__test__.renderSettings({
+          ...saved, setup: { ...saved.setup, mic, system_audio: !mic, failed_sources },
+        });
+        const off = attempted
+          ? t("windows.ui.couldnotsaveturningthisonitstaysofftryagain")
+          : t("windows.ui.couldnotsaveturningthisoffitisoffnowbutmayturnon");
+        const warnings = Array.from(document.querySelectorAll(".save-failure"), (el) => el.firstChild)
+          .filter((node) => node instanceof Text).map((node) => node?.textContent);
+        const expected = [mic ? t("windows.local.save") : off, mic ? off : t("windows.local.save")];
+        expect(warnings).toEqual(wizard === "done" ? [expected[1], expected[0]] : [expected[wizard === "mic" ? 0 : 1]]);
+      }
+    }
+    invokeMock.mockImplementation(async (cmd) => cmd === "get_health" ? saved : null);
+    present(ids["settings.sources.saveRetry"]).click();
+    await vi.waitFor(() => expect(document.querySelector(".save-failure")).toBeNull());
+    expect(invokeMock).toHaveBeenCalledWith("retry_save");
+  });
+
   it("shows a failed save immediately while the source switch retains keyboard focus", async () => {
     const initial = dump();
     initial.setup.mic = false;

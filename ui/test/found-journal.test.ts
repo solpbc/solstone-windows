@@ -434,7 +434,6 @@ describe("a journal found on this computer", () => {
 
         const input = app.__test__.deskJournalInput(dump);
         expect(input.connecting).toBe(true);
-        expect(input.waitingToSync).toBe(false);
         expect(app.__test__.deskFacts(dump)).toContainEqual({
           label: t("windows.ui.connection"),
           value: t("windows.ui.connecting"),

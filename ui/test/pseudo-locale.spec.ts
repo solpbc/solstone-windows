@@ -11,8 +11,7 @@ import * as app from "../src/main";
 import { t, stateWord } from "../src/i18n";
 import { renderDesk, type DeskView, type DeskActions } from "../src/shell/view";
 import {
-  journalPill,
-  statusLead,
+  journalStatus,
   importTileView,
   type ImportTileInput,
 } from "../src/shell/derive";
@@ -394,27 +393,27 @@ describe("en-XA pseudo-locale sweep", () => {
       });
     }
 
-    // 7: Pure derive outputs (journalPill, statusLead, importTileView)
+    // 7: Pure derive outputs
+    const connected = { paired: true, waiting: 0, offline: false, connecting: false, held: false, refused: false };
     const pillInputs = [
-      ["pill:unpaired-local", { paired: false, local: true, waiting: 0, offline: false, connecting: false, held: false, syncPaused: false, refused: false, heldForAuth: false, needsNewLink: false, activelyTransferring: false, syncingLingers: false, waitingToSync: false, heldForJournal: false }],
-      ["pill:unpaired-legacy", { paired: false, local: false, waiting: 0, offline: false, connecting: false, held: false, syncPaused: false, refused: false, heldForAuth: false, needsNewLink: false, activelyTransferring: false, syncingLingers: false, waitingToSync: false, heldForJournal: false }],
-      ["pill:offline-waiting", { paired: true, local: true, waiting: 4, offline: true, connecting: false, held: false, syncPaused: false, refused: false, heldForAuth: false, needsNewLink: false, activelyTransferring: false, syncingLingers: false, waitingToSync: false, heldForJournal: false }],
-      ["pill:syncing", { paired: true, local: true, waiting: 2, offline: false, connecting: false, held: false, syncPaused: false, refused: false, heldForAuth: false, needsNewLink: false, activelyTransferring: true, syncingLingers: false, waitingToSync: false, heldForJournal: false }],
-      ["pill:waiting", { paired: true, local: true, waiting: 2, offline: false, connecting: false, held: false, syncPaused: false, refused: false, heldForAuth: false, needsNewLink: false, activelyTransferring: false, syncingLingers: false, waitingToSync: false, heldForJournal: false }],
-      ["pill:refused", { paired: true, local: true, waiting: 1, offline: false, connecting: false, held: false, syncPaused: false, refused: true, heldForAuth: true, needsNewLink: false, activelyTransferring: false, syncingLingers: false, waitingToSync: false, heldForJournal: false }],
-      ["pill:needs-new-link", { paired: true, local: true, waiting: 0, offline: false, connecting: false, held: false, syncPaused: false, refused: false, heldForAuth: false, needsNewLink: true, activelyTransferring: false, syncingLingers: false, waitingToSync: false, heldForJournal: false }],
-      ["pill:sync-paused", { paired: true, local: true, waiting: 2, offline: false, connecting: false, held: false, syncPaused: true, refused: false, heldForAuth: false, needsNewLink: false, activelyTransferring: false, syncingLingers: false, waitingToSync: false, heldForJournal: false }],
-      ["pill:held", { paired: true, local: true, waiting: 1, offline: false, connecting: false, held: true, syncPaused: false, refused: false, heldForAuth: false, needsNewLink: false, activelyTransferring: false, syncingLingers: false, waitingToSync: false, heldForJournal: false }],
+      ["pill:unpaired-local", { ...connected, paired: false, local: true }],
+      ["pill:unpaired-legacy", { ...connected, paired: false }],
+      ["pill:offline-waiting", { ...connected, waiting: 4, offline: true }],
+      ["pill:syncing", { ...connected, waiting: 2, activelyTransferring: true }],
+      ["pill:waiting", { ...connected, waiting: 2 }],
+      ["pill:refused", { ...connected, paired: false, waiting: 1, refused: true }],
+      ["pill:auth", { ...connected, heldForAuth: true }],
+      ["pill:journal-update", { ...connected, heldForJournal: true }],
+      ["pill:review", { ...connected, importsReadyToReview: 3 }],
+      ["pill:held", { ...connected, waiting: 1, held: true }],
     ] as const;
     for (const [name, inp] of pillInputs) {
       runScenario(name, () => {
         const box = document.createElement("div");
         const p = document.createElement("span");
-        p.textContent = journalPill(inp);
-        const lead = statusLead(inp);
-        if (name === "pill:needs-new-link" || name === "pill:sync-paused" || name === "pill:held") {
-          expect(lead.headline).not.toBe("");
-        }
+        const { pill, lead } = journalStatus(inp);
+        p.textContent = pill;
+        if (inp.paired || inp.refused) expect(lead.headline).not.toBe("");
         const h = document.createElement("h2");
         h.textContent = lead.headline;
         box.append(p, h, ...lead.lines.map((line) => {
