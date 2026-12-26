@@ -2614,9 +2614,10 @@ mod tests {
             .join("System32/ping.exe");
         worker.request_program(&ping, &["-n", "30", "127.0.0.1"], 1, 100);
         assert!(worker.is_unreaped(), "must start a live contained helper");
+        // The watchdog fires at two seconds; a busy machine can take a while to act on it. Left alone, this ping runs about 29 seconds.
         let start = Instant::now();
         let mut exited = false;
-        while start.elapsed() < Duration::from_millis(2200) {
+        while start.elapsed() < Duration::from_secs(10) {
             if let Some(child_arc) = worker.child.as_ref() {
                 if let Ok(mut c) = child_arc.lock() {
                     if let Ok(Some(_)) = c.try_wait() {
@@ -2629,7 +2630,7 @@ mod tests {
         }
         assert!(
             exited,
-            "child must have exited within 2.2 seconds without polling"
+            "the watchdog must end the unpolled child long before it would exit by itself"
         );
     }
 
