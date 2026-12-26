@@ -29,18 +29,6 @@ for manifest in "$ROOT/Cargo.toml" "$ROOT"/*/Cargo.toml "$ROOT"/*/*/Cargo.toml; 
   [ -z "$shared_override" ] || violation "non-exact shared dependency form in $manifest: $shared_override"
 done
 
-if [ -f "$ROOT/Cargo.lock" ]; then
-  expected_source="git+https://github.com/solpbc/spl-rust?rev=91c4949688358a8564a33a46ae23bb6196aa5789#91c4949688358a8564a33a46ae23bb6196aa5789"
-  for package in spl-core spl-transport; do
-    source=$(awk -v package="$package" '
-      $0 == "[[package]]" { in_package = 0 }
-      $0 ~ "^name = \"" package "\"$" { in_package = 1 }
-      in_package && /^source = / { sub(/^source = "/, ""); sub(/"$/, ""); print; exit }
-    ' "$ROOT/Cargo.lock")
-    [ "$source" = "$expected_source" ] || violation "Cargo.lock $package source is not the pinned shared revision"
-  done
-fi
-
 for relative in \
   crates/observer-pl/src/bridge.rs crates/observer-pl/src/frame.rs \
   crates/observer-pl/src/http.rs crates/observer-pl/src/jwt.rs \

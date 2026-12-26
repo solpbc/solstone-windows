@@ -19,7 +19,6 @@ use sha1::Sha1;
 use sha2::{Digest, Sha256};
 
 use crate::artifact_fs::{self, ArtifactFsError, UnixModePolicy};
-use crate::release_exec::CommandRunner;
 use crate::release_receipt::{
     bind_finalization_receipt, candidate_relative_path, render_finalization_receipt,
     CandidateBinding, FinalizationReceipt, FINALIZATION_RECEIPT_FILENAME,
@@ -931,64 +930,6 @@ pub fn gather_checkout_facts(
         version,
         &commit_output.stdout,
         status.status.success(),
-        &status.stdout,
-    )
-}
-
-pub fn gather_checkout_facts_with_runner<R: CommandRunner + ?Sized>(
-    root: &Path,
-    cargo: &Path,
-    git: &Path,
-    runner: &R,
-) -> Result<CheckoutFacts, ManifestError> {
-    if !cargo.is_absolute() || !git.is_absolute() {
-        return Err(ManifestError::CheckoutFactUnavailable);
-    }
-    let version = version_gate::authoritative_version_with_runner(root, cargo, runner)
-        .map_err(|_| ManifestError::CheckoutFactUnavailable)?;
-    Version::parse(&version).map_err(|_| ManifestError::LedgerVersionMalformed)?;
-    let root_text = root
-        .to_str()
-        .ok_or(ManifestError::CheckoutFactUnavailable)?
-        .to_owned();
-    let commit_output = runner
-        .run(
-            git,
-            &[
-                "-C".to_owned(),
-                root_text.clone(),
-                "rev-parse".to_owned(),
-                "--verify".to_owned(),
-                "HEAD^{commit}".to_owned(),
-            ],
-            None,
-            None,
-        )
-        .map_err(|_| ManifestError::CheckoutFactUnavailable)?;
-    if commit_output.status != 0 {
-        return Err(ManifestError::CheckoutFactUnavailable);
-    }
-    let status = runner
-        .run(
-            git,
-            &[
-                "-C".to_owned(),
-                root_text,
-                "status".to_owned(),
-                "--porcelain=v1".to_owned(),
-                "-z".to_owned(),
-                "--untracked-files=all".to_owned(),
-                "--ignore-submodules=none".to_owned(),
-            ],
-            None,
-            None,
-        )
-        .map_err(|_| ManifestError::CheckoutFactUnavailable)?;
-    finish_checkout_facts(
-        root,
-        version,
-        &commit_output.stdout,
-        status.status == 0,
         &status.stdout,
     )
 }

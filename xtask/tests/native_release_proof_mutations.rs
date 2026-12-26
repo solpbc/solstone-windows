@@ -13,8 +13,7 @@ use serde_json::{json, Value};
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
 use support::{
-    action_uses_script, build_velopack_nupkg, build_velopack_nupkg_with_notice,
-    build_velopack_portable, build_velopack_portable_with_notice, checkout_facts, request,
+    action_uses_script, build_velopack_nupkg, build_velopack_portable, checkout_facts, request,
     FakeReleaseCheckout, FakeReleaseRunner, NativeProofMutation, WitnessEvent, CHECKED_AT,
     POWERSHELL, SIGNED_APP_BYTES, VERSION,
 };
@@ -25,7 +24,7 @@ use xtask::native_release_proof::{
     STEP_7_INSTALLED_IDENTITY, STEP_8_DUMP_STATE, STEP_9_SMOKE,
 };
 use xtask::release_clock::{Clock, ClockError, FixedClock, UtcTimestamp};
-use xtask::release_container::{ContainerKind, ReleaseContainerError};
+use xtask::release_container::{ContainerKind, Notice, NoticeError, ReleaseContainerError};
 use xtask::release_finalizer::finalize;
 use xtask::release_receipt::{
     render_finalization_receipt, render_windows_native_proof_receipt, FinalizationReceipt,
@@ -243,19 +242,130 @@ fn isolated_install_root_and_installer_fail_closed() {
 }
 
 #[test]
+fn each_package_notice_is_verified_before_installation() {
+    use support::{RUST_DEPENDENCY_NOTICE_BYTES as rust, THIRD_PARTY_NOTICE_BYTES as third};
+    for (name, other) in [
+        ("THIRD_PARTY_NOTICES.md", rust),
+        ("RUST_DEPENDENCY_NOTICES.txt", third),
+    ] {
+        for prefix in ["lib/app", "current"] {
+            for fault in ["missing", "duplicate", "swapped"] {
+                let prepared =
+                    PreparedProof::new("notice", SelectionMode::Signed, NativeProofMutation::None);
+                let replacement = match fault {
+                    "missing" => None,
+                    "swapped" => Some(other),
+                    _ => Some(b"first".as_slice()),
+                };
+                let (a, b) = if name == "THIRD_PARTY_NOTICES.md" {
+                    (replacement, Some(rust))
+                } else {
+                    (Some(third), replacement)
+                };
+                let mut bytes = if prefix == "lib/app" {
+                    support::build_velopack_nupkg_with_notices(
+                        "lib/app/solstone-windows-app.exe",
+                        SIGNED_APP_BYTES,
+                        a,
+                        b,
+                        false,
+                    )
+                } else {
+                    support::build_velopack_portable_with_notices(SIGNED_APP_BYTES, a, b)
+                };
+                if fault == "duplicate" {
+                    bytes = support::duplicate_member(bytes, &format!("{prefix}/{name}"));
+                }
+                if prefix == "lib/app" {
+                    replace_nupkg(&prepared, bytes);
+                } else {
+                    replace_portable(&prepared, bytes);
+                }
+                let before = flat_file_snapshot(&prepared.candidate);
+                let error = prepared
+                    .prove(&FixedClock::new(PROVED_AT).unwrap())
+                    .unwrap_err();
+                let container = if prefix == "lib/app" {
+                    ContainerKind::Nupkg
+                } else {
+                    ContainerKind::Portable
+                };
+                match (fault, &error) {
+                    (
+                        "duplicate",
+                        NativeProofError::ExecutableContainer(
+                            ReleaseContainerError::DuplicateNotice {
+                                container: seen, ..
+                            },
+                        ),
+                    )
+                    | (
+                        "missing",
+                        NativeProofError::PackageNotice(NoticeError::Read {
+                            cause: ReleaseContainerError::MissingCanonicalMember { container: seen },
+                            ..
+                        }),
+                    ) => assert_eq!(*seen, container),
+                    (
+                        "swapped",
+                        NativeProofError::PackageNotice(NoticeError::Mismatch {
+                            expected,
+                            nupkg,
+                            portable,
+                            ..
+                        }),
+                    ) => {
+                        assert_eq!(nupkg != expected, container == ContainerKind::Nupkg);
+                        assert_eq!(portable != expected, container == ContainerKind::Portable);
+                    }
+                    _ => panic!("{fault}: {error}"),
+                }
+                assert_actionable(&error, name);
+                assert_private_diagnostic(&error, prepared.checkout.root());
+                let events = prepared.proof_events();
+                assert_last_step(&events, STEP_4_CONTAINERS);
+                assert!(has_resolver(&events));
+                assert!(!has_installer(&events));
+                assert!(!has_smoke(&events));
+                assert_host_state_bracket(&events, name);
+                assert_candidate_effect(
+                    name,
+                    NativeProofMutation::None,
+                    &prepared.candidate,
+                    before,
+                );
+                assert_no_green_receipt(&prepared);
+            }
+        }
+    }
+}
+
+#[test]
 fn installed_notice_must_match_the_source_and_packages() {
     for (label, mutation, error, subject) in [
         (
+            "missing-installed-rust",
+            NativeProofMutation::InstallerMissingRustNotice,
+            NativeProofError::InstalledNoticeInvalid(Notice::Rust),
+            "RUST_DEPENDENCY_NOTICES.txt",
+        ),
+        (
+            "wrong-installed-rust",
+            NativeProofMutation::InstalledRustNoticeDiverges,
+            NativeProofError::InstalledNoticeBaselineMismatch(Notice::Rust),
+            "RUST_DEPENDENCY_NOTICES.txt",
+        ),
+        (
             "missing-installed-notice",
             NativeProofMutation::InstallerMissingNotice,
-            NativeProofError::InstalledNoticeInvalid,
-            "installed third-party notice is missing",
+            NativeProofError::InstalledNoticeInvalid(Notice::ThirdParty),
+            "THIRD_PARTY_NOTICES.md",
         ),
         (
             "divergent-installed-notice",
             NativeProofMutation::InstalledNoticeDiverges,
-            NativeProofError::InstalledNoticeBaselineMismatch,
-            "installed third-party notice disagrees",
+            NativeProofError::InstalledNoticeBaselineMismatch(Notice::ThirdParty),
+            "THIRD_PARTY_NOTICES.md",
         ),
     ] {
         run_case(
@@ -333,30 +443,6 @@ fn every_executable_identity_source_is_bound_to_the_manifest() {
             },
         ),
         (
-            "nupkg-notice-diverges",
-            ContainerMutation::NupkgNoticeDiverges,
-            NativeProofError::NoticeContainerBaseline,
-            "third-party notice disagrees with the source notice",
-            STEP_4_CONTAINERS,
-            SeamExpectation {
-                resolver: true,
-                installer: false,
-                smoke: false,
-            },
-        ),
-        (
-            "portable-notice-diverges",
-            ContainerMutation::PortableNoticeDiverges,
-            NativeProofError::NoticeContainerBaseline,
-            "third-party notice disagrees with the source notice",
-            STEP_4_CONTAINERS,
-            SeamExpectation {
-                resolver: true,
-                installer: false,
-                smoke: false,
-            },
-        ),
-        (
             "installed-app-diverges",
             ContainerMutation::InstalledAppDiverges,
             NativeProofError::InstalledBaselineMismatch,
@@ -392,14 +478,6 @@ fn every_executable_identity_source_is_bound_to_the_manifest() {
                 container: ContainerKind::Nupkg,
             }),
             "ASCII case-folding entry collisions",
-        ),
-        (
-            "nupkg-notice-missing",
-            ContainerMutation::NupkgNoticeMissing,
-            NativeProofError::NoticeContainer(ReleaseContainerError::MissingCanonicalMember {
-                container: ContainerKind::Nupkg,
-            }),
-            "missing the exact third-party notice member",
         ),
     ] {
         run_case(
@@ -627,8 +705,18 @@ fn candidate_mutation_during_smoke_invalidates_proof() {
         SelectionMode::Signed,
         NativeProofMutation::SmokeMutatesSourceNotice,
         |_| {},
-        NativeProofError::NoticeSourceChanged,
-        "source third-party notice changed",
+        NativeProofError::NoticeSourceChanged(Notice::ThirdParty),
+        "THIRD_PARTY_NOTICES.md",
+        STEP_10_REVALIDATE,
+        SeamExpectation::all(),
+    );
+    run_case(
+        "smoke-mutates-rust-source",
+        SelectionMode::Signed,
+        NativeProofMutation::SmokeMutatesRustSource,
+        |_| {},
+        NativeProofError::NoticeSourceChanged(Notice::Rust),
+        "RUST_DEPENDENCY_NOTICES.txt",
         STEP_10_REVALIDATE,
         SeamExpectation::all(),
     );
@@ -1044,9 +1132,6 @@ enum ContainerMutation {
     ReceiptManifestBindingDiverges,
     NupkgDiverges,
     PortableDiverges,
-    NupkgNoticeDiverges,
-    PortableNoticeDiverges,
-    NupkgNoticeMissing,
     InstalledAppDiverges,
     NupkgMemberMissing,
     NupkgMemberCaseCollision,
@@ -1089,31 +1174,6 @@ fn mutate_container_identity(prepared: &PreparedProof, mutation: ContainerMutati
         ContainerMutation::PortableDiverges => {
             replace_portable(prepared, build_velopack_portable(b"divergent portable app"))
         }
-        ContainerMutation::NupkgNoticeDiverges => replace_nupkg(
-            prepared,
-            build_velopack_nupkg_with_notice(
-                "lib/app/solstone-windows-app.exe",
-                SIGNED_APP_BYTES,
-                Some(b"divergent nupkg notice"),
-                false,
-            ),
-        ),
-        ContainerMutation::PortableNoticeDiverges => replace_portable(
-            prepared,
-            build_velopack_portable_with_notice(
-                SIGNED_APP_BYTES,
-                Some(b"divergent portable notice"),
-            ),
-        ),
-        ContainerMutation::NupkgNoticeMissing => replace_nupkg(
-            prepared,
-            build_velopack_nupkg_with_notice(
-                "lib/app/solstone-windows-app.exe",
-                SIGNED_APP_BYTES,
-                None,
-                false,
-            ),
-        ),
         ContainerMutation::InstalledAppDiverges => {}
         ContainerMutation::NupkgMemberMissing => replace_nupkg(
             prepared,

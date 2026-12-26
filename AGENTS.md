@@ -80,8 +80,8 @@ history. Reference only the public charter and license.
 | `make package` | source-bound build-to-finalize transaction → `target/release-candidate/<VERSION>/`; requires full lowercase `EXPECTED_RELEASE_COMMIT`, reviewed `SOLSTONE_ADVISORY_TREE_SHA256`, and the signed mirror packet environment documented in the release runbook (unsigned unless `SOLSTONE_SIGN=1`) |
 | `make prove-rust-release-native RELEASE_DIR=<candidate>` | strict signed-candidate install and explicit-binary smoke → `target/release-evidence/<VERSION>/windows-native-proof.json` |
 | `make publish-origin CANDIDATE_DIR=<candidate> FINALIZATION_RECEIPT=<json> SOURCE_CHECKOUT=<exact-source-tree> CLEARANCE=<json> PUBLICATION_RECEIPT=<json>` | validate the retained signed candidate, exact clean source, and clearance document bound to the candidate/channel; publish immutable archive/versioned bytes before mutable Velopack metadata, write `releases.win.json` last, GET/compare every public byte, and emit a receipt; does not publish to GitHub |
-| `make publish-transparency RELEASE_DIR=<candidate>` | not active for this product: exits 2 unless `TRANSPARENCY_ACTIVATED=1`, and is not a release step (see § 7 below) |
-| `make resign-transparency-pointer` | not active for this product: exits 2 unless `TRANSPARENCY_ACTIVATED=1` |
+| `make publish-transparency` | Retired. Exits with status 2. |
+| `make resign-transparency-pointer` | Retired. Exits with status 2. |
 | `make publish-r2` | fail-closed direct-publication guard; R2 publication belongs to the aggregate provenance publisher |
 | `make pull-releases` | pull the box's packed `Releases/` for a controlled aggregate workflow; does not publish |
 | `make publish` | fail-closed direct-publication guard; publish the required exact-byte GitHub mirror separately after aggregate R2 publication |
@@ -99,7 +99,6 @@ history. Reference only the public charter and license.
 | `make purity-check` | Cross-target classification evidence | Enumerates every workspace member from `cargo metadata` and inspects each exactly once with `cargo tree --target all --all-features -e normal,build`; the Windows family is forbidden in each strict member's shipped (normal+build) graph. Dev-only reachability is out of scope because dev-dependencies never ship; the reviewed Windows-capable set includes platform/composition/app members and `xtask` build tooling. Unknown or stale exceptions fail. This does not compile or link MSVC code |
 | `make rust-notices-check` | Host evidence | Committed `RUST_DEPENDENCY_NOTICES.txt` matches `Cargo.lock` via `packaging/rust-notices/index.json`. Crate license reproduction, not a prebuilt-binary determination; see `packaging/rust-notices/` |
 | `make check-rust-release-manifest` | Host evidence | Offline exact-schema and semantic self-check with no environment selector; `MANIFEST=<path>` verifies one manifest and its named sibling bytes without claiming completeness; `RELEASE_DIR=<path>` classifies one exact flat current-only bundle |
-| `make publish-transparency RELEASE_DIR=<candidate>` | Host-orchestrated publication (not active) | Re-validates a snapshot, retains candidate artifact bytes only through the operator archive channel, and publishes an immutable signed entry plus derived mutable pointers through conditional HTTP operations; host tests use fakes and do not prove a real bucket |
 | `make win-host-ci` → `scripts/win-ci.cmd` (in `make ci-full`) | Native-target evidence | Windows build/test for the workspace with the full transport tests enabled, then the UI build and the app crate's tests and `custom-protocol` binary, plus contract and purity checks; the caller matches the box's reported HEAD, `Cargo.lock` SHA-256, and `ui/package-lock.json` SHA-256 to the transferred binding; no app package, install, sign, or smoke |
 | `make package` / `scripts/win-package.cmd` | Package-finalization evidence | One source-bound transaction builds, packs, optionally signs and verifies, renders evidence, and atomically promotes the exact current-only candidate; it does not install, smoke, or publish |
 | `make prove-rust-release-native RELEASE_DIR=<candidate>` | Native-proof orchestration | Strictly classifies one signed candidate before resolving native action tools, then installs and explicitly smokes its bytes; read-only checkout-fact acquisition precedes classification, fake action seams are host-tested, and a green real receipt is box evidence |
@@ -348,22 +347,9 @@ followed by an independent audit. Records are published at
 [trust.solstone.app](https://trust.solstone.app/). The v2 record is produced
 outside this repository; a late or failed record never holds app delivery.
 
-The in-repo v1 publisher is retired, so both transparency targets exit 2 unless
-`TRANSPARENCY_ACTIVATED=1`; that flag does not by itself authorize a publish.
-Do not override that guard during a release. The dormant v1 publisher archives the
-full retained candidate plus evidence before exposing only manifests, proofs,
-the signed hash-chained entry, the derived ledger, and the signed latest
-pointer at `transparency.solstone.app`; artifact bytes must never reach that
-public surface. The operator supplies storage, credential, archive-channel, secret-key,
-and trust-anchor locations through the documented environment. The public
-trust-anchor filename `solpbc-transparency-1.pub` and served location
-`releases/keys/solpbc-transparency-1.pub` are contract; rotation increments the
-numeric suffix and uses cross-signed successor files. The environment supplies
-only the operator's local key path through `TRANSPARENCY_MINISIGN_PUB`; it does
-not change the public filename or served location, and no production public key
-is committed. Version keys are create-only and permanent, while staged retries
-reuse exact bytes. The tracked `transparency-head-log.jsonl` records witnessed
-heads for an ordinary later commit.
+The v1 publisher is retired. Both Make targets and both direct xtask
+commands exit with status 2. The [release runbook](docs/release-runbook.md#release-transparency)
+lists the historical evidence and public key path.
 
 The offline Rust release-manifest verifier has three modes. With no selector it
 runs only committed fixtures and deterministic rendering. `MANIFEST=<path>`
