@@ -156,10 +156,9 @@ struct PostConnectState {
     pairing_generation: [u8; 32],
     paired_instance_id: Option<String>,
     in_flight_metadata: Option<(u64, u64, [u8; 32])>,
-    pending_metadata: Option<ReportedMetadata>,
     last_published_metadata: Option<ReportedMetadata>,
     in_flight_access: Option<(u64, u64, [u8; 32])>,
-    pending_access_trigger: bool,
+    pending_follow_up: bool,
     burst_phase: BurstPhase,
     pending_durable_clear: Option<CasKey>,
 }
@@ -208,8 +207,7 @@ impl PostConnectController {
         {
             let mut state = self.state.lock().unwrap();
             state.burst_phase = BurstPhase::Quiesced;
-            state.pending_metadata = None;
-            state.pending_access_trigger = false;
+            state.pending_follow_up = false;
         }
         let handles = {
             let mut tasks = self.pass_tasks.lock().unwrap();
@@ -261,10 +259,9 @@ impl PostConnectController {
         state.pairing_generation = pairing_generation(&credential.client_cert_pem);
         state.paired_instance_id = Some(credential.instance_id.clone());
         state.in_flight_metadata = None;
-        state.pending_metadata = None;
         state.last_published_metadata = None;
         state.in_flight_access = None;
-        state.pending_access_trigger = false;
+        state.pending_follow_up = false;
         state.burst_phase = BurstPhase::Idle;
         state.pending_durable_clear = None;
         PostConnectSessionToken(state.session_generation)
@@ -368,23 +365,7 @@ impl PostConnectController {
             };
             match state.burst_phase {
                 BurstPhase::Idle | BurstPhase::Quiesced => {
-                    state.connection_epoch = state.connection_epoch.wrapping_add(1);
-                    state.last_connected_epoch = Some(state.connection_epoch);
-                    let token = (
-                        state.session_generation,
-                        state.connection_epoch,
-                        state.pairing_generation,
-                    );
-                    state.burst_phase = BurstPhase::FirstPass;
-                    state.pending_metadata = None;
-                    state.pending_access_trigger = false;
-                    state.in_flight_metadata = Some(token);
-                    state.in_flight_access = Some(token);
-                    Some(PassStart {
-                        token,
-                        paired_id,
-                        journal_version_token: self.journal_version_attempt_token(),
-                    })
+                    Some(self.claim_pass(&mut state, paired_id, BurstPhase::FirstPass))
                 }
                 BurstPhase::FirstPass | BurstPhase::FollowUp => {
                     state.last_connected_epoch = Some(state.connection_epoch);
@@ -409,22 +390,16 @@ impl PostConnectController {
         state.pairing_generation = [0; 32];
         state.paired_instance_id = None;
         state.in_flight_metadata = None;
-        state.pending_metadata = None;
         state.last_published_metadata = None;
         state.in_flight_access = None;
-        state.pending_access_trigger = false;
+        state.pending_follow_up = false;
         state.burst_phase = BurstPhase::Idle;
         state.pending_durable_clear = None;
     }
 
     /// Trigger post-connect metadata publication and relay access acquisition.
-    ///
-    /// Resamples facts dynamically per trigger and starts no more than two shared passes.
     pub fn trigger(self: &Arc<Self>) {
         self.retry_pending_durable_clear_if_needed();
-
-        let raw_facts = (self.facts_fn)();
-        let sanitized = sanitize_facts(&raw_facts);
 
         let start = {
             let mut state = self.state.lock().unwrap();
@@ -433,30 +408,10 @@ impl PostConnectController {
             };
             match state.burst_phase {
                 BurstPhase::Idle | BurstPhase::Quiesced => {
-                    state.connection_epoch = state.connection_epoch.wrapping_add(1);
-                    state.last_connected_epoch = Some(state.connection_epoch);
-                    let token = (
-                        state.session_generation,
-                        state.connection_epoch,
-                        state.pairing_generation,
-                    );
-                    state.burst_phase = BurstPhase::FirstPass;
-                    state.pending_metadata = None;
-                    state.pending_access_trigger = false;
-                    state.in_flight_metadata = Some(token);
-                    state.in_flight_access = Some(token);
-                    Some(PassStart {
-                        token,
-                        paired_id,
-                        journal_version_token: self.journal_version_attempt_token(),
-                    })
+                    Some(self.claim_pass(&mut state, paired_id, BurstPhase::FirstPass))
                 }
                 BurstPhase::FirstPass | BurstPhase::FollowUp => {
-                    // Inputs arriving during an active burst are retained for one
-                    // common follow-up pass. Inputs during that follow-up remain
-                    // pending for the next external trigger.
-                    state.pending_metadata = Some(sanitized);
-                    state.pending_access_trigger = true;
+                    state.pending_follow_up = true;
                     None
                 }
             }
@@ -563,6 +518,30 @@ impl PostConnectController {
                 .changed()
                 .await
                 .expect("controller owns the attempt channel");
+        }
+    }
+
+    fn claim_pass(
+        &self,
+        state: &mut PostConnectState,
+        paired_id: String,
+        phase: BurstPhase,
+    ) -> PassStart {
+        state.connection_epoch = state.connection_epoch.wrapping_add(1);
+        state.last_connected_epoch = Some(state.connection_epoch);
+        let token = (
+            state.session_generation,
+            state.connection_epoch,
+            state.pairing_generation,
+        );
+        state.burst_phase = phase;
+        state.pending_follow_up = false;
+        state.in_flight_metadata = Some(token);
+        state.in_flight_access = Some(token);
+        PassStart {
+            token,
+            paired_id,
+            journal_version_token: self.journal_version_attempt_token(),
         }
     }
 
@@ -694,27 +673,9 @@ impl PostConnectController {
         }
 
         match state.burst_phase {
-            BurstPhase::FirstPass
-                if state.pending_metadata.is_some() || state.pending_access_trigger =>
-            {
+            BurstPhase::FirstPass if state.pending_follow_up => {
                 let paired_id = state.paired_instance_id.clone()?;
-                state.connection_epoch = state.connection_epoch.wrapping_add(1);
-                state.last_connected_epoch = Some(state.connection_epoch);
-                let current_token = (
-                    state.session_generation,
-                    state.connection_epoch,
-                    state.pairing_generation,
-                );
-                state.burst_phase = BurstPhase::FollowUp;
-                state.pending_metadata = None;
-                state.pending_access_trigger = false;
-                state.in_flight_metadata = Some(current_token);
-                state.in_flight_access = Some(current_token);
-                Some(PassStart {
-                    token: current_token,
-                    paired_id,
-                    journal_version_token: self.journal_version_attempt_token(),
-                })
+                Some(self.claim_pass(&mut state, paired_id, BurstPhase::FollowUp))
             }
             BurstPhase::FirstPass | BurstPhase::FollowUp => {
                 // Do not let internal activity schedule a third pass. Inputs
@@ -957,7 +918,6 @@ impl PostConnectController {
             return true;
         }
 
-        // HTTP 409 Conflict handling: re-read GET and retry at most once with newest pending snapshot
         if put_resp.status == 409 {
             tracing::debug!(target: "sync", "metadata PUT 409 conflict, retrying with newest snapshot");
             let retry_get = match client.get_clients_self().await {
@@ -2636,101 +2596,82 @@ mod tests {
     #[tokio::test]
     async fn test_trigger_coalesces_when_in_flight() {
         let (controller, slot, path, _) = test_setup(false);
-        let cred = slot.load().credential().clone();
-        controller.begin_session(&cred);
-        let controller = Arc::new(controller);
-
-        {
-            let mut state = controller.state.lock().unwrap();
-            let claim = (1, 1, pairing_generation(&cred.client_cert_pem));
-            state.in_flight_metadata = Some(claim);
-            state.in_flight_access = Some(claim);
-            state.burst_phase = BurstPhase::FirstPass;
-        }
-
+        let old_session = controller.begin_session(slot.load().credential());
         controller.trigger();
+        let old = controller.capture_attempt().unwrap().token;
+        controller.trigger();
+        controller.trigger();
+        assert_eq!(controller.capture_attempt().unwrap().token, old);
+        assert!(controller.state.lock().unwrap().pending_follow_up);
 
-        let state = controller.state.lock().unwrap();
-        assert!(state.pending_metadata.is_some());
-        assert_eq!(
-            state.pending_metadata.as_ref().unwrap().name.as_deref(),
-            Some("test-device")
-        );
-        assert!(state.pending_access_trigger);
+        controller.mark_session_disconnected(old_session);
+        assert!(controller.finish_pass_lane(old, true).is_none());
 
+        let replacement = controller.begin_session(slot.load().credential());
+        assert!(!controller.note_journal_answered(old_session, false));
+        assert!(controller.note_journal_answered(replacement, false));
+        let new = controller.capture_attempt().unwrap().token;
+        for metadata in [true, false] {
+            assert!(controller.finish_pass_lane(old, metadata).is_none());
+        }
+        {
+            let state = controller.state.lock().unwrap();
+            assert_eq!(state.in_flight_metadata, Some(new));
+            assert_eq!(state.in_flight_access, Some(new));
+            assert!(!state.pending_follow_up);
+        }
+        controller.quiesce().await;
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
     #[cfg(feature = "transport-tests")]
     #[tokio::test]
     async fn test_shared_burst_allows_one_follow_up_then_requires_external_trigger() {
-        let (controller, slot, path, _) = test_setup(false);
-        let cred = slot.load().credential().clone();
-        let session = controller.begin_session(&cred);
-        let controller = Arc::new(controller);
-        let claim = (1, 1, pairing_generation(&cred.client_cert_pem));
+        for metadata_last in [true, false] {
+            let (controller, slot, path, _) = test_setup(false);
+            let session = controller.begin_session(slot.load().credential());
+            controller.trigger();
+            let first = controller.capture_attempt().unwrap().token;
+            assert!(controller.finish_pass_lane(first, !metadata_last).is_none());
+            assert!(!controller.note_journal_answered(session, false));
+            assert!(!controller.state.lock().unwrap().pending_follow_up);
+            controller.trigger();
+            controller.trigger();
+            let next = controller
+                .finish_pass_lane(first, metadata_last)
+                .unwrap()
+                .token;
+            assert_ne!(next, first);
+            assert!(controller.finish_pass_lane(first, metadata_last).is_none());
+            {
+                let state = controller.state.lock().unwrap();
+                assert_eq!(state.burst_phase, BurstPhase::FollowUp);
+                assert_eq!(state.in_flight_metadata, Some(next));
+                assert_eq!(state.in_flight_access, Some(next));
+                assert!(!state.pending_follow_up);
+            }
 
-        {
-            let mut state = controller.state.lock().unwrap();
-            state.burst_phase = BurstPhase::FirstPass;
-            state.in_flight_metadata = Some(claim);
-            state.in_flight_access = Some(claim);
-            // Access work arrives while metadata is still in the first pass.
-            state.pending_access_trigger = true;
-        }
+            controller.trigger();
+            assert!(controller.finish_pass_lane(next, metadata_last).is_none());
+            assert!(controller.finish_pass_lane(next, !metadata_last).is_none());
+            assert!(!controller.attempt_is_current(next));
+            controller.note_connected(session);
+            {
+                let state = controller.state.lock().unwrap();
+                assert_eq!(state.burst_phase, BurstPhase::Quiesced);
+                assert!(state.pending_follow_up);
+                assert!(state.in_flight_metadata.is_none());
+                assert!(state.in_flight_access.is_none());
+            }
 
-        assert!(controller.finish_pass_lane(claim, true).is_none());
-        let follow_up = controller
-            .finish_pass_lane(claim, false)
-            .expect("first-pass input must receive one common follow-up");
-        assert_ne!(follow_up.token, claim);
-        // A stale first-pass completion cannot release the successor lane.
-        assert!(controller.finish_pass_lane(claim, false).is_none());
-        let claim = follow_up.token;
-        {
-            let state = controller.state.lock().unwrap();
-            assert_eq!(state.burst_phase, BurstPhase::FollowUp);
-            assert_eq!(state.in_flight_metadata, Some(claim));
-            assert_eq!(state.in_flight_access, Some(claim));
-            // A finished access lane cannot skip its still-running metadata peer.
+            controller.trigger();
+            let fresh = controller.capture_attempt().unwrap().token;
+            assert_ne!(fresh, next);
+            assert!(controller.finish_pass_lane(fresh, true).is_none());
+            assert!(controller.finish_pass_lane(fresh, false).is_none());
+            controller.quiesce().await;
+            let _ = std::fs::remove_dir_all(path.parent().unwrap());
         }
-
-        {
-            let mut state = controller.state.lock().unwrap();
-            state.pending_metadata = Some(ReportedMetadata::default());
-        }
-        assert!(controller.finish_pass_lane(claim, false).is_none());
-        assert_eq!(
-            controller.state.lock().unwrap().in_flight_metadata,
-            Some(claim)
-        );
-        assert!(controller.finish_pass_lane(claim, true).is_none());
-        {
-            let state = controller.state.lock().unwrap();
-            assert_eq!(state.burst_phase, BurstPhase::Quiesced);
-            assert!(state.pending_metadata.is_some());
-            assert!(state.in_flight_metadata.is_none());
-            assert!(state.in_flight_access.is_none());
-        }
-
-        // A duplicate successful dial in the already-noted epoch cannot start
-        // another burst, while an explicit trigger after quiescence can.
-        {
-            let mut state = controller.state.lock().unwrap();
-            state.last_connected_epoch = Some(state.connection_epoch);
-        }
-        controller.note_connected(session);
-        assert_eq!(
-            controller.state.lock().unwrap().burst_phase,
-            BurstPhase::Quiesced
-        );
-        controller.trigger();
-        assert_eq!(
-            controller.state.lock().unwrap().burst_phase,
-            BurstPhase::FirstPass
-        );
-
-        let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
     #[tokio::test(start_paused = true)]
@@ -2765,7 +2706,7 @@ mod tests {
             BurstPhase::FirstPass
         );
         assert!(!controller.note_journal_answered(session, false));
-        assert!(!controller.state.lock().unwrap().pending_access_trigger);
+        assert!(!controller.state.lock().unwrap().pending_follow_up);
 
         // Disconnect clears last_connected_epoch; the next journal answer starts a fresh pass.
         controller.mark_session_disconnected(session);

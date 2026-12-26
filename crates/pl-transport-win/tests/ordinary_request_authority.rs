@@ -1160,6 +1160,18 @@ async fn takeout_has_one_paired_post_and_a_bounded_selection_response() {
 }
 
 #[tokio::test]
+async fn notification_queries_reach_the_peer_escaped_once() {
+    let (client, _, server) = ordinary_client_with_route_count(2).await;
+    client.notices_changes("a&b", 10, 25).await.unwrap();
+    client.notices_list(20, Some("a&b")).await.unwrap();
+    let requests = server.await.unwrap();
+    assert!(requests[0].starts_with(
+        b"GET /api/notifications/changes?generation=a%26b&since=10&wait=25 HTTP/1.1\r\n"
+    ));
+    assert!(requests[1].starts_with(b"GET /api/notifications?limit=20&cursor=a%26b HTTP/1.1\r\n"));
+}
+
+#[tokio::test]
 async fn notices_device_post_is_gated_sends_exact_body_handles_statuses_and_never_follows_redirects(
 ) {
     use pl_transport_win::client::SourceAdvert;

@@ -3038,11 +3038,13 @@ async fn wait_for_post_connect(controller: &pl_transport_win::PostConnectControl
 
 #[tokio::test]
 async fn test_adapter_metadata_get_put_on_first_send() {
-    let server = spawn_scripted_journal_server(|method, path, _, _| match (method, path) {
+    let gets = Arc::new(AtomicUsize::new(0));
+    let replies = gets.clone();
+    let server = spawn_scripted_journal_server(move |method, path, _, _| match (method, path) {
         ("GET", "/app/network/api/clients/self") => {
             let body = serde_json::json!({
                 "protocol_version": 1,
-                "revision": 0,
+                "revision": replies.fetch_add(1, Ordering::SeqCst),
                 "reported": null,
                 "owner_label": "Alice's Studio",
                 "display_label": "Studio PC",
@@ -3082,12 +3084,22 @@ async fn test_adapter_metadata_get_put_on_first_send() {
     .unwrap();
     let slot = pl_transport_win::client::ClientSlot::new(Arc::new(client));
     let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
-    let facts = Arc::new(|| pl_transport_win::device_metadata::RawDeviceFacts {
-        name: Some("Studio PC".into()),
-        platform: Some("windows".into()),
-        device_type: None,
-        app_id: Some("app.solstone.windows".into()),
-        app_version: Some("2.0.0".into()),
+    let samples = Arc::new(AtomicUsize::new(0));
+    let reads = samples.clone();
+    let facts = Arc::new(move || {
+        reads.fetch_add(1, Ordering::SeqCst);
+        let name = match gets.load(Ordering::SeqCst) {
+            1 => "Studio PC",
+            2 => "Renamed PC",
+            _ => "Before reply",
+        };
+        pl_transport_win::device_metadata::RawDeviceFacts {
+            name: Some(name.into()),
+            platform: Some("windows".into()),
+            device_type: None,
+            app_id: Some("app.solstone.windows".into()),
+            app_version: Some("2.0.0".into()),
+        }
     });
 
     let controller = Arc::new(pl_transport_win::post_connect::PostConnectController::new(
@@ -3101,27 +3113,39 @@ async fn test_adapter_metadata_get_put_on_first_send() {
     controller.begin_session(&cred);
     controller.trigger();
 
+    let first = controller.capture_attempt().unwrap().token;
+    // On this single-threaded runtime the first jobs cannot run until we yield.
+    controller.trigger();
+    controller.trigger();
     wait_for_post_connect(&controller).await;
-    assert!(controller.last_published_metadata().is_some());
+    assert_ne!(controller.capture_attempt().unwrap().token, first);
+    assert_eq!(
+        controller
+            .last_published_metadata()
+            .unwrap()
+            .name
+            .as_deref(),
+        Some("Renamed PC")
+    );
 
     let requests = server.requests.lock().unwrap().clone();
-    let get_req = requests
+    let count_gets = |path: &str| {
+        requests
+            .iter()
+            .filter(|r| r.method == "GET" && r.path == path)
+            .count()
+    };
+    assert_eq!(count_gets("/app/network/api/clients/self"), 2);
+    assert_eq!(count_gets("/app/network/api/relay/access"), 2);
+    let puts: Vec<serde_json::Value> = requests
         .iter()
-        .find(|r| r.method == "GET" && r.path == "/app/network/api/clients/self");
-    let put_req = requests
-        .iter()
-        .find(|r| r.method == "PUT" && r.path == "/app/network/api/clients/self");
-
-    assert!(
-        get_req.is_some(),
-        "expected GET /app/network/api/clients/self"
-    );
-    assert!(
-        put_req.is_some(),
-        "expected PUT /app/network/api/clients/self"
-    );
-
-    let put_json: serde_json::Value = serde_json::from_slice(&put_req.unwrap().body).unwrap();
+        .filter(|r| r.method == "PUT" && r.path == "/app/network/api/clients/self")
+        .map(|r| serde_json::from_slice(&r.body).unwrap())
+        .collect();
+    assert_eq!(puts.len(), 2);
+    assert_eq!(puts[1]["expected_revision"], 1);
+    assert_eq!(puts[1]["reported"]["name"], "Renamed PC");
+    let put_json = &puts[0];
     assert_eq!(put_json["protocol_version"], 1);
     assert_eq!(put_json["expected_revision"], 0);
     assert_eq!(put_json["reported"]["name"], "Studio PC");
@@ -3133,6 +3157,7 @@ async fn test_adapter_metadata_get_put_on_first_send() {
     assert!(put_json.get("display_label").is_none());
     assert!(put_json.get("journal").is_none());
 
+    assert_eq!(samples.load(Ordering::SeqCst), 2, "one sample per GET");
     server.abort();
 }
 
@@ -3453,6 +3478,11 @@ async fn test_adapter_3xx_redirect_on_get_clients_self_and_get_relay_access() {
 
 #[tokio::test]
 async fn test_adapter_metadata_409_conflict_retry() {
+    check_metadata_conflict(false).await;
+    check_metadata_conflict(true).await;
+}
+
+async fn check_metadata_conflict(repeat_conflict: bool) {
     let put_attempts = Arc::new(AtomicUsize::new(0));
     let get_attempts = Arc::new(AtomicUsize::new(0));
     let pa = put_attempts.clone();
@@ -3475,7 +3505,7 @@ async fn test_adapter_metadata_409_conflict_retry() {
         }
         ("PUT", "/app/network/api/clients/self") => {
             let p = pa.fetch_add(1, Ordering::SeqCst);
-            if p == 0 {
+            if p == 0 || repeat_conflict {
                 (409, vec![], b"{\"error\":\"conflict\"}".to_vec())
             } else {
                 let body = serde_json::json!({
@@ -3506,8 +3536,8 @@ async fn test_adapter_metadata_409_conflict_retry() {
     .unwrap();
     let slot = pl_transport_win::client::ClientSlot::new(Arc::new(client));
     let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
-    let facts = Arc::new(|| pl_transport_win::device_metadata::RawDeviceFacts {
-        name: Some("Studio PC".into()),
+    let facts = Arc::new(move || pl_transport_win::device_metadata::RawDeviceFacts {
+        name: Some(format!("PC {}", get_attempts.load(Ordering::SeqCst))),
         platform: Some("windows".into()),
         device_type: None,
         app_id: Some("app.solstone.windows".into()),
@@ -3526,9 +3556,19 @@ async fn test_adapter_metadata_409_conflict_retry() {
     controller.trigger();
 
     wait_for_post_connect(&controller).await;
-    assert!(controller.last_published_metadata().is_some());
+    assert_eq!(
+        controller.last_published_metadata().is_some(),
+        !repeat_conflict
+    );
 
     let requests = server.requests.lock().unwrap().clone();
+    assert_eq!(
+        requests
+            .iter()
+            .filter(|r| r.method == "GET" && r.path == "/app/network/api/clients/self")
+            .count(),
+        2
+    );
     let puts: Vec<_> = requests
         .iter()
         .filter(|r| r.method == "PUT" && r.path == "/app/network/api/clients/self")
@@ -3541,9 +3581,11 @@ async fn test_adapter_metadata_409_conflict_retry() {
 
     let first_put: serde_json::Value = serde_json::from_slice(&puts[0].body).unwrap();
     assert_eq!(first_put["expected_revision"], 5);
+    assert_eq!(first_put["reported"]["name"], "PC 1");
 
     let second_put: serde_json::Value = serde_json::from_slice(&puts[1].body).unwrap();
     assert_eq!(second_put["expected_revision"], 6);
+    assert_eq!(second_put["reported"]["name"], "PC 2");
 
     server.abort();
 }

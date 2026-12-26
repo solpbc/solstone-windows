@@ -526,93 +526,93 @@ impl OrdinaryRequest {
         }
     }
 
-    pub(crate) fn path(self, day: Option<&str>, client_id: Option<&str>) -> String {
+    pub(crate) fn path(self, target: Option<&str>) -> String {
         match self {
             Self::IngestManifestDayGet => {
                 format!(
                     "{}/{}",
                     paths::INGEST_MANIFEST,
-                    day.expect("day route requires a day")
+                    target.expect("day route requires a day")
                 )
             }
             Self::IngestSegmentsDayGet => {
                 format!(
                     "{}/{}",
                     paths::INGEST_SEGMENTS,
-                    day.expect("day route requires a day")
+                    target.expect("day route requires a day")
                 )
             }
             Self::ClientsRetireDelete => {
                 format!(
                     "/app/network/api/clients/{}",
-                    client_id.expect("retire route requires a client id")
+                    target.expect("retire route requires a client id")
                 )
             }
             Self::ImportStatusGet => {
                 format!(
                     "/app/import/api/{}",
-                    client_id.expect("import status route requires an import id")
+                    target.expect("import status route requires an import id")
                 )
             }
             Self::ImportUploadAbortDelete => {
                 format!(
                     "/app/import/api/uploads/{}",
-                    client_id.expect("import upload abort route requires an upload id")
+                    target.expect("import upload abort route requires an upload id")
                 )
             }
             Self::TileBlobGet | Self::TileAssetGet => {
                 format!(
                     "/app/tiles/api/blobs/{}",
-                    client_id.expect("blob route requires a cid")
+                    target.expect("blob route requires a cid")
                 )
             }
             Self::TilePackageGet => {
                 format!(
                     "/app/tiles/api/tiles/{}/package",
-                    client_id.expect("package route requires a tile id")
+                    target.expect("package route requires a tile id")
                 )
             }
             Self::TileManifestGet => {
                 format!(
                     "/app/tiles/api/manifests/{}",
-                    client_id.expect("manifest route requires a cid")
+                    target.expect("manifest route requires a cid")
                 )
             }
             Self::TileSessionData => {
                 format!(
                     "/app/tiles/api/sessions/{}/data",
-                    client_id.expect("data route requires a session id")
+                    target.expect("data route requires a session id")
                 )
             }
             Self::TileSessionClose => {
                 format!(
                     "/app/tiles/api/sessions/{}/close",
-                    client_id.expect("close route requires a session id")
+                    target.expect("close route requires a session id")
                 )
             }
             Self::NoticesListGet => format!(
                 "/api/notifications?{}",
-                client_id.expect("notices list requires a query")
+                target.expect("notices list requires a query")
             ),
             Self::NoticesItemGet => format!(
                 "/api/notifications/{}",
-                client_id.expect("notices item requires an id")
+                target.expect("notices item requires an id")
             ),
             Self::NoticesChangesGet => format!(
                 "/api/notifications/changes?{}",
-                client_id.expect("notices changes requires a query")
+                target.expect("notices changes requires a query")
             ),
             Self::FolderPhotosWantedGet => {
                 format!(
                     "{}?{}",
                     paths::INGEST_FOLDER_PHOTOS_WANTED,
-                    client_id.expect("folder photos wanted route requires a query")
+                    target.expect("folder photos wanted route requires a query")
                 )
             }
             Self::TilePinPut => {
                 format!(
                     "/app/tiles/api/tiles/{}/pin",
-                    client_id.expect("pin route requires a tile id")
+                    target.expect("pin route requires a tile id")
                 )
             }
             _ => self.spec().path_pattern.to_string(),
@@ -1090,57 +1090,70 @@ mod tests {
             assert_eq!(route.spec().replay, replay);
             assert_eq!(route.spec().response_cap, response_cap);
             assert_eq!(route.spec().gated, gated);
+            if path_pattern.contains('<') {
+                assert!(
+                    std::panic::catch_unwind(|| route.path(None)).is_err(),
+                    "{route:?}"
+                );
+            } else {
+                assert_eq!(route.path(None), path_pattern);
+                assert_eq!(route.path(Some("ignored")), path_pattern);
+            }
         }
         assert_eq!(
-            OrdinaryRequest::IngestManifestDayGet.path(Some("20260914"), None),
+            OrdinaryRequest::IngestManifestDayGet.path(Some("20260914")),
             "/app/devices/ingest/manifest/20260914"
         );
         assert_eq!(
-            OrdinaryRequest::ClientsRetireDelete.path(None, Some("sha256:0123456789abcdef")),
+            OrdinaryRequest::IngestSegmentsDayGet.path(Some("20260914")),
+            "/app/devices/ingest/segments/20260914"
+        );
+        assert_eq!(
+            OrdinaryRequest::ClientsRetireDelete.path(Some("sha256:0123456789abcdef")),
             "/app/network/api/clients/sha256:0123456789abcdef"
         );
         assert_eq!(
-            OrdinaryRequest::ImportStatusGet.path(None, Some("20261122_143000")),
+            OrdinaryRequest::ImportStatusGet.path(Some("20261122_143000")),
             "/app/import/api/20261122_143000"
         );
         assert_eq!(
-            OrdinaryRequest::ImportUploadAbortDelete.path(None, Some("upload-123")),
+            OrdinaryRequest::ImportUploadAbortDelete.path(Some("upload-123")),
             "/app/import/api/uploads/upload-123"
         );
         assert_eq!(
-            OrdinaryRequest::TileBlobGet.path(None, Some("bafkreiabc")),
+            OrdinaryRequest::TileBlobGet.path(Some("bafkreiabc")),
             "/app/tiles/api/blobs/bafkreiabc"
         );
         assert_eq!(
-            OrdinaryRequest::TilePinPut.path(None, Some("tl_0123456789abcdef01234567")),
+            OrdinaryRequest::TilePinPut.path(Some("tl_0123456789abcdef01234567")),
             "/app/tiles/api/tiles/tl_0123456789abcdef01234567/pin"
         );
         assert_eq!(
-            OrdinaryRequest::TilePackageGet.path(None, Some("tl_0123456789abcdef01234567")),
+            OrdinaryRequest::TilePackageGet.path(Some("tl_0123456789abcdef01234567")),
             "/app/tiles/api/tiles/tl_0123456789abcdef01234567/package"
         );
         assert_eq!(
-            OrdinaryRequest::TileManifestGet.path(None, Some("bafyreiabc")),
+            OrdinaryRequest::TileManifestGet.path(Some("bafyreiabc")),
             "/app/tiles/api/manifests/bafyreiabc"
         );
         assert_eq!(
-            OrdinaryRequest::TileAssetGet.path(None, Some("bafkreiabc")),
+            OrdinaryRequest::TileAssetGet.path(Some("bafkreiabc")),
             "/app/tiles/api/blobs/bafkreiabc"
         );
         assert_eq!(
-            OrdinaryRequest::TileSessionOpen.path(None, None),
+            OrdinaryRequest::TileSessionOpen.path(None),
             "/app/tiles/api/sessions/open"
         );
         assert_eq!(
-            OrdinaryRequest::TileSessionData.path(None, Some("ts_1")),
+            OrdinaryRequest::TileSessionData.path(Some("ts_1")),
             "/app/tiles/api/sessions/ts_1/data"
         );
         assert_eq!(
-            OrdinaryRequest::FolderPhotosWantedGet.path(None, Some("folder_id=fld_1&limit=20")),
-            "/app/devices/ingest/folder/photos/wanted?folder_id=fld_1&limit=20"
+            OrdinaryRequest::FolderPhotosWantedGet.path(Some("folder_id=fld%2B1&limit=20")),
+            "/app/devices/ingest/folder/photos/wanted?folder_id=fld%2B1&limit=20"
         );
         assert_eq!(
-            OrdinaryRequest::TileSessionClose.path(None, Some("ts_1")),
+            OrdinaryRequest::TileSessionClose.path(Some("ts_1")),
             "/app/tiles/api/sessions/ts_1/close"
         );
     }

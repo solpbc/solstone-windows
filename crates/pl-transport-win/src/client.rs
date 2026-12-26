@@ -2111,7 +2111,7 @@ impl ObserverClient {
                 .await
             }
             Some(crate::tile_view::BlobFetch::Streamed) => {
-                let path = OrdinaryRequest::TileAssetGet.path(None, Some(cid));
+                let path = OrdinaryRequest::TileAssetGet.path(Some(cid));
                 let cap = usize::try_from(crate::tile_view::MAX_ASSET_BYTES)
                     .expect("asset bound fits usize");
                 tokio::time::timeout(
@@ -2305,7 +2305,7 @@ impl ObserverClient {
         options: RequestOptions<'_>,
     ) -> Result<RequestOutcome, RequestError> {
         let spec = route.spec();
-        let path = route.path(None, None);
+        let path = route.path(None);
         let Some(relay) = self
             .relay_transport
             .as_ref()
@@ -2459,29 +2459,6 @@ impl ObserverClient {
         Ok(response)
     }
 
-    pub(crate) fn ordinary_request_path(route: OrdinaryRequest, target: Option<&str>) -> String {
-        match route {
-            OrdinaryRequest::IngestManifestDayGet | OrdinaryRequest::IngestSegmentsDayGet => {
-                route.path(target, None)
-            }
-            OrdinaryRequest::ClientsRetireDelete
-            | OrdinaryRequest::ImportStatusGet
-            | OrdinaryRequest::ImportUploadAbortDelete
-            | OrdinaryRequest::FolderPhotosWantedGet
-            | OrdinaryRequest::TileBlobGet
-            | OrdinaryRequest::TilePinPut
-            | OrdinaryRequest::TilePackageGet
-            | OrdinaryRequest::TileManifestGet
-            | OrdinaryRequest::TileAssetGet
-            | OrdinaryRequest::TileSessionData
-            | OrdinaryRequest::TileSessionClose
-            | OrdinaryRequest::NoticesItemGet
-            | OrdinaryRequest::NoticesListGet
-            | OrdinaryRequest::NoticesChangesGet => route.path(None, target),
-            _ => route.path(None, None),
-        }
-    }
-
     pub(crate) async fn ordinary_request(
         &self,
         route: OrdinaryRequest,
@@ -2494,7 +2471,7 @@ impl ObserverClient {
         if spec.gated && !self.gate_open() {
             return Err(RouteError::AwaitingConfirmation);
         }
-        let path = Self::ordinary_request_path(route, target);
+        let path = route.path(target);
         let observer = self.observer.clone();
         // A stopped pairing does not dial: the journal refused this device, or
         // other refusals went on too long. Re-pairing builds a new client.
@@ -2764,23 +2741,23 @@ mod notice_path_tests {
     use crate::ordinary_request::OrdinaryRequest;
 
     #[test]
-    fn item_and_changes_paths_are_what_the_transport_receives() {
+    fn notification_paths_preserve_ids_and_encoded_queries() {
         let id = "0123456789abcdef0123456789abcdef";
-        let item = ObserverClient::ordinary_request_path(OrdinaryRequest::NoticesItemGet, Some(id));
+        let item = OrdinaryRequest::NoticesItemGet.path(Some(id));
         assert_eq!(item, format!("/api/notifications/{id}"));
         assert!(!item.contains("<id>"));
         let query = ObserverClient::notices_changes_query("a&b", 10, 25);
         assert_eq!(query, "generation=a%26b&since=10&wait=25");
         assert_eq!(
-            ObserverClient::ordinary_request_path(OrdinaryRequest::NoticesChangesGet, Some(&query)),
+            OrdinaryRequest::NoticesChangesGet.path(Some(&query)),
             "/api/notifications/changes?generation=a%26b&since=10&wait=25"
         );
         assert_eq!(
-            ObserverClient::ordinary_request_path(OrdinaryRequest::NoticesReadyGet, None),
+            OrdinaryRequest::NoticesReadyGet.path(None),
             "/app/notifications/ready.json"
         );
         assert_eq!(
-            ObserverClient::ordinary_request_path(OrdinaryRequest::NoticesDevicePost, None),
+            OrdinaryRequest::NoticesDevicePost.path(None),
             "/api/notifications/device"
         );
         assert!(!super::forbidden_revokes_pairing(

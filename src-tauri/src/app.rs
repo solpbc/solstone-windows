@@ -77,7 +77,6 @@ pub(crate) fn observer_hostname() -> String {
         .unwrap_or_else(|| "windows-observer".to_string())
 }
 
-// Hostname is resampled on each connection-lifecycle trigger; no OS hostname notification / polling exists.
 fn current_raw_facts() -> pl_transport_win::RawDeviceFacts {
     pl_transport_win::RawDeviceFacts {
         name: Some(observer_hostname()),
