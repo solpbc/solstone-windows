@@ -33,7 +33,7 @@ use solstone_folder_sync::photo_metadata::{
 };
 use solstone_folder_sync::photo_sync::{
     PHOTO_STATUS_REFRESH_INTERVAL_MS, PhotoEdge, PhotoFolderState, PhotoIoCounters,
-    PhotoMetadataProbeRequest, PhotoMetadataProbeResult, WalkedPhotoFile,
+    PhotoMetadataProbeRequest, PhotoMetadataProbeResult, PreOptInEntry, WalkedPhotoFile,
 };
 
 use crate::classify::{
@@ -42,7 +42,9 @@ use crate::classify::{
     join_rel_path, normalize_path, paths_equal, strip_verbatim_prefix, symlink_stays_inside,
 };
 use crate::note_diff::net_line_diff;
-use crate::platform::{FolderPlatform, PlatformPhotoEdge, file_id_to_inode};
+use crate::platform::{
+    FolderPlatform, PlatformPhotoEdge, file_id_to_inode, lasting_file_id_to_inode,
+};
 use crate::stamp::{Stamp, Window};
 use crate::types::{
     ActivityVerb, BackfillEstimate, CloudDownloadPauseReason, CloudFetchOutcome,
@@ -214,6 +216,27 @@ struct PendingPhotoWalk {
     all_walked: Vec<WalkedPhotoFile>,
     photo_walked: Vec<WalkedPhotoFile>,
     complete_listing: bool,
+    mounts: BTreeSet<String>,
+    mounts_out: BTreeSet<String>,
+}
+
+impl PendingPhotoWalk {
+    fn of(walk: &WalkOutcome) -> Self {
+        let (all_walked, photo_walked) = walked_to_photo_files(&walk.files, &walk.mounts);
+        Self {
+            all_walked,
+            photo_walked,
+            complete_listing: walk.complete,
+            mounts: walk.mounts.clone(),
+            mounts_out: walk.mounts_out.clone(),
+        }
+    }
+
+    /// Follow the held-out photos when the journal isn't asked about new ones.
+    fn follow_held_out(&self, state: &mut PhotoFolderState) -> bool {
+        let is_whole = self.complete_listing && self.mounts_out.is_empty();
+        state.follow_held_out(&self.all_walked, is_whole.then_some(&self.mounts))
+    }
 }
 
 /// Off-lock local photo metadata probe plan produced by `Engine::take_pending_photo_probes`.
@@ -224,6 +247,8 @@ pub struct PendingPhotoProbePlan {
     pub all_walked: Vec<WalkedPhotoFile>,
     pub photo_walked: Vec<WalkedPhotoFile>,
     pub complete_listing: bool,
+    pub mounts: BTreeSet<String>,
+    pub mounts_out: BTreeSet<String>,
     pub probes: Vec<PhotoMetadataProbeRequest>,
 }
 
@@ -415,6 +440,10 @@ struct WalkOutcome {
     unreadable: u64,
     complete: bool,
     saw_cloud_entries: bool,
+    /// Where other disks are mounted inside the folder and were listed.
+    mounts: BTreeSet<String>,
+    /// Where one is mounted and can't be reached now.
+    mounts_out: BTreeSet<String>,
 }
 
 pub struct Engine {
@@ -427,6 +456,8 @@ pub struct Engine {
     cloud_file_set_aside: HashMap<(String, String), i64>,
     journal_lists_folder_photos: Option<bool>,
     photo_states: HashMap<String, PhotoFolderState>,
+    /// Folders whose photo state couldn't be read. Their photos wait until it is.
+    unread_photos: BTreeSet<String>,
     photo_counters: Arc<PhotoIoCounters>,
     /// In-memory per-folder cache of local content-based screenshot probes
     /// (`rel_path -> (size_bytes, mtime_ns, has_content_marker)`). Populated
@@ -458,7 +489,8 @@ impl Engine {
                 false,
             )
         });
-        let photo_states = load_photo_states(&state_dir, &ledger.folders);
+        let (photo_states, unread_photos) =
+            load_photo_states(&state_dir, &ledger.folders, platform.now_ms());
         let mut ids = Vec::new();
         for folder in &mut ledger.folders {
             folder.is_cloud_folder = platform.is_cloud_folder(&folder.path);
@@ -494,6 +526,7 @@ impl Engine {
             cloud_file_set_aside: HashMap::new(),
             journal_lists_folder_photos: None,
             photo_states,
+            unread_photos,
             photo_counters,
             local_screenshot_probes: HashMap::new(),
         };
@@ -520,7 +553,50 @@ impl Engine {
 
     #[must_use]
     fn shared_photo_path_active(&self, folder: &FolderRecord) -> bool {
-        folder.uses_shared_photo_path(self.journal_lists_folder_photos == Some(true))
+        !self.unread_photos.contains(&folder.id)
+            && folder.uses_shared_photo_path(self.journal_lists_folder_photos == Some(true))
+    }
+
+    /// An opted-in folder's photos wait here unread until the journal says whether it
+    /// takes folder photos, because that decides how they may go. They wait too while
+    /// what is saved about them can't be read.
+    fn holds_photos(&self, folder: &FolderRecord) -> bool {
+        folder.photo_path_opted_in == Some(true)
+            && (self.journal_lists_folder_photos.is_none()
+                || self.unread_photos.contains(&folder.id))
+    }
+
+    /// Read a folder's photo state again if it couldn't be read before. A new choice
+    /// about the folder doesn't wait for it: what is still unreadable is moved aside.
+    fn read_photos_again(&mut self, folder_id: &str, is_choice: bool) {
+        if !self.unread_photos.contains(folder_id) {
+            return;
+        }
+        let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
+            return;
+        };
+        let now_ms = self.platform.now_ms();
+        let state = match load_photo_state(&self.state_dir, folder, now_ms) {
+            Ok(state) => state,
+            Err(_) if is_choice => {
+                if let Some(path) = photo_state_path(&self.state_dir, folder_id) {
+                    set_photo_state_aside(&path);
+                }
+                Some(lost_photo_state(now_ms))
+            }
+            Err(_) => return,
+        };
+        self.unread_photos.remove(folder_id);
+        if let Some(state) = state {
+            self.photo_states.insert(folder_id.to_owned(), state);
+        }
+        // What waited meanwhile was queued without knowing how photos go.
+        if self.journal_lists_folder_photos == Some(true)
+            && folder.photo_path_opted_in == Some(true)
+            && send_photo_details_only(folder)
+        {
+            let _ = self.save();
+        }
     }
 
     /// Update whether the paired journal advertises `folder_photos`.
@@ -540,52 +616,7 @@ impl Engine {
                     changed = true;
                 }
                 if folder.photo_path_opted_in == Some(true) {
-                    // Downgrade any offline-queued Photo Content events to MetadataOnly
-                    // so folder activity never uploads photo pixels once the shared
-                    // photo path is active.
-                    let mut dropped_for_release: Vec<String> = Vec::new();
-                    folder.pending.retain_mut(|ev| {
-                        if ev.kind == FileKind::Photo && ev.delivery == DeliveryMode::Content {
-                            changed = true;
-                            if folder.kinds.photos || folder.kinds.other {
-                                ev.delivery = DeliveryMode::MetadataOnly;
-                                ev.content_hash = None;
-                                ev.note_payload = None;
-                                ev.note_is_diff = false;
-                                true
-                            } else {
-                                dropped_for_release.push(ev.rel_path.clone());
-                                false
-                            }
-                        } else {
-                            true
-                        }
-                    });
-                    for tracked in folder.files.values_mut() {
-                        if tracked.kind == FileKind::Photo
-                            && tracked.delivery == DeliveryMode::Content
-                        {
-                            tracked.delivery = if folder.kinds.photos || folder.kinds.other {
-                                DeliveryMode::MetadataOnly
-                            } else {
-                                DeliveryMode::Ignore
-                            };
-                            changed = true;
-                        }
-                    }
-                    for rel in dropped_for_release {
-                        if !folder.pending.iter().any(|p| p.rel_path == rel)
-                            && let Some(tracked) = folder.files.get(&rel)
-                            && tracked.fetched_from_cloud
-                        {
-                            queue_cloud_release(
-                                &mut folder.pending_cloud_releases,
-                                rel,
-                                tracked.size_bytes,
-                                tracked.mtime_ns,
-                            );
-                        }
-                    }
+                    changed |= send_photo_details_only(folder);
                 }
             }
             if changed {
@@ -903,6 +934,7 @@ impl Engine {
         if !new_path.is_dir() || fs::read_dir(new_path).is_err() {
             return Err("refused".into());
         }
+        self.read_photos_again(folder_id, true);
         let canonical = normalize_path(new_path);
         let name = folder_name(&canonical);
         let label = folder_label(&canonical, &self.platform.home_dir());
@@ -930,7 +962,6 @@ impl Engine {
         if let Some(ps) = self.photo_states.get_mut(folder_id) {
             ps.items.clear();
             ps.rejected_headers.clear();
-            ps.pre_opt_in_excluded.clear();
             ps.pending_removed_ids.clear();
             ps.pending_wanted.clear();
             ps.bootstrap_zero_scan_pending = false;
@@ -954,6 +985,7 @@ impl Engine {
     /// Update enabled kinds on a folder (during setup or while active; changes
     /// apply going forward and never remove what is already in the journal).
     pub fn set_kinds(&mut self, folder_id: &str, kinds: FolderKinds) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return false;
         };
@@ -1071,14 +1103,15 @@ impl Engine {
     /// snapshots all pre-existing files (tracked and live walk entries) into
     /// `pre_opt_in_excluded` and bootstraps a 0-item scan + conditional
     /// `initial_range: "none"` so only future arrivals enter photo selection
-    /// without silent backfill.
+    /// without silent backfill. Until a listing has seen the whole folder, every
+    /// photo found is held out.
     pub fn set_photo_path(
         &mut self,
         folder_id: &str,
         enabled: bool,
         include_history: bool,
     ) -> bool {
-        let extra = if enabled && !self.is_photo_path_opted_in(folder_id) {
+        let listing = if enabled && !self.is_photo_path_opted_in(folder_id) {
             self.ledger
                 .folders
                 .iter()
@@ -1086,18 +1119,19 @@ impl Engine {
                 .map(|f| walk_existing_files_for_opt_in(&f.path, &*self.platform))
                 .unwrap_or_default()
         } else {
-            Vec::new()
+            ExistingFiles::default()
         };
-        self.set_photo_path_with_existing(folder_id, enabled, include_history, extra)
+        self.set_photo_path_with_listing(folder_id, enabled, include_history, listing)
     }
 
-    pub fn set_photo_path_with_existing(
+    pub fn set_photo_path_with_listing(
         &mut self,
         folder_id: &str,
         enabled: bool,
         _include_history: bool,
-        extra_existing: Vec<(String, Option<(u64, u64)>)>,
+        listing: ExistingFiles,
     ) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return false;
         };
@@ -1107,6 +1141,7 @@ impl Engine {
             self.ledger.folders[idx].preview = None;
             self.ledger.folders[idx].pending_photo_walk = None;
             self.photo_states.remove(folder_id);
+            self.unread_photos.remove(folder_id);
             self.delete_photo_state_file(folder_id);
             self.ledger
                 .pending_photo_turn_offs
@@ -1123,27 +1158,36 @@ impl Engine {
             return true;
         }
         self.ledger.pending_photo_turn_offs.remove(folder_id);
-        let mut existing_files: Vec<(String, Option<(u64, u64)>)> = self.ledger.folders[idx]
-            .files
-            .values()
-            .map(|t| {
-                (
-                    t.rel_path.clone(),
-                    t.file_id.as_deref().map(file_id_to_inode),
-                )
-            })
-            .collect();
-        existing_files.extend(extra_existing);
+        let mut existing_files = listing.files;
+        existing_files.extend(
+            self.ledger.folders[idx]
+                .files
+                .values()
+                .map(|t| PreOptInEntry {
+                    rel_path: t.rel_path.clone(),
+                    inode: t.file_id.as_deref().map(file_id_to_inode),
+                    lasting_id: t.file_id.as_deref().and_then(lasting_file_id_to_inode),
+                    size_bytes: Some(t.size_bytes),
+                    on_mount: is_under_any(&t.rel_path, &listing.mounts),
+                }),
+        );
         self.ledger.folders[idx].photo_path_opted_in = Some(true);
         self.ledger.folders[idx].photo_history_opted_in = None;
         self.ledger.folders[idx].preview = None;
-        if is_existing {
-            let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
-            ps.opt_in_existing_folder(existing_files);
-            self.save_photo_state(folder_id);
+        if self.journal_lists_folder_photos == Some(true) {
+            send_photo_details_only(&mut self.ledger.folders[idx]);
         }
-        let _ = self.save();
-        true
+        let mut is_saved = true;
+        if is_existing {
+            let first_id = u64::try_from(self.platform.now_ms()).unwrap_or(1);
+            let ps = self
+                .photo_states
+                .entry(folder_id.to_owned())
+                .or_insert_with(|| PhotoFolderState::with_first_id(first_id));
+            ps.opt_in_existing_folder(existing_files, listing.complete);
+            is_saved = self.try_save_photo_state(folder_id).is_ok();
+        }
+        self.save().is_ok() && is_saved
     }
 
     /// Set the owner-chosen interpretation for shared folder photo selection.
@@ -1152,6 +1196,7 @@ impl Engine {
         folder_id: &str,
         interpretation: FolderInterpretation,
     ) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
@@ -1168,6 +1213,7 @@ impl Engine {
     /// Enable or disable prospective original-file retention on this folder.
     /// Defaults to off (`None` on disk); turning on applies forward-only.
     pub fn set_keep_originals(&mut self, folder_id: &str, enabled: bool) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
@@ -1185,6 +1231,7 @@ impl Engine {
     /// so the journal can populate history estimates for owner review in the journal UI.
     /// Never unlocks or sets an explicit historical range on its own.
     pub fn scan_older_photo_history(&mut self, folder_id: &str) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(folder) = self.ledger.folders.iter().find(|f| f.id == folder_id) else {
             return false;
         };
@@ -1217,6 +1264,7 @@ impl Engine {
     /// an actual post-setup change (including deliberate named → none clears so
     /// configure encodes `"facet": null`, while none → none omits `"facet"`).
     pub fn set_facet(&mut self, folder_id: &str, facet: Option<FacetOption>) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
@@ -1490,6 +1538,7 @@ impl Engine {
     /// the folder to `On` and enqueues eligible existing files within `span`
     /// without re-sending items already delivered to this journal.
     pub fn confirm_folder(&mut self, folder_id: &str, span: Span) -> Result<(), String> {
+        self.read_photos_again(folder_id, true);
         let idx = self
             .ledger
             .folders
@@ -1507,6 +1556,8 @@ impl Engine {
         let was_returning = self.ledger.folders[idx].returning;
         let restored_paused = self.ledger.folders[idx].held_paused;
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
+        let holds_photos = self.holds_photos(&self.ledger.folders[idx]);
+        let opted_in = self.ledger.folders[idx].photo_path_opted_in == Some(true);
         let probes = self
             .local_screenshot_probes
             .entry(folder_id.to_owned())
@@ -1523,16 +1574,7 @@ impl Engine {
         )
         .map_err(|_| "unreadable".to_owned())?;
         let is_cloud_folder = self.platform.is_cloud_folder(&root) || walk.saw_cloud_entries;
-        let photo_walk_snapshot = if shared_photo_path && kinds.photos {
-            let (all_walked, photo_walked) = walked_to_photo_files(&walk.files);
-            Some(PendingPhotoWalk {
-                all_walked,
-                photo_walked,
-                complete_listing: walk.complete,
-            })
-        } else {
-            None
-        };
+        let photo_walk_snapshot = (opted_in && kinds.photos).then(|| PendingPhotoWalk::of(&walk));
 
         let folder = &mut self.ledger.folders[idx];
         folder.mode = if folder.held_paused {
@@ -1552,9 +1594,12 @@ impl Engine {
             Some(prev) => prev.min(from_ms),
             None => from_ms,
         });
-        if let Some(photo_walk) = photo_walk_snapshot {
-            folder.pending_photo_walk = Some(photo_walk);
-        }
+        let held_out_walk = if shared_photo_path {
+            folder.pending_photo_walk = photo_walk_snapshot;
+            None
+        } else {
+            photo_walk_snapshot
+        };
 
         let held: BTreeSet<String> = folder
             .pending
@@ -1655,7 +1700,8 @@ impl Engine {
                 continue;
             }
 
-            let content_hash = if delivery == DeliveryMode::Content {
+            let is_held = holds_photos && kind == FileKind::Photo;
+            let content_hash = if delivery == DeliveryMode::Content && !is_held {
                 if let Some(ref nb) = note_bytes {
                     Some(sha256_hex(nb))
                 } else {
@@ -1736,7 +1782,8 @@ impl Engine {
                 .backfill_done
                 .saturating_add(folder.pending.iter().filter(|ev| ev.backfill).count() as u64);
         }
-        if shared_photo_path && kinds.photos {
+        if opted_in && kinds.photos {
+            // Made even while the journal can't be asked, so a missing one is a lost one.
             let is_new_photo_state = !self.photo_states.contains_key(folder_id);
             let ps = self.photo_states.entry(folder_id.to_owned()).or_default();
             if was_setting_up && (!was_returning || is_new_photo_state) {
@@ -1744,6 +1791,9 @@ impl Engine {
             }
             if was_setting_up && restored_paused {
                 ps.pause_dirty = true;
+            }
+            if let Some(walk) = held_out_walk {
+                walk.follow_held_out(ps);
             }
             self.save_photo_state(folder_id);
         }
@@ -1754,6 +1804,7 @@ impl Engine {
     /// Pause syncing for one folder. Scanning continues so no changes are skipped;
     /// delivery waits until `resume_folder` is called.
     pub fn pause_folder(&mut self, folder_id: &str) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
@@ -1771,6 +1822,7 @@ impl Engine {
 
     /// Resume syncing for one paused folder. Queued changes deliver immediately.
     pub fn resume_folder(&mut self, folder_id: &str) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return false;
         };
@@ -1789,6 +1841,7 @@ impl Engine {
     /// Turn a folder off. Stops watching and drops unsent queue entries;
     /// already-delivered journal records stay intact so re-enabling won't duplicate.
     pub fn turn_off_folder(&mut self, folder_id: &str) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return false;
         };
@@ -1830,6 +1883,7 @@ impl Engine {
     /// Start turning a previously off folder back on (enters `SettingUp` with
     /// `returning = true` so the owner picks how far back to catch up).
     pub fn turn_on_folder(&mut self, folder_id: &str) -> bool {
+        self.read_photos_again(folder_id, true);
         let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return false;
         };
@@ -1879,6 +1933,7 @@ impl Engine {
         if removed {
             self.local_screenshot_probes.remove(folder_id);
             self.photo_states.remove(folder_id);
+            self.unread_photos.remove(folder_id);
             self.delete_photo_state_file(folder_id);
             if had_photo_path {
                 self.ledger
@@ -1927,6 +1982,7 @@ impl Engine {
             .map(|f| (f.id.clone(), f.held_paused))
             .collect();
         for (id, held_paused) in folder_flags {
+            self.read_photos_again(&id, true);
             if let Some(ps) = self.photo_states.get_mut(&id) {
                 ps.restart_setup();
                 ps.pause_dirty = held_paused;
@@ -2008,9 +2064,13 @@ impl Engine {
         pause_reason: CloudDownloadPauseReason,
         stop: Option<&AtomicBool>,
     ) -> (bool, usize) {
+        let folder_id = self.ledger.folders[idx].id.clone();
+        self.read_photos_again(&folder_id, false);
         let root = self.ledger.folders[idx].path.clone();
         let kinds = self.ledger.folders[idx].kinds;
         let shared_photo_path = self.shared_photo_path_active(&self.ledger.folders[idx]);
+        let holds_photos = self.holds_photos(&self.ledger.folders[idx]);
+        let opted_in = self.ledger.folders[idx].photo_path_opted_in == Some(true);
         let allow_cloud_dir_list = self.ledger.folders[idx].mode == FolderMode::On
             && !matches!(
                 pause_reason,
@@ -2018,10 +2078,9 @@ impl Engine {
                     | CloudDownloadPauseReason::Offline
                     | CloudDownloadPauseReason::SystemSuspending
             );
-        let folder_id_for_walk = self.ledger.folders[idx].id.clone();
         let probes = self
             .local_screenshot_probes
-            .entry(folder_id_for_walk)
+            .entry(folder_id.clone())
             .or_default();
         let walk = match walk_folder_with_options(
             &root,
@@ -2058,15 +2117,15 @@ impl Engine {
         if self.ledger.folders[idx].photo_downloads_waiting {
             self.recover_photo_downloads(idx, Some(&walk));
         }
-        if shared_photo_path && kinds.photos {
-            let (all_walked, photo_walked) = walked_to_photo_files(&walk.files);
-            self.ledger.folders[idx].pending_photo_walk = Some(PendingPhotoWalk {
-                all_walked,
-                photo_walked,
-                complete_listing: walk.complete,
-            });
-        } else {
-            self.ledger.folders[idx].pending_photo_walk = None;
+        let photo_walk = (opted_in && kinds.photos).then(|| PendingPhotoWalk::of(&walk));
+        self.ledger.folders[idx].pending_photo_walk = None;
+        if shared_photo_path {
+            self.ledger.folders[idx].pending_photo_walk = photo_walk;
+        } else if let Some(photo_walk) = photo_walk
+            && let Some(ps) = self.photo_states.get_mut(&folder_id)
+            && photo_walk.follow_held_out(ps)
+        {
+            self.save_photo_state(&folder_id);
         }
 
         let mut changed = false;
@@ -2262,7 +2321,7 @@ impl Engine {
             }
             // 2. Content hash match (local files only — never read a cloud placeholder,
             //    and never full-read unselected photos when the shared photo path is active).
-            let skip_photo_hash = shared_photo_path
+            let skip_photo_hash = (shared_photo_path || holds_photos)
                 && !cand.is_screenshot
                 && is_still_photo_ext(cand.metadata.extension.as_deref());
             if matched_old.is_none()
@@ -2319,6 +2378,7 @@ impl Engine {
                     // text is queued again, after whatever last freed the new name.
                     let mut rename: Option<PendingEvent> = None;
                     let mut waiting_text: Option<PendingEvent> = None;
+                    let (mut was_tried, mut backfill) = (false, false);
                     folder.pending.retain_mut(|ev| {
                         if ev.rel_path != old_rel || ev.verb == ActivityVerb::Removed {
                             return true;
@@ -2326,12 +2386,15 @@ impl Engine {
                         let has_text = ev.kind == FileKind::Note
                             && ev.delivery == DeliveryMode::Content
                             && ev.note_payload.is_some();
-                        if has_text
-                            && waiting_text
+                        if has_text {
+                            was_tried |= ev.tries > 0;
+                            backfill |= ev.backfill;
+                            if waiting_text
                                 .as_ref()
                                 .is_none_or(|held| held.event_ms <= ev.event_ms)
-                        {
-                            waiting_text = Some(ev.clone());
+                            {
+                                waiting_text = Some(ev.clone());
+                            }
                         }
                         if ev.verb == ActivityVerb::Renamed {
                             rename = Some(ev.clone());
@@ -2388,7 +2451,8 @@ impl Engine {
                                 text: held.note_payload,
                                 content_hash: held.content_hash,
                                 metadata: cand.metadata.clone(),
-                                backfill: held.backfill,
+                                backfill,
+                                was_tried,
                             },
                         );
                     }
@@ -2679,7 +2743,8 @@ impl Engine {
                 }
                 continue;
             }
-            let content_hash = if delivery == DeliveryMode::Content {
+            let is_held = holds_photos && kind == FileKind::Photo;
+            let content_hash = if delivery == DeliveryMode::Content && !is_held {
                 if let Some(ref nb) = note_bytes {
                     Some(sha256_hex(nb))
                 } else {
@@ -2914,7 +2979,8 @@ impl Engine {
                 }
                 continue;
             }
-            let new_hash = if delivery == DeliveryMode::Content {
+            let is_held = holds_photos && kind == FileKind::Photo;
+            let new_hash = if delivery == DeliveryMode::Content && !is_held {
                 if let Some(ref nb) = note_bytes {
                     Some(sha256_hex(nb))
                 } else {
@@ -2973,6 +3039,7 @@ impl Engine {
                             content_hash: new_hash,
                             metadata: file.metadata,
                             backfill: false,
+                            was_tried: false,
                         },
                     );
                     if arrived_from_cloud
@@ -3148,6 +3215,18 @@ impl Engine {
                     }) {
                         continue;
                     }
+                    if holds_photos
+                        && !could_be_content_for_photo_path(
+                            cand.metadata.extension.as_deref(),
+                            cand.size_bytes,
+                            cand.is_screenshot,
+                            kinds,
+                            &self.supported,
+                            true,
+                        )
+                    {
+                        continue;
+                    }
                     match self.platform.fetch_from_cloud(
                         &root,
                         &cand.abs_path,
@@ -3287,7 +3366,7 @@ impl Engine {
             if !can_deliver || folder.attention.is_some() {
                 continue;
             }
-            for event in ready_changes(&folder.pending, now_ms) {
+            for event in ready_changes(&folder.pending, now_ms, self.holds_photos(folder)) {
                 windows
                     .entry((event.window.clone(), idx))
                     .or_default()
@@ -3915,6 +3994,7 @@ impl Engine {
         if let Some(path) = photo_state_path(&self.state_dir, folder_id) {
             let _ = fs::remove_file(&path);
             let _ = fs::remove_file(backup_path(&path));
+            let _ = fs::remove_file(unread_photo_state_path(&path));
         }
         if let Some(sidecar) = photo_cloud_requested_path(&self.state_dir, folder_id)
             && let Err(err) = retire_downloads(&sidecar)
@@ -3965,6 +4045,8 @@ impl Engine {
                 all_walked: pending.all_walked,
                 photo_walked: pending.photo_walked,
                 complete_listing: pending.complete_listing,
+                mounts: pending.mounts,
+                mounts_out: pending.mounts_out,
                 probes,
             });
         }
@@ -3988,13 +4070,13 @@ impl Engine {
         if is_new {
             ps.prepare_new_folder_setup();
         }
-        let empty_downed = BTreeSet::new();
         let changed = ps.apply_walk_and_probes(
             &plan.all_walked,
             &plan.photo_walked,
             results,
             plan.complete_listing,
-            &empty_downed,
+            &plan.mounts,
+            &plan.mounts_out,
             false,
         );
         if changed || is_new {
@@ -5016,12 +5098,15 @@ fn atomic_write_with_backup(path: &Path, bytes: &[u8]) -> io::Result<()> {
     fs::rename(&tmp, path)
 }
 
-fn read_with_backup(path: &Path) -> Option<Vec<u8>> {
-    match fs::read(path) {
-        Ok(b) => Some(b),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => fs::read(backup_path(path)).ok(),
-        Err(_) => None,
+/// The file, or its backup when the file is missing, or `None` when both are.
+fn read_with_backup(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    for path in [path, &backup_path(path)] {
+        match fs::read(path) {
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {}
+            result => return result.map(Some),
+        }
     }
+    Ok(None)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -5104,19 +5189,123 @@ pub fn record_photo_cloud_hydrated_sidecar(
     }
 }
 
+/// The journal asks for the photos it wants from an opted-in folder, so the ones
+/// waiting here go as details only. Returns `true` if anything changed.
+fn send_photo_details_only(folder: &mut FolderRecord) -> bool {
+    let mut changed = false;
+    let mut dropped_for_release: Vec<String> = Vec::new();
+    let delivery = if folder.kinds.photos || folder.kinds.other {
+        DeliveryMode::MetadataOnly
+    } else {
+        DeliveryMode::Ignore
+    };
+    folder.pending.retain_mut(|ev| {
+        if ev.kind != FileKind::Photo || ev.delivery != DeliveryMode::Content {
+            return true;
+        }
+        changed = true;
+        if delivery == DeliveryMode::Ignore {
+            dropped_for_release.push(ev.rel_path.clone());
+            return false;
+        }
+        ev.delivery = delivery;
+        ev.content_hash = None;
+        ev.note_payload = None;
+        ev.note_is_diff = false;
+        true
+    });
+    for tracked in folder.files.values_mut() {
+        if tracked.kind == FileKind::Photo && tracked.delivery == DeliveryMode::Content {
+            tracked.delivery = delivery;
+            changed = true;
+        }
+    }
+    for rel in dropped_for_release {
+        if !folder.pending.iter().any(|p| p.rel_path == rel)
+            && let Some(tracked) = folder.files.get(&rel)
+            && tracked.fetched_from_cloud
+        {
+            queue_cloud_release(
+                &mut folder.pending_cloud_releases,
+                rel,
+                tracked.size_bytes,
+                tracked.mtime_ns,
+            );
+        }
+    }
+    changed
+}
+
+/// Photo state that couldn't be read is kept beside the one that replaces it.
+fn unread_photo_state_path(path: &Path) -> PathBuf {
+    path.with_extension("json.unread")
+}
+
+/// Keep photo state that makes no sense beside the one that replaces it. An older
+/// backup must not come back in its place.
+fn set_photo_state_aside(path: &Path) {
+    let backup = backup_path(path);
+    let unread = if path.exists() { path } else { &backup };
+    if fs::rename(unread, unread_photo_state_path(path)).is_ok() {
+        let _ = fs::remove_file(&backup);
+    }
+}
+
+/// What is saved about a folder's photos, or `Err` when it can't be read just now.
+/// What is gone or makes no sense is lost, and is kept beside the new state.
+fn load_photo_state(
+    state_dir: &Path,
+    folder: &FolderRecord,
+    now_ms: i64,
+) -> io::Result<Option<PhotoFolderState>> {
+    let Some(path) = photo_state_path(state_dir, &folder.id) else {
+        return Ok(None);
+    };
+    let opted_in = folder.photo_path_opted_in == Some(true);
+    match read_with_backup(&path) {
+        Ok(Some(bytes)) => {
+            let state = PhotoFolderState::parse_json_bytes(&bytes);
+            if state.is_some() || !opted_in {
+                return Ok(state);
+            }
+            set_photo_state_aside(&path);
+        }
+        Err(_) if !opted_in => return Ok(None),
+        // Nothing is kept for a folder until its setup is confirmed with photos on.
+        Ok(None) => {
+            if !opted_in || folder.mode == FolderMode::SettingUp || !folder.kinds.photos {
+                return Ok(None);
+            }
+        }
+        Err(err) => return Err(err),
+    }
+    Ok(Some(lost_photo_state(now_ms)))
+}
+
+fn lost_photo_state(now_ms: i64) -> PhotoFolderState {
+    PhotoFolderState::lost(u64::try_from(now_ms).unwrap_or(1))
+}
+
+/// Every folder's photo state, and the folders whose state can't be read just now.
 fn load_photo_states(
     state_dir: &Path,
     folders: &[FolderRecord],
-) -> HashMap<String, PhotoFolderState> {
+    now_ms: i64,
+) -> (HashMap<String, PhotoFolderState>, BTreeSet<String>) {
     let mut states = HashMap::new();
+    let mut unread = BTreeSet::new();
     for folder in folders {
-        if let Some(path) = photo_state_path(state_dir, &folder.id)
-            && let Some(bytes) = read_with_backup(&path)
-        {
-            states.insert(folder.id.clone(), PhotoFolderState::from_json_bytes(&bytes));
+        match load_photo_state(state_dir, folder, now_ms) {
+            Ok(Some(state)) => {
+                states.insert(folder.id.clone(), state);
+            }
+            Ok(None) => {}
+            Err(_) => {
+                unread.insert(folder.id.clone());
+            }
         }
     }
-    states
+    (states, unread)
 }
 
 fn sweep_orphan_photo_states(state_dir: &Path, folders: &[FolderRecord]) {
@@ -5130,6 +5319,7 @@ fn sweep_orphan_photo_states(state_dir: &Path, folders: &[FolderRecord]) {
         let keep = path.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
             n.strip_suffix(".json")
                 .or_else(|| n.strip_suffix(".json.bak"))
+                .or_else(|| n.strip_suffix(".json.unread"))
                 .is_some_and(|id| live.contains(id.strip_suffix(".cloud_requested").unwrap_or(id)))
         });
         if !keep {
@@ -5146,13 +5336,26 @@ pub(crate) fn is_still_photo_ext(ext: Option<&str>) -> bool {
     })
 }
 
-fn walked_to_photo_files(files: &[WalkedFile]) -> (Vec<WalkedPhotoFile>, Vec<WalkedPhotoFile>) {
+fn is_under_any(rel_path: &str, dirs: &BTreeSet<String>) -> bool {
+    dirs.iter().any(|dir| {
+        rel_path
+            .strip_prefix(dir.as_str())
+            .is_some_and(|rest| rest.starts_with('/'))
+    })
+}
+
+fn walked_to_photo_files(
+    files: &[WalkedFile],
+    mounts: &BTreeSet<String>,
+) -> (Vec<WalkedPhotoFile>, Vec<WalkedPhotoFile>) {
     let mut all = Vec::with_capacity(files.len());
     let mut photos = Vec::new();
     for f in files {
         let wf = WalkedPhotoFile {
             rel_path: f.rel_path.clone(),
             inode: f.file_id.as_deref().map(file_id_to_inode),
+            lasting_id: f.file_id.as_deref().and_then(lasting_file_id_to_inode),
+            on_mount: is_under_any(&f.rel_path, mounts),
             size_bytes: f.size_bytes,
             mtime_ms: f.metadata.modified_ms,
             resident: !f.is_placeholder,
@@ -5168,13 +5371,20 @@ fn walked_to_photo_files(files: &[WalkedFile]) -> (Vec<WalkedPhotoFile>, Vec<Wal
     (all, photos)
 }
 
-/// Walk an existing folder off-lock to capture `(rel_path, inode)` for every
-/// pre-existing file before opting into the shared photo path without history.
+/// What was in a folder when it was opted in.
+#[derive(Debug, Default)]
+pub struct ExistingFiles {
+    pub files: Vec<PreOptInEntry>,
+    /// Whether the listing saw the whole folder.
+    pub complete: bool,
+    /// Where other disks are mounted inside the folder, whether or not they are in.
+    mounts: BTreeSet<String>,
+}
+
+/// Walk an existing folder off-lock to capture every pre-existing file before
+/// opting into the shared photo path without history.
 #[must_use]
-pub fn walk_existing_files_for_opt_in(
-    root: &Path,
-    platform: &dyn FolderPlatform,
-) -> Vec<(String, Option<(u64, u64)>)> {
+pub fn walk_existing_files_for_opt_in(root: &Path, platform: &dyn FolderPlatform) -> ExistingFiles {
     walk_folder_with_options(
         root,
         platform,
@@ -5185,11 +5395,15 @@ pub fn walk_existing_files_for_opt_in(
             screenshot_probes: None,
         },
     )
-    .map(|w| {
-        w.files
-            .into_iter()
-            .map(|f| (f.rel_path, f.file_id.as_deref().map(file_id_to_inode)))
-            .collect()
+    .map(|mut walk| {
+        let (files, _) = walked_to_photo_files(&walk.files, &walk.mounts);
+        let complete = walk.complete && walk.mounts_out.is_empty();
+        walk.mounts.append(&mut walk.mounts_out);
+        ExistingFiles {
+            files: files.iter().map(PreOptInEntry::of).collect(),
+            complete,
+            mounts: walk.mounts,
+        }
     })
     .unwrap_or_default()
 }
@@ -5344,6 +5558,8 @@ struct NoteChange {
     content_hash: Option<String>,
     metadata: PlatformMetadata,
     backfill: bool,
+    /// Sent before without an answer, so the journal may have it.
+    was_tried: bool,
 }
 
 /// When a change happened: the file's own time, or now when that isn't later than
@@ -5388,7 +5604,7 @@ fn queue_note_change(
     let window = stamp.window();
 
     // One that was tried without an answer may be in the journal.
-    let mut was_tried = false;
+    let mut was_tried = change.was_tried;
     let mut backfill = change.backfill;
     folder.pending.retain(|ev| {
         // Text that couldn't be read when it was queued may never match its file
@@ -5438,6 +5654,7 @@ fn queue_note_change(
         rename.note_payload = change.text.filter(|_| carries_text);
         rename.content_refused = false;
         rename.backfill |= backfill;
+        rename.tries = u32::from(was_tried);
         return;
     }
     if !carries_text {
@@ -5463,7 +5680,7 @@ fn queue_note_change(
         backfill,
         retry_at_ms: None,
         content_refused: false,
-        tries: 0,
+        tries: u32::from(was_tried),
     });
 }
 
@@ -5475,7 +5692,7 @@ fn note_paths(ev: &PendingEvent) -> impl Iterator<Item = &str> {
 /// A folder's changes that can go now, oldest first. The journal ignores a note
 /// change older than the one it holds, so a change waits until the one before it
 /// on each of its paths can go in the same upload.
-fn ready_changes(pending: &[PendingEvent], now_ms: i64) -> Vec<&PendingEvent> {
+fn ready_changes(pending: &[PendingEvent], now_ms: i64, holds_photos: bool) -> Vec<&PendingEvent> {
     let mut changes: Vec<&PendingEvent> = pending.iter().collect();
     changes.sort_by(|a, b| {
         a.event_ms
@@ -5485,7 +5702,10 @@ fn ready_changes(pending: &[PendingEvent], now_ms: i64) -> Vec<&PendingEvent> {
     // The window the latest change on each path goes in, or `None` while it waits.
     let mut latest: HashMap<&str, Option<&Window>> = HashMap::new();
     changes.retain(|ev| {
-        let is_due = ev.window_end_ms <= now_ms && ev.retry_at_ms.is_none_or(|at| at <= now_ms);
+        let is_held =
+            holds_photos && ev.kind == FileKind::Photo && ev.delivery == DeliveryMode::Content;
+        let is_due =
+            !is_held && ev.window_end_ms <= now_ms && ev.retry_at_ms.is_none_or(|at| at <= now_ms);
         if ev.kind != FileKind::Note {
             return is_due;
         }
@@ -5583,6 +5803,8 @@ fn walk_folder_with_options(
         unreadable: 0,
         complete: true,
         saw_cloud_entries: false,
+        mounts: BTreeSet::new(),
+        mounts_out: BTreeSet::new(),
     };
     let mut stack: Vec<(PathBuf, String)> = vec![(canonical_raw.clone(), String::new())];
     let mut visited_dirs: BTreeSet<PathBuf> = BTreeSet::new();
@@ -5618,7 +5840,17 @@ fn walk_folder_with_options(
                     return Ok(());
                 }
             };
+            let rel_path = if prefix.is_empty() {
+                name.to_owned()
+            } else {
+                format!("{prefix}/{name}")
+            };
+            let is_disk = is_link && platform.is_disk_mount(&abs_path);
             if is_link && !symlink_stays_inside(&canonical_root, &abs_path) {
+                // What was on a disk that is out isn't gone.
+                if is_disk && fs::canonicalize(&abs_path).is_err() {
+                    out.mounts_out.insert(rel_path);
+                }
                 return Ok(());
             }
             let meta = if is_link {
@@ -5635,11 +5867,6 @@ fn walk_folder_with_options(
             if is_placeholder {
                 out.saw_cloud_entries = true;
             }
-            let rel_path = if prefix.is_empty() {
-                name.to_owned()
-            } else {
-                format!("{prefix}/{name}")
-            };
             if rel_path.len() > 1024
                 || rel_path.contains('\\')
                 || rel_path.chars().any(char::is_control)
@@ -5665,6 +5892,9 @@ fn walk_folder_with_options(
                         if crate::classify::path_starts_with_ci(&canon_clean, &canonical_root)
                             && visited_dirs.insert(canon_clean)
                         {
+                            if is_disk {
+                                out.mounts.insert(rel_path.clone());
+                            }
                             stack.push((canon_raw, rel_path));
                         }
                     }

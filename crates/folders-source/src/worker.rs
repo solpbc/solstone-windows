@@ -23,7 +23,7 @@ use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::Instant;
 
 use crate::engine::{
-    CLOUD_RELEASE_MAX_PER_PASS, DeliveryOutcome, Engine, OverlapContext,
+    CLOUD_RELEASE_MAX_PER_PASS, DeliveryOutcome, Engine, ExistingFiles, OverlapContext,
     record_photo_cloud_hydrated_sidecar, walk_existing_files_for_opt_in,
 };
 use crate::platform::{FolderPlatform, OnCloudHydrated, PlatformPhotoEdge};
@@ -685,7 +685,7 @@ async fn run_loop<T: FolderTransport>(
                         .ok()
                         .flatten()
                         .flatten();
-                        let extra_existing = if let Some(root) = root_opt {
+                        let listing = if let Some(root) = root_opt {
                             let plat = Arc::clone(&platform);
                             tokio::task::spawn_blocking(move || {
                                 walk_existing_files_for_opt_in(&root, &*plat)
@@ -693,10 +693,10 @@ async fn run_loop<T: FolderTransport>(
                             .await
                             .unwrap_or_default()
                         } else {
-                            Vec::new()
+                            ExistingFiles::default()
                         };
                         let _ = folder_worker::with_state(&mut state, move |eng| {
-                            eng.set_photo_path_with_existing(&id, true, false, extra_existing);
+                            eng.set_photo_path_with_listing(&id, true, false, listing);
                         })
                         .await;
                         schedule.defer(Duration::ZERO);
@@ -731,8 +731,9 @@ async fn run_loop<T: FolderTransport>(
 
 /// Hydrate folder capability, photo capability, and supported-extension list
 /// from the paired journal. Skips `folder_photos_capability` and
-/// `fetch_supported` when offline or when the initial capability probe returned
-/// `Unknown` (`cap_cache.listed().is_none()`), avoiding double offline dials.
+/// `fetch_supported` when the initial capability probe returned `Unknown`
+/// (`cap_cache.listed().is_none()`), avoiding double offline dials. The app's own
+/// offline reading can be behind an answer that just came, so it isn't asked.
 async fn hydrate_journal_metadata<T: FolderTransport>(
     state: &mut Option<Engine>,
     transport: &Arc<T>,
@@ -746,7 +747,7 @@ async fn hydrate_journal_metadata<T: FolderTransport>(
         return (false, false);
     }
     let listed = cap_cache.check(&**transport, CAPABILITY_RETRY).await;
-    if cap_cache.listed().is_none() || transport.is_offline() {
+    if cap_cache.listed().is_none() {
         return (
             listed,
             matches!(photo_cap, Some((Capability::Supported, _))),

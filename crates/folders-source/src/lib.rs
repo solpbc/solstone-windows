@@ -26,9 +26,9 @@ pub use engine::{
     CLOUD_CHECK_BUDGET, CLOUD_FAILURE_BACKOFF_MS, CLOUD_FILE_SET_ASIDE_MS,
     CLOUD_MAX_FILES_PER_CHECK, CLOUD_PER_FILE_TIMEOUT, CLOUD_RELEASE_MAX_PER_PASS,
     CLOUD_RELEASE_MAX_RETRIES, CLOUD_RELEASE_RETRY_MS, CloudReleaseJob, DeliveryOutcome, Engine,
-    IntakeHook, MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS, OverlapContext, PendingEvent,
-    PendingPhotoProbePlan, SegmentDelivery, StagedContentFile, record_photo_cloud_hydrated_sidecar,
-    stage_delivery, walk_existing_files_for_opt_in,
+    ExistingFiles, IntakeHook, MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS, OverlapContext,
+    PendingEvent, PendingPhotoProbePlan, SegmentDelivery, StagedContentFile,
+    record_photo_cloud_hydrated_sidecar, stage_delivery, walk_existing_files_for_opt_in,
 };
 pub use platform::{
     ConvertedImage, FolderPlatform, MAX_PREVIEW_SOURCE_BYTES, OnCloudHydrated, PhotoStamp,
@@ -1285,6 +1285,31 @@ mod tests {
     }
 
     #[test]
+    fn an_unanswered_change_is_undone_after_a_rename_or_another_edit() {
+        // The journal may have "two", so what replaces it has to say so.
+        for renamed in [true, false] {
+            let mut f = NoteFolder::new("one\n");
+            f.save("a.md", "two\n");
+            let later = f.platform.now_ms() + 1_000;
+            f.next_window();
+            let segment = f.engine.next_delivery(false).unwrap();
+            f.engine.record_outcome(&segment, DeliveryOutcome::Hold);
+            let name = if renamed {
+                f.rename("a.md", "b.md");
+                f.look();
+                f.save("b.md", "one\n");
+                "b.md"
+            } else {
+                f.save_at("a.md", "three\n", later);
+                f.save_at("a.md", "one\n", later + 1_000);
+                "a.md"
+            };
+            let taken = f.take();
+            assert_eq!(taken.last(), Some(&sent("edited", name, Some("one\n"))));
+        }
+    }
+
+    #[test]
     fn import_progress_finishes_when_a_waiting_note_is_renamed() {
         let mut f = NoteFolder::new("one\n");
         // It is the only note left to bring in.
@@ -2184,7 +2209,9 @@ mod tests {
         engine.scan_all();
         assert!(!engine.folders()[0].files.contains_key("Screenshot (2).png"));
         assert_eq!(
-            engine::walk_existing_files_for_opt_in(&root, platform.as_ref()).len(),
+            engine::walk_existing_files_for_opt_in(&root, platform.as_ref())
+                .files
+                .len(),
             2
         );
         assert!(platform.read_file(&root, &shot, 1024).is_err());
@@ -5408,7 +5435,12 @@ mod tests {
         assert!(!doc2.folders[0].photo_history_opted_in);
 
         // Idempotent SetPhotoPath(enabled=true, include_history=true) preserves items & queues zero range!
-        assert!(engine.set_photo_path_with_existing(&id, true, true, Vec::new()));
+        assert!(engine.set_photo_path_with_listing(
+            &id,
+            true,
+            true,
+            engine::ExistingFiles::default()
+        ));
         assert_eq!(engine.photo_state(&id).unwrap().items.len(), 1);
         assert!(engine.photo_state(&id).unwrap().scan_completed);
         assert!(engine.next_photo_configure(&id).is_none());
@@ -5587,6 +5619,393 @@ mod tests {
         assert!(engine.photo_state(&id).unwrap().pause_dirty);
     }
 
+    /// A confirmed folder with photo choices on, and the journal not asked yet.
+    struct PhotoFolder {
+        tmp: tempfile::TempDir,
+        root: PathBuf,
+        platform: Arc<FakePlatform>,
+        ids: u32,
+        id: String,
+        engine: Engine,
+    }
+
+    impl PhotoFolder {
+        fn new() -> Self {
+            let tmp = tempfile::tempdir().unwrap();
+            let root = tmp.path().join("Photos");
+            fs::create_dir_all(&root).unwrap();
+            let platform = FakePlatform::new(1_795_689_610_000, 0, tmp.path().to_path_buf());
+            let mut engine = Engine::open(tmp.path().join("state"), platform.clone());
+            let id = engine.begin_setup(&root, None).unwrap();
+            engine.set_journal_lists_folder_photos(Some(true));
+            engine.confirm_folder(&id, Span::Nothing).unwrap();
+            assert_eq!(engine.folders()[0].photo_path_opted_in, Some(true));
+            let mut this = Self {
+                tmp,
+                root,
+                platform,
+                ids: 0,
+                id,
+                engine,
+            };
+            this.reopen();
+            this
+        }
+
+        fn reopen(&mut self) {
+            self.engine = Engine::open(self.tmp.path().join("state"), self.platform.clone());
+        }
+
+        fn save(&mut self, name: &str, bytes: &[u8]) {
+            let path = self.root.join(name);
+            if !path.exists() {
+                // The number a deleted file had, given out again at another time.
+                self.ids += 1;
+                let file = name.rsplit('/').next().unwrap();
+                self.platform.set_file_id(file, &format!("id:{}", self.ids));
+            }
+            fs::write(&path, bytes).unwrap();
+            let at = std::time::UNIX_EPOCH
+                + std::time::Duration::from_millis(self.platform.now_ms() as u64);
+            let file = fs::File::options().write(true).open(path).unwrap();
+            file.set_modified(at).unwrap();
+            self.platform.advance_ms(5_000);
+        }
+
+        fn rename(&self, from: &str, to: &str) {
+            fs::rename(self.root.join(from), self.root.join(to)).unwrap();
+            let [from, to] = [from, to].map(|path| path.rsplit('/').next().unwrap());
+            let id = self.platform.file_ids.lock().unwrap().remove(from).unwrap();
+            self.platform.set_file_id(to, &id);
+        }
+
+        fn state_file(&self) -> PathBuf {
+            let photos = self.tmp.path().join("state/photos");
+            photos.join(format!("{}.json", self.id))
+        }
+
+        /// Every file sent, and whether its bytes went.
+        fn take(&mut self) -> Vec<(String, bool)> {
+            self.platform.advance_ms(310_000);
+            let mut out = Vec::new();
+            while let Some(segment) = self.engine.next_delivery(false) {
+                out.extend(segment.events.iter().map(|ev| {
+                    let has_bytes = segment
+                        .content_files
+                        .iter()
+                        .any(|file| file.event_id == ev.id);
+                    (ev.rel_path.clone(), has_bytes)
+                }));
+                self.engine
+                    .record_outcome(&segment, DeliveryOutcome::Delivered);
+            }
+            out
+        }
+
+        fn list(&self) -> engine::ExistingFiles {
+            engine::walk_existing_files_for_opt_in(&self.root, self.platform.as_ref())
+        }
+
+        /// The photos a look asks about, which are the ones not held out.
+        fn new_photos(&mut self) -> Vec<String> {
+            self.engine
+                .scan_all_with_options(false, CloudDownloadPauseReason::None, None);
+            let plans = self.engine.take_pending_photo_probes();
+            let probes = plans.into_iter().flat_map(|plan| plan.probes);
+            probes.map(|probe| probe.rel_path).collect()
+        }
+
+        fn is_held_out(&self, name: &str) -> bool {
+            let state = self.engine.photo_state(&self.id).unwrap();
+            state.is_pre_opt_in_excluded(name)
+        }
+    }
+
+    #[test]
+    fn opted_in_photos_wait_unread_until_the_journal_says_how_they_go() {
+        for (listed, photo_bytes_go) in [(true, false), (false, true)] {
+            let mut f = PhotoFolder::new();
+            f.save("a.jpg", b"jpeg");
+            f.save("a.md", b"note\n");
+            f.engine.scan_all();
+            f.save("a.jpg", b"jpeg, edited");
+            f.engine.scan_all();
+            let photo = classify::normalize_path(&f.root.join("a.jpg"));
+            assert!(!f.platform.opened_paths.lock().unwrap().contains(&photo));
+            assert_eq!(
+                f.take(),
+                [("a.md".to_owned(), true)],
+                "only the photo waits"
+            );
+            assert_eq!(f.engine.folders()[0].pending.len(), 1);
+
+            f.engine.set_journal_lists_folder_photos(Some(listed));
+            f.engine.scan_all();
+            assert_eq!(f.take(), [("a.jpg".to_owned(), photo_bytes_go)]);
+        }
+
+        // A folder that never chose this sends its photos whatever is known.
+        for listed in [None, Some(false), Some(true)] {
+            let mut f = PhotoFolder::new();
+            let id = f.id.clone();
+            f.engine.set_photo_path(&id, false, false);
+            f.engine.set_journal_lists_folder_photos(listed);
+            f.save("a.jpg", b"jpeg");
+            f.engine.scan_all();
+            assert_eq!(f.take(), [("a.jpg".to_owned(), true)]);
+        }
+    }
+
+    #[test]
+    fn an_opted_in_online_only_photo_isnt_downloaded_before_the_journal_answers() {
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        f.engine.set_downloads_from_cloud(&id, true);
+        f.save("a.jpg", b"jpeg");
+        f.save("a.md", b"note\n");
+        for name in ["a.jpg", "a.md"] {
+            f.platform.set_placeholder(&f.root.join(name), true);
+        }
+        let look = |f: &mut PhotoFolder| {
+            f.engine
+                .scan_all_with_options(true, CloudDownloadPauseReason::None, None);
+            f.platform.fetched_paths.lock().unwrap().clone()
+        };
+        let name = |name: &str| classify::normalize_path(&f.root.join(name));
+        let (photo, note) = (name("a.jpg"), name("a.md"));
+        assert_eq!(look(&mut f), std::slice::from_ref(&note));
+        f.engine.set_journal_lists_folder_photos(Some(false));
+        assert_eq!(look(&mut f), [note, photo]);
+    }
+
+    #[test]
+    fn opting_in_changes_photos_that_are_already_waiting() {
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        f.engine.set_photo_path(&id, false, false);
+        f.engine.set_journal_lists_folder_photos(Some(true));
+        f.save("a.jpg", b"jpeg");
+        f.engine.scan_all();
+        assert_eq!(
+            f.engine.folders()[0].pending[0].delivery,
+            DeliveryMode::Content
+        );
+        assert!(f.engine.set_photo_path(&id, true, false));
+        assert_eq!(f.take(), [("a.jpg".to_owned(), false)]);
+    }
+
+    #[test]
+    fn photos_already_there_stay_held_out_when_opt_in_cant_list_the_whole_folder() {
+        for listed_some in [false, true] {
+            let mut f = PhotoFolder::new();
+            let id = f.id.clone();
+            f.engine.set_journal_lists_folder_photos(Some(true));
+            f.engine.set_photo_path(&id, false, false);
+            f.save("a.jpg", b"jpeg");
+            f.save("b.jpg", b"jpeg");
+            let locked = f.root.join("b.jpg");
+            f.platform.set_reparse_error(&locked, true);
+            let listing = if listed_some {
+                f.list()
+            } else {
+                engine::ExistingFiles::default()
+            };
+            assert!(!listing.complete);
+            assert!(
+                f.engine
+                    .set_photo_path_with_listing(&id, true, false, listing)
+            );
+
+            // Still can't see all of it, then can. Nothing there by then is new.
+            f.reopen();
+            f.engine.set_journal_lists_folder_photos(Some(true));
+            assert_eq!(f.new_photos(), [""; 0]);
+            f.platform.set_reparse_error(&locked, false);
+            f.engine.scan_all();
+            assert!(f.is_held_out("a.jpg") && f.is_held_out("b.jpg"));
+            assert!(!f.engine.photo_state(&id).unwrap().inventory_owed);
+            f.save("new.jpg", b"jpeg");
+            assert_eq!(f.new_photos(), ["new.jpg"]);
+        }
+    }
+
+    #[test]
+    fn a_complete_opt_in_listing_brings_in_the_next_photo_even_offline() {
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        f.engine.set_photo_path(&id, false, false);
+        f.save("old.jpg", b"jpeg");
+        let listing = f.list();
+        assert!(
+            f.engine
+                .set_photo_path_with_listing(&id, true, false, listing)
+        );
+        assert!(!f.engine.photo_state(&id).unwrap().inventory_owed);
+
+        // While the journal can't be asked, a rename is still followed.
+        f.rename("old.jpg", "moved.jpg");
+        f.engine.scan_all();
+        f.save("old.jpg", b"another");
+        f.engine.scan_all();
+        f.reopen();
+        f.engine.set_journal_lists_folder_photos(Some(true));
+        assert_eq!(f.new_photos(), ["old.jpg"]);
+    }
+
+    #[test]
+    fn lost_photo_state_holds_out_what_is_there_and_keeps_its_bytes() {
+        const NEWER: &[u8] = b"{\"schema\": 99}";
+        for corrupt in [false, true] {
+            let mut f = PhotoFolder::new();
+            let id = f.id.clone();
+            let path = f.state_file();
+            let backup = path.with_extension("json.bak");
+            let unread = path.with_extension("json.unread");
+            assert!(path.exists());
+            if corrupt {
+                // Its older backup reads fine, and must not come back.
+                fs::copy(&path, &backup).unwrap();
+                fs::write(&path, NEWER).unwrap();
+            } else {
+                fs::remove_file(&path).unwrap();
+                let _ = fs::remove_file(&backup);
+            }
+            f.save("old.jpg", b"jpeg");
+            for _ in 0..2 {
+                // Twice, because the first start sets the unread state aside.
+                f.reopen();
+                f.reopen();
+                f.engine.set_journal_lists_folder_photos(Some(true));
+                f.engine.scan_all();
+                assert!(f.is_held_out("old.jpg"));
+            }
+            assert_eq!(fs::read(&unread).ok(), corrupt.then(|| NEWER.to_vec()));
+
+            f.reopen();
+            assert!(f.engine.scan_older_photo_history(&id));
+            let state = f.engine.photo_state(&id).unwrap();
+            assert!(!state.has_held_out_photo_history());
+            f.engine.set_photo_path(&id, false, false);
+            assert!(!unread.exists());
+        }
+    }
+
+    #[test]
+    fn photo_state_that_cant_be_read_just_now_is_left_alone_until_it_can() {
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        let path = f.state_file();
+        let unread = path.with_extension("json.unread");
+        let kept = f.tmp.path().join("kept.json");
+        // A folder where the file should be can't be read as one, whoever asks.
+        fs::rename(&path, &kept).unwrap();
+        fs::create_dir(&path).unwrap();
+        f.reopen();
+        f.engine.set_journal_lists_folder_photos(Some(true));
+        f.save("new.jpg", b"jpeg");
+        f.save("a.md", b"note\n");
+        f.engine.scan_all();
+        f.engine.scan_all();
+        assert!(f.engine.photo_state(&id).is_none());
+        assert_eq!(f.take(), [("a.md".to_owned(), true)]);
+        assert!(path.is_dir() && !unread.exists());
+
+        fs::remove_dir(&path).unwrap();
+        fs::rename(&kept, &path).unwrap();
+        assert_eq!(f.new_photos(), ["new.jpg"]);
+        assert!(!f.is_held_out("new.jpg"));
+        assert_eq!(f.take(), [("new.jpg".to_owned(), false)]);
+
+        // A new choice doesn't wait for it.
+        let _ = fs::remove_file(path.with_extension("json.bak"));
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        f.reopen();
+        assert!(f.engine.set_keep_originals(&id, true));
+        assert!(f.engine.photo_state(&id).unwrap().inventory_owed);
+        assert!(path.is_file() && unread.is_dir());
+    }
+
+    #[test]
+    fn photo_ids_dont_start_again_when_choices_do() {
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        let from_clock = f.platform.now_ms() as u64;
+        f.engine.set_photo_path(&id, false, false);
+        f.engine.set_photo_path(&id, true, false);
+        assert_eq!(f.engine.photo_state(&id).unwrap().next_seq, from_clock);
+    }
+
+    #[cfg(unix)]
+    #[allow(clippy::join_absolute_paths)] // The name only looks like one here.
+    #[test]
+    fn a_held_out_photo_on_a_disk_inside_the_folder_waits_for_the_disk() {
+        for opted_in_while_out in [false, true] {
+            // A link named as Windows names a disk mounted in a folder. It dangles
+            // while the disk is out.
+            let mut f = PhotoFolder::new();
+            let id = f.id.clone();
+            f.engine.set_photo_path(&id, false, false);
+            let name = r"\\?\Volume{1}";
+            let (disk, out) = (f.root.join(name), f.tmp.path().join("out"));
+            fs::create_dir(&disk).unwrap();
+            std::os::unix::fs::symlink(name, f.root.join("card")).unwrap();
+            f.save("card/old.jpg", b"older jpeg");
+            f.engine.scan_all();
+            if opted_in_while_out {
+                fs::rename(&disk, &out).unwrap();
+            }
+            let listing = f.list();
+            assert_eq!(listing.complete, !opted_in_while_out);
+            assert!(
+                f.engine
+                    .set_photo_path_with_listing(&id, true, false, listing)
+            );
+            if !opted_in_while_out {
+                fs::rename(&disk, &out).unwrap();
+            }
+            f.engine.set_journal_lists_folder_photos(Some(true));
+            for _ in 0..2 {
+                f.engine.scan_all();
+                assert!(f.is_held_out("card/old.jpg"));
+            }
+
+            // Renamed elsewhere, and back with a new one beside it.
+            fs::rename(&out, &disk).unwrap();
+            f.rename("card/old.jpg", "card/moved.jpg");
+            if opted_in_while_out {
+                assert_eq!(f.new_photos(), [""; 0]);
+                f.engine.scan_all();
+            }
+            f.save("card/new.jpg", b"jpeg");
+            assert_eq!(f.new_photos(), ["card/new.jpg"]);
+            f.engine.scan_all();
+            assert!(f.is_held_out("card/moved.jpg"));
+
+            // Deleted there, its name is free.
+            fs::remove_file(f.root.join("card/moved.jpg")).unwrap();
+            f.engine.scan_all();
+            assert!(!f.is_held_out("card/moved.jpg"));
+        }
+    }
+
+    #[test]
+    fn finding_a_folder_again_keeps_its_older_photos_held_out() {
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        f.engine.set_photo_path(&id, false, false);
+        f.save("old.jpg", b"jpeg");
+        f.engine.scan_all();
+        f.engine.set_photo_path(&id, true, false);
+        f.engine.scan_all();
+        let moved = f.tmp.path().join("Moved");
+        fs::rename(&f.root, &moved).unwrap();
+        f.engine.repoint_folder(&id, &moved).unwrap();
+        f.engine.set_journal_lists_folder_photos(Some(true));
+        f.engine.scan_all();
+        assert!(f.is_held_out("old.jpg"));
+    }
+
     #[test]
     fn offline_photo_downgrade_and_legacy_05d176c0_upgrade_cases_a_and_b() {
         use solstone_folder_sync::photo_contract::{
@@ -5610,7 +6029,7 @@ mod tests {
             &minimal_jpeg_with_exif_date("2025:06:15 10:00:00"),
         );
         engine.confirm_folder(&id, Span::All).unwrap();
-        engine.set_photo_path_with_existing(&id, true, false, Vec::new());
+        engine.set_photo_path_with_listing(&id, true, false, engine::ExistingFiles::default());
         // Force a legacy photo_history_opted_in=Some(true) in persisted ledger.json + Case A photo state.
         drop(engine);
         let ledger_path = state.join("ledger.json");
@@ -8072,7 +8491,7 @@ mod tests {
 
         platform.reset_walk_probe_counts();
         let opt_in = engine::walk_existing_files_for_opt_in(&root, platform.as_ref());
-        assert_eq!(opt_in.len(), 3);
+        assert_eq!(opt_in.files.len(), 3);
         assert_eq!(platform.zone_read_count(), 0);
 
         // Confirm seeds tracked files and local screenshot probe cache.
@@ -8611,6 +9030,29 @@ mod tests {
         assert_eq!(off_transport.supported_calls.load(Ordering::SeqCst), 0);
         drop(h2);
         let _ = t2.await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_old_offline_reading_doesnt_stop_the_photo_question_once_the_journal_answers() {
+        let temp = tempfile::tempdir().unwrap();
+        let transport =
+            IdleTestTransport::new(true, true, Capability::Supported, Capability::Supported);
+        let platform = FakePlatform::new(1_795_689_610_000, 0, temp.path().to_path_buf());
+        let (handle, worker) = start(
+            temp.path().join("state"),
+            platform,
+            Arc::clone(&transport),
+            Arc::new(|| false),
+            Arc::new(OverlapContext::default),
+            None,
+        );
+        let task = tokio::spawn(worker);
+        settle_blocking().await;
+        let doc = handle.action(FolderActionRequest::RefreshFacets).await;
+        assert!(doc.offline);
+        assert_eq!(doc.journal_lists_folder_photos, Some(true));
+        drop(handle);
+        let _ = task.await;
     }
 
     #[tokio::test(start_paused = true)]

@@ -51,6 +51,13 @@ pub fn file_id_to_inode(file_id: &str) -> (u64, u64) {
     (lo, hi)
 }
 
+/// The same key, or `None` for an id with no creation time in it: another file can
+/// get that id once this one is deleted.
+#[must_use]
+pub fn lasting_file_id_to_inode(file_id: &str) -> Option<(u64, u64)> {
+    file_id.contains(':').then(|| file_id_to_inode(file_id))
+}
+
 /// Converted image bytes ready to attach as a companion upload part.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ConvertedImage {
@@ -168,6 +175,11 @@ pub trait FolderPlatform: Send + Sync + 'static {
         sym_meta: &fs::Metadata,
     ) -> io::Result<bool> {
         Ok(sym_meta.file_type().is_symlink() || self.is_reparse_point(sym_meta))
+    }
+
+    /// Whether another disk is mounted at `path`, even while that disk is out.
+    fn is_disk_mount(&self, path: &Path) -> bool {
+        fs::read_link(path).is_ok_and(|target| target.to_string_lossy().starts_with(r"\\?\Volume{"))
     }
 
     /// Whether a file or folder entry is an online-only cloud placeholder.
