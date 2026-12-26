@@ -789,6 +789,13 @@ async fn hydrate_journal_metadata<T: FolderTransport>(
     (listed, photo_listed)
 }
 
+#[cfg(test)]
+pub(crate) async fn drain_for_test(state: &mut Option<Engine>) {
+    let (_tx, rx) = mpsc::channel(1);
+    let platform = state.as_ref().unwrap().platform().clone();
+    drain_due_cloud_releases(state, &platform, &Arc::new(AtomicBool::new(false)), &rx).await;
+}
+
 /// Execute due cloud-file releases OFF the engine lock, bounded by item count
 /// and wall-clock budget, yielding immediately if an owner command arrives or
 /// cloud work is cooperatively stopped.
@@ -807,24 +814,26 @@ async fn drain_due_cloud_releases(
         {
             break;
         }
-        let next = folder_worker::with_state(state, |eng| eng.take_due_cloud_releases(1))
-            .await
-            .ok()
-            .flatten()
-            .and_then(|mut jobs| jobs.pop());
+        let next = folder_worker::with_state(state, |eng| {
+            let job = eng.take_due_cloud_releases(1).pop()?;
+            eng.claim_cloud_release(&job).then_some(job)
+        })
+        .await
+        .ok()
+        .flatten()
+        .flatten();
         let Some(job) = next else {
             break;
         };
         let plat = Arc::clone(platform);
-        let root = job.root.clone();
-        let abs = job.abs_path.clone();
-        let expected_size = job.expected_size;
-        let expected_mtime_ns = job.expected_mtime_ns;
-        let outcome = tokio::task::spawn_blocking(move || {
-            plat.release_cloud_download(&root, &abs, expected_size, expected_mtime_ns)
-        })
-        .await
-        .unwrap_or(CloudReleaseOutcome::Busy);
+        let attempt = job.clone();
+        let outcome = tokio::task::spawn_blocking(move || plat.release_cloud_job(&attempt))
+            .await
+            .unwrap_or(if job.photo_inode.is_some() {
+                CloudReleaseOutcome::KeepLocal
+            } else {
+                CloudReleaseOutcome::Busy
+            });
         let _ = folder_worker::with_state(state, move |eng| {
             eng.finish_cloud_release(&job, outcome);
         })
@@ -1455,16 +1464,23 @@ async fn sync_folder_photos<T: FolderTransport>(
                 let counters = Arc::clone(photo_counters);
                 let sd_sidecar = state_dir.to_path_buf();
                 let fid_sidecar = folder_id.clone();
-                let on_hydrated: OnCloudHydrated =
-                    Arc::new(move |rel_path, size_bytes, mtime_ns| {
+                // Never append to a generation already committed but still awaiting unlink.
+                let retired = state.as_ref().is_some_and(|eng| {
+                    eng.folders()
+                        .iter()
+                        .any(|f| f.id == folder_id && f.absorbed_photo_downloads.is_some())
+                });
+                let on_hydrated: OnCloudHydrated = Arc::new(move |root, rel_path, stamp| {
+                    if !retired {
                         record_photo_cloud_hydrated_sidecar(
                             &sd_sidecar,
                             &fid_sidecar,
+                            root,
                             rel_path,
-                            size_bytes,
-                            mtime_ns,
+                            stamp,
                         );
-                    });
+                    }
+                });
                 let root_prep = root.clone();
                 let mut ps_prep = ps_snapshot.clone();
                 let item_prep = item.clone();

@@ -34,7 +34,7 @@ pub fn file_id_for_path(_path: &Path) -> Option<String> {
 }
 
 #[cfg(windows)]
-mod imp {
+pub(crate) mod imp {
     use std::collections::HashMap;
     use std::ffi::OsString;
     use std::fs;
@@ -130,8 +130,6 @@ mod imp {
     }
 
     pub(super) fn read_one(path: &Path) -> io::Result<Option<String>> {
-        use std::ffi::c_void;
-        use std::mem::size_of;
         use std::os::windows::ffi::OsStrExt;
 
         let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
@@ -150,7 +148,13 @@ mod imp {
         }
         .map_err(|err| io::Error::from_raw_os_error(err.code().0))?;
         let guard = OwnedHandle(raw);
-        if !has_stable_ids(guard.0) {
+        read_handle(guard.0)
+    }
+
+    pub(crate) fn read_handle(handle: HANDLE) -> io::Result<Option<String>> {
+        use std::ffi::c_void;
+        use std::mem::size_of;
+        if !has_stable_ids(handle) {
             return Ok(None);
         }
         let mut id_info = FILE_ID_INFO::default();
@@ -158,14 +162,14 @@ mod imp {
         // SAFETY: valid handle and exact Win32 struct buffers.
         unsafe {
             GetFileInformationByHandleEx(
-                guard.0,
+                handle,
                 FileIdInfo,
                 (&mut id_info as *mut FILE_ID_INFO).cast::<c_void>(),
                 size_of::<FILE_ID_INFO>() as u32,
             )
             .map_err(|err| io::Error::from_raw_os_error(err.code().0))?;
             GetFileInformationByHandleEx(
-                guard.0,
+                handle,
                 FileBasicInfo,
                 (&mut basic as *mut FILE_BASIC_INFO).cast::<c_void>(),
                 size_of::<FILE_BASIC_INFO>() as u32,

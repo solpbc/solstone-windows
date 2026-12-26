@@ -186,6 +186,8 @@ pub struct CloudRequestedFile {
 /// no longer needs its local copy.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct PendingCloudRelease {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo_inode: Option<(u64, u64)>,
     pub rel_path: String,
     pub size_bytes: u64,
     pub mtime_ns: i128,
@@ -198,6 +200,7 @@ pub struct PendingCloudRelease {
 /// One off-lock cloud release job handed from `Engine` to the worker.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CloudReleaseJob {
+    pub photo_inode: Option<(u64, u64)>,
     pub folder_id: String,
     pub root: PathBuf,
     pub rel_path: String,
@@ -257,6 +260,11 @@ pub struct FolderRecord {
     /// App-downloaded files ready to be released off the engine lock.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pending_cloud_releases: Vec<PendingCloudRelease>,
+    /// Consumed bytes still awaiting removal. A failed unlink must not re-arm a release.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) absorbed_photo_downloads: Option<String>,
+    #[serde(skip)]
+    photo_downloads_waiting: bool,
     #[serde(default)]
     pub files: BTreeMap<String, TrackedFile>,
     #[serde(default)]
@@ -437,30 +445,22 @@ impl Engine {
         platform: Arc<dyn FolderPlatform>,
         photo_counters: Arc<PhotoIoCounters>,
     ) -> Self {
-        let mut ledger = load_ledger(&state_dir).unwrap_or_else(|| Ledger {
+        let loaded = load_ledger(&state_dir);
+        if let Some(ledger) = &loaded {
+            sweep_orphan_photo_states(&state_dir, &ledger.folders);
+        }
+        let mut ledger = loaded.unwrap_or_else(|| Ledger {
             v: LEDGER_VERSION,
             folders: Vec::new(),
             pending_photo_turn_offs: BTreeSet::new(),
         });
-        let mut swept_cloud_releases = false;
+        let mut ids = Vec::new();
         for folder in &mut ledger.folders {
             folder.is_cloud_folder = platform.is_cloud_folder(&folder.path);
-            let sidecar_entries = take_photo_cloud_requested_sidecar(&state_dir, &folder.id);
-            if !sidecar_entries.is_empty() {
-                for entry in sidecar_entries {
-                    queue_cloud_release(
-                        &mut folder.pending_cloud_releases,
-                        entry.rel_path,
-                        entry.size_bytes,
-                        entry.mtime_ns,
-                    );
-                }
-                swept_cloud_releases = true;
-            }
+            ids.push(folder.id.clone());
         }
-        sweep_orphan_photo_states(&state_dir, &ledger.folders);
         let photo_states = load_photo_states(&state_dir, &ledger.folders);
-        let engine = Self {
+        let mut engine = Self {
             state_dir,
             platform,
             ledger,
@@ -473,8 +473,8 @@ impl Engine {
             photo_counters,
             local_screenshot_probes: HashMap::new(),
         };
-        if swept_cloud_releases {
-            let _ = engine.save();
+        for id in ids {
+            engine.absorb_photo_cloud_requested_sidecar(&id);
         }
         engine
     }
@@ -845,6 +845,8 @@ impl Engine {
             downloads_from_cloud: false,
             cloud_requested: Vec::new(),
             pending_cloud_releases: Vec::new(),
+            absorbed_photo_downloads: None,
+            photo_downloads_waiting: false,
             files: BTreeMap::new(),
             pending: Vec::new(),
             backfill_total: 0,
@@ -884,6 +886,12 @@ impl Engine {
         let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) else {
             return Err("not_found".into());
         };
+        // A repoint keeps the folder id. Retire even unreadable records for the old root.
+        if let Some(path) = photo_cloud_requested_path(&self.state_dir, folder_id) {
+            retire_downloads(&path).map_err(|_| "refused".to_owned())?;
+        }
+        folder.absorbed_photo_downloads = None;
+        folder.photo_downloads_waiting = false;
         folder.path = canonical;
         folder.name = name;
         folder.label = label;
@@ -1074,9 +1082,8 @@ impl Engine {
             self.ledger.folders[idx].photo_history_opted_in = None;
             self.ledger.folders[idx].preview = None;
             self.ledger.folders[idx].pending_photo_walk = None;
-            if self.photo_states.remove(folder_id).is_some() {
-                self.delete_photo_state_file(folder_id);
-            }
+            self.photo_states.remove(folder_id);
+            self.delete_photo_state_file(folder_id);
             self.ledger
                 .pending_photo_turn_offs
                 .insert(folder_id.to_owned());
@@ -1847,9 +1854,8 @@ impl Engine {
         let removed = self.ledger.folders.len() != before;
         if removed {
             self.local_screenshot_probes.remove(folder_id);
-            if self.photo_states.remove(folder_id).is_some() || had_photo_path {
-                self.delete_photo_state_file(folder_id);
-            }
+            self.photo_states.remove(folder_id);
+            self.delete_photo_state_file(folder_id);
             if had_photo_path {
                 self.ledger
                     .pending_photo_turn_offs
@@ -2025,6 +2031,13 @@ impl Engine {
             }
         };
 
+        if self.ledger.folders[idx].photo_downloads_waiting {
+            let id = self.ledger.folders[idx].id.clone();
+            match prune_photo_downloads(&self.state_dir, &self.ledger.folders[idx], &walk) {
+                Ok(()) => self.absorb_photo_cloud_requested_sidecar(&id),
+                Err(err) => tracing::warn!(%err, "could not prune stale photo downloads"),
+            }
+        }
         if shared_photo_path && kinds.photos {
             let (all_walked, photo_walked) = walked_to_photo_files(&walk.files);
             self.ledger.folders[idx].pending_photo_walk = Some(PendingPhotoWalk {
@@ -3563,6 +3576,9 @@ impl Engine {
                 if jobs.len() >= max {
                     return jobs;
                 }
+                if item.photo_inode.is_some() && folder.photo_downloads_waiting {
+                    continue;
+                }
                 if item.retry_after_ms > now_ms {
                     continue;
                 }
@@ -3580,6 +3596,7 @@ impl Engine {
                     continue;
                 }
                 jobs.push(CloudReleaseJob {
+                    photo_inode: item.photo_inode,
                     folder_id: folder.id.clone(),
                     root: folder.path.clone(),
                     rel_path: item.rel_path.clone(),
@@ -3590,6 +3607,40 @@ impl Engine {
             }
         }
         jobs
+    }
+
+    /// Spend a selected photo's release permission before calling Windows. If
+    /// interrupted after this save, the copy may stay local but cannot be freed twice.
+    pub(crate) fn claim_cloud_release(&mut self, job: &CloudReleaseJob) -> bool {
+        if job.photo_inode.is_none() {
+            return true;
+        }
+        let Some(idx) = self
+            .ledger
+            .folders
+            .iter()
+            .position(|f| f.id == job.folder_id && f.path == job.root)
+        else {
+            return false;
+        };
+        let queue = &mut self.ledger.folders[idx].pending_cloud_releases;
+        let Some(pos) = queue
+            .iter()
+            .position(|r| r.rel_path == job.rel_path && r.photo_inode == job.photo_inode)
+        else {
+            return false;
+        };
+        let item = queue.remove(pos);
+        let saved = self.save();
+        // The worker is serialized. Keep the item for finish_cloud_release's Busy handling.
+        self.ledger.folders[idx]
+            .pending_cloud_releases
+            .insert(pos, item);
+        if let Err(err) = saved {
+            tracing::warn!(%err, "could not claim photo release");
+            return false;
+        }
+        true
     }
 
     /// Apply the tri-state result of one off-lock cloud release attempt.
@@ -3666,12 +3717,10 @@ impl Engine {
     pub fn flush_cloud_releases(&mut self) {
         let jobs = self.take_due_cloud_releases(usize::MAX);
         for job in jobs {
-            let outcome = self.platform.release_cloud_download(
-                &job.root,
-                &job.abs_path,
-                job.expected_size,
-                job.expected_mtime_ns,
-            );
+            if !self.claim_cloud_release(&job) {
+                continue;
+            }
+            let outcome = self.platform.release_cloud_job(&job);
             self.finish_cloud_release(&job, outcome);
         }
     }
@@ -3839,9 +3888,10 @@ impl Engine {
             let _ = fs::remove_file(&path);
             let _ = fs::remove_file(backup_path(&path));
         }
-        if let Some(sidecar) = photo_cloud_requested_path(&self.state_dir, folder_id) {
-            let _ = fs::remove_file(&sidecar);
-            let _ = fs::remove_file(backup_path(&sidecar));
+        if let Some(sidecar) = photo_cloud_requested_path(&self.state_dir, folder_id)
+            && let Err(err) = retire_downloads(&sidecar)
+        {
+            tracing::warn!(%err, "could not retire photo downloads");
         }
     }
 
@@ -3955,25 +4005,79 @@ impl Engine {
         }
     }
 
-    /// Absorb any crash-safe selected-photo Cloud Files hydration records from
-    /// `<state_dir>/photos/<folder_id>.cloud_requested.json` into
-    /// `folder.pending_cloud_releases` and remove the sidecar.
     pub fn absorb_photo_cloud_requested_sidecar(&mut self, folder_id: &str) {
-        let entries = take_photo_cloud_requested_sidecar(&self.state_dir, folder_id);
-        if entries.is_empty() {
+        let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return;
+        };
+        let result = self.absorb_photo_downloads(folder_id, idx);
+        self.ledger.folders[idx].photo_downloads_waiting = result.is_err();
+        if let Err(err) = result {
+            tracing::warn!(%err, "could not recover photo downloads");
         }
-        if let Some(folder) = self.ledger.folders.iter_mut().find(|f| f.id == folder_id) {
+    }
+
+    fn absorb_photo_downloads(&mut self, folder_id: &str, idx: usize) -> io::Result<()> {
+        let path = download_path(&self.state_dir, folder_id)?;
+        let folder = &mut self.ledger.folders[idx];
+        let Some((digest, entries)) = read_downloads(&path)? else {
+            folder.absorbed_photo_downloads = None;
+            return Ok(());
+        };
+        if folder.absorbed_photo_downloads.as_ref() != Some(&digest) {
+            let mut queue = folder.pending_cloud_releases.clone();
             for entry in entries {
-                queue_cloud_release(
-                    &mut folder.pending_cloud_releases,
-                    entry.rel_path,
-                    entry.size_bytes,
-                    entry.mtime_ns,
-                );
+                let inode = match (entry.root, entry.inode) {
+                    (Some(root), Some(inode)) if root == folder.path => inode,
+                    (None, None) if make_folder_id(&folder.name, &folder.path) == folder.id => {
+                        // Legacy records need independent evidence from the original walk.
+                        let tracked = folder
+                            .files
+                            .get(&entry.rel_path)
+                            .and_then(|f| f.file_id.as_deref())
+                            .map(file_id_to_inode)
+                            .or_else(|| {
+                                self.photo_states
+                                    .get(folder_id)?
+                                    .items
+                                    .values()
+                                    .find(|item| item.rel_path == entry.rel_path)?
+                                    .inode
+                            });
+                        let Some(inode) = tracked else { continue };
+                        inode
+                    }
+                    _ => continue,
+                };
+                if queue.iter().any(|r| {
+                    r.rel_path == entry.rel_path
+                        && r.photo_inode == Some(inode)
+                        && r.size_bytes == entry.size_bytes
+                        && r.mtime_ns == entry.mtime_ns
+                }) {
+                    continue;
+                }
+                queue.retain(|r| r.rel_path != entry.rel_path);
+                queue.push(PendingCloudRelease {
+                    rel_path: entry.rel_path,
+                    size_bytes: entry.size_bytes,
+                    mtime_ns: entry.mtime_ns,
+                    photo_inode: Some(inode),
+                    attempts: 0,
+                    retry_after_ms: 0,
+                });
             }
-            let _ = self.save();
+            let previous = std::mem::replace(&mut folder.pending_cloud_releases, queue);
+            let prior_digest = folder.absorbed_photo_downloads.replace(digest);
+            if let Err(err) = self.save() {
+                let folder = &mut self.ledger.folders[idx];
+                folder.pending_cloud_releases = previous;
+                folder.absorbed_photo_downloads = prior_digest;
+                return Err(err);
+            }
         }
+        retire_downloads(&path)?;
+        self.ledger.folders[idx].absorbed_photo_downloads = None;
+        Ok(())
     }
 
     #[must_use]
@@ -4767,16 +4871,25 @@ fn clean_platform_str(raw: Option<&str>) -> Option<String> {
 
 fn load_ledger(state_dir: &Path) -> Option<Ledger> {
     let path = state_dir.join(LEDGER_FILE);
-    let bytes = match fs::read(&path) {
-        Ok(b) => b,
+    let (bytes, backup) = match fs::read(&path) {
+        Ok(b) => (b, false),
         Err(err) if err.kind() == io::ErrorKind::NotFound => {
-            fs::read(state_dir.join(format!("{LEDGER_FILE}.bak"))).ok()?
+            (fs::read(backup_path(&path)).ok()?, true)
         }
         Err(_) => return None,
     };
-    serde_json::from_slice::<Ledger>(&bytes)
+    let mut ledger = serde_json::from_slice::<Ledger>(&bytes)
         .ok()
-        .filter(|l| l.v == LEDGER_VERSION)
+        .filter(|l| l.v == LEDGER_VERSION)?;
+    if backup {
+        // The lost generation may already have claimed these copies.
+        for folder in &mut ledger.folders {
+            folder
+                .pending_cloud_releases
+                .retain(|job| job.photo_inode.is_none());
+        }
+    }
+    Some(ledger)
 }
 
 fn valid_folder_id_filename(folder_id: &str) -> bool {
@@ -4849,46 +4962,114 @@ fn read_with_backup(path: &Path) -> Option<Vec<u8>> {
     }
 }
 
-/// Durably record one selected-photo Cloud Files hydration in
-/// `<state_dir>/photos/<folder_id>.cloud_requested.json` BEFORE decode or upload
-/// begins so a crash mid-decode or mid-upload never orphans the local copy.
-pub fn record_photo_cloud_hydrated_sidecar(
-    state_dir: &Path,
-    folder_id: &str,
-    rel_path: &str,
+#[derive(Serialize, Deserialize)]
+struct PhotoDownload {
+    rel_path: String,
     size_bytes: u64,
     mtime_ns: i128,
-) {
-    let Some(path) = photo_cloud_requested_path(state_dir, folder_id) else {
-        return;
+    root: Option<PathBuf>,
+    inode: Option<(u64, u64)>,
+}
+
+fn download_path(state_dir: &Path, folder_id: &str) -> io::Result<PathBuf> {
+    photo_cloud_requested_path(state_dir, folder_id).ok_or(io::ErrorKind::InvalidInput.into())
+}
+
+fn read_downloads(path: &Path) -> io::Result<Option<(String, Vec<PhotoDownload>)>> {
+    let bytes = match fs::read(path) {
+        Err(err) if err.kind() == io::ErrorKind::NotFound => match fs::read(backup_path(path)) {
+            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
+            result => result?,
+        },
+        result => result?,
     };
-    let mut entries: Vec<CloudRequestedFile> = read_with_backup(&path)
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default();
-    entries.retain(|e| e.rel_path != rel_path);
-    entries.push(CloudRequestedFile {
-        rel_path: rel_path.to_owned(),
-        size_bytes,
-        mtime_ns,
-    });
-    if let Ok(bytes) = serde_json::to_vec(&entries) {
-        let _ = atomic_write_with_backup(&path, &bytes);
+    let entries: Vec<PhotoDownload> =
+        serde_json::from_slice(&bytes).map_err(|_| io::ErrorKind::InvalidData)?;
+    if entries.iter().any(|e| {
+        crate::platform::validate_confined_rel_path(&e.rel_path).is_none()
+            || e.root.is_some() != e.inode.is_some()
+    }) {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    Ok(Some((sha256_hex(&bytes), entries)))
+}
+
+// A failed ledger save leaves recovery outside the queue. Apply the same
+// ownership loss as the queue when a walk observes a placeholder or edit.
+fn prune_photo_downloads(
+    state_dir: &Path,
+    folder: &FolderRecord,
+    walk: &WalkOutcome,
+) -> io::Result<()> {
+    let path = download_path(state_dir, &folder.id)?;
+    let Some((digest, mut entries)) = read_downloads(&path)? else {
+        return Ok(());
+    };
+    if folder.absorbed_photo_downloads.as_ref() == Some(&digest) {
+        return retire_downloads(&path);
+    }
+    let before = entries.len();
+    entries.retain(
+        |e| match walk.files.iter().find(|file| file.rel_path == e.rel_path) {
+            Some(file) => {
+                !file.is_placeholder
+                    && file.size_bytes == e.size_bytes
+                    && file.mtime_ns == e.mtime_ns
+            }
+            None => !walk.complete,
+        },
+    );
+    if entries.len() == before {
+        return Ok(());
+    }
+    if entries.is_empty() {
+        return retire_downloads(&path);
+    }
+    atomic_write_with_backup(&path, &serde_json::to_vec(&entries)?)?;
+    match fs::remove_file(backup_path(&path)) {
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
+        result => result,
     }
 }
 
-fn take_photo_cloud_requested_sidecar(
+fn retire_downloads(path: &Path) -> io::Result<()> {
+    // The primary remains authoritative until there is no older generation to replay.
+    for file in [backup_path(path), path.to_owned()] {
+        if let Err(err) = fs::remove_file(file)
+            && err.kind() != io::ErrorKind::NotFound
+        {
+            return Err(err);
+        }
+    }
+    Ok(())
+}
+
+/// Persist the download before decoding or uploading a selected photo.
+pub fn record_photo_cloud_hydrated_sidecar(
     state_dir: &Path,
     folder_id: &str,
-) -> Vec<CloudRequestedFile> {
-    let Some(path) = photo_cloud_requested_path(state_dir, folder_id) else {
-        return Vec::new();
+    root: &Path,
+    rel_path: &str,
+    stamp: crate::PhotoStamp,
+) {
+    let record = || -> io::Result<()> {
+        let path = download_path(state_dir, folder_id)?;
+        let mut entries = read_downloads(&path)?
+            .map(|(_, rows)| rows)
+            .unwrap_or_default();
+        entries.retain(|e| e.rel_path != rel_path);
+        entries.push(PhotoDownload {
+            rel_path: rel_path.to_owned(),
+            size_bytes: stamp.size_bytes,
+            mtime_ns: stamp.mtime_ns,
+            root: Some(root.to_owned()),
+            inode: Some(stamp.inode),
+        });
+        atomic_write_with_backup(&path, &serde_json::to_vec(&entries)?)
     };
-    let entries: Vec<CloudRequestedFile> = read_with_backup(&path)
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default();
-    let _ = fs::remove_file(&path);
-    let _ = fs::remove_file(backup_path(&path));
-    entries
+    if let Err(err) = record() {
+        tracing::warn!(%err, "could not save photo download");
+    }
 }
 
 fn load_photo_states(
@@ -4917,7 +5098,7 @@ fn sweep_orphan_photo_states(state_dir: &Path, folders: &[FolderRecord]) {
         let keep = path.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
             n.strip_suffix(".json")
                 .or_else(|| n.strip_suffix(".json.bak"))
-                .is_some_and(|id| live.contains(id))
+                .is_some_and(|id| live.contains(id.strip_suffix(".cloud_requested").unwrap_or(id)))
         });
         if !keep {
             let _ = fs::remove_file(path);
@@ -5002,6 +5183,7 @@ fn queue_cloud_release(
 ) {
     queue.retain(|r| r.rel_path != rel_path);
     queue.push(PendingCloudRelease {
+        photo_inode: None,
         rel_path,
         size_bytes,
         mtime_ns,

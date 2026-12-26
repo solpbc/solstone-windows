@@ -31,8 +31,8 @@ pub use engine::{
     stage_delivery, walk_existing_files_for_opt_in,
 };
 pub use platform::{
-    ConvertedImage, FolderPlatform, MAX_PREVIEW_SOURCE_BYTES, OnCloudHydrated, PlatformPhotoEdge,
-    file_id_to_inode,
+    ConvertedImage, FolderPlatform, MAX_PREVIEW_SOURCE_BYTES, OnCloudHydrated, PhotoStamp,
+    PlatformPhotoEdge, file_id_to_inode,
 };
 pub use screenshots_source::Span;
 pub use solstone_folder_sync::photo_contract::{FolderInterpretation, PhotoCollectionStatus};
@@ -350,6 +350,47 @@ mod tests {
                 return CloudFetchOutcome::AlreadyLocal;
             }
             CloudFetchOutcome::Downloaded
+        }
+
+        fn fetch_cloud_photo(
+            &self,
+            root: &Path,
+            path: &Path,
+            timeout: std::time::Duration,
+            stamp: &mut Option<PhotoStamp>,
+        ) -> CloudFetchOutcome {
+            let outcome = self.fetch_from_cloud(root, path, timeout);
+            if let Some(id) = self.file_id_for_path(path) {
+                let meta = fs::metadata(path).unwrap();
+                *stamp = Some(PhotoStamp {
+                    inode: file_id_to_inode(&id),
+                    size_bytes: meta.len(),
+                    mtime_ns: meta
+                        .modified()
+                        .unwrap()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap()
+                        .as_nanos() as i128,
+                });
+            }
+            outcome
+        }
+
+        fn release_cloud_job(&self, job: &CloudReleaseJob) -> CloudReleaseOutcome {
+            if let Some(inode) = job.photo_inode
+                && self
+                    .file_id_for_path(&job.abs_path)
+                    .map(|id| file_id_to_inode(&id))
+                    != Some(inode)
+            {
+                return CloudReleaseOutcome::KeepLocal;
+            }
+            self.release_cloud_download(
+                &job.root,
+                &job.abs_path,
+                job.expected_size,
+                job.expected_mtime_ns,
+            )
         }
 
         fn release_cloud_download(
@@ -3231,6 +3272,236 @@ mod tests {
         }
     }
 
+    struct Recovery {
+        dir: tempfile::TempDir,
+        platform: Arc<FakePlatform>,
+        state: PathBuf,
+        root: PathBuf,
+        id: String,
+        path: PathBuf,
+        backup: PathBuf,
+    }
+
+    impl Recovery {
+        fn new() -> Self {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().join("cloud");
+            fs::create_dir(&root).unwrap();
+            let platform = FakePlatform::new(2_000_000_000_000, 0, dir.path().to_owned());
+            let state = dir.path().join("state");
+            let mut engine = Engine::open(state.clone(), platform.clone());
+            engine.set_journal_lists_folder_photos(Some(true));
+            let id = engine.begin_setup(&root, None).unwrap();
+            engine.confirm_folder(&id, Span::All).unwrap();
+            let path = state
+                .join("photos")
+                .join(format!("{id}.cloud_requested.json"));
+            let backup = path.with_extension("json.bak");
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            let f = Self {
+                dir,
+                platform,
+                state,
+                root,
+                id,
+                path,
+                backup,
+            };
+            f.download("a.jpg");
+            f
+        }
+
+        fn open(&self) -> Engine {
+            Engine::open(self.state.clone(), self.platform.clone())
+        }
+
+        fn download(&self, name: &str) {
+            self.platform.set_file_id(name, name);
+            let file = self.root.join(name);
+            write_settled(&file, b"photo");
+            let mt = fs::metadata(&file)
+                .unwrap()
+                .modified()
+                .unwrap()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos() as i128;
+            record_photo_cloud_hydrated_sidecar(
+                &self.state,
+                &self.id,
+                &classify::normalize_path(&self.root),
+                name,
+                PhotoStamp {
+                    inode: file_id_to_inode(name),
+                    size_bytes: 5,
+                    mtime_ns: mt,
+                },
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn cloud_sidecar_save_failure_never_reaches_worker_before_restart() {
+        for startup in [false, true] {
+            let f = Recovery::new();
+            let bytes = fs::read(&f.path).unwrap();
+            fs::remove_file(&f.path).unwrap();
+            let mut engine = f.open();
+            let blocked = f.state.join("ledger.json.tmp");
+            fs::create_dir(&blocked).unwrap();
+            fs::write(&f.backup, bytes).unwrap();
+            if startup {
+                engine = f.open();
+            } else {
+                engine.absorb_photo_cloud_requested_sidecar(&f.id);
+            }
+            let mut state = Some(engine);
+            worker::drain_for_test(&mut state).await;
+            assert!(f.platform.take_released().is_empty());
+            assert!(
+                state.unwrap().folders()[0]
+                    .pending_cloud_releases
+                    .is_empty()
+            );
+            assert!(f.backup.exists());
+            fs::remove_dir(blocked).unwrap();
+            f.download("b.jpg");
+            let mut recovered = Some(f.open());
+            assert!(!f.path.exists() && !f.backup.exists());
+            worker::drain_for_test(&mut recovered).await;
+            assert_eq!(f.platform.take_released().len(), 2);
+            f.platform.set_placeholder(&f.root.join("a.jpg"), false);
+            f.open().flush_cloud_releases();
+            assert!(f.platform.take_released().is_empty());
+        }
+    }
+
+    #[test]
+    fn cloud_sidecar_bad_primary_survives_startup_and_another_download() {
+        for unreadable in [false, true] {
+            let f = Recovery::new();
+            fs::rename(&f.path, &f.backup).unwrap();
+            let backup = fs::read(&f.backup).unwrap();
+            if unreadable {
+                fs::create_dir(&f.path).unwrap();
+            } else {
+                fs::write(&f.path, b"[").unwrap();
+            }
+            f.open().flush_cloud_releases();
+            f.download("b.jpg");
+            assert_eq!(fs::read(&f.backup).unwrap(), backup);
+            if unreadable {
+                fs::remove_dir(&f.path).unwrap();
+            } else {
+                assert_eq!(fs::read(&f.path).unwrap(), b"[");
+                fs::remove_file(&f.path).unwrap();
+            }
+            f.open().flush_cloud_releases();
+            assert_eq!(f.platform.take_released().len(), 1);
+        }
+    }
+
+    #[test]
+    fn cloud_sidecar_repoint_does_not_release_a_matching_copy() {
+        let f = Recovery::new();
+        let bytes = fs::read(&f.path).unwrap();
+        fs::remove_file(&f.path).unwrap();
+        let mut engine = f.open();
+        let other = f.dir.path().join("other");
+        fs::create_dir(&other).unwrap();
+        fs::rename(f.root.join("a.jpg"), other.join("a.jpg")).unwrap();
+        fs::write(&f.path, &bytes).unwrap();
+        engine.repoint_folder(&f.id, &other).unwrap();
+        f.open().flush_cloud_releases();
+        assert!(f.platform.take_released().is_empty());
+        fs::write(&f.backup, bytes).unwrap();
+        f.open().flush_cloud_releases();
+        assert!(f.platform.take_released().is_empty());
+    }
+
+    #[test]
+    fn cloud_sidecar_owner_reopen_after_claim_or_observed_dehydration() {
+        for committed in [false, true] {
+            let f = Recovery::new();
+            let blocked = if committed {
+                &f.backup
+            } else {
+                &f.state.join("ledger.json.tmp")
+            };
+            fs::create_dir(blocked).unwrap();
+            let mut engine = f.open();
+            assert!(f.path.exists());
+            let photo = f.root.join("a.jpg");
+            f.platform.set_placeholder(&photo, true);
+            engine.scan_all();
+            f.platform.set_placeholder(&photo, false);
+            fs::remove_dir(blocked).unwrap();
+            let mut restarted = f.open();
+            assert!(restarted.folders()[0].pending_cloud_releases.is_empty());
+            restarted.flush_cloud_releases();
+            assert!(f.platform.take_released().is_empty());
+        }
+
+        let f = Recovery::new();
+        let mut engine = f.open();
+        let job = engine.take_due_cloud_releases(1).pop().unwrap();
+        assert!(engine.claim_cloud_release(&job));
+        assert_eq!(
+            f.platform.release_cloud_job(&job),
+            CloudReleaseOutcome::Released
+        );
+        f.platform.set_placeholder(&job.abs_path, false);
+        // Stop before saving the outcome. Neither ledger generation can re-arm the release.
+        f.open().flush_cloud_releases();
+        fs::remove_file(f.state.join("ledger.json")).unwrap();
+        f.open().flush_cloud_releases();
+        assert_eq!(f.platform.take_released().len(), 1);
+    }
+
+    #[test]
+    fn cloud_sidecar_replay_keeps_busy_delay_and_respects_changed_files() {
+        let f = Recovery::new();
+        f.download("b.jpg");
+        f.download("c.jpg");
+        let bytes = fs::read(&f.path).unwrap();
+        let mut engine = f.open();
+        let busy = f.root.join("a.jpg");
+        f.platform.set_busy_release(&busy, true);
+        f.platform.set_file_id("b.jpg", "replacement");
+        write_settled(&f.root.join("c.jpg"), b"edited");
+        engine.flush_cloud_releases();
+        assert!(f.platform.take_released().is_empty());
+        assert_eq!(engine.folders()[0].pending_cloud_releases.len(), 1);
+        f.platform.set_busy_release(&busy, false);
+        // Simulate a second startup at the save-before-cleanup boundary for the busy job.
+        let mut rows: Vec<serde_json::Value> = serde_json::from_slice(&bytes).unwrap();
+        rows.truncate(1);
+        fs::write(&f.path, serde_json::to_vec(&rows).unwrap()).unwrap();
+        let mut reopened = f.open();
+        assert!(reopened.take_due_cloud_releases(1).is_empty());
+        f.platform.advance_ms(CLOUD_RELEASE_RETRY_MS + 1);
+        reopened.flush_cloud_releases();
+        assert_eq!(
+            f.platform.take_released(),
+            vec![classify::normalize_path(&busy)]
+        );
+    }
+
+    #[test]
+    fn cloud_sidecar_unknown_ledger_preserves_evidence_but_removal_clears_it() {
+        let f = Recovery::new();
+        let ledger = f.state.join("ledger.json");
+        let saved = fs::read(&ledger).unwrap();
+        fs::write(&ledger, b"{").unwrap();
+        assert!(f.open().folders().is_empty());
+        assert!(f.path.exists());
+        fs::write(ledger, saved).unwrap();
+        fs::write(&f.backup, b"[").unwrap();
+        fs::write(&f.path, b"[").unwrap();
+        assert!(f.open().remove_folder(&f.id));
+        assert!(!f.path.exists() && !f.backup.exists());
+    }
+
     #[test]
     fn cloud_sidecar_crash_recovery_and_pending_wanted_anti_thrash_work() {
         let dir = tempfile::tempdir().unwrap();
@@ -3245,6 +3516,7 @@ mod tests {
 
         let jpg_bytes = minimal_jpeg_with_exif_date("2025:08:10 12:00:00");
         let photo = root.join("cloud_selected.jpg");
+        platform.set_file_id("cloud_selected.jpg", "original");
         write_settled(&photo, &jpg_bytes);
         let meta = fs::symlink_metadata(&photo).unwrap();
         let size = meta.len();
@@ -3321,7 +3593,16 @@ mod tests {
             }],
         );
 
-        record_photo_cloud_hydrated_sidecar(&state, &id, "cloud_selected.jpg", size, mtime_ns);
+        // Previous versions persisted only this array, without a root or inode.
+        fs::write(
+            state
+                .join("photos")
+                .join(format!("{id}.cloud_requested.json")),
+            format!(
+                r#"[{{"rel_path":"cloud_selected.jpg","size_bytes":{size},"mtime_ns":{mtime_ns}}}]"#
+            ),
+        )
+        .unwrap();
         drop(engine);
 
         let persisted =
@@ -3691,6 +3972,7 @@ mod tests {
         let jpg_bytes = minimal_jpeg_with_exif_date("2025:06:15 10:20:30");
         let cloud_photo = root.join("selected_cloud.jpg");
         write_settled(&cloud_photo, &jpg_bytes);
+        platform.set_file_id("selected_cloud.jpg", "selected");
         platform.set_placeholder(&cloud_photo, true);
 
         let transport = Arc::new(FakePhotoTransport {
@@ -4745,6 +5027,8 @@ mod tests {
         let p2 = root.join("b.jpg");
         write_settled(&p1, &jpg_bytes);
         write_settled(&p2, &jpg_bytes);
+        platform.set_file_id("a.jpg", "a");
+        platform.set_file_id("b.jpg", "b");
         platform.set_placeholder(&p1, true);
         platform.set_placeholder(&p2, true);
 

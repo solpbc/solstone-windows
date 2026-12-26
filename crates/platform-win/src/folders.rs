@@ -303,13 +303,35 @@ impl FolderPlatform for WindowsFolders {
     fn fetch_from_cloud(&self, root: &Path, path: &Path, timeout: Duration) -> CloudFetchOutcome {
         #[cfg(windows)]
         {
-            cfapi::fetch_from_cloud_win(root, path, timeout)
+            cfapi::fetch_from_cloud_win(root, path, timeout, None)
         }
         #[cfg(not(windows))]
         {
             let _ = (root, path, timeout);
             CloudFetchOutcome::Failed
         }
+    }
+
+    #[cfg(windows)]
+    fn fetch_cloud_photo(
+        &self,
+        root: &Path,
+        path: &Path,
+        timeout: Duration,
+        stamp: &mut Option<folders_source::PhotoStamp>,
+    ) -> CloudFetchOutcome {
+        cfapi::fetch_from_cloud_win(root, path, timeout, Some(stamp))
+    }
+
+    #[cfg(windows)]
+    fn release_cloud_job(&self, job: &folders_source::CloudReleaseJob) -> CloudReleaseOutcome {
+        release_cloud_download_bounded(
+            &job.root,
+            &job.abs_path,
+            job.expected_size,
+            job.expected_mtime_ns,
+            job.photo_inode,
+        )
     }
 
     fn release_cloud_download(
@@ -321,7 +343,7 @@ impl FolderPlatform for WindowsFolders {
     ) -> CloudReleaseOutcome {
         #[cfg(windows)]
         {
-            release_cloud_download_bounded(root, path, expected_size, expected_mtime_ns)
+            release_cloud_download_bounded(root, path, expected_size, expected_mtime_ns, None)
         }
         #[cfg(not(windows))]
         {
@@ -514,6 +536,7 @@ fn release_cloud_download_bounded(
     path: &Path,
     expected_size: u64,
     expected_mtime_ns: i128,
+    photo_inode: Option<(u64, u64)>,
 ) -> CloudReleaseOutcome {
     struct ReleaseThreadSlot;
     impl Drop for ReleaseThreadSlot {
@@ -540,6 +563,7 @@ fn release_cloud_download_bounded(
                 &path_owned,
                 expected_size,
                 expected_mtime_ns,
+                photo_inode,
             );
             let _ = tx.send(outcome);
         });
@@ -547,8 +571,38 @@ fn release_cloud_download_bounded(
         ACTIVE_RELEASE_THREADS.fetch_sub(1, Ordering::AcqRel);
         return CloudReleaseOutcome::Busy;
     }
-    rx.recv_timeout(RELEASE_CALL_TIMEOUT)
-        .unwrap_or(CloudReleaseOutcome::Busy)
+    release_result(&rx, RELEASE_CALL_TIMEOUT, photo_inode.is_some())
+}
+
+// The thread can still succeed after timeout. A retry could release a
+// selected photo the owner has since opened again.
+#[cfg(any(windows, test))]
+fn release_result(
+    rx: &std::sync::mpsc::Receiver<CloudReleaseOutcome>,
+    timeout: Duration,
+    selected: bool,
+) -> CloudReleaseOutcome {
+    rx.recv_timeout(timeout).unwrap_or(if selected {
+        CloudReleaseOutcome::KeepLocal
+    } else {
+        CloudReleaseOutcome::Busy
+    })
+}
+
+#[test]
+fn selected_photo_does_not_retry_an_unknown_release_result() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    assert_eq!(
+        release_result(&rx, Duration::ZERO, true),
+        CloudReleaseOutcome::KeepLocal
+    );
+    tx.send(CloudReleaseOutcome::Released).unwrap();
+    assert_eq!(rx.recv().unwrap(), CloudReleaseOutcome::Released);
+    tx.send(CloudReleaseOutcome::Busy).unwrap();
+    assert_eq!(
+        release_result(&rx, Duration::ZERO, true),
+        CloudReleaseOutcome::Busy
+    );
 }
 
 /// Narrow unsafe quarantine for Win32 handle/reparse queries and Windows Cloud
@@ -861,10 +915,18 @@ mod cfapi {
             || code == ERROR_CLOUD_FILE_NOT_SUPPORTED.to_hresult()
     }
 
+    fn handle_inode(handle: HANDLE) -> Option<(u64, u64)> {
+        crate::dir_file_ids::imp::read_handle(handle)
+            .ok()
+            .flatten()
+            .map(|id| folders_source::file_id_to_inode(&id))
+    }
+
     pub(super) fn fetch_from_cloud_win(
         root: &Path,
         path: &Path,
         timeout: Duration,
+        stamp: Option<&mut Option<folders_source::PhotoStamp>>,
     ) -> CloudFetchOutcome {
         // First verify on an attribute-only reparse handle so we never follow a symlink.
         let Ok(pre_info) = query_attribute_tag(path) else {
@@ -987,6 +1049,17 @@ mod cfapi {
         }
         match handle_attribute_tag(handle.0) {
             Ok(post) if !is_dehydrated_placeholder(post.FileAttributes, post.ReparseTag) => {
+                if let Some(stamp) = stamp {
+                    *stamp = handle_inode(handle.0)
+                        .zip(handle_size_and_mtime_ns(handle.0))
+                        .map(
+                            |(inode, (size_bytes, mtime_ns))| folders_source::PhotoStamp {
+                                inode,
+                                size_bytes,
+                                mtime_ns,
+                            },
+                        );
+                }
                 CloudFetchOutcome::Downloaded
             }
             _ => CloudFetchOutcome::Failed,
@@ -998,6 +1071,7 @@ mod cfapi {
         path: &Path,
         expected_size: u64,
         expected_mtime_ns: i128,
+        photo_inode: Option<(u64, u64)>,
     ) -> CloudReleaseOutcome {
         let wide = wide_null(path);
 
@@ -1089,7 +1163,9 @@ mod cfapi {
         }
 
         // Re-verify all invariants under the exclusive oplock.
-        if !handle_matches_expected_path(win32_handle, root, path) {
+        if !handle_matches_expected_path(win32_handle, root, path)
+            || (photo_inode.is_some() && handle_inode(win32_handle) != photo_inode)
+        {
             return CloudReleaseOutcome::KeepLocal;
         }
         let Ok(oplock_tag) = handle_attribute_tag(win32_handle) else {
@@ -1160,7 +1236,9 @@ mod cfapi {
                     Err(_) => return CloudReleaseOutcome::KeepLocal,
                 };
                 let guard = OwnedHandle(raw);
-                if !handle_matches_expected_path(guard.0, root, path) {
+                if !handle_matches_expected_path(guard.0, root, path)
+                    || (photo_inode.is_some() && handle_inode(guard.0) != photo_inode)
+                {
                     return CloudReleaseOutcome::KeepLocal;
                 }
                 let Ok(re_tag) = handle_attribute_tag(guard.0) else {
@@ -1463,13 +1541,13 @@ mod win_tests {
                 let edge = folders_source::PlatformPhotoEdge::new(
                     platform.clone(),
                     engine.photo_counters(),
-                    Some(Arc::new(move |rel, sz, mt| {
+                    Some(Arc::new(move |root, rel, stamp| {
                         folders_source::record_photo_cloud_hydrated_sidecar(
                             &sd_sidecar,
                             &fid_sidecar,
+                            root,
                             rel,
-                            sz,
-                            mt,
+                            stamp,
                         );
                     })),
                 );
@@ -1524,6 +1602,12 @@ mod win_tests {
                         solstone_folder_sync::photo_contract::PixelReceiptClientClass::Delivered,
                 };
                 assert!(engine.apply_photo_receipt_ack(&id, &submitted_meta, &receipt));
+                let mut replaced = engine.take_due_cloud_releases(1).pop().unwrap();
+                replaced.photo_inode.as_mut().unwrap().0 ^= 1;
+                assert_eq!(
+                    platform.release_cloud_job(&replaced),
+                    CloudReleaseOutcome::KeepLocal
+                );
                 engine.flush_cloud_releases();
                 assert!(
                     platform.is_cloud_placeholder(

@@ -18,6 +18,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - a WebP picture that was cut short could stop your screenshots from syncing too.
 - when you renamed and edited a note around the same time in a folder you've added, your journal could miss the edit. it now gets the new text under the new name.
 - when you undid an edit to a note in a folder you've added, or put back an older copy of the note, your journal could miss the change. it now gets the text that's in the file. if either already happened to a note, your next edit to it brings your journal up to date.
+- if the app closed while syncing an online-only photo, the copy it downloaded could keep taking up space on your computer.
 
 ## [2.0.85] - 2026-12-26
 
