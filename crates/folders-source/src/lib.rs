@@ -87,7 +87,7 @@ pub fn start<T: FolderTransport>(
 mod tests {
     use super::*;
     use std::collections::{BTreeSet, HashMap};
-    use std::ffi::OsString;
+    use std::ffi::{OsStr, OsString};
     use std::fs;
     use std::path::Path;
     use std::sync::Mutex;
@@ -110,8 +110,10 @@ mod tests {
         reparse_errors: Mutex<BTreeSet<PathBuf>>,
         busy_releases: Mutex<BTreeSet<PathBuf>>,
         opened_paths: Mutex<BTreeSet<PathBuf>>,
-        /// No file can be opened, as while something else is using it.
-        locked: std::sync::atomic::AtomicBool,
+        /// The file that can't be opened, because something else is using it.
+        locked: Mutex<Option<String>>,
+        /// The file this app isn't allowed to open.
+        denied: Mutex<Option<String>>,
         /// Runs each time a file is opened.
         on_open: Mutex<Option<Box<dyn Fn() + Send + Sync>>>,
         fetched_paths: Mutex<Vec<PathBuf>>,
@@ -142,7 +144,8 @@ mod tests {
                 reparse_errors: Mutex::new(BTreeSet::new()),
                 busy_releases: Mutex::new(BTreeSet::new()),
                 opened_paths: Mutex::new(BTreeSet::new()),
-                locked: Default::default(),
+                locked: Mutex::default(),
+                denied: Mutex::default(),
                 on_open: Mutex::default(),
                 fetched_paths: Mutex::new(Vec::new()),
                 released_paths: Mutex::new(Vec::new()),
@@ -185,6 +188,10 @@ mod tests {
             } else {
                 guard.remove(&key);
             }
+        }
+
+        fn lock(&self, name: Option<&str>) {
+            *self.locked.lock().unwrap() = name.map(str::to_owned);
         }
 
         fn set_on_prepare_preview(&self, hook: Option<Arc<dyn Fn() + Send + Sync>>) {
@@ -312,8 +319,12 @@ mod tests {
             if self.placeholders.lock().unwrap().contains(&key) {
                 return Err(std::io::Error::other("file is not available locally"));
             }
-            if self.locked.load(Ordering::SeqCst) {
-                return Err(std::io::Error::other("file is in use"));
+            let name = path.file_name().and_then(OsStr::to_str);
+            if self.locked.lock().unwrap().as_deref() == name {
+                return Err(std::io::Error::from_raw_os_error(32));
+            }
+            if self.denied.lock().unwrap().as_deref() == name {
+                return Err(std::io::ErrorKind::PermissionDenied.into());
             }
             let resolved = fs::canonicalize(path)?;
             if !classify::strip_verbatim_prefix(&resolved).starts_with(root) {
@@ -2115,9 +2126,9 @@ mod tests {
                     f.engine.set_kinds(&id, kinds);
                 }
                 "in use" => {
-                    f.platform.locked.store(true, Ordering::SeqCst);
+                    f.platform.lock(Some(name));
                     f.look();
-                    f.platform.locked.store(false, Ordering::SeqCst);
+                    f.platform.lock(None);
                 }
                 "renamed" => {
                     f.rename(name, "moved.md");
@@ -2176,17 +2187,74 @@ mod tests {
         assert_eq!(f.take(), [sent("revised", "paper.pdf", None)]);
     }
 
+    fn transcript(said: &str) -> String {
+        format!(
+            r#"{{"version":"1.0.0","segments":[{{"startTime":0,"endTime":1,"body":"{said}"}}]}}"#
+        )
+    }
+
+    #[test]
+    fn a_new_transcript_in_use_at_its_first_look_goes_in_full_once_it_can_be_read() {
+        for is_downloaded in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            let id = f.engine.folders()[0].id.clone();
+            let mut rules = SupportedList::default();
+            rules.transcript_extensions.insert("json".into());
+            f.engine.set_supported_list(rules);
+            f.engine.set_downloads_from_cloud(&id, is_downloaded);
+            f.write("talk.json", transcript("Hello."), f.platform.now_ms());
+            let path = f.folder.join("talk.json");
+            f.platform.set_placeholder(&path, is_downloaded);
+            f.platform.lock(Some("talk.json"));
+            f.write("closed.json", transcript("Hi."), f.platform.now_ms());
+            *f.platform.denied.lock().unwrap() = Some("closed.json".into());
+            f.save("b.md", "b\n");
+            let waiting = |f: &NoteFolder| {
+                let waiting = &f.engine.folders()[0].pending;
+                let mut waiting: Vec<_> = waiting
+                    .iter()
+                    .map(|ev| (ev.rel_path.clone(), ev.kind, ev.delivery))
+                    .collect();
+                waiting.sort_by(|a, b| a.0.cmp(&b.0));
+                waiting
+            };
+            // The note beside it doesn't wait, nor do the details of a file that this app
+            // isn't allowed to read.
+            let (note, full) = (FileKind::Note, DeliveryMode::Content);
+            let (other, details) = (FileKind::Other, DeliveryMode::MetadataOnly);
+            assert_eq!(
+                waiting(&f),
+                [
+                    ("b.md".into(), note, full),
+                    ("closed.json".into(), other, details)
+                ]
+            );
+            f.take();
+
+            f.platform.lock(None);
+            f.look();
+            assert_eq!(
+                waiting(&f),
+                [("talk.json".into(), FileKind::Transcript, full)]
+            );
+            assert_eq!(f.take(), [sent("added", "talk.json", None)]);
+            f.engine.flush_cloud_releases();
+            let freed = if is_downloaded { vec![path] } else { vec![] };
+            assert_eq!(f.platform.take_released(), freed);
+        }
+    }
+
     #[test]
     fn an_edit_to_a_file_in_use_goes_once_it_can_be_read() {
-        let export = |said: &str| {
-            format!(
-                r#"{{"version":"1.0.0","segments":[{{"startTime":0,"endTime":1,"body":"{said}"}}]}}"#
-            )
-        };
         for (name, text, edited, was_sent) in [
             ("essay.md", long_note(2), long_note(2) + "more\n", false),
             ("essay.md", long_note(2), "short\n".to_owned(), false),
-            ("talk.json", export("Hello."), export("Goodbye."), false),
+            (
+                "talk.json",
+                transcript("Hello."),
+                transcript("Goodbye."),
+                false,
+            ),
             ("b.md", "two\n".to_owned(), "three\n".to_owned(), true),
         ] {
             let edit = |is_in_use: bool| {
@@ -2198,9 +2266,9 @@ mod tests {
                 if was_sent {
                     f.take();
                 }
-                f.platform.locked.store(is_in_use, Ordering::SeqCst);
+                f.platform.lock(is_in_use.then_some(name));
                 f.save(name, &edited);
-                f.platform.locked.store(false, Ordering::SeqCst);
+                f.platform.lock(None);
                 f.save("other.md", "other\n");
                 let mut edited = f.take();
                 edited.sort();

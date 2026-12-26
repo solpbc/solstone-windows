@@ -2872,16 +2872,19 @@ impl Engine {
                         self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
                     ) {
                         Ok(bytes) => Some(bytes),
-                        Err(_) if arrived_from_cloud => {
-                            // Brief lock right after cloud download: keep release
-                            // ownership and retry on the next scan instead of misclassifying.
-                            self.ledger.folders[idx]
-                                .cloud_requested
-                                .push(CloudRequestedFile {
-                                    rel_path: file.rel_path,
-                                    size_bytes: file.size_bytes,
-                                    mtime_ns: file.mtime_ns,
-                                });
+                        Err(err) if arrived_from_cloud || is_in_use(&err) => {
+                            // What it is can't be told yet. Nothing is recorded, so the
+                            // next look finds it again, and a copy this app downloaded is
+                            // still its own to free.
+                            if arrived_from_cloud {
+                                self.ledger.folders[idx]
+                                    .cloud_requested
+                                    .push(CloudRequestedFile {
+                                        rel_path: file.rel_path,
+                                        size_bytes: file.size_bytes,
+                                        mtime_ns: file.mtime_ns,
+                                    });
+                            }
                             continue;
                         }
                         Err(_) => None,
@@ -5717,6 +5720,12 @@ pub fn walk_existing_files_for_opt_in(root: &Path, platform: &dyn FolderPlatform
 /// computer is going to sleep.
 fn is_stopped(stop: Option<&AtomicBool>) -> bool {
     stop.is_some_and(|flag| flag.load(Ordering::Acquire))
+}
+
+/// Whether a file couldn't be read because another app has it, or part of it, to itself:
+/// Windows' sharing and lock violations.
+fn is_in_use(err: &io::Error) -> bool {
+    matches!(err.raw_os_error(), Some(32 | 33))
 }
 
 fn take_cloud_requested(
