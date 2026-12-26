@@ -5566,14 +5566,12 @@ mod tests {
 
         std::fs::remove_dir(root.join("setup.json.tmp")).unwrap();
 
-        let outcome = auth.lock().unwrap().retry();
-        assert!(!outcome.started.contains(&SourceKind::Mic));
-        assert!(!outcome.started.contains(&SourceKind::Screen));
-        for kind in outcome.started {
-            engine.apply_command(EngineCommand::SetSourceEnabled {
-                kind,
-                enabled: true,
-            });
+        assert!(auth.lock().unwrap().retry());
+        let changes = auth.lock().unwrap().take_source_changes();
+        assert!(!changes.contains(&(SourceKind::Mic, true)));
+        assert!(!changes.contains(&(SourceKind::Screen, true)));
+        for (kind, enabled) in changes {
+            engine.apply_command(EngineCommand::SetSourceEnabled { kind, enabled });
         }
         engine.pump();
 
@@ -5581,6 +5579,99 @@ mod tests {
         assert_eq!(handles.screen.starts(), screen_starts);
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_failed_audio_off_stops_the_inputs_once_any_save_carries_it() {
+        type Save = fn(&mut observer_model::setup::SetupAuthority) -> bool;
+        let saves: [(&str, Save); 3] = [
+            ("retry", |auth| auth.retry()),
+            ("screen", |auth| auth.set_source(SourceKind::Screen, true)),
+            ("setup step", |auth| {
+                auth.set_wizard_step(observer_model::setup::WizardStep::Done)
+            }),
+        ];
+        for (name, save) in saves {
+            let root = temp_test_dir("engine-failed-audio-off");
+            let (sources, handles) = fake_sources(
+                SourceState::Active,
+                SourceState::Active,
+                SourceState::Active,
+            );
+            let segment_fs = FakeSegmentFs::default();
+            let clock = FakeClock::new(0);
+            let mut engine =
+                engine_with(clock, segment_fs.clone(), EngineConfig::default(), sources);
+            engine.set_setup_root(root.clone());
+            let initial = observer_model::setup::SetupConfig::legacy();
+            observer_model::setup::atomic_write_setup(&root, &initial).unwrap();
+            engine.set_source_choices(initial.to_snapshot());
+            engine.start();
+            let auth = engine.setup_authority();
+            let sinks = [
+                (SourceKind::Mic, handles.mic.last_sink().unwrap()),
+                (
+                    SourceKind::SystemAudio,
+                    handles.system_audio.last_sink().unwrap(),
+                ),
+            ];
+            let emit = |seq| {
+                for (source, sink) in &sinks {
+                    sink.emit(CaptureChunk {
+                        source: *source,
+                        seq,
+                        data: vec![1, 2],
+                        format: None,
+                        at_us: Some(seq * 1_000),
+                    });
+                }
+            };
+            let audio_writes = || {
+                [SourceKind::Mic, SourceKind::SystemAudio].map(|wanted| {
+                    segment_fs
+                        .writes()
+                        .iter()
+                        .filter(|(_, kind, _)| *kind == wanted)
+                        .count()
+                })
+            };
+            // What the app does after every setup change.
+            let send = |engine: &mut CaptureEngine<FakeSegmentFs>| {
+                let changes = auth.lock().unwrap().take_source_changes();
+                for (kind, enabled) in changes {
+                    engine.apply_command(EngineCommand::SetSourceEnabled { kind, enabled });
+                }
+                engine.pump();
+            };
+
+            // Unsaved, so both inputs keep going and say so.
+            std::fs::create_dir(root.join("setup.json.tmp")).unwrap();
+            assert!(!auth.lock().unwrap().set_audio_tile(false));
+            assert!(!auth.lock().unwrap().retry());
+            send(&mut engine);
+            let before = audio_writes();
+            emit(1);
+            engine.pump();
+            assert_eq!(audio_writes(), before.map(|count| count + 1), "{name}");
+            assert!(engine.health_dump().setup.mic && engine.health_dump().setup.system_audio);
+
+            std::fs::remove_dir(root.join("setup.json.tmp")).unwrap();
+            assert!(save(&mut auth.lock().unwrap()), "{name}");
+            send(&mut engine);
+            let saved = observer_model::setup::read_readonly(&root);
+            assert!(!saved.mic && !saved.system_audio, "{name}");
+            let health = engine.health_dump().setup;
+            assert!(!health.mic && !health.system_audio, "{name}");
+            assert!(health.failed_sources.is_empty(), "{name}");
+            for kind in [SourceKind::Mic, SourceKind::SystemAudio] {
+                assert!(!engine.state().is_source_enabled(kind), "{name}");
+            }
+            let before = audio_writes();
+            emit(2);
+            engine.pump();
+            assert_eq!(audio_writes(), before, "{name}: audio kept after off");
+            let _ = std::fs::remove_dir_all(&root);
+        }
     }
 
     #[test]

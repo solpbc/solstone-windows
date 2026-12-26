@@ -1038,8 +1038,16 @@ pub struct WizardStepResult {
     pub proof_generation: u64,
 }
 
+/// Send the engine every source change the setup authority holds, then publish
+/// what it now says. Every setup change ends here, so a choice saved along with
+/// another one reaches the engine too. The lock keeps the changes in order.
 pub(crate) fn publish_setup(state: &crate::app::AppState) {
-    let projection = if let Ok(auth) = state.setup.lock() {
+    let projection = if let Ok(mut auth) = state.setup.lock() {
+        for (kind, enabled) in auth.take_source_changes() {
+            let _ = state
+                .commands
+                .send(EngineCommand::SetSourceEnabled { kind, enabled });
+        }
         auth.projection()
     } else {
         return;
@@ -1070,25 +1078,11 @@ pub fn set_audio_tile(
     on: bool,
 ) -> Result<(), String> {
     require_setup_sequence()?;
-    let (saved, mic, system_audio) = {
-        let mut auth = state
-            .setup
-            .lock()
-            .map_err(|_| "failed to acquire setup lock")?;
-        let saved = auth.set_audio_tile(on);
-        let projection = auth.projection();
-        (saved, projection.mic, projection.system_audio)
-    };
-    if saved {
-        let _ = state.commands.send(EngineCommand::SetSourceEnabled {
-            kind: observer_model::SourceKind::Mic,
-            enabled: mic,
-        });
-        let _ = state.commands.send(EngineCommand::SetSourceEnabled {
-            kind: observer_model::SourceKind::SystemAudio,
-            enabled: system_audio,
-        });
-    }
+    let saved = state
+        .setup
+        .lock()
+        .map_err(|_| "failed to acquire setup lock")?
+        .set_audio_tile(on);
     publish_setup(&state);
     if !saved {
         return Err("failed to save audio".to_string());
@@ -1103,21 +1097,11 @@ pub fn set_computer_sound(
     wanted: bool,
 ) -> Result<(), String> {
     require_setup_sequence()?;
-    let (saved, system_audio) = {
-        let mut auth = state
-            .setup
-            .lock()
-            .map_err(|_| "failed to acquire setup lock")?;
-        let saved = auth.set_computer_sound(wanted);
-        let projection = auth.projection();
-        (saved, projection.system_audio)
-    };
-    if saved {
-        let _ = state.commands.send(EngineCommand::SetSourceEnabled {
-            kind: observer_model::SourceKind::SystemAudio,
-            enabled: system_audio,
-        });
-    }
+    let saved = state
+        .setup
+        .lock()
+        .map_err(|_| "failed to acquire setup lock")?
+        .set_computer_sound(wanted);
     publish_setup(&state);
     if !saved {
         return Err("failed to save computer sound".to_string());
@@ -1168,17 +1152,11 @@ pub fn set_source_enabled(
     enabled: bool,
 ) -> Result<(), String> {
     require_setup_sequence()?;
-    {
-        let mut auth = state
-            .setup
-            .lock()
-            .map_err(|_| "failed to acquire setup lock")?;
-        let running = auth.set_source(kind, enabled);
-        let _ = state.commands.send(EngineCommand::SetSourceEnabled {
-            kind,
-            enabled: running,
-        });
-    }
+    state
+        .setup
+        .lock()
+        .map_err(|_| "failed to acquire setup lock")?
+        .set_source(kind, enabled);
     publish_setup(&state);
     Ok(())
 }
@@ -1349,16 +1327,16 @@ pub fn retry_save(state: tauri::State<'_, crate::app::AppState>) -> Result<(), S
             .setup
             .lock()
             .map_err(|_| "failed to acquire setup lock")?;
-        let outcome = auth.retry();
+        let saved = auth.retry();
         if let Some(enabled) = auth.pending_login() {
-            let login_failed = if outcome.saved || !enabled {
+            let login_failed = if saved || !enabled {
                 crate::app::apply_login_decision(enabled)
             } else {
                 true
             };
-            auth.set_login_apply_failed(login_failed || !outcome.saved);
+            auth.set_login_apply_failed(login_failed || !saved);
         }
-        if outcome.saved {
+        if saved {
             let projection = auth.projection();
             let _ = state
                 .commands
@@ -1371,12 +1349,6 @@ pub fn retry_save(state: tauri::State<'_, crate::app::AppState>) -> Result<(), S
                 .send(EngineCommand::SetDesktopActivityThroughPause {
                     enabled: projection.desktop_activity_through_pause,
                 });
-        }
-        for kind in outcome.started {
-            let _ = state.commands.send(EngineCommand::SetSourceEnabled {
-                kind,
-                enabled: true,
-            });
         }
     }
     publish_setup(&state);

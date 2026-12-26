@@ -252,6 +252,10 @@ impl SetupConfig {
         self.desktop_activity.unwrap_or(DESKTOP_ACTIVITY_DEFAULT)
     }
 
+    fn computer_sound_wanted(&self) -> bool {
+        derived_system_audio_wanted(self.mic, self.system_audio, self.system_audio_wanted)
+    }
+
     pub fn desktop_activity_through_pause(&self) -> bool {
         self.desktop_activity_through_pause
             .unwrap_or(DESKTOP_ACTIVITY_THROUGH_PAUSE_DEFAULT)
@@ -681,13 +685,6 @@ pub fn read_setup_read_only(data_root: &Path) -> SetupSnapshot {
     read_setup_snapshot(data_root)
 }
 
-/// Outcome of retrying unpersisted setup changes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RetryOutcome {
-    pub started: Vec<SourceKind>,
-    pub saved: bool,
-}
-
 /// In-memory/durable coordinator for setup configuration and runtime source choices.
 #[derive(Debug)]
 pub struct SetupAuthority {
@@ -702,6 +699,11 @@ pub struct SetupAuthority {
     running_window_titles: bool,
     running_page_addresses: bool,
     failed_sources: Vec<FailedSourceWrite>,
+    /// The remembered computer-sound choice of an audio change that could not
+    /// be saved. Held only while computer sound is in `failed_sources`.
+    pending_system_audio_wanted: Option<bool>,
+    /// Source changes the engine has not been told about, one per source.
+    source_changes: Vec<(SourceKind, bool)>,
     wizard_save_failed: bool,
     pending_wizard: Option<WizardStep>,
     notice_save_failed: bool,
@@ -736,6 +738,8 @@ impl SetupAuthority {
             running_window_titles: DESKTOP_ACTIVITY_WINDOW_TITLES_DEFAULT,
             running_page_addresses: DESKTOP_ACTIVITY_PAGE_ADDRESSES_DEFAULT,
             failed_sources: Vec::new(),
+            pending_system_audio_wanted: None,
+            source_changes: Vec::new(),
             wizard_save_failed: false,
             pending_wizard: None,
             notice_save_failed: false,
@@ -788,6 +792,8 @@ impl SetupAuthority {
         self.page_addresses_save_failed = false;
 
         self.failed_sources.clear();
+        self.pending_system_audio_wanted = None;
+        self.source_changes.clear();
         self.wizard_save_failed = false;
         self.pending_wizard = None;
         self.notice_save_failed = false;
@@ -838,53 +844,75 @@ impl SetupAuthority {
         }
     }
 
+    /// The source changes to send to the engine, each source's latest only.
+    /// Every caller that changes a choice must send these.
+    pub fn take_source_changes(&mut self) -> Vec<(SourceKind, bool)> {
+        std::mem::take(&mut self.source_changes)
+    }
+
     /// Turn the audio tile on or off in one save.
     /// Running bits stay as they are until that rename succeeds.
     pub fn set_audio_tile(&mut self, on: bool) -> bool {
         let mut candidate = self.candidate_with_pending_off();
-        // A failed off has not landed in the file. The remembered choice follows
-        // the last saved keys, not that unsaved off.
-        if candidate.system_audio_wanted.is_none() {
-            candidate.system_audio_wanted = Some(derived_system_audio_wanted(
-                self.durable.mic,
-                self.durable.system_audio,
-                None,
-            ));
-        }
-        let wanted = candidate.system_audio_wanted.unwrap_or(true);
-        if on {
-            candidate.mic = true;
-            candidate.system_audio = wanted;
-        } else {
-            candidate.mic = false;
-            candidate.system_audio = false;
-        }
-        self.persist_audio_live(candidate)
-    }
-
-    /// Remember computer sound. The live key changes only while the tile is on.
-    pub fn set_computer_sound(&mut self, wanted: bool) -> bool {
-        let mut candidate = self.candidate_with_pending_off();
-        let tile_on = self.durable.mic || self.durable.system_audio;
+        // With no choice to remember, it follows the last saved keys. A failed
+        // microphone off doesn't count there. A failed microphone on does.
+        let wanted = self
+            .pending_system_audio_wanted
+            .or(candidate.system_audio_wanted)
+            .unwrap_or_else(|| {
+                derived_system_audio_wanted(
+                    self.durable.mic || self.failed_attempt(SourceKind::Mic) == Some(true),
+                    self.durable.system_audio,
+                    None,
+                )
+            });
         candidate.system_audio_wanted = Some(wanted);
-        if tile_on {
-            candidate.system_audio = wanted;
-        }
-        self.persist_audio_live(candidate)
-    }
-
-    fn persist_audio_live(&mut self, candidate: SetupConfig) -> bool {
-        let mic = candidate.mic;
-        let system_audio = candidate.system_audio;
+        candidate.mic = on;
+        candidate.system_audio = on && wanted;
+        let (mic, system_audio) = (candidate.mic, candidate.system_audio);
         if self.persist(candidate) {
-            self.set_running(SourceKind::Mic, mic);
-            self.set_running(SourceKind::SystemAudio, system_audio);
+            self.apply_source(SourceKind::Mic, mic);
+            self.apply_source(SourceKind::SystemAudio, system_audio);
             self.remove_failed_source(SourceKind::Mic);
             self.remove_failed_source(SourceKind::SystemAudio);
             true
         } else {
             self.record_failed_source(SourceKind::Mic, mic);
             self.record_failed_source(SourceKind::SystemAudio, system_audio);
+            self.pending_system_audio_wanted = Some(wanted);
+            false
+        }
+    }
+
+    /// Remember computer sound. The live key changes only while the tile is on.
+    pub fn set_computer_sound(&mut self, wanted: bool) -> bool {
+        let mut candidate = self.candidate_with_pending_off();
+        // The tile is where the owner last put it, saved or not. A failed
+        // computer-sound off is not a tile off.
+        let mic_waiting = self.failed_attempt(SourceKind::Mic);
+        let tile_on = candidate.mic
+            || candidate.system_audio
+            || (mic_waiting != Some(false) && self.durable.system_audio);
+        // A failed tile on takes this choice with it when it is retried.
+        let tile_on_waiting = !tile_on && mic_waiting == Some(true);
+        candidate.system_audio_wanted = Some(wanted);
+        if tile_on {
+            candidate.system_audio = wanted;
+        }
+        let system_audio = candidate.system_audio;
+        if self.persist(candidate) {
+            self.apply_source(SourceKind::SystemAudio, system_audio);
+            self.remove_failed_source(SourceKind::SystemAudio);
+            if tile_on_waiting && wanted {
+                self.record_failed_source(SourceKind::SystemAudio, true);
+            }
+            true
+        } else {
+            self.record_failed_source(
+                SourceKind::SystemAudio,
+                system_audio || (tile_on_waiting && wanted),
+            );
+            self.pending_system_audio_wanted = Some(wanted);
             false
         }
     }
@@ -917,10 +945,21 @@ impl SetupAuthority {
                 SourceKind::DesktopActivity => candidate.desktop_activity = Some(false),
             }
         }
+        if let (Some(false), Some(wanted)) = (
+            self.failed_attempt(SourceKind::SystemAudio),
+            self.pending_system_audio_wanted,
+        ) {
+            candidate.system_audio_wanted = Some(wanted && self.durable.computer_sound_wanted());
+        }
         candidate
     }
 
-    fn persist(&mut self, candidate: SetupConfig) -> bool {
+    fn persist(&mut self, mut candidate: SetupConfig) -> bool {
+        // With no choice stored, only the microphone being on says that computer
+        // sound beside it was off. Remember that before the microphone goes off.
+        if candidate.system_audio_wanted.is_none() && self.durable.mic && !candidate.mic {
+            candidate.system_audio_wanted = Some(candidate.system_audio);
+        }
         if self
             .root
             .as_ref()
@@ -930,7 +969,23 @@ impl SetupAuthority {
         }
         self.durable = candidate;
         self.setup_read_failed = false;
-        self.failed_sources.retain(|failed| failed.attempted);
+        // An off that failed earlier is in the file now, whichever change
+        // saved it, so its source has to stop.
+        let saved_offs = self
+            .failed_sources
+            .iter()
+            .filter(|failed| !failed.attempted)
+            .map(|failed| failed.kind)
+            .collect::<Vec<_>>();
+        // A computer-sound on that failed is still to be saved, and keeps its retry.
+        let sound_on_waits =
+            self.pending_system_audio_wanted == Some(true) && !self.durable.computer_sound_wanted();
+        for kind in saved_offs {
+            self.apply_source(kind, false);
+            if kind != SourceKind::SystemAudio || !sound_on_waits {
+                self.remove_failed_source(kind);
+            }
+        }
         true
     }
 
@@ -939,23 +994,38 @@ impl SetupAuthority {
             self.set_running(kind, false);
         }
         let mut candidate = self.candidate_with_pending_off();
+        // This switch is the newer choice, so a remembered one follows it. Turning
+        // off sound that was on is a choice to remember, whatever the microphone does.
+        let remembers = kind == SourceKind::SystemAudio
+            && (self.durable.system_audio_wanted.is_some()
+                || self.pending_system_audio_wanted.is_some()
+                || (!enabled && self.durable.system_audio));
         match kind {
             SourceKind::Screen => candidate.screen = enabled,
-            SourceKind::SystemAudio => candidate.system_audio = enabled,
+            SourceKind::SystemAudio => {
+                candidate.system_audio = enabled;
+                if remembers {
+                    candidate.system_audio_wanted = Some(enabled);
+                }
+            }
             SourceKind::Mic => candidate.mic = enabled,
             SourceKind::DesktopActivity => candidate.desktop_activity = Some(enabled),
         }
         if self.persist(candidate) {
-            self.set_running(kind, enabled);
+            self.apply_source(kind, enabled);
             self.remove_failed_source(kind);
             enabled
         } else {
-            self.set_running(kind, false);
+            self.apply_source(kind, false);
             self.record_failed_source(kind, enabled);
+            if remembers || (kind == SourceKind::SystemAudio && enabled) {
+                self.pending_system_audio_wanted = Some(enabled);
+            }
             false
         }
     }
 
+    /// The engine's report of what it applied. Never a change to send back.
     pub fn note_running(&mut self, kind: SourceKind, enabled: bool) {
         self.set_running(kind, enabled);
         if self.root.is_none() {
@@ -1085,7 +1155,8 @@ impl SetupAuthority {
         self.set_desktop_activity_preferences(window_titles, page_addresses)
     }
 
-    pub fn retry(&mut self) -> RetryOutcome {
+    /// Save every choice that could not be saved, all in one write.
+    pub fn retry(&mut self) -> bool {
         if self.setup_read_failed
             && self.failed_sources.is_empty()
             && self.pending_login.is_none()
@@ -1093,10 +1164,7 @@ impl SetupAuthority {
             && self.pending_window_titles.is_none()
             && self.pending_page_addresses.is_none()
         {
-            return RetryOutcome {
-                started: Vec::new(),
-                saved: true,
-            };
+            return true;
         }
         let mut candidate = self.durable.clone();
         for fs in &self.failed_sources {
@@ -1106,6 +1174,9 @@ impl SetupAuthority {
                 SourceKind::Mic => candidate.mic = fs.attempted,
                 SourceKind::DesktopActivity => candidate.desktop_activity = Some(fs.attempted),
             }
+        }
+        if self.pending_system_audio_wanted.is_some() {
+            candidate.system_audio_wanted = self.pending_system_audio_wanted;
         }
         if let Some(step) = self.pending_wizard {
             candidate.wizard = step;
@@ -1126,47 +1197,36 @@ impl SetupAuthority {
             candidate.desktop_activity_page_addresses = Some(choice);
         }
 
-        let write_ok = if let Some(root) = &self.root {
-            atomic_write_setup(root, &candidate).is_ok()
-        } else {
-            true
-        };
-
-        if write_ok {
-            self.running_through_pause = candidate.desktop_activity_through_pause();
-            self.running_window_titles = candidate.desktop_activity_window_titles();
-            self.running_page_addresses = candidate.desktop_activity_page_addresses();
-            self.durable = candidate;
-            self.pending_through_pause = None;
-            self.pending_window_titles = None;
-            self.pending_page_addresses = None;
-            self.through_pause_save_failed = false;
-            self.window_titles_save_failed = false;
-            self.page_addresses_save_failed = false;
-            self.setup_read_failed = false;
-            let mut started = Vec::new();
-            let failed = std::mem::take(&mut self.failed_sources);
-            for fs in failed {
-                if fs.attempted {
-                    self.set_running(fs.kind, true);
-                    started.push(fs.kind);
-                } else {
-                    self.set_running(fs.kind, false);
-                }
-            }
-            self.wizard_save_failed = false;
-            self.pending_wizard = None;
-            self.notice_save_failed = false;
-            RetryOutcome {
-                started,
-                saved: true,
-            }
-        } else {
-            RetryOutcome {
-                started: Vec::new(),
-                saved: false,
-            }
+        if !self.persist(candidate) {
+            return false;
         }
+        self.running_through_pause = self.durable.desktop_activity_through_pause();
+        self.running_window_titles = self.durable.desktop_activity_window_titles();
+        self.running_page_addresses = self.durable.desktop_activity_page_addresses();
+        self.pending_through_pause = None;
+        self.pending_window_titles = None;
+        self.pending_page_addresses = None;
+        self.through_pause_save_failed = false;
+        self.window_titles_save_failed = false;
+        self.page_addresses_save_failed = false;
+        // The offs went with the save. What is left is what was asked on.
+        for failed in std::mem::take(&mut self.failed_sources) {
+            self.apply_source(failed.kind, true);
+        }
+        self.pending_system_audio_wanted = None;
+        self.wizard_save_failed = false;
+        self.pending_wizard = None;
+        self.notice_save_failed = false;
+        true
+    }
+
+    /// Put a choice into effect: what the page shows, and what the engine is
+    /// told. Told even when nothing looks changed, because turning a source on
+    /// again restarts one that stopped, and the running bit can trail the engine.
+    fn apply_source(&mut self, kind: SourceKind, enabled: bool) {
+        self.set_running(kind, enabled);
+        self.source_changes.retain(|(queued, _)| *queued != kind);
+        self.source_changes.push((kind, enabled));
     }
 
     fn set_running(&mut self, kind: SourceKind, enabled: bool) {
@@ -1189,6 +1249,17 @@ impl SetupAuthority {
 
     fn remove_failed_source(&mut self, kind: SourceKind) {
         self.failed_sources.retain(|f| f.kind != kind);
+        if kind == SourceKind::SystemAudio {
+            self.pending_system_audio_wanted = None;
+        }
+    }
+
+    /// What the owner last asked of a source, if that could not be saved.
+    fn failed_attempt(&self, kind: SourceKind) -> Option<bool> {
+        self.failed_sources
+            .iter()
+            .find(|failed| failed.kind == kind)
+            .map(|failed| failed.attempted)
     }
 }
 
@@ -1464,8 +1535,9 @@ mod tests {
             other => panic!("expected Valid, got {other:?}"),
         }
 
-        let outcome = auth.retry();
-        assert!(outcome.started.is_empty());
+        auth.take_source_changes();
+        assert!(auth.retry());
+        assert!(auth.take_source_changes().is_empty());
         let proj = auth.projection();
         assert!(!proj.mic);
         assert!(!proj.screen);
@@ -1532,10 +1604,10 @@ mod tests {
             LoginPreference::explicit(true)
         );
         assert_eq!(auth.pending_login(), Some(true));
-        assert!(!auth.retry().saved);
+        assert!(!auth.retry());
         assert!(auth.projection().login_apply_failed);
         fs::remove_dir(root.join("setup.json.tmp")).unwrap();
-        assert!(auth.retry().saved);
+        assert!(auth.retry());
         assert_eq!(
             read_readonly(&root).start_at_login,
             LoginPreference::explicit(true)
@@ -1543,7 +1615,7 @@ mod tests {
         // Saving is not registration success. Keep the intent for another retry.
         auth.set_login_apply_failed(true);
         assert_eq!(auth.pending_login(), Some(true));
-        assert!(auth.retry().saved);
+        assert!(auth.retry());
         auth.set_login_apply_failed(false);
         assert_eq!(auth.pending_login(), None);
         assert!(!auth.projection().login_apply_failed);
@@ -1836,7 +1908,7 @@ mod tests {
             assert!(!auth.projection().desktop_activity_window_titles);
             assert!(!auth.projection().desktop_activity_page_addresses);
             fs::remove_dir(root.join("setup.json.tmp")).unwrap();
-            assert!(auth.retry().saved);
+            assert!(auth.retry());
             let LoadOutcome::Valid(saved) = load_or_classify(&root) else {
                 panic!("saved config");
             };
@@ -1878,7 +1950,7 @@ mod tests {
             assert_eq!(saved.desktop_activity_page_addresses, Some(titles));
             assert_eq!(auth.projection().desktop_activity_window_titles, !titles);
             assert_eq!(auth.projection().desktop_activity_page_addresses, titles);
-            assert!(auth.retry().saved);
+            assert!(auth.retry());
             assert!(
                 auth.projection().desktop_activity_window_titles
                     && auth.projection().desktop_activity_page_addresses
@@ -1902,11 +1974,11 @@ mod tests {
         assert!(!auth.set_desktop_activity_page_addresses(true));
         assert!(!auth.projection().desktop_activity_window_titles);
         assert!(!auth.projection().desktop_activity_page_addresses);
-        assert!(!auth.retry().saved);
+        assert!(!auth.retry());
         assert!(!auth.projection().desktop_activity_window_titles);
         assert!(!auth.projection().desktop_activity_page_addresses);
         fs::remove_dir(root.join("setup.json.tmp")).unwrap();
-        assert!(auth.retry().saved);
+        assert!(auth.retry());
         assert!(auth.projection().desktop_activity_window_titles);
         assert!(auth.projection().desktop_activity_page_addresses);
         let LoadOutcome::Valid(saved) = load_or_classify(&root) else {
@@ -1947,8 +2019,7 @@ mod tests {
 
         // Remove blocker and retry
         fs::remove_dir(root.join("setup.json.tmp")).unwrap();
-        let outcome = auth.retry();
-        assert!(outcome.saved);
+        assert!(auth.retry());
 
         let proj = auth.projection();
         assert!(!proj.desktop_activity_window_titles);
@@ -1990,11 +2061,10 @@ mod tests {
                 auth.set_desktop_activity_page_addresses(false)
             };
             assert!(!saved);
-            assert!(!auth.retry().saved);
+            assert!(!auth.retry());
             fs::remove_dir(root.join("setup.json.tmp")).unwrap();
-            let outcome = auth.retry();
-            assert!(outcome.saved);
-            assert!(outcome.started.is_empty());
+            assert!(auth.retry());
+            assert!(auth.take_source_changes().is_empty());
             let projection = auth.projection();
             assert_eq!(projection.desktop_activity_window_titles, !titles);
             assert_eq!(projection.desktop_activity_page_addresses, titles);
@@ -2296,9 +2366,8 @@ mod tests {
             auth.seed(&snapshot);
 
             // retry, then set_wizard_step or dismiss_notice: original bytes remain, pending_login() is None, setup_read_failed stays true.
-            let retry_res = auth.retry();
-            assert!(retry_res.saved);
-            assert!(retry_res.started.is_empty());
+            assert!(auth.retry());
+            assert!(auth.take_source_changes().is_empty());
             assert_eq!(fs::read(root.join(SETUP_FILE_NAME)).unwrap(), bad_bytes);
             assert_eq!(auth.pending_login(), None);
             assert!(auth.projection().setup_read_failed);
@@ -2470,6 +2539,620 @@ mod tests {
         assert_eq!(value["system_audio"], false);
         assert_eq!(value["system_audio_wanted"], false);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    fn block_saves(root: &std::path::Path) {
+        fs::create_dir(root.join("setup.json.tmp")).unwrap();
+    }
+
+    fn allow_saves(root: &std::path::Path) {
+        fs::remove_dir(root.join("setup.json.tmp")).unwrap();
+    }
+
+    /// Microphone, computer sound and the remembered choice, as saved.
+    fn saved_audio(root: &std::path::Path) -> (bool, bool, Option<bool>) {
+        let value = read_setup_value(root);
+        (
+            value["mic"].as_bool().unwrap(),
+            value["system_audio"].as_bool().unwrap(),
+            value.get("system_audio_wanted").and_then(|v| v.as_bool()),
+        )
+    }
+
+    fn running_audio(auth: &SetupAuthority) -> (bool, bool) {
+        (auth.running_mic, auth.running_system_audio)
+    }
+
+    fn sorted_changes(auth: &mut SetupAuthority) -> Vec<(SourceKind, bool)> {
+        let mut changes = auth.take_source_changes();
+        changes.sort_by_key(|(kind, _)| format!("{kind:?}"));
+        changes
+    }
+
+    type Save = fn(&mut SetupAuthority);
+
+    /// Every way a save can go through after an audio change failed.
+    const SAVES: [(&str, Save); 9] = [
+        ("retry", |auth| assert!(auth.retry())),
+        ("screen", |auth| {
+            auth.set_source(SourceKind::Screen, false);
+        }),
+        ("setup step", |auth| {
+            assert!(auth.set_wizard_step(WizardStep::Screen))
+        }),
+        ("notice", |auth| assert!(auth.dismiss_notice())),
+        ("sign-in", |auth| assert!(auth.set_start_at_login(true))),
+        ("activity", |auth| {
+            auth.set_source(SourceKind::DesktopActivity, false);
+        }),
+        ("through pause", |auth| {
+            assert!(auth.set_desktop_activity_through_pause(true))
+        }),
+        ("titles", |auth| {
+            assert!(auth.set_desktop_activity_window_titles(false))
+        }),
+        ("addresses", |auth| {
+            assert!(auth.set_desktop_activity_page_addresses(false))
+        }),
+    ];
+
+    #[test]
+    fn a_failed_tile_off_stops_both_inputs_whichever_save_carries_it() {
+        for (name, save) in SAVES {
+            let root = temp_test_dir("audio-off-any-save");
+            write_audio(&root, true, true);
+            let mut auth = authority_on(&root);
+            block_saves(&root);
+            assert!(!auth.set_audio_tile(false));
+            assert!(!auth.retry(), "{name}");
+            assert!(auth.take_source_changes().is_empty(), "nothing saved yet");
+            assert_eq!(running_audio(&auth), (true, true));
+            assert_eq!(saved_audio(&root), (true, true, None));
+
+            allow_saves(&root);
+            save(&mut auth);
+            let changes = auth.take_source_changes();
+            assert!(changes.contains(&(SourceKind::Mic, false)), "{name}");
+            assert!(
+                changes.contains(&(SourceKind::SystemAudio, false)),
+                "{name}"
+            );
+            assert_eq!(running_audio(&auth), (false, false), "{name}");
+            assert_eq!(saved_audio(&root), (false, false, Some(true)), "{name}");
+            assert!(auth.projection().failed_sources.is_empty(), "{name}");
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_failed_tile_off_keeps_the_computer_sound_choice_through_any_save_and_reopen() {
+        for computer_sound in [false, true] {
+            for (name, save) in SAVES {
+                let root = temp_test_dir("audio-off-keeps-choice");
+                write_audio(&root, true, computer_sound);
+                let mut auth = authority_on(&root);
+                block_saves(&root);
+                assert!(!auth.set_audio_tile(false));
+                allow_saves(&root);
+                save(&mut auth);
+
+                let mut reopened = authority_on(&root);
+                assert_eq!(running_audio(&reopened), (false, false), "{name}");
+                assert!(reopened.set_audio_tile(true));
+                assert_eq!(
+                    sorted_changes(&mut reopened),
+                    [
+                        (SourceKind::Mic, true),
+                        (SourceKind::SystemAudio, computer_sound)
+                    ],
+                    "{name}"
+                );
+                assert_eq!(
+                    saved_audio(&root),
+                    (true, computer_sound, Some(computer_sound)),
+                    "{name}"
+                );
+                fs::remove_dir_all(root).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn a_failed_computer_sound_choice_survives_retry_and_reopen() {
+        for (mic, system_audio) in [(true, true), (true, false), (false, true), (false, false)] {
+            for wanted in [true, false] {
+                let case = format!("mic {mic}, sound {system_audio}, wanted {wanted}");
+                let root = temp_test_dir("sound-choice-retry");
+                write_audio(&root, mic, system_audio);
+                let mut auth = authority_on(&root);
+                block_saves(&root);
+                assert!(!auth.set_computer_sound(wanted));
+                assert_eq!(running_audio(&auth), (mic, system_audio), "{case}");
+                assert_eq!(
+                    auth.projection()
+                        .failed_sources
+                        .iter()
+                        .map(|failed| failed.kind)
+                        .collect::<Vec<_>>(),
+                    [SourceKind::SystemAudio],
+                    "{case}"
+                );
+                assert!(!auth.retry(), "{case}");
+                assert!(auth.take_source_changes().is_empty(), "{case}");
+
+                allow_saves(&root);
+                assert!(auth.retry(), "{case}");
+                let live = wanted && (mic || system_audio);
+                assert_eq!(
+                    auth.take_source_changes(),
+                    [(SourceKind::SystemAudio, live)],
+                    "{case}: the microphone is left alone"
+                );
+                assert_eq!(saved_audio(&root), (mic, live, Some(wanted)), "{case}");
+                assert!(auth.projection().failed_sources.is_empty(), "{case}");
+                assert_eq!(running_audio(&authority_on(&root)), (mic, live), "{case}");
+                fs::remove_dir_all(root).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn a_failed_computer_sound_on_is_saved_only_by_its_own_retry() {
+        for (mic, system_audio) in [(true, true), (true, false), (false, true), (false, false)] {
+            for stored in [None, Some(true), Some(false)] {
+                for wanted in [true, false] {
+                    for tile_off_fails_too in [false, true] {
+                        for (name, save) in &SAVES[1..] {
+                            let case = format!(
+                                "{name}: mic {mic}, sound {system_audio}, stored {stored:?}, \
+                                 wanted {wanted}, tile off {tile_off_fails_too}"
+                            );
+                            let root = temp_test_dir("sound-choice-other-save");
+                            let mut config = SetupConfig::fresh();
+                            (config.mic, config.system_audio) = (mic, system_audio);
+                            config.system_audio_wanted = stored;
+                            atomic_write_setup(&root, &config).unwrap();
+                            let before = config.computer_sound_wanted();
+                            let mut auth = authority_on(&root);
+                            block_saves(&root);
+                            assert!(!auth.set_computer_sound(wanted));
+                            if tile_off_fails_too {
+                                assert!(!auth.set_audio_tile(false));
+                            }
+                            allow_saves(&root);
+
+                            save(&mut auth);
+
+                            let (saved_mic, saved_sound, saved_choice) = saved_audio(&root);
+                            assert_eq!(
+                                derived_system_audio_wanted(saved_mic, saved_sound, saved_choice),
+                                wanted && before,
+                                "{case}"
+                            );
+                            if wanted && !before {
+                                assert!(auth.failed_attempt(SourceKind::SystemAudio).is_some());
+                            }
+                            if tile_off_fails_too {
+                                assert_eq!((saved_mic, saved_sound), (false, false), "{case}");
+                                assert_eq!(running_audio(&auth), (false, false), "{case}");
+                            }
+                            assert!(
+                                !auth
+                                    .take_source_changes()
+                                    .contains(&(SourceKind::SystemAudio, true)),
+                                "{case}"
+                            );
+
+                            assert!(auth.retry(), "{case}");
+                            let live = wanted && !tile_off_fails_too && (mic || system_audio);
+                            assert_eq!(
+                                saved_audio(&root),
+                                (mic && !tile_off_fails_too, live, Some(wanted)),
+                                "{case}"
+                            );
+                            assert!(auth.projection().failed_sources.is_empty(), "{case}");
+                            fs::remove_dir_all(root).unwrap();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_failed_computer_sound_choice_goes_with_its_own_source_switch() {
+        for enabled in [true, false] {
+            let root = temp_test_dir("sound-choice-then-switch");
+            let mut config = SetupConfig::fresh();
+            config.system_audio_wanted = Some(false);
+            atomic_write_setup(&root, &config).unwrap();
+            let mut auth = authority_on(&root);
+            block_saves(&root);
+            assert!(!auth.set_computer_sound(true));
+            allow_saves(&root);
+
+            auth.set_source(SourceKind::SystemAudio, enabled);
+
+            assert_eq!(saved_audio(&root), (false, enabled, Some(enabled)));
+            assert!(auth.projection().failed_sources.is_empty());
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_computer_sound_off_on_its_own_switch_is_kept_by_the_next_tile_change() {
+        for stored in [None, Some(true)] {
+            for sound_off_saves in [true, false] {
+                for tile_off_saves in [true, false] {
+                    let case = format!(
+                        "stored {stored:?}, sound off saves {sound_off_saves}, \
+                         tile off saves {tile_off_saves}"
+                    );
+                    let root = temp_test_dir("switch-sound-off");
+                    let mut config = SetupConfig::fresh();
+                    (config.mic, config.system_audio) = (true, true);
+                    config.system_audio_wanted = stored;
+                    atomic_write_setup(&root, &config).unwrap();
+                    let mut auth = authority_on(&root);
+                    if !sound_off_saves {
+                        block_saves(&root);
+                    }
+                    assert!(!auth.set_source(SourceKind::SystemAudio, false));
+                    if !sound_off_saves {
+                        allow_saves(&root);
+                    }
+                    if !tile_off_saves {
+                        block_saves(&root);
+                    }
+                    assert_eq!(auth.set_audio_tile(false), tile_off_saves, "{case}");
+                    if !tile_off_saves {
+                        allow_saves(&root);
+                        assert!(auth.retry(), "{case}");
+                    }
+                    auth.take_source_changes();
+
+                    assert!(auth.set_audio_tile(true), "{case}");
+
+                    assert_eq!(
+                        sorted_changes(&mut auth),
+                        [(SourceKind::Mic, true), (SourceKind::SystemAudio, false)],
+                        "{case}"
+                    );
+                    assert_eq!(saved_audio(&root), (true, false, Some(false)), "{case}");
+                    fs::remove_dir_all(root).unwrap();
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_computer_sound_off_is_kept_when_the_microphone_goes_off_on_its_own_switch_too() {
+        use SourceKind::{Mic, SystemAudio};
+        for order in [[Mic, SystemAudio], [SystemAudio, Mic]] {
+            for saves in [true, false] {
+                let root = temp_test_dir("both-switches-off");
+                write_audio(&root, true, true);
+                let mut auth = authority_on(&root);
+                if !saves {
+                    block_saves(&root);
+                }
+                for kind in order {
+                    assert!(!auth.set_source(kind, false));
+                }
+                if !saves {
+                    allow_saves(&root);
+                }
+
+                assert!(auth.set_audio_tile(true));
+
+                let case = format!("{order:?}, saves {saves}");
+                assert_eq!(running_audio(&auth), (true, false), "{case}");
+                assert_eq!(saved_audio(&root), (true, false, Some(false)), "{case}");
+                fs::remove_dir_all(root).unwrap();
+            }
+        }
+    }
+
+    /// Any two audio switches, with either save failing, end as if both had saved:
+    /// after a retry, and after the tile is turned on again. The one exception is a
+    /// microphone on that failed and was then taken back, with nothing chosen before:
+    /// it leaves no trace, and the tile starts what it does on a new setup.
+    #[test]
+    fn failed_saves_change_nothing_about_what_audio_switches_mean_together() {
+        type Switch = (&'static str, fn(&mut SetupAuthority));
+        const SWITCHES: [Switch; 6] = [
+            ("mic on", |auth| {
+                auth.set_source(SourceKind::Mic, true);
+            }),
+            ("mic off", |auth| {
+                auth.set_source(SourceKind::Mic, false);
+            }),
+            ("sound on", |auth| {
+                auth.set_source(SourceKind::SystemAudio, true);
+            }),
+            ("sound off", |auth| {
+                auth.set_source(SourceKind::SystemAudio, false);
+            }),
+            ("tile on", |auth| {
+                auth.set_audio_tile(true);
+            }),
+            ("tile off", |auth| {
+                auth.set_audio_tile(false);
+            }),
+        ];
+        let root = temp_test_dir("switches-together");
+        let run = |start: (bool, bool, Option<bool>), steps: [(Switch, bool); 2]| {
+            let mut config = SetupConfig::fresh();
+            (config.mic, config.system_audio, config.system_audio_wanted) = start;
+            atomic_write_setup(&root, &config).unwrap();
+            let mut auth = authority_on(&root);
+            for (switch, saves) in steps {
+                if !saves {
+                    block_saves(&root);
+                }
+                switch.1(&mut auth);
+                if !saves {
+                    allow_saves(&root);
+                }
+            }
+            assert!(auth.retry());
+            let retried = (running_audio(&auth), saved_audio(&root));
+            assert!(auth.set_audio_tile(true));
+            (retried.0, (retried.1 .0, retried.1 .1), saved_audio(&root))
+        };
+        let mut wrong = Vec::new();
+        for (mic, sound) in [(true, true), (true, false), (false, true), (false, false)] {
+            for first in SWITCHES {
+                for second in SWITCHES {
+                    let start = (mic, sound, None);
+                    let names = (first.0, second.0);
+                    let all_saved = run(start, [(first, true), (second, true)]);
+                    for saves in [(true, false), (false, true), (false, false)] {
+                        if !mic && !sound && names == ("mic on", "mic off") && !saves.0 {
+                            continue;
+                        }
+                        let got = run(start, [(first, saves.0), (second, saves.1)]);
+                        if got != all_saved {
+                            wrong.push(format!(
+                                "{start:?} {names:?}, saves {saves:?}: {got:?}, not {all_saved:?}"
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        fs::remove_dir_all(&root).unwrap();
+        assert!(
+            wrong.is_empty(),
+            "{} wrong:\n{}",
+            wrong.len(),
+            wrong.join("\n")
+        );
+    }
+
+    #[test]
+    fn a_microphone_off_on_its_own_switch_keeps_computer_sound_off() {
+        for saves in [true, false] {
+            let root = temp_test_dir("mic-off-sound-off");
+            write_audio(&root, true, false);
+            let mut auth = authority_on(&root);
+            if !saves {
+                block_saves(&root);
+            }
+            assert!(!auth.set_source(SourceKind::Mic, false));
+            if !saves {
+                allow_saves(&root);
+                assert!(auth.set_wizard_step(WizardStep::Screen));
+            }
+            assert_eq!(saved_audio(&root), (false, false, Some(false)));
+
+            assert!(auth.set_audio_tile(true));
+            assert_eq!(running_audio(&auth), (true, false), "saves {saves}");
+            fs::remove_dir_all(root).unwrap();
+        }
+    }
+
+    #[test]
+    fn declining_computer_sound_that_was_never_on_is_not_a_choice_to_remember() {
+        let root = temp_test_dir("declined");
+        write_audio(&root, false, false);
+        let mut auth = authority_on(&root);
+        assert!(!auth.set_source(SourceKind::SystemAudio, false));
+        assert_eq!(saved_audio(&root), (false, false, None));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_microphone_on_does_not_bring_computer_sound_with_it() {
+        let root = temp_test_dir("mic-on-then-tile");
+        write_audio(&root, false, false);
+        let mut auth = authority_on(&root);
+        block_saves(&root);
+        assert!(!auth.set_source(SourceKind::Mic, true));
+        allow_saves(&root);
+
+        assert!(auth.set_audio_tile(true));
+
+        assert_eq!(running_audio(&auth), (true, false));
+        assert_eq!(saved_audio(&root), (true, false, Some(false)));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_newer_audio_choice_is_not_undone_by_an_older_failure() {
+        // The tile off failed; the microphone is then chosen again and saved.
+        let root = temp_test_dir("newer-mic");
+        write_audio(&root, true, true);
+        let mut auth = authority_on(&root);
+        block_saves(&root);
+        assert!(!auth.set_audio_tile(false));
+        allow_saves(&root);
+        assert!(auth.set_source(SourceKind::Mic, true));
+        assert_eq!(
+            sorted_changes(&mut auth),
+            [(SourceKind::Mic, true), (SourceKind::SystemAudio, false)]
+        );
+        assert!(auth.retry());
+        assert!(auth.take_source_changes().is_empty());
+        assert_eq!(saved_audio(&root), (true, false, Some(true)));
+        fs::remove_dir_all(root).unwrap();
+
+        // The tile off failed; computer sound chosen after it is remembered
+        // and starts nothing, as if the off had saved first.
+        for wanted in [true, false] {
+            let root = temp_test_dir("sound-after-failed-off");
+            write_audio(&root, true, true);
+            let mut auth = authority_on(&root);
+            block_saves(&root);
+            assert!(!auth.set_audio_tile(false));
+            allow_saves(&root);
+            assert!(auth.set_computer_sound(wanted));
+            assert_eq!(
+                sorted_changes(&mut auth),
+                [(SourceKind::Mic, false), (SourceKind::SystemAudio, false)]
+            );
+            assert_eq!(saved_audio(&root), (false, false, Some(wanted)));
+            assert!(auth.projection().failed_sources.is_empty());
+            fs::remove_dir_all(root).unwrap();
+        }
+
+        // Computer sound off failed with only computer sound on, then on again.
+        // That was never a tile off, so it stays on.
+        let root = temp_test_dir("sound-off-then-on");
+        write_audio(&root, false, true);
+        let mut auth = authority_on(&root);
+        block_saves(&root);
+        assert!(!auth.set_computer_sound(false));
+        allow_saves(&root);
+        assert!(auth.set_computer_sound(true));
+        assert_eq!(saved_audio(&root), (false, true, Some(true)));
+        assert_eq!(
+            auth.take_source_changes(),
+            [(SourceKind::SystemAudio, true)]
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_tile_on_waits_for_its_own_retry() {
+        for wanted in [true, false] {
+            for (name, save) in SAVES {
+                let root = temp_test_dir("tile-on-waits");
+                let mut config = SetupConfig::fresh();
+                config.screen = true;
+                config.system_audio_wanted = Some(wanted);
+                atomic_write_setup(&root, &config).unwrap();
+                let mut auth = authority_on(&root);
+                block_saves(&root);
+                assert!(!auth.set_audio_tile(true));
+                assert!(auth.take_source_changes().is_empty());
+                allow_saves(&root);
+
+                save(&mut auth);
+                if name != "retry" {
+                    assert!(
+                        auth.take_source_changes()
+                            .iter()
+                            .all(|(kind, on)| !on || *kind == SourceKind::DesktopActivity),
+                        "{name}"
+                    );
+                    assert_eq!(saved_audio(&root), (false, false, Some(wanted)), "{name}");
+                    assert_eq!(running_audio(&authority_on(&root)), (false, false));
+                    assert!(auth.retry());
+                }
+                assert!(auth
+                    .take_source_changes()
+                    .contains(&(SourceKind::Mic, true)));
+                assert_eq!(running_audio(&auth), (true, wanted), "{name}");
+                assert_eq!(saved_audio(&root), (true, wanted, Some(wanted)), "{name}");
+                fs::remove_dir_all(root).unwrap();
+            }
+        }
+    }
+
+    #[test]
+    fn computer_sound_chosen_while_a_tile_on_waits_goes_with_it() {
+        for saves in [true, false] {
+            for first in [true, false] {
+                for wanted in [true, false] {
+                    let case = format!("saves {saves}, first {first}, wanted {wanted}");
+                    let root = temp_test_dir("sound-with-waiting-tile");
+                    let mut config = SetupConfig::fresh();
+                    config.system_audio_wanted = Some(first);
+                    atomic_write_setup(&root, &config).unwrap();
+                    let mut auth = authority_on(&root);
+                    block_saves(&root);
+                    assert!(!auth.set_audio_tile(true));
+                    if saves {
+                        allow_saves(&root);
+                    }
+                    assert_eq!(auth.set_computer_sound(wanted), saves, "{case}");
+                    assert!(auth.take_source_changes().iter().all(|(_, on)| !on));
+                    assert_eq!(running_audio(&auth), (false, false), "{case}");
+                    let expected = if saves { wanted } else { first };
+                    assert_eq!(saved_audio(&root), (false, false, Some(expected)), "{case}");
+                    if !saves {
+                        allow_saves(&root);
+                    }
+
+                    assert!(auth.retry(), "{case}");
+                    assert_eq!(running_audio(&auth), (true, wanted), "{case}");
+                    assert_eq!(saved_audio(&root), (true, wanted, Some(wanted)), "{case}");
+                    fs::remove_dir_all(root).unwrap();
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn each_switch_queues_its_own_sources_once_and_the_engine_report_queues_nothing() {
+        let root = temp_test_dir("ordinary-switches");
+        write_audio(&root, true, true);
+        let mut auth = authority_on(&root);
+        assert!(
+            auth.take_source_changes().is_empty(),
+            "opening sends nothing"
+        );
+
+        assert!(auth.set_audio_tile(false));
+        assert_eq!(
+            sorted_changes(&mut auth),
+            [(SourceKind::Mic, false), (SourceKind::SystemAudio, false)]
+        );
+        assert!(auth.set_audio_tile(true));
+        assert_eq!(
+            sorted_changes(&mut auth),
+            [(SourceKind::Mic, true), (SourceKind::SystemAudio, true)]
+        );
+        assert!(auth.set_computer_sound(false));
+        assert_eq!(
+            auth.take_source_changes(),
+            [(SourceKind::SystemAudio, false)]
+        );
+        // On again for a source that already reads on restarts a stopped one.
+        assert!(auth.set_source(SourceKind::Mic, true));
+        assert_eq!(auth.take_source_changes(), [(SourceKind::Mic, true)]);
+        auth.set_source(SourceKind::Screen, false);
+        assert_eq!(auth.take_source_changes(), [(SourceKind::Screen, false)]);
+        auth.set_source(SourceKind::DesktopActivity, false);
+        assert_eq!(
+            auth.take_source_changes(),
+            [(SourceKind::DesktopActivity, false)]
+        );
+
+        // Off then on before the engine is told leaves only the latest.
+        assert!(auth.set_audio_tile(false));
+        assert!(auth.set_audio_tile(true));
+        assert_eq!(
+            sorted_changes(&mut auth),
+            [(SourceKind::Mic, true), (SourceKind::SystemAudio, false)]
+        );
+
+        auth.note_running(SourceKind::Mic, true);
+        auth.note_running(SourceKind::SystemAudio, false);
+        assert!(auth.set_wizard_step(WizardStep::Screen));
+        assert!(auth.take_source_changes().is_empty());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -2837,7 +3520,7 @@ mod desktop_activity_settings {
         assert!(!projection.desktop_activity);
         assert!(projection.desktop_activity_through_pause_save_failed);
         fs::remove_dir(root.join("setup.json.tmp")).unwrap();
-        assert!(auth.retry().saved);
+        assert!(auth.retry());
         let projection = auth.projection();
         assert!(projection.desktop_activity_through_pause);
         assert!(projection.desktop_activity);

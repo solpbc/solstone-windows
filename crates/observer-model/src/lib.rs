@@ -49,7 +49,7 @@ pub use scheme::{
 };
 pub use setup::{
     atomic_write_setup, evaluate_login_decision, load_or_classify, read_setup_read_only, CopyClass,
-    FailedSourceWrite, HandoffOverlay, LoadOutcome, LoginDecision, RegistryReadState, RetryOutcome,
+    FailedSourceWrite, HandoffOverlay, LoadOutcome, LoginDecision, RegistryReadState,
     SetupAuthority, SetupConfig, SetupSnapshot, WizardStep, CURRENT_SETUP_VERSION, SETUP_FILE_NAME,
 };
 pub use transfer_activity::{

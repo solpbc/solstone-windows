@@ -19,6 +19,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - a WebP picture that was cut short could stop your screenshots from syncing too.
 - when you renamed and edited a note around the same time in a folder you've added, your journal could miss the edit. it now gets the new text under the new name.
 - when you undid an edit to a note in a folder you've added, or put back an older copy of the note, your journal could miss the change. it now gets the text that's in the file. if either already happened to a note, your next edit to it brings your journal up to date.
+- if this PC couldn't save the change when you turned audio off and you chose "retry", home could say audio was off while your microphone and computer sound were still on, and that audio still went into your journal. now both turn off as soon as the change is saved, and computer sound stays off when you turn audio back on, if you had it off.
 
 ## [2.0.85] - 2026-12-26
 

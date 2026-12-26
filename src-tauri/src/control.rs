@@ -449,6 +449,75 @@ mod tests {
         }
     }
 
+    #[test]
+    fn publishing_setup_sends_each_source_change_once() {
+        use observer_model::setup::{atomic_write_setup, SetupConfig, WizardStep};
+        use observer_model::SourceKind;
+
+        let mut state = test_app_state(None);
+        let (tx, mut sent) = tokio::sync::mpsc::unbounded_channel();
+        state.commands = tx;
+        let mut published = || {
+            crate::ipc::publish_setup(&state);
+            let mut changes = Vec::new();
+            while let Ok(command) = sent.try_recv() {
+                match command {
+                    capture_engine::EngineCommand::SetSourceEnabled { kind, enabled } => {
+                        changes.push((kind, enabled))
+                    }
+                    other => panic!("unexpected command {other:?}"),
+                }
+            }
+            changes
+        };
+        let root = std::env::temp_dir().join(format!(
+            "solstone-test-publish-setup-{}-{}",
+            std::process::id(),
+            TEST_ID.fetch_add(1, Ordering::SeqCst)
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let mut saved = SetupConfig::fresh();
+        (saved.mic, saved.system_audio) = (true, true);
+        atomic_write_setup(&root, &saved).unwrap();
+        {
+            let mut auth = state.setup.lock().unwrap();
+            auth.set_root(root.clone());
+            auth.seed(&saved.to_snapshot());
+        }
+        assert!(published().is_empty());
+
+        let blocked = root.join("setup.json.tmp");
+        std::fs::create_dir(&blocked).unwrap();
+        assert!(!state.setup.lock().unwrap().set_audio_tile(false));
+        assert!(published().is_empty(), "nothing saved, nothing changes");
+        assert!(state.health.lock().unwrap().setup.mic);
+        std::fs::remove_dir(&blocked).unwrap();
+
+        // A save about something else carries the failed off to the engine.
+        assert!(state
+            .setup
+            .lock()
+            .unwrap()
+            .set_wizard_step(WizardStep::Done));
+        assert_eq!(
+            published(),
+            [(SourceKind::Mic, false), (SourceKind::SystemAudio, false)]
+        );
+        {
+            let health = state.health.lock().unwrap();
+            assert!(!health.setup.mic && !health.setup.system_audio);
+        }
+        assert!(published().is_empty(), "sent once");
+
+        assert!(state.setup.lock().unwrap().set_audio_tile(true));
+        assert_eq!(
+            published(),
+            [(SourceKind::Mic, true), (SourceKind::SystemAudio, true)]
+        );
+        assert!(state.health.lock().unwrap().setup.mic);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
     #[cfg(all(windows, feature = "spl2"))]
     #[tokio::test]
     async fn settle_skips_credential_access_lock_when_clean_and_clears_when_dirty() {

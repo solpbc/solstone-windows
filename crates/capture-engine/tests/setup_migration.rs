@@ -254,8 +254,7 @@ fn failed_off_is_replayed() {
 
     // Switch back to writable root
     auth.set_root(root.clone());
-    let retry_res = auth.retry();
-    assert!(retry_res.saved);
+    assert!(auth.retry());
 
     // File on disk now reflects OFF
     match load_or_classify(&root) {
@@ -310,8 +309,7 @@ fn the_two_preferences_fail_independently() {
 
     // Switch to writable root and retry
     auth.set_root(root.clone());
-    let retry_res = auth.retry();
-    assert!(retry_res.saved);
+    assert!(auth.retry());
     assert!(!auth.projection().desktop_activity_window_titles_save_failed);
     assert!(
         !auth
