@@ -150,6 +150,7 @@ struct Controls {
     fg_color: COLORREF,
     dpi: u32,
     dark: bool,
+    covered: bool,
     dispatch: std::rc::Rc<dyn Fn(WindowAction)>,
 }
 
@@ -332,7 +333,8 @@ unsafe extern "system" fn proc(
             }
             WM_SOLSTONE_COVER_THEME => {
                 controls.set_theme(hwnd, wp.0 != 0);
-                return LRESULT(0);
+                let was_covered = std::mem::replace(&mut controls.covered, lp.0 != 0);
+                return LRESULT(isize::from(was_covered));
             }
             WM_START_FRAME => {
                 controls.pending = wp.0;
@@ -457,12 +459,14 @@ pub fn install_controls(
             fg_color,
             dpi,
             dark,
+            covered: false,
             dispatch: std::rc::Rc::new(dispatch),
         });
         controls.apply_fonts();
         controls.theme_button();
         controls.layout(parent);
         crate::window_strip::forward_keys(button_hwnd);
+        crate::window_strip::forward_keys(shield);
         let raw = Box::into_raw(controls);
         if !SetWindowSubclass(parent, Some(proc), BUTTON as usize, raw as usize).as_bool() {
             let _ = DestroyWindow(button_hwnd);
@@ -616,8 +620,7 @@ pub fn show_cover(
     owner: isize,
     covered: bool,
     dark: bool,
-    title: &str,
-    action: &str,
+    words: Option<(&str, &str)>,
 ) -> bool {
     unsafe {
         let parent = HWND(owner as _);
@@ -628,7 +631,6 @@ pub fn show_cover(
         let Ok(shield) = GetDlgItem(parent, SHIELD) else {
             return false;
         };
-        let was_covered = GetWindowLongW(button, GWL_STYLE) as u32 & WS_VISIBLE.0 != 0;
         if covered {
             SendMessageW(parent, WM_START_FRAME, WPARAM(0), LPARAM(0));
             let mut r = RECT::default();
@@ -650,14 +652,16 @@ pub fn show_cover(
         if controller.SetIsVisible(!covered).is_err() {
             return false;
         }
-        SendMessageW(
+        let was_covered = SendMessageW(
             parent,
             WM_SOLSTONE_COVER_THEME,
             WPARAM(usize::from(dark)),
-            LPARAM(0),
-        );
-        let command = if covered { SW_SHOWNA } else { SW_HIDE };
-        if covered {
+            LPARAM(isize::from(covered)),
+        )
+        .0 != 0;
+        let words = words.filter(|_| covered);
+        let command = if words.is_some() { SW_SHOWNA } else { SW_HIDE };
+        if let Some((title, action)) = words {
             let _ = SetWindowTextW(heading, &HSTRING::from(title));
             let _ = SetWindowTextW(button, &HSTRING::from(action));
         }
@@ -692,7 +696,7 @@ pub fn show_cover(
             after_frame(controller, parent);
         }
         if covered && GetForegroundWindow() == parent {
-            let _ = SetFocus(button);
+            let _ = SetFocus(if words.is_some() { button } else { shield });
         } else if was_covered && !covered && GetForegroundWindow() == parent {
             use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC;
             let _ = controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);

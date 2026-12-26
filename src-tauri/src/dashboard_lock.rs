@@ -355,6 +355,7 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
     let (
         protected,
         covered,
+        wordless,
         unlocked_title,
         mut applied_title,
         document,
@@ -397,6 +398,7 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         (
             render.protected || v.page.covered() || v.pin,
             render.covered || v.page.covered(),
+            !render.covered && v.page.returning(),
             v.unlocked_title.clone(),
             v.applied_title.clone(),
             v.document.clone(),
@@ -427,6 +429,7 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
     } else {
         copy(button)
     };
+    let words = (!wordless).then_some((&*heading_copy, &*button_copy));
     let outcome = apply_cover_and_title(
         covered,
         protected,
@@ -434,7 +437,7 @@ fn paint_once(window: &WebviewWindow, is_dirty: impl Fn() -> bool) {
         &masked,
         &mut applied_title,
         |outer_title| hello::set_window_title(owner, outer_title),
-        |show| hello::show_cover(&controller, owner, show, dark, &heading_copy, &button_copy),
+        |show| hello::show_cover(&controller, owner, show, dark, words),
     );
     if let Some(v) = current(&mut device(), window.label()) {
         v.applied_title = applied_title;
@@ -681,8 +684,7 @@ pub fn install(window: &WebviewWindow, unlocked_title: String) -> tauri::Result<
                             owner,
                             show,
                             dark,
-                            &heading_copy,
-                            &button_copy,
+                            Some((&heading_copy, &button_copy)),
                         )
                     },
                 ) == CoverApplyOutcome::Applied
@@ -877,8 +879,8 @@ pub fn screen_locked(app: &tauri::AppHandle) {
     };
     if let Some(w) = app.get_webview_window(&label) {
         paint(&w);
+        watch_response(&w);
         if let Some(update) = update {
-            watch_response(&w);
             send(&w, update);
         } else {
             let _ = w.eval("window.solDashboardLock?.deviceScreenLocked()");

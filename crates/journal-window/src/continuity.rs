@@ -105,6 +105,11 @@ impl Page {
         (self.waiting && self.offline) || self.frame_failed
     }
 
+    /// Covered only until the page answers, with nothing to say yet.
+    pub fn returning(&self) -> bool {
+        self.covered() && !self.offline()
+    }
+
     pub fn message(&mut self, document: &str, message: &Value) -> Option<Action> {
         if self.retired()
             || message["version"] != WORDS["messageVersion"]
@@ -223,6 +228,21 @@ mod tests {
         page.frame_failed();
         page.hide();
         assert!(!page.retry_frame() && page.covered());
+    }
+    #[test]
+    fn a_kept_page_comes_back_under_a_cover_with_nothing_to_say() {
+        let mut page = Page {
+            document: Some("doc".into()),
+            ..Default::default()
+        };
+        assert!(!page.returning());
+        page.hide();
+        assert!(page.returning());
+        page.show();
+        assert!(page.covered() && page.returning());
+        let showing = page.deadline().unwrap();
+        assert!(page.silent(showing));
+        assert!(page.covered() && !page.returning());
     }
     #[test]
     fn one_automatic_recovery_until_a_current_answer() {
