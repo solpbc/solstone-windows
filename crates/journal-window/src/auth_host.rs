@@ -1291,7 +1291,9 @@ mod tests {
         }
 
         // 2. Superseding auth.prepare settles prior in-flight auth.authorize and frees its port.
-        {
+        // A neighbouring test can take the freed port first, so try again with a new one. A port
+        // the broker did not free stays taken on every attempt.
+        for attempt in 1..=5 {
             let opened = Arc::new((Mutex::new(false), Condvar::new()));
             let opened_cb = Arc::clone(&opened);
             let broker = make_broker(move |_| {
@@ -1333,6 +1335,10 @@ mod tests {
                     "preferences": [{"mode": "loopback", "host": "127.0.0.1", "path": "/cb", "port": port1}]
                 })),
             });
+            if prep2["outcome"] == "unavailable" && attempt < 5 {
+                t.join().unwrap();
+                continue;
+            }
             assert_eq!(prep2["outcome"], "ready");
             assert_eq!(
                 prep2["redirect_uri"],
@@ -1344,6 +1350,7 @@ mod tests {
                 json!({"type": "auth.result", "id": "a2", "outcome": "cancelled"})
             );
             broker.tear_down();
+            break;
         }
 
         // 3. Window teardown settles in-flight auth.authorize as cancelled.
