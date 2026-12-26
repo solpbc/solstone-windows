@@ -381,6 +381,12 @@ html:has(.desk-shell) #app {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* Narrow panes stack the mark label above its card so both chips stay inside. */
+.desk-shell[data-width="phone"] .value-row:has(> .mark-card) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 6px !important;
+}
+
 /* The smallest window with large text has room for one tile, or a label with its
    value below. */
 @media (max-width: 300px) {
@@ -389,6 +395,19 @@ html:has(.desk-shell) #app {
   .glow-guide-grid,
   .value-row {
     grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .desk-shell:not([data-row="home"]) .desk-deck:has(.mark-card) {
+    margin-inline: 8px;
+    padding-inline: 10px;
+  }
+
+  .desk-shell section:has(.mark-card) {
+    padding-inline: 8px !important;
+  }
+
+  .desk-shell .mark-card {
+    padding-inline: 12px;
   }
 
   .frequency-row,
