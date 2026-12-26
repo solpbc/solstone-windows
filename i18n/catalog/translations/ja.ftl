@@ -38,13 +38,13 @@ windows.about.unknown = ジャーナルのバージョン不明
 
 windows.addmore.browseall = ジャーナルのすべてのインポート機能を見る
 
-windows.addmore.browsealldesc = 日記、ブログ、AIチャット、メモ、からだのデータ
+windows.addmore.browsealldesc = 日記アプリ、ブログ、AIチャット、メモ、からだのデータ
 
 windows.addmore.choosefiles = このPCのファイルを選択
 
 windows.addmore.choosefilesdesc = PDF、音声、画像、またはアプリのエクスポート
 
-windows.addmore.devicesunavailable = 現在、これらのソースを使っているほかのデバイスを読み込めませんでした。
+windows.addmore.devicesunavailable = 現在、これらのソースを使っているほかのデバイスを読み込めません。
 
 windows.addmore.empty = "{ $query }"に一致するものはありません。
 
@@ -64,7 +64,7 @@ windows.addmore.localcodexdesc = Codexで入力した内容、その前の返答
 
 windows.addmore.localfoldersdesc = 選んだフォルダのメモ、書類、画像
 
-windows.addmore.localobsidiandesc = ローカルの保管庫 (Vault)にあるMarkdownのメモ
+windows.addmore.localobsidiandesc = ローカルの保管庫（Vault）にあるMarkdownのメモ
 
 windows.addmore.localscreendesc = 画面とアプリのアクティビティ
 
@@ -72,9 +72,9 @@ windows.addmore.localscreenshotsdesc = このPCに保存されたスクリーン
 
 windows.addmore.needsjournal = ジャーナルが必要です
 
-windows.addmore.offlinenote = 現在、ジャーナルに接続できませんでした。このPCのソースとファイルのインポートは引き続き使えます。
+windows.addmore.offlinenote = 現在、ジャーナルに接続できません。このPCのソースとファイルのインポートは引き続き使えます。
 
-windows.addmore.openfailed = 現在、ジャーナルを開けませんでした。もう一度お試しください。
+windows.addmore.openfailed = 現在、ジャーナルを開けません。もう一度お試しください。
 
 windows.addmore.openimports = ジャーナルでインポートを開く
 
@@ -114,9 +114,9 @@ windows.agents.checkingdetail = { $agent }のセッションを確認してい�
 
 windows.agents.choicehelper = "オンのままにする"では、既存の履歴がジャーナルに入り、新しいセッションのためにソースはオンのままになります。"1回だけインポート"では、既存の履歴を1回取り込み、ソースはオフのままです。
 
-windows.agents.claudecodebreath = solstoneアプリは、Claude Codeで入力した内容をその前の返答と一緒に受け取り、セッションで30分間やり取りがないと、そのセッションの最後の返答も受け取ります。そのすべてがジャーナルに入ります。ツールの出力と、非対話型のセッションやSDKのセッションは含めません。Claude Codeに残っている会話履歴より古いプロンプトは、返答なしで届きます。
+windows.agents.claudecodebreath = solstoneアプリは、Claude Codeで入力した内容をその前の返答と一緒に受け取り、セッションで30分間やり取りがないと、そのセッションの最後の返答も受け取ります。そのすべてがジャーナルに入ります。ツールの出力と、非対話型またはSDKのセッションは含めません。Claude Codeに残っている会話履歴より古いプロンプトは、返答なしで届きます。
 
-windows.agents.codexbreath = solstoneアプリは、Codexで入力した内容をその前の返答と一緒に受け取り、セッションで30分間やり取りがないと、そのセッションの最後の返答も受け取ります。そのすべてがジャーナルに入ります。ツールの出力と、非対話型のセッションやSDKのセッションは含めません。
+windows.agents.codexbreath = solstoneアプリは、Codexで入力した内容をその前の返答と一緒に受け取り、セッションで30分間やり取りがないと、そのセッションの最後の返答も受け取ります。そのすべてがジャーナルに入ります。ツールの出力と、非対話型またはSDKのセッションは含めません。
 
 windows.agents.importing = 履歴をインポートしています…
 
@@ -166,7 +166,7 @@ windows.dashboardlock.options = デバイスの設定を開く
 
 windows.dashboardlock.paused = ダッシュボードのロックはオンですが、現在Windows Helloが設定されていないため、このアプリはダッシュボードをロックできません。ジャーナルのPINを設定している場合は、PINによるロックは有効です。"設定"の"サインイン オプション"でWindows Helloを設定するか、ここでダッシュボードのロックをオフにしてください。
 
-windows.dashboardlock.pausedunavailable = ダッシュボードのロックはオンですが、現在このPCではデバイスのロック解除を利用できないため、このアプリはダッシュボードをロックできません。ジャーナルのPINでは引き続きロックできます。まだ設定していない場合はジャーナルの設定で設定するか、ここでダッシュボードのロックをオフにしてください。
+windows.dashboardlock.pausedunavailable = ダッシュボードのロックはオンですが、現在このPCではデバイスのロック解除が利用できないため、このアプリはダッシュボードをロックできません。ジャーナルのPINでは引き続きロックできます。まだ設定していない場合はジャーナルの設定で設定するか、ここでダッシュボードのロックをオフにしてください。
 
 windows.dashboardlock.pin = 代わりにジャーナルのPINを使う
 
@@ -394,7 +394,7 @@ windows.folders.alreadyadded = { $folder }はすでに追加されています�
 
 windows.folders.back = フォルダ
 
-windows.folders.backfillstatus = 以前の日は、最近の日のあとで処理されます。進行状況は、ジャーナルの"状態"で確認できます。
+windows.folders.backfillstatus = それより前の日は、最近の日のあとで処理されます。進行状況は、ジャーナルの"状態"で確認できます。
 
 windows.folders.bringinmany = { $count }件を取り込む
 
@@ -412,7 +412,7 @@ windows.folders.chooseatleastone = 取り込む種類を1つ以上選んでく�
 
 windows.folders.cloud.confirmaction = オンラインのみのファイルをダウンロード
 
-windows.folders.cloud.confirmbody = オンにすると、内容を取り込めるファイルがダウンロードされ、ジャーナルに入れられるようになります。ジャーナルにファイルが入ると、solstoneアプリは、ダウンロードしたコピーに変更がなければ、それを削除して空き容量を増やすようwindowsに依頼します。すでに持っていたファイルや、このPCに残すことにしたファイルはそのまま残ります。従量制課金接続のときと、バッテリー節約機能がオンの間は、ダウンロードは一時停止します。
+windows.folders.cloud.confirmbody = オンにすると、内容を取り込めるファイルがダウンロードされ、ジャーナルに入れられるようになります。ジャーナルにファイルが入ると、solstoneアプリは、ダウンロードしたコピーに変更がなければ、それを削除して空き容量を増やすようwindowsに依頼します。すでに持っていたファイル、またはこのPCに残すことにしたファイルはそのまま残ります。従量制課金接続のときと、バッテリー節約機能がオンの間は、ダウンロードは一時停止します。
 
 windows.folders.cloud.confirmsize = 約{ $size }をダウンロードします。
 
@@ -424,7 +424,7 @@ windows.folders.cloud.downloadingone = オンラインのみのファイル1個�
 
 windows.folders.cloud.heading = オンラインのみのファイル
 
-windows.folders.cloud.offnote = オンラインのみのファイルは、このPCで開くか、これをオンにするまでクラウドに残ります。種類やサイズのために詳細のみで入るファイルは、ダウンロードせずにそのまま入ります。
+windows.folders.cloud.offnote = オンラインのみのファイルは、このPCで開くか、これをオンにするまでクラウドに残ります。種類またはサイズにより詳細のみで入るファイルは、ダウンロードせずにそのまま入ります。
 
 windows.folders.cloud.onnote = 内容を取り込めるファイルだけがダウンロードされます。ジャーナルにファイルが入ると、solstoneアプリは、ダウンロードしたコピーに変更がなければ、それを削除して空き容量を増やすようwindowsに依頼します。従量制課金接続のときと、バッテリー節約機能がオンの間は、ダウンロードは一時停止します。
 
@@ -520,7 +520,7 @@ windows.folders.kind.other.desc = インストーラー、音声、動画、そ�
 
 windows.folders.kind.photos = 写真
 
-windows.folders.kind.photos.desc = 写真とその他の画像。
+windows.folders.kind.photos.desc = 写真とそのほかの画像。
 
 windows.folders.kind.screenshots = スクリーンショット
 
@@ -562,13 +562,13 @@ windows.folders.overlapchoose = 別のフォルダを選択
 
 windows.folders.overlapfact.folder = { $name }フォルダと重なっています。
 
-windows.folders.overlapfact.obsidian = Obsidianの保管庫 (Vault)"{ $name }"と重なっています。
+windows.folders.overlapfact.obsidian = Obsidianの保管庫（Vault）"{ $name }"と重なっています。
 
 windows.folders.overlapfact.screenshots = スクリーンショットのフォルダ（{ $name }）と重なっています。
 
 windows.folders.overlapheading.folder = このフォルダは{ $name }フォルダと重なっています。
 
-windows.folders.overlapheading.obsidian = このフォルダはObsidianの保管庫 (Vault)"{ $name }"と重なっています。
+windows.folders.overlapheading.obsidian = このフォルダはObsidianの保管庫（Vault）"{ $name }"と重なっています。
 
 windows.folders.overlapheading.screenshots = このフォルダはスクリーンショットのフォルダ（{ $name }）と重なっています。
 
@@ -640,7 +640,7 @@ windows.folders.photos.statusoriginals = { $count ->
        *[other] 元のファイル{ $display }個を選択済み
     }
 
-windows.folders.photos.statuspaused = 写真の選択は一時停止中です。写真は入っていません。
+windows.folders.photos.statuspaused = 写真の選択は一時停止中です。現在は写真は入りません。
 
 windows.folders.photos.statusscanning = 写真の詳細をスキャンしています… スキャン中は、写真は入りません。
 
@@ -832,7 +832,7 @@ windows.glow.state.notready = このデバイスでは、glowの準備がまだ�
 
 windows.glow.state.notready.retry = 再試行
 
-windows.glow.state.openfailed = 現在、glowを開けませんでした。しばらくしてから、もう一度お試しください。
+windows.glow.state.openfailed = 現在、glowを開けません。しばらくしてから、もう一度お試しください。
 
 windows.glow.state.savefailed.generic = このデバイスにglowを保存できませんでした。しばらくしてから、もう一度お試しください。
 
@@ -859,7 +859,7 @@ windows.home.discoverynotnow = 今はしない
 windows.home.discoveryobsidianheading = このPCで見つかりました: Obsidian
 
 windows.home.discoveryobsidianmany = { $count ->
-       *[other] このPCでObsidianの保管庫 (Vault)が{ $display }個見つかりました。
+       *[other] このPCでObsidianの保管庫（Vault）が{ $display }個見つかりました。
     }
 
 windows.home.discoveryobsidianone = Obsidianをオンにすると、{ $vault }のメモをジャーナルに取り込めます。
@@ -1028,7 +1028,7 @@ windows.import.discovery.detailsb1 = 調べるのは、選んだフォルダの�
 
 windows.import.discovery.detailsb2 = 項目の中身を読み取ることも、アーカイブを展開することも、ファイル名、パス、一致した結果をこのコンピューターの外に送信することもありません。
 
-windows.import.discovery.detailsb3 = クラウド上のみのファイル、ダウンロード中のファイル、隠しファイル、リンク、暗号化されたアーカイブや読み取れないアーカイブはスキップします。
+windows.import.discovery.detailsb3 = クラウド上のみのファイル、ダウンロード中のファイル、隠しファイル、リンク、暗号化されたアーカイブまたは読み取れないアーカイブはスキップします。
 
 windows.import.discovery.detailsb4 = 同期中のフォルダとは別のものです。確認をオフにしても、それらのフォルダには影響しません。
 
@@ -1168,7 +1168,7 @@ windows.import.discovery.scopedefault = ジャーナルがインポートでき�
 
 windows.import.discovery.scopemanual = ジャーナルがインポートできるエクスポートがないか確認する、ローカルフォルダを選択してください。確認では、ファイル名と、そこにあるローカルのZIPファイル内のファイル一覧を、関係のないZIPファイルも含めて読み取ります。項目の中身は開かれず、項目を選ぶまで何もジャーナルに送られません。
 
-windows.import.discovery.skippedbody = solstoneアプリは、何も勝手にダウンロードされないように、クラウド上のみのファイルをスキップします。ダウンロード中のファイル、リンク、非表示の項目、暗号化されたZIPファイルや読み取れないZIPファイル、一覧の上限を超えるアーカイブもスキップし、非常に大きなフォルダで確認の上限に達した場合は、残りの項目もスキップします。
+windows.import.discovery.skippedbody = solstoneアプリは、何も勝手にダウンロードされないように、クラウド上のみのファイルをスキップします。ダウンロード中のファイル、リンク、非表示の項目、暗号化されたZIPファイルまたは読み取れないZIPファイル、一覧の上限を超えるアーカイブもスキップし、非常に大きなフォルダで確認の上限に達した場合は、残りの項目もスキップします。
 
 windows.import.discovery.skippedcounted = { $count ->
        *[other] { $folder }で、確認できなかった{ $count }件をスキップしました。
@@ -1210,13 +1210,13 @@ windows.import.errorexpired = この未完了のインポートは、もうジ�
 
 windows.import.errornospace = ジャーナルのある場所に、このファイルを入れる十分な空きがないか、そこで待機している未完了のインポートが多すぎます。空き容量を増やすか、ほかのインポートを終わらせてから、もう一度お試しください。
 
-windows.import.errorunreadable = このPCにある待機中のコピーを読み取れなくなりました。コピーを外して、ファイルを選び直してください。
+windows.import.errorunreadable = このPCにある待機中のコピーを読み取れなくなりました。コピーを削除して、ファイルを選び直してください。
 
 windows.import.expiredword = 期限切れ
 
 windows.import.holdoffline = ジャーナルの再接続を待っています。
 
-windows.import.intro = ここで選んだファイルや、このウィンドウにドロップしたファイルを追加します。ジャーナルが種類を判別します。
+windows.import.intro = ここで選んだファイル、またはこのウィンドウにドロップしたファイルを追加します。ジャーナルが種類を判別します。
 
 windows.import.morehelper = ジャーナルにあるガイド、オプション、インポート履歴
 
@@ -1250,7 +1250,7 @@ windows.import.reviewdetail = ジャーナルに保存されました。プレ�
 
 windows.import.reviewdetailbody = ジャーナルに保存されました。ジャーナルが待機中のコピーを削除する前に、1時間以内に確認してください。
 
-windows.import.reviewexpired = ジャーナルにある待機中のコピーは期限切れになりました。ファイルはまだこのデバイスで保管しています。
+windows.import.reviewexpired = ジャーナルにある待機中のコピーは期限切れになりました。ファイルは引き続きこのデバイスで保管しています。
 
 windows.import.rowchecking = ファイル全体を確認しています
 
@@ -1476,17 +1476,17 @@ windows.notices.toggle = このPCの通知
 
 windows.notices.unpaired = 通知履歴を読むには、先にジャーナルをペアリングしてください。
 
-windows.obsidian.chooseobsidianvault = Obsidianの保管庫 (Vault)を選択
+windows.obsidian.chooseobsidianvault = Obsidianの保管庫（Vault）を選択
 
-windows.obsidian.vault = 保管庫 (Vault)
+windows.obsidian.vault = 保管庫（Vault）
 
-windows.obsidian.warning = ジャーナルには、別のデバイスの"{ $vault }"という名前の保管庫 (Vault)がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
+windows.obsidian.warning = ジャーナルには、別のデバイスの"{ $vault }"という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
 
-windows.obsidian.warningdate = ジャーナルには、別のデバイスの"{ $vault }"という名前の保管庫 (Vault)がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
+windows.obsidian.warningdate = ジャーナルには、別のデバイスの"{ $vault }"という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
 
-windows.obsidian.warningdevice = ジャーナルには、{ $device }の"{ $vault }"という名前の保管庫 (Vault)がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
+windows.obsidian.warningdevice = ジャーナルには、{ $device }の"{ $vault }"という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
 
-windows.obsidian.warningdevicedate = ジャーナルには、{ $device }の"{ $vault }"という名前の保管庫 (Vault)がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
+windows.obsidian.warningdevicedate = ジャーナルには、{ $device }の"{ $vault }"という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
 
 windows.pair.abandon = ペアリングを最初からやり直しますか？
 
@@ -1542,7 +1542,7 @@ windows.pair.pending = 進行状況はこのデバイスに残っています。
 
 windows.pair.restart = ペアリングを最初からやり直す
 
-windows.pair.retained = ペアリングはまだこのデバイスに残っています。ジャーナルが実行中であることを確認して、もう一度お試しください。
+windows.pair.retained = ペアリングは引き続きこのデバイスに残っています。ジャーナルが実行中であることを確認して、もう一度お試しください。
 
 windows.pair.storagebody = このPCで、ペアリングの詳細の読み取りまたは保存ができませんでした。
 
