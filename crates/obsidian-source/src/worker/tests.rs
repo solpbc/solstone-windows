@@ -992,6 +992,25 @@ async fn an_off_that_cant_be_saved_counts_at_once_and_is_saved_later() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn an_off_of_a_source_never_turned_on_is_saved_later_too() {
+    let mut f = fixture();
+    let state = f.temp.path().join("state");
+    let saved = state.join("source.json");
+    assert!(!saved.exists());
+    // Where the new file is first written, so that nothing at all is saved.
+    let blocked = state.join(".source.json.tmp");
+    fs::create_dir_all(blocked.join("in-the-way")).unwrap();
+    f.worker.turn_off().await;
+    assert!(!saved.exists());
+    fs::remove_dir_all(&blocked).unwrap();
+    tokio::spawn(f.worker.run());
+    tokio::time::sleep(OFF_RETRY + TICK).await;
+    // An older store put back later is told apart from this one by it.
+    let saved: serde_json::Value = serde_json::from_slice(&fs::read(&saved).unwrap()).unwrap();
+    assert_eq!(saved["enabled"], false);
+}
+
+#[tokio::test(start_paused = true)]
 async fn an_off_still_waiting_at_quit_is_saved() {
     let mut f = fixture();
     write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);

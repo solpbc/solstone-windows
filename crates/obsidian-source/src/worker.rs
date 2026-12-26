@@ -484,16 +484,16 @@ impl<J: Journal> Worker<J> {
         }
     }
 
-    /// Whether the source is off in what is saved, or nothing is saved.
+    /// Whether the source is off in what is saved.
     async fn is_off_on_disk(&self) -> bool {
         let source = self.root.join("source.json");
-        tokio::task::spawn_blocking(move || match std::fs::read(source) {
-            Ok(bytes) => serde_json::from_slice::<serde_json::Value>(&bytes)
-                .is_ok_and(|saved| saved["enabled"] == false),
-            Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+        tokio::task::spawn_blocking(move || {
+            let saved = std::fs::read(source).ok()?;
+            let saved: serde_json::Value = serde_json::from_slice(&saved).ok()?;
+            saved["enabled"].as_bool()
         })
         .await
-        .unwrap_or(false)
+        .is_ok_and(|enabled| enabled == Some(false))
     }
 
     /// Turn the source off, and save that. It is off from now on either way.
