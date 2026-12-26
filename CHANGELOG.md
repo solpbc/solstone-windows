@@ -21,6 +21,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - when you undid an edit to a note in a folder you've added, or put back an older copy of the note, your journal could miss the change. it now gets the text that's in the file. if either already happened to a note, your next edit to it brings your journal up to date.
 - if this PC couldn't save the change when you turned audio off and you chose "retry", home could say audio was off while your microphone and computer sound were still on, and that audio still went into your journal. now both turn off as soon as the change is saved, and computer sound stays off when you turn audio back on, if you had it off.
 - when the installer runs over an existing install, which is also what `winget upgrade` does, it can fail to put everything back. before, things still waiting to go into your journal, like audio, screen, imports, browser pages and notes, could then be deleted when the app started again later. starting the app no longer deletes them.
+- if the app closed while syncing an online-only photo, the copy it downloaded could keep taking up space on your computer.
 
 ## [2.0.85] - 2026-12-26
 

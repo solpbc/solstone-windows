@@ -262,6 +262,29 @@ pub trait FolderPlatform: Send + Sync + 'static {
         CloudFetchOutcome::Failed
     }
 
+    /// Selected photos must identify the file on the handle that did the download.
+    fn fetch_cloud_photo(
+        &self,
+        root: &Path,
+        path: &Path,
+        timeout: Duration,
+        _stamp: &mut Option<PhotoStamp>,
+    ) -> CloudFetchOutcome {
+        self.fetch_from_cloud(root, path, timeout)
+    }
+
+    fn release_cloud_job(&self, job: &crate::CloudReleaseJob) -> CloudReleaseOutcome {
+        if job.photo_inode.is_some() {
+            return CloudReleaseOutcome::KeepLocal;
+        }
+        self.release_cloud_download(
+            &job.root,
+            &job.abs_path,
+            job.expected_size,
+            job.expected_mtime_ns,
+        )
+    }
+
     /// Release the local copy of a file that THIS app previously downloaded,
     /// only if its size and modification time are still `(expected_size,
     /// expected_mtime_ns)` and neither the file nor an ancestor folder is pinned
@@ -317,11 +340,15 @@ pub trait FolderPlatform: Send + Sync + 'static {
     }
 }
 
-/// Callback invoked immediately when `PlatformPhotoEdge` triggers a
-/// `CloudFetchOutcome::Downloaded` hydration for a selected photo, receiving
-/// `(rel_path, size_bytes, mtime_ns)` so the caller can persist a crash-safe
-/// release record before decode or upload starts.
-pub type OnCloudHydrated = Arc<dyn Fn(&str, u64, i128) + Send + Sync>;
+#[derive(Clone, Copy)]
+pub struct PhotoStamp {
+    pub inode: (u64, u64),
+    pub size_bytes: u64,
+    pub mtime_ns: i128,
+}
+
+/// Called after a selected download, before decode or upload.
+pub type OnCloudHydrated = Arc<dyn Fn(&Path, &str, PhotoStamp) + Send + Sync>;
 
 /// Pure-tier `PhotoEdge` adapter over [`FolderPlatform`].
 ///
@@ -435,16 +462,17 @@ impl PlatformPhotoEdge {
             if !allow_remote {
                 return Err(PhotoPrepareFailure::CloudWaiting);
             }
-            match self
-                .platform
-                .fetch_from_cloud(&canonical_root, &abs_path, CLOUD_PER_FILE_TIMEOUT)
-            {
+            let mut stamp = None;
+            match self.platform.fetch_cloud_photo(
+                &canonical_root,
+                &abs_path,
+                CLOUD_PER_FILE_TIMEOUT,
+                &mut stamp,
+            ) {
                 CloudFetchOutcome::Downloaded => {
                     self.counters.record_remote_hydration();
-                    if let Ok(post_meta) = fs::symlink_metadata(&abs_path)
-                        && let Some(ref hook) = self.on_cloud_hydrated
-                    {
-                        hook(rel_path, post_meta.len(), metadata_mtime_ns(&post_meta));
+                    if let (Some(stamp), Some(hook)) = (stamp, &self.on_cloud_hydrated) {
+                        hook(&canonical_root, rel_path, stamp);
                     }
                 }
                 CloudFetchOutcome::AlreadyLocal => {}
@@ -486,7 +514,7 @@ impl PlatformPhotoEdge {
     }
 }
 
-fn validate_confined_rel_path(rel_path: &str) -> Option<Vec<&str>> {
+pub(crate) fn validate_confined_rel_path(rel_path: &str) -> Option<Vec<&str>> {
     if rel_path.is_empty()
         || rel_path.starts_with('/')
         || rel_path.ends_with('/')
@@ -516,16 +544,6 @@ fn map_open_error(err: io::Error) -> PhotoPrepareFailure {
     } else {
         PhotoPrepareFailure::Unavailable(err.to_string())
     }
-}
-
-fn metadata_mtime_ns(meta: &fs::Metadata) -> i128 {
-    meta.modified()
-        .ok()
-        .map(|t| match t.duration_since(UNIX_EPOCH) {
-            Ok(d) => d.as_nanos() as i128,
-            Err(e) => -(e.duration().as_nanos() as i128),
-        })
-        .unwrap_or(0)
 }
 
 impl PhotoEdge for PlatformPhotoEdge {
