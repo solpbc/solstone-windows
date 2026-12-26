@@ -388,6 +388,22 @@
   gap: 6px;
 }
 
+@media (max-width: 480px) {
+  .setup-frame .setup-footer {
+    padding-inline: 20px;
+  }
+
+  .setup-frame .wizard-progress {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .setup-frame .setup-progress-text {
+    margin-inline-start: 0;
+  }
+}
+
 .setup-frame .setup-dot {
   display: inline-block;
   box-sizing: border-box;
