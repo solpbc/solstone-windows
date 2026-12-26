@@ -1842,6 +1842,8 @@ where
                 );
             }
             crate::windows::OpenOutcome::FocusedExisting => {}
+            // Not opened yet, so setup keeps offering it.
+            crate::windows::OpenOutcome::Closed => return Ok(()),
             crate::windows::OpenOutcome::OpenedSettings => {
                 return Err("setup connection changed".into());
             }

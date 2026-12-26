@@ -202,6 +202,16 @@ fn clear_unopened(intent: &str) {
     }
 }
 
+/// The owner closed this notice's window, so nothing opens it again by itself.
+fn forget_stored(dir: &std::path::Path, record: &OpenRecord) {
+    let _tap = lock_tap();
+    if storage::read_pending(dir)
+        .is_some_and(|(id, digest)| id == record.id && digest == record.digest)
+    {
+        storage::remove_pending_file(dir);
+    }
+}
+
 /// Store a validated notice and open it when the scope digest matches.
 pub async fn accept(app: &tauri::AppHandle, id: &str, digest: &str) {
     let _gate = OPEN_GATE.lock().await;
@@ -406,6 +416,13 @@ async fn open_tap_locked(app: &tauri::AppHandle, expected_binding: &str, record:
             drop(guard);
             clear_unopened(&record.intent);
             show_notice_recovery().await;
+        }
+        Ok(crate::windows::OpenOutcome::Closed) => {
+            drop(guard);
+            clear_unopened(&record.intent);
+            let (dir, closed) = (data_dir(app), record.clone());
+            let _ =
+                tauri::async_runtime::spawn_blocking(move || forget_stored(&dir, &closed)).await;
         }
         Err(
             crate::windows::OpenJournalError::ConnectionChanged
@@ -877,6 +894,24 @@ mod tests {
     use super::*;
 
     const ID_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    #[test]
+    fn closing_the_window_forgets_only_its_own_notice() {
+        const ID_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+        let dir = tempfile::tempdir().unwrap();
+        let digest = group_digest("binding", "gen-1");
+        storage::store_pending(dir.path(), ID_A, &digest).unwrap();
+        let notice = |id: &str| OpenRecord {
+            id: id.into(),
+            digest: digest.clone(),
+            intent: "intent".into(),
+            opened: false,
+        };
+        forget_stored(dir.path(), &notice(ID_B));
+        assert!(storage::read_pending(dir.path()).is_some());
+        forget_stored(dir.path(), &notice(ID_A));
+        assert!(storage::read_pending(dir.path()).is_none());
+    }
 
     #[test]
     fn pending_matches_binding_respects_opened_memory_and_scope_digest() {

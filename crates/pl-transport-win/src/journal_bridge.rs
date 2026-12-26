@@ -119,12 +119,29 @@ impl JournalBridgeHandle {
         // Listener::drop sends shutdown after the last window goes away.
     }
 
-    pub async fn shutdown_and_wait(mut self) {
+    /// Shut down once the closed window has let go of the listener, so its port
+    /// is free for the next one.
+    pub async fn shutdown_after_window(mut self) {
+        self.end_status_task().await;
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            while Arc::strong_count(&self.inner) > 1 {
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        })
+        .await;
+        self.shutdown_and_wait().await;
+    }
+
+    async fn end_status_task(&mut self) {
         self.lifecycle.retire();
         if let Some(task) = self.status_task.take() {
             task.abort();
             let _ = task.await;
         }
+    }
+
+    pub async fn shutdown_and_wait(mut self) {
+        self.end_status_task().await;
         let Some(listener) = Arc::get_mut(&mut self.inner) else {
             tracing::warn!("journal listener retained until window destruction");
             return;
@@ -815,8 +832,21 @@ mod tests {
         )
         .await
         .expect("Some(0) start");
-        assert_ne!(zero.port(), 0);
-        zero.shutdown_and_wait().await;
+        let port = zero.port();
+        assert_ne!(port, 0);
+        // The window lets go a moment later. That is seen, not waited out.
+        let window = zero.hold_until_destroyed();
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            drop(window);
+        });
+        tokio::time::timeout(
+            std::time::Duration::from_secs(1),
+            zero.shutdown_after_window(),
+        )
+        .await
+        .expect("shut down as soon as the window let go");
+        assert!(std::net::TcpListener::bind(("127.0.0.1", port)).is_ok());
 
         // Reopen with preferred_port reuses the exact released port (unless another
         // process grabbed it, so hold a reservation first or bind right after drop).

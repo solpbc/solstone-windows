@@ -423,6 +423,7 @@ mod tests {
             uploader_slot: tokio::sync::Mutex::new(pl_transport_win::UploaderSlot::new()),
             credential_access: tokio::sync::Mutex::new(None),
             journal_open_lock: Arc::new(tokio::sync::Mutex::new(())),
+            journal_loads_closed: AtomicU64::new(0),
             journal_window: std::sync::Mutex::new(Default::default()),
             journal_import_host: std::sync::Mutex::new(None),
             journal_bridge: Arc::new(std::sync::Mutex::new(None)),
@@ -2431,6 +2432,52 @@ mod tests {
             crate::ipc::setup_journal_error_token(&err),
             "setup_browser_failed"
         );
+        stop_native_browser(&state).await;
+    }
+
+    #[tokio::test]
+    async fn closing_the_window_before_its_page_came_is_no_failure() {
+        let (state, _) = native_browser_fixture().await;
+        let surface = FakeJournalSurface::new();
+        let guard = state.journal_open_lock.lock().await;
+        let outcome = crate::windows::open_journal_locked(
+            &guard,
+            &state,
+            &surface,
+            crate::windows::OpenIntent::Normal(None),
+            None,
+            || async { pl_transport_win::SocialJoinCapability::Unreachable },
+            |_, _| async { Ok(crate::windows::LaunchOutcome::Closed) },
+        )
+        .await;
+        drop(guard);
+        assert!(matches!(outcome, Ok(crate::windows::OpenOutcome::Closed)));
+        assert_eq!(surface.settings_opened.load(Ordering::SeqCst), 0);
+        assert!(state.journal_bridge.lock().unwrap().is_none());
+
+        // A press that waited behind the closed window ends with it.
+        let guard = state.journal_open_lock.lock().await;
+        let press = || {
+            crate::windows::open_journal_inner_with_probe(
+                &state,
+                &surface,
+                None,
+                crate::windows::OpenIntent::Normal(None),
+                || async { pl_transport_win::SocialJoinCapability::Unreachable },
+            )
+        };
+        let (waited, ()) = tokio::join!(biased; press(), async {
+            state.journal_loads_closed.fetch_add(1, Ordering::SeqCst);
+            drop(guard);
+        });
+        assert!(matches!(waited, Ok(crate::windows::OpenOutcome::Closed)));
+        assert!(state.journal_bridge.lock().unwrap().is_none());
+
+        // The next one opens it.
+        assert!(matches!(
+            press().await,
+            Ok(crate::windows::OpenOutcome::Created)
+        ));
         stop_native_browser(&state).await;
     }
 

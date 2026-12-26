@@ -44,6 +44,8 @@ pub struct AppState {
     /// Serializes journal opens so parallel user triggers open one journal window,
     /// not two.
     pub journal_open_lock: Arc<tokio::sync::Mutex<()>>,
+    /// How often the owner closed a journal window that was still loading.
+    pub journal_loads_closed: std::sync::atomic::AtomicU64,
     /// The journal window's label per attempt, and the one that opened.
     pub journal_window: Mutex<journal_window::JournalWindowLabels>,
     /// Active journal window's label and host bridge, cleared only when that
@@ -1299,6 +1301,7 @@ pub fn run(
                 uploader_slot: tokio::sync::Mutex::new(slot),
                 credential_access: tokio::sync::Mutex::new(credential_access),
                 journal_open_lock: Arc::new(tokio::sync::Mutex::new(())),
+                journal_loads_closed: std::sync::atomic::AtomicU64::new(0),
                 journal_window: Mutex::new(Default::default()),
                 journal_import_host: Mutex::new(None),
                 journal_bridge: Arc::new(Mutex::new(None)),

@@ -590,6 +590,8 @@ pub(crate) enum OpenOutcome {
     Created,
     FocusedExisting,
     OpenedSettings,
+    /// The owner closed the window before its page came.
+    Closed,
 }
 
 /// Outcome returned by the window-launch seam of [`open_journal_locked`].
@@ -597,6 +599,8 @@ pub(crate) enum OpenOutcome {
 pub(crate) enum LaunchOutcome {
     Opened,
     HeadlessTest,
+    /// The window was closed before its page came.
+    Closed,
 }
 
 fn journal_open_leads_to_settings(state: &crate::app::AppState) -> bool {
@@ -1204,6 +1208,14 @@ pub(crate) async fn open_notice_page<S: JournalSurface>(
     .await
 }
 
+/// A turn to open the journal. None when the owner closed the loading window
+/// meanwhile, which answers every press made before that.
+async fn turn_to_open(state: &crate::app::AppState) -> Option<tokio::sync::MutexGuard<'_, ()>> {
+    let closed = state.journal_loads_closed.load(Ordering::SeqCst);
+    let turn = state.journal_open_lock.lock().await;
+    (state.journal_loads_closed.load(Ordering::SeqCst) == closed).then_some(turn)
+}
+
 pub(crate) async fn open_journal_inner_with_probe<S, P, Fut>(
     state: &crate::app::AppState,
     surface: &S,
@@ -1216,7 +1228,9 @@ where
     P: FnOnce() -> Fut,
     Fut: std::future::Future<Output = pl_transport_win::SocialJoinCapability>,
 {
-    let open_guard = state.journal_open_lock.lock().await;
+    let Some(open_guard) = turn_to_open(state).await else {
+        return Ok(OpenOutcome::Closed);
+    };
     open_journal_locked(
         &open_guard,
         state,
@@ -1636,6 +1650,10 @@ where
             match launch_result {
                 Ok(LaunchOutcome::Opened) => {}
                 Ok(LaunchOutcome::HeadlessTest) => return Ok(OpenOutcome::Created),
+                Ok(LaunchOutcome::Closed) => {
+                    release_journal_bridge(state).await;
+                    return Ok(OpenOutcome::Closed);
+                }
                 Err(error) => {
                     shutdown_journal_bridge_and_wait(state).await;
                     if expected_binding.is_none() && journal_open_leads_to_settings(state) {
@@ -1699,6 +1717,7 @@ pub(crate) async fn launch_guarded_journal_window(
     let expected_bridge_generation = current_bridge_generation(&state.sync_config.state_path);
     let page_loaded = Arc::new(Notify::new());
     let page_load_started = Arc::new(AtomicBool::new(false));
+    let leaving = Arc::new(Leaving::default());
     let label = state
         .journal_window
         .lock()
@@ -1712,6 +1731,7 @@ pub(crate) async fn launch_guarded_journal_window(
         (url, navigation),
         page_loaded.clone(),
         page_load_started.clone(),
+        leaving.clone(),
     )
     .await
     {
@@ -1738,9 +1758,17 @@ pub(crate) async fn launch_guarded_journal_window(
     let navigated = tokio::select! {
         loaded = tokio::time::timeout(JOURNAL_READY_TIMEOUT, page_loaded.notified()) => loaded.is_ok(),
         () = refused => false,
+        () = leaving.gone.notified() => false,
     };
     let elapsed_ms = started.elapsed().as_millis() as u64;
     let usable_reason = journal_window_is_usable(&window);
+    leaving.settled.store(true, Ordering::SeqCst);
+    // The owner closed it. That is no failure, and nothing is left to say. A
+    // window the app itself ended is one.
+    if leaving.asked.load(Ordering::SeqCst) && !journal_open_leads_to_settings(state) {
+        tracing::info!(target: "window", label = "journal", elapsed_ms, "closed before its page came");
+        return Ok(LaunchOutcome::Closed);
+    }
     let usable = usable_reason.is_none();
     if !navigated || !usable {
         let bridge_contacted = state
@@ -1863,6 +1891,19 @@ async fn shutdown_journal_bridge_and_wait(state: &crate::app::AppState) {
     }
 }
 
+/// The same, once the closed window has let go of the port. The next window needs
+/// that port: the page's drafts are kept under it.
+async fn release_journal_bridge(state: &crate::app::AppState) {
+    let handle = state
+        .journal_bridge
+        .lock()
+        .ok()
+        .and_then(|mut guard| guard.take());
+    if let Some(handle) = handle {
+        handle.shutdown_after_window().await;
+    }
+}
+
 pub(crate) async fn drain_journal_bridges(state: &crate::app::AppState) {
     shutdown_journal_bridge_and_wait(state).await;
     let tasks = draining_journal_bridges()
@@ -1922,6 +1963,16 @@ fn log_journal_window_state(window: &WebviewWindow, stage: &'static str) {
     );
 }
 
+/// A window that goes before its page came.
+#[derive(Default)]
+struct Leaving {
+    /// It was asked to close, as the owner does. `destroy` doesn't ask.
+    asked: AtomicBool,
+    /// Its page came, or its end is known: from here a close is any close.
+    settled: AtomicBool,
+    gone: Notify,
+}
+
 // INVARIANT: `open_journal` must always run off the Tauri main thread. The tray
 // path spawns it onto `tauri::async_runtime`, and the IPC path is an async
 // command. Calling it from setup/main thread would deadlock while waiting for
@@ -1935,6 +1986,7 @@ async fn build_journal_window_on_main_thread(
     target: (String, NavigationGuard),
     page_loaded: Arc<Notify>,
     page_load_started: Arc<AtomicBool>,
+    leaving: Arc<Leaving>,
 ) -> tauri::Result<(WebviewWindow, Option<Arc<crate::journal_import::Host>>)> {
     let (tx, rx) = oneshot::channel();
     let app_for_main = app.clone();
@@ -1950,6 +2002,21 @@ async fn build_journal_window_on_main_thread(
                 page_load_started,
             )
         });
+        if let Ok((window, _)) = &res {
+            let app = app_for_main.clone();
+            window.on_window_event(move |event| match event {
+                tauri::WindowEvent::CloseRequested { .. }
+                    if !leaving.settled.load(Ordering::SeqCst) =>
+                {
+                    leaving.asked.store(true, Ordering::SeqCst);
+                    if let Some(state) = app.try_state::<crate::app::AppState>() {
+                        state.journal_loads_closed.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+                tauri::WindowEvent::Destroyed => leaving.gone.notify_one(),
+                _ => {}
+            });
+        }
         let _ = tx.send(res);
     })?;
 
