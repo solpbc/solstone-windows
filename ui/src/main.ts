@@ -590,7 +590,7 @@ interface UpdateActions {
 interface UpdateView {
   display: UpdateDisplayKind;
   /** The tray menu's update line; the updates row badges exactly when it is set. */
-  notice: "ready" | "available" | "check_failed" | null;
+  notice: "ready" | "available" | "check_failed" | "install_failed" | null;
   activity: UpdateActivityKind;
   last_checked_at: number | null;
   available_version: string | null;

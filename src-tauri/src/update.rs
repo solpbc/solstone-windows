@@ -1026,7 +1026,8 @@ impl UpdateController {
     /// staged asset only from the dual-authenticated manager-selected cache.
     pub fn new(app: AppHandle, state_path: PathBuf, startup_apply_failed: bool) -> Self {
         let state_root = platform_win::local_data_root();
-        let restore_pending = platform_win::setup_over::update_auth_restore_pending(&state_root);
+        let auth_restore_pending =
+            platform_win::setup_over::update_auth_restore_pending(&state_root);
         let manager = build_manager(&state_root);
 
         let doc = match std::fs::read_to_string(&state_path) {
@@ -1040,7 +1041,7 @@ impl UpdateController {
         let mut state = UpdateState::from_document(doc, manager.is_some());
 
         let mut staged_asset = None;
-        if restore_pending {
+        if auth_restore_pending {
             tracing::warn!(
                 target: "update",
                 step = "init",

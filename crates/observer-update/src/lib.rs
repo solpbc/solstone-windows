@@ -853,7 +853,10 @@ pub fn reduce(state: &mut UpdateState, event: UpdateEvent) {
             match result {
                 CheckOutcome::UpToDate | CheckOutcome::Empty => {
                     state.available = None;
-                    if state.staged.is_none() {
+                    if let Some(staged) = &state.staged {
+                        state.status.last_check_outcome = Some(UpdateOutcome::Staged);
+                        state.status.available_version = Some(staged.version.clone());
+                    } else {
                         state.status.last_check_outcome = Some(UpdateOutcome::UpToDate);
                         state.status.available_version = None;
                     }
@@ -1107,6 +1110,29 @@ mod tests {
         // While in-flight check, check now is disabled
         reduce(&mut s, UpdateEvent::CheckStarted);
         assert!(!s.view(true).actions.can_check_now);
+    }
+
+    #[test]
+    fn successful_check_clears_a_dismissed_warning_over_a_staged_update() {
+        for result in [CheckOutcome::UpToDate, CheckOutcome::Empty] {
+            let mut s = UpdateState::new();
+            reduce(
+                &mut s,
+                UpdateEvent::Downloaded {
+                    version: "0.2.0".into(),
+                },
+            );
+            reduce(&mut s, UpdateEvent::CheckFailed { now: 1 });
+            assert_eq!(s.view(true).recovery, Some(Recovery::Check));
+            reduce(&mut s, UpdateEvent::Dismissed);
+            reduce(&mut s, UpdateEvent::CheckResult { now: 2, result });
+            let view = s.view(true);
+            assert_eq!(s.status.last_check_outcome, Some(UpdateOutcome::Staged));
+            assert_eq!(s.status.available_version.as_deref(), Some("0.2.0"));
+            assert_eq!(view.recovery, None);
+            assert_eq!(view.notice, Some(UpdateNotice::Ready));
+            assert!(view.actions.can_install && !view.actions.can_dismiss);
+        }
     }
 
     #[test]
