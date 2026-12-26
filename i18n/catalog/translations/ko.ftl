@@ -300,7 +300,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = 대기 중인 브라우저 �
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = 페이지 버리기
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = 아직 전송 대기 중인 브라우저 페이지가 이 PC에서 삭제됩니다.
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = 아직 내 저널에 들어가려고 대기 중인 브라우저 페이지가 이 PC에서 삭제됩니다.
 
 windows.desktop.shared.copy.sourcesbrowserheld = 지금은 새 브라우저 페이지를 받지 않습니다.
 
@@ -2090,6 +2090,8 @@ windows.ui.goesalongwithit = 함께 받는 항목
 windows.ui.goodafternoon = 안녕하세요
 
 windows.ui.goodevening = 안녕하세요
+
+windows.ui.goodlateafternoon = 안녕하세요
 
 windows.ui.goodmorning = 좋은 아침입니다
 
