@@ -46,7 +46,7 @@ windows.addmore.choosefilesdesc = PDF、音声、画像、またはアプリの�
 
 windows.addmore.devicesunavailable = 現在、これらのソースを使っているほかのデバイスを読み込めません。
 
-windows.addmore.empty = "{ $query }"に一致するものはありません。
+windows.addmore.empty = 「{ $query }」に一致するものはありません。
 
 windows.addmore.guide = ガイド
 
@@ -112,7 +112,7 @@ windows.agents.checking = セッションを確認しています…
 
 windows.agents.checkingdetail = { $agent }のセッションを確認しています…
 
-windows.agents.choicehelper = "オンのままにする"では、既存の履歴がジャーナルに入り、新しいセッションのためにソースはオンのままになります。"1回だけインポート"では、既存の履歴を1回取り込み、ソースはオフのままです。
+windows.agents.choicehelper = 「オンのままにする」では、既存の履歴がジャーナルに入り、新しいセッションのためにソースはオンのままになります。「1回だけインポート」では、既存の履歴を1回取り込み、ソースはオフのままです。
 
 windows.agents.claudecodebreath = solstoneアプリは、Claude Codeで入力した内容をその前の返答と一緒に受け取り、セッションで30分間やり取りがないと、そのセッションの最後の返答も受け取ります。そのすべてがジャーナルに入ります。ツールの出力と、非対話型またはSDKのセッションは含めません。Claude Codeに残っている会話履歴より古いプロンプトは、返答なしで届きます。
 
@@ -164,7 +164,7 @@ windows.dashboardlock.on = このPCのsolstoneアプリのジャーナルウィ�
 
 windows.dashboardlock.options = デバイスの設定を開く
 
-windows.dashboardlock.paused = ダッシュボードのロックはオンですが、現在Windows Helloが設定されていないため、このアプリはダッシュボードをロックできません。ジャーナルのPINを設定している場合は、PINによるロックは有効です。"設定"の"サインイン オプション"でWindows Helloを設定するか、ここでダッシュボードのロックをオフにしてください。
+windows.dashboardlock.paused = ダッシュボードのロックはオンですが、現在Windows Helloが設定されていないため、このアプリはダッシュボードをロックできません。ジャーナルのPINを設定している場合は、PINによるロックは有効です。「設定」の「サインイン オプション」でWindows Helloを設定するか、ここでダッシュボードのロックをオフにしてください。
 
 windows.dashboardlock.pausedunavailable = ダッシュボードのロックはオンですが、現在このPCではデバイスのロック解除が利用できないため、このアプリはダッシュボードをロックできません。ジャーナルのPINでは引き続きロックできます。まだ設定していない場合はジャーナルの設定で設定するか、ここでダッシュボードのロックをオフにしてください。
 
@@ -254,7 +254,7 @@ windows.desktop.shared.copy.pickerempty = ほかにペアリング済みのデ�
 
 windows.desktop.shared.copy.replaceconfirmbody = このPCが、選択したデバイスの名前と、ジャーナル内の履歴を引き継ぎます。選択したデバイスはジャーナルにアクセスできなくなります。
 
-windows.desktop.shared.copy.replaceconfirmtitle = "{ $selecteddevicelabel }"を置き換えますか？
+windows.desktop.shared.copy.replaceconfirmtitle = 「{ $selecteddevicelabel }」を置き換えますか？
 
 windows.desktop.shared.copy.replaceconfirmtitlefallback = 選択したデバイスを置き換えますか？
 
@@ -394,7 +394,7 @@ windows.folders.alreadyadded = { $folder }はすでに追加されています�
 
 windows.folders.back = フォルダ
 
-windows.folders.backfillstatus = 最近の日が先に処理され、それより前の日はそのあとに処理されます。進行状況は、ジャーナルの"状態"で確認できます。
+windows.folders.backfillstatus = 最近の日が先に処理され、それより前の日はそのあとに処理されます。進行状況は、ジャーナルの「状態」で確認できます。
 
 windows.folders.bringinmany = { $count }件を取り込む
 
@@ -562,13 +562,13 @@ windows.folders.overlapchoose = 別のフォルダを選択
 
 windows.folders.overlapfact.folder = { $name }フォルダと重なっています。
 
-windows.folders.overlapfact.obsidian = Obsidianの保管庫（Vault）"{ $name }"と重なっています。
+windows.folders.overlapfact.obsidian = Obsidianの保管庫（Vault）「{ $name }」と重なっています。
 
 windows.folders.overlapfact.screenshots = スクリーンショットのフォルダ（{ $name }）と重なっています。
 
 windows.folders.overlapheading.folder = このフォルダは{ $name }フォルダと重なっています。
 
-windows.folders.overlapheading.obsidian = このフォルダはObsidianの保管庫（Vault）"{ $name }"と重なっています。
+windows.folders.overlapheading.obsidian = このフォルダはObsidianの保管庫（Vault）「{ $name }」と重なっています。
 
 windows.folders.overlapheading.screenshots = このフォルダはスクリーンショットのフォルダ（{ $name }）と重なっています。
 
@@ -984,9 +984,9 @@ windows.import.discovery.confirmmixedbloggersized = このインポートで取�
 
 windows.import.discovery.confirmmixedbloggerunsized = このインポートで取り込むのはBloggerのみですが、ファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。
 
-windows.import.discovery.confirmmixedgeminisized = このインポートで取り込むのはGeminiのアクティビティのみですが、{ $size }のファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでGeminiの"元のファイルを残す"がオンの場合は削除しません。
+windows.import.discovery.confirmmixedgeminisized = このインポートで取り込むのはGeminiのアクティビティのみですが、{ $size }のファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでGeminiの「元のファイルを残す」がオンの場合は削除しません。
 
-windows.import.discovery.confirmmixedgeminiunsized = このインポートで取り込むのはGeminiのアクティビティのみですが、ファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでGeminiの"元のファイルを残す"がオンの場合は削除しません。
+windows.import.discovery.confirmmixedgeminiunsized = このインポートで取り込むのはGeminiのアクティビティのみですが、ファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでGeminiの「元のファイルを残す」がオンの場合は削除しません。
 
 windows.import.discovery.confirmmixedkeepbloggersized = このインポートで取り込むのはGoogle KeepとBloggerのみですが、{ $size }のファイル全体が、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。
 
@@ -1000,9 +1000,9 @@ windows.import.discovery.confirmregularautoremovesized = この{ $size }のフ�
 
 windows.import.discovery.confirmregularautoremoveunsized = このファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。
 
-windows.import.discovery.confirmregularkeepablesized = この{ $size }のファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでこの形式の"元のファイルを残す"がオンの場合は削除しません。
+windows.import.discovery.confirmregularkeepablesized = この{ $size }のファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでこの形式の「元のファイルを残す」がオンの場合は削除しません。
 
-windows.import.discovery.confirmregularkeepableunsized = このファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでこの形式の"元のファイルを残す"がオンの場合は削除しません。
+windows.import.discovery.confirmregularkeepableunsized = このファイルは、インポート処理のためにジャーナルに送られます。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。ただし、ジャーナルでこの形式の「元のファイルを残す」がオンの場合は削除しません。
 
 windows.import.discovery.confirmwithphotosbloggersized = Google フォトも含む{ $size }のファイル全体が、インポート処理のためにジャーナルに送られます。このインポートで取り込むのはBloggerのみで、Google フォトは取り込みません。ジャーナルはファイルを確認し、インポートが完了すると、アップロードしたコピーを自動で削除します。
 
@@ -1072,7 +1072,7 @@ windows.import.discovery.metasized = { $folder } · { $size } · { $date }
 
 windows.import.discovery.metaunsized = { $folder } · { $date }
 
-windows.import.discovery.mixedcaveatgemini = 混在ZIP · これを選ぶと、インポート処理のためにファイル全体がジャーナルに送られます。完了すると、ジャーナルはアップロードしたコピーを削除します。ただし、Geminiの"元のファイルを残す"がオンの場合は削除しません。
+windows.import.discovery.mixedcaveatgemini = 混在ZIP · これを選ぶと、インポート処理のためにファイル全体がジャーナルに送られます。完了すると、ジャーナルはアップロードしたコピーを削除します。ただし、Geminiの「元のファイルを残す」がオンの場合は削除しません。
 
 windows.import.discovery.mixedcaveatphotosdualblogger = 写真のスキャンは、ファイル全体をコピーせずに元の場所のまま行い、思い出に残る写真だけが入ります。Bloggerをインポートする場合は、Google フォトも含むファイル全体が、インポート処理のためにジャーナルに送られ、入るのはBloggerだけです。
 
@@ -1348,7 +1348,7 @@ windows.local.existing = ジャーナルをすでに持っています
 
 windows.local.failed = このコンピューターはセットアップページを開けませんでした。下のリンクをコピーできます。
 
-windows.local.help = ジャーナルが動いているコンピューターか、すでにジャーナルとペアリング済みのデバイスで、ジャーナルのダッシュボードを開いてください。画面が狭い場合は、"その他"から始めます。ネットワーク画面でデバイスまでスクロールし、"デバイスをペアリング"を選びます。
+windows.local.help = ジャーナルが動いているコンピューターか、すでにジャーナルとペアリング済みのデバイスで、ジャーナルのダッシュボードを開いてください。画面が狭い場合は、「その他」から始めます。ネットワーク画面でデバイスまでスクロールし、「デバイスをペアリング」を選びます。
 
 windows.local.history = 先にジャーナルを接続すると、どこまでさかのぼるかを選ぶのは1回だけで済みます。
 
@@ -1480,13 +1480,13 @@ windows.obsidian.chooseobsidianvault = Obsidianの保管庫（Vault）を選択
 
 windows.obsidian.vault = 保管庫（Vault）
 
-windows.obsidian.warning = ジャーナルには、別のデバイスの"{ $vault }"という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
+windows.obsidian.warning = ジャーナルには、別のデバイスの「{ $vault }」という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
 
-windows.obsidian.warningdate = ジャーナルには、別のデバイスの"{ $vault }"という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
+windows.obsidian.warningdate = ジャーナルには、別のデバイスの「{ $vault }」という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
 
-windows.obsidian.warningdevice = ジャーナルには、{ $device }の"{ $vault }"という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
+windows.obsidian.warningdevice = ジャーナルには、{ $device }の「{ $vault }」という名前の保管庫（Vault）がすでにあります。続けると、両方のデバイスの変更がジャーナルに入ります。
 
-windows.obsidian.warningdevicedate = ジャーナルには、{ $device }の"{ $vault }"という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
+windows.obsidian.warningdevicedate = ジャーナルには、{ $device }の「{ $vault }」という名前の保管庫（Vault）がすでにあり、最終更新は{ $date }です。続けると、両方のデバイスの変更がジャーナルに入ります。
 
 windows.pair.abandon = ペアリングを最初からやり直しますか？
 
@@ -1985,7 +1985,7 @@ windows.ui.couldntdownloadsolstone = solstone { $value }をダウンロードで
 
 windows.ui.couldntdownloadupdate = アップデートをダウンロードできませんでした
 
-windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = このPCに"スクリーンショット"フォルダが見つかりませんでした。スクリーンショットの保存先のフォルダを選択してください。
+windows.ui.couldntfindascreenshotsfolderonthispcchoosethefo = このPCに「スクリーンショット」フォルダが見つかりませんでした。スクリーンショットの保存先のフォルダを選択してください。
 
 windows.ui.couldntfinishdiscardingwhatsleft = 破棄を完了できませんでした。残りはまだこのPCにあります。
 
@@ -2135,7 +2135,7 @@ windows.ui.installingsolstone = solstone { $v }をインストールしていま
 
 windows.ui.inyourjournal = ジャーナルに届きました。
 
-windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = ジャーナルで"デバイスをペアリング"を選び、リンクをここに貼り付けてください。
+windows.ui.inyourjournalchoosepairadeviceandpastethelinkher = ジャーナルで「デバイスをペアリング」を選び、リンクをここに貼り付けてください。
 
 windows.ui.itinstallsthenexttimethesolstoneappstartsincludi = windowsへのサインイン時も含め、次にsolstoneアプリが起動したときにインストールされます
 
@@ -2487,9 +2487,9 @@ windows.ui.solstonereadyinstall = solstoneのインストール準備ができ�
 
 windows.ui.somenotescouldntgointo = 一部のメモをジャーナルに入れられませんでした。solstoneアプリは、次に起動したときにもう一度試します。
 
-windows.ui.somethingansweredpcatisnt = { $value }で何かがこのPCに応答しましたが、このPCがペアリングしているジャーナルではありません。今そのアドレスを使っている別のデバイスか、アイデンティティがリセットされた場合は自分のジャーナルの可能性があります。"応答したもの"の下にあるしるしが、今ジャーナルに表示されているしるしと一致する場合は、このPCをもう一度ペアリングしてください。
+windows.ui.somethingansweredpcatisnt = { $value }で何かがこのPCに応答しましたが、このPCがペアリングしているジャーナルではありません。今そのアドレスを使っている別のデバイスか、アイデンティティがリセットされた場合は自分のジャーナルの可能性があります。「応答したもの」の下にあるしるしが、今ジャーナルに表示されているしるしと一致する場合は、このPCをもう一度ペアリングしてください。
 
-windows.ui.somethingansweredpcthroughrelayisn = リレー経由で何かがこのPCに応答しましたが、このPCがペアリングしているジャーナルではありません。これは直接の接続ほど確実ではありません。"応答したもの"の下にあるしるしが、今ジャーナルに表示されているしるしと一致する場合は、このPCをもう一度ペアリングしてください。そうでない場合は、ペアリングしないでください。
+windows.ui.somethingansweredpcthroughrelayisn = リレー経由で何かがこのPCに応答しましたが、このPCがペアリングしているジャーナルではありません。これは直接の接続ほど確実ではありません。「応答したもの」の下にあるしるしが、今ジャーナルに表示されているしるしと一致する場合は、このPCをもう一度ペアリングしてください。そうでない場合は、ペアリングしないでください。
 
 windows.ui.somethingotherthanyourjournalansweredcompare = ジャーナルの代わりに別のものが応答しました
 
@@ -2863,11 +2863,11 @@ windows.ui.takeoutphotos.issue.mixed.heading = これらのパートは一緒に
 
 windows.ui.takeoutphotos.issue.notphotos.body = solstoneアプリは、選んだものの中にGoogle フォトのエクスポートを見つけられませんでした。ファイルには手を加えません。
 
-windows.ui.takeoutphotos.issue.notphotos.bodysuggested = これはGoogle フォトではなく、{ $kind }のようです。代わりに"ファイルを選択…"から選んでください。
+windows.ui.takeoutphotos.issue.notphotos.bodysuggested = これはGoogle フォトではなく、{ $kind }のようです。代わりに「ファイルを選択…」から選んでください。
 
 windows.ui.takeoutphotos.issue.notphotos.heading = ここにGoogle フォトは見つかりませんでした
 
-windows.ui.takeoutphotos.issue.pickerlimit.body = 一度に選べるアーカイブのパートは128個までなので、以前に選んだパートも含めて、この選択は解除されました。"さらにパートを追加…"を使って、すべてのパートを最大128個ずつ選び直してから、スキャンを1回だけ開始してください。この上限は、新しいエクスポートが必要だという意味ではありません。以前のインポートと、一時停止中のインポートには影響しません。
+windows.ui.takeoutphotos.issue.pickerlimit.body = 一度に選べるアーカイブのパートは128個までなので、以前に選んだパートも含めて、この選択は解除されました。「さらにパートを追加…」を使って、すべてのパートを最大128個ずつ選び直してから、スキャンを1回だけ開始してください。この上限は、新しいエクスポートが必要だという意味ではありません。以前のインポートと、一時停止中のインポートには影響しません。
 
 windows.ui.takeoutphotos.issue.pickerlimit.heading = 一度に選んだアーカイブのパートが多すぎます
 
