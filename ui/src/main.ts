@@ -2103,6 +2103,7 @@ function section(title: string): HTMLElement {
 
 function valueRow(labelText: string, value: HTMLElement): HTMLDivElement {
   const row = document.createElement("div");
+  row.className = "value-row";
   row.style.display = "grid";
   row.style.gridTemplateColumns = "132px minmax(0, 1fr)";
   row.style.gap = "12px";
@@ -12194,6 +12195,7 @@ function actionButton(
 
 function frequencyRow(interval: CheckIntervalKind, enabled: boolean): HTMLElement {
   const row = document.createElement("div");
+  row.className = "frequency-row";
   row.style.display = "flex";
   row.style.alignItems = "center";
   row.style.gap = "10px";

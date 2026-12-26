@@ -381,6 +381,26 @@ html:has(.desk-shell) #app {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* The smallest window with large text has room for one tile, or a label with its
+   value below. */
+@media (max-width: 300px) {
+  .desk-shell[data-width="phone"] .desk-grid,
+  .glow-scenes,
+  .glow-guide-grid,
+  .value-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .frequency-row,
+  .desk-shell .desk-fact {
+    flex-wrap: wrap;
+  }
+
+  .desk-shell .desk-fact-label {
+    flex-shrink: 1;
+  }
+}
+
 .desk-tile {
   position: relative;
   text-align: left;
