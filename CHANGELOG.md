@@ -13,6 +13,8 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
+- a file with accented letters, a long dash, or characters from a language like Japanese, Korean or Hindi in its name could stop all your folders from syncing, even after you reopened the app. a picture with a name like that could stop your screenshots the same way.
+- a WebP picture that was cut short could stop your screenshots from syncing too.
 
 ## [2.0.85] - 2026-12-26
 

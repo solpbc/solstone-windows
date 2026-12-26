@@ -559,6 +559,22 @@ async fn what_is_never_a_screenshot_stays_out() {
 }
 
 #[tokio::test]
+async fn an_odd_name_or_a_cut_short_image_leaves_the_next_one_to_go() {
+    let mut f = fixture();
+    shot(&f, "撮影した写真集.png", 3 * MINUTE);
+    let mut cut_short = b"RIFF\0\0\0\0WEBPVP8X\x0a\0\0\0".to_vec();
+    cut_short.extend_from_slice(&[0, 0, 0, 0, 4]);
+    shot_in(&f, OWN, "part.webp", cut_short, 2 * MINUTE);
+    shot(&f, "good.png", MINUTE);
+    turn_on(&mut f).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    look(&mut f).await;
+    let good = crate::sha256_hex(&png("good.png"));
+    assert!(f.journal.names().contains(&good));
+    assert_eq!(f.journal.count(), 3);
+}
+
+#[tokio::test]
 async fn the_capture_time_comes_from_the_name_then_the_creation_then_the_change() {
     let mut f = fixture();
     // Named 09:15:30 local on the 12th, created later.

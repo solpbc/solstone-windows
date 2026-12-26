@@ -163,7 +163,7 @@ pub fn snipping_tool_time(stem: &str) -> Option<LocalStamp> {
         return None;
     }
     let tail = &bytes[bytes.len() - 17..];
-    let before = &stem[..stem.len() - 17];
+    let before = stem.get(..stem.len() - 17)?;
     let words = before.strip_suffix(' ')?;
     if words.trim().is_empty() {
         return None;
@@ -298,25 +298,19 @@ fn webp_size(bytes: &[u8]) -> Option<(u32, u32)> {
     }
     let kind = bytes.get(12..16)?;
     let data = bytes.get(20..)?;
-    match kind {
-        b"VP8X" => {
-            let w = u32::from_le_bytes([*data.get(4)?, data[5], data[6], 0]) + 1;
-            let h = u32::from_le_bytes([*data.get(7)?, data[8], data[9], 0]) + 1;
+    match (kind, data) {
+        (b"VP8X", &[_, _, _, _, w0, w1, w2, h0, h1, h2, ..]) => {
+            let w = u32::from_le_bytes([w0, w1, w2, 0]) + 1;
+            let h = u32::from_le_bytes([h0, h1, h2, 0]) + 1;
             Some((w, h))
         }
-        b"VP8 " => {
-            if data.get(3..6)? != [0x9d, 0x01, 0x2a] {
-                return None;
-            }
-            let w = u32::from(u16::from_le_bytes([*data.get(6)?, data[7]]) & 0x3fff);
-            let h = u32::from(u16::from_le_bytes([*data.get(8)?, data[9]]) & 0x3fff);
+        (b"VP8 ", &[_, _, _, 0x9d, 0x01, 0x2a, w0, w1, h0, h1, ..]) => {
+            let w = u32::from(u16::from_le_bytes([w0, w1]) & 0x3fff);
+            let h = u32::from(u16::from_le_bytes([h0, h1]) & 0x3fff);
             Some((w, h))
         }
-        b"VP8L" => {
-            if *data.first()? != 0x2f {
-                return None;
-            }
-            let bits = u32::from_le_bytes([*data.get(1)?, data[2], data[3], data[4]]);
+        (b"VP8L", &[0x2f, b0, b1, b2, b3, ..]) => {
+            let bits = u32::from_le_bytes([b0, b1, b2, b3]);
             let w = (bits & 0x3fff) + 1;
             let h = ((bits >> 14) & 0x3fff) + 1;
             Some((w, h))
@@ -604,6 +598,17 @@ mod tests {
         );
         assert!(snipping_tool_time("Screenshot 2026-11-13 014542 (2)").is_some());
         assert!(snipping_tool_time("Capture d'écran 2026-11-13 014542").is_some());
+        assert!(snipping_tool_time("スクリーンショット 2026-11-13 014542").is_some());
+        // 17 bytes from the end of each is inside a character.
+        for name in [
+            "Réunion d'équipe été 2026",
+            "receipt – hotel in Denver",
+            "रिपोर्ट सारांश",
+            "撮影した写真集",
+            "한글파일이름들",
+        ] {
+            assert!(snipping_tool_time(name).is_none(), "{name}");
+        }
         assert!(
             snipping_tool_time("2026-11-13 014542").is_none(),
             "needs a word"
@@ -655,6 +660,28 @@ mod tests {
         assert!(!has_game_bar_marker(&plain), "only iTXt");
         assert!(!has_game_bar_marker(b"not a png"));
         assert_eq!(header_pixels(&marked), Some(8));
+    }
+
+    #[test]
+    fn a_webp_cut_short_has_no_size() {
+        let whole = |kind: &[u8; 4], data: &[u8]| {
+            let mut out = b"RIFF\0\0\0\0WEBP".to_vec();
+            out.extend_from_slice(kind);
+            out.extend_from_slice(&[0, 0, 0, 0]);
+            out.extend_from_slice(data);
+            out
+        };
+        // Each is 5 wide and 4 high, and ends with the last byte of its size.
+        for file in [
+            whole(b"VP8X", &[0, 0, 0, 0, 4, 0, 0, 3, 0, 0]),
+            whole(b"VP8 ", &[0, 0, 0, 0x9d, 0x01, 0x2a, 5, 0, 4, 0]),
+            whole(b"VP8L", &[0x2f, 0x04, 0xc0, 0x00, 0x00]),
+        ] {
+            assert_eq!(header_pixels(&file), Some(20));
+            for len in 0..file.len() {
+                assert_eq!(header_pixels(&file[..len]), None, "{len} bytes");
+            }
+        }
     }
 
     #[test]

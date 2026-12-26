@@ -883,6 +883,41 @@ mod tests {
     }
 
     #[test]
+    fn file_names_in_any_language_leave_the_whole_folder_to_go() {
+        let root_tmp = tempfile::tempdir().unwrap();
+        let state_dir = root_tmp.path().join("state");
+        let home = root_tmp.path().join("home");
+        let folder = home.join("Work");
+        let mut names = [
+            "Réunion d'équipe été 2026.md",
+            "receipt – hotel in Denver.txt",
+            "रिपोर्ट सारांश.pdf",
+            "撮影した写真集.docx",
+            "한글파일이름들.md",
+            "plan.md",
+        ];
+        for name in names {
+            write_settled(&folder.join(name), name.as_bytes());
+        }
+        let platform = FakePlatform::new(1_900_000_000_000, 0, home);
+        let mut engine = Engine::open(state_dir.clone(), platform.clone());
+        let id = engine.begin_setup(&folder, None).unwrap();
+        engine.confirm_folder(&id, Span::All).unwrap();
+        drop(engine);
+
+        let mut engine = Engine::open(state_dir, platform);
+        engine.scan_all();
+        let mut sent = Vec::new();
+        while let Some(delivery) = engine.next_delivery(false) {
+            sent.extend(delivery.events.iter().map(|event| event.rel_path.clone()));
+            engine.record_outcome(&delivery, DeliveryOutcome::Delivered);
+        }
+        sent.sort();
+        names.sort();
+        assert_eq!(sent, names);
+    }
+
+    #[test]
     fn rename_and_delete_before_send_work_alongside_unrelated_partial_download() {
         let root_tmp = tempfile::tempdir().unwrap();
         let state_dir = root_tmp.path().join("state");
