@@ -4,24 +4,12 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.85] - 2026-12-26
 
 ### Added
 
 - your journal can fill the screen, with a close button always in view. press F11 to start and Esc to go back to a window.
-- new keys: Ctrl+W closes the window in front, and Ctrl+0 brings home to the front. with an up-to-date journal, Ctrl+1 to Ctrl+9 open its views in the order of its menu.
-
-### Fixed
-
-- if you remove this PC from your journal, home now tells you how to pair again. before, it just said "not paired".
-- in a narrow window with larger text, you can now see your journal's whole mark during setup without scrolling sideways.
-- this is a security fix. if you paired this PC again with your journal window open, another program on the PC could briefly have received a request meant for your journal. your journal can't tell whether that happened. the solstone app now closes the old window before giving up its local address.
-- if the page in your journal window stops running, the app now tries to reopen it where you were. words you hadn't sent can be lost.
-- in a narrow window, the menu button now opens the menu. before, nothing appeared, so you couldn't get to the "your journal", "this PC", "updates" and "help" pages from it.
-- in a narrow window, long labels, buttons and folder paths now move to a new line instead of being cut off or squeezed.
-- file sizes now use your language's decimal mark, such as 86,9 MB in German.
-- if you close your journal window while it's still loading, no error comes up later, and you can open it again right away. before, the app could say that it couldn't open your journal, and opening it again could take up to 45 seconds.
-- after you search a page in your journal window with Ctrl+F and close the search, the keyboard now works in the page right away. before, it did nothing until you clicked the page.
+- new keys, in home and your journal window: Ctrl+W closes the window, and Ctrl+0 brings home to the front. with journal 2.0.122 or later, Ctrl+1 to Ctrl+9 open your journal's views in the order of its menu.
 
 ### Changed
 
@@ -29,6 +17,18 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - the title bar is gone from home and from your journal window. the background runs to the top edge, and you move a window by the empty strip beside its buttons.
 - your journal window opens at the size and place you left it, and you can make it much narrower.
 - your journal window no longer goes back a page or reloads when you press a browser key such as F5.
+
+### Fixed
+
+- this is a security fix. if you paired this PC again with your journal window open, another program on the PC could briefly have received a request meant for your journal. your journal can't tell whether that happened. the solstone app now closes the old window before giving up its local address.
+- if you remove this PC from your journal, home now tells you how to pair again. before, it just said "not paired".
+- in a narrow window with larger text, you can now see your journal's whole mark during setup without scrolling sideways.
+- if the page in your journal window stops running, the app now tries to reopen it where you were. words you hadn't sent can be lost.
+- in a narrow window, the menu button now opens the menu. before, nothing appeared, so you couldn't get to the "your journal", "this PC", "updates" and "help" pages from it.
+- in a narrow window, long labels, buttons and folder paths now move to a new line instead of being cut off or squeezed.
+- file sizes now use your language's decimal mark, such as 86,9 MB in German.
+- if you close your journal window while it's still loading, no error comes up later, and you can open it again right away. before, the app could say that it couldn't open your journal, and opening it again could take up to 45 seconds.
+- after you search a page in your journal window with Ctrl+F and close the search, the keyboard now works in the page right away. before, it did nothing until you clicked the page.
 
 ## [2.0.84] - 2026-12-24
 
