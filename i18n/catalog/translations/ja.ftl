@@ -78,7 +78,7 @@ windows.addmore.openfailed = 現在、ジャーナルを開けません。もう
 
 windows.addmore.openimports = ジャーナルでインポートを開く
 
-windows.addmore.opensources = ジャーナルでソースを開く
+windows.addmore.opensources = ジャーナルでソース画面を開く
 
 windows.addmore.refusednote = ジャーナルがこのPCを受け付けなくなりました。もう一度ペアリングすると、ジャーナルに接続しているソース、アプリのインポート機能、ほかのデバイスのソースが表示されます。
 
@@ -394,7 +394,7 @@ windows.folders.alreadyadded = { $folder }はすでに追加されています�
 
 windows.folders.back = フォルダ
 
-windows.folders.backfillstatus = それより前の日は、最近の日のあとで処理されます。進行状況は、ジャーナルの"状態"で確認できます。
+windows.folders.backfillstatus = 最近の日が先に処理され、それより前の日はそのあとに処理されます。進行状況は、ジャーナルの"状態"で確認できます。
 
 windows.folders.bringinmany = { $count }件を取り込む
 
@@ -1313,13 +1313,13 @@ windows.import.tilesendingcount = { $count ->
     }
 
 windows.import.tilesendingqueued = { $count ->
-       *[other] { $total }中{ $sent } · ほか{ $count }個が待機中
+       *[other] { $total }中{ $sent } · ほか{ $count }件が待機中
     }
 
 windows.import.tilewaitingjournal = ジャーナルを待っています
 
 windows.import.waitingcount = { $count ->
-       *[other] { $count }個待機中
+       *[other] { $count }件待機中
     }
 
 windows.local.confirm = 確認すると、待機中の記憶がこのジャーナルに入ります。
@@ -1694,7 +1694,7 @@ windows.socialjoin.stillneedsupdate = たった今確認しました。ジャー
 
 windows.socialjoin.stillnotready = たった今確認しました。ジャーナルはまだセットアップ中か復元中です。
 
-windows.socialjoin.unreachable = 現在、ジャーナルを確認できません。招待はまだこのデバイスに保存されています。しばらくしてから、もう一度お試しください。
+windows.socialjoin.unreachable = 現在、ジャーナルを確認できません。招待は引き続きこのデバイスに保存されています。しばらくしてから、もう一度お試しください。
 
 windows.technical.listfailed = 現在、保留中の項目を読み取れません。
 
