@@ -61,7 +61,9 @@ const LEDGER_FILE: &str = "ledger.json";
 const SETUP_OWED_FILE: &str = "setup-owed";
 const PHOTOS_STATE_DIR: &str = "photos";
 const LEDGER_VERSION: u32 = 1;
-const LEFT_NAMES_KEPT: usize = 1_000;
+const LEFT_NAMES_KEPT: usize = 10_000;
+/// A file time that has the next look read the file, in case it has other bytes now.
+const READ_AGAIN: i128 = 0;
 const SETTLE_MS: i64 = 2_000;
 const PHOTO_SCAN_BUSY_BACKOFF_MS: i64 = 15_000;
 
@@ -522,6 +524,7 @@ impl Engine {
         for folder in &mut ledger.folders {
             folder.is_cloud_folder = platform.is_cloud_folder(&folder.path);
             drop_stale_documents(folder);
+            date_after_removals(folder, &*platform);
             let photos = photo_states.get(&folder.id);
             let mut queue = std::mem::take(&mut folder.pending_cloud_releases);
             // Older selected photos shared the ordinary queue without an identity.
@@ -2734,7 +2737,6 @@ impl Engine {
             self.ledger.folders[idx]
                 .pending
                 .iter()
-                .filter(|ev| is_text(ev.kind))
                 .filter_map(|ev| match ev.verb {
                     ActivityVerb::Removed => Some((ev.rel_path.clone(), ev.event_ms)),
                     ActivityVerb::Renamed => Some((ev.previous_path.clone()?, ev.event_ms)),
@@ -3062,9 +3064,11 @@ impl Engine {
                     let ev_stamp = self.platform.stamp_at(ev_ms);
                     let ev_window = ev_stamp.window();
                     let ev_window_end = ev_stamp.window_end_ms();
-                    self.ledger.folders[idx]
-                        .pending
-                        .retain(|ev| !replaces(ev, &file.rel_path, &ev_window));
+                    let backfill = replace_with_details(
+                        &mut self.ledger.folders[idx],
+                        &file.rel_path,
+                        &ev_window,
+                    );
                     self.ledger.folders[idx].pending.push(PendingEvent {
                         id: event_id_for(&folder_id, &file.rel_path, ActivityVerb::Edited, ev_ms),
                         rel_path: file.rel_path.clone(),
@@ -3082,7 +3086,7 @@ impl Engine {
                         note_payload: None,
                         note_is_diff: false,
                         is_revision: false,
-                        backfill: false,
+                        backfill,
                         retry_at_ms: None,
                         content_refused: false,
                         tries: 0,
@@ -3135,6 +3139,7 @@ impl Engine {
                 shared_photo_path,
             );
             if delivery == DeliveryMode::Ignore {
+                changed |= drop_unreadable(&mut self.ledger.folders[idx], &file.rel_path);
                 if arrived_from_cloud {
                     if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) {
                         tracked.file_id = file.file_id;
@@ -3168,9 +3173,17 @@ impl Engine {
                 None
             };
 
+            let is_waiting = self.ledger.folders[idx]
+                .pending
+                .iter()
+                .any(|ev| ev.rel_path == file.rel_path && ev.delivery == DeliveryMode::Content);
             let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) else {
                 continue;
             };
+            // Read again only to check its bytes, so whose copy it is hasn't changed.
+            let is_same_copy = tracked.mtime_ns == READ_AGAIN
+                && new_hash.is_some()
+                && new_hash == tracked.content_hash;
             tracked.fill_last_note_ms();
             tracked.file_id = file.file_id;
             tracked.size_bytes = file.size_bytes;
@@ -3180,7 +3193,8 @@ impl Engine {
             tracked.excluded_before_span = false;
             // Local edits belong to the owner; only freshly cloud-fetched updates
             // remain owned for release by this app.
-            tracked.fetched_from_cloud = arrived_from_cloud;
+            tracked.fetched_from_cloud =
+                arrived_from_cloud || (is_same_copy && tracked.fetched_from_cloud);
 
             if new_hash.is_some() && new_hash == tracked.content_hash {
                 if arrived_from_cloud {
@@ -3245,9 +3259,15 @@ impl Engine {
                         tracked.pending_revision_save_ms = Some(ev_ms);
                         tracked.pending_revision_hash = new_hash;
                     }
+                    self.ledger.folders[idx]
+                        .pending
+                        .retain(|ev| ev.rel_path != file.rel_path || !ev.is_revision);
                     changed = true;
                 }
-                (FileKind::Document | FileKind::Transcript, DeliveryMode::Content, false) => {
+                // A picture is only sent once, as it is when it goes.
+                (_, DeliveryMode::Content, false)
+                    if is_waiting || !matches!(kind, FileKind::Photo | FileKind::Screenshot) =>
+                {
                     self.ledger.folders[idx]
                         .pending
                         .retain(|ev| ev.rel_path != file.rel_path);
@@ -3276,9 +3296,11 @@ impl Engine {
                     changed = true;
                 }
                 (_, DeliveryMode::MetadataOnly, _) => {
-                    self.ledger.folders[idx]
-                        .pending
-                        .retain(|ev| !replaces(ev, &file.rel_path, &ev_window));
+                    let backfill = replace_with_details(
+                        &mut self.ledger.folders[idx],
+                        &file.rel_path,
+                        &ev_window,
+                    );
                     self.ledger.folders[idx].pending.push(PendingEvent {
                         id: event_id_for(&folder_id, &file.rel_path, ActivityVerb::Edited, ev_ms),
                         rel_path: file.rel_path.clone(),
@@ -3296,7 +3318,7 @@ impl Engine {
                         note_payload: None,
                         note_is_diff: false,
                         is_revision: false,
-                        backfill: false,
+                        backfill,
                         retry_at_ms: None,
                         content_refused: false,
                         tries: 0,
@@ -3344,7 +3366,9 @@ impl Engine {
                 let moved_to = folder
                     .files
                     .values()
-                    .find(|t| t.kind == FileKind::Note && t.content_hash == held.content_hash);
+                    .filter(|t| t.kind == FileKind::Note && t.content_hash == held.content_hash)
+                    // Not a copy of it that has already gone.
+                    .min_by_key(|t| t.last_sent_hash == t.content_hash);
                 let Some(rel_path) = moved_to.map(|t| t.rel_path.clone()) else {
                     continue;
                 };
@@ -3734,7 +3758,7 @@ impl Engine {
                     folder.items_taken_in = folder.items_taken_in.saturating_add(1);
                     folder.last_taken_in_ms = Some(now_ms);
                     accepted_ids.push(ev.id.clone());
-                    remember_left_name(&mut folder.left_names, ev);
+                    remember_left_name(&mut folder.left_names, ev, &self.supported.note_extensions);
                     if let Some(tracked) = folder.files.get_mut(&ev.rel_path) {
                         // A rename or a removal alone doesn't give the journal the file
                         // that has this name now.
@@ -5813,6 +5837,47 @@ fn replaces(ev: &PendingEvent, rel_path: &str, window: &Window) -> bool {
         && !matches!(ev.verb, ActivityVerb::Renamed | ActivityVerb::Removed)
 }
 
+/// Whether a change waits to read its file when it goes, so it can only go while the
+/// file still has the same bytes.
+fn needs_its_file(ev: &PendingEvent) -> bool {
+    ev.delivery == DeliveryMode::Content && ev.note_payload.is_none()
+}
+
+/// Drop the waiting changes that a file going as details only takes the place of:
+/// those in its window, and any that need the bytes it had. Says whether one was
+/// part of the first import.
+fn replace_with_details(folder: &mut FolderRecord, rel_path: &str, window: &Window) -> bool {
+    let mut backfill = false;
+    folder.pending.retain(|ev| {
+        let goes =
+            replaces(ev, rel_path, window) || (ev.rel_path == rel_path && needs_its_file(ev));
+        backfill |= goes && ev.backfill;
+        !goes
+    });
+    if let Some(tracked) = folder.files.get_mut(rel_path) {
+        tracked.pending_revision_save_ms = None;
+        tracked.pending_revision_hash = None;
+    }
+    backfill
+}
+
+/// Drop the waiting changes of a file that is no longer taken in, when they need the
+/// bytes it had. Says whether there were any.
+fn drop_unreadable(folder: &mut FolderRecord, rel_path: &str) -> bool {
+    let before = folder.pending.len();
+    folder
+        .pending
+        .retain(|ev| ev.rel_path != rel_path || !needs_its_file(ev));
+    if folder.pending.len() == before {
+        return false;
+    }
+    if !folder.pending.iter().any(|ev| ev.backfill) {
+        folder.backfill_total = 0;
+        folder.backfill_done = 0;
+    }
+    true
+}
+
 /// A note's text as it is on disk now.
 struct NoteChange {
     rel_path: String,
@@ -5961,7 +6026,7 @@ fn queue_note_change(
 }
 
 fn is_ordered(ev: &PendingEvent) -> bool {
-    ev.kind == FileKind::Note || (ev.verb == ActivityVerb::Removed && is_text(ev.kind))
+    ev.kind == FileKind::Note || matches!(ev.verb, ActivityVerb::Removed | ActivityVerb::Renamed)
 }
 
 /// A document's content replaces the note that had its name, so it goes after any
@@ -5977,8 +6042,13 @@ fn is_text(kind: FileKind) -> bool {
     )
 }
 
-/// Keep when the journal saw a name left, until something is there again.
-fn remember_left_name(left_names: &mut BTreeMap<String, i64>, ev: &PendingEvent) {
+/// Keep when the journal saw a name a note can have left, until something is there
+/// again.
+fn remember_left_name(
+    left_names: &mut BTreeMap<String, i64>,
+    ev: &PendingEvent,
+    note_extensions: &BTreeSet<String>,
+) {
     let left = match ev.verb {
         ActivityVerb::Removed => Some(&ev.rel_path),
         _ => {
@@ -5986,7 +6056,10 @@ fn remember_left_name(left_names: &mut BTreeMap<String, i64>, ev: &PendingEvent)
             ev.previous_path.as_ref()
         }
     };
-    if let Some(path) = left.filter(|_| is_text(ev.kind)) {
+    let can_be_note = |path: &&String| {
+        extension_lower(Path::new(path)).is_some_and(|ext| note_extensions.contains(&ext))
+    };
+    if let Some(path) = left.filter(can_be_note) {
         left_names.insert(path.clone(), ev.event_ms);
         if left_names.len() > LEFT_NAMES_KEPT
             && let Some(oldest) = left_names.iter().min_by_key(|(_, ms)| **ms)
@@ -5997,25 +6070,62 @@ fn remember_left_name(left_names: &mut BTreeMap<String, i64>, ev: &PendingEvent)
     }
 }
 
-/// Earlier versions kept a document's change after its file was cut down to a note.
-/// Its bytes are gone, so it could never go, and held everything else in its window.
+/// Earlier versions kept changes whose bytes are gone. One could never go, and held
+/// everything else in its window.
 fn drop_stale_documents(folder: &mut FolderRecord) {
     let files = &mut folder.files;
-    for file in files.values_mut().filter(|f| f.kind == FileKind::Note) {
-        file.pending_revision_save_ms = None;
-        file.pending_revision_hash = None;
+    for file in files.values_mut() {
+        if file.kind == FileKind::Note {
+            file.pending_revision_save_ms = None;
+            file.pending_revision_hash = None;
+        } else if let Some(text) = &file.last_note_text
+            && file.last_sent_hash != Some(sha256_hex(text.as_bytes()))
+        {
+            // The journal has had the document since, so it no longer holds this text.
+            file.last_note_text = None;
+        }
     }
     folder.pending.retain(|ev| {
-        // Some were marked as notes, but a note's change carries its text.
-        let is_stale = is_text(ev.kind)
-            && ev.delivery == DeliveryMode::Content
-            && ev.content_hash.is_some()
-            && ev.note_payload.is_none()
-            && files
-                .get(&ev.rel_path)
-                .is_some_and(|f| f.kind == FileKind::Note && f.content_hash != ev.content_hash);
-        !is_stale
+        if ev.content_hash.is_none() || !needs_its_file(ev) {
+            return true;
+        }
+        match files.get_mut(&ev.rel_path) {
+            None => false,
+            // Some were marked as notes, but a note's change carries its text.
+            Some(file) if file.kind == FileKind::Note => file.content_hash == ev.content_hash,
+            Some(file) => {
+                file.content_hash.clone_from(&ev.content_hash);
+                file.mtime_ns = READ_AGAIN;
+                true
+            }
+        }
     });
+}
+
+/// Earlier versions gave a note put back with its old time that time, even with its
+/// removal still waiting. It goes after the removal now, so it's dated just after it.
+fn date_after_removals(folder: &mut FolderRecord, platform: &dyn FolderPlatform) {
+    let mut last_ms: HashMap<String, i64> = HashMap::new();
+    for ev in &mut folder.pending {
+        if ev.verb == ActivityVerb::Removed {
+            last_ms.insert(ev.rel_path.clone(), ev.event_ms);
+        } else if ev.note_payload.is_some()
+            && ev.verb != ActivityVerb::Renamed
+            && let Some(last) = last_ms.get_mut(&ev.rel_path)
+        {
+            if ev.event_ms > *last {
+                *last = ev.event_ms;
+                continue;
+            }
+            *last += 1;
+            let stamp = platform.stamp_at(*last);
+            ev.event_ms = *last;
+            ev.offset_s = stamp.offset_s;
+            ev.window = stamp.window();
+            ev.window_end_ms = stamp.window_end_ms();
+            ev.id = event_id_for(&folder.id, &ev.rel_path, ev.verb, *last);
+        }
+    }
 }
 
 /// The paths a change names: the file's own, and the one it was renamed from.
@@ -6025,8 +6135,9 @@ fn note_paths(ev: &PendingEvent) -> impl Iterator<Item = &str> {
 
 /// A folder's changes that can go now, oldest first. The journal ignores a note
 /// change older than the one it holds, so a change waits until the one before it
-/// on each of its paths can go in the same upload. A removal has no such check, so
-/// one of a document has its place too.
+/// on each of its paths can go in the same upload. A removal has no such check, and
+/// takes away whatever note is there, so any file's has its place too, and so does
+/// the rename that says which name to remove.
 fn ready_changes(pending: &[PendingEvent], now_ms: i64, holds_photos: bool) -> Vec<&PendingEvent> {
     let mut changes: Vec<&PendingEvent> = pending.iter().collect();
     changes.sort_by(|a, b| {

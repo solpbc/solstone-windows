@@ -865,7 +865,7 @@ mod tests {
             self.look();
         }
 
-        fn write(&self, name: &str, text: &str, ms: i64) {
+        fn write(&self, name: &str, text: impl AsRef<[u8]>, ms: i64) {
             let path = self.folder.join(name);
             fs::write(&path, text).unwrap();
             let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms as u64);
@@ -896,10 +896,17 @@ mod tests {
         fn change_waiting(&mut self, change: impl FnOnce(&mut Vec<PendingEvent>)) {
             let mut pending = self.engine.folders()[0].pending.clone();
             change(&mut pending);
+            self.change_list(|folder| {
+                folder["pending"] = serde_json::to_value(pending).unwrap();
+            });
+        }
+
+        /// Change the saved folder, as an earlier version could, and start again.
+        fn change_list(&mut self, change: impl FnOnce(&mut serde_json::Value)) {
             let path = self.tmp.path().join("state/ledger.json");
             let mut ledger: serde_json::Value =
                 serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-            ledger["folders"][0]["pending"] = serde_json::to_value(pending).unwrap();
+            change(&mut ledger["folders"][0]);
             fs::write(&path, ledger.to_string()).unwrap();
             self.reopen();
         }
@@ -1772,6 +1779,259 @@ mod tests {
                 ]
             );
         }
+    }
+
+    /// Bytes no note can have.
+    const NOT_TEXT: &[u8] = b"\xff\xfe not utf-8";
+
+    #[test]
+    fn a_waiting_document_that_can_only_go_as_details_holds_nothing() {
+        for (was_sent, takes_other) in [(false, true), (true, true), (false, false)] {
+            let mut f = NoteFolder::new("one\n");
+            let id = f.engine.folders()[0].id.clone();
+            let kinds = FolderKinds {
+                other: takes_other,
+                ..FolderKinds::default()
+            };
+            f.engine.set_kinds(&id, kinds);
+            f.save("essay.md", &long_note(2));
+            if was_sent {
+                f.take();
+                f.save("essay.md", &(long_note(2) + "more\n"));
+                f.platform.advance_ms(3_700_000);
+                f.look();
+                assert!(f.engine.folders()[0].pending[0].is_revision);
+            }
+            f.save("beside.md", "beside\n");
+            f.next_window();
+            f.write("essay.md", NOT_TEXT, f.platform.now_ms());
+            f.look();
+            let mut expected = Vec::new();
+            if takes_other {
+                expected.push(sent("edited", "essay.md", None));
+            }
+            expected.push(sent("added", "beside.md", Some("beside\n")));
+            assert_eq!(f.take(), expected);
+            assert!(f.engine.folders()[0].pending.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_document_edited_again_before_its_revision_goes_holds_nothing() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("essay.md", &long_note(2));
+        f.take();
+        f.save("essay.md", &(long_note(2) + "more\n"));
+        f.save("beside.md", "beside\n");
+        f.platform.advance_ms(3_700_000);
+        f.look();
+        assert!(
+            f.engine.folders()[0]
+                .pending
+                .iter()
+                .any(|ev| ev.is_revision)
+        );
+        f.save("essay.md", &(long_note(2) + "more again\n"));
+        assert_eq!(f.take(), [sent("added", "beside.md", Some("beside\n"))]);
+        f.platform.advance_ms(3_700_000);
+        f.look();
+        assert_eq!(f.take(), [sent("revised", "essay.md", None)]);
+        assert!(f.engine.folders()[0].pending.is_empty());
+    }
+
+    #[test]
+    fn a_picture_edited_before_it_goes_is_sent_as_it_is_now() {
+        for from_earlier_version in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            f.engine.set_journal_lists_folder_photos(Some(false));
+            f.save("photo.png", "first");
+            let first = f.engine.folders()[0].pending.clone();
+            assert!(first[0].content_hash.is_some());
+            f.save("beside.md", "beside\n");
+            f.save("photo.png", "second, cropped");
+            if from_earlier_version {
+                f.change_waiting(|pending| {
+                    pending.retain(|ev| ev.rel_path != "photo.png");
+                    pending.extend(first);
+                });
+                f.engine.set_journal_lists_folder_photos(Some(false));
+                f.look();
+            }
+            f.next_window();
+            let segment = f.engine.next_delivery(false).unwrap();
+            let (_, parts) = stage_delivery(&segment, &*f.platform).unwrap();
+            assert!(parts.iter().any(|part| part.bytes == b"second, cropped"));
+            f.engine
+                .record_outcome(&segment, DeliveryOutcome::Delivered);
+            assert!(f.engine.folders()[0].pending.is_empty());
+
+            // Once sent, a later edit to it isn't.
+            f.save("photo.png", "third");
+            assert_eq!(f.take(), []);
+        }
+    }
+
+    #[test]
+    fn a_document_an_earlier_version_renamed_and_edited_at_once_still_goes() {
+        for now in [long_note(2) + "more\n", "short\n".to_owned()] {
+            let mut f = NoteFolder::new("one\n");
+            f.save("draft.md", &long_note(2));
+            f.save("beside.md", "beside\n");
+            // It kept the first bytes' hash with the new size and time.
+            f.rename("draft.md", "final.md");
+            f.look();
+            let changed_ms = f.platform.now_ms();
+            f.write("final.md", &now, changed_ms);
+            f.change_list(|folder| {
+                let file = &mut folder["files"]["final.md"];
+                file["size_bytes"] = now.len().into();
+                file["mtime_ns"] = (changed_ms * 1_000_000).into();
+                // A change to a file that has since gone was left too.
+                let pending = folder["pending"].as_array_mut().unwrap();
+                let mut gone = pending[0].clone();
+                gone["id"] = "gone".into();
+                gone["rel_path"] = "gone.md".into();
+                pending.push(gone);
+            });
+            f.look();
+            let text = (now.len() < 100).then_some(now.as_str());
+            let mut went = f.take();
+            went.sort();
+            assert_eq!(
+                went,
+                [
+                    sent("added", "beside.md", Some("beside\n")),
+                    sent("added", "final.md", text)
+                ]
+            );
+            assert!(f.engine.folders()[0].pending.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_new_note_goes_after_the_removal_of_any_file_with_its_name() {
+        for older_copy in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            f.write("b.md", NOT_TEXT, f.platform.now_ms());
+            f.look();
+            assert_eq!(f.take(), [sent("added", "b.md", None)]);
+            let saved = f.platform.now_ms();
+            fs::remove_file(f.folder.join("b.md")).unwrap();
+            f.look();
+            f.next_window();
+            let saved = if older_copy {
+                saved
+            } else {
+                f.platform.now_ms()
+            };
+            f.save_at("b.md", "new\n", saved);
+            assert_eq!(
+                f.take(),
+                [
+                    sent("removed", "b.md", None),
+                    sent("added", "b.md", Some("new\n"))
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn a_renamed_document_cut_down_to_a_note_goes_after_its_rename() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("draft.md", &long_note(2));
+        f.take();
+        f.rename("draft.md", "final.md");
+        f.look();
+        f.next_window();
+        f.save("final.md", "short\n");
+        f.next_window();
+        // Only the first upload goes before the note is deleted.
+        let first = f.engine.next_delivery(false).unwrap();
+        assert_eq!(first.events[0].verb, ActivityVerb::Renamed);
+        f.engine.record_outcome(&first, DeliveryOutcome::Delivered);
+        fs::remove_file(f.folder.join("final.md")).unwrap();
+        f.look();
+        assert_eq!(f.take(), [sent("removed", "final.md", None)]);
+    }
+
+    #[test]
+    fn only_names_a_note_can_have_are_remembered() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("report.pdf", "%PDF");
+        f.save("b.TXT", "two\n");
+        f.take();
+        for name in ["a.md", "b.TXT", "report.pdf"] {
+            fs::remove_file(f.folder.join(name)).unwrap();
+        }
+        f.look();
+        f.take();
+        let left: Vec<_> = f.engine.folders()[0].left_names.keys().collect();
+        assert_eq!(left, ["a.md", "b.TXT"]);
+    }
+
+    #[test]
+    fn a_note_an_earlier_version_put_back_goes_after_its_removal() {
+        for edited_since in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            let saved = f.platform.now_ms();
+            fs::remove_file(f.folder.join("a.md")).unwrap();
+            f.next_window();
+            f.look();
+            f.save_at("a.md", "older copy\n", saved);
+            // It gave the note its own old time.
+            let stamp = f.platform.stamp_at(saved);
+            f.change_waiting(|pending| {
+                for ev in pending {
+                    if ev.verb == ActivityVerb::Added {
+                        ev.event_ms = saved;
+                        ev.window = stamp.window();
+                        ev.window_end_ms = stamp.window_end_ms();
+                    }
+                }
+            });
+            let mut expected = vec![
+                sent("removed", "a.md", None),
+                sent("added", "a.md", Some("older copy\n")),
+            ];
+            if edited_since {
+                f.next_window();
+                f.save("a.md", "newer\n");
+                expected.push(sent("added", "a.md", Some("newer\n")));
+            }
+            f.next_window();
+            f.reopen();
+            assert_eq!(f.take(), expected);
+        }
+    }
+
+    #[test]
+    fn a_document_an_earlier_version_sent_can_be_cut_back_to_the_note_it_was() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("a.md", &long_note(2));
+        f.platform.advance_ms(3_700_000);
+        f.look();
+        assert_eq!(f.take(), [sent("revised", "a.md", None)]);
+        f.change_list(|folder| folder["files"]["a.md"]["last_note_text"] = "one\n".into());
+        f.save("a.md", "one\n");
+        assert_eq!(f.take().last().unwrap().2.as_deref(), Some("one\n"));
+    }
+
+    #[test]
+    fn a_downloaded_document_is_still_freed_when_it_goes_after_a_restart() {
+        let mut f = NoteFolder::new("one\n");
+        let id = f.engine.folders()[0].id.clone();
+        f.engine.set_downloads_from_cloud(&id, true);
+        f.write("report.pdf", "%PDF", f.platform.now_ms());
+        f.platform
+            .set_placeholder(&f.folder.join("report.pdf"), true);
+        f.look();
+        f.look();
+        assert_eq!(f.engine.folders()[0].pending.len(), 1);
+        f.reopen();
+        f.look();
+        assert_eq!(f.take(), [sent("added", "report.pdf", None)]);
+        f.engine.flush_cloud_releases();
+        assert_eq!(f.platform.take_released(), [f.folder.join("report.pdf")]);
     }
 
     #[test]
