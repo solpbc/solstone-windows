@@ -1969,6 +1969,9 @@ pub fn run(
         if let tauri::RunEvent::Exit = event {
             // The event loop's last word, whoever asked for it.
             tracing::info!(target: "lifecycle", outcome = "event_loop_exit", "exit");
+            // Signing out of Windows, or quitting again while the app closes, comes here
+            // before the sources have saved. Once they have, this returns at once.
+            tauri::async_runtime::block_on(shutdown_sources());
             return;
         }
         if let tauri::RunEvent::ExitRequested { code, api, .. } = event {

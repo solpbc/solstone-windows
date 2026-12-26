@@ -2242,6 +2242,9 @@ impl Engine {
         pause_reason: CloudDownloadPauseReason,
         stop: Option<&AtomicBool>,
     ) -> (bool, usize) {
+        if is_stopped(stop) {
+            return (false, 0);
+        }
         let folder_id = self.ledger.folders[idx].id.clone();
         self.read_photos_again(&folder_id, false);
         let root = self.ledger.folders[idx].path.clone();
@@ -2275,8 +2278,7 @@ impl Engine {
                 self.ledger.folders[idx].folder_seen = true;
                 self.ledger.folders[idx].is_cloud_folder =
                     self.platform.is_cloud_folder(&root) || w.saw_cloud_entries;
-                self.ledger.folders[idx].last_checked_ms = Some(now_ms);
-                self.ledger.folders[idx].last_walk_complete = w.complete;
+                self.ledger.folders[idx].last_walk_complete = false;
                 self.ledger.folders[idx].cant_read = w.unreadable;
                 w
             }
@@ -2480,7 +2482,12 @@ impl Engine {
             .filter_map(|p| self.ledger.folders[idx].files.get(p).map(|t| t.size_bytes))
             .collect();
 
+        // Reading files can take long, so a stopped look leaves the rest as it was, for
+        // the next one to find.
         for cand in new_candidates {
+            if is_stopped(stop) {
+                return (changed, 0);
+            }
             let mut matched_old: Option<String> = None;
             // 1. Stable file ID match (NTFS/ReFS file_id:creation_time)
             if let Some(ref cand_id) = cand.file_id {
@@ -2748,6 +2755,9 @@ impl Engine {
 
         // Newly appeared files.
         for file in remaining_new {
+            if is_stopped(stop) {
+                return (changed, 0);
+            }
             if file.is_placeholder {
                 if span_from_ms.is_some_and(|from| file.metadata.modified_ms < from) {
                     self.ledger.folders[idx].files.insert(
@@ -3007,6 +3017,9 @@ impl Engine {
         // Modified files: note edits coalesce in the 5-minute window; already-delivered
         // documents/transcripts enter the one-hour revision cool-down.
         for file in modified_candidates {
+            if is_stopped(stop) {
+                return (changed, 0);
+            }
             // Keep out-of-range excluded files excluded if a cloud metadata touch
             // leaves them older than span_from_ms.
             if let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path)
@@ -3336,6 +3349,9 @@ impl Engine {
             }
         }
 
+        self.ledger.folders[idx].last_checked_ms = Some(now_ms);
+        self.ledger.folders[idx].last_walk_complete = walk.complete;
+
         // Earlier versions could leave a change behind at a name its note had moved on
         // from. It can never go, and would hold every later change to that note. The
         // last text goes with the note that has it.
@@ -3422,7 +3438,7 @@ impl Engine {
                     {
                         break;
                     }
-                    if stop.is_some_and(|flag| flag.load(Ordering::Acquire)) {
+                    if is_stopped(stop) {
                         break;
                     }
                     if hydrated > 0 {
@@ -5689,6 +5705,12 @@ pub fn walk_existing_files_for_opt_in(root: &Path, platform: &dyn FolderPlatform
         }
     })
     .unwrap_or_default()
+}
+
+/// Whether a look is to end now: the owner chose something, the app is quitting or the
+/// computer is going to sleep.
+fn is_stopped(stop: Option<&AtomicBool>) -> bool {
+    stop.is_some_and(|flag| flag.load(Ordering::Acquire))
 }
 
 fn take_cloud_requested(

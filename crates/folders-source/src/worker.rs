@@ -197,7 +197,7 @@ impl FoldersHandle {
         let Some(ref inner) = self.inner else {
             return self.document();
         };
-        // Yield any in-progress cloud download batch so owner actions feel immediate.
+        // Yield any in-progress look or cloud download batch so owner actions feel immediate.
         inner.stop_cloud.store(true, Ordering::Release);
         let (tx, rx) = oneshot::channel();
         if !inner.send(Command::Action { req, reply: tx }).await {
@@ -242,7 +242,7 @@ impl FoldersHandle {
         }
     }
 
-    /// Cooperatively stop any in-progress cloud download batch (e.g. system sleep).
+    /// Cooperatively stop any in-progress look or cloud download batch (e.g. system sleep).
     pub fn cancel_cloud_downloads(&self) {
         if let Some(ref inner) = self.inner {
             inner.stop_cloud.store(true, Ordering::Release);

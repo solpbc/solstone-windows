@@ -112,6 +112,8 @@ mod tests {
         opened_paths: Mutex<BTreeSet<PathBuf>>,
         /// No file can be opened, as while something else is using it.
         locked: std::sync::atomic::AtomicBool,
+        /// Runs each time a file is opened.
+        on_open: Mutex<Option<Box<dyn Fn() + Send + Sync>>>,
         fetched_paths: Mutex<Vec<PathBuf>>,
         released_paths: Mutex<Vec<PathBuf>>,
         on_prepare_preview: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
@@ -141,6 +143,7 @@ mod tests {
                 busy_releases: Mutex::new(BTreeSet::new()),
                 opened_paths: Mutex::new(BTreeSet::new()),
                 locked: Default::default(),
+                on_open: Mutex::default(),
                 fetched_paths: Mutex::new(Vec::new()),
                 released_paths: Mutex::new(Vec::new()),
                 on_prepare_preview: Mutex::new(None),
@@ -303,6 +306,9 @@ mod tests {
         fn open_file(&self, root: &Path, path: &Path) -> std::io::Result<fs::File> {
             let key = classify::normalize_path(path);
             self.opened_paths.lock().unwrap().insert(key.clone());
+            if let Some(on_open) = &*self.on_open.lock().unwrap() {
+                on_open();
+            }
             if self.placeholders.lock().unwrap().contains(&key) {
                 return Err(std::io::Error::other("file is not available locally"));
             }
@@ -2099,6 +2105,49 @@ mod tests {
             assert_eq!(f.take(), sent);
             f.engine.flush_cloud_releases();
             assert_eq!(f.platform.take_released(), [path]);
+        }
+    }
+
+    #[test]
+    fn a_stopped_look_leaves_the_rest_for_the_next_one() {
+        use std::sync::atomic::{AtomicBool, AtomicUsize};
+        // How many files it read, whether it finished, and what goes after the next look.
+        let look_until = |stop_after: usize| {
+            let mut f = NoteFolder::new("one\n");
+            // Without file ids, a rename is told by its bytes.
+            for name in ["edited.md", "moved.md"] {
+                f.write(name, format!("{name}\n"), f.platform.now_ms());
+            }
+            f.look();
+            f.take();
+            for (name, text) in [("edited.md", "again\n"), ("b.md", "b\n"), ("c.md", "c\n")] {
+                f.write(name, text, f.platform.now_ms());
+            }
+            fs::rename(f.folder.join("moved.md"), f.folder.join("there.md")).unwrap();
+            f.platform.advance_ms(5_000);
+
+            let checked_ms = f.engine.folders()[0].last_checked_ms;
+            let reads = Arc::new(AtomicUsize::new(0));
+            let stop = Arc::new(AtomicBool::new(stop_after == 0));
+            let (count, flag) = (Arc::clone(&reads), Arc::clone(&stop));
+            *f.platform.on_open.lock().unwrap() = Some(Box::new(move || {
+                let nth = count.fetch_add(1, Ordering::SeqCst) + 1;
+                flag.store(nth >= stop_after, Ordering::SeqCst);
+            }));
+            f.engine
+                .scan_all_with_options(true, CloudDownloadPauseReason::None, Some(&stop));
+            *f.platform.on_open.lock().unwrap() = None;
+            let is_finished = f.engine.folders()[0].last_checked_ms != checked_ms;
+
+            f.look();
+            let mut sent = f.take();
+            sent.sort();
+            (reads.load(Ordering::SeqCst), is_finished, sent)
+        };
+        let (reads, is_finished, all) = look_until(usize::MAX);
+        assert_eq!((reads, is_finished, all.len()), (4, true, 4), "{all:?}");
+        for stop_after in 0..reads {
+            assert_eq!(look_until(stop_after), (stop_after, false, all.clone()));
         }
     }
 
@@ -9933,6 +9982,37 @@ mod tests {
         tokio::spawn(worker);
         quit.await.unwrap();
         assert_eq!(w.saved_modes(), [FolderMode::Off]);
+        // Asked again once it has, it returns at once.
+        let again = tokio::time::Instant::now();
+        w.handle.shutdown().await;
+        assert!(again.elapsed().is_zero());
+    }
+
+    /// On the real clock: the paused one stands still while files are read.
+    #[tokio::test]
+    async fn an_off_chosen_during_a_long_look_is_saved_at_quit() {
+        use std::sync::atomic::AtomicBool;
+        use std::time::Duration;
+        let (mut w, worker) = WorkerFolder::new();
+        for n in 0..80 {
+            w.f.save(&format!("{n}.md"), b"new\n");
+        }
+        let is_looking = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&is_looking);
+        *w.f.platform.on_open.lock().unwrap() = Some(Box::new(move || {
+            flag.store(true, Ordering::SeqCst);
+            std::thread::sleep(Duration::from_millis(100));
+        }));
+        tokio::spawn(worker);
+        while !is_looking.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        w.ask(w.off()).await;
+        let asked = tokio::time::Instant::now();
+        w.handle.shutdown().await;
+        let took = asked.elapsed();
+        assert_eq!(w.saved_modes(), [FolderMode::Off]);
+        assert!(took < Duration::from_secs(4), "{took:?}");
     }
 
     #[tokio::test(start_paused = true)]

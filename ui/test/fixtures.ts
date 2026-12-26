@@ -320,3 +320,12 @@ export function unknownJournalsDump(sightings: Array<{
     },
   };
 }
+
+/** What a screen reader was told since this was last asked. */
+export async function announced(): Promise<string> {
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  const region = document.getElementById("solstone-live-region");
+  const said = region?.textContent ?? "";
+  region?.replaceChildren();
+  return said;
+}

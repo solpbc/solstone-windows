@@ -17,7 +17,7 @@ import {
   screenshotsTile,
   type ScreenshotsStateName,
 } from "../src/shell/derive";
-import { observingDump } from "./fixtures";
+import { announced, observingDump } from "./fixtures";
 
 const ids = automationContract.automation_ids;
 const invokeMock = vi.mocked(invoke);
@@ -406,13 +406,23 @@ describe("the screenshots page and tile", () => {
   });
 
   it("says a choice couldn't be saved until it is, even once it's off", async () => {
-    const alerts = (): (string | null)[] =>
-      Array.from(pane().querySelectorAll('[role="alert"]')).map((node) => node.textContent);
-    renderDesk(status({ state: "off", choice_unsaved: true }));
-    expect(alerts()).toEqual([t("windows.local.save")]);
-    invokeMock.mockResolvedValue({ v: 1, status: status({ state: "off" }) });
-    await app.__test__.pollScreenshotsStatus();
-    expect(alerts()).toEqual([]);
+    const line = t("windows.local.save");
+    const poll = (value: Status): Promise<void> => {
+      invokeMock.mockResolvedValue({ v: 1, status: value });
+      return app.__test__.pollScreenshotsStatus();
+    };
+    renderDesk(status({ state: "on" }));
+    for (const _ of ["once", "again"]) {
+      await poll(status({ state: "off", choice_unsaved: true }));
+      expect(pane().textContent).toContain(line);
+      expect(await announced()).toBe(line);
+      // Announced once, then still shown however often the page is rebuilt.
+      await poll(status({ state: "off", choice_unsaved: true, last_checked_ms: 1 }));
+      expect(pane().textContent).toContain(line);
+      expect(await announced()).toBe("");
+      await poll(status({ state: "on" }));
+      expect(pane().textContent).not.toContain(line);
+    }
   });
 
   it("uses no forbidden owner words", () => {

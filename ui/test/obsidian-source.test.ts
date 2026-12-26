@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { automationContract } from "../src/lib/contract";
 import { t } from "../src/i18n";
 import * as app from "../src/main";
-import { exclusionRules, observingDump } from "./fixtures";
+import { announced, exclusionRules, observingDump } from "./fixtures";
 
 const ids = automationContract.automation_ids;
 const invokeMock = vi.mocked(invoke);
@@ -134,18 +134,23 @@ describe("Obsidian source rows", () => {
 
   it("says an off couldn't be saved until it is", async () => {
     const off = status({ state: "off" });
-    const alerts = (): (string | null)[] =>
-      Array.from(document.querySelectorAll('[role="alert"]')).map((node) => node.textContent);
+    const line = t("windows.local.save");
     for (const show of [render, renderDesk]) {
       show(status());
-      expect(alerts()).toEqual([]);
+      expect(bodyText()).not.toContain(line);
       invokeMock.mockResolvedValue({ v: 1, status: off, choice_unsaved: true });
       await app.__test__.pollObsidianStatus();
-      expect(alerts()).toEqual([t("windows.local.save")]);
-      // Nothing but the line changes, and nothing else is needed for it to go.
-      invokeMock.mockResolvedValue({ v: 1, status: off });
+      expect(bodyText()).toContain(line);
+      expect(await announced()).toBe(line);
+      // Announced once, then still shown however often the page is rebuilt.
+      invokeMock.mockResolvedValue({ v: 1, status: { ...off, last_checked_ms: 1 }, choice_unsaved: true });
       await app.__test__.pollObsidianStatus();
-      expect(alerts()).toEqual([]);
+      expect(bodyText()).toContain(line);
+      expect(await announced()).toBe("");
+      // Nothing but the line changes, and nothing else is needed for it to go.
+      invokeMock.mockResolvedValue({ v: 1, status: { ...off, last_checked_ms: 1 } });
+      await app.__test__.pollObsidianStatus();
+      expect(bodyText()).not.toContain(line);
     }
   });
 

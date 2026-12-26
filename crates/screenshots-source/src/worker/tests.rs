@@ -1743,6 +1743,10 @@ async fn an_off_still_waiting_at_quit_is_saved() {
     tokio::spawn(f.worker.run());
     quit.await.unwrap();
     assert!(!Ledger::load(&f.dir).unwrap().enabled);
+    // Asked again once it has, it returns at once.
+    let again = tokio::time::Instant::now();
+    f.handle.shutdown().await;
+    assert!(again.elapsed().is_zero());
 }
 
 #[tokio::test(start_paused = true)]

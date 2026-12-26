@@ -24,7 +24,7 @@ import {
   startedLabel,
   type FolderSummary,
 } from "../src/shell/derive";
-import { observingDump } from "./fixtures";
+import { announced, observingDump } from "./fixtures";
 
 const ids = automationContract.automation_ids;
 const invokeMock = vi.mocked(invoke);
@@ -687,19 +687,30 @@ describe("the folders page, detail view, and tile", () => {
   });
 
   it("says a choice couldn't be saved until it is, on the page and on a folder's own", async () => {
-    const alerts = (): (string | null)[] =>
-      Array.from(pane().querySelectorAll('[role="alert"]')).map((node) => node.textContent);
-    // The only folder was just removed.
-    renderDesk(makeDoc({ choice_unsaved: true }));
-    expect(alerts()).toEqual([t("windows.local.save")]);
-    invokeMock.mockResolvedValue(makeDoc());
-    await app.__test__.pollFoldersStatus();
-    expect(alerts()).toEqual([]);
+    const line = t("windows.local.save");
+    const poll = (doc: Doc): Promise<void> => {
+      invokeMock.mockResolvedValue(doc);
+      return app.__test__.pollFoldersStatus();
+    };
+    renderDesk(makeDoc({ folders: [makeFolder()] }));
+    expect(pane().textContent).not.toContain(line);
+    for (const _ of ["once", "again"]) {
+      // The only folder was just removed.
+      await poll(makeDoc({ choice_unsaved: true }));
+      expect(pane().textContent).toContain(line);
+      expect(await announced()).toBe(line);
+      // Announced once, then still shown however often the page is rebuilt.
+      await poll(makeDoc({ choice_unsaved: true, computer_paused: true }));
+      expect(pane().textContent).toContain(line);
+      expect(await announced()).toBe("");
+      await poll(makeDoc({ folders: [makeFolder()] }));
+      expect(pane().textContent).not.toContain(line);
+    }
 
     const folders = [makeFolder({ mode: "off" })];
     renderDesk(makeDoc({ folders, choice_unsaved: true }), { selected: "fld_work" });
     expect(pane().querySelector(".desk-folder-title")?.textContent).toBe("Work");
-    expect(alerts()).toEqual([t("windows.local.save")]);
+    expect(pane().textContent).toContain(line);
   });
 
   it("lets an owner using only folders pause from home and polls only while folders exist", async () => {

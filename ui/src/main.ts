@@ -1197,6 +1197,7 @@ type ObsidianDocument = {
   choice_unsaved?: boolean;
 };
 type ObsidianVault = { name: string; path: string };
+type UnsavedSource = "folders" | "obsidian" | "screenshots";
 let latestObsidian: ObsidianStatus | null = null;
 type ScreenshotsSpan = "thirty_days" | "six_months" | "year" | "all" | "nothing";
 type ScreenshotsStatus = {
@@ -1531,6 +1532,8 @@ async function refreshRemotes(
 let obsidianWantsFolder = false;
 let obsidianFailed = false;
 let obsidianUnsaved = false;
+/** The sources whose unsaved choice has been announced, until it is saved. */
+const unsavedAnnounced = new Set<UnsavedSource>();
 let micDevices: MicDeviceRef[] = [];
 let runningApps: RunningApp[] = [];
 let titleDraft = "";
@@ -4929,7 +4932,7 @@ function renderObsidianRows(status: ObsidianStatus): HTMLElement[] {
       refusal.style.marginTop = "6px";
       block.append(automation(refusal, ids["settings.sources.obsidian.refusal"]));
     }
-    if (obsidianUnsaved) block.append(unsavedChoice());
+    if (obsidianUnsaved) block.append(unsavedChoice("obsidian"));
     rows.push(valueRow("", block));
     return rows;
   }
@@ -8234,11 +8237,19 @@ function deskReason(sentence: string): HTMLElement {
   return node;
 }
 
-/** A choice made on this page counts already, but isn't saved yet. */
-function unsavedChoice(): HTMLElement {
-  const line = deskReason(t("windows.local.save"));
-  line.setAttribute("role", "alert");
-  return line;
+/** A choice made on this page counts already, but isn't saved yet. A screen reader hears
+ * it once, from the region that stays: the page is rebuilt often, at times twice in a row. */
+function unsavedChoice(source: UnsavedSource): HTMLElement {
+  const sentence = t("windows.local.save");
+  if (!unsavedAnnounced.has(source)) announceDeck(sentence);
+  unsavedAnnounced.add(source);
+  return deskReason(sentence);
+}
+
+function forgetSavedChoices(): void {
+  if (!latestFolders?.choice_unsaved) unsavedAnnounced.delete("folders");
+  if (!obsidianUnsaved) unsavedAnnounced.delete("obsidian");
+  if (!latestScreenshots?.choice_unsaved) unsavedAnnounced.delete("screenshots");
 }
 
 function deskAction(labelText: string, onClick: () => void, automationId?: string): HTMLButtonElement {
@@ -10297,7 +10308,7 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
   if (deskPane === "obsidian") {
     const status = latestObsidian;
     const ready = status?.state === "off" && obsidianWantsFolder && !status.vault;
-    if (obsidianUnsaved) body.append(unsavedChoice());
+    if (obsidianUnsaved) body.append(unsavedChoice("obsidian"));
     if (status?.state === "needs_attention" && status.attention) {
       body.append(automation(deskReason(obsidianAttentionText(status.attention)), ids["settings.sources.obsidian.attention"]));
       const attentionActions = document.createElement("div");
@@ -11790,6 +11801,7 @@ function patchAddMoreDesk(shell: HTMLElement, dump: HealthDump): void {
 
 function renderSettings(dump: HealthDump): void {
   setLatestHealth(dump);
+  forgetSavedChoices();
   if (deskRow !== "home" || deskPane !== "import") {
     discoveryImportVisibleCycle = false;
   }
@@ -13207,7 +13219,7 @@ function renderScreenshotsPage(body: HTMLElement): HTMLElement {
       status.state === "paused" ||
       status.state === "folder_unreadable",
   });
-  if (status.choice_unsaved) body.append(unsavedChoice());
+  if (status.choice_unsaved) body.append(unsavedChoice("screenshots"));
   // The reason, and the state's one action.
   if (page.reason) {
     const folderName = status.folder_name ?? t("windows.ui.screenshots");
@@ -13609,7 +13621,7 @@ function renderFoldersPage(body: HTMLElement): HTMLElement {
   if (selected) {
     return renderFolderDetail(body, doc, selected);
   }
-  if (doc.choice_unsaved) body.append(unsavedChoice());
+  if (doc.choice_unsaved) body.append(unsavedChoice("folders"));
 
   // Inline path check notices (already added / overlap warning / refusal).
   if (folderPendingCheck && historyAvailable()) {
@@ -13779,7 +13791,7 @@ function renderFolderDetail(
   const labelLine = text("p", folder.label);
   labelLine.className = "desk-folder-label";
   body.append(labelLine);
-  if (doc.choice_unsaved) body.append(unsavedChoice());
+  if (doc.choice_unsaved) body.append(unsavedChoice("folders"));
 
   // Per-folder controls (pause/resume + turn off / turn on).
   if (folder.mode === "on" || folder.mode === "paused" || folder.mode === "off") {
@@ -15357,6 +15369,7 @@ export const __test__ = {
     obsidianBusy = false;
     obsidianFailed = false;
     obsidianUnsaved = false;
+    unsavedAnnounced.clear();
     browserDiscard = "idle";
     browserReopenBusy = false;
     browserStoreFailure = null;
