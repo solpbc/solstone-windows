@@ -2056,11 +2056,7 @@ impl Engine {
         };
 
         if self.ledger.folders[idx].photo_downloads_waiting {
-            let id = self.ledger.folders[idx].id.clone();
-            match prune_photo_downloads(&self.state_dir, &self.ledger.folders[idx], &walk) {
-                Ok(()) => self.absorb_photo_cloud_requested_sidecar(&id),
-                Err(err) => tracing::warn!(%err, "could not prune stale photo downloads"),
-            }
+            self.recover_photo_downloads(idx, Some(&walk));
         }
         if shared_photo_path && kinds.photos {
             let (all_walked, photo_walked) = walked_to_photo_files(&walk.files);
@@ -4041,29 +4037,49 @@ impl Engine {
         let Some(idx) = self.ledger.folders.iter().position(|f| f.id == folder_id) else {
             return;
         };
-        let result = self.absorb_photo_downloads(folder_id, idx);
+        self.recover_photo_downloads(idx, None);
+    }
+
+    fn recover_photo_downloads(&mut self, idx: usize, walk: Option<&WalkOutcome>) {
+        let result = self.absorb_photo_downloads(idx, walk);
         self.ledger.folders[idx].photo_downloads_waiting = result.is_err();
         if let Err(err) = result {
             tracing::warn!(%err, "could not recover photo downloads");
         }
     }
 
-    fn absorb_photo_downloads(&mut self, folder_id: &str, idx: usize) -> io::Result<()> {
-        let path = download_path(&self.state_dir, folder_id)?;
+    fn absorb_photo_downloads(&mut self, idx: usize, walk: Option<&WalkOutcome>) -> io::Result<()> {
         let folder = &mut self.ledger.folders[idx];
-        let Some((digest, entries)) = read_downloads(&path)? else {
+        let path = download_path(&self.state_dir, &folder.id)?;
+        let Some((digest, mut entries)) = read_downloads(&path)? else {
             folder.absorbed_photo_downloads = None;
             return Ok(());
         };
-        if folder.absorbed_photo_downloads.as_ref() != Some(&digest) {
+        // Apply a walk's ownership losses before committing the digest, even
+        // when the file that contains the stale evidence cannot be unlinked.
+        let before = entries.len();
+        if let Some(walk) = walk {
+            entries.retain(|entry| {
+                still_local(walk, &entry.rel_path, entry.size_bytes, entry.mtime_ns)
+            });
+            folder.pending_cloud_releases.retain(|job| {
+                job.photo_inode.is_none()
+                    || still_local(walk, &job.rel_path, job.size_bytes, job.mtime_ns)
+            });
+        }
+        if folder.absorbed_photo_downloads.as_ref() == Some(&digest) {
+            if walk.is_some() {
+                self.save()?;
+            }
+        } else {
             let mut queue = folder.pending_cloud_releases.clone();
-            for entry in entries {
-                let inode = match (entry.root, entry.inode) {
-                    (Some(root), Some(inode)) if root == folder.path => inode,
+            for entry in &entries {
+                let inode = match (&entry.root, entry.inode) {
+                    (Some(root), Some(inode)) if root == &folder.path => inode,
                     (None, None) => {
                         let Some(inode) = legacy_photo_inode(
                             folder,
-                            self.photo_states.get(folder_id),
+                            self.photo_states.get(&folder.id),
                             &entry.rel_path,
                         ) else {
                             continue;
@@ -4082,7 +4098,7 @@ impl Engine {
                 }
                 queue.retain(|r| r.rel_path != entry.rel_path);
                 queue.push(PendingCloudRelease {
-                    rel_path: entry.rel_path,
+                    rel_path: entry.rel_path.clone(),
                     size_bytes: entry.size_bytes,
                     mtime_ns: entry.mtime_ns,
                     photo_inode: Some(inode),
@@ -4096,6 +4112,16 @@ impl Engine {
                 let folder = &mut self.ledger.folders[idx];
                 folder.pending_cloud_releases = previous;
                 folder.absorbed_photo_downloads = prior_digest;
+                if entries.len() != before {
+                    // If the ledger is still unwritable, invalidate stale records
+                    // in the recovery file itself, retaining every live download.
+                    if entries.is_empty() {
+                        retire_downloads(&path)?;
+                    } else {
+                        atomic_write_with_backup(&path, &serde_json::to_vec(&entries)?)?;
+                        remove_if_present(&backup_path(&path))?;
+                    }
+                }
                 return Err(err);
             }
         }
@@ -5030,54 +5056,24 @@ fn read_downloads(path: &Path) -> io::Result<Option<(String, Vec<PhotoDownload>)
     Ok(Some((sha256_hex(&bytes), entries)))
 }
 
-// A failed ledger save leaves recovery outside the queue. Apply the same
-// ownership loss as the queue when a walk observes a placeholder or edit.
-fn prune_photo_downloads(
-    state_dir: &Path,
-    folder: &FolderRecord,
-    walk: &WalkOutcome,
-) -> io::Result<()> {
-    let path = download_path(state_dir, &folder.id)?;
-    let Some((digest, mut entries)) = read_downloads(&path)? else {
-        return Ok(());
-    };
-    if folder.absorbed_photo_downloads.as_ref() == Some(&digest) {
-        return retire_downloads(&path);
-    }
-    let before = entries.len();
-    entries.retain(
-        |e| match walk.files.iter().find(|file| file.rel_path == e.rel_path) {
-            Some(file) => {
-                !file.is_placeholder
-                    && file.size_bytes == e.size_bytes
-                    && file.mtime_ns == e.mtime_ns
-            }
-            None => !walk.complete,
-        },
-    );
-    if entries.len() == before {
-        return Ok(());
-    }
-    if entries.is_empty() {
-        return retire_downloads(&path);
-    }
-    atomic_write_with_backup(&path, &serde_json::to_vec(&entries)?)?;
-    match fs::remove_file(backup_path(&path)) {
-        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
-        result => result,
+fn still_local(walk: &WalkOutcome, rel: &str, size: u64, mtime: i128) -> bool {
+    match walk.files.iter().find(|file| file.rel_path == rel) {
+        Some(file) => !file.is_placeholder && file.size_bytes == size && file.mtime_ns == mtime,
+        None => !walk.complete,
     }
 }
 
 fn retire_downloads(path: &Path) -> io::Result<()> {
     // The primary remains authoritative until there is no older generation to replay.
-    for file in [backup_path(path), path.to_owned()] {
-        if let Err(err) = fs::remove_file(file)
-            && err.kind() != io::ErrorKind::NotFound
-        {
-            return Err(err);
-        }
+    remove_if_present(&backup_path(path))?;
+    remove_if_present(path)
+}
+
+fn remove_if_present(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
+        result => result,
     }
-    Ok(())
 }
 
 /// Persist the download before decoding or uploading a selected photo.

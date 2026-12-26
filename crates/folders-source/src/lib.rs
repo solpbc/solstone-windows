@@ -3546,21 +3546,22 @@ mod tests {
 
     #[test]
     fn cloud_sidecar_owner_reopen_after_claim_or_observed_dehydration() {
-        for committed in [false, true] {
+        for (committed, blocked_cleanup) in [(false, false), (true, true), (false, true)] {
             let f = Recovery::new();
-            let blocked = if committed {
-                &f.backup
-            } else {
-                &f.state.join("ledger.json.tmp")
-            };
+            let tmp = f.state.join("ledger.json.tmp");
+            let blocked = if committed { &f.backup } else { &tmp };
             fs::create_dir(blocked).unwrap();
             let mut engine = f.open();
             assert!(f.path.exists());
+            if blocked_cleanup && !committed {
+                fs::remove_dir(&tmp).unwrap();
+                fs::create_dir(&f.backup).unwrap();
+            }
             let photo = f.root.join("a.jpg");
             f.platform.set_placeholder(&photo, true);
             engine.scan_all();
             f.platform.set_placeholder(&photo, false);
-            fs::remove_dir(blocked).unwrap();
+            fs::remove_dir(if blocked_cleanup { &f.backup } else { &tmp }).unwrap();
             let mut restarted = f.open();
             assert!(restarted.folders()[0].pending_cloud_releases.is_empty());
             restarted.flush_cloud_releases();
