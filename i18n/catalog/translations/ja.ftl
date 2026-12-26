@@ -300,7 +300,7 @@ windows.desktop.shared.copy.sourcesbrowserdiscard = 待機中のブラウザの�
 
 windows.desktop.shared.copy.sourcesbrowserdiscardcommit = ページを破棄
 
-windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = まだ送信待ちのブラウザのページは、このPCから削除されます。
+windows.desktop.shared.copy.sourcesbrowserdiscardconfirm = まだジャーナルに入るのを待っているブラウザのページは、このPCから削除されます。
 
 windows.desktop.shared.copy.sourcesbrowserheld = 現在、ブラウザの新しいページは受け取っていません。
 
@@ -2090,6 +2090,8 @@ windows.ui.goesalongwithit = 一緒に入るもの
 windows.ui.goodafternoon = こんにちは
 
 windows.ui.goodevening = こんばんは
+
+windows.ui.goodlateafternoon = こんにちは
 
 windows.ui.goodmorning = おはようございます
 
