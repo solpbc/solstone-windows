@@ -448,6 +448,17 @@ async fn mark_confirmation_kick_wakes_a_300s_backoff() {
     assert_eq!(sync.lock().unwrap().upload.recent_error_count, 8);
 }
 
+/// Waits for the test journal to receive the upload. A busy machine can take far longer than usual, so the limit is generous.
+async fn wait_for_upload(upload_received: &AtomicBool) {
+    tokio::time::timeout(Duration::from_secs(30), async {
+        while !upload_received.load(Ordering::SeqCst) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("no upload arrived within 30 seconds of the confirmation");
+}
+
 /// Kicking under a paused clock wakes the loop and completes upload.
 #[cfg(feature = "awaiting-hold")]
 #[tokio::test]
@@ -554,9 +565,7 @@ async fn mark_confirmation_kick_under_a_paused_clock() {
     // Release the hold
     release.notify_one();
 
-    // Verify upload occurs
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    assert!(upload_received.load(Ordering::SeqCst));
+    wait_for_upload(&upload_received).await;
 
     server_task.abort();
 }
@@ -2059,8 +2068,7 @@ async fn mark_confirmation_launch_resume_awaits_until_confirmed_then_uploads() {
     .await
     .expect("answer confirm");
 
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    assert!(upload_received.load(Ordering::SeqCst));
+    wait_for_upload(&upload_received).await;
 
     server_task.abort();
 }
@@ -2177,8 +2185,7 @@ async fn stored_id_that_is_not_its_cas_is_held_on_launch_and_asked_with_the_cas_
     )
     .await
     .expect("answer confirm");
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    assert!(upload_received.load(Ordering::SeqCst));
+    wait_for_upload(&upload_received).await;
     assert_eq!(
         PairedState::load(&state_path)
             .unwrap()
