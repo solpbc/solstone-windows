@@ -10,6 +10,10 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 - if your windows language is Indonesian, the solstone app now shows in Indonesian.
 
+### Fixed
+
+- if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
+
 ## [2.0.85] - 2026-12-26
 
 ### Added

@@ -444,32 +444,6 @@ async fn sessions_worker_loop<E: SessionsEnv>(env: &E, wake: Arc<Notify>) {
     }
 }
 
-/// Turns last replies on or off by what the journal listed. Only a list the
-/// journal returned decides.
-async fn settle_env<E: SessionsEnv, Err>(
-    env: &E,
-    listed: &Result<Vec<String>, Err>,
-    status: &serde_json::Value,
-    pairing: &str,
-) -> Option<()> {
-    let Ok(listed) = listed else {
-        return Some(());
-    };
-    let takes = listed
-        .iter()
-        .any(|c| c == solstone_agent_sessions::FINALS_CAPABILITY);
-    if takes && status["finals"] != true {
-        env.sessions_op("finals", String::new(), pairing.to_owned())
-            .await
-            .ok()?;
-    } else if !takes && status["finals"] == true {
-        env.sessions_op("finals", String::new(), String::new())
-            .await
-            .ok()?;
-    }
-    Some(())
-}
-
 async fn send_sessions_pass<E: SessionsEnv>(
     env: &E,
     asked_finals: &mut Option<tokio::time::Instant>,
@@ -492,9 +466,6 @@ async fn send_sessions_pass<E: SessionsEnv>(
         *asked_finals = None;
     }
 
-    // Settle last replies before reading, so that a one-time import that
-    // finishes in one pass is read with them. Asked again only after the
-    // journal last answered or last replies were last on a while ago.
     let mut fetched = None;
     if asked_finals.is_none_or(|at| at.elapsed() >= FINALS_RETRY) {
         let Ok(before) = env
@@ -506,14 +477,8 @@ async fn send_sessions_pass<E: SessionsEnv>(
         if !pairing_changed && agents_fully_idle(&before) {
             return PassOutcome::ParkedIdle;
         }
-        let any_on = ["codex", "claude_code"]
-            .iter()
-            .any(|a| before[*a]["enabled"] == true || before[*a]["busy"] == true);
-        if any_on && before["finals"] != true {
+        if solstone_agent_sessions::needs_scan_answer(&before, pairing_changed) {
             let listed = client.system_capabilities().await;
-            if settle_env(env, &listed, &before, &pairing).await.is_none() {
-                return PassOutcome::BackedOff;
-            }
             if listed.is_ok() {
                 *asked_finals = Some(tokio::time::Instant::now());
             }
@@ -521,14 +486,27 @@ async fn send_sessions_pass<E: SessionsEnv>(
         }
     }
 
+    if fetched.is_some() {
+        match env.load_client().await {
+            Some(cur) if cur.gate_open() && client.same_client(&cur) => {}
+            Some(cur) if cur.gate_open() => return PassOutcome::RunAgain,
+            _ => return PassOutcome::ParkedNotReady,
+        }
+    }
+    if env.paused() {
+        return PassOutcome::ParkedNotReady;
+    }
+    let mode = solstone_agent_sessions::scan_mode(fetched.as_ref().and_then(|r| r.as_deref().ok()));
     let Ok(state) = env
-        .sessions_op("scan", String::new(), pairing.clone())
+        .sessions_op("scan", mode.to_owned(), pairing.clone())
         .await
     else {
         return PassOutcome::BackedOff;
     };
     *settled_pairing = Some(pairing.clone());
-    if state["finals"] == true {
+    if state["once"] == true {
+        *asked_finals = None;
+    } else if state["finals"] == true {
         *asked_finals = Some(tokio::time::Instant::now());
     }
     let any_pending = ["codex", "claude_code"]
@@ -557,8 +535,22 @@ async fn send_sessions_pass<E: SessionsEnv>(
         Some(listed) => listed,
         None => client.system_capabilities().await,
     };
-    if settle_env(env, &fetched, &state, &pairing).await.is_none() {
-        return PassOutcome::BackedOff;
+    if let Ok(listed) = &fetched {
+        let takes = listed
+            .iter()
+            .any(|c| c == solstone_agent_sessions::FINALS_CAPABILITY);
+        if takes != (state["finals"] == true)
+            && env
+                .sessions_op(
+                    "finals",
+                    String::new(),
+                    if takes { pairing } else { String::new() },
+                )
+                .await
+                .is_err()
+        {
+            return PassOutcome::BackedOff;
+        }
     }
     if !fetched
         .unwrap_or_default()
@@ -1294,6 +1286,7 @@ mod tests {
         caps: Arc<Mutex<Result<Vec<String>, ()>>>,
         upload_replies: Arc<Mutex<std::collections::VecDeque<SourceFileReply>>>,
         on_upload: Arc<Mutex<Option<UploadHook>>>,
+        on_lookup: Arc<Mutex<Option<UploadHook>>>,
     }
 
     impl MockSessionClient {
@@ -1308,6 +1301,7 @@ mod tests {
                 ]))),
                 upload_replies: Arc::new(Mutex::new(std::collections::VecDeque::new())),
                 on_upload: Arc::new(Mutex::new(None)),
+                on_lookup: Arc::new(Mutex::new(None)),
             }
         }
     }
@@ -1326,7 +1320,12 @@ mod tests {
         }
 
         fn system_capabilities(&self) -> BoxFuture<'_, Result<Vec<String>, ()>> {
-            Box::pin(async move { self.caps.lock().unwrap().clone() })
+            Box::pin(async move {
+                if let Some(cb) = self.on_lookup.lock().unwrap().take() {
+                    cb();
+                }
+                self.caps.lock().unwrap().clone()
+            })
         }
 
         fn upload_file<'a>(
@@ -1353,6 +1352,7 @@ mod tests {
     }
 
     struct MockSessionsEnv {
+        pause_on_load: std::sync::atomic::AtomicBool,
         paused: std::sync::atomic::AtomicBool,
         client: Mutex<Option<MockSessionClient>>,
         ops_log: Mutex<Vec<(String, String, String)>>,
@@ -1375,6 +1375,7 @@ mod tests {
 
         fn new(client: Option<MockSessionClient>) -> Arc<Self> {
             Arc::new(Self {
+                pause_on_load: std::sync::atomic::AtomicBool::new(false),
                 paused: std::sync::atomic::AtomicBool::new(false),
                 client: Mutex::new(client),
                 ops_log: Mutex::new(Vec::new()),
@@ -1410,7 +1411,16 @@ mod tests {
         }
 
         fn load_client(&self) -> BoxFuture<'_, Option<Self::Client>> {
-            Box::pin(async move { self.client.lock().unwrap().clone() })
+            Box::pin(async move {
+                if self
+                    .pause_on_load
+                    .load(std::sync::atomic::Ordering::Acquire)
+                {
+                    self.paused
+                        .store(true, std::sync::atomic::Ordering::Release);
+                }
+                self.client.lock().unwrap().clone()
+            })
         }
 
         fn sessions_op(
@@ -1461,6 +1471,61 @@ mod tests {
                 tz: Some("UTC".to_owned()),
             })
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn once_rechecks_on_new_pairing_and_after_a_failed_lookup() {
+        let client = MockSessionClient::new(2, "new", true);
+        let env = MockSessionsEnv::new(Some(client.clone()));
+        let mut state = MockSessionsEnv::idle_json();
+        state["finals"] = serde_json::json!(true);
+        state["once"] = serde_json::json!(true);
+        state["codex"]["error"] = serde_json::json!(true);
+        *env.status_json.lock().unwrap() = state.clone();
+        *env.scan_json.lock().unwrap() = state;
+        let mut asked = Some(tokio::time::Instant::now());
+        let mut settled = Some("old".to_owned());
+        use solstone_agent_sessions::{CAPABILITY, FINALS_CAPABILITY};
+        for (caps, expected) in [
+            (Ok(vec![CAPABILITY, FINALS_CAPABILITY]), FINALS_CAPABILITY),
+            (Err(()), ""),
+            (Ok(vec![CAPABILITY]), CAPABILITY),
+        ] {
+            *client.caps.lock().unwrap() = caps.map(|v| v.into_iter().map(str::to_owned).collect());
+            let result = send_sessions_pass(&env, &mut asked, &mut settled).await;
+            assert_eq!(result, PassOutcome::BackedOff);
+            let ops = env.ops_log.lock().unwrap();
+            let scan = ops.iter().rev().find(|(op, _, _)| op == "scan").unwrap();
+            assert_eq!(scan.1, expected);
+            assert_eq!(scan.2, "new");
+        }
+
+        let pause = Arc::clone(&env);
+        *client.on_lookup.lock().unwrap() = Some(Box::new(move || {
+            pause
+                .pause_on_load
+                .store(true, std::sync::atomic::Ordering::Release);
+        }));
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked, &mut settled).await,
+            PassOutcome::ParkedNotReady
+        );
+        assert_eq!(env.op_count("scan"), 3);
+        env.pause_on_load
+            .store(false, std::sync::atomic::Ordering::Release);
+        env.paused
+            .store(false, std::sync::atomic::Ordering::Release);
+        asked = None;
+
+        let replacement = Arc::clone(&env);
+        *client.on_lookup.lock().unwrap() = Some(Box::new(move || {
+            *replacement.client.lock().unwrap() = Some(MockSessionClient::new(3, "third", true));
+        }));
+        assert_eq!(
+            send_sessions_pass(&env, &mut asked, &mut settled).await,
+            PassOutcome::RunAgain
+        );
+        assert_eq!(env.op_count("scan"), 3);
     }
 
     #[tokio::test(start_paused = true)]
