@@ -3218,3 +3218,5 @@ windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ジャーナルが
 windows.ui.yourshortcut = 設定したショートカット
 
 windows.ui.yousaidthismarkdoesntmatch = このしるしはジャーナルに表示されているものと一致しないと答えたため、このPCはペアリングされていません。間違ったリンクを貼り付けたか、何か問題があるのかもしれません。ジャーナルの新しいリンクを貼り付けるか、support@solstone.appにメールで連絡してください。お手伝いします。
+
+windows.window.exitfullscreen = 全画面表示を終了
