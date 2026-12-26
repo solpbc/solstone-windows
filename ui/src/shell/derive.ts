@@ -610,6 +610,8 @@ export type FoldersDocumentValue = {
   offline: boolean;
   journal_lists?: boolean | null;
   journal_lists_folder_photos?: boolean | null;
+  /** A choice the owner made here isn't saved yet. */
+  choice_unsaved?: boolean;
 };
 
 export type PhotoPrimaryStatus =

@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use screenshots_source::{QUIT_CALL_TIMEOUT, Quit, before_quit};
 use solstone_folder_sync::photo_contract::{FolderPhotoConfigureRequest, WantedNonCopyStatus};
 use solstone_folder_sync::photo_sync::{
     PhotoEdge, PhotoIoCounters, PhotoMetadataProbeResult, WantedPreparationOutcome,
@@ -70,13 +71,31 @@ pub struct FoldersHandle {
 }
 
 struct HandleInner {
-    commands: mpsc::Sender<Command>,
+    /// Gone once the app is quitting.
+    commands: Mutex<Option<mpsc::Sender<Command>>>,
+    /// When calls to the journal are cut short, once the app is quitting.
+    quit: watch::Sender<Option<Instant>>,
     published: Arc<Mutex<Published>>,
     changes: watch::Receiver<u64>,
     generation: Arc<AtomicU64>,
     wake: Arc<Wake>,
     stop_cloud: Arc<AtomicBool>,
     photo_counters: Arc<PhotoIoCounters>,
+}
+
+impl HandleInner {
+    /// Hand the worker a command. `false` once the app is quitting.
+    async fn send(&self, command: Command) -> bool {
+        let commands = self
+            .commands
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        match commands {
+            Some(commands) => commands.send(command).await.is_ok(),
+            None => false,
+        }
+    }
 }
 
 impl FoldersHandle {
@@ -164,15 +183,11 @@ impl FoldersHandle {
             return PathCheckResult::Refused { path };
         };
         let (tx, rx) = oneshot::channel();
-        if inner
-            .commands
-            .send(Command::CheckPath {
-                path: path.clone(),
-                reply: tx,
-            })
-            .await
-            .is_err()
-        {
+        let command = Command::CheckPath {
+            path: path.clone(),
+            reply: tx,
+        };
+        if !inner.send(command).await {
             return PathCheckResult::Refused { path };
         }
         rx.await.unwrap_or(PathCheckResult::Refused { path })
@@ -185,12 +200,7 @@ impl FoldersHandle {
         // Yield any in-progress cloud download batch so owner actions feel immediate.
         inner.stop_cloud.store(true, Ordering::Release);
         let (tx, rx) = oneshot::channel();
-        if inner
-            .commands
-            .send(Command::Action { req, reply: tx })
-            .await
-            .is_err()
-        {
+        if !inner.send(Command::Action { req, reply: tx }).await {
             return self.document();
         }
         rx.await.unwrap_or_else(|_| self.document())
@@ -205,6 +215,24 @@ impl FoldersHandle {
         inner.stop_cloud.store(true, Ordering::Release);
         inner.generation.fetch_add(1, Ordering::AcqRel);
         inner.wake.restart();
+    }
+
+    /// The app is quitting: save the last choices, which waits a few seconds at most.
+    pub async fn shutdown(&self) {
+        let Some(ref inner) = self.inner else {
+            return;
+        };
+        // The worker does what is already asked for, then stops.
+        inner
+            .commands
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take();
+        inner
+            .quit
+            .send_replace(Some(Instant::now() + QUIT_CALL_TIMEOUT));
+        inner.stop_cloud.store(true, Ordering::Release);
+        screenshots_source::stopped(inner.changes.clone()).await;
     }
 
     /// Nudge the worker immediately (e.g. when whole-computer pause toggles).
@@ -247,6 +275,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
     let published = Arc::new(Mutex::new(initial));
     let (cmd_tx, cmd_rx) = mpsc::channel(32);
     let (changes_tx, changes_rx) = watch::channel(0u64);
+    let (quit_tx, quit) = watch::channel(None);
     let generation = Arc::new(AtomicU64::new(0));
     let wake = Arc::new(Wake::default());
     let stop_cloud = Arc::new(AtomicBool::new(false));
@@ -254,7 +283,8 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
 
     let handle = FoldersHandle {
         inner: Some(Arc::new(HandleInner {
-            commands: cmd_tx,
+            commands: Mutex::new(Some(cmd_tx)),
+            quit: quit_tx,
             published: Arc::clone(&published),
             changes: changes_rx,
             generation: Arc::clone(&generation),
@@ -291,6 +321,7 @@ pub(crate) fn spawn_worker<T: FolderTransport>(
             published,
             changes_tx,
             cmd_rx,
+            quit,
             generation,
             wake,
             stop_cloud,
@@ -313,6 +344,7 @@ async fn run_loop<T: FolderTransport>(
     published: Arc<Mutex<Published>>,
     changes_tx: watch::Sender<u64>,
     mut commands: mpsc::Receiver<Command>,
+    quit: Quit,
     generation: Arc<AtomicU64>,
     wake: Arc<Wake>,
     stop_cloud: Arc<AtomicBool>,
@@ -350,6 +382,7 @@ async fn run_loop<T: FolderTransport>(
             &mut state,
             &transport,
             &generation,
+            &quit,
             &mut cap_cache,
             &mut photo_cap,
             &mut supported_check,
@@ -370,9 +403,11 @@ async fn run_loop<T: FolderTransport>(
         .await;
     }
     let mut last_idle_net = (transport.is_paired(), transport.is_offline());
+    let mut asked_last: Option<Command> = None;
 
     loop {
         let mut restarted = false;
+        let mut did_retry = false;
         if wake.take_restart() {
             restarted = true;
             cap_cache.clear();
@@ -390,6 +425,24 @@ async fn run_loop<T: FolderTransport>(
             })
             .await;
         }
+        if commands.is_closed() {
+            break;
+        }
+
+        // Whatever is off, what couldn't be saved or read is tried again.
+        if schedule.due() && state.as_ref().is_some_and(Engine::owes_a_retry) {
+            let is_back = folder_worker::with_state(&mut state, |eng| {
+                eng.save_what_is_owed();
+                eng.read_list_again()
+            })
+            .await;
+            if matches!(is_back, Ok(Some(true))) {
+                cap_cache.clear();
+                photo_cap = None;
+                supported_check.defer(Duration::ZERO);
+            }
+            did_retry = true;
+        }
 
         let paired_now = transport.is_paired();
         let can_drain_photo_turn_offs =
@@ -404,6 +457,7 @@ async fn run_loop<T: FolderTransport>(
                     &mut state,
                     &transport,
                     &generation,
+                    &quit,
                     &mut cap_cache,
                     &mut photo_cap,
                     &mut supported_check,
@@ -418,7 +472,7 @@ async fn run_loop<T: FolderTransport>(
                 } else {
                     CloudDownloadPauseReason::None
                 };
-                if !has_pending_cmd {
+                if !has_pending_cmd && !commands.is_closed() {
                     stop_cloud.store(false, Ordering::Release);
                 }
                 let stop_flag = Arc::clone(&stop_cloud);
@@ -459,14 +513,15 @@ async fn run_loop<T: FolderTransport>(
                         {
                             break;
                         }
-                        let reply = folder_worker::deliver(&*transport, &delivery, None)
-                            .await
-                            .flatten();
+                        let send = folder_worker::deliver(&*transport, &delivery, None);
+                        let Some(reply) = before_quit(&quit, send).await else {
+                            break;
+                        };
                         // Discard late outcome if pairing restarted while upload was in flight.
                         if generation.load(Ordering::Acquire) != gen_before {
                             break;
                         }
-                        let outcome = reply.unwrap_or(DeliveryOutcome::Hold);
+                        let outcome = reply.flatten().unwrap_or(DeliveryOutcome::Hold);
                         let held = matches!(outcome, DeliveryOutcome::Hold);
                         let _ = folder_worker::with_state(&mut state, move |eng| {
                             eng.record_outcome(&delivery, outcome);
@@ -511,6 +566,7 @@ async fn run_loop<T: FolderTransport>(
                         &wake,
                         &stop_cloud,
                         &commands,
+                        &quit,
                         &paused,
                         cap_cache.listed(),
                         &mut photo_cap,
@@ -547,13 +603,17 @@ async fn run_loop<T: FolderTransport>(
                     &mut state,
                     &transport,
                     &generation,
+                    &quit,
                     &mut cap_cache,
                     &mut photo_cap,
                     &mut supported_check,
                 )
                 .await;
             }
-            if restarted || current_net != last_idle_net {
+            if did_retry {
+                schedule.defer(LOOK_EVERY);
+            }
+            if restarted || did_retry || current_net != last_idle_net {
                 let computer_paused = paused();
                 let _ = publish_snapshot(
                     &mut state,
@@ -574,7 +634,7 @@ async fn run_loop<T: FolderTransport>(
         let still_active = state.as_ref().is_some_and(|eng| {
             let can_drain =
                 transport.is_paired() && !matches!(photo_cap, Some((Capability::NotListed, _)));
-            eng.has_active_work(can_drain)
+            eng.has_active_work(can_drain) || eng.owes_a_retry()
         });
         let delay = if still_active {
             schedule.remaining().min(LOOK_EVERY)
@@ -582,8 +642,10 @@ async fn run_loop<T: FolderTransport>(
             IDLE_WAIT
         };
         match folder_worker::wait(&mut commands, &wake, delay).await {
-            Event::Closed => break,
-            Event::Wake => continue,
+            Event::Closed | Event::Wake => continue,
+            Event::Command(command) if commands.is_closed() => {
+                asked_last = Some(command);
+            }
             Event::Command(Command::CheckPath { path, reply }) => {
                 let ctx = overlap_provider();
                 let p = PathBuf::from(path);
@@ -604,20 +666,24 @@ async fn run_loop<T: FolderTransport>(
                             &mut state,
                             &transport,
                             &generation,
+                            &quit,
                             &mut cap_cache,
                             &mut photo_cap,
                             &mut supported_check,
                         )
                         .await;
-                        let (st, list) = transport.fetch_facets().await;
-                        facets_state = st;
-                        facets = list;
+                        if let Some((st, list)) = before_quit(&quit, transport.fetch_facets()).await
+                        {
+                            facets_state = st;
+                            facets = list;
+                        }
                     }
                     FolderActionRequest::BeginSetup { path, overlap } => {
                         let _ = hydrate_journal_metadata(
                             &mut state,
                             &transport,
                             &generation,
+                            &quit,
                             &mut cap_cache,
                             &mut photo_cap,
                             &mut supported_check,
@@ -634,6 +700,7 @@ async fn run_loop<T: FolderTransport>(
                             &mut state,
                             &transport,
                             &generation,
+                            &quit,
                             &mut cap_cache,
                             &mut photo_cap,
                             &mut supported_check,
@@ -651,8 +718,9 @@ async fn run_loop<T: FolderTransport>(
                             && transport.is_paired()
                             && !items.is_empty()
                             && items.len() as u64 == summary.total_items
-                            && let Some(journal_est) =
-                                transport.fetch_estimate(id.clone(), items).await
+                            && let Some(Some(journal_est)) =
+                                before_quit(&quit, transport.fetch_estimate(id.clone(), items))
+                                    .await
                         {
                             let id_set = id.clone();
                             let _ = folder_worker::with_state(&mut state, move |eng| {
@@ -664,8 +732,9 @@ async fn run_loop<T: FolderTransport>(
                             facets_state,
                             FacetsAvailability::Unpaired | FacetsAvailability::Offline
                         ) && transport.is_paired()
+                            && let Some((st, list)) =
+                                before_quit(&quit, transport.fetch_facets()).await
                         {
-                            let (st, list) = transport.fetch_facets().await;
                             facets_state = st;
                             facets = list;
                         }
@@ -727,6 +796,14 @@ async fn run_loop<T: FolderTransport>(
             }
         }
     }
+
+    // A choice made while a send or a look was running still counts.
+    while let Some(command) = asked_last.take().or_else(|| commands.try_recv().ok()) {
+        if let Command::Action { req, .. } = command {
+            let _ = folder_worker::with_state(&mut state, move |eng| apply_action(eng, req)).await;
+        }
+    }
+    let _ = folder_worker::with_state(&mut state, |eng| eng.save_what_is_owed()).await;
 }
 
 /// Hydrate folder capability, photo capability, and supported-extension list
@@ -738,6 +815,7 @@ async fn hydrate_journal_metadata<T: FolderTransport>(
     state: &mut Option<Engine>,
     transport: &Arc<T>,
     generation: &Arc<AtomicU64>,
+    quit: &Quit,
     cap_cache: &mut CapabilityCache,
     photo_cap: &mut Option<(Capability, Instant)>,
     supported_check: &mut CheckSchedule,
@@ -746,7 +824,10 @@ async fn hydrate_journal_metadata<T: FolderTransport>(
     if !paired {
         return (false, false);
     }
-    let listed = cap_cache.check(&**transport, CAPABILITY_RETRY).await;
+    let Some(listed) = before_quit(quit, cap_cache.check(&**transport, CAPABILITY_RETRY)).await
+    else {
+        return (false, false);
+    };
     if cap_cache.listed().is_none() {
         return (
             listed,
@@ -761,7 +842,9 @@ async fn hydrate_journal_metadata<T: FolderTransport>(
     };
     if need_photo_cap {
         let gen_cap = generation.load(Ordering::Acquire);
-        let cap = transport.folder_photos_capability().await;
+        let Some(cap) = before_quit(quit, transport.folder_photos_capability()).await else {
+            return (false, false);
+        };
         if generation.load(Ordering::Acquire) == gen_cap {
             let listed_photos = match cap {
                 Capability::Supported => Some(true),
@@ -777,7 +860,10 @@ async fn hydrate_journal_metadata<T: FolderTransport>(
     }
     let photo_listed = matches!(photo_cap, Some((Capability::Supported, _)));
     if listed && supported_check.due() {
-        if let Some(sup) = transport.fetch_supported().await {
+        if let Some(sup) = before_quit(quit, transport.fetch_supported())
+            .await
+            .flatten()
+        {
             let _ = folder_worker::with_state(state, move |eng| {
                 eng.set_supported_list(sup);
             })
@@ -992,6 +1078,7 @@ async fn sync_folder_photos<T: FolderTransport>(
     wake: &Arc<Wake>,
     stop_cloud: &Arc<AtomicBool>,
     commands: &mpsc::Receiver<Command>,
+    quit: &Quit,
     paused: &Paused,
     folder_listed: Option<bool>,
     photo_cap: &mut Option<(Capability, Instant)>,
@@ -1017,7 +1104,9 @@ async fn sync_folder_photos<T: FolderTransport>(
             turn_off: true,
             ..FolderPhotoConfigureRequest::default()
         };
-        let res = transport.photo_configure(req).await;
+        let Some(res) = before_quit(quit, transport.photo_configure(req)).await else {
+            return;
+        };
         if generation.load(Ordering::Acquire) != gen_before {
             return;
         }
@@ -1075,7 +1164,9 @@ async fn sync_folder_photos<T: FolderTransport>(
             let gen_before = generation.load(Ordering::Acquire);
             let access_state = req.access_state.clone();
             let attention_code = req.attention_code.clone();
-            let res = transport.photo_status(req).await;
+            let Some(res) = before_quit(quit, transport.photo_status(req)).await else {
+                return;
+            };
             if generation.load(Ordering::Acquire) != gen_before {
                 return;
             }
@@ -1139,7 +1230,10 @@ async fn sync_folder_photos<T: FolderTransport>(
         if let Some((start_req, batches, finish_req)) = full_scan {
             let gen_before = generation.load(Ordering::Acquire);
             let mut scan_ok = true;
-            let start_res = transport.photo_scan_start(start_req).await;
+            let Some(start_res) = before_quit(quit, transport.photo_scan_start(start_req)).await
+            else {
+                return;
+            };
             if generation.load(Ordering::Acquire) != gen_before {
                 return;
             }
@@ -1178,7 +1272,11 @@ async fn sync_folder_photos<T: FolderTransport>(
                         scan_ok = false;
                         break;
                     }
-                    let batch_res = transport.photo_scan_batch(batch).await;
+                    let Some(batch_res) =
+                        before_quit(quit, transport.photo_scan_batch(batch)).await
+                    else {
+                        return;
+                    };
                     if generation.load(Ordering::Acquire) != gen_before {
                         return;
                     }
@@ -1217,7 +1315,11 @@ async fn sync_folder_photos<T: FolderTransport>(
                 }
             }
             if scan_ok {
-                let finish_res = transport.photo_scan_finish(finish_req).await;
+                let Some(finish_res) =
+                    before_quit(quit, transport.photo_scan_finish(finish_req)).await
+                else {
+                    return;
+                };
                 if generation.load(Ordering::Acquire) != gen_before {
                     return;
                 }
@@ -1272,7 +1374,9 @@ async fn sync_folder_photos<T: FolderTransport>(
                 .flatten();
         if let Some(req) = cfg_req {
             let gen_before = generation.load(Ordering::Acquire);
-            let res = transport.photo_configure(req.clone()).await;
+            let Some(res) = before_quit(quit, transport.photo_configure(req.clone())).await else {
+                return;
+            };
             if generation.load(Ordering::Acquire) != gen_before {
                 return;
             }
@@ -1329,7 +1433,10 @@ async fn sync_folder_photos<T: FolderTransport>(
                 break;
             }
             let gen_before = generation.load(Ordering::Acquire);
-            let res = transport.photo_scan_changes(chg.clone()).await;
+            let Some(res) = before_quit(quit, transport.photo_scan_changes(chg.clone())).await
+            else {
+                return;
+            };
             if generation.load(Ordering::Acquire) != gen_before {
                 return;
             }
@@ -1391,7 +1498,10 @@ async fn sync_folder_photos<T: FolderTransport>(
         .unwrap_or(false);
         if should_poll {
             let gen_before = generation.load(Ordering::Acquire);
-            let res = transport.photo_wanted(folder_id.clone(), 20).await;
+            let Some(res) = before_quit(quit, transport.photo_wanted(folder_id.clone(), 20)).await
+            else {
+                return;
+            };
             if generation.load(Ordering::Acquire) != gen_before {
                 return;
             }
@@ -1537,9 +1647,15 @@ async fn sync_folder_photos<T: FolderTransport>(
                         captured_at,
                     } => {
                         let submitted = meta_photo.clone();
-                        let upload_res = transport
-                            .upload_collection_photo(filename, bytes, meta_photo, captured_at)
-                            .await;
+                        let upload = transport.upload_collection_photo(
+                            filename,
+                            bytes,
+                            meta_photo,
+                            captured_at,
+                        );
+                        let Some(upload_res) = before_quit(quit, upload).await else {
+                            return;
+                        };
                         if generation.load(Ordering::Acquire) != gen_before {
                             return;
                         }
@@ -1611,7 +1727,11 @@ async fn sync_folder_photos<T: FolderTransport>(
                         }
                         let cid = report.candidate_id.clone();
                         let wrev = report.wanted_revision.clone();
-                        let nc_res = transport.photo_non_copy(report).await;
+                        let Some(nc_res) =
+                            before_quit(quit, transport.photo_non_copy(report)).await
+                        else {
+                            return;
+                        };
                         if generation.load(Ordering::Acquire) != gen_before {
                             return;
                         }
@@ -1686,7 +1806,9 @@ async fn sync_folder_photos<T: FolderTransport>(
                     let gen_before = generation.load(Ordering::Acquire);
                     let access_state = req.access_state.clone();
                     let attention_code = req.attention_code.clone();
-                    let res = transport.photo_status(req).await;
+                    let Some(res) = before_quit(quit, transport.photo_status(req)).await else {
+                        return;
+                    };
                     if generation.load(Ordering::Acquire) != gen_before {
                         return;
                     }

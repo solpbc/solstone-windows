@@ -29,8 +29,9 @@ pub use observer_model::ScreenshotsState;
 pub use rules::{Answer, Span, TakenFrom};
 pub use solstone_folder_sync::files::sha256_hex;
 pub use worker::{
-    BoxFuture, Capability, Delivery, Journal, Paused, ScreenshotsDocument, ScreenshotsHandle,
-    CAPABILITY, CAPABILITY_RETRY, SENDS_PER_LOOK, SOURCE,
+    before_quit, stopped, BoxFuture, Capability, Delivery, Journal, Paused, Quit,
+    ScreenshotsDocument, ScreenshotsHandle, CAPABILITY, CAPABILITY_RETRY, QUIT_CALL_TIMEOUT,
+    SENDS_PER_LOOK, SOURCE,
 };
 
 use std::future::Future;

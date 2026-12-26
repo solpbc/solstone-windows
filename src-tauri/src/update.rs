@@ -1711,7 +1711,11 @@ impl UpdateController {
                 },
             );
             match result {
-                Ok(()) => std::process::exit(0),
+                Ok(()) => {
+                    // The update waits for this to exit.
+                    tauri::async_runtime::block_on(crate::app::shutdown_sources());
+                    std::process::exit(0)
+                }
                 Err(error) => {
                     tracing::warn!(target: "update", operation = "apply_restart", error = %error, "update apply failed");
                     ctrl.apply(UpdateEvent::InstallFailed);

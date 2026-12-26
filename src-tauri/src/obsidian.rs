@@ -734,6 +734,13 @@ fn handle() -> Option<&'static ObsidianHandle> {
     HANDLE.get()
 }
 
+/// The app is quitting: save the owner's last choices first.
+pub async fn shutdown() {
+    if let Some(handle) = handle() {
+        handle.shutdown().await;
+    }
+}
+
 fn app_data() -> Option<std::path::PathBuf> {
     std::env::var_os("APPDATA").map(std::path::PathBuf::from)
 }

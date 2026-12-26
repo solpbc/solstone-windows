@@ -129,11 +129,12 @@ fn fixture() -> Fixture {
     let journal = FakeJournal::named(JOURNAL_MARKER);
     let paused = Arc::new(AtomicBool::new(false));
     let read_paused = Arc::clone(&paused);
-    let (handle, worker) = Worker::new(
+    let (handle, mut worker) = Worker::new(
         Some(engine),
         Arc::clone(&journal),
         Arc::new(move || read_paused.load(Ordering::SeqCst)),
     );
+    worker.set_root(temp.path().join("state"));
     Fixture {
         temp,
         vault,
@@ -949,4 +950,77 @@ async fn clean_idle_on_worker_skips_close_dispatches_until_new_pending_windows()
     f.worker.next_scan.defer(Duration::ZERO);
     f.worker.step().await;
     assert!(dispatches.load(Ordering::Relaxed) > after_close);
+}
+
+fn is_saved_on(temp: &tempfile::TempDir, clock: &Arc<AtomicI64>) -> bool {
+    let clock = Arc::new(TestClock(Arc::clone(clock)));
+    Engine::open(temp.path().join("state"), clock)
+        .unwrap()
+        .is_on()
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_off_that_cant_be_saved_counts_at_once_and_is_saved_later() {
+    let mut f = fixture();
+    write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);
+    turn_on(&mut f).await;
+    let saved = f.temp.path().join("state/source.json");
+    let aside = f.temp.path().join("aside.json");
+    // A folder with something in it can't be replaced by a file.
+    fs::rename(&saved, &aside).unwrap();
+    fs::create_dir_all(saved.join("in-the-way")).unwrap();
+
+    let (reply, answer) = oneshot::channel();
+    f.worker.handle(Command::TurnOff(reply)).await;
+    let off = answer.await.unwrap();
+    assert_eq!(off.status.state, State::Off);
+    assert!(off.choice_unsaved);
+    assert!(f.handle.document().choice_unsaved);
+    let mut changes = f.handle.status_changes();
+    changes.mark_unchanged();
+    tokio::spawn(f.worker.run());
+    tokio::time::sleep(3 * OFF_RETRY).await;
+    assert!(f.handle.document().choice_unsaved);
+
+    fs::remove_dir_all(&saved).unwrap();
+    fs::rename(&aside, &saved).unwrap();
+    assert!(is_saved_on(&f.temp, &f.clock), "the old choice is saved");
+    tokio::time::sleep(OFF_RETRY + TICK).await;
+    assert!(!f.handle.document().choice_unsaved);
+    assert!(changes.has_changed().unwrap());
+    assert!(!is_saved_on(&f.temp, &f.clock));
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_off_still_waiting_at_quit_is_saved() {
+    let mut f = fixture();
+    write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);
+    turn_on(&mut f).await;
+    let handle = f.handle.clone();
+    tokio::spawn(async move { handle.turn_off().await });
+    tokio::task::yield_now().await;
+    // Both are waiting before the worker first runs.
+    let handle = f.handle.clone();
+    let quit = tokio::spawn(async move { handle.shutdown().await });
+    tokio::task::yield_now().await;
+    tokio::spawn(f.worker.run());
+    quit.await.unwrap();
+    assert!(!is_saved_on(&f.temp, &f.clock));
+}
+
+#[tokio::test(start_paused = true)]
+async fn quitting_doesnt_wait_on_an_upload() {
+    let mut f = fixture();
+    write_note(&f.vault, "a.md", "aaa", T0 - 7_200_000);
+    let (reply, _answer) = oneshot::channel();
+    let path = f.vault.to_str().unwrap().to_owned();
+    f.worker.handle(Command::TurnOn { path, reply }).await;
+    *f.journal.hang_after.lock().unwrap() = Some(Box::new(|| {}));
+    tokio::spawn(f.worker.run());
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert_eq!(f.journal.delivered_count(), 1, "it started");
+    let asked = tokio::time::Instant::now();
+    f.handle.shutdown().await;
+    assert!(asked.elapsed() < Duration::from_secs(1));
+    assert!(is_saved_on(&f.temp, &f.clock));
 }

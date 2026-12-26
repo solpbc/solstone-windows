@@ -6,6 +6,7 @@ use solstone_folder_sync::worker::{
     self as folder_worker, CapabilityCache, CheckSchedule, Event, Wake,
 };
 pub use solstone_folder_sync::worker::{BoxFuture, Capability};
+use std::future::Future;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -13,6 +14,7 @@ use std::time::Duration;
 use observer_model::ScreenshotsState;
 use serde::Serialize;
 use tokio::sync::{mpsc, oneshot, watch};
+use tokio::time::Instant;
 
 use crate::engine::{prepare, Engine, Pause, Prepared, Sent, Status, Upload};
 use crate::rules::{route_answer, Answer, Span};
@@ -29,6 +31,38 @@ const TICK: Duration = Duration::from_secs(1);
 /// Park interval while disabled (commands and restart wakes interrupt immediately).
 const IDLE_WAIT: Duration = Duration::from_secs(3_600);
 const SCAN_IDLE: Duration = Duration::from_secs(15);
+/// How long quitting waits for a source.
+const QUIT_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long a call to the journal holds that up. It leaves time to save the last choices.
+pub const QUIT_CALL_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// When calls to the journal are cut short, once the app is quitting.
+pub type Quit = watch::Receiver<Option<Instant>>;
+
+/// What the journal answers, or `None` when quitting can't wait for it any longer. What
+/// was being sent goes again next time.
+pub async fn before_quit<R>(quit: &Quit, call: impl Future<Output = R>) -> Option<R> {
+    let mut quit = quit.clone();
+    tokio::select! {
+        biased;
+        answer = call => Some(answer),
+        () = async {
+            let cut_short_at = quit.wait_for(Option::is_some).await.ok().and_then(|at| *at);
+            match cut_short_at {
+                Some(at) => tokio::time::sleep_until(at).await,
+                None => std::future::pending().await,
+            }
+        } => None,
+    }
+}
+
+/// Wait for a worker to save and stop, a few seconds at most. Its end closes `changes`.
+pub async fn stopped(mut changes: watch::Receiver<u64>) {
+    let _ = tokio::time::timeout(QUIT_TIMEOUT, async {
+        while changes.changed().await.is_ok() {}
+    })
+    .await;
+}
 
 /// The computer's pause, read on every tick.
 pub type Paused = Arc<dyn Fn() -> Option<Pause> + Send + Sync>;
@@ -68,7 +102,10 @@ pub struct ScreenshotsHandle {
 }
 
 struct HandleInner {
-    commands: mpsc::Sender<Command>,
+    /// Gone once the app is quitting.
+    commands: Mutex<Option<mpsc::Sender<Command>>>,
+    /// When calls to the journal are cut short, once the app is quitting.
+    quit: watch::Sender<Option<Instant>>,
     status: Arc<Mutex<Option<Status>>>,
     state: watch::Receiver<Option<ScreenshotsState>>,
     status_changes: watch::Receiver<u64>,
@@ -99,8 +136,8 @@ impl ScreenshotsHandle {
             .map_or_else(|| watch::channel(None).1, |inner| inner.state.clone())
     }
 
-    /// Monotonic revision counter ticking whenever state, `waiting`, or
-    /// `waiting_for_journal` changes.
+    /// Monotonic revision counter ticking whenever state, `waiting`,
+    /// `waiting_for_journal` or `choice_unsaved` changes.
     pub fn status_changes(&self) -> watch::Receiver<u64> {
         self.inner
             .as_ref()
@@ -113,7 +150,16 @@ impl ScreenshotsHandle {
     ) -> Option<ScreenshotsDocument> {
         let inner = self.inner.as_ref()?;
         let (reply, answer) = oneshot::channel();
-        if inner.commands.send(build(reply)).await.is_err() {
+        let commands = inner
+            .commands
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let is_sent = match commands {
+            Some(commands) => commands.send(build(reply)).await.is_ok(),
+            None => false,
+        };
+        if !is_sent {
             return self.document();
         }
         answer.await.ok().or_else(|| self.document())
@@ -148,6 +194,21 @@ impl ScreenshotsHandle {
         inner.wake.restart();
     }
 
+    /// The app is quitting: save the last choices, which waits a few seconds at most.
+    pub async fn shutdown(&self) {
+        let Some(inner) = &self.inner else { return };
+        // The worker does what is already asked for, then stops.
+        inner
+            .commands
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take();
+        inner
+            .quit
+            .send_replace(Some(Instant::now() + QUIT_CALL_TIMEOUT));
+        stopped(inner.status_changes.clone()).await;
+    }
+
     /// Look again soon: the pause changed.
     pub fn nudge(&self) {
         if let Some(inner) = &self.inner {
@@ -165,15 +226,18 @@ pub(crate) struct Worker<J: Journal<Upload = Upload, Reply = Delivery>> {
     state: watch::Sender<Option<ScreenshotsState>>,
     status_changes: watch::Sender<u64>,
     commands: mpsc::Receiver<Command>,
+    quit: Quit,
     generation: Arc<AtomicU64>,
     wake: Arc<Wake>,
     next_scan: CheckSchedule,
+    next_save: CheckSchedule,
     capability: CapabilityCache,
 }
 
 impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
     pub(crate) fn new(journal: J, paused: Paused) -> (ScreenshotsHandle, Self) {
         let (commands, receiver) = mpsc::channel(8);
+        let (quit_tx, quit) = watch::channel(None);
         let status = Arc::new(Mutex::new(None));
         let (state, state_rx) = watch::channel(None);
         let (status_changes, status_changes_rx) = watch::channel(0u64);
@@ -181,7 +245,8 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
         let wake = Arc::new(Wake::default());
         let handle = ScreenshotsHandle {
             inner: Some(Arc::new(HandleInner {
-                commands,
+                commands: Mutex::new(Some(commands)),
+                quit: quit_tx,
                 status: Arc::clone(&status),
                 state: state_rx,
                 status_changes: status_changes_rx,
@@ -197,9 +262,11 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
             state,
             status_changes,
             commands: receiver,
+            quit,
             generation,
             wake,
             next_scan: CheckSchedule::default(),
+            next_save: CheckSchedule::default(),
             capability: CapabilityCache::default(),
         };
         (handle, worker)
@@ -237,12 +304,11 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
             self.capability.listed() == Some(false),
         );
         let state = status.state;
-        let next_key = (status.state, status.waiting, status.waiting_for_journal);
+        let key = |s: &Status| (s.state, s.waiting, s.waiting_for_journal, s.choice_unsaved);
+        let next_key = key(&status);
         let prev_key = {
             let mut slot = self.status.lock().unwrap_or_else(|p| p.into_inner());
-            let prev = slot
-                .as_ref()
-                .map(|s| (s.state, s.waiting, s.waiting_for_journal));
+            let prev = slot.as_ref().map(key);
             *slot = Some(status);
             prev
         };
@@ -272,18 +338,28 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
         let mut published_initial = false;
         while self.engine.is_some() {
             self.restart_if_asked().await;
+            if self.commands.is_closed() {
+                break;
+            }
             let mut handled_command = false;
             while let Ok(command) = self.commands.try_recv() {
                 self.handle(command).await;
                 handled_command = true;
             }
+            let did_retry = self.is_unsaved() && self.next_save.due();
+            if did_retry {
+                self.save_what_is_owed().await;
+                self.next_save.defer(SCAN_IDLE);
+            }
             let enabled = self.engine.as_ref().is_some_and(Engine::is_enabled);
             let busy = if enabled { self.step().await } else { false };
-            if enabled || handled_command || !published_initial {
+            if enabled || handled_command || did_retry || !published_initial {
                 self.publish();
                 published_initial = true;
             }
-            let wait = if !enabled {
+            let wait = if !enabled && self.is_unsaved() {
+                self.next_save.remaining()
+            } else if !enabled {
                 IDLE_WAIT
             } else if busy {
                 Duration::ZERO
@@ -293,10 +369,27 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
             let event = folder_worker::wait(&mut self.commands, &self.wake, wait).await;
             match event {
                 Event::Command(command) => self.handle(command).await,
-                Event::Closed => break,
-                Event::Wake => {}
+                Event::Closed | Event::Wake => {}
             }
         }
+        // A choice made while a send was running still counts.
+        while let Ok(command) = self.commands.try_recv() {
+            if matches!(
+                command,
+                Command::TurnOn(_) | Command::TurnOff(_) | Command::ChooseFolder(..)
+            ) {
+                self.handle(command).await;
+            }
+        }
+        self.save_what_is_owed().await;
+    }
+
+    fn is_unsaved(&self) -> bool {
+        self.engine.as_ref().is_some_and(Engine::is_unsaved)
+    }
+
+    async fn save_what_is_owed(&mut self) {
+        self.with_engine(|engine| engine.save_what_is_owed()).await;
     }
 
     async fn handle(&mut self, command: Command) {
@@ -373,7 +466,8 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
     /// Whether the paired journal takes screenshots, asking again after a no,
     /// now and then after a yes, and whenever the pairing has changed.
     async fn journal_takes_screenshots(&mut self) -> bool {
-        self.capability.check(&self.journal, CAPABILITY_RETRY).await
+        let check = self.capability.check(&self.journal, CAPABILITY_RETRY);
+        before_quit(&self.quit, check).await.unwrap_or(false)
     }
 
     /// Send up to [`SENDS_PER_LOOK`]. A screenshot that has to wait ends the
@@ -397,7 +491,11 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
                     if self.wake.restart_pending() {
                         return false;
                     }
-                    match folder_worker::deliver(&self.journal, &upload, None).await {
+                    let send = folder_worker::deliver(&self.journal, &upload, None);
+                    let Some(answer) = before_quit(&self.quit, send).await else {
+                        return false;
+                    };
+                    match answer {
                         Some(Delivery::Answered {
                             http_status,
                             status,
@@ -420,7 +518,7 @@ impl<J: Journal<Upload = Upload, Reply = Delivery>> Worker<J> {
                     .await;
             }
             self.publish();
-            if waits || self.wake.restart_pending() {
+            if waits || self.wake.restart_pending() || self.commands.is_closed() {
                 return false;
             }
         }

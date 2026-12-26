@@ -5939,6 +5939,309 @@ mod tests {
         }
     }
 
+    /// Keep the list and the photo state from being replaced, whoever asks, with a folder
+    /// that has something in it where the new file is first written.
+    fn block_saves(f: &PhotoFolder, is_blocked: bool) {
+        let state = f.tmp.path().join("state");
+        for tmp in [
+            state.join("ledger.json.tmp"),
+            f.state_file().with_extension("json.tmp"),
+        ] {
+            if is_blocked {
+                fs::create_dir_all(tmp.join("in-the-way")).unwrap();
+            } else {
+                fs::remove_dir_all(tmp).unwrap();
+            }
+        }
+    }
+
+    fn is_choice_unsaved(engine: &Engine) -> bool {
+        engine
+            .document(vec![], FacetsAvailability::Ready, false, true, false, None)
+            .choice_unsaved
+    }
+
+    /// A folder with photo choices on and a note waiting to go.
+    fn folder_with_waiting_note() -> PhotoFolder {
+        let mut f = PhotoFolder::new();
+        f.save("a.md", b"note\n");
+        f.engine.scan_all();
+        assert_eq!(f.engine.folders()[0].pending.len(), 1);
+        assert!(f.state_file().exists());
+        f
+    }
+
+    #[test]
+    fn a_choice_that_cant_be_saved_counts_at_once_and_is_saved_later() {
+        type Choose = fn(&mut Engine, &str);
+        type IsMade = fn(&[engine::FolderRecord]) -> bool;
+        let choices: [(&str, Choose, IsMade); 6] = [
+            (
+                "off",
+                |engine, id| assert!(engine.turn_off_folder(id)),
+                |folders| folders[0].mode == FolderMode::Off,
+            ),
+            (
+                "pause",
+                |engine, id| assert!(engine.pause_folder(id)),
+                |folders| folders[0].mode == FolderMode::Paused,
+            ),
+            (
+                "notes off",
+                |engine, id| {
+                    let kinds = FolderKinds {
+                        notes: false,
+                        other: false,
+                        ..FolderKinds::default()
+                    };
+                    assert!(engine.set_kinds(id, kinds));
+                },
+                |folders| !folders[0].kinds.notes,
+            ),
+            (
+                "photo choices off",
+                |engine, id| assert!(engine.set_photo_path(id, false, false)),
+                |folders| folders[0].photo_path_opted_in != Some(true),
+            ),
+            (
+                "downloads off",
+                |engine, id| assert!(engine.set_downloads_from_cloud(id, false)),
+                |folders| !folders[0].downloads_from_cloud,
+            ),
+            (
+                "removed",
+                |engine, id| assert!(engine.remove_folder(id)),
+                |folders| folders.is_empty(),
+            ),
+        ];
+        for (name, choose, is_made) in choices {
+            let mut f = folder_with_waiting_note();
+            let id = f.id.clone();
+            assert!(f.engine.set_downloads_from_cloud(&id, true));
+            let list = f.tmp.path().join("state/ledger.json");
+            let (before, photos) = (fs::read(&list).unwrap(), fs::read(f.state_file()).unwrap());
+
+            block_saves(&f, true);
+            choose(&mut f.engine, &id);
+            f.engine.save_what_is_owed();
+            assert!(is_made(f.engine.folders()), "{name}");
+            assert!(is_choice_unsaved(&f.engine), "{name}");
+            // A restart now goes back to the choice before, and finds all it needs.
+            assert_eq!(fs::read(&list).unwrap(), before, "{name}");
+            assert_eq!(fs::read(f.state_file()).unwrap(), photos, "{name}");
+            if !matches!(name, "photo choices off" | "downloads off") {
+                f.engine.scan_all();
+                assert!(f.take().is_empty(), "{name}");
+            }
+
+            block_saves(&f, false);
+            f.engine.save_what_is_owed();
+            assert!(!is_choice_unsaved(&f.engine), "{name}");
+            f.reopen();
+            assert!(is_made(f.engine.folders()), "{name}");
+            let keeps_photos = !matches!(name, "photo choices off" | "removed");
+            assert_eq!(f.state_file().exists(), keeps_photos, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_downloaded_copy_is_freed_only_after_the_choice_that_drops_it_is_saved() {
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        f.engine.set_downloads_from_cloud(&id, true);
+        f.save("a.md", b"note\n");
+        f.platform.set_placeholder(&f.root.join("a.md"), true);
+        f.engine.scan_all();
+        assert_eq!(f.engine.folders()[0].pending.len(), 1);
+        block_saves(&f, true);
+        let kinds = FolderKinds {
+            notes: false,
+            other: false,
+            ..FolderKinds::default()
+        };
+        assert!(f.engine.set_kinds(&id, kinds));
+        f.engine.flush_cloud_releases();
+        assert!(f.platform.take_released().is_empty());
+        block_saves(&f, false);
+        f.engine.save_what_is_owed();
+        f.engine.flush_cloud_releases();
+        assert_eq!(f.platform.take_released().len(), 1);
+    }
+
+    #[test]
+    fn a_receipt_that_cant_be_saved_is_saved_later_without_a_notice() {
+        let mut f = folder_with_waiting_note();
+        block_saves(&f, true);
+        assert_eq!(f.take(), [("a.md".to_owned(), true)]);
+        assert!(!is_choice_unsaved(&f.engine));
+        block_saves(&f, false);
+        let open = || Engine::open(f.tmp.path().join("state"), f.platform.clone());
+        assert_eq!(open().folders()[0].pending.len(), 1);
+        f.engine.save_what_is_owed();
+        assert!(open().folders()[0].pending.is_empty());
+    }
+
+    #[test]
+    fn a_list_that_cant_be_read_just_now_comes_back_whole() {
+        for (pairs, restarts) in [(false, false), (false, true), (true, false), (true, true)] {
+            let case = format!("pairs {pairs} restarts {restarts}");
+            let mut f = folder_with_waiting_note();
+            let id = f.id.clone();
+            let state = f.tmp.path().join("state");
+            let (list, aside) = (state.join("ledger.json"), f.tmp.path().join("list.json"));
+            // A folder where the file should be can't be read as one, whoever asks.
+            fs::rename(&list, &aside).unwrap();
+            fs::create_dir(&list).unwrap();
+            let backup = fs::read(state.join("ledger.json.bak")).unwrap();
+
+            f.reopen();
+            assert!(f.engine.folders().is_empty(), "{case}");
+            let other = f.tmp.path().join("Other");
+            fs::create_dir(&other).unwrap();
+            assert!(f.engine.begin_setup(&other, None).is_err(), "{case}");
+            assert!(is_choice_unsaved(&f.engine), "{case}");
+            if pairs {
+                f.engine.restart_setup();
+            }
+            f.engine.scan_all();
+            assert!(f.take().is_empty(), "{case}");
+            f.engine.save_what_is_owed();
+            assert!(!f.engine.read_list_again(), "{case}");
+            assert!(list.is_dir() && f.state_file().exists(), "{case}");
+            assert_eq!(fs::read(state.join("ledger.json.bak")).unwrap(), backup);
+
+            fs::remove_dir(&list).unwrap();
+            fs::rename(&aside, &list).unwrap();
+            if restarts {
+                f.reopen();
+            } else {
+                assert!(f.engine.read_list_again(), "{case}");
+            }
+            assert!(!is_choice_unsaved(&f.engine), "{case}");
+            assert_eq!(f.engine.folders()[0].pending.len(), 1, "{case}");
+            assert!(f.engine.photo_state(&id).is_some(), "{case}");
+            let mode = if pairs {
+                FolderMode::SettingUp
+            } else {
+                FolderMode::On
+            };
+            assert_eq!(f.engine.folders()[0].mode, mode, "{case}");
+            // It is asked for only once.
+            assert!(!state.join("setup-owed").exists(), "{case}");
+        }
+    }
+
+    #[test]
+    fn a_list_from_a_newer_or_damaged_file_is_kept_and_an_older_on_never_takes_its_place() {
+        let mut f = folder_with_waiting_note();
+        let id = f.id.clone();
+        let state = f.tmp.path().join("state");
+        let list = state.join("ledger.json");
+        let backup = state.join("ledger.json.bak");
+        assert!(f.engine.turn_off_folder(&id));
+        let older = fs::read(&backup).unwrap();
+        assert!(String::from_utf8_lossy(&older).contains("\"mode\": \"on\""));
+        for (name, bytes) in [
+            ("ledger.json.unread", &b"{"[..]),
+            ("ledger.json.unread-2", &b"{\"v\":99,\"folders\":[]}"[..]),
+        ] {
+            fs::write(&list, bytes).unwrap();
+            fs::write(&backup, &older).unwrap();
+            f.reopen();
+            assert!(f.engine.folders().is_empty());
+            f.engine.scan_all();
+            f.engine.restart_setup();
+            f.engine.save_what_is_owed();
+            assert!(!f.engine.read_list_again());
+            assert_eq!(fs::read(&list).unwrap(), bytes);
+            assert_eq!(fs::read(&backup).unwrap(), older);
+
+            // The app stops after the old list is moved and before the new one is saved.
+            let root = f.tmp.path().join(name);
+            fs::create_dir(&root).unwrap();
+            block_saves(&f, true);
+            f.engine.begin_setup(&root, None).unwrap();
+            assert!(is_choice_unsaved(&f.engine));
+            assert_eq!(fs::read(state.join(name)).unwrap(), bytes);
+            let open = || Engine::open(state.clone(), f.platform.clone());
+            assert!(open().folders().is_empty());
+
+            block_saves(&f, false);
+            f.engine.save_what_is_owed();
+            let reopened = open();
+            assert_eq!(reopened.folders().len(), 1);
+            assert_eq!(reopened.folders()[0].path, classify::normalize_path(&root));
+            assert_eq!(
+                fs::read(state.join(format!("{name}.bak"))).unwrap(),
+                older,
+                "the older copy is kept too"
+            );
+            assert!(f.state_file().exists());
+        }
+    }
+
+    #[test]
+    fn the_notice_goes_once_photo_choices_are_saved_too() {
+        let mut f = PhotoFolder::new();
+        let id = f.id.clone();
+        let tmp = f.state_file().with_extension("json.tmp");
+        fs::create_dir_all(tmp.join("in-the-way")).unwrap();
+        assert!(f.engine.scan_older_photo_history(&id));
+        assert!(is_choice_unsaved(&f.engine));
+        f.engine.save_what_is_owed();
+        assert!(is_choice_unsaved(&f.engine));
+
+        fs::remove_dir_all(&tmp).unwrap();
+        // The next look saves the photo state itself, before anything is tried again.
+        f.engine.mark_photo_scan_restart(&id);
+        f.engine.save_what_is_owed();
+        assert!(!is_choice_unsaved(&f.engine));
+    }
+
+    #[test]
+    fn photo_state_of_folders_that_are_gone_is_deleted_unless_a_list_was_set_aside() {
+        let mut f = folder_with_waiting_note();
+        let state = f.tmp.path().join("state");
+        let gone = state.join("photos/gone.json");
+        fs::write(&gone, b"{}").unwrap();
+        let aside = state.join("ledger.json.unread");
+        fs::write(&aside, b"not a list").unwrap();
+        f.reopen();
+        assert!(gone.exists() && f.state_file().exists());
+
+        fs::remove_file(&aside).unwrap();
+        f.reopen();
+        assert!(!gone.exists());
+        assert!(f.state_file().exists(), "one in use stays");
+    }
+
+    #[test]
+    fn the_saved_list_is_there_all_through_a_save() {
+        let mut f = folder_with_waiting_note();
+        let id = f.id.clone();
+        let list = f.tmp.path().join("state/ledger.json");
+        let is_done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let watcher = std::thread::spawn({
+            let is_done = Arc::clone(&is_done);
+            move || {
+                let is_missing = |path: &Path| {
+                    fs::metadata(path).is_err_and(|err| err.kind() == std::io::ErrorKind::NotFound)
+                };
+                let mut times_missing = 0;
+                while !is_done.load(Ordering::Acquire) {
+                    times_missing += usize::from(is_missing(&list));
+                }
+                times_missing
+            }
+        });
+        for _ in 0..500 {
+            assert!(f.engine.pause_folder(&id));
+            assert!(f.engine.resume_folder(&id));
+        }
+        is_done.store(true, Ordering::Release);
+        assert_eq!(watcher.join().unwrap(), 0);
+    }
+
     #[test]
     fn opted_in_photos_wait_unread_until_the_journal_says_how_they_go() {
         for (listed, photo_bytes_go) in [(true, false), (false, true)] {
@@ -9039,6 +9342,9 @@ mod tests {
         photo_cap_calls: std::sync::atomic::AtomicUsize,
         supported_calls: std::sync::atomic::AtomicUsize,
         facets_calls: std::sync::atomic::AtomicUsize,
+        sends: std::sync::atomic::AtomicUsize,
+        /// Which call never gets an answer.
+        unanswered: Mutex<&'static str>,
     }
 
     impl IdleTestTransport {
@@ -9053,7 +9359,15 @@ mod tests {
                 photo_cap_calls: std::sync::atomic::AtomicUsize::new(0),
                 supported_calls: std::sync::atomic::AtomicUsize::new(0),
                 facets_calls: std::sync::atomic::AtomicUsize::new(0),
+                sends: std::sync::atomic::AtomicUsize::new(0),
+                unanswered: Mutex::new(""),
             })
+        }
+
+        async fn answer(&self, call: &str) {
+            if *self.unanswered.lock().unwrap() == call {
+                std::future::pending::<()>().await;
+            }
         }
     }
 
@@ -9064,6 +9378,7 @@ mod tests {
         fn capability(&self) -> BoxFuture<'_, Capability> {
             Box::pin(async move {
                 self.cap_calls.fetch_add(1, Ordering::SeqCst);
+                self.answer("capability").await;
                 *self.cap.lock().unwrap()
             })
         }
@@ -9073,7 +9388,11 @@ mod tests {
         }
 
         fn deliver<'a>(&'a self, _: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
-            Box::pin(async { Some(DeliveryOutcome::Delivered) })
+            Box::pin(async {
+                self.sends.fetch_add(1, Ordering::SeqCst);
+                self.answer("send").await;
+                Some(DeliveryOutcome::Delivered)
+            })
         }
     }
 
@@ -9121,6 +9440,140 @@ mod tests {
     /// flight, so these tests don't depend on how fast the host is.
     async fn settle_blocking() {
         tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+    }
+
+    /// A folder that is on, and a worker for it that hasn't run yet.
+    struct WorkerFolder {
+        f: PhotoFolder,
+        transport: Arc<IdleTestTransport>,
+        handle: FoldersHandle,
+    }
+
+    impl WorkerFolder {
+        fn new() -> (Self, impl Future<Output = ()> + Send + 'static) {
+            let mut f = folder_with_waiting_note();
+            let id = f.id.clone();
+            f.engine.set_photo_path(&id, false, false);
+            // The note's five minutes are over.
+            f.platform.advance_ms(310_000);
+            let supported = Capability::Supported;
+            let transport = IdleTestTransport::new(true, false, supported, Capability::NotListed);
+            let (handle, worker) = start(
+                f.tmp.path().join("state"),
+                f.platform.clone(),
+                Arc::clone(&transport),
+                Arc::new(|| false),
+                Arc::new(OverlapContext::default),
+                None,
+            );
+            let this = Self {
+                f,
+                transport,
+                handle,
+            };
+            (this, worker)
+        }
+
+        fn off(&self) -> FolderActionRequest {
+            FolderActionRequest::TurnOff {
+                id: self.f.id.clone(),
+            }
+        }
+
+        /// Ask for something without waiting for the answer.
+        async fn ask(&self, req: FolderActionRequest) {
+            let handle = self.handle.clone();
+            tokio::spawn(async move { handle.action(req).await });
+            tokio::task::yield_now().await;
+        }
+
+        fn saved_modes(&self) -> Vec<FolderMode> {
+            let open = Engine::open(self.f.tmp.path().join("state"), self.f.platform.clone());
+            open.folders().iter().map(|folder| folder.mode).collect()
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_worker_saves_an_off_choice_later_even_for_its_only_folder() {
+        use std::time::Duration;
+        let (mut w, worker) = WorkerFolder::new();
+        tokio::spawn(worker);
+        settle_blocking().await;
+        let tmp = w.f.tmp.path().join("state/ledger.json.tmp");
+
+        fs::create_dir_all(tmp.join("in-the-way")).unwrap();
+        assert!(w.handle.action(w.off()).await.choice_unsaved);
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        assert!(w.handle.document().choice_unsaved);
+        assert_eq!(w.saved_modes(), [FolderMode::On]);
+        assert_eq!(w.transport.sends.load(Ordering::SeqCst), 1);
+
+        fs::remove_dir_all(&tmp).unwrap();
+        w.f.save("b.md", b"after\n");
+        w.f.platform.advance_ms(310_000);
+        tokio::time::sleep(Duration::from_secs(6)).await;
+        assert!(!w.handle.document().choice_unsaved);
+        assert_eq!(w.saved_modes(), [FolderMode::Off]);
+        assert_eq!(w.transport.sends.load(Ordering::SeqCst), 1);
+
+        // Quitting tries once more.
+        fs::create_dir_all(tmp.join("in-the-way")).unwrap();
+        let remove = FolderActionRequest::Remove { id: w.f.id.clone() };
+        assert!(w.handle.action(remove).await.choice_unsaved);
+        settle_blocking().await;
+        fs::remove_dir_all(&tmp).unwrap();
+        w.handle.shutdown().await;
+        assert_eq!(w.saved_modes(), []);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_worker_reads_a_list_again_without_a_restart() {
+        let (w, worker) = WorkerFolder::new();
+        let list = w.f.tmp.path().join("state/ledger.json");
+        let aside = w.f.tmp.path().join("list.json");
+        fs::rename(&list, &aside).unwrap();
+        fs::create_dir(&list).unwrap();
+        tokio::spawn(worker);
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        assert!(w.handle.document().folders.is_empty());
+        assert_eq!(w.transport.sends.load(Ordering::SeqCst), 0);
+
+        fs::remove_dir(&list).unwrap();
+        fs::rename(&aside, &list).unwrap();
+        tokio::time::sleep(std::time::Duration::from_secs(12)).await;
+        assert_eq!(w.handle.document().folders.len(), 1);
+        assert_eq!(w.transport.sends.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_off_still_waiting_at_quit_is_saved() {
+        let (w, worker) = WorkerFolder::new();
+        w.ask(w.off()).await;
+        // Both are waiting before the worker first runs.
+        let handle = w.handle.clone();
+        let quit = tokio::spawn(async move { handle.shutdown().await });
+        tokio::task::yield_now().await;
+        tokio::spawn(worker);
+        quit.await.unwrap();
+        assert_eq!(w.saved_modes(), [FolderMode::Off]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_off_chosen_during_a_call_that_outlasts_quitting_is_saved() {
+        use std::time::Duration;
+        for call in ["send", "capability"] {
+            let (w, worker) = WorkerFolder::new();
+            *w.transport.unanswered.lock().unwrap() = call;
+            tokio::spawn(worker);
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            let sends = w.transport.sends.load(Ordering::SeqCst);
+            assert_eq!(sends, usize::from(call == "send"));
+            w.ask(w.off()).await;
+            let asked = tokio::time::Instant::now();
+            w.handle.shutdown().await;
+            assert!(asked.elapsed() < Duration::from_secs(4), "{call}");
+            assert_eq!(w.saved_modes(), [FolderMode::Off], "{call}");
+        }
     }
 
     #[tokio::test(start_paused = true)]

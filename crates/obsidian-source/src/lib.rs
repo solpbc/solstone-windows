@@ -79,6 +79,7 @@ async fn open_and_run<J: Journal>(
     counters: Option<source_counters::SharedCounters>,
     mut worker: Worker<J>,
 ) {
+    worker.set_root(root.clone());
     let opened = tokio::task::spawn_blocking(move || {
         let mut engine = Engine::open(root, clock)?;
         if let Some(read) = dir_file_ids {

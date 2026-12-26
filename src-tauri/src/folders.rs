@@ -743,6 +743,13 @@ fn handle() -> Option<&'static FoldersHandle> {
     HANDLE.get()
 }
 
+/// The app is quitting: save the owner's last choices first.
+pub async fn shutdown() {
+    if let Some(handle) = handle() {
+        handle.shutdown().await;
+    }
+}
+
 /// The owner confirmed a newly paired journal: restart setup on active/paused folders.
 pub fn restart_setup() {
     if let Some(h) = handle() {

@@ -1987,6 +1987,7 @@ pub fn run(
             api.prevent_exit();
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
+                let sources = tauri::async_runtime::spawn(shutdown_sources());
                 crate::glow::shutdown().await;
                 let (shutdown, mut complete) = {
                     let state = app.state::<AppState>();
@@ -1996,15 +1997,28 @@ pub fn run(
                 if let Some(shutdown) = shutdown {
                     let _ = shutdown.send(());
                 }
-                match tokio::time::timeout(Duration::from_secs(5), complete.wait_for(|done| *done))
-                    .await
-                {
-                    Ok(Ok(_)) => app.exit(code),
-                    _ => tracing::error!(target: "engine", "engine shutdown did not complete"),
-                };
+                let is_complete =
+                    tokio::time::timeout(Duration::from_secs(5), complete.wait_for(|done| *done))
+                        .await
+                        .is_ok_and(|done| done.is_ok());
+                let _ = sources.await;
+                if is_complete {
+                    app.exit(code);
+                } else {
+                    tracing::error!(target: "engine", "engine shutdown did not complete");
+                }
             });
         }
     });
+}
+
+/// Let the sources save the owner's last choices. It takes a few seconds at most.
+pub(crate) async fn shutdown_sources() {
+    tokio::join!(
+        crate::folders::shutdown(),
+        crate::screenshots::shutdown(),
+        crate::obsidian::shutdown(),
+    );
 }
 
 pub(crate) async fn open_journal_from_launch<S: crate::windows::JournalSurface>(

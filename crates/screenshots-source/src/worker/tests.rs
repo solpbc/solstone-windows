@@ -212,6 +212,8 @@ struct FakeJournal {
     delivered: Mutex<Vec<Upload>>,
     capability_calls: AtomicUsize,
     during_send: Mutex<Option<ScreenshotsHandle>>,
+    /// Sends never get an answer.
+    is_silent: std::sync::atomic::AtomicBool,
 }
 
 impl FakeJournal {
@@ -244,6 +246,9 @@ impl Journal for FakeJournal {
                 handle.restart_setup();
             }
             self.delivered.lock().unwrap().push(upload.clone());
+            if self.is_silent.load(Ordering::SeqCst) {
+                std::future::pending::<()>().await;
+            }
             self.answers
                 .lock()
                 .unwrap()
@@ -290,6 +295,7 @@ fn fixture_in(temp: tempfile::TempDir, dir: PathBuf, fs: Option<Arc<Fs>>) -> Fix
         delivered: Mutex::new(Vec::new()),
         capability_calls: AtomicUsize::new(0),
         during_send: Mutex::new(None),
+        is_silent: std::sync::atomic::AtomicBool::new(false),
     });
     let paused: Arc<Mutex<Option<Pause>>> = Arc::new(Mutex::new(None));
     let read = Arc::clone(&paused);
@@ -1658,4 +1664,97 @@ async fn disabled_worker_parks_without_polling_and_wakes_immediately_on_turn_on(
 
     drop(handle);
     let _ = task.await;
+}
+
+// ── choices that can't be saved, and quitting ───────────────────────────────
+
+/// Keep the ledger from being replaced, whoever asks, with a folder that has something
+/// in it where the new file is first written.
+fn block_saves(dir: &Path, is_blocked: bool) {
+    let tmp = dir.join("ledger.json.tmp");
+    if is_blocked {
+        std::fs::create_dir_all(tmp.join("in-the-way")).unwrap();
+    } else {
+        std::fs::remove_dir_all(tmp).unwrap();
+    }
+}
+
+async fn source_that_is_on() -> Fixture {
+    let mut f = fixture();
+    shot(&f, "Screenshot (1).png", DAY);
+    turn_on(&mut f).await;
+    confirm(&mut f, Span::ThirtyDays).await;
+    f
+}
+
+/// Ask for Off without waiting for the answer.
+async fn ask_off(handle: &ScreenshotsHandle) {
+    let handle = handle.clone();
+    tokio::spawn(async move { handle.turn_off().await });
+    tokio::task::yield_now().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_off_that_cant_be_saved_counts_at_once_and_is_saved_later() {
+    let mut f = source_that_is_on().await;
+    block_saves(&f.dir, true);
+    let off = call(&mut f, Command::TurnOff).await;
+    assert_eq!(off.state, ScreenshotsState::Off);
+    assert!(off.choice_unsaved);
+    let mut changes = f.handle.status_changes();
+    changes.mark_unchanged();
+    tokio::spawn(f.worker.run());
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert!(f.handle.status().unwrap().choice_unsaved);
+    assert!(Ledger::load(&f.dir).unwrap().enabled);
+
+    block_saves(&f.dir, false);
+    tokio::time::sleep(SCAN_IDLE + TICK).await;
+    assert!(!f.handle.status().unwrap().choice_unsaved);
+    assert!(changes.has_changed().unwrap());
+    assert!(!Ledger::load(&f.dir).unwrap().enabled);
+    assert_eq!(f.journal.count(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_receipt_that_cant_be_saved_is_saved_later_without_a_notice() {
+    let mut f = source_that_is_on().await;
+    block_saves(&f.dir, true);
+    look(&mut f).await;
+    assert_eq!(f.journal.count(), 1);
+    assert!(!status(&f).choice_unsaved);
+    block_saves(&f.dir, false);
+    tokio::spawn(f.worker.run());
+    tokio::time::sleep(SCAN_IDLE + TICK).await;
+    let saved = Ledger::load(&f.dir).unwrap();
+    assert_eq!(saved.items[0].outcome, Outcome::Delivered);
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_off_still_waiting_at_quit_is_saved() {
+    let f = source_that_is_on().await;
+    ask_off(&f.handle).await;
+    // Both are waiting before the worker first runs.
+    let quit = tokio::spawn({
+        let handle = f.handle.clone();
+        async move { handle.shutdown().await }
+    });
+    tokio::task::yield_now().await;
+    tokio::spawn(f.worker.run());
+    quit.await.unwrap();
+    assert!(!Ledger::load(&f.dir).unwrap().enabled);
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_off_chosen_during_a_send_that_outlasts_quitting_is_saved() {
+    let f = source_that_is_on().await;
+    f.journal.is_silent.store(true, Ordering::SeqCst);
+    tokio::spawn(f.worker.run());
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(f.journal.count(), 1);
+    ask_off(&f.handle).await;
+    let asked = tokio::time::Instant::now();
+    f.handle.shutdown().await;
+    assert!(asked.elapsed() < Duration::from_secs(4));
+    assert!(!Ledger::load(&f.dir).unwrap().enabled);
 }

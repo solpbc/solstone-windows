@@ -6,6 +6,8 @@ use solstone_folder_sync::worker::{
     self as folder_worker, CapabilityCache, CheckSchedule, Event, Wake,
 };
 pub use solstone_folder_sync::worker::{BoxFuture, Capability};
+use std::future::Future;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -22,6 +24,10 @@ pub const CAPABILITY: &str = "obsidian_notes";
 
 const TICK: Duration = Duration::from_secs(2);
 const IDLE_WAIT: Duration = Duration::from_secs(3600);
+/// Between tries to save that the source is off.
+const OFF_RETRY: Duration = Duration::from_secs(30);
+/// How long quitting waits for the source.
+const QUIT_TIMEOUT: Duration = Duration::from_secs(5);
 const CAPABILITY_RETRY: Duration = Duration::from_secs(30);
 const VAULT_CHECK_RETRY: Duration = Duration::from_secs(30);
 const CLOSE_BATCH: usize = 500;
@@ -38,6 +44,9 @@ pub struct ObsidianDocument {
     pub refusal: Option<Refusal>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub failed: bool,
+    /// Turning the source off isn't saved yet.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub choice_unsaved: bool,
 }
 
 pub fn decode_document(text: &str) -> Option<ObsidianDocument> {
@@ -101,8 +110,10 @@ pub struct ObsidianHandle {
 }
 
 struct HandleInner {
-    commands: mpsc::Sender<Command>,
+    /// Gone once the app is quitting.
+    commands: Mutex<Option<mpsc::Sender<Command>>>,
     status: Arc<Mutex<Option<Status>>>,
+    off_unsaved: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
     cancel_notify: Arc<Notify>,
     on: watch::Receiver<bool>,
@@ -130,8 +141,8 @@ impl ObsidianHandle {
             .map_or_else(|| watch::channel(false).1, |inner| inner.on.clone())
     }
 
-    /// Monotonic revision counter that ticks whenever state, attention, or
-    /// `sealed_waiting` changes.
+    /// Monotonic revision counter that ticks whenever state, attention,
+    /// `sealed_waiting`, or whether turning it off is saved changes.
     pub fn status_changes(&self) -> watch::Receiver<u64> {
         self.inner
             .as_ref()
@@ -144,6 +155,10 @@ impl ObsidianHandle {
             status: self.status().unwrap_or_else(off_status),
             refusal: None,
             failed: false,
+            choice_unsaved: self
+                .inner
+                .as_ref()
+                .is_some_and(|inner| inner.off_unsaved.load(Ordering::Acquire)),
         }
     }
 
@@ -155,7 +170,16 @@ impl ObsidianHandle {
             return self.document();
         };
         let (reply, answer) = oneshot::channel();
-        if inner.commands.send(build(reply)).await.is_err() {
+        let commands = inner
+            .commands
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let is_sent = match commands {
+            Some(commands) => commands.send(build(reply)).await.is_ok(),
+            None => false,
+        };
+        if !is_sent {
             return self.document();
         }
         answer.await.unwrap_or_else(|_| self.document())
@@ -185,6 +209,25 @@ impl ObsidianHandle {
         self.call(Command::TryAgain).await
     }
 
+    /// The app is quitting: save the last choices, which waits a few seconds at most.
+    pub async fn shutdown(&self) {
+        let Some(inner) = &self.inner else { return };
+        // The worker does what is already asked for, then stops.
+        inner
+            .commands
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take();
+        inner.cancel.store(true, Ordering::Release);
+        inner.cancel_notify.notify_one();
+        let mut changes = inner.status_changes.clone();
+        // Its end closes this once it has saved.
+        let _ = tokio::time::timeout(QUIT_TIMEOUT, async {
+            while changes.changed().await.is_ok() {}
+        })
+        .await;
+    }
+
     /// The owner paired a journal: the vault's current notes go to it once, as
     /// their first send. Returns at once; the source does it with its own work,
     /// before it scans again.
@@ -196,11 +239,25 @@ impl ObsidianHandle {
     }
 }
 
+/// What the journal answers, or `None` once the source is turned off or the app is
+/// quitting.
+async fn unless_stopped<R>(stop: &Notify, call: impl Future<Output = R>) -> Option<R> {
+    tokio::select! {
+        biased;
+        answer = call => Some(answer),
+        () = stop.notified() => None,
+    }
+}
+
 /// The source's task state.
 pub(crate) struct Worker<J: Journal> {
     engine: Option<Engine>,
+    /// Where the source is saved, once it is open.
+    root: PathBuf,
     journal: J,
     status: Arc<Mutex<Option<Status>>>,
+    /// The owner turned the source off, and that isn't saved yet.
+    off_unsaved: Arc<AtomicBool>,
     paused: Paused,
     commands: mpsc::Receiver<Command>,
     cancel: Arc<AtomicBool>,
@@ -210,6 +267,7 @@ pub(crate) struct Worker<J: Journal> {
     wake: Arc<Wake>,
     next_scan: CheckSchedule,
     next_vault_check: CheckSchedule,
+    next_off_save: CheckSchedule,
     capability: CapabilityCache,
     was_paused: bool,
     last_scan_ok: bool,
@@ -226,6 +284,7 @@ impl<J: Journal> Worker<J> {
         let (commands, receiver) = mpsc::channel(8);
         let initial = engine.as_ref().map(|engine| engine.status(false, None));
         let status = Arc::new(Mutex::new(initial));
+        let off_unsaved = Arc::new(AtomicBool::new(false));
         let cancel = Arc::new(AtomicBool::new(false));
         let cancel_notify = Arc::new(Notify::new());
         let (on, on_rx) = watch::channel(false);
@@ -233,8 +292,9 @@ impl<J: Journal> Worker<J> {
         let wake = Arc::new(Wake::default());
         let handle = ObsidianHandle {
             inner: Some(Arc::new(HandleInner {
-                commands,
+                commands: Mutex::new(Some(commands)),
                 status: Arc::clone(&status),
+                off_unsaved: Arc::clone(&off_unsaved),
                 cancel: Arc::clone(&cancel),
                 cancel_notify: Arc::clone(&cancel_notify),
                 on: on_rx,
@@ -244,8 +304,10 @@ impl<J: Journal> Worker<J> {
         };
         let worker = Self {
             engine,
+            root: PathBuf::new(),
             journal,
             status,
+            off_unsaved,
             paused,
             commands: receiver,
             cancel,
@@ -255,6 +317,7 @@ impl<J: Journal> Worker<J> {
             wake,
             next_scan: CheckSchedule::default(),
             next_vault_check: CheckSchedule::default(),
+            next_off_save: CheckSchedule::default(),
             capability: CapabilityCache::default(),
             was_paused: false,
             last_scan_ok: true,
@@ -266,6 +329,10 @@ impl<J: Journal> Worker<J> {
 
     pub(crate) fn set_engine(&mut self, engine: Engine) {
         self.engine = Some(engine);
+    }
+
+    pub(crate) fn set_root(&mut self, root: PathBuf) {
+        self.root = root;
     }
 
     #[cfg(test)]
@@ -300,8 +367,15 @@ impl<J: Journal> Worker<J> {
                 break;
             }
             self.restart_if_asked().await;
+            if self.commands.is_closed() {
+                break;
+            }
             while let Ok(command) = self.commands.try_recv() {
                 self.handle(command).await;
+            }
+            if self.is_off_unsaved() && self.next_off_save.due() {
+                self.turn_off().await;
+                self.publish();
             }
             let is_on = self.engine.as_ref().is_some_and(Engine::is_on);
             let busy = if is_on {
@@ -315,7 +389,11 @@ impl<J: Journal> Worker<J> {
                 break;
             }
             let wait = if !self.engine.as_ref().is_some_and(Engine::is_on) {
-                IDLE_WAIT
+                if self.is_off_unsaved() {
+                    self.next_off_save.remaining()
+                } else {
+                    IDLE_WAIT
+                }
             } else if busy {
                 Duration::ZERO
             } else {
@@ -323,10 +401,19 @@ impl<J: Journal> Worker<J> {
             };
             let event = folder_worker::wait(&mut self.commands, &self.wake, wait).await;
             match event {
+                Event::Command(command) if self.commands.is_closed() => {
+                    self.note_last_off(&command)
+                }
                 Event::Command(command) => self.handle(command).await,
-                Event::Closed => break,
-                Event::Wake => {}
+                Event::Closed | Event::Wake => {}
             }
+        }
+        // Turning the source off while a send was running still counts.
+        while let Ok(command) = self.commands.try_recv() {
+            self.note_last_off(&command);
+        }
+        if self.is_off_unsaved() {
+            self.turn_off().await;
         }
         if let Some(mut engine) = self.engine.take() {
             let _ = tokio::task::spawn_blocking(move || engine.flush()).await;
@@ -376,7 +463,49 @@ impl<J: Journal> Worker<J> {
                 .unwrap_or_else(off_status),
             refusal,
             failed,
+            choice_unsaved: self.is_off_unsaved(),
         }
+    }
+
+    fn is_off_unsaved(&self) -> bool {
+        self.off_unsaved.load(Ordering::Acquire)
+    }
+
+    fn set_off_unsaved(&mut self, is_unsaved: bool) {
+        if self.off_unsaved.swap(is_unsaved, Ordering::AcqRel) != is_unsaved {
+            self.status_changes.send_modify(|n| *n = n.wrapping_add(1));
+        }
+    }
+
+    /// Only an Off matters among what was asked for just before quitting.
+    fn note_last_off(&mut self, command: &Command) {
+        if matches!(command, Command::TurnOff(_)) {
+            self.set_off_unsaved(true);
+        }
+    }
+
+    /// Whether the source is off in what is saved, or nothing is saved.
+    async fn is_off_on_disk(&self) -> bool {
+        let source = self.root.join("source.json");
+        tokio::task::spawn_blocking(move || match std::fs::read(source) {
+            Ok(bytes) => serde_json::from_slice::<serde_json::Value>(&bytes)
+                .is_ok_and(|saved| saved["enabled"] == false),
+            Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+        })
+        .await
+        .unwrap_or(false)
+    }
+
+    /// Turn the source off, and save that. It is off from now on either way.
+    async fn turn_off(&mut self) {
+        let result = self.with_engine(|engine| engine.turn_off()).await;
+        // The engine also reports what it couldn't tidy up, with the choice saved.
+        let is_saved = matches!(result, Some(Ok(()))) || self.is_off_on_disk().await;
+        if let Some(Err(error)) = result {
+            tracing::warn!(target: "obsidian", %error, "Couldn't save that the Obsidian source is off");
+        }
+        self.set_off_unsaved(!is_saved);
+        self.next_off_save.defer(OFF_RETRY);
     }
 
     async fn handle(&mut self, command: Command) {
@@ -403,6 +532,7 @@ impl<J: Journal> Worker<J> {
                     Some(Ok(())) => (None, false),
                 };
                 if refusal.is_none() && !failed {
+                    self.set_off_unsaved(false);
                     self.next_scan.defer(Duration::ZERO);
                     self.next_vault_check.defer(Duration::ZERO);
                     self.capability.clear();
@@ -410,7 +540,7 @@ impl<J: Journal> Worker<J> {
                 let _ = reply.send(self.document_with(refusal, failed));
             }
             Command::TurnOff(reply) => {
-                let _ = self.with_engine(|engine| engine.turn_off()).await;
+                self.turn_off().await;
                 let _ = reply.send(self.document(None));
             }
             Command::Continue(reply) => {
@@ -419,7 +549,9 @@ impl<J: Journal> Worker<J> {
                 let _ = reply.send(self.document(None));
             }
             Command::Cancel(reply) => {
-                let _ = self.with_engine(|engine| engine.cancel_warning()).await;
+                if let Some(Err(_)) = self.with_engine(|engine| engine.cancel_warning()).await {
+                    self.turn_off().await;
+                }
                 let _ = reply.send(self.document(None));
             }
             Command::TryAgain(reply) => {
@@ -553,8 +685,14 @@ impl<J: Journal> Worker<J> {
             return false;
         }
         self.next_vault_check.defer(VAULT_CHECK_RETRY);
-        if let VaultList::Listed(listed) = self.journal.vault_list().await {
-            if self.wake.restart_pending() || !self.journal.pairing_unchanged().await {
+        let ask = async {
+            let list = self.journal.vault_list().await;
+            (list, self.journal.pairing_unchanged().await)
+        };
+        if let Some((VaultList::Listed(listed), is_same)) =
+            unless_stopped(&self.cancel_notify, ask).await
+        {
+            if self.wake.restart_pending() || !is_same {
                 return false;
             }
             if let Some(Err(error)) = self
@@ -572,7 +710,10 @@ impl<J: Journal> Worker<J> {
     /// Whether the paired journal takes note changes, re-asking now and then or
     /// when the pairing has changed.
     async fn journal_supports_notes(&mut self) -> bool {
-        self.capability.check(&self.journal, CAPABILITY_RETRY).await
+        let check = self.capability.check(&self.journal, CAPABILITY_RETRY);
+        unless_stopped(&self.cancel_notify, check)
+            .await
+            .unwrap_or(false)
     }
 
     /// Deliver one file if the journal allows it. True if one went.

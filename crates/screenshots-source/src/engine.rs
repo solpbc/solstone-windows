@@ -6,6 +6,7 @@
 //! and what each answer leaves behind. Synchronous and host-testable; the
 //! folder, the clock and the image converter come in through [`Platform`].
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -112,6 +113,9 @@ pub struct Status {
     /// Couldn't be read; read again on every look.
     pub unreadable: u32,
     pub last_checked_ms: Option<i64>,
+    /// A choice the owner made here isn't saved yet.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub choice_unsaved: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -252,6 +256,10 @@ pub struct Engine {
     listing_incomplete: bool,
     generation: Arc<AtomicU64>,
     counters: Option<source_counters::SharedCounters>,
+    /// The ledger has changes that couldn't be saved yet.
+    unsaved: Cell<bool>,
+    /// One of them is a choice the owner made.
+    choice_unsaved: Cell<bool>,
 }
 
 impl Engine {
@@ -290,6 +298,8 @@ impl Engine {
             listing_incomplete: false,
             generation: Arc::new(AtomicU64::new(0)),
             counters,
+            unsaved: Cell::new(false),
+            choice_unsaved: Cell::new(false),
         })
     }
 
@@ -313,8 +323,32 @@ impl Engine {
     }
 
     fn save(&self) {
-        if let Err(error) = self.ledger.save(&self.dir) {
-            tracing::warn!(target: "screenshots", %error, "couldn't save the screenshots ledger");
+        let saved = self.ledger.save(&self.dir);
+        self.unsaved.set(saved.is_err());
+        match saved {
+            Ok(()) => self.choice_unsaved.set(false),
+            Err(error) => {
+                tracing::warn!(target: "screenshots", %error, "couldn't save the screenshots ledger");
+            }
+        }
+    }
+
+    /// Save a choice the owner made. It counts from now on either way, and the owner is
+    /// told while it isn't saved.
+    fn save_choice(&self) {
+        self.save();
+        self.choice_unsaved.set(self.unsaved.get());
+    }
+
+    /// The last save didn't work.
+    pub fn is_unsaved(&self) -> bool {
+        self.unsaved.get()
+    }
+
+    /// Try again to save what couldn't be saved.
+    pub fn save_what_is_owed(&self) {
+        if self.is_unsaved() {
+            self.save();
         }
     }
 
@@ -361,7 +395,7 @@ impl Engine {
         self.ledger.enabled = true;
         self.ledger.confirmed = false;
         self.count = Count::Unknown;
-        self.save();
+        self.save_choice();
     }
 
     /// Off: nothing more comes in. What's in the journal stays, and so does the
@@ -382,7 +416,7 @@ impl Engine {
         self.missing = false;
         self.unreadable_streak = 0;
         self.folder_unreadable = false;
-        self.save();
+        self.save_choice();
     }
 
     /// Read another folder. What was waiting from the old one is dropped; what
@@ -406,7 +440,7 @@ impl Engine {
         self.missing = false;
         self.unreadable_streak = 0;
         self.folder_unreadable = false;
-        self.save();
+        self.save_choice();
     }
 
     /// A newly paired journal: back to the chooser, with no S17. What reached
@@ -480,7 +514,7 @@ impl Engine {
         self.ledger.live_from = Some(start);
         self.ledger.confirmed = true;
         self.ledger.was_on = true;
-        self.save();
+        self.save_choice();
         self.count_taken(&taken);
         true
     }
@@ -974,6 +1008,7 @@ impl Engine {
             cant_come_in: count_items(Outcome::Refused),
             unreadable: count_items(Outcome::Unreadable),
             last_checked_ms: ledger.last_checked_ms,
+            choice_unsaved: self.choice_unsaved.get(),
         }
     }
 

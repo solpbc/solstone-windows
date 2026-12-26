@@ -250,6 +250,13 @@ fn handle() -> Option<&'static ScreenshotsHandle> {
     HANDLE.get()
 }
 
+/// The app is quitting: save the owner's last choices first.
+pub async fn shutdown() {
+    if let Some(handle) = handle() {
+        handle.shutdown().await;
+    }
+}
+
 fn to_value(document: Option<ScreenshotsDocument>) -> Option<serde_json::Value> {
     document.and_then(|document| serde_json::to_value(document).ok())
 }
@@ -379,6 +386,7 @@ mod tests {
             cant_come_in: 0,
             unreadable: 0,
             last_checked_ms: None,
+            choice_unsaved: false,
         };
         assert_eq!(
             sealed_waiting_from_status(&mk(ScreenshotsState::On, false, 4)),
