@@ -3077,3 +3077,5 @@ windows.ui.key.shift = Maj
 windows.ui.key.space = Espace
 
 windows.ui.key.win = Win
+
+windows.window.exitfullscreen = quitter le mode plein écran

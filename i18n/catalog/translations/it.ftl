@@ -3077,3 +3077,5 @@ windows.ui.key.shift = Maiusc
 windows.ui.key.space = Spazio
 
 windows.ui.key.win = Win
+
+windows.window.exitfullscreen = esci da schermo intero

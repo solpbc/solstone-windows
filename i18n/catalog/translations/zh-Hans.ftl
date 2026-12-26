@@ -2835,3 +2835,5 @@ windows.ui.key.shift = Shift
 windows.ui.key.space = 空格
 
 windows.ui.key.win = Win
+
+windows.window.exitfullscreen = 退出全屏

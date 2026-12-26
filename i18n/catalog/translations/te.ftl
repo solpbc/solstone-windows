@@ -2955,3 +2955,5 @@ windows.ui.key.shift = Shift
 windows.ui.key.space = Space
 
 windows.ui.key.win = Win
+
+windows.window.exitfullscreen = పూర్తి స్క్రీన్ నుండి బయటకు రండి

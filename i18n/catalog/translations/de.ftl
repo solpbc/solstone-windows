@@ -2951,3 +2951,5 @@ windows.ui.key.shift = Umschalt
 windows.ui.key.space = Leertaste
 
 windows.ui.key.win = Win
+
+windows.window.exitfullscreen = Vollbildmodus beenden
