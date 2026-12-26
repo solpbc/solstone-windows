@@ -3593,6 +3593,14 @@ impl Engine {
     /// off the engine lock.
     #[must_use]
     pub fn take_due_cloud_releases(&self, max: usize) -> Vec<CloudReleaseJob> {
+        self.due_cloud_releases(max, true)
+    }
+
+    pub(crate) fn due_cloud_releases(
+        &self,
+        max: usize,
+        allow_photos: bool,
+    ) -> Vec<CloudReleaseJob> {
         let now_ms = self.platform.now_ms();
         let mut jobs = Vec::new();
         for folder in &self.ledger.folders {
@@ -3600,7 +3608,7 @@ impl Engine {
                 if jobs.len() >= max {
                     return jobs;
                 }
-                if item.photo_inode.is_some() && folder.photo_downloads_waiting {
+                if item.photo_inode.is_some() && (!allow_photos || folder.photo_downloads_waiting) {
                     continue;
                 }
                 if item.retry_after_ms > now_ms {
@@ -3731,8 +3739,8 @@ impl Engine {
                 }
             }
         }
-        if changed {
-            let _ = self.save();
+        if changed && let Err(err) = self.save() {
+            tracing::warn!(%err, "could not save cloud release outcome");
         }
     }
 

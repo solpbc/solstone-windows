@@ -3383,27 +3383,78 @@ mod tests {
 
     #[test]
     fn cloud_sidecar_bad_primary_survives_startup_and_another_download() {
-        for unreadable in [false, true] {
+        for invalid in [
+            None,
+            Some("["),
+            Some(r#"[{"rel_path":"../escape.jpg","size_bytes":1,"mtime_ns":1}]"#),
+        ] {
             let f = Recovery::new();
             fs::rename(&f.path, &f.backup).unwrap();
             let backup = fs::read(&f.backup).unwrap();
-            if unreadable {
-                fs::create_dir(&f.path).unwrap();
+            if let Some(contents) = invalid {
+                fs::write(&f.path, contents).unwrap();
             } else {
-                fs::write(&f.path, b"[").unwrap();
+                fs::create_dir(&f.path).unwrap();
             }
             f.open().flush_cloud_releases();
             f.download("b.jpg");
             assert_eq!(fs::read(&f.backup).unwrap(), backup);
-            if unreadable {
-                fs::remove_dir(&f.path).unwrap();
-            } else {
-                assert_eq!(fs::read(&f.path).unwrap(), b"[");
+            assert!(f.platform.take_released().is_empty());
+            if let Some(contents) = invalid {
+                assert_eq!(fs::read(&f.path).unwrap(), contents.as_bytes());
                 fs::remove_file(&f.path).unwrap();
+            } else {
+                fs::remove_dir(&f.path).unwrap();
             }
             f.open().flush_cloud_releases();
             assert_eq!(f.platform.take_released().len(), 1);
         }
+    }
+
+    #[tokio::test]
+    async fn cloud_sidecar_failed_claim_allows_documents_and_failed_busy_save_holds() {
+        let f = Recovery::new();
+        drop(f.open());
+        let ledger = f.state.join("ledger.json");
+        let mut data: serde_json::Value =
+            serde_json::from_slice(&fs::read(&ledger).unwrap()).unwrap();
+        let jobs = data["folders"][0]["pending_cloud_releases"]
+            .as_array_mut()
+            .unwrap();
+        let mut note = jobs[0].clone();
+        note.as_object_mut().unwrap().remove("photo_inode");
+        note["rel_path"] = "note.md".into();
+        jobs.push(note);
+        let doc = f.root.join("note.md");
+        write_settled(&doc, b"notes");
+        jobs[1]["mtime_ns"] = (fs::metadata(&doc)
+            .unwrap()
+            .modified()
+            .unwrap()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos() as u64)
+            .into();
+        fs::write(ledger, serde_json::to_vec(&data).unwrap()).unwrap();
+        let blocked = f.state.join("ledger.json.tmp");
+        fs::create_dir(&blocked).unwrap();
+        let mut state = Some(f.open());
+        worker::drain_for_test(&mut state).await;
+        assert_eq!(
+            f.platform.take_released(),
+            vec![classify::normalize_path(&doc)]
+        );
+        fs::remove_dir(&blocked).unwrap();
+        let mut engine = state.unwrap();
+        let job = engine.take_due_cloud_releases(1).pop().unwrap();
+        assert!(engine.claim_cloud_release(&job));
+        fs::create_dir(&blocked).unwrap();
+        engine.finish_cloud_release(&job, CloudReleaseOutcome::Busy);
+        assert!(engine.take_due_cloud_releases(1).is_empty());
+        fs::remove_dir(blocked).unwrap();
+        f.platform.advance_ms(CLOUD_RELEASE_RETRY_MS + 1);
+        engine.flush_cloud_releases();
+        assert_eq!(f.platform.take_released(), vec![job.abs_path]);
     }
 
     #[test]

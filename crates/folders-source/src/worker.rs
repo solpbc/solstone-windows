@@ -806,6 +806,7 @@ async fn drain_due_cloud_releases(
     commands: &mpsc::Receiver<Command>,
 ) {
     let started = Instant::now();
+    let mut allow_photos = true;
     for _ in 0..CLOUD_RELEASE_MAX_PER_PASS {
         if started.elapsed() >= CLOUD_RELEASE_PASS_BUDGET
             || stop_cloud.load(Ordering::Acquire)
@@ -814,17 +815,22 @@ async fn drain_due_cloud_releases(
         {
             break;
         }
-        let next = folder_worker::with_state(state, |eng| {
-            let job = eng.take_due_cloud_releases(1).pop()?;
-            eng.claim_cloud_release(&job).then_some(job)
+        let next = folder_worker::with_state(state, move |eng| {
+            let job = eng.due_cloud_releases(1, allow_photos).pop()?;
+            Some((eng.claim_cloud_release(&job), job))
         })
         .await
         .ok()
         .flatten()
         .flatten();
-        let Some(job) = next else {
+        let Some((claimed, job)) = next else {
             break;
         };
+        if !claimed {
+            // All photo claims need the same ledger. Continue ordinary work this pass.
+            allow_photos = false;
+            continue;
+        }
         let plat = Arc::clone(platform);
         let attempt = job.clone();
         let outcome = tokio::task::spawn_blocking(move || plat.release_cloud_job(&attempt))
