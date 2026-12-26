@@ -13,6 +13,20 @@ it("keeps existing English count formatting when Windows regional format differs
   expect(number(12345, {useGrouping:false})).toBe("12345");
 });
 
+it("keeps a value and its Korean ending in one word, and a right-to-left name in order", async () => {
+  const marked = "\u2068노트북\u2069 · \u20685\u2069개월", hebrew = "\u2068מחשב\u2069에서";
+  const shown = async (locale: string, text: string) => {
+    vi.resetModules();
+    vi.stubGlobal("__SOLSTONE_LOCALE__", {locale, formatLocale:locale});
+    vi.doMock("../../i18n/generated/esm/windows/api.mjs", () => ({render: () => text, integer: Number, cardinal: Number}));
+    try { return (await import("../src/i18n")).t("windows.ui.yourjournal"); }
+    finally { vi.doUnmock("../../i18n/generated/esm/windows/api.mjs"); }
+  };
+  expect(await shown("ko", marked)).toBe("노트북 · 5개월");
+  expect(await shown("ko", hebrew)).toBe(hebrew);
+  expect(await shown("de", marked)).toBe(marked);
+});
+
 it.each(compiler.locales)("puts the placeholder's two words in the order %s uses", async (locale) => {
   vi.resetModules();
   vi.stubGlobal("__SOLSTONE_LOCALE__", {locale, formatLocale:locale});

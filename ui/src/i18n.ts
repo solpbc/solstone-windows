@@ -16,7 +16,15 @@ export function t(id: string, values: Record<string, string | number | boolean> 
     if (value === undefined) throw new Error(`Missing message argument: ${id}.${name}`);
     return [name, type === "cardinal" ? cardinal(value) : type === "integer" ? integer(value) : value];
   });
-  return render(locale, id, args, { useIsolating: locale !== "en-US" });
+  const text = render(locale, id, args, { useIsolating: locale !== "en-US" });
+  return locale === "ko" ? joinKorean(text) : text;
+}
+
+// Korean joins its endings and units to the word before them ("5개월"), and Chrome
+// starts a new line at an isolation mark, which splits that word. Text with
+// right-to-left letters keeps the marks, to keep its order.
+function joinKorean(text: string): string {
+  return /[\u0590-\u08ff\ufb1d-\ufdcf\ufdf0-\ufdff\ufe70-\ufefc]/.test(text) ? text : text.replace(/[\u2068\u2069]/g, "");
 }
 
 export function stateWord(word: string): string {
