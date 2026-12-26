@@ -8,6 +8,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Added
 
+- if your windows language is Japanese or Korean, the solstone app now shows in Japanese or Korean.
 - if your windows language is Indonesian, the solstone app now shows in Indonesian.
 
 ### Fixed
