@@ -15,6 +15,8 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - if the app couldn't reach your journal right away when you chose "import once" for Claude Code or Codex, the last reply in a session could be missing.
 - a file with accented letters, a long dash, or characters from a language like Japanese, Korean or Hindi in its name could stop all your folders from syncing, even after you reopened the app. a picture with a name like that could stop your screenshots the same way.
 - a WebP picture that was cut short could stop your screenshots from syncing too.
+- when you renamed and edited a note around the same time in a folder you've added, your journal could miss the edit. it now gets the new text under the new name.
+- when you undid an edit to a note in a folder you've added, or put back an older copy of the note, your journal could miss the change. it now gets the text that's in the file. if either already happened to a note, your next edit to it brings your journal up to date.
 
 ## [2.0.85] - 2026-12-26
 

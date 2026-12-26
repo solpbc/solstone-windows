@@ -148,6 +148,10 @@ pub struct TrackedFile {
     /// Baseline note text last sent/acknowledged for computing net window diffs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_note_text: Option<String>,
+    /// The time of the last note change the journal acknowledged. It ignores a
+    /// change older than the one it holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_note_ms: Option<i64>,
     /// When an already-delivered document or transcript was last saved with a
     /// new hash, waiting for the one-hour cool-down before emitting a revision.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -158,6 +162,15 @@ pub struct TrackedFile {
     /// local copy, so it may be released once the journal acknowledges it.
     #[serde(default)]
     pub fetched_from_cloud: bool,
+}
+
+impl TrackedFile {
+    /// Lists saved before `last_note_ms` have only the file time that was sent.
+    fn fill_last_note_ms(&mut self) {
+        if self.kind == FileKind::Note && self.delivered_to_journal && self.last_note_ms.is_none() {
+            self.last_note_ms = i64::try_from(self.mtime_ns / 1_000_000).ok();
+        }
+    }
 }
 
 /// One cloud file whose download THIS app triggered, pinned to its exact
@@ -1515,6 +1528,7 @@ impl Engine {
         let held: BTreeSet<String> = folder
             .pending
             .iter()
+            .filter(|ev| ev.verb != ActivityVerb::Renamed || ev.delivery == DeliveryMode::Content)
             .map(|ev| ev.rel_path.clone())
             .collect();
         let mut queued_now = 0u64;
@@ -1544,6 +1558,7 @@ impl Engine {
                         excluded_before_span: true,
                         last_sent_hash: None,
                         last_note_text: None,
+                        last_note_ms: None,
                         pending_revision_save_ms: None,
                         pending_revision_hash: None,
                         fetched_from_cloud: false,
@@ -1674,6 +1689,7 @@ impl Engine {
                     excluded_before_span: false,
                     last_sent_hash: None,
                     last_note_text: None,
+                    last_note_ms: None,
                     pending_revision_save_ms: None,
                     pending_revision_hash: None,
                     fetched_from_cloud: false,
@@ -1870,6 +1886,8 @@ impl Engine {
             for tracked in folder.files.values_mut() {
                 tracked.delivered_to_journal = false;
                 tracked.last_sent_hash = None;
+                tracked.last_note_text = None;
+                tracked.last_note_ms = None;
             }
         }
         let folder_flags: Vec<(String, bool)> = self
@@ -2023,6 +2041,7 @@ impl Engine {
         let mut new_candidates: Vec<WalkedFile> = Vec::new();
         let mut modified_candidates: Vec<WalkedFile> = Vec::new();
         let mut re_dehydrated_cloud: Vec<WalkedFile> = Vec::new();
+        let mut unsettled_new: BTreeSet<String> = BTreeSet::new();
 
         for file in walk.files {
             // Every present entry — local OR online-only cloud placeholder — is
@@ -2058,6 +2077,9 @@ impl Engine {
                 }
             }
             if !settled(now_ms, file.metadata.modified_ms, SETTLE_MS) {
+                if !self.ledger.folders[idx].files.contains_key(&file.rel_path) {
+                    unsettled_new.extend(file.file_id);
+                }
                 continue;
             }
             let has_pending_content = file.is_placeholder
@@ -2092,9 +2114,17 @@ impl Engine {
                                         && ev.backfill
                                 })
                                 .count() as u64;
-                            self.ledger.folders[idx].pending.retain(|ev| {
-                                !(ev.rel_path == file.rel_path
-                                    && ev.delivery == DeliveryMode::Content)
+                            self.ledger.folders[idx].pending.retain_mut(|ev| {
+                                if ev.rel_path != file.rel_path
+                                    || ev.delivery != DeliveryMode::Content
+                                {
+                                    return true;
+                                }
+                                // A rename still goes. Its text follows once the file is local.
+                                ev.delivery = DeliveryMode::MetadataOnly;
+                                ev.content_hash = None;
+                                ev.note_payload = None;
+                                ev.verb == ActivityVerb::Renamed
                             });
                             if dropped_backfill > 0 {
                                 self.ledger.folders[idx].backfill_total = self.ledger.folders[idx]
@@ -2115,8 +2145,10 @@ impl Engine {
                         } else if let Some(t) =
                             self.ledger.folders[idx].files.get_mut(&file.rel_path)
                         {
-                            // Keep delivered_to_journal=true while forcing re-ingest once hydrated.
+                            // Keep delivered_to_journal=true while forcing re-ingest once hydrated,
+                            // compared with what the journal has.
                             t.mtime_ns = t.mtime_ns.wrapping_sub(1);
+                            t.content_hash.clone_from(&t.last_sent_hash);
                         }
                         if could_be_content_for_photo_path(
                             file.metadata.extension.as_deref(),
@@ -2141,7 +2173,8 @@ impl Engine {
         // Only a complete listing may treat disappeared paths as renames or
         // deletions. Unrelated partial downloads (e.g. a leftover `.crdownload`
         // in Downloads) are skipped individually and must never suppress rename
-        // or delete-before-send reconciliation for the rest of the folder.
+        // or delete-before-send reconciliation for the rest of the folder. A file now
+        // at a path that hasn't settled waits for the look that can match the two.
         let disappeared_paths: Vec<String> = if walk.complete {
             let before_req = self.ledger.folders[idx].cloud_requested.len();
             self.ledger.folders[idx]
@@ -2152,9 +2185,15 @@ impl Engine {
             }
             self.ledger.folders[idx]
                 .files
-                .keys()
-                .filter(|rel| !seen_paths.contains(*rel))
-                .cloned()
+                .iter()
+                .filter(|(rel, tracked)| {
+                    !seen_paths.contains(*rel)
+                        && tracked
+                            .file_id
+                            .as_ref()
+                            .is_none_or(|id| !unsettled_new.contains(id))
+                })
+                .map(|(rel, _)| rel.clone())
                 .collect()
         } else {
             Vec::new()
@@ -2230,47 +2269,100 @@ impl Engine {
                 if let Some(mut old_tracked) = self.ledger.folders[idx].files.remove(&old_rel) {
                     let was_delivered = old_tracked.delivered_to_journal;
                     let folder_id = self.ledger.folders[idx].id.clone();
+                    let edited = old_tracked.file_id.is_some()
+                        && old_tracked.file_id == cand.file_id
+                        && (old_tracked.size_bytes != cand.size_bytes
+                            || old_tracked.mtime_ns != cand.mtime_ns);
                     old_tracked.rel_path = cand.rel_path.clone();
-                    old_tracked.file_id = cand.file_id;
-                    old_tracked.size_bytes = cand.size_bytes;
-                    old_tracked.mtime_ns = cand.mtime_ns;
-
-                    if !was_delivered {
-                        for ev in &mut self.ledger.folders[idx].pending {
-                            if ev.rel_path == old_rel {
-                                ev.rel_path = cand.rel_path.clone();
-                            }
-                        }
-                    } else {
-                        let ev_stamp = self.platform.stamp_at(now_ms);
-                        let event_id =
-                            event_id_for(&folder_id, &cand.rel_path, ActivityVerb::Renamed, now_ms);
-                        self.ledger.folders[idx].pending.push(PendingEvent {
-                            id: event_id,
-                            rel_path: cand.rel_path.clone(),
-                            previous_path: Some(old_rel),
-                            verb: ActivityVerb::Renamed,
-                            kind: old_tracked.kind,
-                            delivery: DeliveryMode::MetadataOnly,
-                            event_ms: now_ms,
-                            observed_ms: now_ms,
-                            offset_s: ev_stamp.offset_s,
-                            window: ev_stamp.window(),
-                            window_end_ms: ev_stamp.window_end_ms(),
-                            metadata: cand.metadata,
-                            content_hash: old_tracked.content_hash.clone(),
-                            note_payload: None,
-                            note_is_diff: false,
-                            is_revision: false,
-                            backfill: false,
-                            retry_at_ms: None,
-                            content_refused: false,
-                            tries: 0,
-                        });
+                    old_tracked.file_id = cand.file_id.clone();
+                    if !edited {
+                        old_tracked.size_bytes = cand.size_bytes;
+                        old_tracked.mtime_ns = cand.mtime_ns;
                     }
-                    self.ledger.folders[idx]
-                        .files
-                        .insert(cand.rel_path, old_tracked);
+
+                    let folder = &mut self.ledger.folders[idx];
+                    // Waiting changes follow the file. A rename still waiting keeps its
+                    // time, because something new may be at the old name since. A note's
+                    // text is queued again, after whatever last freed the new name.
+                    let mut rename: Option<PendingEvent> = None;
+                    let mut waiting_text: Option<PendingEvent> = None;
+                    folder.pending.retain_mut(|ev| {
+                        if ev.rel_path != old_rel || ev.verb == ActivityVerb::Removed {
+                            return true;
+                        }
+                        let has_text = ev.kind == FileKind::Note
+                            && ev.delivery == DeliveryMode::Content
+                            && ev.note_payload.is_some();
+                        if has_text
+                            && waiting_text
+                                .as_ref()
+                                .is_none_or(|held| held.event_ms <= ev.event_ms)
+                        {
+                            waiting_text = Some(ev.clone());
+                        }
+                        if ev.verb == ActivityVerb::Renamed {
+                            rename = Some(ev.clone());
+                            return false;
+                        }
+                        ev.rel_path = cand.rel_path.clone();
+                        !has_text
+                    });
+                    if was_delivered {
+                        let event_ms = rename.as_ref().map_or(now_ms, |held| held.event_ms);
+                        let previous_path = rename
+                            .and_then(|held| held.previous_path)
+                            .unwrap_or(old_rel);
+                        // Back at the name the journal knows, only its text can be new.
+                        if previous_path != cand.rel_path {
+                            let ev_stamp = self.platform.stamp_at(event_ms);
+                            folder.pending.push(PendingEvent {
+                                id: event_id_for(
+                                    &folder_id,
+                                    &cand.rel_path,
+                                    ActivityVerb::Renamed,
+                                    event_ms,
+                                ),
+                                rel_path: cand.rel_path.clone(),
+                                previous_path: Some(previous_path),
+                                verb: ActivityVerb::Renamed,
+                                kind: old_tracked.kind,
+                                delivery: DeliveryMode::MetadataOnly,
+                                event_ms,
+                                observed_ms: now_ms,
+                                offset_s: ev_stamp.offset_s,
+                                window: ev_stamp.window(),
+                                window_end_ms: ev_stamp.window_end_ms(),
+                                metadata: cand.metadata.clone(),
+                                content_hash: old_tracked.content_hash.clone(),
+                                note_payload: None,
+                                note_is_diff: false,
+                                is_revision: false,
+                                backfill: false,
+                                retry_at_ms: None,
+                                content_refused: false,
+                                tries: 0,
+                            });
+                        }
+                    }
+                    folder.files.insert(cand.rel_path.clone(), old_tracked);
+                    if let Some(held) = waiting_text {
+                        queue_note_change(
+                            folder,
+                            &*self.platform,
+                            now_ms,
+                            NoteChange {
+                                rel_path: cand.rel_path.clone(),
+                                text: held.note_payload,
+                                content_hash: held.content_hash,
+                                metadata: cand.metadata.clone(),
+                                backfill: held.backfill,
+                            },
+                        );
+                    }
+                    if edited {
+                        // The same file with other bytes is an edit under its new name.
+                        modified_candidates.push(cand);
+                    }
                     changed = true;
                 }
             } else {
@@ -2289,23 +2381,51 @@ impl Engine {
                 let Some(old) = self.ledger.folders[idx].files.remove(&old_rel) else {
                     continue;
                 };
-                self.ledger.folders[idx]
-                    .pending
-                    .retain(|ev| ev.rel_path != old_rel);
+                let mut known_as = old_rel.clone();
+                let mut left_ms = now_ms;
+                self.ledger.folders[idx].pending.retain(|ev| {
+                    if ev.rel_path != old_rel || ev.verb == ActivityVerb::Removed {
+                        return true;
+                    }
+                    if let Some(from) = &ev.previous_path {
+                        known_as.clone_from(from);
+                        left_ms = ev.event_ms;
+                    }
+                    false
+                });
+                // Another file has the name now. A note's removal still goes first, unless
+                // the new one was already sent ahead of it, as earlier versions could.
+                let folder = &self.ledger.folders[idx];
+                let has_other = if old.kind == FileKind::Note {
+                    folder
+                        .files
+                        .get(&known_as)
+                        .is_some_and(|other| other.delivered_to_journal)
+                        && !folder.pending.iter().any(|ev| ev.rel_path == known_as)
+                } else {
+                    seen_paths.contains(&known_as)
+                };
                 if !old.delivered_to_journal {
                     changed = true;
-                } else if !old.excluded_before_span {
-                    let ev_stamp = self.platform.stamp_at(now_ms);
+                } else if !old.excluded_before_span && !has_other {
+                    // Say it for the name the journal knows. A note's goes at the time it
+                    // left that name, before anything new there.
+                    let ev_ms = if old.kind == FileKind::Note {
+                        left_ms
+                    } else {
+                        now_ms
+                    };
+                    let ev_stamp = self.platform.stamp_at(ev_ms);
                     let event_id =
-                        event_id_for(&folder_id, &old_rel, ActivityVerb::Removed, now_ms);
+                        event_id_for(&folder_id, &known_as, ActivityVerb::Removed, ev_ms);
                     self.ledger.folders[idx].pending.push(PendingEvent {
                         id: event_id,
-                        rel_path: old_rel.clone(),
+                        rel_path: known_as,
                         previous_path: None,
                         verb: ActivityVerb::Removed,
                         kind: old.kind,
                         delivery: DeliveryMode::MetadataOnly,
-                        event_ms: now_ms,
+                        event_ms: ev_ms,
                         observed_ms: now_ms,
                         offset_s: ev_stamp.offset_s,
                         window: ev_stamp.window(),
@@ -2338,6 +2458,17 @@ impl Engine {
         let mut cloud_candidates: Vec<WalkedFile> = re_dehydrated_cloud;
         let span_from_ms = self.ledger.folders[idx].span_from_ms;
         let folder_id = self.ledger.folders[idx].id.clone();
+        // When each path was last left by a note, while that is still waiting.
+        let left_ms: HashMap<String, i64> = self.ledger.folders[idx]
+            .pending
+            .iter()
+            .filter(|ev| ev.kind == FileKind::Note)
+            .filter_map(|ev| match ev.verb {
+                ActivityVerb::Removed => Some((ev.rel_path.clone(), ev.event_ms)),
+                ActivityVerb::Renamed => Some((ev.previous_path.clone()?, ev.event_ms)),
+                _ => None,
+            })
+            .collect();
 
         // Newly appeared files.
         for file in remaining_new {
@@ -2357,6 +2488,7 @@ impl Engine {
                             excluded_before_span: true,
                             last_sent_hash: None,
                             last_note_text: None,
+                            last_note_ms: None,
                             pending_revision_save_ms: None,
                             pending_revision_hash: None,
                             fetched_from_cloud: false,
@@ -2427,6 +2559,7 @@ impl Engine {
                         excluded_before_span: false,
                         last_sent_hash: None,
                         last_note_text: None,
+                        last_note_ms: None,
                         pending_revision_save_ms: None,
                         pending_revision_hash: None,
                         fetched_from_cloud: false,
@@ -2497,6 +2630,7 @@ impl Engine {
                             excluded_before_span: false,
                             last_sent_hash: None,
                             last_note_text: None,
+                            last_note_ms: None,
                             pending_revision_save_ms: None,
                             pending_revision_hash: None,
                             fetched_from_cloud: true,
@@ -2532,7 +2666,11 @@ impl Engine {
             } else {
                 None
             };
-            let ev_ms = file.metadata.modified_ms.min(now_ms);
+            let left = left_ms
+                .get(&file.rel_path)
+                .filter(|_| kind == FileKind::Note)
+                .copied();
+            let ev_ms = change_ms(file.metadata.modified_ms, left, now_ms);
             let ev_stamp = self.platform.stamp_at(ev_ms);
             let window_end_ms = ev_stamp.window_end_ms();
             let event_id = event_id_for(&folder_id, &file.rel_path, ActivityVerb::Added, ev_ms);
@@ -2580,6 +2718,7 @@ impl Engine {
                     excluded_before_span: false,
                     last_sent_hash: None,
                     last_note_text: None,
+                    last_note_ms: None,
                     pending_revision_save_ms: None,
                     pending_revision_hash: None,
                     fetched_from_cloud: arrived_from_cloud,
@@ -2652,7 +2791,7 @@ impl Engine {
                     let ev_window_end = ev_stamp.window_end_ms();
                     self.ledger.folders[idx]
                         .pending
-                        .retain(|ev| !(ev.rel_path == file.rel_path && ev.window == ev_window));
+                        .retain(|ev| !replaces(ev, &file.rel_path, &ev_window));
                     self.ledger.folders[idx].pending.push(PendingEvent {
                         id: event_id_for(&folder_id, &file.rel_path, ActivityVerb::Edited, ev_ms),
                         rel_path: file.rel_path.clone(),
@@ -2758,6 +2897,7 @@ impl Engine {
             let Some(tracked) = self.ledger.folders[idx].files.get_mut(&file.rel_path) else {
                 continue;
             };
+            tracked.fill_last_note_ms();
             tracked.file_id = file.file_id;
             tracked.size_bytes = file.size_bytes;
             tracked.mtime_ns = file.mtime_ns;
@@ -2789,60 +2929,29 @@ impl Engine {
 
             match (kind, delivery, tracked.delivered_to_journal) {
                 (FileKind::Note, DeliveryMode::Content, _) => {
-                    let current_text = note_bytes
-                        .as_deref()
-                        .and_then(|b| std::str::from_utf8(b).ok())
-                        .map(str::to_owned);
-                    let (verb, note_payload, note_is_diff) =
-                        match (tracked.last_note_text.as_deref(), current_text.as_deref()) {
-                            (Some(baseline), Some(after)) => {
-                                if net_line_diff(baseline, after).is_none() {
-                                    if arrived_from_cloud {
-                                        queue_cloud_release(
-                                            &mut self.ledger.folders[idx].pending_cloud_releases,
-                                            file.rel_path.clone(),
-                                            file.size_bytes,
-                                            file.mtime_ns,
-                                        );
-                                    }
-                                    self.ledger.folders[idx].pending.retain(|ev| {
-                                        !(ev.rel_path == file.rel_path && ev.window == ev_window)
-                                    });
-                                    changed = true;
-                                    continue;
-                                }
-                                (ActivityVerb::Edited, Some(after.to_owned()), false)
-                            }
-                            (_, Some(whole)) => {
-                                (ActivityVerb::Added, Some(whole.to_owned()), false)
-                            }
-                            _ => (ActivityVerb::Edited, None, false),
-                        };
-                    self.ledger.folders[idx]
-                        .pending
-                        .retain(|ev| !(ev.rel_path == file.rel_path && ev.window == ev_window));
-                    self.ledger.folders[idx].pending.push(PendingEvent {
-                        id: event_id_for(&folder_id, &file.rel_path, verb, ev_ms),
-                        rel_path: file.rel_path.clone(),
-                        previous_path: None,
-                        verb,
-                        kind: FileKind::Note,
-                        delivery: DeliveryMode::Content,
-                        event_ms: ev_ms,
-                        observed_ms: now_ms,
-                        offset_s: ev_stamp.offset_s,
-                        window: ev_window,
-                        window_end_ms: ev_window_end,
-                        metadata: file.metadata,
-                        content_hash: new_hash,
-                        note_payload,
-                        note_is_diff,
-                        is_revision: false,
-                        backfill: false,
-                        retry_at_ms: None,
-                        content_refused: false,
-                        tries: 0,
-                    });
+                    let folder = &mut self.ledger.folders[idx];
+                    queue_note_change(
+                        folder,
+                        &*self.platform,
+                        now_ms,
+                        NoteChange {
+                            rel_path: file.rel_path.clone(),
+                            text: note_bytes.and_then(|bytes| String::from_utf8(bytes).ok()),
+                            content_hash: new_hash,
+                            metadata: file.metadata,
+                            backfill: false,
+                        },
+                    );
+                    if arrived_from_cloud
+                        && !folder.pending.iter().any(|ev| ev.rel_path == file.rel_path)
+                    {
+                        queue_cloud_release(
+                            &mut folder.pending_cloud_releases,
+                            file.rel_path,
+                            file.size_bytes,
+                            file.mtime_ns,
+                        );
+                    }
                     changed = true;
                 }
                 (FileKind::Document | FileKind::Transcript, DeliveryMode::Content, true) => {
@@ -2894,7 +3003,7 @@ impl Engine {
                 (_, DeliveryMode::MetadataOnly, _) => {
                     self.ledger.folders[idx]
                         .pending
-                        .retain(|ev| !(ev.rel_path == file.rel_path && ev.window == ev_window));
+                        .retain(|ev| !replaces(ev, &file.rel_path, &ev_window));
                     self.ledger.folders[idx].pending.push(PendingEvent {
                         id: event_id_for(&folder_id, &file.rel_path, ActivityVerb::Edited, ev_ms),
                         rel_path: file.rel_path.clone(),
@@ -2931,6 +3040,20 @@ impl Engine {
                     }
                 }
             }
+        }
+
+        // Earlier versions could leave a change behind at a name its note had moved on
+        // from. It can never go, and would hold every later change to that note.
+        if walk.complete {
+            let folder = &mut self.ledger.folders[idx];
+            let before = folder.pending.len();
+            let files = &folder.files;
+            folder.pending.retain(|ev| {
+                ev.kind != FileKind::Note
+                    || ev.verb == ActivityVerb::Removed
+                    || files.contains_key(&ev.rel_path)
+            });
+            changed |= folder.pending.len() != before;
         }
 
         let cloud_waiting = cloud_candidates.len() as u64;
@@ -3131,14 +3254,11 @@ impl Engine {
             if !can_deliver || folder.attention.is_some() {
                 continue;
             }
-            for event in &folder.pending {
-                if event.window_end_ms <= now_ms && event.retry_at_ms.is_none_or(|at| at <= now_ms)
-                {
-                    windows
-                        .entry((event.window.clone(), idx))
-                        .or_default()
-                        .push(event);
-                }
+            for event in ready_changes(&folder.pending, now_ms) {
+                windows
+                    .entry((event.window.clone(), idx))
+                    .or_default()
+                    .push(event);
             }
         }
         windows
@@ -3149,18 +3269,28 @@ impl Engine {
             })
     }
 
-    fn select_window(
+    fn select_window<'a>(
         &self,
-        folder: &FolderRecord,
+        folder: &'a FolderRecord,
         window: Window,
-        mut events: Vec<&PendingEvent>,
+        mut events: Vec<&'a PendingEvent>,
     ) -> Option<SegmentDelivery> {
-        events.sort_by(|a, b| {
-            a.event_ms
-                .cmp(&b.event_ms)
-                .then_with(|| a.rel_path.cmp(&b.rel_path))
-        });
+        // Only a complete scan may infer a removal. A change whose file isn't there
+        // (or not local for content) waits for the next one.
+        let is_present = |ev: &PendingEvent| {
+            ev.verb == ActivityVerb::Removed
+                || self.platform.path_present(
+                    &folder.path,
+                    &join_rel_path(&folder.path, &ev.rel_path),
+                    ev.delivery == DeliveryMode::Content,
+                )
+        };
+        if let Some(stuck) = stuck_note(&events, &folder.pending).filter(|ev| is_present(ev)) {
+            events = vec![stuck];
+        }
 
+        // Paths of notes with a change left out here: their newer ones wait too.
+        let mut waiting: BTreeSet<&str> = BTreeSet::new();
         let mut selected_events: Vec<PendingEvent> = Vec::with_capacity(events.len().min(256));
         let mut staged_files = Vec::new();
         let mut staged_bytes = 0u64;
@@ -3169,25 +3299,21 @@ impl Engine {
             if selected_events.len() >= 256 {
                 break;
             }
-            let disk_path = join_rel_path(&folder.path, &ev.rel_path);
-            // Only a complete scan may infer a removal. Skip a stale event here
-            // when its path is no longer present (or not local for content).
-            if ev.verb != ActivityVerb::Removed
-                && !self.platform.path_present(
-                    &folder.path,
-                    &disk_path,
-                    ev.delivery == DeliveryMode::Content,
-                )
+            let is_note = ev.kind == FileKind::Note;
+            let has_room = ev.delivery != DeliveryMode::Content
+                || (staged_files.len() < MAX_UPLOAD_CONTENT_PARTS
+                    && staged_bytes.saturating_add(ev.metadata.size_bytes) <= MAX_CONTENT_BYTES);
+            if !has_room
+                || (is_note && note_paths(ev).any(|path| waiting.contains(path)))
+                || !is_present(ev)
             {
+                if is_note {
+                    waiting.extend(note_paths(ev));
+                }
                 continue;
             }
             if ev.delivery != DeliveryMode::Content {
                 selected_events.push(ev.clone());
-                continue;
-            }
-            if staged_files.len() >= MAX_UPLOAD_CONTENT_PARTS
-                || staged_bytes.saturating_add(ev.metadata.size_bytes) > MAX_CONTENT_BYTES
-            {
                 continue;
             }
             let ext = ev.metadata.extension.as_deref().unwrap_or("");
@@ -3206,7 +3332,7 @@ impl Engine {
             staged_files.push(StagedContentFile {
                 event_id: ev.id.clone(),
                 rel_path: ev.rel_path.clone(),
-                disk_path,
+                disk_path: join_rel_path(&folder.path, &ev.rel_path),
                 kind: ev.kind,
                 content_hash: ev.content_hash.clone(),
                 note_payload: ev.note_payload.clone(),
@@ -3288,8 +3414,14 @@ impl Engine {
                     folder.last_taken_in_ms = Some(now_ms);
                     accepted_ids.push(ev.id.clone());
                     if let Some(tracked) = folder.files.get_mut(&ev.rel_path) {
-                        tracked.delivered_to_journal = true;
-                        if ev.content_hash.is_some() {
+                        // A rename or a removal alone doesn't give the journal the file
+                        // that has this name now.
+                        tracked.delivered_to_journal |= ev.delivery == DeliveryMode::Content
+                            || !matches!(ev.verb, ActivityVerb::Renamed | ActivityVerb::Removed);
+                        if ev.kind == FileKind::Note {
+                            tracked.last_note_ms = Some(ev.event_ms);
+                        }
+                        if ev.delivery == DeliveryMode::Content && ev.content_hash.is_some() {
                             tracked.last_sent_hash = ev.content_hash.clone();
                         }
                         if ev.kind == FileKind::Note
@@ -4981,6 +5113,215 @@ fn make_folder_id(name: &str, canonical: &Path) -> String {
     } else {
         format!("{slug}-{hash}")
     }
+}
+
+/// Whether a newer change to `rel_path` in `window` takes this one's place. A
+/// rename says something else, so it stays.
+fn replaces(ev: &PendingEvent, rel_path: &str, window: &Window) -> bool {
+    ev.rel_path == rel_path
+        && ev.window == *window
+        && !matches!(ev.verb, ActivityVerb::Renamed | ActivityVerb::Removed)
+}
+
+/// A note's text as it is on disk now.
+struct NoteChange {
+    rel_path: String,
+    text: Option<String>,
+    content_hash: Option<String>,
+    metadata: PlatformMetadata,
+    backfill: bool,
+}
+
+/// When a change happened: the file's own time, or now when that isn't later than
+/// the note's `last` change. An older copy put back would otherwise be ignored.
+fn change_ms(file_ms: i64, last: Option<i64>, now_ms: i64) -> i64 {
+    let file_ms = file_ms.min(now_ms);
+    if last.is_some_and(|last| file_ms <= last) {
+        now_ms
+    } else {
+        file_ms
+    }
+}
+
+/// Queue a note's current text, once per five-minute window. Text the journal
+/// already has goes again only when another change to the note is still waiting.
+fn queue_note_change(
+    folder: &mut FolderRecord,
+    platform: &dyn FolderPlatform,
+    now_ms: i64,
+    change: NoteChange,
+) {
+    let rel_path = change.rel_path;
+    let tracked = folder.files.get(&rel_path);
+    let last = folder
+        .pending
+        .iter()
+        .filter(|ev| note_paths(ev).any(|path| path == rel_path))
+        .map(|ev| ev.event_ms)
+        .chain(tracked.and_then(|t| t.last_note_ms))
+        .max();
+    let baseline = tracked.and_then(|t| t.last_note_text.as_deref());
+    let undone = baseline
+        .zip(change.text.as_deref())
+        .is_some_and(|(before, after)| net_line_diff(before, after).is_none());
+    let verb = if baseline.is_some() || change.text.is_none() {
+        ActivityVerb::Edited
+    } else {
+        ActivityVerb::Added
+    };
+    let event_ms = change_ms(change.metadata.modified_ms, last, now_ms);
+    let stamp = platform.stamp_at(event_ms);
+    let window = stamp.window();
+
+    // One that was tried without an answer may be in the journal.
+    let mut was_tried = false;
+    let mut backfill = change.backfill;
+    folder.pending.retain(|ev| {
+        // Text that couldn't be read when it was queued may never match its file
+        // again, and would hold this one.
+        let is_unread = ev.kind == FileKind::Note
+            && ev.rel_path == rel_path
+            && ev.delivery == DeliveryMode::Content
+            && ev.note_payload.is_none();
+        let is_kept = !replaces(ev, &rel_path, &window) && !(is_unread && change.text.is_some());
+        if !is_kept {
+            was_tried |= ev.tries > 0;
+            backfill |= ev.backfill;
+        }
+        is_kept
+    });
+    // A rename waiting in this window takes the text with it, in one line, unless it
+    // was tried already or another note has had the name since.
+    let rename = folder.pending.iter().position(|ev| {
+        ev.rel_path == rel_path
+            && ev.verb == ActivityVerb::Renamed
+            && ev.window == window
+            && ev.tries == 0
+    });
+    let rename = rename.filter(|&at| {
+        change.text.is_some()
+            && !folder.pending.iter().enumerate().any(|(other, ev)| {
+                other != at
+                    && ev.event_ms >= folder.pending[at].event_ms
+                    && note_paths(ev).any(|path| path == rel_path)
+            })
+    });
+    let carries_text = !undone
+        || was_tried
+        || folder.pending.iter().enumerate().any(|(other, ev)| {
+            Some(other) != rename && ev.rel_path == rel_path && ev.delivery == DeliveryMode::Content
+        });
+    if let Some(at) = rename {
+        let rename = &mut folder.pending[at];
+        rename.delivery = if carries_text {
+            DeliveryMode::Content
+        } else {
+            DeliveryMode::MetadataOnly
+        };
+        rename.observed_ms = now_ms;
+        rename.metadata = change.metadata;
+        rename.content_hash = change.content_hash;
+        rename.note_payload = change.text.filter(|_| carries_text);
+        rename.content_refused = false;
+        rename.backfill |= backfill;
+        return;
+    }
+    if !carries_text {
+        return;
+    }
+    folder.pending.push(PendingEvent {
+        id: event_id_for(&folder.id, &rel_path, verb, event_ms),
+        rel_path,
+        previous_path: None,
+        verb,
+        kind: FileKind::Note,
+        delivery: DeliveryMode::Content,
+        event_ms,
+        observed_ms: now_ms,
+        offset_s: stamp.offset_s,
+        window,
+        window_end_ms: stamp.window_end_ms(),
+        metadata: change.metadata,
+        content_hash: change.content_hash,
+        note_payload: change.text,
+        note_is_diff: false,
+        is_revision: false,
+        backfill,
+        retry_at_ms: None,
+        content_refused: false,
+        tries: 0,
+    });
+}
+
+/// The paths a change names: the file's own, and the one it was renamed from.
+fn note_paths(ev: &PendingEvent) -> impl Iterator<Item = &str> {
+    std::iter::once(ev.rel_path.as_str()).chain(ev.previous_path.as_deref())
+}
+
+/// A folder's changes that can go now, oldest first. The journal ignores a note
+/// change older than the one it holds, so a change waits until the one before it
+/// on each of its paths can go in the same upload.
+fn ready_changes(pending: &[PendingEvent], now_ms: i64) -> Vec<&PendingEvent> {
+    let mut changes: Vec<&PendingEvent> = pending.iter().collect();
+    changes.sort_by(|a, b| {
+        a.event_ms
+            .cmp(&b.event_ms)
+            .then_with(|| a.rel_path.cmp(&b.rel_path))
+    });
+    // The window the latest change on each path goes in, or `None` while it waits.
+    let mut latest: HashMap<&str, Option<&Window>> = HashMap::new();
+    changes.retain(|ev| {
+        let is_due = ev.window_end_ms <= now_ms && ev.retry_at_ms.is_none_or(|at| at <= now_ms);
+        if ev.kind != FileKind::Note {
+            return is_due;
+        }
+        let is_ready = is_due
+            && note_paths(ev).all(|path| {
+                latest
+                    .get(path)
+                    .is_none_or(|before| *before == Some(&ev.window))
+            });
+        for path in note_paths(ev) {
+            latest.insert(path, is_ready.then_some(&ev.window));
+        }
+        is_ready
+    });
+    changes
+}
+
+/// One bad file holds its whole window, so once notes there have used up their retry
+/// steps and newer changes wait behind them, they go one at a time, oldest first.
+fn stuck_note<'a>(
+    ready: &[&'a PendingEvent],
+    pending: &'a [PendingEvent],
+) -> Option<&'a PendingEvent> {
+    let is_stuck =
+        |ev: &PendingEvent| ev.kind == FileKind::Note && ev.tries as usize >= RETRY_MS.len();
+    if !ready.iter().any(|ev| is_stuck(ev)) {
+        return None;
+    }
+    let mut newest: HashMap<&str, i64> = HashMap::new();
+    for ev in pending.iter().filter(|ev| ev.kind == FileKind::Note) {
+        for path in note_paths(ev) {
+            let end = newest.entry(path).or_insert(ev.window_end_ms);
+            *end = ev.window_end_ms.max(*end);
+        }
+    }
+    let holds_newer = ready
+        .iter()
+        .any(|ev| is_stuck(ev) && note_paths(ev).any(|path| newest[path] > ev.window_end_ms));
+    if !holds_newer {
+        return None;
+    }
+    let mut older: BTreeSet<&str> = BTreeSet::new();
+    ready.iter().copied().find(|ev| {
+        if ev.kind != FileKind::Note {
+            return false;
+        }
+        let is_first = note_paths(ev).all(|path| !older.contains(path));
+        older.extend(note_paths(ev));
+        is_first && is_stuck(ev)
+    })
 }
 
 fn event_id_for(folder_id: &str, rel_path: &str, verb: ActivityVerb, event_ms: i64) -> String {

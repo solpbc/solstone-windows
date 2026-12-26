@@ -775,6 +775,835 @@ mod tests {
         assert!(engine.declared_folders(false).is_empty());
     }
 
+    /// A folder that is on, with `text` in `a.md` already in the journal.
+    struct NoteFolder {
+        tmp: tempfile::TempDir,
+        folder: PathBuf,
+        platform: Arc<FakePlatform>,
+        ids: u32,
+        engine: Engine,
+    }
+
+    impl NoteFolder {
+        fn new(text: &str) -> Self {
+            let tmp = tempfile::tempdir().unwrap();
+            let folder = tmp.path().join("Notes");
+            fs::create_dir_all(&folder).unwrap();
+            let platform = FakePlatform::new(1_795_689_610_000, 0, tmp.path().to_path_buf());
+            let mut engine = Engine::open(tmp.path().join("state"), platform.clone());
+            let id = engine.begin_setup(&folder, None).unwrap();
+            engine.confirm_folder(&id, Span::Nothing).unwrap();
+            let mut this = Self {
+                tmp,
+                folder,
+                platform,
+                ids: 0,
+                engine,
+            };
+            this.save("a.md", text);
+            assert_eq!(this.take(), [sent("added", "a.md", Some(text))]);
+            this
+        }
+
+        /// Save a file now, then look once it has settled.
+        fn save(&mut self, name: &str, text: &str) {
+            self.save_at(name, text, self.platform.now_ms());
+        }
+
+        fn save_at(&mut self, name: &str, text: &str, ms: i64) {
+            if !self.folder.join(name).exists() {
+                self.ids += 1;
+                self.platform.set_file_id(name, &format!("id-{}", self.ids));
+            }
+            self.write(name, text, ms);
+            self.look();
+        }
+
+        fn write(&self, name: &str, text: &str, ms: i64) {
+            let path = self.folder.join(name);
+            fs::write(&path, text).unwrap();
+            let at = std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms as u64);
+            let file = fs::File::options().write(true).open(path).unwrap();
+            file.set_modified(at).unwrap();
+        }
+
+        fn rename(&self, from: &str, to: &str) {
+            fs::rename(self.folder.join(from), self.folder.join(to)).unwrap();
+            let id = self.platform.file_ids.lock().unwrap().remove(from).unwrap();
+            self.platform.set_file_id(to, &id);
+        }
+
+        fn look(&mut self) {
+            self.platform.advance_ms(5_000);
+            self.engine.scan_all();
+        }
+
+        fn next_window(&self) {
+            self.platform.advance_ms(310_000);
+        }
+
+        fn reopen(&mut self) {
+            self.engine = Engine::open(self.tmp.path().join("state"), self.platform.clone());
+        }
+
+        /// Everything that goes once the current window closes, in order.
+        fn take(&mut self) -> Vec<Sent> {
+            self.next_window();
+            let mut out = Vec::new();
+            while let Some(segment) = self.engine.next_delivery(false) {
+                out.extend(segment.events.iter().map(|ev| {
+                    let name = match ev.previous_path.as_deref() {
+                        Some(from) => format!("{from} -> {}", ev.rel_path),
+                        None => ev.rel_path.clone(),
+                    };
+                    sent(ev.verb.as_str(), &name, ev.note_payload.as_deref())
+                }));
+                self.engine
+                    .record_outcome(&segment, DeliveryOutcome::Delivered);
+            }
+            out
+        }
+    }
+
+    type Sent = (String, String, Option<String>);
+
+    fn sent(verb: &str, name: &str, text: Option<&str>) -> Sent {
+        (verb.into(), name.into(), text.map(str::to_owned))
+    }
+
+    #[test]
+    fn a_note_renamed_and_edited_before_the_next_look_sends_its_new_text() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("plain.md", "same\n");
+        f.take();
+
+        f.platform.opened_paths.lock().unwrap().clear();
+        f.rename("a.md", "b.md");
+        f.rename("plain.md", "moved.md");
+        f.save("b.md", "one\ntwo\n");
+        let opened = f.platform.opened_paths.lock().unwrap().clone();
+        let edited = classify::normalize_path(&f.folder.join("b.md"));
+        assert_eq!(
+            Vec::from_iter(opened),
+            [edited],
+            "only the edited note is read"
+        );
+        f.reopen();
+        f.look();
+        f.next_window();
+        let segment = f.engine.next_delivery(false).unwrap();
+        let (_, parts) = stage_delivery(&segment, &*f.platform).unwrap();
+        let lines: Vec<serde_json::Value> = std::str::from_utf8(&parts[0].bytes)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0]["event"], "renamed");
+        assert_eq!(lines[0]["previous_path"], "a.md");
+        assert_eq!(lines[0]["path"], "b.md");
+        assert_eq!(lines[0]["part"], parts[1].filename.as_str());
+        assert_eq!(parts[1].bytes, b"one\ntwo\n");
+        assert_eq!(lines[1]["previous_path"], "plain.md");
+        assert!(lines[1]["part"].is_null(), "a plain rename carries no text");
+        f.engine
+            .record_outcome(&segment, DeliveryOutcome::Delivered);
+
+        f.reopen();
+        f.look();
+        assert_eq!(f.take(), []);
+        f.save("b.md", "one\ntwo\nthree\n");
+        assert_eq!(
+            f.take(),
+            [sent("edited", "b.md", Some("one\ntwo\nthree\n"))]
+        );
+    }
+
+    #[test]
+    fn a_waiting_edit_goes_with_the_note_when_it_is_renamed() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("a.md", "one\ntwo\n");
+        f.next_window();
+        let late = f.engine.next_delivery(false).unwrap();
+        f.rename("a.md", "b.md");
+        f.look();
+        // The edit's own receipt arrives after the rename was seen.
+        f.engine.record_outcome(&late, DeliveryOutcome::Delivered);
+        assert_eq!(
+            f.take(),
+            [sent("renamed", "a.md -> b.md", Some("one\ntwo\n"))]
+        );
+
+        f.save("b.md", "three\n");
+        f.next_window();
+        f.rename("b.md", "c.md");
+        f.look();
+        assert_eq!(f.take(), [sent("renamed", "b.md -> c.md", Some("three\n"))]);
+    }
+
+    #[test]
+    fn a_rename_and_an_edit_in_one_window_both_reach_the_journal() {
+        let mut f = NoteFolder::new("one\n");
+        f.rename("a.md", "b.md");
+        f.look();
+        f.save("b.md", "two\n");
+        assert_eq!(f.take(), [sent("renamed", "a.md -> b.md", Some("two\n"))]);
+
+        // An edit in a later window goes after the rename.
+        f.rename("b.md", "a.md");
+        f.look();
+        f.next_window();
+        f.save("a.md", "2\n");
+        assert_eq!(
+            f.take(),
+            [
+                sent("renamed", "b.md -> a.md", None),
+                sent("edited", "a.md", Some("2\n"))
+            ]
+        );
+        f.rename("a.md", "b.md");
+        f.save("b.md", "two\n");
+        f.take();
+
+        // Taking the edit back leaves the rename.
+        f.rename("b.md", "c.md");
+        f.look();
+        f.save("c.md", "three\n");
+        f.save("c.md", "two\n");
+        assert_eq!(f.take(), [sent("renamed", "b.md -> c.md", None)]);
+    }
+
+    #[test]
+    fn what_happens_at_the_old_name_stays_in_order_with_a_rename() {
+        // Something new at the old name, then an edit at the new one.
+        let mut f = NoteFolder::new("one\n");
+        f.rename("a.md", "b.md");
+        f.look();
+        f.save("a.md", "new\n");
+        f.next_window();
+        f.save("b.md", "two\n");
+        assert_eq!(
+            f.take(),
+            [
+                sent("renamed", "a.md -> b.md", None),
+                sent("added", "a.md", Some("new\n")),
+                sent("edited", "b.md", Some("two\n"))
+            ]
+        );
+
+        // Renamed away and back: only new text is news.
+        f.rename("b.md", "c.md");
+        f.look();
+        f.rename("c.md", "b.md");
+        f.look();
+        assert_eq!(f.take(), []);
+
+        // Renamed, then gone before that went: the journal knows the old name.
+        f.rename("b.md", "c.md");
+        f.look();
+        fs::remove_file(f.folder.join("c.md")).unwrap();
+        f.look();
+        assert_eq!(f.take(), [sent("removed", "b.md", None)]);
+
+        // Gone, back and renamed before any of it went.
+        fs::remove_file(f.folder.join("a.md")).unwrap();
+        f.look();
+        f.save("a.md", "back\n");
+        f.rename("a.md", "d.md");
+        f.look();
+        assert_eq!(
+            f.take(),
+            [
+                sent("removed", "a.md", None),
+                sent("added", "d.md", Some("back\n"))
+            ]
+        );
+    }
+
+    #[test]
+    fn two_notes_that_swap_names_both_keep_their_text() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("c.md", "three\n");
+        f.take();
+        for (from, to) in [("a.md", "tmp.md"), ("c.md", "a.md"), ("tmp.md", "c.md")] {
+            f.rename(from, to);
+            f.look();
+        }
+        f.save("c.md", "one, edited\n");
+        f.save("a.md", "three, edited\n");
+        assert_eq!(
+            f.take(),
+            [
+                sent("renamed", "a.md -> c.md", None),
+                sent("renamed", "c.md -> a.md", Some("three, edited\n")),
+                sent("edited", "c.md", Some("one, edited\n"))
+            ]
+        );
+    }
+
+    #[test]
+    fn a_note_renamed_onto_a_deleted_one_goes_after_that_removal() {
+        for edited_first in [true, false] {
+            let mut f = NoteFolder::new("one\n");
+            f.save("c.md", "three\n");
+            f.take();
+            f.rename("a.md", "b.md");
+            f.look();
+            if edited_first {
+                f.save("b.md", "one, edited\n");
+            }
+            fs::remove_file(f.folder.join("c.md")).unwrap();
+            f.look();
+            f.next_window();
+            f.rename("b.md", "c.md");
+            f.look();
+            if !edited_first {
+                f.save("c.md", "one, edited\n");
+            }
+            assert_eq!(
+                f.take(),
+                [
+                    sent("renamed", "a.md -> c.md", None),
+                    sent("removed", "c.md", None),
+                    sent("edited", "c.md", Some("one, edited\n"))
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn a_new_note_renamed_onto_a_name_just_left_ends_there() {
+        for in_a_later_window in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            f.save("n.md", "new\n");
+            if in_a_later_window {
+                f.next_window();
+            }
+            fs::remove_file(f.folder.join("a.md")).unwrap();
+            f.look();
+            f.rename("n.md", "a.md");
+            f.look();
+            assert_eq!(
+                f.take(),
+                [
+                    sent("removed", "a.md", None),
+                    sent("added", "a.md", Some("new\n"))
+                ]
+            );
+        }
+
+        let mut f = NoteFolder::new("one\n");
+        f.save("n.md", "new\n");
+        f.save("a.md", "one, edited\n");
+        f.rename("a.md", "aside.md");
+        f.look();
+        f.rename("n.md", "a.md");
+        f.look();
+        assert_eq!(
+            f.take(),
+            [
+                sent("renamed", "a.md -> aside.md", Some("one, edited\n")),
+                sent("added", "a.md", Some("new\n"))
+            ]
+        );
+    }
+
+    #[test]
+    fn a_deleted_note_stays_deleted_whatever_had_its_name_since() {
+        let mut f = NoteFolder::new("one\n");
+        fs::remove_file(f.folder.join("a.md")).unwrap();
+        f.look();
+        f.save("a.md", "new\n");
+        f.save("a.md", "new, edited\n");
+        fs::remove_file(f.folder.join("a.md")).unwrap();
+        f.look();
+        assert_eq!(f.take(), [sent("removed", "a.md", None)]);
+
+        // Another note's edit and undo at that name.
+        let mut f = NoteFolder::new("one\n");
+        f.save("c.md", "three\n");
+        f.take();
+        fs::remove_file(f.folder.join("c.md")).unwrap();
+        f.look();
+        f.rename("a.md", "c.md");
+        f.look();
+        f.save("c.md", "one, edited\n");
+        f.save("c.md", "one\n");
+        assert_eq!(
+            f.take(),
+            [
+                sent("removed", "c.md", None),
+                sent("renamed", "a.md -> c.md", None)
+            ]
+        );
+
+        // Renamed, then deleted while something else is at the old name.
+        for older_copy in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            let saved = f.platform.now_ms();
+            f.rename("a.md", "b.md");
+            f.look();
+            fs::remove_file(f.folder.join("b.md")).unwrap();
+            let ms = if older_copy {
+                saved
+            } else {
+                f.platform.now_ms()
+            };
+            f.save_at("a.md", "other\n", ms);
+            if !older_copy {
+                fs::remove_file(f.folder.join("a.md")).unwrap();
+                f.look();
+            }
+            let mut expected = vec![sent("removed", "a.md", None)];
+            if older_copy {
+                expected.push(sent("added", "a.md", Some("other\n")));
+            }
+            assert_eq!(f.take(), expected);
+        }
+    }
+
+    #[test]
+    fn a_rename_an_earlier_version_left_behind_holds_nothing() {
+        for renamed_on in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            if renamed_on {
+                f.rename("a.md", "c.md");
+                f.look();
+                f.take();
+            }
+            // It stayed at `b.md`, a name the note had only for a moment.
+            let path = f.tmp.path().join("state/ledger.json");
+            let mut ledger: serde_json::Value =
+                serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            let left = serde_json::json!({
+                "id": "left", "rel_path": "b.md", "previous_path": "a.md", "verb": "renamed",
+                "kind": "note", "delivery": "metadata_only", "event_ms": 1_795_689_930_000_i64,
+                "observed_ms": 1_795_689_930_000_i64, "offset_s": 0,
+                "window": {"day": "20261126", "segment": "104500_300"},
+                "window_end_ms": 1_795_690_200_000_i64,
+                "metadata": {
+                    "size_bytes": 4, "modified_ms": 1_795_689_610_000_i64,
+                    "extension": "md", "mime": "text/markdown",
+                },
+                "note_is_diff": false, "is_revision": false, "backfill": false,
+                "content_refused": false, "tries": 0,
+            });
+            ledger["folders"][0]["pending"]
+                .as_array_mut()
+                .unwrap()
+                .push(left);
+            fs::write(&path, ledger.to_string()).unwrap();
+            f.platform.advance_ms(600_000);
+            f.reopen();
+            assert_eq!(f.engine.folders()[0].pending.len(), 1);
+
+            f.save("a.md", "two\n");
+            let verb = if renamed_on { "added" } else { "edited" };
+            assert_eq!(f.take(), [sent(verb, "a.md", Some("two\n"))]);
+            fs::remove_file(f.folder.join("a.md")).unwrap();
+            f.look();
+            assert_eq!(f.take(), [sent("removed", "a.md", None)]);
+            assert_eq!(f.engine.folders()[0].pending.len(), 0);
+        }
+    }
+
+    #[test]
+    fn a_change_sent_without_an_answer_is_followed_not_rewritten() {
+        // An undone edit: the journal may have it, so the text goes again.
+        let mut f = NoteFolder::new("one\n");
+        f.save("a.md", "two\n");
+        let later = f.platform.now_ms() + 1_000;
+        f.next_window();
+        let segment = f.engine.next_delivery(false).unwrap();
+        f.engine.record_outcome(&segment, DeliveryOutcome::Hold);
+        f.save_at("a.md", "one\n", later);
+        assert_eq!(f.take(), [sent("edited", "a.md", Some("one\n"))]);
+
+        // A rename with its text: a later edit gets its own line.
+        f.rename("a.md", "b.md");
+        f.save("b.md", "two\n");
+        f.save("a.md", "new\n");
+        let later = f.platform.now_ms() + 1_000;
+        f.next_window();
+        let segment = f.engine.next_delivery(false).unwrap();
+        f.engine.record_outcome(&segment, DeliveryOutcome::Hold);
+        f.save_at("b.md", "three\n", later);
+        assert_eq!(
+            f.take(),
+            [
+                sent("renamed", "a.md -> b.md", Some("two\n")),
+                sent("added", "a.md", Some("new\n")),
+                sent("edited", "b.md", Some("three\n")),
+            ]
+        );
+    }
+
+    #[test]
+    fn import_progress_finishes_when_a_waiting_note_is_renamed() {
+        let mut f = NoteFolder::new("one\n");
+        // It is the only note left to bring in.
+        fs::remove_file(f.folder.join("a.md")).unwrap();
+        f.look();
+        f.take();
+        f.write("old.md", "old\n", f.platform.now_ms() - 86_400_000);
+        f.platform.set_file_id("old.md", "id-old");
+        f.engine.restart_setup();
+        let id = f.engine.folders()[0].id.clone();
+        f.engine.confirm_folder(&id, Span::All).unwrap();
+        assert!(f.engine.folders()[0].backfill_total > 0);
+        f.rename("old.md", "new.md");
+        f.look();
+        assert_eq!(f.take(), [sent("added", "new.md", Some("old\n"))]);
+        assert_eq!(f.engine.folders()[0].backfill_total, 0);
+    }
+
+    #[test]
+    fn a_newer_note_an_earlier_version_sent_first_survives_the_old_ones_removal() {
+        let mut f = NoteFolder::new("one\n");
+        f.rename("a.md", "b.md");
+        f.look();
+        f.next_window();
+        f.save("a.md", "new\n");
+        let path = f.tmp.path().join("state/ledger.json");
+        let mut ledger: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        let folder = &mut ledger["folders"][0];
+        let pending = folder["pending"].as_array_mut().unwrap();
+        pending.retain(|ev| ev["verb"] == "renamed");
+        assert_eq!(pending.len(), 1);
+        folder["files"]["a.md"]["delivered_to_journal"] = true.into();
+        fs::write(&path, ledger.to_string()).unwrap();
+        f.reopen();
+        fs::remove_file(f.folder.join("b.md")).unwrap();
+        f.look();
+        assert_eq!(f.take(), []);
+    }
+
+    #[test]
+    fn a_newly_paired_journal_gets_a_note_whose_rename_was_waiting() {
+        for sent_before_setup in [false, true] {
+            let mut f = NoteFolder::new("one\n");
+            f.rename("a.md", "b.md");
+            f.look();
+            f.engine.restart_setup();
+            if sent_before_setup {
+                assert_eq!(f.take(), [sent("renamed", "a.md -> b.md", None)]);
+            }
+            let id = f.engine.folders()[0].id.clone();
+            f.engine.confirm_folder(&id, Span::All).unwrap();
+            assert_eq!(f.take(), [sent("added", "b.md", Some("one\n"))]);
+        }
+    }
+
+    #[test]
+    fn a_new_note_at_the_old_name_waits_for_a_rename_that_is_left_out() {
+        let mut f = NoteFolder::new("one\n");
+        f.rename("a.md", "b.md");
+        f.save("b.md", "two\n");
+        f.save("a.md", "new\n");
+        f.next_window();
+        let aside = f.tmp.path().join("aside.md");
+        fs::rename(f.folder.join("b.md"), &aside).unwrap();
+        assert!(f.engine.next_delivery(false).is_none());
+        fs::rename(&aside, f.folder.join("b.md")).unwrap();
+        assert_eq!(
+            f.take(),
+            [
+                sent("renamed", "a.md -> b.md", Some("two\n")),
+                sent("added", "a.md", Some("new\n"))
+            ]
+        );
+
+        // An earlier removal that has to try again holds the two after it.
+        fs::remove_file(f.folder.join("b.md")).unwrap();
+        f.look();
+        f.next_window();
+        for step in [30_000, 120_000, 600_000, 0] {
+            let removal = f.engine.next_delivery(false).unwrap();
+            f.engine.record_outcome(&removal, DeliveryOutcome::Hold);
+            f.platform.advance_ms(step);
+        }
+        f.rename("a.md", "b.md");
+        f.look();
+        f.save("a.md", "newer\n");
+        f.next_window();
+        assert!(f.engine.next_delivery(false).is_none());
+        f.platform.advance_ms(1_800_000);
+        assert_eq!(
+            f.take(),
+            [
+                sent("removed", "b.md", None),
+                sent("renamed", "a.md -> b.md", None),
+                sent("added", "a.md", Some("newer\n"))
+            ]
+        );
+    }
+
+    #[test]
+    fn a_note_renamed_after_the_look_still_sends_its_waiting_edit() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("a.md", "two\n");
+        f.next_window();
+        f.rename("a.md", "b.md");
+        assert!(f.engine.next_delivery(false).is_none());
+        f.look();
+        assert_eq!(f.take(), [sent("renamed", "a.md -> b.md", Some("two\n"))]);
+    }
+
+    #[test]
+    fn a_details_only_file_renamed_and_edited_keeps_its_rename() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("a.zip", "zip");
+        f.take();
+        f.rename("a.zip", "b.zip");
+        f.save("b.zip", "zip, longer");
+        assert_eq!(
+            f.take(),
+            [
+                sent("edited", "b.zip", None),
+                sent("renamed", "a.zip -> b.zip", None)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_renamed_note_still_being_written_is_not_a_removal() {
+        let mut f = NoteFolder::new("one\n");
+        f.rename("a.md", "b.md");
+        f.write("b.md", "two\n", f.platform.now_ms());
+        f.engine.scan_all();
+        f.look();
+        assert_eq!(f.take(), [sent("renamed", "a.md -> b.md", Some("two\n"))]);
+    }
+
+    #[test]
+    fn a_delivered_document_renamed_and_edited_keeps_its_one_hour_wait() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("draft.pdf", "%PDF-1.4 v1");
+        f.take();
+        f.rename("draft.pdf", "final.pdf");
+        f.save("final.pdf", "%PDF-1.4 v2");
+        assert_eq!(f.take(), [sent("renamed", "draft.pdf -> final.pdf", None)]);
+        f.platform.advance_ms(60 * 60 * 1000);
+        f.look();
+        assert_eq!(f.take(), [sent("revised", "final.pdf", None)]);
+
+        // A revision already waiting follows its document.
+        f.save("final.pdf", "%PDF-1.4 v3");
+        f.platform.advance_ms(65 * 60 * 1000);
+        f.look();
+        f.rename("final.pdf", "sent.pdf");
+        f.look();
+        assert_eq!(
+            f.take(),
+            [
+                sent("renamed", "final.pdf -> sent.pdf", None),
+                sent("revised", "sent.pdf", None)
+            ]
+        );
+    }
+
+    #[test]
+    fn an_edit_undone_in_a_later_window_ends_on_the_restored_text() {
+        let mut f = NoteFolder::new("A\n");
+        // Undone in the same window: nothing to say.
+        f.save("a.md", "B\n");
+        f.save("a.md", "A\n");
+        assert_eq!(f.take(), []);
+
+        f.save("a.md", "B\n");
+        f.next_window();
+        f.save("a.md", "A\n");
+        f.save("other.md", "newest\n");
+        f.reopen();
+        f.next_window();
+
+        // The edit is waiting to try again: its undo waits with it, others go on.
+        let newest = f.engine.next_delivery(false).unwrap();
+        assert_eq!(newest.events.len(), 1);
+        assert_eq!(newest.events[0].rel_path, "other.md");
+        f.engine.record_outcome(&newest, DeliveryOutcome::Delivered);
+        let edit = f.engine.next_delivery(false).unwrap();
+        assert_eq!(edit.events[0].note_payload.as_deref(), Some("B\n"));
+        f.engine.record_outcome(&edit, DeliveryOutcome::Hold);
+        assert!(f.engine.next_delivery(false).is_none());
+
+        assert_eq!(
+            f.take(),
+            [
+                sent("edited", "a.md", Some("B\n")),
+                sent("edited", "a.md", Some("A\n"))
+            ]
+        );
+        f.reopen();
+        f.look();
+        assert_eq!(f.take(), []);
+    }
+
+    #[test]
+    fn a_note_in_a_window_that_keeps_failing_goes_on_its_own_in_order() {
+        let mut f = NoteFolder::new("A\n");
+        f.save("a.md", "B\n");
+        f.save("bad.pdf", "%PDF-1.4");
+        f.next_window();
+        f.save("a.md", "A\n");
+        f.next_window();
+        for step in [30_000, 120_000, 600_000, 1_800_000] {
+            let both = f.engine.next_delivery(false).unwrap();
+            assert_eq!(both.events.len(), 2);
+            f.engine.record_outcome(&both, DeliveryOutcome::Hold);
+            assert!(f.engine.next_delivery(false).is_none(), "the undo waits");
+            f.platform.advance_ms(step);
+        }
+        for text in ["B\n", "A\n"] {
+            let alone = f.engine.next_delivery(false).unwrap();
+            assert_eq!(alone.events.len(), 1);
+            assert_eq!(alone.events[0].note_payload.as_deref(), Some(text));
+            f.engine.record_outcome(&alone, DeliveryOutcome::Delivered);
+        }
+        assert_eq!(f.take(), [sent("added", "bad.pdf", None)]);
+    }
+
+    #[test]
+    fn a_new_note_isnt_held_by_a_failing_window_two_changes_back() {
+        let mut f = NoteFolder::new("one\n");
+        f.save("c.md", "three\n");
+        f.take();
+        f.save("bad.pdf", "%PDF-1.4");
+        fs::remove_file(f.folder.join("c.md")).unwrap();
+        f.look();
+        f.rename("a.md", "c.md");
+        f.look();
+        f.next_window();
+        f.save("a.md", "new\n");
+        f.next_window();
+        for step in [30_000, 120_000, 600_000, 1_800_000] {
+            let all = f.engine.next_delivery(false).unwrap();
+            assert_eq!(all.events.len(), 3);
+            f.engine.record_outcome(&all, DeliveryOutcome::Hold);
+            f.platform.advance_ms(step);
+        }
+        let mut names = Vec::new();
+        while let Some(segment) = f.engine.next_delivery(false) {
+            let is_bad = segment.events.iter().any(|ev| ev.rel_path == "bad.pdf");
+            names.extend(segment.events.iter().map(|ev| ev.rel_path.clone()));
+            let outcome = if is_bad {
+                DeliveryOutcome::Hold
+            } else {
+                DeliveryOutcome::Delivered
+            };
+            f.engine.record_outcome(&segment, outcome);
+        }
+        assert_eq!(names, ["c.md", "c.md", "a.md", "bad.pdf"]);
+    }
+
+    #[test]
+    fn an_older_copy_put_back_is_newer_than_what_the_journal_has() {
+        let mut f = NoteFolder::new("A\n");
+        let first = f.platform.now_ms() - 60_000;
+        f.save("a.md", "B\n");
+        f.take();
+        let second = f.platform.now_ms() - 300_000;
+        for (text, ms) in [("A\n", first), ("B\n", second)] {
+            // A list saved by an earlier version has no time for the last change.
+            let path = f.tmp.path().join("state/ledger.json");
+            let mut list: serde_json::Value =
+                serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+            let note = list["folders"][0]["files"]["a.md"].as_object_mut().unwrap();
+            let held = note["last_note_ms"].as_i64().unwrap();
+            if text == "A\n" {
+                note.remove("last_note_ms");
+                fs::write(&path, serde_json::to_vec(&list).unwrap()).unwrap();
+                f.reopen();
+            }
+            f.save_at("a.md", text, ms);
+            f.next_window();
+            let segment = f.engine.next_delivery(false).unwrap();
+            assert_eq!(segment.events[0].note_payload.as_deref(), Some(text));
+            assert!(segment.events[0].event_ms > held);
+            assert_eq!(
+                stamp::Stamp::new(segment.events[0].event_ms, 0).window(),
+                segment.window
+            );
+            f.engine
+                .record_outcome(&segment, DeliveryOutcome::Delivered);
+        }
+
+        // Moved out and back with its own time, before its removal has gone.
+        let aside = f.tmp.path().join("aside.md");
+        fs::rename(f.folder.join("a.md"), &aside).unwrap();
+        f.look();
+        fs::rename(&aside, f.folder.join("a.md")).unwrap();
+        f.look();
+        assert_eq!(
+            f.take(),
+            [
+                sent("removed", "a.md", None),
+                sent("added", "a.md", Some("B\n"))
+            ]
+        );
+    }
+
+    #[test]
+    fn a_restored_copy_with_an_older_file_time_goes_after_the_edit_it_undoes() {
+        let mut f = NoteFolder::new("A\n");
+        let saved = f.platform.now_ms();
+        f.next_window();
+        f.save("a.md", "B\n");
+        f.next_window();
+        f.save_at("a.md", "A\n", saved);
+        f.next_window();
+        let edit = f.engine.next_delivery(false).unwrap();
+        f.engine.record_outcome(&edit, DeliveryOutcome::Delivered);
+        let restored = f.engine.next_delivery(false).unwrap();
+        assert_eq!(edit.events[0].note_payload.as_deref(), Some("B\n"));
+        assert_eq!(restored.events[0].note_payload.as_deref(), Some("A\n"));
+        assert!(restored.events[0].event_ms > edit.events[0].event_ms);
+    }
+
+    #[test]
+    fn a_note_deleted_and_put_back_ends_in_the_journal() {
+        let mut f = NoteFolder::new("A\n");
+        fs::remove_file(f.folder.join("a.md")).unwrap();
+        f.look();
+        f.next_window();
+        f.save("a.md", "A\n");
+        assert_eq!(
+            f.take(),
+            [
+                sent("removed", "a.md", None),
+                sent("added", "a.md", Some("A\n"))
+            ]
+        );
+    }
+
+    #[test]
+    fn a_renamed_note_that_goes_online_only_sends_its_name_then_its_text() {
+        let mut f = NoteFolder::new("one\n");
+        f.rename("a.md", "b.md");
+        f.save("b.md", "two\n");
+        let path = f.folder.join("b.md");
+        f.platform.set_placeholder(&path, true);
+        f.platform.opened_paths.lock().unwrap().clear();
+        f.look();
+        assert_eq!(f.take(), [sent("renamed", "a.md -> b.md", None)]);
+        assert!(f.platform.opened_paths.lock().unwrap().is_empty());
+        f.platform.set_placeholder(&path, false);
+        f.look();
+        assert_eq!(f.take(), [sent("edited", "b.md", Some("two\n"))]);
+    }
+
+    #[test]
+    fn an_undone_edit_still_goes_to_a_journal_paired_since() {
+        let mut f = NoteFolder::new("A\n");
+        f.save("a.md", "B\n");
+        f.engine.restart_setup();
+        let id = f.engine.folders()[0].id.clone();
+        f.engine.confirm_folder(&id, Span::Nothing).unwrap();
+        f.save("a.md", "A\n");
+        assert_eq!(f.take(), [sent("added", "a.md", Some("A\n"))]);
+    }
+
     #[test]
     fn scenario_document_revision_waits_for_one_hour_cooldown() {
         let root_tmp = tempfile::tempdir().unwrap();
