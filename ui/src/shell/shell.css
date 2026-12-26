@@ -88,6 +88,7 @@ html:has(.desk-shell) #app {
   left: 16px;
   bottom: 16px;
   width: 220px;
+  max-width: calc(100% - 32px);
   margin: 0;
   background: var(--desk-card);
   backdrop-filter: none;
