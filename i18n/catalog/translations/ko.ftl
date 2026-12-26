@@ -330,8 +330,6 @@ windows.desktop.shared.settings.help = 도움말
 
 windows.desktop.shared.settings.reportaproblem = 문제 신고
 
-windows.desktop.shared.settings.severity = 정상
-
 windows.desktop.shared.settings.textcontent = 다시 시도
 
 windows.desktop.shared.settings.updates = 업데이트
@@ -839,10 +837,6 @@ windows.glow.state.savefailed.generic = 이 기기에 glow를 저장하지 못�
 windows.glow.state.savefailed.storagefull = 저장 공간이 가득 차서 glow를 저장하지 못했습니다. 이 기기의 공간을 확보한 다음 다시 시도하세요.
 
 windows.glow.state.sendconflict = glow 하나를 내 저널에 추가하지 못해 이 기기에 남아 있습니다.
-
-windows.health.attentioncount = { $count ->
-       *[other] { $display }개 확인 필요
-    }
 
 windows.home.addmoresub = 이 PC, 저널, 가져오기
 
@@ -2745,11 +2739,7 @@ windows.ui.takeoutphotos.failed.folder.heading = 이 내보내기 폴더를 읽�
 
 windows.ui.takeoutphotos.failed.generic.body = 가져오기가 끝나기 전에 문제가 발생했습니다. 내보내기 파일은 원래 위치에 그대로 있으며 복사되지 않습니다.
 
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } 내보내기 파일은 원래 위치에 그대로 있으며 복사되지 않습니다.
-
 windows.ui.takeoutphotos.failed.generic.bodypartial = 가져오기가 끝나기 전에 문제가 발생했습니다. 내보내기 파일은 원래 위치에 그대로 있습니다.
-
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } 내보내기 파일은 원래 위치에 그대로 있습니다.
 
 windows.ui.takeoutphotos.failed.generic.heading = Google 테이크아웃 사진 가져오기를 완료하지 못했습니다
 
@@ -2797,11 +2787,7 @@ windows.ui.takeoutphotos.interrupted.changedtransferbody = 스캔한 뒤 내보�
 
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = 이 가져오기가 끝나기 전에 중단되었습니다. 남은 사진을 가져오려면 변경하지 않은 내보내기 파일을 다시 스캔하고 다시 확인하세요.
 
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } 남은 사진을 가져오려면 변경하지 않은 내보내기 파일을 다시 스캔하고 다시 확인하세요.
-
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = 이 가져오기가 끝나기 전에 중단되었습니다. 변경하지 않은 내보내기 파일을 다시 선택하여 다시 스캔하고, 남은 사진 가져오기를 확인하세요.
-
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } 변경하지 않은 내보내기 파일을 다시 선택하여 다시 스캔하고, 남은 사진 가져오기를 확인하세요.
 
 windows.ui.takeoutphotos.interrupted.journalerror.title = 가져오기 확인 필요
 

@@ -146,8 +146,6 @@ windows.desktop.shared.settings.help = aide
 
 windows.desktop.shared.settings.reportaproblem = signaler un problème
 
-windows.desktop.shared.settings.severity = ok
-
 windows.desktop.shared.settings.textcontent = réessayer
 
 windows.desktop.shared.settings.updates = mises à jour
@@ -1297,12 +1295,6 @@ windows.browser.discarded = supprimé
 
 windows.obsidian.vault = coffre
 
-windows.health.attentioncount = { $count ->
-    [one] { $display } à vérifier
-    [many] { $display } à vérifier
-   *[other] { $display } à vérifier
-    }
-
 windows.screenshots.bringcount = { $count ->
     [one] importer { $display } capture d’écran
     [many] importer { $display } de captures d’écran
@@ -2416,9 +2408,7 @@ windows.ui.takeoutphotos.failed.folder.body = l’app solstone n’a pas pu fini
 windows.ui.takeoutphotos.failed.folder.bodypartial = l’app solstone n’a pas pu finir de lire ce dossier. vérifie qu’il contient des fichiers locaux lisibles sans raccourcis, alias ni fichiers en ligne uniquement, puis relance l’analyse pour importer les éventuelles photos restantes. ton exportation reste à sa place.
 windows.ui.takeoutphotos.failed.folder.heading = impossible de lire ce dossier d’exportation
 windows.ui.takeoutphotos.failed.generic.body = une erreur est survenue avant la fin de l’importation. ton exportation reste à sa place et n’est pas copiée.
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } ton exportation reste à sa place et n’est pas copiée.
 windows.ui.takeoutphotos.failed.generic.bodypartial = une erreur est survenue avant la fin de l’importation. ton exportation reste à sa place.
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } ton exportation reste à sa place.
 windows.ui.takeoutphotos.failed.generic.heading = impossible de terminer l’importation des photos Google Takeout
 windows.ui.takeoutphotos.failed.limit.body = cette exportation contient plus de fichiers ou de données qu’une seule importation sur place ne peut en contenir. demande une exportation complète plus restreinte à Google Takeout plutôt que d’exclure des parties numérotées. rien n’a été copié.
 windows.ui.takeoutphotos.failed.limit.bodypartial = cette exportation dépasse la limite d’une seule importation sur place. demande une exportation complète plus restreinte à Google Takeout plutôt que d’exclure des parties numérotées. ton exportation reste à sa place.
@@ -2442,9 +2432,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = en pause · exportation mo
 windows.ui.takeoutphotos.interrupted.changedscanbody = comme l’exportation a changé pendant l’analyse, lance une nouvelle analyse. rien n’est arrivé dans ton journal.
 windows.ui.takeoutphotos.interrupted.changedtransferbody = comme l’exportation a changé depuis l’analyse, lance une nouvelle analyse pour importer les éventuelles photos restantes.
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = cette importation a été interrompue avant la fin. analyse à nouveau ton exportation inchangée et confirme de nouveau pour importer les éventuelles photos restantes.
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } analyse à nouveau ton exportation inchangée et confirme de nouveau pour importer les éventuelles photos restantes.
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = cette importation a été interrompue avant la fin. choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation des éventuelles photos restantes.
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation des éventuelles photos restantes.
 windows.ui.takeoutphotos.interrupted.missingbody = reconnecte le lecteur ou localise l’exportation inchangée pour relancer l’analyse et finir d’importer le reste.
 windows.ui.takeoutphotos.interrupted.missingheading = impossible de reprendre · exportation introuvable
 windows.ui.takeoutphotos.interrupted.offlineautobody = l’importation reprend automatiquement si ton journal se reconnecte avant l’expiration de cette exécution ; sinon, tu peux analyser à nouveau ton exportation inchangée pour terminer.

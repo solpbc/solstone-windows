@@ -330,8 +330,6 @@ windows.desktop.shared.settings.help = ヘルプ
 
 windows.desktop.shared.settings.reportaproblem = 問題を報告
 
-windows.desktop.shared.settings.severity = OK
-
 windows.desktop.shared.settings.textcontent = 再試行
 
 windows.desktop.shared.settings.updates = アップデート
@@ -839,10 +837,6 @@ windows.glow.state.savefailed.generic = このデバイスにglowを保存でき
 windows.glow.state.savefailed.storagefull = ストレージがいっぱいのため、glowを保存できませんでした。このデバイスの空き容量を増やして、もう一度お試しください。
 
 windows.glow.state.sendconflict = glowをジャーナルに追加できなかったため、このデバイスに残っています。
-
-windows.health.attentioncount = { $count ->
-       *[other] { $display }件の確認が必要です
-    }
 
 windows.home.addmoresub = このPC、ジャーナル、インポート
 
@@ -2745,11 +2739,7 @@ windows.ui.takeoutphotos.failed.folder.heading = このエクスポートのフ�
 
 windows.ui.takeoutphotos.failed.generic.body = インポートが完了する前に問題が発生しました。エクスポートはそのまま残り、コピーされません。
 
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } エクスポートはそのまま残り、コピーされません。
-
 windows.ui.takeoutphotos.failed.generic.bodypartial = インポートが完了する前に問題が発生しました。エクスポートはそのまま残ります。
-
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } エクスポートはそのまま残ります。
 
 windows.ui.takeoutphotos.failed.generic.heading = Google Takeoutの写真のインポートを完了できませんでした
 
@@ -2797,11 +2787,7 @@ windows.ui.takeoutphotos.interrupted.changedtransferbody = スキャン後にエ
 
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = このインポートは、完了する前に中断されました。変更していないエクスポートを再スキャンし、もう一度確認して、残りの写真を取り込んでください。
 
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } 変更していないエクスポートを再スキャンし、もう一度確認して、残りの写真を取り込んでください。
-
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = このインポートは、完了する前に中断されました。変更していないエクスポートをもう一度選んで再スキャンし、残りの写真を取り込むことを確認してください。
-
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } 変更していないエクスポートをもう一度選んで再スキャンし、残りの写真を取り込むことを確認してください。
 
 windows.ui.takeoutphotos.interrupted.journalerror.title = インポートの確認が必要です
 

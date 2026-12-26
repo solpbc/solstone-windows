@@ -338,8 +338,6 @@ windows.desktop.shared.settings.help = ajuda
 
 windows.desktop.shared.settings.reportaproblem = relatar um problema
 
-windows.desktop.shared.settings.severity = ok
-
 windows.desktop.shared.settings.textcontent = tentar novamente
 
 windows.desktop.shared.settings.updates = atualizações
@@ -823,12 +821,6 @@ windows.glow.state.savefailed.generic = não foi possível salvar um glow neste 
 windows.glow.state.savefailed.storagefull = não foi possível salvar um glow porque o armazenamento está cheio. libere espaço neste dispositivo e tente novamente.
 
 windows.glow.state.sendconflict = não foi possível adicionar um glow ao seu diário, e ele ficou neste dispositivo.
-
-windows.health.attentioncount = { $count ->
-    [one] { $display } precisa de atenção
-    [many] { $display } precisam de atenção
-   *[other] { $display } precisam de atenção
-}
 
 windows.home.addmoresub = este PC, diário, importações
 
@@ -2741,11 +2733,7 @@ windows.ui.takeoutphotos.failed.folder.heading = não foi possível ler esta pas
 
 windows.ui.takeoutphotos.failed.generic.body = algo deu errado antes de a importação terminar. a sua exportação continua onde está e não é copiada.
 
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } a sua exportação continua onde está e não é copiada.
-
 windows.ui.takeoutphotos.failed.generic.bodypartial = algo deu errado antes de a importação terminar. a sua exportação continua onde está.
-
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } a sua exportação continua onde está.
 
 windows.ui.takeoutphotos.failed.generic.heading = não foi possível concluir a importação de fotos do Google Takeout
 
@@ -2793,11 +2781,7 @@ windows.ui.takeoutphotos.interrupted.changedtransferbody = como a exportação m
 
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = algo interrompeu esta importação antes de ela terminar. analise de novo a sua exportação sem alterações e confirme de novo para importar as fotos restantes.
 
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } analise de novo a sua exportação sem alterações e confirme de novo para importar as fotos restantes.
-
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = algo interrompeu esta importação antes de ela terminar. escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
-
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.
 
 windows.ui.takeoutphotos.interrupted.journalerror.title = a importação precisa de atenção
 

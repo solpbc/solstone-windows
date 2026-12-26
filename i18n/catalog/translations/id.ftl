@@ -330,8 +330,6 @@ windows.desktop.shared.settings.help = bantuan
 
 windows.desktop.shared.settings.reportaproblem = laporkan masalah
 
-windows.desktop.shared.settings.severity = ok
-
 windows.desktop.shared.settings.textcontent = coba lagi
 
 windows.desktop.shared.settings.updates = pembaruan
@@ -839,10 +837,6 @@ windows.glow.state.savefailed.generic = glow tidak dapat disimpan di perangkat i
 windows.glow.state.savefailed.storagefull = glow tidak dapat disimpan karena penyimpanan penuh. kosongkan ruang di perangkat ini lalu coba lagi.
 
 windows.glow.state.sendconflict = glow tidak dapat ditambahkan ke jurnal Anda dan tetap di perangkat ini.
-
-windows.health.attentioncount = { $count ->
-   *[other] { $display } perlu perhatian
-}
 
 windows.home.addmoresub = PC ini, jurnal, impor
 
@@ -2745,11 +2739,7 @@ windows.ui.takeoutphotos.failed.folder.heading = tidak dapat membaca folder eksp
 
 windows.ui.takeoutphotos.failed.generic.body = terjadi kesalahan sebelum impor selesai. ekspor Anda tetap di tempatnya dan tidak disalin.
 
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } ekspor Anda tetap di tempatnya dan tidak disalin.
-
 windows.ui.takeoutphotos.failed.generic.bodypartial = terjadi kesalahan sebelum impor selesai. ekspor Anda tetap di tempatnya.
-
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } ekspor Anda tetap di tempatnya.
 
 windows.ui.takeoutphotos.failed.generic.heading = tidak dapat menyelesaikan impor foto Google Takeout
 
@@ -2797,11 +2787,7 @@ windows.ui.takeoutphotos.interrupted.changedtransferbody = karena ekspor berubah
 
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = sesuatu memutus impor ini sebelum selesai. pindai ulang ekspor yang tidak berubah dan konfirmasi lagi untuk memasukkan foto yang tersisa.
 
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } pindai ulang ekspor yang tidak berubah dan konfirmasi lagi untuk memasukkan foto yang tersisa.
-
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = sesuatu memutus impor ini sebelum selesai. pilih lagi ekspor yang tidak berubah untuk memindai ulang dan mengonfirmasi untuk memasukkan foto yang tersisa.
-
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } pilih lagi ekspor yang tidak berubah untuk memindai ulang dan mengonfirmasi untuk memasukkan foto yang tersisa.
 
 windows.ui.takeoutphotos.interrupted.journalerror.title = impor perlu perhatian
 

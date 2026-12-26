@@ -146,8 +146,6 @@ windows.desktop.shared.settings.help = အကူအညီ
 
 windows.desktop.shared.settings.reportaproblem = ပြဿနာ တင်ပြ
 
-windows.desktop.shared.settings.severity = အိုကေ
-
 windows.desktop.shared.settings.textcontent = ထပ်စမ်း
 
 windows.desktop.shared.settings.updates = အပ်ဒိတ်များ
@@ -1283,11 +1281,6 @@ windows.browser.discarded = ဖယ်ပစ်ပြီး
 
 windows.obsidian.vault = vault
 
-windows.health.attentioncount =
-    { $count ->
-        *[other] { $display } ခု စစ်ဆေးရန် လိုသည်
-    }
-
 windows.screenshots.bringcount =
     { $count ->
         *[other] မျက်နှာပြင်ပုံ { $display } ပုံ ထည့်သွင်း
@@ -2306,9 +2299,7 @@ windows.ui.takeoutphotos.failed.folder.body = solstone အက်ပ်သည် 
 windows.ui.takeoutphotos.failed.folder.bodypartial = solstone အက်ပ်သည် ဤဖိုင်တွဲကို အဆုံးအထိ ဖတ်၍ မရပါ။ ဖြတ်လမ်းများ၊ အမည်စားများ သို့မဟုတ် ကလောက်ဒ်တွင်သာ ရှိသည့် နေရာလွတ် အမှတ်အသားများ မပါဘဲ ဖတ်နိုင်သည့် စက်တွင်းဖိုင်များ ပါဝင်ကြောင်း စစ်ဆေးပြီး ကျန်ရှိသည့် ဓာတ်ပုံများကို ထည့်သွင်းရန် ပြန်စကင်ဖတ်ပါ။ သင့်ထုတ်ယူဖိုင်တွဲသည် ရှိနေသည့်နေရာတွင်ပင် ဆက်ရှိမည်။
 windows.ui.takeoutphotos.failed.folder.heading = ဤထုတ်ယူဖိုင်တွဲကို ဖတ်မရပါ
 windows.ui.takeoutphotos.failed.generic.body = ထည့်သွင်းမှု မပြီးမီ ပြဿနာတစ်ခု ဖြစ်သွားသည်။ သင့်ထုတ်ယူထားသည့်ဖိုင်သည် ရှိနေသည့်နေရာတွင်ပင် ဆက်ရှိပြီး မိတ္တူမကူးပါ။
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } သင့်ထုတ်ယူထားသည့်ဖိုင်သည် ရှိနေသည့်နေရာတွင်ပင် ဆက်ရှိပြီး မိတ္တူမကူးပါ။
 windows.ui.takeoutphotos.failed.generic.bodypartial = ထည့်သွင်းမှု မပြီးမီ ပြဿနာတစ်ခု ဖြစ်သွားသည်။ သင့်ထုတ်ယူထားသည့်ဖိုင်သည် ရှိနေသည့်နေရာတွင်ပင် ဆက်ရှိမည်။
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } သင့်ထုတ်ယူထားသည့်ဖိုင်သည် ရှိနေသည့်နေရာတွင်ပင် ဆက်ရှိမည်။
 windows.ui.takeoutphotos.failed.generic.heading = Google Takeout ဓာတ်ပုံများ ထည့်သွင်းမှုကို အပြီးသတ်၍ မရပါ
 windows.ui.takeoutphotos.failed.limit.body = ဤထုတ်ယူထားသည့်ဖိုင်တွင် မူလနေရာမှ မရွှေ့ဘဲ တစ်ကြိမ်တည်း ထည့်သွင်းနိုင်သည်ထက် ဖိုင်အရေအတွက် သို့မဟုတ် ဒေတာပမာဏ ပိုများနေသည်။ နံပါတ်စဉ်ပါ အပိုင်းများကို ချန်ထားမည့်အစား ပိုကျဉ်းသည့် ဒေတာအပိုင်းအခြားအတွက် Google Takeout မှ ထုတ်ယူဖိုင် အပြည့်အစုံ တောင်းခံပါ။ မည်သည့်အရာမျှ မိတ္တူမကူးခဲ့ပါ။
 windows.ui.takeoutphotos.failed.limit.bodypartial = ဤထုတ်ယူထားသည့်ဖိုင်သည် နေရာမရွှေ့ဘဲ တစ်ကြိမ်တည်း ထည့်သွင်းမှုအတွက် ကန့်သတ်ချက်ကို ကျော်လွန်နေသည်။ နံပါတ်စဉ်ပါ အပိုင်းများကို ချန်ထားမည့်အစား ပိုကျဉ်းသည့် ဒေတာအပိုင်းအခြားအတွက် Google Takeout မှ ထုတ်ယူဖိုင် အပြည့်အစုံ တောင်းခံပါ။ သင့်ထုတ်ယူထားသည့်ဖိုင်သည် ရှိနေသည့်နေရာတွင်ပင် ဆက်ရှိမည်။
@@ -2332,9 +2323,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = ခဏရပ်ထား�
 windows.ui.takeoutphotos.interrupted.changedscanbody = စကင်ဖတ်နေစဉ် ထုတ်ယူထားသည့်ဖိုင် ပြောင်းလဲသွားသဖြင့် စကင်ဖတ်မှုအသစ် စတင်ပါ။ သင့်ဂျာနယ်ထဲသို့ မည်သည့်အရာမျှ မဝင်ခဲ့ပါ။
 windows.ui.takeoutphotos.interrupted.changedtransferbody = စကင်ဖတ်ပြီးနောက် ထုတ်ယူထားသည့်ဖိုင် ပြောင်းလဲသွားသဖြင့် ကျန်ရှိသည့် ဓာတ်ပုံများကို ထည့်သွင်းရန် စကင်ဖတ်မှုအသစ် စတင်ပါ။
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = ဤထည့်သွင်းမှု မပြီးမီ တစ်စုံတစ်ရာကြောင့် ကြားတွင် ရပ်သွားသည်။ ကျန်ရှိသည့် ဓာတ်ပုံများကို ထည့်သွင်းရန် မပြောင်းလဲသည့် သင့်ထုတ်ယူဖိုင်ကို ပြန်စကင်ဖတ်ပြီး ထပ်မံအတည်ပြုပါ။
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } ကျန်ရှိသည့် ဓာတ်ပုံများကို ထည့်သွင်းရန် မပြောင်းလဲသည့် သင့်ထုတ်ယူဖိုင်ကို ပြန်စကင်ဖတ်ပြီး ထပ်မံအတည်ပြုပါ။
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = ဤထည့်သွင်းမှု မပြီးမီ တစ်စုံတစ်ရာကြောင့် ကြားတွင် ရပ်သွားသည်။ ပြန်စကင်ဖတ်ရန်နှင့် ကျန်ရှိသည့် ဓာတ်ပုံများ ထည့်သွင်းခြင်းကို အတည်ပြုရန် မပြောင်းလဲသည့် သင့်ထုတ်ယူဖိုင်ကို ပြန်ရွေးပါ။
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } ပြန်စကင်ဖတ်ရန်နှင့် ကျန်ရှိသည့် ဓာတ်ပုံများ ထည့်သွင်းခြင်းကို အတည်ပြုရန် မပြောင်းလဲသည့် သင့်ထုတ်ယူဖိုင်ကို ပြန်ရွေးပါ။
 windows.ui.takeoutphotos.interrupted.missingbody = ပြန်စကင်ဖတ်ပြီး ကျန်ရှိသည်များကို အပြီးသတ် ထည့်သွင်းရန် ဒရိုက်ဗ်ကို ပြန်ချိတ်ဆက်ပါ သို့မဟုတ် မပြောင်းလဲသည့် ထုတ်ယူဖိုင်၏ နေရာကို ရှာပြပါ။
 windows.ui.takeoutphotos.interrupted.missingheading = ဆက်လုပ်မရပါ · ထုတ်ယူဖိုင် မတွေ့ပါ
 windows.ui.takeoutphotos.interrupted.offlineautobody = ဤလုပ်ဆောင်မှု သက်တမ်းမကုန်မီ သင့်ဂျာနယ် ပြန်ချိတ်ဆက်ပါက အလိုအလျောက် ဆက်လုပ်မည်။ မဟုတ်ပါက အပြီးသတ်ရန် မပြောင်းလဲသည့် သင့်ထုတ်ယူဖိုင်ကို ပြန်စကင်ဖတ်နိုင်သည်။

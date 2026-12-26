@@ -146,8 +146,6 @@ windows.desktop.shared.settings.help = సహాయం
 
 windows.desktop.shared.settings.reportaproblem = సమస్యను నివేదించండి
 
-windows.desktop.shared.settings.severity = సరే
-
 windows.desktop.shared.settings.textcontent = మళ్ళీ ప్రయత్నించండి
 
 windows.desktop.shared.settings.updates = అప్‌డేట్‌లు
@@ -1282,11 +1280,6 @@ windows.browser.discarded = వదలబడింది
 
 windows.obsidian.vault = వాల్ట్
 
-windows.health.attentioncount = { $count ->
-    [one] { $display } కు శ్రద్ధ కావాలి
-   *[other] { $display } కు శ్రద్ధ కావాలి
-}
-
 windows.screenshots.bringcount = { $count ->
     [one] { $display } స్క్రీన్‌షాట్ తీసుకురండి
    *[other] { $display } స్క్రీన్‌షాట్‌లు తీసుకురండి
@@ -2348,9 +2341,7 @@ windows.ui.takeoutphotos.failed.folder.body = solstone యాప్ ఈ ఫో�
 windows.ui.takeoutphotos.failed.folder.bodypartial = solstone యాప్ ఈ ఫోల్డర్ చదవడం పూర్తి చేయలేకపోయింది. ఇందులో చదవగల లోకల్ ఫైల్‌లు ఉన్నాయని, షార్ట్‌కట్‌లు, అలియాస్‌లు లేదా క్లౌడ్‌లో మాత్రమే ఉన్న ఫైల్‌ల ప్లేస్‌హోల్డర్‌లు లేవని సరిచూసి, మిగిలిన ఫోటోలను తీసుకురావడానికి మళ్ళీ స్కాన్ చేయండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 windows.ui.takeoutphotos.failed.folder.heading = ఈ ఎగుమతి ఫోల్డర్‌ను చదవలేకపోయింది
 windows.ui.takeoutphotos.failed.generic.body = దిగుమతి పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.
 windows.ui.takeoutphotos.failed.generic.bodypartial = దిగుమతి పూర్తి కాకముందే ఏదో తప్పు జరిగింది. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
 windows.ui.takeoutphotos.failed.generic.heading = Google Takeout ఫోటోల దిగుమతి పూర్తి చేయలేకపోయింది
 windows.ui.takeoutphotos.failed.limit.body = ఉన్న చోటు నుండే ఒకేసారి దిగుమతి చేయగలిగే దానికంటే ఈ ఎగుమతిలో ఫైల్‌లు లేదా డేటా ఎక్కువగా ఉన్నాయి. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. ఏమీ కాపీ కాలేదు.
 windows.ui.takeoutphotos.failed.limit.bodypartial = ఉన్న చోటు నుండే ఒకేసారి దిగుమతి చేయగల పరిమితిని ఈ ఎగుమతి దాటింది. నంబర్ ఉన్న భాగాలను మినహాయించకుండా Google Takeout నుండి తక్కువ పరిధి గల పూర్తి ఎగుమతి కోరండి. మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.
@@ -2374,9 +2365,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = పాజ్ అయి ఉ
 windows.ui.takeoutphotos.interrupted.changedscanbody = స్కాన్ జరుగుతున్నప్పుడు ఎగుమతి మారింది, కాబట్టి కొత్త స్కాన్ మొదలుపెట్టండి. మీ జర్నల్‌లోకి ఏమీ వెళ్ళలేదు.
 windows.ui.takeoutphotos.interrupted.changedtransferbody = స్కాన్ చేసిన తర్వాత ఎగుమతి మారింది, కాబట్టి మిగిలిన ఫోటోలను తీసుకురావడానికి కొత్త స్కాన్ మొదలుపెట్టండి.
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = ఈ దిగుమతి పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = ఈ దిగుమతి పూర్తి కాకముందే ఏదో అంతరాయం కలిగింది. మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.
 windows.ui.takeoutphotos.interrupted.missingbody = మళ్ళీ స్కాన్ చేసి మిగిలిన వాటిని తీసుకురావడం పూర్తి చేయడానికి, డ్రైవ్‌ను మళ్ళీ కనెక్ట్ చేయండి లేదా మారని ఎగుమతిని కనుగొనండి.
 windows.ui.takeoutphotos.interrupted.missingheading = కొనసాగించడం సాధ్యం కాలేదు · ఎగుమతి కనబడలేదు
 windows.ui.takeoutphotos.interrupted.offlineautobody = ఈ రన్ గడువు ముగిసేలోపు మీ జర్నల్ మళ్ళీ కనెక్ట్ అయితే దిగుమతి దానంతట అదే కొనసాగుతుంది; లేకపోతే పూర్తి చేయడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేయవచ్చు.

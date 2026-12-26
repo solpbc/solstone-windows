@@ -146,8 +146,6 @@ windows.desktop.shared.settings.help = 帮助
 
 windows.desktop.shared.settings.reportaproblem = 报告问题
 
-windows.desktop.shared.settings.severity = 正常
-
 windows.desktop.shared.settings.textcontent = 重试
 
 windows.desktop.shared.settings.updates = 更新
@@ -1267,10 +1265,6 @@ windows.browser.discarded = 已丢弃
 
 windows.obsidian.vault = 仓库
 
-windows.health.attentioncount = { $count ->
-       *[other] { $display } 需要处理
-    }
-
 windows.screenshots.bringcount = { $count ->
        *[other] 收下 { $display } 张截图
     }
@@ -2282,9 +2276,7 @@ windows.ui.takeoutphotos.failed.folder.body = solstone 应用未能读完这个�
 windows.ui.takeoutphotos.failed.folder.bodypartial = solstone 应用未能读完这个文件夹。检查其中是否都是可读的本机文件，不含快捷方式、别名或仅在云端的占位符，然后重新扫描即可导入剩余照片。你的导出文件留在原处。
 windows.ui.takeoutphotos.failed.folder.heading = 无法读取此导出文件夹
 windows.ui.takeoutphotos.failed.generic.body = 导入完成前出了点问题。你的导出文件留在原处，不会被复制。
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } 你的导出文件留在原处，不会被复制。
 windows.ui.takeoutphotos.failed.generic.bodypartial = 导入完成前出了点问题。你的导出文件留在原处。
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } 你的导出文件留在原处。
 windows.ui.takeoutphotos.failed.generic.heading = 未能完成 Google Takeout 照片导入
 windows.ui.takeoutphotos.failed.limit.body = 这份导出的文件数量或数据量超过了单次就地导入的上限。从 Google Takeout 重新申请一份范围更小的完整导出，不要省略带编号的分卷。没有复制任何内容。
 windows.ui.takeoutphotos.failed.limit.bodypartial = 这份导出超过了单次就地导入的上限。从 Google Takeout 重新申请一份范围更小的完整导出，不要省略带编号的分卷。你的导出文件留在原处。
@@ -2308,9 +2300,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = 已暂停 · 导出文件�
 windows.ui.takeoutphotos.interrupted.changedscanbody = 由于导出文件在扫描期间发生了变化，需要开始全新扫描。没有任何内容进入你的 journal。
 windows.ui.takeoutphotos.interrupted.changedtransferbody = 由于导出文件在扫描后发生了变化，需要开始全新扫描来导入剩余照片。
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = 这次导入在完成前中断了。重新扫描未改动的导出文件并再次确认，即可导入剩余照片。
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } 重新扫描未改动的导出文件并再次确认，即可导入剩余照片。
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = 这次导入在完成前中断了。再次选择未改动的导出文件并重新扫描，然后确认导入剩余照片。
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } 再次选择未改动的导出文件并重新扫描，然后确认导入剩余照片。
 windows.ui.takeoutphotos.interrupted.missingbody = 重新连接磁盘，或定位未改动的导出文件，然后重新扫描并完成剩余照片的导入。
 windows.ui.takeoutphotos.interrupted.missingheading = 无法继续 · 找不到导出文件
 windows.ui.takeoutphotos.interrupted.offlineautobody = 如果你的 journal 在这次运行过期前重新连接，导入会自动继续；否则你可以重新扫描未改动的导出文件来完成导入。

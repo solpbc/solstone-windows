@@ -146,8 +146,6 @@ windows.desktop.shared.settings.help = ayuda
 
 windows.desktop.shared.settings.reportaproblem = informar un problema
 
-windows.desktop.shared.settings.severity = aceptar
-
 windows.desktop.shared.settings.textcontent = reintentar
 
 windows.desktop.shared.settings.updates = actualizaciones
@@ -1297,12 +1295,6 @@ windows.browser.discarded = se descartó
 
 windows.obsidian.vault = bóveda
 
-windows.health.attentioncount = { $count ->
-    [one] { $display } necesita atención
-    [many] { $display } necesitan atención
-   *[other] { $display } necesitan atención
-}
-
 windows.screenshots.bringcount = { $count ->
     [one] traer { $display } captura de pantalla
     [many] traer { $display } capturas de pantalla
@@ -2416,9 +2408,7 @@ windows.ui.takeoutphotos.failed.folder.body = la app de solstone no pudo termina
 windows.ui.takeoutphotos.failed.folder.bodypartial = la app de solstone no pudo terminar de leer esta carpeta. revisa que contenga archivos locales legibles, sin accesos directos, alias ni marcadores de posición de archivos que solo estén en la nube, y luego vuelve a escanear para traer las fotos restantes. tu exportación se queda donde está.
 windows.ui.takeoutphotos.failed.folder.heading = no se pudo leer esta carpeta de exportación
 windows.ui.takeoutphotos.failed.generic.body = algo salió mal antes de que terminara la importación. tu exportación se queda donde está y no se copia.
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } tu exportación se queda donde está y no se copia.
 windows.ui.takeoutphotos.failed.generic.bodypartial = algo salió mal antes de que terminara la importación. tu exportación se queda donde está.
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } tu exportación se queda donde está.
 windows.ui.takeoutphotos.failed.generic.heading = no se pudo terminar la importación de fotos de Google Takeout
 windows.ui.takeoutphotos.failed.limit.body = esta exportación tiene más archivos o datos de los que se pueden importar de una sola vez desde su ubicación actual. solicita una exportación completa más acotada en Google Takeout en lugar de dejar fuera partes numeradas. no se copió nada.
 windows.ui.takeoutphotos.failed.limit.bodypartial = esta exportación superó el límite para importarla de una sola vez desde su ubicación actual. solicita una exportación completa más acotada en Google Takeout en lugar de dejar fuera partes numeradas. tu exportación se queda donde está.
@@ -2442,9 +2432,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = en pausa · la exportació
 windows.ui.takeoutphotos.interrupted.changedscanbody = como la exportación cambió durante el escaneo, inicia un escaneo nuevo. no entró nada a tu diario.
 windows.ui.takeoutphotos.interrupted.changedtransferbody = como la exportación cambió desde el escaneo, inicia un escaneo nuevo para traer las fotos restantes.
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = algo interrumpió esta importación antes de que terminara. vuelve a escanear tu exportación sin cambios y confirma de nuevo para traer las fotos restantes.
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } vuelve a escanear tu exportación sin cambios y confirma de nuevo para traer las fotos restantes.
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = algo interrumpió esta importación antes de que terminara. elige de nuevo tu exportación sin cambios para volver a escanearla y confirmar que se traigan las fotos restantes.
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } elige de nuevo tu exportación sin cambios para volver a escanearla y confirmar que se traigan las fotos restantes.
 windows.ui.takeoutphotos.interrupted.missingbody = reconecta la unidad o ubica la exportación sin cambios para volver a escanearla y terminar de traer el resto.
 windows.ui.takeoutphotos.interrupted.missingheading = no se pudo reanudar · no se encontró la exportación
 windows.ui.takeoutphotos.interrupted.offlineautobody = se reanuda automáticamente si tu diario se reconecta antes de que venza esta ejecución; si no, puedes volver a escanear tu exportación sin cambios para terminar.

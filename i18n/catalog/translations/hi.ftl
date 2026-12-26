@@ -146,8 +146,6 @@ windows.desktop.shared.settings.help = मदद
 
 windows.desktop.shared.settings.reportaproblem = समस्या बताएँ
 
-windows.desktop.shared.settings.severity = ठीक है
-
 windows.desktop.shared.settings.textcontent = फिर कोशिश करें
 
 windows.desktop.shared.settings.updates = अपडेट
@@ -1282,11 +1280,6 @@ windows.browser.discarded = हटा दिया गया
 
 windows.obsidian.vault = वॉल्ट
 
-windows.health.attentioncount = { $count ->
-        [one] { $display } पर ध्यान देने की ज़रूरत है
-       *[other] { $display } पर ध्यान देने की ज़रूरत है
-    }
-
 windows.screenshots.bringcount = { $count ->
         [one] { $display } स्क्रीनशॉट यहाँ लाएँ
        *[other] { $display } स्क्रीनशॉट यहाँ लाएँ
@@ -2348,9 +2341,7 @@ windows.ui.takeoutphotos.failed.folder.body = solstone ऐप इस फ़ो�
 windows.ui.takeoutphotos.failed.folder.bodypartial = solstone ऐप इस फ़ोल्डर को पूरा नहीं पढ़ सका। जाँचें कि इसमें पढ़ी जा सकने वाली स्थानीय फ़ाइलें हैं और कोई शॉर्टकट, एलियास या सिर्फ़ क्लाउड वाले प्लेसहोल्डर नहीं हैं, फिर बाकी बची कोई भी फ़ोटो लाने के लिए फिर स्कैन करें। आपका एक्सपोर्ट जहाँ है वहीं रहता है।
 windows.ui.takeoutphotos.failed.folder.heading = यह एक्सपोर्ट फ़ोल्डर पढ़ा नहीं जा सका
 windows.ui.takeoutphotos.failed.generic.body = इंपोर्ट पूरा होने से पहले कुछ गड़बड़ी हुई। आपका एक्सपोर्ट जहाँ है वहीं रहता है और उसकी कॉपी नहीं बनाई जाती।
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } आपका एक्सपोर्ट जहाँ है वहीं रहता है और उसकी कॉपी नहीं बनाई जाती।
 windows.ui.takeoutphotos.failed.generic.bodypartial = इंपोर्ट पूरा होने से पहले कुछ गड़बड़ी हुई। आपका एक्सपोर्ट जहाँ है वहीं रहता है।
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } आपका एक्सपोर्ट जहाँ है वहीं रहता है।
 windows.ui.takeoutphotos.failed.generic.heading = Google Takeout फ़ोटो का इंपोर्ट पूरा नहीं हो सका
 windows.ui.takeoutphotos.failed.limit.body = इस एक्सपोर्ट में इतनी ज़्यादा फ़ाइलें या डेटा है जितना अपनी जगह पर ही होने वाला एक इंपोर्ट नहीं सँभाल सकता। नंबर वाले हिस्से छोड़ने के बजाय Google Takeout से सीमित दायरे वाले पूरे एक्सपोर्ट का अनुरोध करें। कुछ भी कॉपी नहीं किया गया।
 windows.ui.takeoutphotos.failed.limit.bodypartial = यह एक्सपोर्ट अपनी जगह पर ही होने वाले एक इंपोर्ट की सीमा से ज़्यादा बड़ा है। नंबर वाले हिस्से छोड़ने के बजाय Google Takeout से सीमित दायरे वाले पूरे एक्सपोर्ट का अनुरोध करें। आपका एक्सपोर्ट जहाँ है वहीं रहता है।
@@ -2374,9 +2365,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = रुका है · ए
 windows.ui.takeoutphotos.interrupted.changedscanbody = स्कैन के दौरान एक्सपोर्ट बदल गया, इसलिए नया स्कैन शुरू करें। आपके जर्नल में कुछ नहीं गया।
 windows.ui.takeoutphotos.interrupted.changedtransferbody = स्कैन के बाद एक्सपोर्ट बदल गया, इसलिए बाकी बची कोई भी फ़ोटो लाने के लिए नया स्कैन शुरू करें।
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = पूरा होने से पहले यह इंपोर्ट किसी वजह से बीच में रुक गया। बाकी बची कोई भी फ़ोटो लाने के लिए अपना बिना बदला हुआ एक्सपोर्ट फिर स्कैन करें और फिर पुष्टि करें।
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } बाकी बची कोई भी फ़ोटो लाने के लिए अपना बिना बदला हुआ एक्सपोर्ट फिर स्कैन करें और फिर पुष्टि करें।
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = पूरा होने से पहले यह इंपोर्ट किसी वजह से बीच में रुक गया। फिर स्कैन करने और बाकी बची कोई भी फ़ोटो लाने की पुष्टि करने के लिए अपना बिना बदला हुआ एक्सपोर्ट फिर चुनें।
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } फिर स्कैन करने और बाकी बची कोई भी फ़ोटो लाने की पुष्टि करने के लिए अपना बिना बदला हुआ एक्सपोर्ट फिर चुनें।
 windows.ui.takeoutphotos.interrupted.missingbody = फिर स्कैन करने और बाकी फ़ोटो लाना पूरा करने के लिए ड्राइव फिर कनेक्ट करें या बिना बदला हुआ एक्सपोर्ट ढूँढें।
 windows.ui.takeoutphotos.interrupted.missingheading = फिर शुरू नहीं हो सका · एक्सपोर्ट नहीं मिला
 windows.ui.takeoutphotos.interrupted.offlineautobody = अगर इस रन की समय सीमा पूरी होने से पहले आपका जर्नल फिर कनेक्ट हो जाता है, तो यह अपने आप फिर शुरू हो जाता है। वरना काम पूरा करने के लिए आपका बिना बदला हुआ एक्सपोर्ट फिर स्कैन किया जा सकता है।

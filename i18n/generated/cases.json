@@ -5182,36 +5182,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "de",
-      "logical_expected": "ok",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -13046,50 +13016,6 @@
       "own_reader_call": "render(\"de\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "de",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "de",
-      "logical_expected": "⁨sample⁩ brauchen Aufmerksamkeit",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -41801,44 +41727,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "de",
-      "logical_expected": "⁨sample⁩ dein Export bleibt, wo er ist, und wird nicht kopiert.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -41864,44 +41752,6 @@
       "own_reader_call": "render(\"de\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "de",
-      "logical_expected": "⁨sample⁩ dein Export bleibt, wo er ist.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -42597,44 +42447,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "de",
-      "logical_expected": "⁨sample⁩ scanne deinen unveränderten Export erneut und bestätige noch einmal, um verbleibende Fotos zu übernehmen.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -42660,44 +42472,6 @@
       "own_reader_call": "render(\"de\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "de",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "de",
-      "logical_expected": "⁨sample⁩ wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"de\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -53972,36 +53746,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "en-US",
-      "logical_expected": "ok",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -61836,50 +61580,6 @@
       "own_reader_call": "render(\"en-US\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "en-US",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "en-US",
-      "logical_expected": "⁨sample⁩ need attention",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -90591,44 +90291,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "en-US",
-      "logical_expected": "⁨sample⁩ your export stays where it is and isn't copied.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -90654,44 +90316,6 @@
       "own_reader_call": "render(\"en-US\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "en-US",
-      "logical_expected": "⁨sample⁩ your export stays where it is.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -91387,44 +91011,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "en-US",
-      "logical_expected": "⁨sample⁩ rescan your unchanged export and confirm again to bring in any remaining photos.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -91450,44 +91036,6 @@
       "own_reader_call": "render(\"en-US\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "en-US",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "en-US",
-      "logical_expected": "⁨sample⁩ choose your unchanged export again to rescan and confirm bringing in any remaining photos.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"en-US\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -102762,36 +102310,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "es-419",
-      "logical_expected": "aceptar",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -110626,50 +110144,6 @@
       "own_reader_call": "render(\"es-419\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "es-419",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "es-419",
-      "logical_expected": "⁨sample⁩ necesitan atención",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -139381,44 +138855,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "es-419",
-      "logical_expected": "⁨sample⁩ tu exportación se queda donde está y no se copia.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -139444,44 +138880,6 @@
       "own_reader_call": "render(\"es-419\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "es-419",
-      "logical_expected": "⁨sample⁩ tu exportación se queda donde está.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -140177,44 +139575,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "es-419",
-      "logical_expected": "⁨sample⁩ vuelve a escanear tu exportación sin cambios y confirma de nuevo para traer las fotos restantes.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -140240,44 +139600,6 @@
       "own_reader_call": "render(\"es-419\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "es-419",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "es-419",
-      "logical_expected": "⁨sample⁩ elige de nuevo tu exportación sin cambios para volver a escanearla y confirmar que se traigan las fotos restantes.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"es-419\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -151552,36 +150874,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "fr",
-      "logical_expected": "ok",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -159416,50 +158708,6 @@
       "own_reader_call": "render(\"fr\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "fr",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "fr",
-      "logical_expected": "⁨sample⁩ à vérifier",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -188171,44 +187419,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "fr",
-      "logical_expected": "⁨sample⁩ ton exportation reste à sa place et n’est pas copiée.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -188234,44 +187444,6 @@
       "own_reader_call": "render(\"fr\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "fr",
-      "logical_expected": "⁨sample⁩ ton exportation reste à sa place.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -188967,44 +188139,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "fr",
-      "logical_expected": "⁨sample⁩ analyse à nouveau ton exportation inchangée et confirme de nouveau pour importer les éventuelles photos restantes.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -189030,44 +188164,6 @@
       "own_reader_call": "render(\"fr\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "fr",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "fr",
-      "logical_expected": "⁨sample⁩ choisis à nouveau ton exportation inchangée pour relancer l’analyse et confirmer l’importation des éventuelles photos restantes.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"fr\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -200342,36 +199438,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "hi",
-      "logical_expected": "ठीक है",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -208206,50 +207272,6 @@
       "own_reader_call": "render(\"hi\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "hi",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "hi",
-      "logical_expected": "⁨sample⁩ पर ध्यान देने की ज़रूरत है",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -236961,44 +235983,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "hi",
-      "logical_expected": "⁨sample⁩ आपका एक्सपोर्ट जहाँ है वहीं रहता है और उसकी कॉपी नहीं बनाई जाती।",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -237024,44 +236008,6 @@
       "own_reader_call": "render(\"hi\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "hi",
-      "logical_expected": "⁨sample⁩ आपका एक्सपोर्ट जहाँ है वहीं रहता है।",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -237757,44 +236703,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "hi",
-      "logical_expected": "⁨sample⁩ बाकी बची कोई भी फ़ोटो लाने के लिए अपना बिना बदला हुआ एक्सपोर्ट फिर स्कैन करें और फिर पुष्टि करें।",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -237820,44 +236728,6 @@
       "own_reader_call": "render(\"hi\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "hi",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "hi",
-      "logical_expected": "⁨sample⁩ फिर स्कैन करने और बाकी बची कोई भी फ़ोटो लाने की पुष्टि करने के लिए अपना बिना बदला हुआ एक्सपोर्ट फिर चुनें।",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"hi\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -249132,36 +248002,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "id",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "id",
-      "logical_expected": "ok",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"id\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -256996,50 +255836,6 @@
       "own_reader_call": "render(\"id\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "id",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "id",
-      "logical_expected": "⁨sample⁩ perlu perhatian",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"id\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -285751,44 +284547,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "id",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "id",
-      "logical_expected": "⁨sample⁩ ekspor Anda tetap di tempatnya dan tidak disalin.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"id\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -285814,44 +284572,6 @@
       "own_reader_call": "render(\"id\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "id",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "id",
-      "logical_expected": "⁨sample⁩ ekspor Anda tetap di tempatnya.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"id\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -286547,44 +285267,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "id",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "id",
-      "logical_expected": "⁨sample⁩ pindai ulang ekspor yang tidak berubah dan konfirmasi lagi untuk memasukkan foto yang tersisa.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"id\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -286610,44 +285292,6 @@
       "own_reader_call": "render(\"id\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "id",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "id",
-      "logical_expected": "⁨sample⁩ pilih lagi ekspor yang tidak berubah untuk memindai ulang dan mengonfirmasi untuk memasukkan foto yang tersisa.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"id\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -297922,36 +296566,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "it",
-      "logical_expected": "ok",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -305786,50 +304400,6 @@
       "own_reader_call": "render(\"it\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "it",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "it",
-      "logical_expected": "⁨sample⁩ richiedono attenzione",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -334541,44 +333111,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "it",
-      "logical_expected": "⁨sample⁩ la tua esportazione resta dov'è e non viene copiata.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -334604,44 +333136,6 @@
       "own_reader_call": "render(\"it\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "it",
-      "logical_expected": "⁨sample⁩ la tua esportazione resta dov'è.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -335337,44 +333831,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "it",
-      "logical_expected": "⁨sample⁩ riesegui la scansione della tua esportazione invariata e conferma di nuovo per importare le foto rimanenti.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -335400,44 +333856,6 @@
       "own_reader_call": "render(\"it\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "it",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "it",
-      "logical_expected": "⁨sample⁩ scegli di nuovo la tua esportazione invariata per rieseguire la scansione e confermare l'importazione delle foto rimanenti.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"it\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -346712,36 +345130,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "my",
-      "logical_expected": "အိုကေ",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -354576,50 +352964,6 @@
       "own_reader_call": "render(\"my\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "my",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "my",
-      "logical_expected": "⁨sample⁩ ခု စစ်ဆေးရန် လိုသည်",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -383331,44 +381675,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "my",
-      "logical_expected": "⁨sample⁩ သင့်ထုတ်ယူထားသည့်ဖိုင်သည် ရှိနေသည့်နေရာတွင်ပင် ဆက်ရှိပြီး မိတ္တူမကူးပါ။",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -383394,44 +381700,6 @@
       "own_reader_call": "render(\"my\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "my",
-      "logical_expected": "⁨sample⁩ သင့်ထုတ်ယူထားသည့်ဖိုင်သည် ရှိနေသည့်နေရာတွင်ပင် ဆက်ရှိမည်။",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -384127,44 +382395,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "my",
-      "logical_expected": "⁨sample⁩ ကျန်ရှိသည့် ဓာတ်ပုံများကို ထည့်သွင်းရန် မပြောင်းလဲသည့် သင့်ထုတ်ယူဖိုင်ကို ပြန်စကင်ဖတ်ပြီး ထပ်မံအတည်ပြုပါ။",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -384190,44 +382420,6 @@
       "own_reader_call": "render(\"my\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "my",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "my",
-      "logical_expected": "⁨sample⁩ ပြန်စကင်ဖတ်ရန်နှင့် ကျန်ရှိသည့် ဓာတ်ပုံများ ထည့်သွင်းခြင်းကို အတည်ပြုရန် မပြောင်းလဲသည့် သင့်ထုတ်ယူဖိုင်ကို ပြန်ရွေးပါ။",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"my\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -395502,36 +393694,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "pt-BR",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "pt-BR",
-      "logical_expected": "ok",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"pt-BR\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -403366,50 +401528,6 @@
       "own_reader_call": "render(\"pt-BR\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "pt-BR",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "pt-BR",
-      "logical_expected": "⁨sample⁩ precisa de atenção",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"pt-BR\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -432121,44 +430239,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "pt-BR",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "pt-BR",
-      "logical_expected": "⁨sample⁩ a sua exportação continua onde está e não é copiada.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"pt-BR\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -432184,44 +430264,6 @@
       "own_reader_call": "render(\"pt-BR\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "pt-BR",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "pt-BR",
-      "logical_expected": "⁨sample⁩ a sua exportação continua onde está.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"pt-BR\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -432917,44 +430959,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "pt-BR",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "pt-BR",
-      "logical_expected": "⁨sample⁩ analise de novo a sua exportação sem alterações e confirme de novo para importar as fotos restantes.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"pt-BR\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -432980,44 +430984,6 @@
       "own_reader_call": "render(\"pt-BR\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "pt-BR",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "one-zero-many",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "pt-BR",
-      "logical_expected": "⁨sample⁩ escolha de novo a sua exportação sem alterações para analisar outra vez e confirmar a importação das fotos restantes.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"pt-BR\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -444292,36 +442258,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "te",
-      "logical_expected": "సరే",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -452156,50 +450092,6 @@
       "own_reader_call": "render(\"te\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "te",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "te",
-      "logical_expected": "⁨sample⁩ కు శ్రద్ధ కావాలి",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -480911,44 +478803,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "te",
-      "logical_expected": "⁨sample⁩ మీ ఎగుమతి ఉన్న చోటే ఉంటుంది, యాప్ దాన్ని కాపీ చేయదు.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -480974,44 +478828,6 @@
       "own_reader_call": "render(\"te\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "te",
-      "logical_expected": "⁨sample⁩ మీ ఎగుమతి ఉన్న చోటే ఉంటుంది.",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -481707,44 +479523,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "te",
-      "logical_expected": "⁨sample⁩ మిగిలిన ఫోటోలను తీసుకురావడానికి మారని మీ ఎగుమతిని మళ్ళీ స్కాన్ చేసి మరోసారి నిర్ధారించండి.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -481770,44 +479548,6 @@
       "own_reader_call": "render(\"te\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "te",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "en",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "te",
-      "logical_expected": "⁨sample⁩ మారని మీ ఎగుమతిని మళ్ళీ ఎంచుకుని, మళ్ళీ స్కాన్ చేసి, మిగిలిన ఫోటోలను తీసుకురావడాన్ని నిర్ధారించండి.",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"te\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -493082,36 +490822,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "th",
-      "logical_expected": "ปกติ",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -500946,50 +498656,6 @@
       "own_reader_call": "render(\"th\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "th",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "th",
-      "logical_expected": "ต้องตรวจสอบ ⁨sample⁩ รายการ",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -529701,44 +527367,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "th",
-      "logical_expected": "⁨sample⁩ ไฟล์ส่งออกของคุณยังอยู่ที่เดิมโดยไม่มีการคัดลอก",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -529764,44 +527392,6 @@
       "own_reader_call": "render(\"th\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "th",
-      "logical_expected": "⁨sample⁩ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -530497,44 +528087,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "th",
-      "logical_expected": "⁨sample⁩ สแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งและยืนยันใหม่เพื่อนำเข้ารูปภาพที่เหลือ",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -530560,44 +528112,6 @@
       "own_reader_call": "render(\"th\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "th",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "th",
-      "logical_expected": "⁨sample⁩ เลือกไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งเพื่อสแกนซ้ำและยืนยันการนำเข้ารูปภาพที่เหลือ",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"th\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {
@@ -541872,36 +539386,6 @@
         "entry": "render(locale, dotted_id, named_args)",
         "enum_argument": null,
         "format_passes": 1,
-        "gettext_lookup_key": "windows.desktop.shared.settings.severity\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "windows.desktop.shared.settings.severity",
-        "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {},
-      "locale": "zh-Hans",
-      "logical_expected": "正常",
-      "message_id": "windows.desktop.shared.settings.severity",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.desktop.shared.settings.severity\", [])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
         "gettext_lookup_key": "windows.desktop.shared.settings.textcontent\u0004m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
         "gettext_plural_key": "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74_plural",
         "gettext_unsigned_quantity": null,
@@ -549736,50 +547220,6 @@
       "own_reader_call": "render(\"zh-Hans\", \"windows.glow.state.sendconflict\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "count",
-            "type": "cardinal",
-            "value": 0
-          },
-          {
-            "name": "display",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.health.attentioncount\u0004m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "gettext_plural_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74_plural",
-        "gettext_unsigned_quantity": 0,
-        "locale": "zh-Hans",
-        "message_id": "windows.health.attentioncount",
-        "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-        "signed_quantity": 0
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "count": 0,
-        "display": "sample"
-      },
-      "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ 需要处理",
-      "message_id": "windows.health.attentioncount",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.health.attentioncount\", [[\"count\", 0], [\"display\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
       "target": "esm"
     },
     {
@@ -578491,44 +575931,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodymsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ 你的导出文件留在原处，不会被复制。",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodymsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.ui.takeoutphotos.failed.generic.bodymsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -578554,44 +575956,6 @@
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.takeoutphotos.failed.generic.bodypartial\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ 你的导出文件留在原处。",
-      "message_id": "windows.ui.takeoutphotos.failed.generic.bodypartialmsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.ui.takeoutphotos.failed.generic.bodypartialmsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
       "target": "esm"
     },
     {
@@ -579287,44 +576651,6 @@
     {
       "bundle": "windows",
       "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ 重新扫描未改动的导出文件并再次确认，即可导入剩余照片。",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
         "arguments": [],
         "bundle": "windows",
         "entry": "render(locale, dotted_id, named_args)",
@@ -579350,44 +576676,6 @@
       "own_reader_call": "render(\"zh-Hans\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoose\", [])",
       "platform_reader": "pending",
       "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
-      "target": "esm"
-    },
-    {
-      "bundle": "windows",
-      "call_contract": {
-        "arguments": [
-          {
-            "name": "errorMessage",
-            "type": "string",
-            "value": "sample"
-          }
-        ],
-        "bundle": "windows",
-        "entry": "render(locale, dotted_id, named_args)",
-        "enum_argument": null,
-        "format_passes": 1,
-        "gettext_lookup_key": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\u0004m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "gettext_plural_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367_plural",
-        "gettext_unsigned_quantity": null,
-        "locale": "zh-Hans",
-        "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-        "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-        "signed_quantity": null
-      },
-      "cardinal": "other",
-      "expectation_kind": "native-reader-required",
-      "expected": null,
-      "folder": null,
-      "inputs": {
-        "errorMessage": "sample"
-      },
-      "locale": "zh-Hans",
-      "logical_expected": "⁨sample⁩ 再次选择未改动的导出文件并重新扫描，然后确认导入剩余照片。",
-      "message_id": "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg",
-      "own_reader": "fluent-js",
-      "own_reader_call": "render(\"zh-Hans\", \"windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg\", [[\"errorMessage\", \"sample\"]])",
-      "platform_reader": "pending",
-      "resource_key": "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
       "target": "esm"
     },
     {

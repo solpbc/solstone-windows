@@ -153,8 +153,6 @@ windows.desktop.shared.settings.help = help
 
 windows.desktop.shared.settings.reportaproblem = report a problem
 
-windows.desktop.shared.settings.severity = ok
-
 windows.desktop.shared.settings.textcontent = retry
 
 windows.desktop.shared.settings.updates = updates
@@ -1450,11 +1448,6 @@ windows.browser.discarded = discarded
 
 windows.obsidian.vault = vault
 
-windows.health.attentioncount = { $count ->
-        [one] { $display } needs attention
-       *[other] { $display } need attention
-    }
-
 windows.screenshots.bringcount = { $count ->
         [one] bring in { $display } screenshot
        *[other] bring in { $display } screenshots
@@ -2694,9 +2687,7 @@ windows.ui.takeoutphotos.failed.folder.body = the solstone app couldn't finish r
 windows.ui.takeoutphotos.failed.folder.bodypartial = the solstone app couldn't finish reading this folder. check that it contains readable local files with no shortcuts, aliases, or cloud-only placeholders, then rescan to bring in any remaining photos. your export stays where it is.
 windows.ui.takeoutphotos.failed.folder.heading = couldn't read this export folder
 windows.ui.takeoutphotos.failed.generic.body = something went wrong before the import finished. your export stays where it is and isn't copied.
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } your export stays where it is and isn't copied.
 windows.ui.takeoutphotos.failed.generic.bodypartial = something went wrong before the import finished. your export stays where it is.
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } your export stays where it is.
 windows.ui.takeoutphotos.failed.generic.heading = couldn't finish Google Takeout photos import
 windows.ui.takeoutphotos.failed.limit.body = this export has more files or data than a single in-place import can hold. request a narrower complete export from Google Takeout rather than leaving out numbered parts. nothing was copied.
 windows.ui.takeoutphotos.failed.limit.bodypartial = this export passed the limit for a single in-place import. request a narrower complete export from Google Takeout rather than leaving out numbered parts. your export stays where it is.
@@ -2720,9 +2711,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = paused · export changed
 windows.ui.takeoutphotos.interrupted.changedscanbody = because the export changed during the scan, start a fresh scan. nothing went into your journal.
 windows.ui.takeoutphotos.interrupted.changedtransferbody = because the export changed since scanning, start a fresh scan to bring in any remaining photos.
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = something interrupted this import before it finished. rescan your unchanged export and confirm again to bring in any remaining photos.
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } rescan your unchanged export and confirm again to bring in any remaining photos.
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = something interrupted this import before it finished. choose your unchanged export again to rescan and confirm bringing in any remaining photos.
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } choose your unchanged export again to rescan and confirm bringing in any remaining photos.
 windows.ui.takeoutphotos.interrupted.missingbody = reconnect the drive or locate the unchanged export to rescan and finish bringing in the rest.
 windows.ui.takeoutphotos.interrupted.missingheading = couldn't resume · export not found
 windows.ui.takeoutphotos.interrupted.offlineautobody = resumes automatically if your journal reconnects before this run expires; otherwise you can rescan your unchanged export to finish.

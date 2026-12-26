@@ -279,8 +279,6 @@ windows.desktop.shared.settings.help = Hilfe
 
 windows.desktop.shared.settings.reportaproblem = Problem melden
 
-windows.desktop.shared.settings.severity = ok
-
 windows.desktop.shared.settings.textcontent = erneut versuchen
 
 windows.desktop.shared.settings.updates = Aktualisierungen
@@ -571,11 +569,6 @@ windows.folders.unpaired = Änderungen warten auf diesem PC, bis du ein Journal 
 windows.folders.unreadable = { $folder } kann nicht gelesen werden.
 
 windows.folders.whatcomesin = was übernommen wird
-
-windows.health.attentioncount = { $count ->
-        [one] { $display } braucht Aufmerksamkeit
-       *[other] { $display } brauchen Aufmerksamkeit
-    }
 
 windows.home.addmoresub = dieser PC, Journal, Importe
 
@@ -2344,9 +2337,7 @@ windows.ui.takeoutphotos.failed.folder.body = die solstone-App konnte das Lesen 
 windows.ui.takeoutphotos.failed.folder.bodypartial = die solstone-App konnte das Lesen dieses Ordners nicht abschließen. prüfe, ob er lesbare lokale Dateien ohne Verknüpfungen, Aliasse oder reine Cloud-Platzhalter enthält, und scanne dann erneut, um verbleibende Fotos zu übernehmen. dein Export bleibt, wo er ist.
 windows.ui.takeoutphotos.failed.folder.heading = dieser Exportordner konnte nicht gelesen werden
 windows.ui.takeoutphotos.failed.generic.body = da ist etwas schiefgelaufen, bevor der Import abgeschlossen war. dein Export bleibt, wo er ist, und wird nicht kopiert.
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } dein Export bleibt, wo er ist, und wird nicht kopiert.
 windows.ui.takeoutphotos.failed.generic.bodypartial = da ist etwas schiefgelaufen, bevor der Import abgeschlossen war. dein Export bleibt, wo er ist.
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } dein Export bleibt, wo er ist.
 windows.ui.takeoutphotos.failed.generic.heading = Import von Google Takeout-Fotos konnte nicht abgeschlossen werden
 windows.ui.takeoutphotos.failed.limit.body = dieser Export enthält mehr Dateien oder Daten, als ein einzelner Import direkt am Speicherort fassen kann. fordere bei Google Takeout einen enger eingegrenzten vollständigen Export an, statt nummerierte Teile auszulassen. nichts wurde kopiert.
 windows.ui.takeoutphotos.failed.limit.bodypartial = dieser Export hat das Limit für einen einzelnen Import direkt am Speicherort überschritten. fordere bei Google Takeout einen enger eingegrenzten vollständigen Export an, statt nummerierte Teile auszulassen. dein Export bleibt, wo er ist.
@@ -2370,9 +2361,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = pausiert · Export geände
 windows.ui.takeoutphotos.interrupted.changedscanbody = da sich der Export während des Scans geändert hat, starte einen neuen Scan. es ist nichts in dein Journal gelangt.
 windows.ui.takeoutphotos.interrupted.changedtransferbody = da sich der Export seit dem Scannen geändert hat, starte einen neuen Scan, um verbleibende Fotos zu übernehmen.
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = etwas hat diesen Import unterbrochen, bevor er abgeschlossen war. scanne deinen unveränderten Export erneut und bestätige noch einmal, um verbleibende Fotos zu übernehmen.
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } scanne deinen unveränderten Export erneut und bestätige noch einmal, um verbleibende Fotos zu übernehmen.
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = etwas hat diesen Import unterbrochen, bevor er abgeschlossen war. wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } wähle deinen unveränderten Export noch einmal, um ihn erneut zu scannen und das Übernehmen verbleibender Fotos zu bestätigen.
 windows.ui.takeoutphotos.interrupted.missingbody = verbinde das Laufwerk erneut oder suche den unveränderten Export, um erneut zu scannen und den Rest zu übernehmen.
 windows.ui.takeoutphotos.interrupted.missingheading = Fortsetzen nicht möglich · Export nicht gefunden
 windows.ui.takeoutphotos.interrupted.offlineautobody = wird automatisch fortgesetzt, wenn sich dein Journal wieder verbindet, bevor dieser Durchlauf abläuft; sonst kannst du deinen unveränderten Export zum Abschließen erneut scannen.

@@ -192,8 +192,6 @@ windows.desktop.shared.settings.help = aiuto
 
 windows.desktop.shared.settings.reportaproblem = segnala un problema
 
-windows.desktop.shared.settings.severity = ok
-
 windows.desktop.shared.settings.textcontent = riprova
 
 windows.desktop.shared.settings.updates = aggiornamenti
@@ -240,12 +238,6 @@ windows.exclusions.activity = { $count ->
     [one] { $display } fotogramma tenuto fuori dal tuo diario in questa sessione
     [many] { $display } di fotogrammi tenuti fuori dal tuo diario in questa sessione
    *[other] { $display } fotogrammi tenuti fuori dal tuo diario in questa sessione
-}
-
-windows.health.attentioncount = { $count ->
-    [one] { $display } richiede attenzione
-    [many] { $display } richiedono attenzione
-   *[other] { $display } richiedono attenzione
 }
 
 windows.import.allhistory = tutta la cronologia delle importazioni nel tuo diario
@@ -2416,9 +2408,7 @@ windows.ui.takeoutphotos.failed.folder.body = l'app di solstone non ha potuto fi
 windows.ui.takeoutphotos.failed.folder.bodypartial = l'app di solstone non ha potuto finire di leggere questa cartella. controlla che contenga file locali leggibili e che non ci siano collegamenti, alias o segnaposto di file disponibili solo nel cloud, poi riesegui la scansione per importare le foto rimanenti. la tua esportazione resta dov'è.
 windows.ui.takeoutphotos.failed.folder.heading = non è stato possibile leggere questa cartella di esportazione
 windows.ui.takeoutphotos.failed.generic.body = qualcosa è andato storto prima che l'importazione finisse. la tua esportazione resta dov'è e non viene copiata.
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } la tua esportazione resta dov'è e non viene copiata.
 windows.ui.takeoutphotos.failed.generic.bodypartial = qualcosa è andato storto prima che l'importazione finisse. la tua esportazione resta dov'è.
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } la tua esportazione resta dov'è.
 windows.ui.takeoutphotos.failed.generic.heading = non è stato possibile completare l'importazione delle foto di Google Takeout
 windows.ui.takeoutphotos.failed.limit.body = questa esportazione contiene più file o dati di quanti ne possa gestire una singola importazione dalla posizione attuale. richiedi a Google Takeout un'esportazione completa con meno dati invece di escludere parti numerate. non è stato copiato nulla.
 windows.ui.takeoutphotos.failed.limit.bodypartial = questa esportazione ha superato il limite per una singola importazione dalla posizione attuale. richiedi a Google Takeout un'esportazione completa con meno dati invece di escludere parti numerate. la tua esportazione resta dov'è.
@@ -2442,9 +2432,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = in pausa · esportazione m
 windows.ui.takeoutphotos.interrupted.changedscanbody = poiché l'esportazione è cambiata durante la scansione, avvia una nuova scansione. non è entrato nulla nel tuo diario.
 windows.ui.takeoutphotos.interrupted.changedtransferbody = poiché l'esportazione è cambiata dopo la scansione, avvia una nuova scansione per importare le foto rimanenti.
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = qualcosa ha interrotto questa importazione prima che finisse. riesegui la scansione della tua esportazione invariata e conferma di nuovo per importare le foto rimanenti.
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } riesegui la scansione della tua esportazione invariata e conferma di nuovo per importare le foto rimanenti.
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = qualcosa ha interrotto questa importazione prima che finisse. scegli di nuovo la tua esportazione invariata per rieseguire la scansione e confermare l'importazione delle foto rimanenti.
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } scegli di nuovo la tua esportazione invariata per rieseguire la scansione e confermare l'importazione delle foto rimanenti.
 windows.ui.takeoutphotos.interrupted.missingbody = riconnetti l'unità o individua l'esportazione invariata per rieseguire la scansione e finire di importare il resto.
 windows.ui.takeoutphotos.interrupted.missingheading = non è stato possibile riprendere · esportazione non trovata
 windows.ui.takeoutphotos.interrupted.offlineautobody = riprende automaticamente se il tuo diario si riconnette prima che questa esecuzione scada; altrimenti puoi rieseguire la scansione della tua esportazione invariata per finire.

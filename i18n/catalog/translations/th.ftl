@@ -276,8 +276,6 @@ windows.desktop.shared.settings.help = ความช่วยเหลือ
 
 windows.desktop.shared.settings.reportaproblem = รายงานปัญหา
 
-windows.desktop.shared.settings.severity = ปกติ
-
 windows.desktop.shared.settings.textcontent = ลองอีกครั้ง
 
 windows.desktop.shared.settings.updates = การอัปเดต
@@ -567,10 +565,6 @@ windows.folders.unpaired = ข้อมูลที่เปลี่ยนแ�
 windows.folders.unreadable = อ่าน { $folder } ไม่ได้
 
 windows.folders.whatcomesin = ข้อมูลที่จะรับ
-
-windows.health.attentioncount = { $count ->
-   *[other] ต้องตรวจสอบ { $display } รายการ
-}
 
 windows.home.addmoresub = พีซีเครื่องนี้ journal รายการนำเข้า
 
@@ -2282,9 +2276,7 @@ windows.ui.takeoutphotos.failed.folder.body = แอป solstone อ่านโ
 windows.ui.takeoutphotos.failed.folder.bodypartial = แอป solstone อ่านโฟลเดอร์นี้ไม่เสร็จ ตรวจสอบว่าในโฟลเดอร์มีไฟล์บนเครื่องที่อ่านได้ และไม่มีทางลัด ไฟล์ชื่อแทน หรือตัวยึดตำแหน่งของไฟล์บนคลาวด์แบบออนไลน์เท่านั้น แล้วสแกนอีกครั้งเพื่อนำเข้ารูปภาพที่เหลือ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
 windows.ui.takeoutphotos.failed.folder.heading = อ่านโฟลเดอร์ไฟล์ส่งออกนี้ไม่ได้
 windows.ui.takeoutphotos.failed.generic.body = เกิดข้อผิดพลาดก่อนการนำเข้าจะเสร็จสิ้น ไฟล์ส่งออกของคุณยังอยู่ที่เดิมโดยไม่มีการคัดลอก
-windows.ui.takeoutphotos.failed.generic.bodymsg = { $errorMessage } ไฟล์ส่งออกของคุณยังอยู่ที่เดิมโดยไม่มีการคัดลอก
 windows.ui.takeoutphotos.failed.generic.bodypartial = เกิดข้อผิดพลาดก่อนการนำเข้าจะเสร็จสิ้น ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
-windows.ui.takeoutphotos.failed.generic.bodypartialmsg = { $errorMessage } ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
 windows.ui.takeoutphotos.failed.generic.heading = นำเข้ารูปภาพจาก Google Takeout ไม่เสร็จ
 windows.ui.takeoutphotos.failed.limit.body = ไฟล์ส่งออกนี้มีจำนวนไฟล์หรือปริมาณข้อมูลมากเกินกว่าจะนำเข้าจากตำแหน่งเดิมได้ในครั้งเดียว ขอไฟล์ส่งออกฉบับสมบูรณ์ที่มีขอบเขตแคบลงจาก Google Takeout แทนการเว้นส่วนที่มีหมายเลขกำกับไว้ ไม่ได้คัดลอกข้อมูลใด ๆ
 windows.ui.takeoutphotos.failed.limit.bodypartial = ไฟล์ส่งออกนี้เกินขีดจำกัดสำหรับการนำเข้าครั้งเดียวจากตำแหน่งเดิม ขอไฟล์ส่งออกฉบับสมบูรณ์ที่มีขอบเขตแคบลงจาก Google Takeout แทนการเว้นส่วนที่มีหมายเลขกำกับไว้ ไฟล์ส่งออกของคุณยังอยู่ที่เดิม
@@ -2308,9 +2300,7 @@ windows.ui.takeoutphotos.interrupted.changedheading = พักอยู่ · �
 windows.ui.takeoutphotos.interrupted.changedscanbody = เนื่องจากไฟล์ส่งออกเปลี่ยนไประหว่างสแกน ให้เริ่มสแกนใหม่ ไม่มีข้อมูลใดเข้าสู่ journal ของคุณ
 windows.ui.takeoutphotos.interrupted.changedtransferbody = เนื่องจากไฟล์ส่งออกเปลี่ยนไปหลังจากสแกน ให้เริ่มสแกนใหม่เพื่อนำเข้ารูปภาพที่เหลือ
 windows.ui.takeoutphotos.interrupted.errorbodyinplace = มีบางอย่างขัดจังหวะการนำเข้านี้ก่อนเสร็จสิ้น สแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งและยืนยันใหม่เพื่อนำเข้ารูปภาพที่เหลือ
-windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg = { $errorMessage } สแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งและยืนยันใหม่เพื่อนำเข้ารูปภาพที่เหลือ
 windows.ui.takeoutphotos.interrupted.errorbodyrechoose = มีบางอย่างขัดจังหวะการนำเข้านี้ก่อนเสร็จสิ้น เลือกไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งเพื่อสแกนซ้ำและยืนยันการนำเข้ารูปภาพที่เหลือ
-windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg = { $errorMessage } เลือกไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงของคุณอีกครั้งเพื่อสแกนซ้ำและยืนยันการนำเข้ารูปภาพที่เหลือ
 windows.ui.takeoutphotos.interrupted.missingbody = เชื่อมต่อไดรฟ์อีกครั้งหรือระบุตำแหน่งไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงเพื่อสแกนซ้ำและนำเข้าส่วนที่เหลือให้เสร็จ
 windows.ui.takeoutphotos.interrupted.missingheading = ทำต่อไม่ได้ · ไม่พบไฟล์ส่งออก
 windows.ui.takeoutphotos.interrupted.offlineautobody = จะทำต่อโดยอัตโนมัติหาก journal ของคุณเชื่อมต่อใหม่ก่อนรอบนี้หมดอายุ มิฉะนั้นคุณสแกนไฟล์ส่งออกที่ยังไม่เปลี่ยนแปลงอีกครั้งเพื่อทำให้เสร็จได้

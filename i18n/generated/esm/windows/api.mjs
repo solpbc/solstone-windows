@@ -1052,12 +1052,6 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.desktop.shared.settings.severity": {
-    resourceKey: "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e7365766572697479",
-    formatIntent: "text",
-    arguments: [
-    ],
-  },
   "windows.desktop.shared.settings.textcontent": {
     resourceKey: "m77696e646f77732e6465736b746f702e7368617265642e73657474696e67732e74657874636f6e74656e74",
     formatIntent: "text",
@@ -2598,15 +2592,6 @@ const MESSAGES = {
     resourceKey: "m77696e646f77732e676c6f772e73746174652e73656e64636f6e666c696374",
     formatIntent: "text",
     arguments: [
-    ],
-  },
-  "windows.health.attentioncount": {
-    resourceKey: "m77696e646f77732e6865616c74682e617474656e74696f6e636f756e74",
-    formatIntent: "cardinal",
-    selectorVar: "count",
-    arguments: [
-      { name: "count", type: "cardinal", min: null, max: null, numericStyle: "ungrouped" },
-      { name: "display", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.home.addmoresub": {
@@ -8254,24 +8239,10 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.takeoutphotos.failed.generic.bodymsg": {
-    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64796d7367",
-    formatIntent: "text",
-    arguments: [
-      { name: "errorMessage", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
   "windows.ui.takeoutphotos.failed.generic.bodypartial": {
     resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c",
     formatIntent: "text",
     arguments: [
-    ],
-  },
-  "windows.ui.takeoutphotos.failed.generic.bodypartialmsg": {
-    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e6661696c65642e67656e657269632e626f64797061727469616c6d7367",
-    formatIntent: "text",
-    arguments: [
-      { name: "errorMessage", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.takeoutphotos.failed.generic.heading": {
@@ -8412,24 +8383,10 @@ const MESSAGES = {
     arguments: [
     ],
   },
-  "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg": {
-    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479696e706c6163656d7367",
-    formatIntent: "text",
-    arguments: [
-      { name: "errorMessage", type: "string", min: null, max: null, numericStyle: "ungrouped" },
-    ],
-  },
   "windows.ui.takeoutphotos.interrupted.errorbodyrechoose": {
     resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f7365",
     formatIntent: "text",
     arguments: [
-    ],
-  },
-  "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg": {
-    resourceKey: "m77696e646f77732e75692e74616b656f757470686f746f732e696e7465727275707465642e6572726f72626f6479726563686f6f73656d7367",
-    formatIntent: "text",
-    arguments: [
-      { name: "errorMessage", type: "string", min: null, max: null, numericStyle: "ungrouped" },
     ],
   },
   "windows.ui.takeoutphotos.interrupted.journalerror.title": {

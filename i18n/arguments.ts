@@ -364,7 +364,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.desktop.shared.settings.gethelp": [],
   "windows.desktop.shared.settings.help": [],
   "windows.desktop.shared.settings.reportaproblem": [],
-  "windows.desktop.shared.settings.severity": [],
   "windows.desktop.shared.settings.textcontent": [],
   "windows.desktop.shared.settings.updates": [],
   "windows.desktop.shared.settings.windowtitles": [],
@@ -996,16 +995,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.glow.state.savefailed.generic": [],
   "windows.glow.state.savefailed.storagefull": [],
   "windows.glow.state.sendconflict": [],
-  "windows.health.attentioncount": [
-    [
-      "count",
-      "cardinal"
-    ],
-    [
-      "display",
-      "string"
-    ]
-  ],
   "windows.home.addmoresub": [],
   "windows.home.allpausedcount": [
     [
@@ -3391,19 +3380,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.takeoutphotos.failed.folder.bodypartial": [],
   "windows.ui.takeoutphotos.failed.folder.heading": [],
   "windows.ui.takeoutphotos.failed.generic.body": [],
-  "windows.ui.takeoutphotos.failed.generic.bodymsg": [
-    [
-      "errorMessage",
-      "string"
-    ]
-  ],
   "windows.ui.takeoutphotos.failed.generic.bodypartial": [],
-  "windows.ui.takeoutphotos.failed.generic.bodypartialmsg": [
-    [
-      "errorMessage",
-      "string"
-    ]
-  ],
   "windows.ui.takeoutphotos.failed.generic.heading": [],
   "windows.ui.takeoutphotos.failed.limit.body": [],
   "windows.ui.takeoutphotos.failed.limit.bodypartial": [],
@@ -3427,19 +3404,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.takeoutphotos.interrupted.changedscanbody": [],
   "windows.ui.takeoutphotos.interrupted.changedtransferbody": [],
   "windows.ui.takeoutphotos.interrupted.errorbodyinplace": [],
-  "windows.ui.takeoutphotos.interrupted.errorbodyinplacemsg": [
-    [
-      "errorMessage",
-      "string"
-    ]
-  ],
   "windows.ui.takeoutphotos.interrupted.errorbodyrechoose": [],
-  "windows.ui.takeoutphotos.interrupted.errorbodyrechoosemsg": [
-    [
-      "errorMessage",
-      "string"
-    ]
-  ],
   "windows.ui.takeoutphotos.interrupted.journalerror.title": [],
   "windows.ui.takeoutphotos.interrupted.missingbody": [],
   "windows.ui.takeoutphotos.interrupted.missingheading": [],
