@@ -36,7 +36,7 @@ windows.about.minuteago = { $count ->
 
 windows.about.unknown = 저널 버전을 알 수 없음
 
-windows.addmore.browseall = 내 저널에서 모든 가져오기 도구 보기
+windows.addmore.browseall = 내 저널의 모든 가져오기 도구 둘러보기
 
 windows.addmore.browsealldesc = 일기 앱, 블로그, AI 채팅, 메모, 신체
 
@@ -172,7 +172,7 @@ windows.dashboardlock.pin = 저널 PIN으로 잠금 해제
 
 windows.dashboardlock.reason = 내 저널의 대시보드 잠금 해제
 
-windows.dashboardlock.retry = 잠금 해제를 완료하지 못했습니다. 다시 시도하세요.
+windows.dashboardlock.retry = 잠금 해제가 끝나지 않았습니다. 다시 시도하세요.
 
 windows.dashboardlock.setup = 여기에서 기기 잠금 해제를 사용하려면 windows 로그인 옵션에서 Windows Hello를 설정하세요. 내 저널의 설정에서 저널 PIN을 설정할 수도 있습니다.
 
@@ -188,7 +188,7 @@ windows.desktop.shared.about.opensourcelocalfirst = 오픈 소스, 로컬 우선
 
 windows.desktop.shared.about.pendingsettingstab = 저널
 
-windows.desktop.shared.about.setupwelcomebody1 = solstone 앱은 공유한 것을 받으며, 그 모두가 내 저널에 들어갑니다.
+windows.desktop.shared.about.setupwelcomebody1 = solstone 앱은 앱에 공유한 것을 받고, 그 모두가 내 저널에 들어갑니다.
 
 windows.desktop.shared.about.textcontent = 복사
 
@@ -206,7 +206,7 @@ windows.desktop.shared.app.microphonemodeoff = 꺼짐
 
 windows.desktop.shared.app.notpaired = 페어링되지 않음
 
-windows.desktop.shared.app.offlinetitle = 내 저널에 연결할 수 없음
+windows.desktop.shared.app.offlinetitle = 내 저널에 연결할 수 없습니다
 
 windows.desktop.shared.app.settingsdiagnosticson = 켜짐
 
@@ -220,11 +220,11 @@ windows.desktop.shared.copy.choosedevice = 기기 선택
 
 windows.desktop.shared.copy.decidingtitle = 선택 저장 중
 
-windows.desktop.shared.copy.decisionrefusedbody = 내 저널이 이 선택을 적용하지 못했습니다. 현재 연결은 계속 작동합니다.
+windows.desktop.shared.copy.decisionrefusedbody = 내 저널이 이 선택을 적용하지 못했습니다. 현재 연결은 여전히 작동합니다.
 
 windows.desktop.shared.copy.decisionrefusedtitle = 선택 확인 필요
 
-windows.desktop.shared.copy.decisionunknownbody = 내 저널이 아직 결과를 확인하지 않았습니다.
+windows.desktop.shared.copy.decisionunknownbody = 내 저널에서 아직 결과를 확인해 주지 않았습니다.
 
 windows.desktop.shared.copy.decisionunknowntitle = 선택 확인 중
 
@@ -244,7 +244,7 @@ windows.desktop.shared.copy.journalmarkunverifiedtitle = 확인하지 못했습�
 
 windows.desktop.shared.copy.keepboth = 둘 다 유지
 
-windows.desktop.shared.copy.listunavailablebody = 내 저널에 있는 기기를 불러오지 못했습니다. 내 저널에 연결할 수 있을 때 다시 시도하세요.
+windows.desktop.shared.copy.listunavailablebody = 내 저널의 기기를 불러오지 못했습니다. 내 저널에 연결할 수 있을 때 다시 시도하세요.
 
 windows.desktop.shared.copy.listunavailabletitle = 기기 목록을 사용할 수 없음
 
@@ -262,7 +262,7 @@ windows.desktop.shared.copy.replacedevice = 기기 교체
 
 windows.desktop.shared.copy.replaceofferbody = 둘 다 유지하거나, 이 기기로 교체할 기기를 선택할 수 있습니다.
 
-windows.desktop.shared.copy.replaceoffertitle = 이 기기로 내 기기 중 하나를 교체합니까?
+windows.desktop.shared.copy.replaceoffertitle = 이 기기로 내 기기 중 하나를 교체하는 것입니까?
 
 windows.desktop.shared.copy.settingsjournalopen = 저널 열기
 
@@ -312,7 +312,7 @@ windows.desktop.shared.copy.storageunavailabletitle = 저장된 연결을 사용
 
 windows.desktop.shared.copy.targetmissingbody = 그 기기는 더 이상 내 저널의 목록에 없습니다. 다른 기기를 선택하거나 둘 다 유지하세요.
 
-windows.desktop.shared.copy.targetmissingtitle = 더 이상 사용할 수 없는 기기
+windows.desktop.shared.copy.targetmissingtitle = 기기를 더 이상 사용할 수 없음
 
 windows.desktop.shared.copy.technicaldetails = 기술 세부 정보
 
@@ -379,7 +379,7 @@ windows.exclusions.activity = { $count ->
     }
 
 windows.exclusions.redactedcount = { $count ->
-       *[other] 추가로 { $display }장은 제외한 창을 검게 가린 채 내 저널에 들어감
+       *[other] 추가로 { $display }장은 제외한 창을 검게 가린 채 내 저널에 도착함
     }
 
 windows.export.savingfromjournal = 내 저널의 사본을 저장하고 있습니다.
@@ -406,7 +406,7 @@ windows.folders.cantreadmany = 파일 { $count }개를 읽지 못했습니다.
 
 windows.folders.cantreadone = 파일 1개를 읽지 못했습니다.
 
-windows.folders.checkingfolder = 이 폴더를 확인하는 중…
+windows.folders.checkingfolder = 이 폴더 확인 중…
 
 windows.folders.chooseatleastone = 가져올 종류를 하나 이상 선택하세요.
 
@@ -458,7 +458,7 @@ windows.folders.estdaysmany = { $count }일
 
 windows.folders.estdaysone = 1일
 
-windows.folders.estgloss = 5분 안에 함께 변경된 파일은 구간 하나를 같이 사용합니다. 세부 정보만 들어오는 파일은 생각을 사용하지 않습니다.
+windows.folders.estgloss = 5분 안에 변경된 파일들은 한 구간에 함께 들어갑니다. 세부 정보만 들어오는 파일에는 생각이 쓰이지 않습니다.
 
 windows.folders.estheading = 내 저널의 예상 작업량
 
@@ -512,23 +512,23 @@ windows.folders.kind.documents.desc = PDF나 비교적 긴 텍스트 문서 같�
 
 windows.folders.kind.notes = 메모
 
-windows.folders.kind.notes.desc = Markdown 및 텍스트 메모입니다. 편집하는 대로 변경 사항이 들어옵니다.
+windows.folders.kind.notes.desc = Markdown 및 텍스트 메모. 편집하는 대로 변경 사항이 들어옵니다.
 
 windows.folders.kind.other = 기타 파일(이름과 세부 정보만)
 
-windows.folders.kind.other.desc = 설치 프로그램, 오디오, 동영상 및 기타 파일입니다. 이름, 크기, 파일 세부 정보만 들어오고 파일 내용은 절대 들어오지 않습니다.
+windows.folders.kind.other.desc = 설치 프로그램, 오디오, 동영상 및 기타 파일. 이름, 크기, 파일 세부 정보만 들어오고 파일 내용은 절대 들어오지 않습니다.
 
 windows.folders.kind.photos = 사진
 
-windows.folders.kind.photos.desc = 사진과 그 밖의 이미지입니다.
+windows.folders.kind.photos.desc = 사진 및 기타 이미지.
 
 windows.folders.kind.screenshots = 스크린샷
 
-windows.folders.kind.screenshots.desc = 이 폴더에 저장된 스크린샷입니다.
+windows.folders.kind.screenshots.desc = 이 폴더에 저장된 스크린샷.
 
 windows.folders.kind.transcripts = 전사문
 
-windows.folders.kind.transcripts.desc = 자막과 저장된 전사문입니다.
+windows.folders.kind.transcripts.desc = 자막과 저장된 전사문.
 
 windows.folders.kindsgoingforward = 종류를 변경하면 앞으로 들어오는 항목부터 적용됩니다. 이미 내 저널에 있는 것은 그대로 남습니다.
 
@@ -540,7 +540,7 @@ windows.folders.needattentionmany = 폴더 { $count }개 확인 필요
 
 windows.folders.norepeat = 이미 내 저널에 있는 항목은 다시 가져오지 않습니다.
 
-windows.folders.nothinguntilconfirm = 확인하기 전에는 이 폴더에서 아무것도 들어오지 않습니다.
+windows.folders.nothinguntilconfirm = 직접 확인할 때까지 이 폴더에서는 아무것도 들어오지 않습니다.
 
 windows.folders.off = 이 폴더는 꺼져 있습니다. 이미 내 저널에 있는 것은 그대로 남습니다.
 
@@ -556,7 +556,7 @@ windows.folders.otheroff = 선택한 종류만 들어옵니다. 그중 내 저�
 
 windows.folders.otheron = 기타 파일을 켜면, 꺼 둔 종류의 파일과 64 MB를 초과하는 파일은 이름과 세부 정보만 들어옵니다.
 
-windows.folders.overlapbody = 양쪽에 있는 파일은 내 저널에 두 번 들어올 수 있습니다. 다른 폴더를 선택하거나 그래도 이 폴더를 사용할 수 있습니다.
+windows.folders.overlapbody = 두 곳에 모두 있는 파일은 내 저널에 두 번 들어올 수 있습니다. 다른 폴더를 선택하거나, 그래도 이 폴더를 사용할 수 있습니다.
 
 windows.folders.overlapchoose = 다른 폴더 선택
 
@@ -640,7 +640,7 @@ windows.folders.photos.statusoriginals = { $count ->
        *[other] 원본 파일 { $display }개 선택됨
     }
 
-windows.folders.photos.statuspaused = 사진 선택이 일시 중지되었습니다. 사진이 들어오지 않습니다.
+windows.folders.photos.statuspaused = 사진 선택이 일시 중지되었습니다. 들어오는 사진이 없습니다.
 
 windows.folders.photos.statusscanning = 사진 세부 정보 스캔 중… 스캔하는 동안에는 사진이 들어오지 않습니다.
 
@@ -680,7 +680,7 @@ windows.folders.previewcount = 항목 { $count }개
 
 windows.folders.previewcountone = 항목 1개
 
-windows.folders.previewfailed = 이 폴더를 읽지 못해 안에 무엇이 몇 개 있는지 세지 못했습니다.
+windows.folders.previewfailed = 이 폴더를 읽지 못해 안에 있는 항목 수를 세지 못했습니다.
 
 windows.folders.previewfrom = { $date }부터
 
@@ -782,11 +782,11 @@ windows.glow.name = glow
 
 windows.glow.settings.guide.button = glow 작동 방식 보기
 
-windows.glow.settings.inputs.heading = 입력
+windows.glow.settings.inputs.heading = 입력 장치
 
 windows.glow.settings.mic.default = 시스템 기본값
 
-windows.glow.settings.mic.denied = 마이크 접근 권한이 꺼져 있습니다
+windows.glow.settings.mic.denied = 마이크 접근 꺼짐
 
 windows.glow.settings.mic.label = 마이크
 
@@ -808,7 +808,7 @@ windows.glow.settings.scene.stars = 별
 
 windows.glow.settings.sensitivity.heading = 음성 감도
 
-windows.glow.settings.sensitivity.help = 조용한 목소리에 배경이 얼마나 강하게 반응하는지 정합니다.
+windows.glow.settings.sensitivity.help = 작은 목소리에 배경이 얼마나 강하게 반응하는지 정합니다.
 
 windows.glow.settings.sensitivity.reset = 3x로 초기화
 
@@ -1334,7 +1334,7 @@ windows.local.demonetwork = 네트워크
 
 windows.local.demopair = 기기 페어링
 
-windows.local.demowhere = 위치 보기
+windows.local.demowhere = 어디인지 보기
 
 windows.local.dependency = 이 항목을 설정하려면 내 저널을 연결하세요. 그동안 이 기기에서 계속 기억을 모을 수 있습니다.
 
@@ -1354,11 +1354,11 @@ windows.local.history = 얼마나 이전까지 가져올지 한 번만 선택하
 
 windows.local.incomplete = 연결할 때까지 오디오와 화면 기억이 이 개수에서 빠져 있을 수 있습니다.
 
-windows.local.intro = 지금 시작할 수 있습니다. 기억은 내 저널을 연결할 때까지 이 기기에서 대기합니다.
+windows.local.intro = 지금 시작할 수 있습니다. 내 저널을 연결할 때까지 기억은 이 기기에서 대기합니다.
 
-windows.local.legendbook = 내 저널에서
+windows.local.legendbook = 내 저널에 있음
 
-windows.local.legenddevice = 이 기기에서
+windows.local.legenddevice = 이 기기에 있음
 
 windows.local.legendplay = 애니메이션 다시 재생
 
@@ -1372,7 +1372,7 @@ windows.local.save = 이 기기에 선택한 내용을 저장하지 못했습니
 
 windows.local.start = 기억 시작하기
 
-windows.local.wait = 기억은 내 저널을 연결할 때까지 이 기기에서 대기합니다.
+windows.local.wait = 내 저널을 연결할 때까지 기억은 이 기기에서 대기합니다.
 
 windows.local.waiting = { $count ->
        *[other] 기억 { $display }개 대기 중
@@ -1510,7 +1510,7 @@ windows.pair.disconnectfailed = 이 PC의 연결 끊기를 완료하지 못했�
 
 windows.pair.disconnectfirst = 이 PC는 이미 페어링되어 있습니다. 새 저널을 페어링하려면 먼저 이 PC의 연결을 끊으세요. 현재 페어링은 변경되지 않았습니다.
 
-windows.pair.ended = 이 페어링이 종료되었습니다
+windows.pair.ended = 이 페어링은 끝났습니다
 
 windows.pair.endedbody = 이 기기를 내 저널에 연결하려면 새로 페어링해야 합니다.
 
@@ -1772,7 +1772,7 @@ windows.tray.onnotconnectedtoajournal = 켜짐, 저널에 연결되지 않음
 
 windows.tray.onsavedonthispc = 켜짐, 이 PC에 저장됨
 
-windows.tray.solstonewaitingforyoutoconfirmyour = solstone · 내 저널의 표식 확인 대기 중
+windows.tray.solstonewaitingforyoutoconfirmyour = solstone · 내 저널의 표식 확인을 기다리는 중
 
 windows.tray.starting = 시작 중…
 
@@ -2173,7 +2173,7 @@ windows.ui.key.ctrl = Ctrl
 
 windows.ui.key.shift = Shift
 
-windows.ui.key.space = 스페이스바
+windows.ui.key.space = Space
 
 windows.ui.key.win = Win
 
@@ -2433,7 +2433,7 @@ windows.ui.screenshotsinjournal = { $count ->
 
 windows.ui.screenshotsyoutakewhileitspauseddontcomein = 일시 중지된 동안 찍은 스크린샷은 들어오지 않습니다.
 
-windows.ui.segmentsthathavenotreachedyourjournal = 내 저널에 전달되지 않은 구간은 내 저널이 받았다고 확인할 때까지, 또는 기술 세부 정보에서 보관 중인 항목을 삭제하기로 선택할 때까지 이 PC에 남아 있습니다.
+windows.ui.segmentsthathavenotreachedyourjournal = 내 저널에 도착하지 않은 구간은 내 저널이 받았다고 확인할 때까지, 또는 기술 세부 정보에서 보관 중인 항목을 삭제하기로 선택할 때까지 이 PC에 남아 있습니다.
 
 windows.ui.selecteddevice = 선택한 기기
 
@@ -3145,7 +3145,7 @@ windows.ui.waitingforajournalupdateyourscreenshotswaitonthi = 저널 업데이�
 
 windows.ui.waitingforyouranswer = 답변 대기 중
 
-windows.ui.waitingforyoutoconfirmyourjournalsmark = 내 저널의 표식 확인 대기 중
+windows.ui.waitingforyoutoconfirmyourjournalsmark = 내 저널의 표식 확인을 기다리는 중
 
 windows.ui.waitingjournalupdate = 저널 업데이트 대기 중
 
