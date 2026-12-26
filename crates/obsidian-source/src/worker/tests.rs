@@ -650,6 +650,25 @@ async fn a_restart_of_a_source_never_turned_on_is_saved_as_off() {
     assert!(source.exists());
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_restart_that_cant_be_saved_as_off_is_saved_later_without_a_notice() {
+    let mut f = fixture();
+    let state = f.temp.path().join("state");
+    let blocked = state.join(".source.json.tmp");
+    fs::create_dir_all(blocked.join("in-the-way")).unwrap();
+    f.handle.restart_send();
+    f.worker.restart_if_asked().await;
+    tokio::spawn(f.worker.run());
+    tokio::time::sleep(OFF_RETRY + TICK).await;
+    assert!(!state.join("source.json").exists());
+    assert!(!f.handle.document().choice_unsaved);
+
+    fs::remove_dir_all(&blocked).unwrap();
+    tokio::time::sleep(OFF_RETRY).await;
+    assert!(!is_saved_on(&f.temp, &f.clock));
+    assert!(state.join("source.json").exists());
+}
+
 #[tokio::test]
 async fn a_changed_pairing_alone_sends_nothing_again() {
     let mut f = fixture();

@@ -258,6 +258,8 @@ pub(crate) struct Worker<J: Journal> {
     status: Arc<Mutex<Option<Status>>>,
     /// The owner turned the source off, and that isn't saved yet.
     off_unsaved: Arc<AtomicBool>,
+    /// The source is off and that isn't saved yet, whoever turned it off.
+    owes_off: bool,
     paused: Paused,
     commands: mpsc::Receiver<Command>,
     cancel: Arc<AtomicBool>,
@@ -308,6 +310,7 @@ impl<J: Journal> Worker<J> {
             journal,
             status,
             off_unsaved,
+            owes_off: false,
             paused,
             commands: receiver,
             cancel,
@@ -373,7 +376,7 @@ impl<J: Journal> Worker<J> {
             while let Ok(command) = self.commands.try_recv() {
                 self.handle(command).await;
             }
-            if self.is_off_unsaved() && self.next_off_save.due() {
+            if self.owes_off && self.next_off_save.due() {
                 self.turn_off().await;
                 self.publish();
             }
@@ -389,7 +392,7 @@ impl<J: Journal> Worker<J> {
                 break;
             }
             let wait = if !self.engine.as_ref().is_some_and(Engine::is_on) {
-                if self.is_off_unsaved() {
+                if self.owes_off {
                     self.next_off_save.remaining()
                 } else {
                     IDLE_WAIT
@@ -412,7 +415,7 @@ impl<J: Journal> Worker<J> {
         while let Ok(command) = self.commands.try_recv() {
             self.note_last_off(&command);
         }
-        if self.is_off_unsaved() {
+        if self.owes_off {
             self.turn_off().await;
         }
         if let Some(mut engine) = self.engine.take() {
@@ -479,9 +482,7 @@ impl<J: Journal> Worker<J> {
 
     /// Only an Off matters among what was asked for just before quitting.
     fn note_last_off(&mut self, command: &Command) {
-        if matches!(command, Command::TurnOff(_)) {
-            self.set_off_unsaved(true);
-        }
+        self.owes_off |= matches!(command, Command::TurnOff(_));
     }
 
     /// Whether the source is off in what is saved.
@@ -496,7 +497,8 @@ impl<J: Journal> Worker<J> {
         .is_ok_and(|enabled| enabled == Some(false))
     }
 
-    /// Turn the source off, and save that. It is off from now on either way.
+    /// Turn the source off, and save that. It is off from now on either way, and a save
+    /// that fails is tried again.
     async fn turn_off(&mut self) {
         let result = self.with_engine(|engine| engine.turn_off()).await;
         // The engine also reports what it couldn't tidy up, with the choice saved.
@@ -504,8 +506,17 @@ impl<J: Journal> Worker<J> {
         if let Some(Err(error)) = result {
             tracing::warn!(target: "obsidian", %error, "Couldn't save that the Obsidian source is off");
         }
-        self.set_off_unsaved(!is_saved);
+        self.owes_off = !is_saved;
+        if is_saved {
+            self.set_off_unsaved(false);
+        }
         self.next_off_save.defer(OFF_RETRY);
+    }
+
+    /// The owner turned it off, and is told for as long as that isn't saved.
+    async fn choose_off(&mut self) {
+        self.turn_off().await;
+        self.set_off_unsaved(self.owes_off);
     }
 
     async fn handle(&mut self, command: Command) {
@@ -532,6 +543,7 @@ impl<J: Journal> Worker<J> {
                     Some(Ok(())) => (None, false),
                 };
                 if refusal.is_none() && !failed {
+                    self.owes_off = false;
                     self.set_off_unsaved(false);
                     self.next_scan.defer(Duration::ZERO);
                     self.next_vault_check.defer(Duration::ZERO);
@@ -540,7 +552,7 @@ impl<J: Journal> Worker<J> {
                 let _ = reply.send(self.document_with(refusal, failed));
             }
             Command::TurnOff(reply) => {
-                self.turn_off().await;
+                self.choose_off().await;
                 let _ = reply.send(self.document(None));
             }
             Command::Continue(reply) => {
@@ -550,7 +562,7 @@ impl<J: Journal> Worker<J> {
             }
             Command::Cancel(reply) => {
                 if let Some(Err(_)) = self.with_engine(|engine| engine.cancel_warning()).await {
-                    self.turn_off().await;
+                    self.choose_off().await;
                 }
                 let _ = reply.send(self.document(None));
             }
@@ -590,18 +602,13 @@ impl<J: Journal> Worker<J> {
             return;
         }
         self.cancel.store(false, Ordering::Release);
-        let restarted = self.with_engine(|engine| {
-            engine.restart_send()?;
-            // A source that is off writes nothing above. Saving that it is off keeps an
-            // older store, put back later, from sending to this journal unchecked.
-            if engine.is_on() {
-                Ok(())
-            } else {
-                engine.turn_off()
-            }
-        });
-        if let Some(Err(error)) = restarted.await {
+        if let Some(Err(error)) = self.with_engine(Engine::restart_send).await {
             tracing::warn!(target: "obsidian", %error, "Couldn't start the Obsidian first send again");
+        }
+        // A source that is off writes nothing above. Saving that it is off keeps an
+        // older store, put back later, from sending to this journal unchecked.
+        if self.engine.as_ref().is_some_and(|engine| !engine.is_on()) {
+            self.turn_off().await;
         }
         self.next_scan.defer(Duration::ZERO);
         self.next_vault_check.defer(Duration::ZERO);
