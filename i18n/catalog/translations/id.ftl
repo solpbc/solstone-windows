@@ -3218,3 +3218,5 @@ windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = jurnal Anda berhen
 windows.ui.yourshortcut = pintasan Anda
 
 windows.ui.yousaidthismarkdoesntmatch = Anda menyatakan tanda ini tidak cocok dengan yang ditampilkan jurnal Anda, jadi PC ini belum dipasangkan. Anda mungkin menempel tautan yang salah, atau ada sesuatu yang tidak beres. tempel tautan baru dari jurnal Anda, atau kirim email ke support@solstone.app dan kami akan membantu.
+
+windows.window.exitfullscreen = keluar dari layar penuh
