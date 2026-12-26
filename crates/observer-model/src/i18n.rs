@@ -81,6 +81,13 @@ pub fn negotiate(preferred: &[String], supported: &[&str]) -> String {
     let parsed: Vec<LanguageIdentifier> = preferred
         .iter()
         .filter_map(|tag| tag.parse().ok())
+        .map(|mut tag: LanguageIdentifier| {
+            // Indonesian is `in` in older Java, Android and system settings.
+            if tag.language.as_str() == "in" {
+                tag.language = "id".parse().expect("Indonesian language");
+            }
+            tag
+        })
         .collect();
     let requested = filter_bare_zh_after_non_hans(&parsed);
     let available: Vec<LanguageIdentifier> = supported
@@ -205,6 +212,22 @@ mod tests {
             negotiate(&preferences(&["de-DE", "pt-PT"]), super::SUPPORTED_LOCALES),
             "de"
         );
+    }
+    #[test]
+    fn indonesian_and_its_old_code_read_indonesian_and_malay_does_not() {
+        for (input, expected) in [
+            (&["id"][..], "id"),
+            (&["id-ID", "en-US"][..], "id"),
+            (&["in-ID"][..], "id"),
+            (&["ms-MY", "id-ID"][..], "id"),
+            (&["ms-MY"][..], "en-US"),
+        ] {
+            assert_eq!(
+                negotiate(&preferences(input), super::SUPPORTED_LOCALES),
+                expected,
+                "{input:?}"
+            );
+        }
     }
     #[test]
     fn ltr_and_rtl_locales_control_bidi_isolation() {
