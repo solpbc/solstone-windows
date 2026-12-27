@@ -1187,7 +1187,13 @@ export function canRestartInPane(
 
 /** `settings://navigate` payload. `sources` is the deck with status. A source id opens that page. */
 export function settingsNavigate(payload: string): { row: ShelfRow; pane: Pane } {
+  return nativeSettingsRoute(payload) ?? legacyRoute(payload);
+}
+
+/** URLs accept only native destinations. Old navigation events can also name legacy routes. */
+export function nativeSettingsRoute(payload: string): { row: ShelfRow; pane: Pane } | null {
   switch (payload) {
+    case "updates": return { row: "updates", pane: "status" };
     case "dashboard-lock": return { row: "journal", pane: "status" };
     case "audio":
     case "screen":
@@ -1200,10 +1206,9 @@ export function settingsNavigate(payload: string): { row: ShelfRow; pane: Pane }
     case "import":
       return { row: "home", pane: payload };
     case "sources":
-    case "home":
       return { row: "home", pane: "status" };
     default:
-      return legacyRoute(payload);
+      return null;
   }
 }
 

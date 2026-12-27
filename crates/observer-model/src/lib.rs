@@ -742,6 +742,9 @@ pub struct SyncSnapshot {
     pub imports_need_owner: bool,
     #[serde(default)]
     pub imports_ready_to_review: u64,
+    /// Native tray only. Home reads the import document directly.
+    #[serde(skip)]
+    pub imports_held_for_journal: bool,
     pub pairing: PairingState,
     pub upload: UploadStatus,
     #[serde(default)]
@@ -802,6 +805,7 @@ impl Default for SyncSnapshot {
             imports_waiting: 0,
             imports_need_owner: false,
             imports_ready_to_review: 0,
+            imports_held_for_journal: false,
             pairing: PairingState::default(),
             upload: UploadStatus::default(),
             journal_version: None,
@@ -1218,9 +1222,9 @@ pub trait ControlActions {
     fn share_ready(&self) {}
     fn open_settings(&self);
     fn open_about(&self);
-    fn open_journal(&self);
+    fn open_journal(&self, explicit_link: bool);
     fn open_social_join(&self) {
-        self.open_journal();
+        self.open_journal(true);
     }
     fn reload_setup(&self);
     fn pairing_prompt(&self) {
@@ -1256,8 +1260,11 @@ pub fn dispatch_control<A: ControlActions>(buf: &[u8], actions: &A) -> bool {
             }
             None => false,
         }
-    } else if buf.starts_with(OPEN_JOURNAL_VERB) || buf.starts_with(OPEN_JOURNAL_LINK_VERB) {
-        actions.open_journal();
+    } else if buf.starts_with(OPEN_JOURNAL_VERB) {
+        actions.open_journal(false);
+        true
+    } else if buf.starts_with(OPEN_JOURNAL_LINK_VERB) {
+        actions.open_journal(true);
         true
     } else if buf.starts_with(SURFACE_ABOUT_VERB) {
         actions.open_about();
@@ -2067,7 +2074,7 @@ mod tests {
         impl ControlActions for Rec {
             fn open_settings(&self) {}
             fn open_about(&self) {}
-            fn open_journal(&self) {
+            fn open_journal(&self, _: bool) {
                 self.journal.store(true, Ordering::SeqCst);
             }
             fn reload_setup(&self) {}
@@ -2100,6 +2107,7 @@ mod tests {
         settings: std::sync::atomic::AtomicUsize,
         about: std::sync::atomic::AtomicUsize,
         journal: std::sync::atomic::AtomicUsize,
+        explicit: std::sync::atomic::AtomicBool,
         social_join: std::sync::atomic::AtomicUsize,
         reload_setup: std::sync::atomic::AtomicUsize,
     }
@@ -2110,6 +2118,7 @@ mod tests {
                 settings: std::sync::atomic::AtomicUsize::new(0),
                 about: std::sync::atomic::AtomicUsize::new(0),
                 journal: std::sync::atomic::AtomicUsize::new(0),
+                explicit: std::sync::atomic::AtomicBool::new(false),
                 social_join: std::sync::atomic::AtomicUsize::new(0),
                 reload_setup: std::sync::atomic::AtomicUsize::new(0),
             }
@@ -2124,7 +2133,9 @@ mod tests {
         fn open_about(&self) {
             self.about.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         }
-        fn open_journal(&self) {
+        fn open_journal(&self, explicit_link: bool) {
+            self.explicit
+                .store(explicit_link, std::sync::atomic::Ordering::SeqCst);
             self.journal
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         }
@@ -2147,7 +2158,7 @@ mod tests {
         impl ControlActions for Tiles {
             fn open_settings(&self) {}
             fn open_about(&self) {}
-            fn open_journal(&self) {
+            fn open_journal(&self, _: bool) {
                 panic!("a tile verb opened the journal");
             }
             fn reload_setup(&self) {}
@@ -2180,7 +2191,7 @@ mod tests {
         impl ControlActions for Dark {
             fn open_settings(&self) {}
             fn open_about(&self) {}
-            fn open_journal(&self) {}
+            fn open_journal(&self, _: bool) {}
             fn reload_setup(&self) {
                 panic!("inactive setup dispatched");
             }
@@ -2188,6 +2199,32 @@ mod tests {
         assert!(!dispatch_control(RELOAD_SETUP_VERB, &Dark));
         assert_eq!(control_ack_after_dispatch(RELOAD_SETUP_VERB, &Dark), None);
         assert!(dispatch_control(SURFACE_SETTINGS_VERB, &Dark));
+    }
+
+    #[test]
+    fn warm_journal_dispatch_keeps_link_intent_through_ack() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let actions = MockActions::new();
+        for (arg, explicit) in [
+            ("solstone://journal", true),
+            ("--open-journal", false),
+            ("solstone://open#a-_Z09", true),
+        ] {
+            let plan = journal_target::plan_launch_ingress(&[arg]);
+            assert!(plan.journal_link || plan.open_journal());
+            let verb = plan.warm_journal_verb();
+            assert_eq!(
+                control_ack_after_dispatch(verb, &actions),
+                Some(CONTROL_ACK)
+            );
+            assert_eq!(actions.journal.swap(0, SeqCst), 1);
+            assert_eq!(actions.explicit.load(SeqCst), explicit);
+        }
+        assert_eq!(
+            control_ack_after_dispatch(b"open-unknown\n", &actions),
+            None
+        );
+        assert_eq!(actions.journal.load(SeqCst), 0);
     }
 
     #[test]

@@ -160,6 +160,15 @@ impl LaunchIngressPlan {
         self.open_journal_cli || self.open_journal_deep_link
     }
 
+    /// A root URI has no stored page, but is still an explicit click.
+    pub fn warm_journal_verb(&self) -> &'static [u8] {
+        if self.journal_link || self.open_journal_deep_link {
+            crate::OPEN_JOURNAL_LINK_VERB
+        } else {
+            crate::OPEN_JOURNAL_VERB
+        }
+    }
+
     /// Whether an unacknowledged warm second-instance handoff should display a
     /// modal failure notice. Interactive deep links do; CLI `--open-journal`
     /// stays non-blocking so headless automation gets a nonzero exit cleanly.

@@ -397,9 +397,11 @@ pub fn open_dashboard_settings(app: &tauri::AppHandle) -> tauri::Result<()> {
     open_settings_internal(app, "dashboard-lock")
 }
 
-fn open_settings_internal(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()> {
-    let destination = destination.to_string();
-    on_ui_thread(app, move |app| build_settings(&app, &destination))
+pub(crate) fn open_settings_internal(
+    app: &tauri::AppHandle,
+    destination: &'static str,
+) -> tauri::Result<()> {
+    on_ui_thread(app, move |app| build_settings(&app, destination))
 }
 
 fn on_ui_thread(
@@ -439,12 +441,68 @@ impl MinimizedTracker {
     }
 }
 
-fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()> {
+// There is one settings window. A second click can arrive before its listener
+// exists. Only the latest selection belongs to that window.
+#[derive(Default)]
+struct SettingsNavigation {
+    listening: bool,
+    pending: Option<&'static str>,
+}
+
+impl SettingsNavigation {
+    fn begin(&mut self, destination: &'static str) -> String {
+        *self = Self::default();
+        format!("index.html?route={destination}")
+    }
+
+    fn select(&mut self, destination: &'static str) -> Option<&'static str> {
+        if self.listening {
+            return Some(destination);
+        }
+        self.pending = Some(destination);
+        None
+    }
+
+    fn ready(&mut self) -> Option<&'static str> {
+        self.listening = true;
+        self.pending.take()
+    }
+}
+
+static SETTINGS_NAV: std::sync::Mutex<SettingsNavigation> =
+    std::sync::Mutex::new(SettingsNavigation {
+        listening: false,
+        pending: None,
+    });
+
+#[tauri::command]
+pub fn settings_navigation_ready(window: WebviewWindow) -> Option<&'static str> {
+    if window.label() != "settings" {
+        return None;
+    }
+    SETTINGS_NAV
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .ready()
+}
+
+fn navigate_settings(window: &WebviewWindow, destination: &'static str) -> tauri::Result<()> {
+    let target = SETTINGS_NAV
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .select(destination);
+    if let Some(target) = target {
+        window.emit("settings://navigate", target)?;
+    }
+    Ok(())
+}
+
+fn build_settings(app: &tauri::AppHandle, destination: &'static str) -> tauri::Result<()> {
     if let Some(window) = app.get_webview_window("settings") {
         let _ = window.unminimize();
         window.set_focus()?;
         // Focus alone is not navigation. The same event opens the deck or a source page.
-        let _ = window.emit("settings://navigate", destination);
+        navigate_settings(&window, destination)?;
         tracing::info!(
             target: "window",
             label = "settings",
@@ -454,23 +512,11 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
         return Ok(());
     }
 
-    let url = if destination == "sources" {
-        WebviewUrl::App("index.html?route=sources".into())
-    } else if matches!(
-        destination,
-        "audio"
-            | "screen"
-            | "browsers"
-            | "obsidian"
-            | "screenshots"
-            | "import"
-            | "updates"
-            | "dashboard-lock"
-    ) {
-        WebviewUrl::App(format!("index.html?route={destination}").into())
-    } else {
-        WebviewUrl::App("index.html".into())
-    };
+    let route = SETTINGS_NAV
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .begin(destination);
+    let url = WebviewUrl::App(route.into());
 
     // The system frame stays, without its bar: `window_top` draws the strip
     // and the buttons over the page. It shows once they are there.
@@ -511,7 +557,7 @@ fn build_settings(app: &tauri::AppHandle, destination: &str) -> tauri::Result<()
         if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
             crate::import::add_paths(teardown_app.clone(), paths.clone());
             if let Some(window) = teardown_app.get_webview_window("settings") {
-                let _ = window.emit("settings://navigate", "import");
+                let _ = navigate_settings(&window, "import");
             }
         }
         if matches!(
@@ -567,25 +613,9 @@ pub fn show_home(app: &tauri::AppHandle) -> tauri::Result<()> {
     })
 }
 
-/// Open (or focus) the Settings window on the deck. Same destination as [`open_settings`].
-pub fn open_settings_sources(app: &tauri::AppHandle) -> tauri::Result<()> {
-    open_settings_internal(app, "sources")
-}
-
 /// Open (or focus) the Settings window on the updates page.
 pub fn open_settings_updates(app: &tauri::AppHandle) -> tauri::Result<()> {
     open_settings_internal(app, "updates")
-}
-
-/// Open (or focus) the Settings window on one source's page.
-pub fn open_settings_source(app: &tauri::AppHandle, source: &str) -> tauri::Result<()> {
-    let destination = match source {
-        "audio" | "screen" | "browsers" | "obsidian" | "screenshots" | "folders" | "import" => {
-            source
-        }
-        _ => "sources",
-    };
-    open_settings_internal(app, destination)
 }
 
 /// Outcome returned by [`open_journal_locked`].
@@ -2557,6 +2587,27 @@ fn build_about(app: &tauri::AppHandle) -> tauri::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settings_navigation_keeps_only_the_latest_selection_for_this_window() {
+        let mut nav = SettingsNavigation::default();
+        for (route, expected) in [
+            (crate::tray::attention_route("folders"), "folders"),
+            (crate::tray::attention_route("Obsidian"), "obsidian"),
+            ("updates", "updates"),
+        ] {
+            assert_eq!(nav.begin(route), format!("index.html?route={expected}"));
+            assert_eq!(nav.select("audio"), None);
+            assert_eq!(nav.select("import"), None);
+            assert_eq!(nav.ready(), Some("import"));
+            assert_eq!(nav.ready(), None);
+            assert_eq!(nav.select(route), Some(expected));
+        }
+        nav.begin("updates");
+        nav.select("folders");
+        nav.begin("sources");
+        assert_eq!(nav.ready(), None);
+    }
 
     #[test]
     fn journal_titles_format_mark_unavailable_and_masked_copy() {

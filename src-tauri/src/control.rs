@@ -6,9 +6,8 @@ use std::time::Duration;
 
 use observer_contract::CONTROL_PIPE_PREFIX;
 use observer_model::{
-    control_ack_after_dispatch, send_control_over, ControlActions, OPEN_JOURNAL_LINK_VERB,
-    OPEN_JOURNAL_VERB, OPEN_SOCIAL_JOIN_VERB, RELOAD_SETUP_VERB, SURFACE_ABOUT_VERB,
-    SURFACE_SETTINGS_VERB,
+    control_ack_after_dispatch, send_control_over, ControlActions, OPEN_SOCIAL_JOIN_VERB,
+    RELOAD_SETUP_VERB, SURFACE_ABOUT_VERB, SURFACE_SETTINGS_VERB,
 };
 use platform_win::browser_pipe::{
     client_is_current_session, connect_sync, session_pipe_name, PipeListener, PipeScope,
@@ -26,12 +25,8 @@ pub fn signal_surface() -> bool {
     signal(SURFACE_SETTINGS_VERB)
 }
 
-pub fn signal_open_journal() -> bool {
-    signal(OPEN_JOURNAL_VERB)
-}
-
-pub fn signal_journal_link() -> bool {
-    signal(OPEN_JOURNAL_LINK_VERB)
+pub fn signal_open_journal(verb: &[u8]) -> bool {
+    signal(verb)
 }
 
 pub fn signal_social_join() -> bool {
@@ -88,11 +83,6 @@ fn signal(verb: &[u8]) -> bool {
     send_control_over(stream, verb).is_ok()
 }
 
-#[cfg(test)]
-pub(crate) fn control_requests_open_journal(buf: &[u8]) -> bool {
-    buf.starts_with(OPEN_JOURNAL_VERB)
-}
-
 struct TauriControlActions {
     app: tauri::AppHandle,
 }
@@ -115,10 +105,10 @@ impl ControlActions for TauriControlActions {
         });
     }
 
-    fn open_journal(&self) {
+    fn open_journal(&self, explicit_link: bool) {
         let app = self.app.clone();
         tokio::spawn(async move {
-            crate::journal_links::open(app, true).await;
+            crate::journal_links::open(app, explicit_link).await;
         });
     }
 
@@ -641,7 +631,6 @@ mod tests {
 
     #[tokio::test]
     async fn open_journal_from_control_while_awaiting_opens_settings() {
-        assert!(control_requests_open_journal(b"open-journal\n"));
         let state = test_app_state(None);
         state.sync.lock().unwrap().pairing.phase =
             observer_model::PairingPhase::AwaitingConfirmation;

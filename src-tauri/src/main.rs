@@ -389,16 +389,6 @@ fn main() -> ExitCode {
         std::env::var("RUST_LOG").ok().as_deref(),
     );
     log_restore(&interrupted);
-    app::run(
-        open_view,
-        surface_on_launch,
-        ingress_plan.open_journal(),
-        ingress_plan.open_journal_deep_link,
-        reload_setup,
-        ingress_plan.journal_link,
-        ingress_plan.social_join,
-        ingress_plan.web_tile,
-        ingress_plan.notice,
-    );
+    app::run(open_view, surface_on_launch, reload_setup, ingress_plan);
     ExitCode::SUCCESS
 }

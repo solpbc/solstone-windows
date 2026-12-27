@@ -580,6 +580,15 @@ fn local_count_key(
         .then(|| (dump.segment_dir.clone(), dump.storage.is_some()))
 }
 
+// Copy just the live queue fields. A pairing can change independently.
+fn copy_queue_status(target: &mut SyncSnapshot, source: &SyncSnapshot) {
+    target.upload = source.upload.clone();
+    target.imports_waiting = source.imports_waiting;
+    target.imports_ready_to_review = source.imports_ready_to_review;
+    target.imports_need_owner = source.imports_need_owner;
+    target.imports_held_for_journal = source.imports_held_for_journal;
+}
+
 /// Overlay shared sync fields (including `upload` counters/sources so non-`rx`
 /// wakeups never clobber fresh values with a stale watch snapshot), non-segment
 /// waiting counts, canonical deduped `waiting_sources`, and active transfer state.
@@ -590,10 +599,7 @@ pub(crate) fn apply_sync_overlay(
     actively_transferring: bool,
 ) {
     if let Ok(sync) = shared_sync.lock() {
-        dump.sync.upload = sync.upload.clone();
-        dump.sync.imports_waiting = sync.imports_waiting;
-        dump.sync.imports_ready_to_review = sync.imports_ready_to_review;
-        dump.sync.imports_need_owner = sync.imports_need_owner;
+        copy_queue_status(&mut dump.sync, &sync);
     }
     let mut other_waiting = sources
         .browsers
@@ -686,10 +692,7 @@ fn teardown_engine_watch_closed(
         })
         .unwrap_or_default();
     if let Ok(shared) = shared_sync.lock() {
-        sync.upload = shared.upload.clone();
-        sync.imports_waiting = shared.imports_waiting;
-        sync.imports_ready_to_review = shared.imports_ready_to_review;
-        sync.imports_need_owner = shared.imports_need_owner;
+        copy_queue_status(&mut sync, &shared);
     }
     sync.journal_link = None;
     sync.actively_transferring = false;
@@ -817,14 +820,17 @@ fn open_source_counters(data_root: &std::path::Path) -> Option<source_counters::
 pub fn run(
     open_view: Option<observer_model::View>,
     surface_on_launch: bool,
-    open_journal_on_launch: bool,
-    journal_deep_link_on_launch: bool,
     reload_setup: bool,
-    journal_link_on_launch: bool,
-    social_join_on_launch: bool,
-    web_tile_on_launch: Option<String>,
-    notice_on_launch: Option<String>,
+    ingress: observer_model::journal_target::LaunchIngressPlan,
 ) {
+    let open_journal_on_launch = ingress.open_journal();
+    let warm_journal_verb = ingress.warm_journal_verb();
+    let show_failure = ingress.show_failure_on_unacknowledged();
+    let journal_link_on_launch = ingress.journal_link;
+    let social_join_on_launch = ingress.social_join;
+    let web_tile_on_launch = ingress.web_tile;
+    let notice_on_launch = ingress.notice;
+    drop(ingress.steps);
     tracing::info!(
         target: "lifecycle",
         version = env!("CARGO_PKG_VERSION"),
@@ -870,6 +876,7 @@ pub fn run(
             crate::logs::save_recent_logs,
             crate::ipc::open_settings,
             crate::ipc::settings_is_minimized,
+            crate::windows::settings_navigation_ready,
             crate::ipc::open_about,
             crate::ipc::open_journal,
             crate::ipc::log_frontend_error,
@@ -987,14 +994,14 @@ pub fn run(
                     } else if social_join_on_launch {
                         crate::control::signal_social_join()
                     } else if journal_link_on_launch {
-                        crate::control::signal_journal_link()
+                        crate::control::signal_open_journal(warm_journal_verb)
                     } else if let Some(tile_id) = &web_tile_on_launch {
                         // An app without tiles brought Settings forward here.
                         crate::control::signal_web_tile(tile_id) || crate::control::signal_surface()
                     } else if reload_setup {
                         crate::control::signal_reload_setup()
                     } else if open_journal_on_launch {
-                        crate::control::signal_open_journal()
+                        crate::control::signal_open_journal(warm_journal_verb)
                     } else if let Some(view) = open_view {
                         // `--open-view` has to mean the same thing whether or not
                         // the app is already running. This branch used to fall
@@ -1015,11 +1022,7 @@ pub fn run(
                     // result. This instance owns no engine or capture tasks:
                     // clean up Tauri before returning the exact client result.
                     app.handle().cleanup_before_exit();
-                    if (journal_link_on_launch
-                        || social_join_on_launch
-                        || journal_deep_link_on_launch)
-                        && !acknowledged
-                    {
+                    if show_failure && !acknowledged {
                         crate::journal_links::show_failure();
                     }
                     std::process::exit(control_client_exit_code(acknowledged));
@@ -1551,10 +1554,7 @@ pub fn run(
                             sync.syncing_lingers = syncing_lingers;
                         }
                         if let Ok(mut h) = health.lock() {
-                            h.sync.upload = dump.sync.upload.clone();
-                            h.sync.imports_waiting = dump.sync.imports_waiting;
-                            h.sync.imports_ready_to_review = dump.sync.imports_ready_to_review;
-                            h.sync.imports_need_owner = dump.sync.imports_need_owner;
+                            copy_queue_status(&mut h.sync, &dump.sync);
                             h.sync.journal_link = link;
                             h.sync.other_waiting = dump.sync.other_waiting;
                             h.sync.waiting_sources = dump.sync.waiting_sources.clone();
@@ -2663,6 +2663,7 @@ mod tests {
                 ..Default::default()
             },
             imports_waiting: 4,
+            imports_held_for_journal: true,
             ..Default::default()
         }));
         // Simulate a stale `rx` snapshot with zero upload counts on a non-rx wakeup.
@@ -2688,6 +2689,8 @@ mod tests {
         assert_eq!(stale.sync.upload.quarantined_segments, 3);
         assert_eq!(stale.sync.other_waiting, 4);
         assert_eq!(stale.sync.total_waiting(), 10);
+        assert!(stale.sync.imports_held_for_journal);
+        assert_eq!(stale.sync.pairing.phase, PairingPhase::Paired);
         assert!(stale.sync.actively_transferring);
         assert_eq!(
             stale.sync.waiting_sources,
