@@ -710,6 +710,7 @@ fn teardown_engine_watch_closed(
         exclusions,
         storage: None,
         pause: None,
+        pause_save_error: None,
         views,
         pump_degraded,
         listener_faults,
