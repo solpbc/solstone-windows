@@ -1746,17 +1746,19 @@ impl Engine {
         }
     }
 
-    /// Confirm setup (or "bring in older files") for one folder. Transitions
-    /// the folder to `On` and enqueues eligible existing files within `span`
-    /// without re-sending items already delivered to this journal.
+    /// Confirm setup or bring in older files without resuming a paused folder.
+    /// Queue eligible files within `span` that haven't gone to this journal yet.
     pub fn confirm_folder(&mut self, folder_id: &str, span: Span) -> Result<(), String> {
-        self.read_photos_again(folder_id, true);
         let idx = self
             .ledger
             .folders
             .iter()
             .position(|f| f.id == folder_id)
             .ok_or_else(|| "not_found".to_owned())?;
+        if self.ledger.folders[idx].mode == FolderMode::Off {
+            return Err("off".into());
+        }
+        self.read_photos_again(folder_id, true);
         if !self.ledger.folders[idx].kinds.any_selected() {
             return Err("no_kinds_selected".into());
         }
@@ -1789,7 +1791,7 @@ impl Engine {
         let photo_walk_snapshot = (opted_in && kinds.photos).then(|| PendingPhotoWalk::of(&walk));
 
         let folder = &mut self.ledger.folders[idx];
-        folder.mode = if folder.held_paused {
+        folder.mode = if folder.held_paused || folder.mode == FolderMode::Paused {
             FolderMode::Paused
         } else {
             FolderMode::On

@@ -968,6 +968,40 @@ mod tests {
     }
 
     #[test]
+    fn bringing_in_older_files_keeps_a_paused_folder_paused_and_an_off_one_off() {
+        let mut f = NoteFolder::new("A");
+        let id = f.engine.folders()[0].id.clone();
+        f.platform.set_file_id("old.md", "id-old");
+        f.write("old.md", "old", f.platform.now_ms() - 60 * 86_400_000);
+        f.engine.confirm_folder(&id, Span::ThirtyDays).unwrap();
+        assert!(f.take().is_empty());
+        assert!(f.engine.pause_folder(&id));
+        f.platform.reset_walk_probe_counts();
+        f.engine.confirm_folder(&id, Span::All).unwrap();
+        assert!(f.platform.zone_read_count() > 0);
+        assert_eq!(f.engine.folders()[0].mode, FolderMode::Paused);
+        f.save("new.md", "new");
+        assert!(f.take().is_empty());
+        f.reopen();
+        assert!(f.engine.resume_folder(&id));
+        let mut went = f.take();
+        went.sort();
+        assert_eq!(
+            went,
+            [
+                sent("added", "new.md", Some("new")),
+                sent("added", "old.md", Some("old")),
+            ]
+        );
+        assert!(f.engine.turn_off_folder(&id));
+        f.platform.reset_walk_probe_counts();
+        assert!(f.engine.confirm_folder(&id, Span::All).is_err());
+        assert_eq!(f.platform.zone_read_count(), 0);
+        assert_eq!(f.engine.folders()[0].mode, FolderMode::Off);
+        assert!(f.take().is_empty());
+    }
+
+    #[test]
     fn a_note_renamed_and_edited_before_the_next_look_sends_its_new_text() {
         let mut f = NoteFolder::new("one\n");
         f.save("plain.md", "same\n");
