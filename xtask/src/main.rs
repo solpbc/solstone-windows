@@ -13,7 +13,7 @@
 //! - `rust-release-manifest prove-native` — install and smoke one exact signed finalized candidate.
 //! - `purity-check` — fail if the `windows` family reaches any strict workspace member's shipped graph (every member except the reviewed Windows-capable exception set), even target-gated; members come from `cargo metadata`, with normal/build traversal under `--target all --all-features`.
 //! - `version-gate [--root <path>]` — resolve the product version from cargo metadata and verify every committed release version surface.
-//! - `dev` — developer convenience launcher (stub).
+//! - `dev` — unavailable (exit 2).
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -74,7 +74,7 @@ fn main() -> ExitCode {
         Some("dev") => cmd_dev(),
         _ => {
             eprintln!(
-                "usage: cargo xtask <advisory-audit | contract [--check] | observer-contract check | rust-release-manifest <check | advisory-config --db-root <isolated-absolute-path> --out <path> | finalize --expected-release-commit <40hex> [--sign] [--delta-base-full <basename> ...] | prove-native --release-dir <candidate>> | purity-check | rust-notices check | version-gate [--root <path>] | dev>\n  advisory-audit: verify the signed advisory packet and bundle, then check the locked graph offline\n  contract [--check]: generate or verify the AutomationId/state-token and setup-handoff contracts\n  observer-contract check: verify the vendored observer-client authority bundle\n  rust-release-manifest check: offline manifest and current-bundle verification selected by MANIFEST or RELEASE_DIR\n  rust-release-manifest advisory-config: materialize the deterministic isolated advisory policy\n  rust-release-manifest finalize: source-bound build-to-finalize transaction; selection JSON is read from stdin\n  rust-release-manifest prove-native: install and smoke one exact signed finalized candidate\n  rust-notices check: verify committed Rust dependency notices match Cargo.lock\n  version-gate [--root <path>]: verify every committed release version surface"
+                "usage: cargo xtask <advisory-audit | contract [--check] | observer-contract check | rust-release-manifest <check | advisory-config --db-root <isolated-absolute-path> --out <path> | finalize --expected-release-commit <40hex> [--sign] [--delta-base-full <basename> ...] | prove-native --release-dir <candidate>> | purity-check | rust-notices check | version-gate [--root <path>]>\n  advisory-audit: verify the signed advisory packet and bundle, then check the locked graph offline\n  contract [--check]: generate or verify the AutomationId/state-token and setup-handoff contracts\n  observer-contract check: verify the vendored observer-client authority bundle\n  rust-release-manifest check: offline manifest and current-bundle verification selected by MANIFEST or RELEASE_DIR\n  rust-release-manifest advisory-config: materialize the deterministic isolated advisory policy\n  rust-release-manifest finalize: source-bound build-to-finalize transaction; selection JSON is read from stdin\n  rust-release-manifest prove-native: install and smoke one exact signed finalized candidate\n  rust-notices check: verify committed Rust dependency notices match Cargo.lock\n  version-gate [--root <path>]: verify every committed release version surface"
             );
             ExitCode::from(2)
         }
@@ -666,6 +666,6 @@ fn cmd_purity_check() -> ExitCode {
 }
 
 fn cmd_dev() -> ExitCode {
-    eprintln!("xtask dev: developer launcher (not yet implemented)");
-    ExitCode::SUCCESS
+    eprintln!("xtask dev: developer launcher is not implemented");
+    ExitCode::from(2)
 }

@@ -36,10 +36,8 @@
 # package proof selects this automatically; requires the full explicit proof
 # argument set so it cannot silently use an existing owner's installed app.
 #
-# -FailInject: after the app reaches observing, stop the Windows Audio service so
-# the (required) system-audio source faults, then assert the observer honestly
-# leaves observing. Needs privilege to stop the service; if unavailable, the
-# driver's --selftest still proves the drop-detection logic.
+# -FailInject: the driver checks running system audio and the Settings render,
+# stops Windows Audio, checks for the drop and restores the service.
 #
 # ASCII-only by policy: Windows PowerShell 5.1 reads non-BOM .ps1 in the system
 # codepage, so smart punctuation can corrupt and break parsing.
@@ -58,6 +56,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+if ($FailInject -and $SelftestOnly) { throw "-FailInject cannot use -SelftestOnly" }
 
 $ProofArgumentNames = @("AppExe", "ExpectedVersion", "ExpectedSha256", "DisableInstalledFallback")
 $ProofArgumentCount = @($ProofArgumentNames | Where-Object { $PSBoundParameters.ContainsKey($_) }).Count
@@ -245,7 +245,7 @@ $AppLaunchLines += "`"$AppExe`" --open-view settings"
 Set-Content -Path $AppLaunchCmd -Value $AppLaunchLines -Encoding ASCII
 Invoke-InSession1 "solstone-smoke-app" $AppLaunchCmd ""
 
-if ($NativeProofMode) {
+if ($NativeProofMode -or $FailInject) {
     $deadline = (Get-Date).AddSeconds($TimeoutSecs)
     $CandidatePid = $null
     do {
@@ -255,6 +255,8 @@ if ($NativeProofMode) {
     } while ((Get-Date) -lt $deadline)
     if ($null -eq $CandidatePid) { throw "candidate never owned health listener: $OwnerFailure" }
     Assert-HealthOwner
+}
+if ($NativeProofMode) {
     $Readiness = (Invoke-SolstoneHealthRequest -Endpoint $ResolvedHealth -TimeoutMs 5000 -ExpectedPid $CandidatePid).Content | ConvertFrom-Json
     Assert-HealthOwner
     $ProveFreshState = Select-SmokeFreshState -Setup $Readiness.setup -RequestedFresh ([bool]$FreshState)
@@ -275,20 +277,7 @@ $GateArgs = @(
 )
 if ($ProveFreshState) { $GateArgs += "--fresh-state" }
 if ($FailInject) {
-    # Wait for observing, then kill system audio (stop the audio service), then
-    # run the driver in --fail-inject mode to assert the honest drop.
-    Write-Host "=== fail-inject: waiting for observing, then stopping Windows Audio ==="
-    & $DriverExe @GateArgs
-    if ($LASTEXITCODE -ne 0) { throw "precondition (reach observing + render) failed ($LASTEXITCODE)" }
-    try { Stop-Service -Name Audiosrv -Force -ErrorAction Stop; Write-Host "stopped Audiosrv" }
-    catch {
-        # Exit 3 = SKIPPED, distinct from pass (0) and fail (1): a validation mode
-        # that could not inject must not report green.
-        $SmokeExit = 3
-        $SmokeSkipped = $true
-        throw "could not stop Audiosrv ($_): live fail-injection needs privilege; SKIPPED (exit 3) -- selftest covers the decision logic"
-    }
-    $GateArgs += "--fail-inject"
+    $GateArgs += @("--fail-inject", "--stop-audio", "$CandidatePid")
 }
 
 # Run the load-bearing gate directly in this script's session, which the check
@@ -299,9 +288,11 @@ Write-Host "=== run health/render gate ==="
 & $DriverExe @GateArgs
 $GateExit = $LASTEXITCODE
 
-# Restore audio if we stopped it.
-if ($FailInject) { try { Start-Service -Name Audiosrv } catch {} }
-
+if ($FailInject -and $GateExit -eq 3) {
+    $SmokeExit = 3
+    $SmokeSkipped = $true
+    throw "SKIPPED (exit 3): could not interrupt Windows Audio"
+}
 if ($GateExit -ne 0) {
     $SmokeExit = $GateExit
     throw "gate exit $GateExit"
@@ -406,7 +397,6 @@ schtasks /End /TN "solstone-smoke-tier1" 2>$null | Out-Null
 Remove-Task "solstone-smoke-tier1"
 Remove-Task "solstone-smoke-app"
 Remove-Task "solstone-smoke-about"
-if ($FailInject) { try { Start-Service -Name Audiosrv } catch {} }
 if ($NativeProofMode) {
     $CleanupErrors = @()
     # The proof root is fresh per run, so its path identifies our instance exactly.

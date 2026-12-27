@@ -21,9 +21,8 @@
 // Modes:
 //   (default)        await observing (Tier 0), do the Tier-1 interaction, exit 0.
 //   --fresh-state    require ready/all-off and the initial setup step.
-//   --fail-inject    after observing, expect app_state to leave observing
-//                    (a required source was killed externally) -> exit 0;
-//                    if it dishonestly stays observing past the timeout -> non-0.
+//   --fail-inject    await active system audio and render, then its loss.
+//   --stop-audio PID with --fail-inject, interrupt Windows Audio for this test.
 //   --skip-tier1     run only the deterministic health/render gate.
 //   --tier1-only     run only the bounded advisory FlaUI/UIA native-chrome pass.
 //   --open-journal-only
@@ -34,6 +33,8 @@
 
 using System;
 using System.Diagnostics;
+using System.ServiceProcess;
+using Map = System.Collections.Generic.Dictionary<string, object>;
 using System.IO;
 using System.IO.Pipes;
 using System.Linq;
@@ -56,7 +57,8 @@ namespace Solstone.Harness
         private const int Ok = 0;
         private const int TimeoutNotObserving = 2;
         private const int Tier1WindowNotFound = 3;
-        private const int FailInjectStayedObserving = 4;
+        private const int InjectionSkipped = 3;
+        private const int NoAudioDrop = 4;
         private const int ContractIdMissing = 5;
         private const int SelftestFailed = 6;
         private const int UsageError = 7;
@@ -130,20 +132,16 @@ namespace Solstone.Harness
 
                 if (opts.FailInject)
                 {
-                    // Precondition: must be observing first, else the injection proves nothing.
-                    if (!PollUntil(opts, dump => Health.AppState(dump) == observing))
+                    if (!endpoint.IsNamedPipe)
                     {
-                        Log("FAIL: never reached observing before fail-injection");
-                        return TimeoutNotObserving;
+                        Log("FAIL: injection requires a named pipe to verify the health process");
+                        return UsageError;
                     }
-                    Log("reached observing; now expecting it to drop (a required source was killed)");
-                    if (PollUntil(opts, dump => Health.AppState(dump) != observing))
-                    {
-                        Log($"OK: observer honestly left observing (now '{LastState}') after the source was killed");
-                        return Ok;
-                    }
-                    Log("FAIL: observer dishonestly stayed observing after a required source died");
-                    return FailInjectStayedObserving;
+                    endpoint.ServerPid = opts.StopAudioPid;
+                    return CheckAudioDrop(
+                        predicate => PollUntil(opts, predicate), observing,
+                        opts.RenderView, contract.RenderedToken(),
+                        opts.StopAudioPid == 0 ? null : InterruptAudio);
                 }
 
                 // Fresh proof requires ready, all-off state; capture checks still
@@ -196,6 +194,69 @@ namespace Solstone.Harness
                 Log("EXCEPTION");
                 Log(ex.ToString());
                 return Exception;
+            }
+        }
+
+        private static int CheckAudioDrop(Func<Func<string, bool>, bool> poll,
+            string observing, string view, string rendered, Func<Func<int>, int>? interrupt)
+        {
+            if (!poll(dump => Health.AudioState(dump, observing, false)
+                && Health.ViewState(dump, view) == rendered))
+            {
+                Log("FAIL: expected active system audio and a rendered view. Enable system audio alone for this check.");
+                return TimeoutNotObserving;
+            }
+
+            Log("System audio active and view rendered. Waiting for audio interruption.");
+            int CheckDrop()
+            {
+                if (poll(dump => Health.AudioState(dump, observing, true))) return Ok;
+                Log($"FAIL: no confirmed system audio drop (last state '{LastState}'). Another active source can keep the app observing.");
+                return NoAudioDrop;
+            }
+            return interrupt == null ? CheckDrop() : interrupt(CheckDrop);
+        }
+
+        private static int InterruptAudio(Func<int> check)
+        {
+            using var audio = new ServiceController("Audiosrv");
+            var limit = TimeSpan.FromSeconds(20);
+            var attempted = false;
+            try
+            {
+                try
+                {
+                    if (audio.Status != ServiceControllerStatus.Running || !audio.CanStop ||
+                        audio.DependentServices.Any(s => s.Status != ServiceControllerStatus.Stopped))
+                    {
+                        Log("SKIPPED: Windows Audio cannot be stopped independently");
+                        return InjectionSkipped;
+                    }
+                    attempted = true;
+                    audio.Stop();
+                    audio.WaitForStatus(ServiceControllerStatus.Stopped, limit);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)
+                {
+                    Log("SKIPPED: could not stop Windows Audio: " + ex.Message);
+                    return InjectionSkipped;
+                }
+                var result = check();
+                audio.Refresh();
+                if (audio.Status != ServiceControllerStatus.Stopped)
+                    throw new InvalidOperationException("Windows Audio restarted during the check");
+                return result;
+            }
+            finally
+            {
+                if (attempted)
+                {
+                    audio.Refresh();
+                    if (audio.Status == ServiceControllerStatus.StopPending)
+                        audio.WaitForStatus(ServiceControllerStatus.Stopped, limit);
+                    if (audio.Status == ServiceControllerStatus.Stopped) audio.Start();
+                    audio.WaitForStatus(ServiceControllerStatus.Running, limit);
+                }
             }
         }
 
@@ -371,12 +432,48 @@ namespace Solstone.Harness
             failures += Expect("view state (no views map -> null)", Health.ViewState(noViewsDump, "settings") == null);
             failures += Expect("view state (absent key -> null)", Health.ViewState(renderedDump, "about") == null);
 
-            // Fail-inject decision: a faulted required source means the honest dump
-            // must NOT be observing -> the drop-detected predicate fires.
-            var faultedDump = "{\"app_state\":\"error\",\"sources\":[{\"kind\":\"system_audio\",\"status\":\"faulted\"}]}";
-            failures += Expect("fail-inject: error != observing (drop detected)", Health.AppState(faultedDump) != "observing");
-            failures += Expect("fail-inject: dishonest observing NOT a drop",
-                !(Health.AppState(observingDump) != "observing"));
+            var active = fresh.Replace("\"idle\"", "\"observing\"")
+                .Replace("\"system_audio\":false", "\"system_audio\":true")
+                .Replace("\"system_audio\",\"status\":\"inactive\"", "\"system_audio\",\"status\":\"active\"")
+                .Replace("\"app_state\":", "\"views\":{\"settings\":\"rendered\"},\"app_state\":");
+            var lost = active.Replace("\"active\"", "\"no_input_device\"").Replace("\"observing\"", "\"idle\"");
+            var retry = active.Replace("\"active\"", "\"inactive\"").Replace("\"observing\"", "\"starting\"");
+            var fault = active.Replace("\"active\"", "\"faulted\",\"reason\":\"unknown\",\"detail\":\"audio\"")
+                .Replace("\"observing\"", "\"error\"");
+            int Run(string before, params string[] after)
+            {
+                bool stopped = false;
+                return CheckAudioDrop(test => stopped ? after.Any(test) : test(before),
+                    c.ObservingToken(), "settings", c.RenderedToken(), check =>
+                    {
+                        if (stopped) throw new InvalidOperationException("duplicate interruption");
+                        stopped = true;
+                        return check();
+                    });
+            }
+            failures += Expect("audio: immediate loss", Run(active, lost) == Ok);
+            failures += Expect("audio: delayed retry", Run(active, active, retry) == Ok);
+            failures += Expect("audio: fault", Run(active, fault) == Ok);
+            string WithScreen(string dump) => dump.Replace("\"screen\":false", "\"screen\":true");
+            string Recording(string dump) => WithScreen(dump)
+                .Replace("\"screen\",\"status\":\"inactive\"", "\"screen\",\"status\":\"active\"");
+            failures += Expect("audio: fault while screen active", Run(Recording(active), Recording(fault)) == Ok);
+            failures += Expect("audio: screen starting", Run(WithScreen(active), WithScreen(lost).Replace("idle", "starting")) == Ok);
+            failures += Expect("audio: standalone needs both states",
+                CheckAudioDrop(test => test(lost), "observing", "settings", "rendered", null) == TimeoutNotObserving);
+            foreach (var before in new[] { fresh, lost, active.Replace("rendered", "pending"),
+                active.Replace("\"active\"", "\"inactive\""), active.Replace("\"system_audio\":true", "\"system_audio\":false") })
+                failures += Expect("audio: invalid precondition", Run(before, lost) == TimeoutNotObserving);
+            foreach (var after in new[] { active, "", "{", "{}", "null", lost.Replace("app_state", "other"),
+                lost.Replace("\"idle\"", "null"), lost.Replace("\"idle\"", "42"), lost.Replace("idle", "paused"),
+                lost.Replace("idle", "unknown"), lost.Replace("\"system_audio\":true", "\"system_audio\":false"),
+                lost.Replace("\"mic\"", "\"system_audio\""), retry.Replace("\"starting\"", "\"error\""),
+                fault.Replace("\"storage\":null", "\"storage\":{}"), fault.Replace("unknown", "write_failed"),
+                WithScreen(lost), Recording(retry), Recording(lost), Recording(lost.Replace("idle", "observing")) })
+                failures += Expect("audio: unproved drop", Run(active, after) == NoAudioDrop);
+            foreach (var mode in new[] { "--selftest", "--tier1-only", "--open-journal-only", "--fresh-state" })
+                failures += Expect("audio: reject " + mode,
+                    Options.Parse(new[] { "--contract", "c.json", "--fail-inject", mode }) == null);
 
             failures += Expect("sample contract has no compiled health endpoint", c.ResolveHealthEndpoint() == null);
             var tcpContract = Contract.Parse(
@@ -455,6 +552,7 @@ namespace Solstone.Harness
         public HealthEndpoint? ResolvedEndpoint;
         public int TimeoutSecs = 60;
         public bool FailInject;
+        public uint StopAudioPid;
         public bool FreshState;
         public bool Selftest;
         public bool SkipTier1;
@@ -475,6 +573,10 @@ namespace Solstone.Harness
                     case "--health-pipe": o.HealthPipe = Next(args, ref i); break;
                     case "--timeout-secs": o.TimeoutSecs = int.Parse(Next(args, ref i)); break;
                     case "--fail-inject": o.FailInject = true; break;
+                    case "--stop-audio":
+                        if (!uint.TryParse(Next(args, ref i), out o.StopAudioPid) || o.StopAudioPid == 0)
+                            return null;
+                        break;
                     case "--fresh-state": o.FreshState = true; break;
                     case "--selftest": o.Selftest = true; break;
                     case "--skip-tier1": o.SkipTier1 = true; break;
@@ -484,7 +586,7 @@ namespace Solstone.Harness
                     case "--render-view": o.RenderView = Next(args, ref i); break;
                     default:
                         Console.Error.WriteLine($"[driver] unknown arg '{args[i]}'");
-                        Console.Error.WriteLine("usage: solstone-driver --contract <path> [--health-pipe <pipe> | --health-url <url>] [--timeout-secs N] [--render-view settings|about] [--skip-tier1] [--tier1-only] [--open-journal-only] [--tier1-timeout-secs N] [--fail-inject | --fresh-state] | --selftest");
+                        Console.Error.WriteLine("usage: solstone-driver --contract <path> [--health-pipe <pipe> | --health-url <url>] [--timeout-secs N] [--render-view settings|about] [--skip-tier1] [--tier1-only] [--open-journal-only] [--tier1-timeout-secs N] [--fail-inject [--stop-audio PID] | --fresh-state] | --selftest");
                         return null;
                 }
             }
@@ -493,9 +595,10 @@ namespace Solstone.Harness
                 Console.Error.WriteLine("[driver] --health-url and --health-pipe cannot be used together");
                 return null;
             }
-            if (o.FreshState && o.FailInject)
+            if ((o.FailInject && (o.FreshState || o.Selftest || o.Tier1Only || o.OpenJournalOnly)) ||
+                (o.StopAudioPid != 0 && !o.FailInject))
             {
-                Console.Error.WriteLine("[driver] fresh all-off proof cannot inject a running-source fault");
+                Console.Error.WriteLine("[driver] audio interruption requires --fail-inject without another test mode");
                 return null;
             }
             if (!o.Selftest && string.IsNullOrEmpty(o.ContractPath))
@@ -508,7 +611,8 @@ namespace Solstone.Harness
 
         private static string Next(string[] args, ref int i)
         {
-            if (i + 1 >= args.Length) throw new ArgumentException("missing value for " + args[i]);
+            if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                throw new ArgumentException("missing value for " + args[i]);
             return args[++i];
         }
     }
@@ -516,6 +620,7 @@ namespace Solstone.Harness
     internal sealed class HealthEndpoint
     {
         public bool IsNamedPipe { get; }
+        public uint ServerPid;
         public string PipeName { get; }
         public string Path { get; }
         public string Url { get; }
@@ -708,7 +813,7 @@ namespace Solstone.Harness
         public static string? Fetch(HealthEndpoint endpoint)
         {
             return endpoint.IsNamedPipe
-                ? FetchPipe(endpoint.PipeName, endpoint.Path, DefaultTimeoutMs)
+                ? FetchPipe(endpoint, DefaultTimeoutMs)
                 : FetchTcp(endpoint.Url);
         }
 
@@ -732,8 +837,10 @@ namespace Solstone.Harness
             }
         }
 
-        public static string? FetchPipe(string fullPipeName, string path, int timeoutMs)
+        private static string? FetchPipe(HealthEndpoint endpoint, int timeoutMs)
         {
+            var fullPipeName = endpoint.PipeName;
+            var path = endpoint.Path;
             try
             {
                 if (string.IsNullOrEmpty(fullPipeName)
@@ -756,7 +863,7 @@ namespace Solstone.Harness
                     TokenImpersonationLevel.Identification))
                 {
                     client.Connect(Math.Max(1, timeoutMs));
-                    if (!VerifyServer(client.SafePipeHandle, expectedSid, expectedSession))
+                    if (!VerifyServer(client.SafePipeHandle, expectedSid, expectedSession, endpoint))
                     {
                         return null;
                     }
@@ -808,12 +915,12 @@ namespace Solstone.Harness
                 try { CancelIoEx(client.SafePipeHandle, IntPtr.Zero); } catch { }
                 try { client.Dispose(); } catch { }
                 ioTask.ContinueWith(t => { var _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
-                throw new TimeoutException("named pipe health I/O timed out");
+                throw new System.TimeoutException("named pipe health I/O timed out");
             }
             ioTask.GetAwaiter().GetResult();
         }
 
-        private static bool VerifyServer(SafeHandle pipeHandle, SecurityIdentifier expectedSid, uint expectedSession)
+        private static bool VerifyServer(SafeHandle pipeHandle, SecurityIdentifier expectedSid, uint expectedSession, HealthEndpoint endpoint)
         {
             if (!GetNamedPipeServerSessionId(pipeHandle, out uint serverSession) || serverSession != expectedSession)
             {
@@ -842,7 +949,9 @@ namespace Solstone.Harness
                 }
                 var sidPtr = Marshal.ReadIntPtr(buf);
                 if (sidPtr == IntPtr.Zero) return false;
-                return new SecurityIdentifier(sidPtr).Equals(expectedSid);
+                if (!new SecurityIdentifier(sidPtr).Equals(expectedSid)) return false;
+                if (endpoint.ServerPid == 0) endpoint.ServerPid = pid;
+                return endpoint.ServerPid == pid;
             }
             finally
             {
@@ -918,11 +1027,55 @@ namespace Solstone.Harness
             {
                 var root = (System.Collections.Generic.Dictionary<string, object>)
                     new JavaScriptSerializer().DeserializeObject(dumpJson);
-                return root.TryGetValue("app_state", out var v) ? v?.ToString() : null;
+                return root.TryGetValue("app_state", out var v) ? v as string : null;
             }
             catch
             {
                 return null;
+            }
+        }
+
+        // Match the loopback source and the phase it can produce. A pause,
+        // a storage failure or another source turning off is not audio loss.
+        public static bool AudioState(string dump, string observing, bool dropped)
+        {
+            Map? root;
+            try { root = new JavaScriptSerializer().DeserializeObject(dump) as Map; }
+            catch (ArgumentException) { return false; }
+            catch (InvalidOperationException) { return false; }
+            if (root == null || !root.TryGetValue("app_state", out var phase) ||
+                !root.TryGetValue("engine_ready", out var ready) || !Equals(ready, true) ||
+                !root.TryGetValue("pause", out var pause) || pause != null ||
+                !root.TryGetValue("storage", out var storage) || storage != null ||
+                !root.TryGetValue("setup", out var config) || !(config is Map setup) ||
+                !setup.TryGetValue("system_audio", out var on) || !Equals(on, true) ||
+                !root.TryGetValue("sources", out var rows) || !(rows is object[] sources)) return false;
+
+            var remaining = new System.Collections.Generic.HashSet<string>(
+                new[] { "mic", "system_audio", "screen", "desktop_activity" });
+            bool otherActive = false, otherPending = false;
+            Map? audio = null;
+            foreach (var row in sources)
+            {
+                if (!(row is Map source) || !source.TryGetValue("kind", out var key) ||
+                    !(key is string kind) || !remaining.Remove(kind) ||
+                    !source.TryGetValue("status", out var status) ||
+                    !setup.TryGetValue(kind, out var value) || !(value is bool enabled)) return false;
+                if (kind == "system_audio") audio = source;
+                else if (Equals(status, "inactive")) otherPending |= enabled;
+                else if (enabled && Equals(status, "active")) otherActive = true;
+                else if (!Equals(status, "no_input_device")) return false;
+            }
+            if (remaining.Count != 0 || audio == null) return false;
+            if (!dropped) return Equals(phase, observing) && Equals(audio["status"], "active");
+            switch (audio["status"])
+            {
+                case "inactive": return !otherActive && Equals(phase, "starting");
+                case "no_input_device": return !otherActive && Equals(phase, otherPending ? "starting" : "idle");
+                case "faulted": return Equals(phase, "error") &&
+                    audio.TryGetValue("reason", out var reason) && Equals(reason, "unknown") &&
+                    audio.TryGetValue("detail", out var detail) && detail is string;
+                default: return false;
             }
         }
 
