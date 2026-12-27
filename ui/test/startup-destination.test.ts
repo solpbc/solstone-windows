@@ -803,6 +803,20 @@ describe("where the settings window opens", () => {
     },
   );
 
+  it("closes the narrow navigation shelf when the tray opens updates", async () => {
+    const width = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { value: 360, configurable: true, writable: true });
+      const { listeners } = await openWindow(null, finished);
+      document.querySelector<HTMLButtonElement>(".desk-shelf-button")!.click();
+      expect(document.querySelector('.desk-shell[data-shelf="open"]')).not.toBeNull();
+      listeners.get("settings://navigate")!({ payload: "updates" });
+      expect(document.querySelector('.desk-shell[data-row="updates"][data-shelf="closed"]')).not.toBeNull();
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true });
+    }
+  });
+
   it("uses the latest selection made before listener registration", async () => {
     await openWindow("folders", finished, undefined, undefined, null, false, { at: "pending", to: "updates" });
     expect(document.querySelector<HTMLElement>(".desk-shell")?.dataset.row).toBe("updates");

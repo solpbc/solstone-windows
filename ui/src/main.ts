@@ -11878,6 +11878,7 @@ function renderSettings(dump: HealthDump): void {
     } else if (dump.setup?.sequence_enabled && dump.setup.wizard === "done") {
       activeRoute = "home";
       homeConnectOpen = false;
+      deskShelfOpen = false;
       const next = settingsNavigate(destination);
       deskRow = next.row;
       deskPane = next.pane;

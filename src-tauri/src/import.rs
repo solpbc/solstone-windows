@@ -2574,7 +2574,7 @@ mod tests {
         store.intake = Some(Intake {
             copying: true,
             done: 1,
-            total: 2,
+            total: 3,
             ..Default::default()
         });
         let mut sync = SyncSnapshot::default();
@@ -2589,14 +2589,19 @@ mod tests {
         assert_eq!(old.waiting, 0);
         assert!(!old.needs_owner);
         assert!(old.held_for_journal);
+        let mut last = None;
+        assert!(publish_document(&mut last, &old, &mut sync));
+        assert!(sync.imports_held_for_journal);
         store.intake.as_mut().unwrap().done = 2;
+        let progress = document_for(Some(&store), &sync, "one", false);
+        assert!(progress.held_for_journal);
+        assert!(publish_document(&mut last, &progress, &mut sync));
+        assert!(!publish_document(&mut last, &progress, &mut sync));
+        store.intake.as_mut().unwrap().done = 3;
         let complete = document_for(Some(&store), &sync, "one", false);
         assert_eq!(complete.waiting, 0);
         assert!(!complete.needs_owner);
         assert!(!complete.held_for_journal);
-        let mut last = None;
-        assert!(publish_document(&mut last, &old, &mut sync));
-        assert!(sync.imports_held_for_journal);
         assert!(publish_document(&mut last, &complete, &mut sync));
         assert!(!sync.imports_held_for_journal);
     }
