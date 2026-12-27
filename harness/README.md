@@ -55,7 +55,19 @@ and a Session 0 process (SSH or a service) cannot be confirmed, so run
 `smoke.ps1` itself as an Interactive scheduled task in the signed-in session;
 it refuses to start from Session 0. The
 FlaUI/UIA native-chrome pass runs afterward in Session 1 as a bounded advisory
-step and cannot decide `SMOKE_OK` / `SMOKE_FAIL`. A failure-injection mode (kill
-system audio) asserts the drop out of `observing` and exits non-zero.
+step and cannot decide `SMOKE_OK` or `SMOKE_FAIL`.
 
-The `ui-driver` reference spike graduates into `driver/` as the real harness.
+## Test a system audio interruption
+
+Use a disposable Windows desktop with system audio enabled and all other
+sources off. Other active sources can keep the app in `observing`.
+Run `scripts/smoke.ps1 -FailInject` with permission to stop Windows Audio.
+The driver waits for active system audio and a rendered Settings view from
+the same app, stops the service and checks for a matching change in both
+the audio source and the app state. It restores the service before returning.
+
+The script exits 0 on a confirmed drop and 3 if it could not interrupt
+Windows Audio. Other nonzero exits mean the check or cleanup failed.
+Running the driver directly with `--fail-inject` leaves the interruption
+to you. Wait for the driver to report active audio before interrupting it.
+Both modes require the app's named pipe.
