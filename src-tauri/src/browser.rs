@@ -220,7 +220,10 @@ mod imp {
             let offset = local_zone(start).map_or(0, |z| z.utc_offset_seconds);
             period_keys(start, len, offset)
         });
-        let store = Store::open(intake_root(), Policy::default(), namer, now_ms());
+        let pending =
+            platform_win::setup_over::browser_restore_pending(&platform_win::local_data_root());
+        let store =
+            Store::open_after_setup(intake_root(), Policy::default(), namer, now_ms(), pending);
         let hub = Hub::new(
             HubConfig {
                 development: DEVELOPMENT,

@@ -160,6 +160,8 @@ struct ReceiptFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     order: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    previous: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     legacy: Option<String>,
 }
 
@@ -186,6 +188,7 @@ struct Active {
     open: OpenPeriod,
     receipts: HashMap<(String, String), ReceiptFile>,
     last_order: u64,
+    tips: HashMap<String, String>,
     legacy: HashMap<String, String>,
     extra_receipt_bytes: u64,
     next_seq: u64,
@@ -194,6 +197,48 @@ struct Active {
 }
 
 impl Active {
+    // Setup can merge independently numbered stores. Extend one history
+    // per install. Only an unbroken chain proves that a lower number was
+    // accepted earlier. A gap or a second branch goes into the unordered
+    // group, even if its dates or sequence numbers look comparable.
+    fn restore_order(&mut self) {
+        let mut heads = HashMap::new();
+        for ((install, batch), r) in &self.receipts {
+            if let Some(order) = r.order {
+                let rank = (order, batch.as_str());
+                let best = heads.entry(install.as_str()).or_insert(rank);
+                *best = (*best).max(rank);
+            }
+        }
+        self.tips = heads
+            .into_iter()
+            .map(|(install, (_, batch))| (install.to_owned(), batch.to_owned()))
+            .collect();
+        let mut linked = HashSet::new();
+        for (install, batch) in &self.tips {
+            let mut key = (install.clone(), batch.clone());
+            let mut upper = None;
+            while let Some(r) = self.receipts.get(&key) {
+                let Some(order) = r.order else { break };
+                if upper.is_some_and(|n| order >= n) {
+                    break;
+                }
+                upper = Some(order);
+                linked.insert(key);
+                let Some(previous) = &r.previous else { break };
+                key = (install.clone(), previous.clone());
+            }
+        }
+        for (key, r) in &mut self.receipts {
+            if !linked.contains(key) {
+                r.order = None;
+                r.previous = None;
+                r.legacy = None;
+            }
+        }
+        self.index_legacy();
+    }
+
     // Neither rewritten dates nor the per-process filename sequence can
     // order older receipts. Witness the exact unordered group in each new
     // acceptance, without rewriting every legacy file on first launch.
@@ -241,6 +286,7 @@ pub struct Store {
     namer: Namer,
     active: Option<Active>,
     failed: bool,
+    restore_pending: bool,
     blocked_body: Option<u64>,
     counter: u64,
     #[cfg(test)]
@@ -255,7 +301,20 @@ impl Store {
     /// Open the store, completing any interrupted tombstones before loading
     /// content. Periods left open by a previous run are finalized as they stand.
     pub fn open(root: impl Into<PathBuf>, policy: Policy, namer: Namer, now_ms: u64) -> Self {
+        Self::open_after_setup(root, policy, namer, now_ms, false)
+    }
+
+    /// An interrupted restore can separate a discarded batch from its
+    /// receipt. Only the next owning launch can finish that merge safely.
+    pub fn open_after_setup(
+        root: impl Into<PathBuf>,
+        policy: Policy,
+        namer: Namer,
+        now_ms: u64,
+        restore_pending: bool,
+    ) -> Self {
         let mut store = Store {
+            restore_pending,
             root: root.into(),
             policy,
             namer,
@@ -299,6 +358,9 @@ impl Store {
     }
 
     fn load(&mut self, now_ms: u64) -> io::Result<()> {
+        if self.restore_pending {
+            return Err(io::Error::other("browser storage restore incomplete"));
+        }
         for legacy in [self.root.join("gen"), self.root.join("retired")] {
             if legacy.try_exists()? {
                 fs::remove_dir_all(legacy)?;
@@ -316,6 +378,7 @@ impl Store {
             open: self.new_open(now_ms, false),
             receipts: HashMap::new(),
             last_order: 0,
+            tips: HashMap::new(),
             legacy: HashMap::new(),
             extra_receipt_bytes: 0,
             next_seq: 0,
@@ -377,6 +440,7 @@ impl Store {
                         at_ms: now_ms,
                         state: ReceiptState::Pending,
                         order: None,
+                        previous: None,
                         legacy: None,
                     };
                     self.write_json_atomic(&self.receipt_path(&ih, &batch), &receipt)?;
@@ -504,7 +568,7 @@ impl Store {
                 self.remove_payload_dir(&dir)?;
             }
         }
-        active.index_legacy();
+        active.restore_order();
         self.active = Some(active);
         self.prune_receipts(now_ms);
         self.blocked_body = (!self.fits(0)).then_some(0);
@@ -611,8 +675,10 @@ impl Store {
     }
 
     pub fn status(&self, now_ms: u64) -> CustodyStatus {
-        let (Some(active), Ok(entries), Ok(open)) =
-            (&self.active, self.all_outbox(), self.open_periods())
+        let Some((active, entries, open)) = self
+            .active
+            .as_ref()
+            .and_then(|active| Some((active, self.all_outbox().ok()?, self.open_periods().ok()?)))
         else {
             return CustodyStatus {
                 failed: true,
@@ -769,6 +835,7 @@ impl Store {
         let receipt = ReceiptFile {
             period_id,
             order: Some(order),
+            previous: active.tips.get(&ih).cloned(),
             legacy: active.legacy.get(&ih).cloned(),
             at_ms: now_ms,
             state: ReceiptState::Pending,
@@ -1352,6 +1419,9 @@ impl Store {
     /// Visits still waiting to be counted. `Err` means the file is present and
     /// unreadable: the caller leaves it in place.
     pub(crate) fn pending_batches(&self) -> Result<Vec<PendingBatch>, ()> {
+        if self.restore_pending {
+            return Err(());
+        }
         match read_pending_batches(&self.root.join(PENDING_PAGES_FILE)) {
             Ok(batches) => Ok(batches),
             Err(PendingError::Absent) => Ok(Vec::new()),
@@ -1479,6 +1549,7 @@ fn commit(
         let active = store.active.as_mut().unwrap();
         active.next_seq += 1;
         active.last_order += 1;
+        active.tips.insert(ih.to_string(), batch_id.to_string());
         active.open.bytes += body.len() as u64;
     }
     // The batch filename is now durable. Keep its identity even if the
@@ -1712,6 +1783,11 @@ mod tests {
                 at_ms: T0,
                 state: ReceiptState::Delivered,
                 order: Some(order),
+                previous: if n == 1 {
+                    active.tips.get(&ih).cloned()
+                } else {
+                    Some(id(9999 + order as u32))
+                },
                 legacy: active.legacy.get(&ih).cloned(),
             };
             fs::write(
@@ -1909,7 +1985,7 @@ mod tests {
             let path = s.receipt_path(&ih, &id(n));
             fs::write(
                 path,
-                json!({"period_id":"1790000100-deadbeef","state":"discarded","at_ms":T0,"order":n})
+                json!({"period_id":"1790000100-deadbeef","state":"discarded","at_ms":T0,"order":n,"previous":id(n-1)})
                     .to_string(),
             )
             .unwrap();
@@ -2336,6 +2412,7 @@ mod tests {
             at_ms: T0,
             state: ReceiptState::Pending,
             order: Some(1),
+            previous: None,
             legacy: None,
         };
         store.policy.spool_bytes =

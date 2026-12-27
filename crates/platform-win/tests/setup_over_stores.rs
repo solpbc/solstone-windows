@@ -12,7 +12,9 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use browser_host::custody::{BatchInput, BatchResult, Policy, Store};
 use folders_source::FolderMode::On;
-use platform_win::setup_over::{finish_interrupted_restore, finish_interrupted_stores};
+use platform_win::setup_over::{
+    browser_restore_pending, finish_interrupted_restore, finish_interrupted_stores,
+};
 use solstone_vault::outbox::Outbox;
 use solstone_vault::wire::NoteFile;
 use solstone_vault::{Answer, Change, Clock, Engine, Line, SystemClock, Window};
@@ -48,7 +50,6 @@ impl Sides {
 
 #[test]
 fn browser_pages_from_both_sides_are_offered() {
-    const NOW: u64 = 1_790_000_100_000;
     let sides = sides();
     let open = |root: PathBuf, now| {
         Store::open(
@@ -88,9 +89,202 @@ fn browser_pages_from_both_sides_are_offered() {
     assert_eq!(offered.len(), 2);
     for entry in &offered {
         assert!(store.reserve(entry));
-        store.delivered(entry).unwrap();
+        store.delivered(entry, NOW + 1_200_000).unwrap();
     }
     assert!(store.outbox().is_empty());
+}
+
+const NOW: u64 = 1_790_000_100_000;
+const LATE: u64 = NOW + 9 * 86_400_000;
+fn browser(sides: &Sides, now: u64) -> Store {
+    Store::open_after_setup(
+        sides.root.join("browser-intake"),
+        Policy::default(),
+        Box::new(|start, len| (format!("d{start}"), format!("s{start}_{len}"))),
+        now,
+        browser_restore_pending(&sides.root),
+    )
+}
+fn page(store: &mut Store, inst: &str, n: u32, now: u64) -> BatchResult {
+    store.offer(
+        &BatchInput {
+            generation: "g",
+            inst,
+            batch_id: &format!("{n:032x}"),
+            queued_at_ms: now,
+            records: &[serde_json::json!({"t":"segment_start","ctx":inst,"ts":now})],
+        },
+        now,
+    )
+}
+
+fn only_receipt(folder: &Path) -> PathBuf {
+    fs::read_dir(folder.join("receipts"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path()
+}
+
+// Extend the history starting at batch zero. Even orders leave space
+// for independently numbered receipts without a single tie.
+fn older_history(path: &Path) {
+    let mut receipt: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    let install = path
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .split_once('-')
+        .unwrap()
+        .0;
+    let mut previous = format!("{:032x}", 0);
+    for n in 2..=2050 {
+        receipt["order"] = serde_json::json!(n * 2);
+        receipt["previous"] = serde_json::json!(previous);
+        previous = format!("{n:032x}");
+        fs::write(
+            path.with_file_name(format!("{install}-{previous}.json")),
+            receipt.to_string(),
+        )
+        .unwrap();
+    }
+}
+
+#[test]
+fn restored_browser_histories_cannot_age_out_each_others_latest_receipt() {
+    let sides = sides();
+    let [kept, live] = [&sides.kept, &sides.root].map(|side| side.join("browser-intake"));
+    for (n, folder) in [&kept, &live].into_iter().enumerate() {
+        let mut s = Store::open(
+            folder,
+            Policy::default(),
+            Box::new(|_, _| unreachable!()),
+            NOW,
+        );
+        assert!(matches!(
+            page(&mut s, "profile", n as u32, NOW),
+            BatchResult::Accepted { .. }
+        ));
+        assert_eq!(s.discard_waiting(NOW), 0);
+    }
+    let path = only_receipt(&live);
+    let mut other: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    other["order"] = serde_json::json!(5);
+    fs::write(path, other.to_string()).unwrap();
+    older_history(&only_receipt(&kept));
+    sides.restore();
+    for _ in 0..2 {
+        let mut s = browser(&sides, LATE);
+        for n in [1, 2050] {
+            assert!(matches!(
+                page(&mut s, "profile", n, LATE),
+                BatchResult::Duplicate { .. }
+            ));
+        }
+    }
+}
+
+#[test]
+fn interrupted_browser_restore_keeps_discarded_bytes_out_of_delivery() {
+    for receipt_kept in [true, false] {
+        let sides = sides();
+        let live = sides.root.join("browser-intake");
+        let kept = sides.kept.join("browser-intake");
+        let mut store = browser(&sides, NOW);
+        assert!(matches!(
+            page(&mut store, "profile", 0, NOW),
+            BatchResult::Accepted { .. }
+        ));
+        let period = store.period_id().unwrap().to_owned();
+        let open = live.join("open").join(&period);
+        let copies: Vec<_> = fs::read_dir(&open)
+            .unwrap()
+            .map(|entry| {
+                let entry = entry.unwrap();
+                (entry.file_name(), fs::read(entry.path()).unwrap())
+            })
+            .collect();
+        assert_eq!(store.discard_waiting(NOW), 0);
+        drop(store);
+        let path = only_receipt(&live);
+        let mut neighbor = browser(&sides, NOW + 600_000);
+        assert!(matches!(
+            page(&mut neighbor, "other", 1, NOW + 600_000),
+            BatchResult::Accepted { .. }
+        ));
+        let wanted = neighbor.period_id().unwrap().to_owned();
+        drop(neighbor);
+        let (path, split) = if receipt_kept {
+            let to = kept.join("receipts").join(path.file_name().unwrap());
+            fs::create_dir_all(to.parent().unwrap()).unwrap();
+            fs::rename(&path, &to).unwrap();
+            (to, open)
+        } else {
+            // This receipt would be eligible if the kept bytes were overlooked.
+            older_history(&path);
+            (path, kept.join("open").join(&period))
+        };
+        fs::create_dir_all(&split).unwrap();
+        for (name, bytes) in &copies {
+            fs::write(split.join(name), bytes).unwrap();
+        }
+        assert_eq!(finish_interrupted_restore(&sides.root).left_for_app, 1);
+        assert!(browser_restore_pending(&sides.root));
+        let mut blocked = browser(&sides, LATE);
+        assert!(blocked.status(LATE).failed);
+        assert!(!blocked.reopen(LATE));
+        assert!(blocked.discard_waiting(LATE) > 0);
+        assert!(blocked.outbox().is_empty());
+        assert!(path.exists());
+        for (name, bytes) in &copies {
+            assert_eq!(&fs::read(split.join(name)).unwrap(), bytes);
+        }
+        drop(blocked);
+        sides.restore();
+        assert!(!browser_restore_pending(&sides.root));
+        let restored = browser(&sides, LATE);
+        let offered = restored.outbox();
+        assert_eq!(offered.len(), 1);
+        assert_eq!(offered[0].period_id, wanted);
+    }
+}
+
+#[test]
+fn conflicting_browser_receipts_survive_on_both_sides() {
+    let sides = sides();
+    let mut s = browser(&sides, NOW);
+    assert!(matches!(
+        page(&mut s, "profile", 0, NOW),
+        BatchResult::Accepted { .. }
+    ));
+    let live = only_receipt(&sides.root.join("browser-intake"));
+    let pending = fs::read(&live).unwrap();
+    assert_eq!(s.discard_waiting(NOW), 0);
+    drop(s);
+    let terminal = fs::read(&live).unwrap();
+    let kept = sides
+        .kept
+        .join("browser-intake/receipts")
+        .join(live.file_name().unwrap());
+    fs::create_dir_all(kept.parent().unwrap()).unwrap();
+    fs::rename(&live, &kept).unwrap();
+    fs::write(&live, &pending).unwrap();
+    for _ in 0..2 {
+        assert_eq!(finish_interrupted_stores(&sides.root).waiting, 1);
+        assert_eq!(fs::read(&kept).unwrap(), terminal);
+        assert_eq!(fs::read(&live).unwrap(), pending);
+        assert!(browser(&sides, LATE).status(LATE).failed);
+    }
+    fs::remove_file(live).unwrap();
+    sides.restore();
+    fs::create_dir_all(sides.kept.join("logs")).unwrap();
+    assert!(!browser_restore_pending(&sides.root));
+    assert!(matches!(
+        page(&mut browser(&sides, LATE), "profile", 0, LATE),
+        BatchResult::Duplicate { .. }
+    ));
 }
 
 #[test]

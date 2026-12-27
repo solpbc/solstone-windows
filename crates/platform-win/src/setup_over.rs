@@ -142,6 +142,15 @@ fn finish_kept_folders(root: &Path, beside_app: bool) -> Restored {
 /// still holds an `update-auth` entry. Unrelated pending entries (such as `segments`
 /// or `logs`) return `false`.
 pub fn update_auth_restore_pending(root: &Path) -> bool {
+    restore_pending(root, "update-auth")
+}
+
+/// Browser receipts and their open and finalized bytes must be restored together.
+pub fn browser_restore_pending(root: &Path) -> bool {
+    restore_pending(root, "browser-intake")
+}
+
+fn restore_pending(root: &Path, store: &str) -> bool {
     let (Some(parent), Some(name)) = (root.parent(), root.file_name().and_then(OsStr::to_str))
     else {
         return root.exists();
@@ -185,7 +194,7 @@ pub fn update_auth_restore_pending(root: &Path) -> bool {
             if child
                 .file_name()
                 .to_string_lossy()
-                .eq_ignore_ascii_case("update-auth")
+                .eq_ignore_ascii_case(store)
             {
                 return true;
             }
@@ -299,7 +308,14 @@ const WHOLE_STORES: [&str; 2] = ["obsidian", "folders"];
 /// Whether the open app reads this once and later saves all of it from memory, over
 /// anything put there since.
 fn is_saved_from_memory(key: &str) -> bool {
-    WHOLE_STORES.contains(&key) || ["local-import", "screenshots", PRIVATE_PERIODS].contains(&key)
+    WHOLE_STORES.contains(&key)
+        || [
+            "local-import",
+            "screenshots",
+            "browser-intake",
+            PRIVATE_PERIODS,
+        ]
+        .contains(&key)
 }
 
 /// The times the owner kept private. Losing one lets its screenshots go.
@@ -406,6 +422,16 @@ impl Restored {
             if (self.failed.len(), self.waiting, self.left_for_app) == unsettled {
                 fs::remove_dir(&from)?;
             }
+            return Ok(());
+        }
+        // A collision can be a pending batch on one side and a terminal
+        // decision on the other. Never silently prefer the pending copy.
+        if !is_folder
+            && key.starts_with("browser-intake/receipts/")
+            && key.ends_with(".json")
+            && fs::read(&from)? != fs::read(&to)?
+        {
+            self.waiting += 1;
             return Ok(());
         }
         // A folder of things waiting to go is never dropped for its name.
