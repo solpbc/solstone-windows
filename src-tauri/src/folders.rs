@@ -19,7 +19,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use folders_source::{
     classify_photo_upload_response, decode_photo_route_response, outcome_for, parse_estimate,
     parse_facets, parse_optional_metadata_ack, parse_supported_list, photo_envelope_window,
-    stage_delivery, BackfillEstimate, BoxFuture, Capability, DeliveryOutcome, EstimateItem,
+    stage_with_parts, BackfillEstimate, BoxFuture, Capability, DeliveryOutcome, EstimateItem,
     FacetOption, FacetsAvailability, FolderActionRequest, FolderDeclaration, FolderDeliveryReply,
     FolderPlatform, FolderTransport, FoldersHandle, Journal, OverlapContext, OverlapProvider,
     Paused, PhotoRouteOutcome, PhotoUploadOutcome, SegmentDelivery, SupportedList, CAPABILITY,
@@ -191,8 +191,8 @@ impl Journal for ClientJournal {
             let delivery = upload.clone();
             let platform = Arc::clone(&self.platform);
             let staged =
-                tokio::task::spawn_blocking(move || stage_delivery(&delivery, &*platform)).await;
-            let (folder_meta, parts) = match staged {
+                tokio::task::spawn_blocking(move || stage_with_parts(&delivery, &*platform)).await;
+            let (folder_meta, parts, sent) = match staged {
                 Ok(Ok(pair)) => pair,
                 _ => return Some(DeliveryOutcome::Hold),
             };
@@ -210,7 +210,7 @@ impl Journal for ClientJournal {
                 parts,
             )
             .await;
-            delivery_for(reply, &self.heard)
+            delivery_for(reply, &self.heard, &sent)
         })
     }
 }
@@ -581,22 +581,29 @@ fn photo_content_type(filename: &str) -> &'static str {
     }
 }
 
-fn delivery_for(reply: FolderReply, heard: &Heard) -> Option<DeliveryOutcome> {
+fn delivery_for(
+    reply: FolderReply,
+    heard: &Heard,
+    sent: &folders_source::SentParts,
+) -> Option<DeliveryOutcome> {
     match reply {
         FolderReply::Answered {
             http_status,
             status,
             reason_code,
-            refused_paths,
+            refused_files,
             metadata_ack,
         } => {
             heard();
             let _ = parse_optional_metadata_ack(metadata_ack.as_ref());
+            let Some(refused_ids) = sent.refused_ids(&refused_files) else {
+                return Some(DeliveryOutcome::Hold);
+            };
             Some(outcome_for(&FolderDeliveryReply {
                 http_status,
                 status,
                 reason_code,
-                refused_paths,
+                refused_ids,
                 metadata_ack,
             }))
         }

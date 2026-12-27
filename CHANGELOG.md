@@ -9,6 +9,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 ### Fixed
 
 - after you visited many pages with the solstone extension, new pages could stop reaching your journal even when none were waiting to be sent.
+- on windows, if you changed a file twice and your journal couldn't read one version, the solstone app could retry both versions with just the file details, even though your journal already had one.
 - if you paused a download just as you started or resumed it, the app could keep downloading your journal even though it said it was paused.
 - a floating window from an app you excluded could still appear in your journal. the solstone app could also miss an excluded word when a window title changed, couldn't be read or used a capital letter like É.
 - if this PC couldn't save your pause, intake could start again when you reopened the solstone app. the app now warns you and keeps trying to save your choice while it's open.

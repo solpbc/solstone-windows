@@ -419,11 +419,11 @@ pub enum DeliveryOutcome {
     /// Segment accepted (`ok`, `duplicate`, `collision`, or `segment_removed`).
     Delivered,
     /// Segment accepted (`200 ok`), but the journal refused content for specific
-    /// relative paths. Re-queues those paths as details-only (`part: null`) and
+    /// event IDs. Re-queues those events as details-only (`part: null`) and
     /// increments `fallback_to_details`.
     DeliveredWithRefusedContent(Vec<String>),
     /// Every item in the upload failed per-file validation (`400 folder_file_invalid`).
-    /// Re-queues refused paths as details-only (`part: null`) and increments
+    /// Re-queues refused event IDs as details-only (`part: null`) and increments
     /// `fallback_to_details`.
     AllFilesRefused(Vec<String>),
     /// Permanent contract rejection (`400 folder_invalid`): drop malformed batch.
@@ -3844,8 +3844,7 @@ impl Engine {
                 let mut fallback_events: Vec<PendingEvent> = Vec::new();
                 let mut accepted_ids: Vec<String> = Vec::new();
                 for ev in &delivery.events {
-                    if refused_set.contains(ev.rel_path.as_str())
-                        && ev.delivery == DeliveryMode::Content
+                    if refused_set.contains(ev.id.as_str()) && ev.delivery == DeliveryMode::Content
                     {
                         let mut meta_only = ev.clone();
                         meta_only.delivery = DeliveryMode::MetadataOnly;
@@ -3940,7 +3939,7 @@ impl Engine {
                         continue;
                     }
                     if ev.delivery == DeliveryMode::Content
-                        && (refused_set.is_empty() || refused_set.contains(ev.rel_path.as_str()))
+                        && (refused_set.is_empty() || refused_set.contains(ev.id.as_str()))
                     {
                         ev.delivery = DeliveryMode::MetadataOnly;
                         ev.content_refused = true;
@@ -5132,6 +5131,40 @@ pub fn stage_delivery(
     delivery: &SegmentDelivery,
     platform: &dyn FolderPlatform,
 ) -> io::Result<(FolderMeta, Vec<FilePart>)> {
+    stage_with_parts(delivery, platform).map(|(meta, parts, _)| (meta, parts))
+}
+
+/// Only companions actually present in the outgoing activity rows.
+#[derive(Default)]
+pub struct SentParts(Vec<(String, String, String)>);
+
+impl SentParts {
+    pub fn refused_ids(&self, files: &[observer_pl::ingest::RefusedFile]) -> Option<Vec<String>> {
+        let mut seen = BTreeSet::new();
+        files
+            .iter()
+            .map(|file| {
+                if matches!(
+                    file.reason_code.as_deref(),
+                    Some("duplicate" | "collision" | "segment_removed" | "folder_invalid")
+                ) {
+                    return None;
+                }
+                let mut matches = self.0.iter().filter(|(path, part, _)| {
+                    path == &file.path && file.part.as_ref().is_none_or(|p| p == part)
+                });
+                let (_, _, id) = matches.next()?;
+                (matches.next().is_none() && seen.insert(id)).then(|| id.clone())
+            })
+            .collect()
+    }
+}
+
+pub fn stage_with_parts(
+    delivery: &SegmentDelivery,
+    platform: &dyn FolderPlatform,
+) -> io::Result<(FolderMeta, Vec<FilePart>, SentParts)> {
+    let mut sent = SentParts::default();
     let mut staged_parts: HashMap<&str, (String, String)> = HashMap::new();
     let mut companion_parts: Vec<FilePart> = Vec::new();
     let mut next_index = 1usize;
@@ -5243,7 +5276,10 @@ pub fn stage_delivery(
 
         let (part, content_hash) = if ev.verb != ActivityVerb::Removed {
             match staged_parts.get(ev.id.as_str()) {
-                Some((p, h)) => (Some(p.clone()), Some(h.clone())),
+                Some((p, h)) => {
+                    sent.0.push((ev.rel_path.clone(), p.clone(), ev.id.clone()));
+                    (Some(p.clone()), Some(h.clone()))
+                }
                 None => (None, None),
             }
         } else {
@@ -5328,7 +5364,7 @@ pub fn stage_delivery(
     let mut parts = Vec::with_capacity(1 + companion_parts.len());
     parts.push(activity_part);
     parts.extend(companion_parts);
-    Ok((meta, parts))
+    Ok((meta, parts, sent))
 }
 
 fn wire_folder_name(name: &str, id: &str) -> String {

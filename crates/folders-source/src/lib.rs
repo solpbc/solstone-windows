@@ -24,8 +24,9 @@ pub use engine::{
     CLOUD_MAX_FILES_PER_CHECK, CLOUD_PER_FILE_TIMEOUT, CLOUD_RELEASE_MAX_PER_PASS,
     CLOUD_RELEASE_MAX_RETRIES, CLOUD_RELEASE_RETRY_MS, CloudReleaseJob, DeliveryOutcome, Engine,
     ExistingFiles, IntakeHook, MAX_ESTIMATE_ITEMS, MAX_UPLOAD_CONTENT_PARTS, OverlapContext,
-    PendingEvent, PendingPhotoProbePlan, SegmentDelivery, StagedContentFile,
-    record_photo_cloud_hydrated_sidecar, stage_delivery, walk_existing_files_for_opt_in,
+    PendingEvent, PendingPhotoProbePlan, SegmentDelivery, SentParts, StagedContentFile,
+    record_photo_cloud_hydrated_sidecar, stage_delivery, stage_with_parts,
+    walk_existing_files_for_opt_in,
 };
 pub use platform::{
     ConvertedImage, FolderPlatform, MAX_PREVIEW_SOURCE_BYTES, OnCloudHydrated, PhotoStamp,
@@ -771,10 +772,15 @@ mod tests {
 
         // Deliver initial batch, simulating journal refusing bad.pdf content.
         let d1 = engine.next_delivery(false).unwrap();
-        engine.record_outcome(
-            &d1,
-            DeliveryOutcome::DeliveredWithRefusedContent(vec!["bad.pdf".into()]),
-        );
+        let (_, _, sent) = stage_with_parts(&d1, &*platform).unwrap();
+        let legacy = observer_pl::ingest::RefusedFile {
+            path: "bad.pdf".into(),
+            part: None,
+            reason_code: None,
+            detail: None,
+        };
+        let ids = sent.refused_ids(&[legacy]).unwrap();
+        engine.record_outcome(&d1, DeliveryOutcome::DeliveredWithRefusedContent(ids));
         // bad.pdf is re-queued metadata-only and fallback_to_details incremented.
         assert_eq!(engine.folders()[0].fallback_to_details, 1);
         let d_fb = engine.next_delivery(false).unwrap();
@@ -2933,6 +2939,60 @@ mod tests {
     }
 
     #[test]
+    fn only_the_refused_part_of_two_edits_falls_back_to_details() {
+        for (index, accepted) in [(0, true), (1, true), (0, false), (1, false)] {
+            let mut f = NoteFolder::new("one\n");
+            f.save("a.md", "one\ntwo\n");
+            f.save("a.md", &long_note(2));
+            f.platform.advance_ms(3_700_000);
+            f.look();
+            let batch = f.engine.next_delivery(false).unwrap();
+            let (_, files, sent) = stage_with_parts(&batch, &*f.platform).unwrap();
+            assert_eq!(batch.events.len(), 2);
+            let target = &batch.content_files[index].event_id;
+            let mut file = observer_pl::ingest::RefusedFile {
+                path: "a.md".into(),
+                part: None,
+                reason_code: None,
+                detail: None,
+            };
+            assert!(sent.refused_ids(std::slice::from_ref(&file)).is_none());
+            file.part = Some("missing".into());
+            assert!(sent.refused_ids(std::slice::from_ref(&file)).is_none());
+            file.part = Some(
+                files
+                    .iter()
+                    .filter(|p| p.filename.starts_with("c_"))
+                    .nth(index)
+                    .unwrap()
+                    .filename
+                    .clone(),
+            );
+            assert!(sent.refused_ids(&[file.clone(), file.clone()]).is_none());
+            let ids = sent.refused_ids(&[file]).unwrap();
+            assert_eq!(ids, vec![target.clone()]);
+            f.engine.record_outcome(
+                &batch,
+                if accepted {
+                    DeliveryOutcome::DeliveredWithRefusedContent(ids)
+                } else {
+                    DeliveryOutcome::AllFilesRefused(ids)
+                },
+            );
+            let pending = &f.engine.folders()[0].pending;
+            assert_eq!(pending.len(), if accepted { 1 } else { 2 });
+            assert_eq!(
+                pending
+                    .iter()
+                    .filter(|e| e.content_refused)
+                    .map(|e| &e.id)
+                    .collect::<Vec<_>>(),
+                vec![target]
+            );
+        }
+    }
+
+    #[test]
     fn a_document_goes_after_the_note_it_was() {
         for renamed in [false, true] {
             let mut f = NoteFolder::new("one\n");
@@ -3441,7 +3501,15 @@ mod tests {
             engine.set_kinds(&id, kinds);
             engine.confirm_folder(&id, Span::All).unwrap();
             let delivery = engine.next_delivery(false).unwrap();
-            let refused = vec!["refused.pdf".to_string()];
+            let refused = vec![
+                delivery
+                    .events
+                    .iter()
+                    .find(|e| e.rel_path == "refused.pdf")
+                    .unwrap()
+                    .id
+                    .clone(),
+            ];
             let outcome = if mixed {
                 DeliveryOutcome::DeliveredWithRefusedContent(refused)
             } else {
@@ -10502,10 +10570,10 @@ mod tests {
         // 1. All-refused segment must invoke intake_hook zero times.
         let delivery = engine.next_delivery(false).unwrap();
         assert_eq!(delivery.events.len(), 3);
-        let all_paths: Vec<String> = delivery.events.iter().map(|e| e.rel_path.clone()).collect();
+        let all_ids: Vec<String> = delivery.events.iter().map(|e| e.id.clone()).collect();
         engine.record_outcome(
             &delivery,
-            DeliveryOutcome::DeliveredWithRefusedContent(all_paths),
+            DeliveryOutcome::DeliveredWithRefusedContent(all_ids),
         );
         assert!(calls.lock().unwrap().is_empty());
 
@@ -10527,11 +10595,11 @@ mod tests {
         engine.scan_all();
         let delivery3 = engine.next_delivery(false).unwrap();
         assert_eq!(delivery3.events.len(), 2);
-        let refused_path = delivery3.events[0].rel_path.clone();
+        let refused_id = delivery3.events[0].id.clone();
         let accepted_id = delivery3.events[1].id.clone();
         engine.record_outcome(
             &delivery3,
-            DeliveryOutcome::DeliveredWithRefusedContent(vec![refused_path]),
+            DeliveryOutcome::DeliveredWithRefusedContent(vec![refused_id]),
         );
         let recorded = calls.lock().unwrap();
         assert_eq!(recorded.len(), 1);

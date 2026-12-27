@@ -71,7 +71,7 @@ pub enum FolderReply {
         http_status: u16,
         status: Option<String>,
         reason_code: Option<String>,
-        refused_paths: Vec<String>,
+        refused_files: Vec<observer_pl::ingest::RefusedFile>,
         metadata_ack: Option<serde_json::Value>,
     },
     /// Sending is held until the owner confirms the journal mark.
@@ -107,7 +107,7 @@ fn folder_reply(
             },
             status: Some(status_word(response.status).to_string()),
             reason_code: response.reason_code,
-            refused_paths: response.refused_files.into_iter().map(|r| r.path).collect(),
+            refused_files: response.refused_files,
             metadata_ack,
         },
         Err(RouteError::AwaitingConfirmation) => FolderReply::Held,
@@ -116,7 +116,10 @@ fn folder_reply(
                 http_status: status,
                 status: None,
                 reason_code: reason_code_of(&body),
-                refused_paths: refused_paths_of(&body),
+                refused_files: match refused_files_of(&body) {
+                    Ok(files) => files,
+                    Err(_) => return FolderReply::Held,
+                },
                 metadata_ack: None,
             }
         }
@@ -186,16 +189,13 @@ fn photo_upload_reply(
     }
 }
 
-fn refused_paths_of(body: &str) -> Vec<String> {
-    serde_json::from_str::<serde_json::Value>(body)
-        .ok()
-        .and_then(|v| v.get("refused_files")?.as_array().cloned())
-        .map(|arr| {
-            arr.into_iter()
-                .filter_map(|item| item.get("path")?.as_str().map(str::to_owned))
-                .collect()
-        })
-        .unwrap_or_default()
+fn refused_files_of(body: &str) -> serde_json::Result<Vec<observer_pl::ingest::RefusedFile>> {
+    #[derive(serde::Deserialize)]
+    struct Refusals {
+        #[serde(default)]
+        refused_files: Vec<observer_pl::ingest::RefusedFile>,
+    }
+    Ok(serde_json::from_str::<Refusals>(body)?.refused_files)
 }
 
 /// One screenshot, stamped at its capture second.
@@ -380,7 +380,7 @@ mod tests {
     }
 
     #[test]
-    fn folder_reply_carries_refused_paths_from_200_and_400_bodies() {
+    fn folder_reply_carries_refused_files_from_200_and_400_bodies() {
         let partial: IngestResponse = serde_json::from_str(
             r#"{"status":"ok","segment":"140500_300","refused_files":[{"path":"corrupt.pdf","part":"c_02.pdf","reason_code":"folder_file_invalid","detail":"bad pdf"}]}"#,
         )
@@ -391,7 +391,12 @@ mod tests {
                 http_status: 200,
                 status: Some("ok".into()),
                 reason_code: None,
-                refused_paths: vec!["corrupt.pdf".into()],
+                refused_files: vec![observer_pl::ingest::RefusedFile {
+                    path: "corrupt.pdf".into(),
+                    part: Some("c_02.pdf".into()),
+                    reason_code: Some("folder_file_invalid".into()),
+                    detail: Some("bad pdf".into())
+                }],
                 metadata_ack: None,
             }
         );
@@ -408,14 +413,17 @@ mod tests {
                 http_status: 200,
                 status: Some("ok".into()),
                 reason_code: None,
-                refused_paths: vec![],
+                refused_files: vec![],
                 metadata_ack: Some(ack_json),
             }
         );
 
+        assert!(
+            super::refused_files_of(r#"{"refused_files":[{"path":"bad.pdf","part":42}]}"#).is_err()
+        );
         let all_refused = TransportError::Rejected {
             status: 400,
-            body: r#"{"error":"invalid","reason_code":"folder_file_invalid","detail":"bad","refused_files":[{"path":"bad.pdf"}]}"#.into(),
+            body: r#"{"error":"invalid","reason_code":"folder_file_invalid","detail":"bad","refused_files":[{"path":"bad.pdf","part":"c_01.pdf"}]}"#.into(),
         };
         assert_eq!(
             folder_reply(Err(RouteError::Transport(all_refused))),
@@ -423,7 +431,12 @@ mod tests {
                 http_status: 400,
                 status: None,
                 reason_code: Some("folder_file_invalid".into()),
-                refused_paths: vec!["bad.pdf".into()],
+                refused_files: vec![observer_pl::ingest::RefusedFile {
+                    path: "bad.pdf".into(),
+                    part: Some("c_01.pdf".into()),
+                    reason_code: None,
+                    detail: None
+                }],
                 metadata_ack: None,
             }
         );

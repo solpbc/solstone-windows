@@ -38,7 +38,7 @@ pub struct FolderDeliveryReply {
     pub http_status: u16,
     pub status: Option<String>,
     pub reason_code: Option<String>,
-    pub refused_paths: Vec<String>,
+    pub refused_ids: Vec<String>,
     pub metadata_ack: Option<serde_json::Value>,
 }
 
@@ -301,22 +301,32 @@ fn parse_rfc3339_window(raw: &str) -> Option<(String, String)> {
 /// onto a `DeliveryOutcome` per the protocol-v3 folder answers table.
 #[must_use]
 pub fn outcome_for(reply: &FolderDeliveryReply) -> DeliveryOutcome {
+    if !reply.refused_ids.is_empty() {
+        return match (
+            reply.http_status,
+            reply.status.as_deref(),
+            reply.reason_code.as_deref(),
+        ) {
+            (200, Some("ok"), None | Some("folder_file_invalid")) => {
+                DeliveryOutcome::DeliveredWithRefusedContent(reply.refused_ids.clone())
+            }
+            (400, None | Some("rejected"), Some("folder_file_invalid")) => {
+                DeliveryOutcome::AllFilesRefused(reply.refused_ids.clone())
+            }
+            _ => DeliveryOutcome::Hold,
+        };
+    }
     if (200..300).contains(&reply.http_status)
         && matches!(
             reply.status.as_deref(),
             Some("ok" | "duplicate" | "collision")
         )
     {
-        if !reply.refused_paths.is_empty() {
-            return DeliveryOutcome::DeliveredWithRefusedContent(reply.refused_paths.clone());
-        }
         return DeliveryOutcome::Delivered;
     }
     match reply.reason_code.as_deref() {
         Some("segment_removed" | "duplicate" | "collision") => DeliveryOutcome::Delivered,
-        Some("folder_file_invalid") => {
-            DeliveryOutcome::AllFilesRefused(reply.refused_paths.clone())
-        }
+        Some("folder_file_invalid") => DeliveryOutcome::AllFilesRefused(reply.refused_ids.clone()),
         Some("folder_invalid") => DeliveryOutcome::InvalidPermanent,
         Some("folder_ahead" | "journal_read_failed") => DeliveryOutcome::Hold,
         _ => DeliveryOutcome::Hold,
@@ -703,12 +713,24 @@ mod tests {
 
     #[test]
     fn maps_folder_answers_table_outcomes() {
+        for reason in ["duplicate", "folder_invalid"] {
+            assert_eq!(
+                outcome_for(&FolderDeliveryReply {
+                    http_status: 400,
+                    status: None,
+                    reason_code: Some(reason.into()),
+                    refused_ids: vec!["one".into()],
+                    metadata_ack: None,
+                }),
+                DeliveryOutcome::Hold
+            );
+        }
         assert_eq!(
             outcome_for(&FolderDeliveryReply {
                 http_status: 200,
                 status: Some("ok".into()),
                 reason_code: None,
-                refused_paths: vec![],
+                refused_ids: vec![],
                 metadata_ack: None,
             }),
             DeliveryOutcome::Delivered
@@ -718,7 +740,7 @@ mod tests {
                 http_status: 200,
                 status: Some("ok".into()),
                 reason_code: None,
-                refused_paths: vec!["bad.pdf".into()],
+                refused_ids: vec!["bad.pdf".into()],
                 metadata_ack: None,
             }),
             DeliveryOutcome::DeliveredWithRefusedContent(vec!["bad.pdf".into()])
@@ -728,7 +750,7 @@ mod tests {
                 http_status: 400,
                 status: Some("rejected".into()),
                 reason_code: Some("folder_file_invalid".into()),
-                refused_paths: vec!["bad.pdf".into()],
+                refused_ids: vec!["bad.pdf".into()],
                 metadata_ack: None,
             }),
             DeliveryOutcome::AllFilesRefused(vec!["bad.pdf".into()])
@@ -738,7 +760,7 @@ mod tests {
                 http_status: 400,
                 status: Some("rejected".into()),
                 reason_code: Some("folder_ahead".into()),
-                refused_paths: vec![],
+                refused_ids: vec![],
                 metadata_ack: None,
             }),
             DeliveryOutcome::Hold
@@ -748,7 +770,7 @@ mod tests {
                 http_status: 503,
                 status: None,
                 reason_code: Some("journal_read_failed".into()),
-                refused_paths: vec![],
+                refused_ids: vec![],
                 metadata_ack: None,
             }),
             DeliveryOutcome::Hold
@@ -758,7 +780,7 @@ mod tests {
                 http_status: 400,
                 status: Some("rejected".into()),
                 reason_code: Some("folder_invalid".into()),
-                refused_paths: vec![],
+                refused_ids: vec![],
                 metadata_ack: None,
             }),
             DeliveryOutcome::InvalidPermanent
