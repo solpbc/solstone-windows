@@ -1151,7 +1151,7 @@ windows.ui.choosethefolderyourscreenshotssaveto = మీ స్క్రీన�
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = ఈ PC లోని దిగుమతులను చదవడం సాధ్యం కాలేదు. ఏదీ తీసివేయబడలేదు.
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు దిగుమతులు ఇక్కడ వేచి ఉంటాయి.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = మీ జర్నల్ ఈ పరికరాన్ని అంగీకరించడం ఆపింది. మీరు మళ్ళీ పెయిరింగ్ చేసే వరకు పంపడానికి వేచి ఉన్నవన్నీ ఇక్కడ ఉంటాయి.
 
 windows.ui.importswaitonthisdeviceuntilyouconnectajournal = మీరు ఒక జర్నల్‌ను కనెక్ట్ చేసే వరకు దిగుమతులు ఈ పరికరంలో వేచి ఉంటాయి.
 
@@ -2948,3 +2948,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = పూర్తి స్క్రీన్ నుండి బయటకు రండి
 
 windows.ui.goodlateafternoon = శుభ మధ్యాహ్నం
+
+windows.browser.reopenfailed = మళ్ళీ ప్రయత్నించినా, ఈ PC లోని బ్రౌజర్ పేజీలను చదవడం ఇంకా సాధ్యం కాలేదు.
+
+windows.local.saveretrying = ఈ పరికరం మీ ఎంపికను ఇంకా సేవ్ చేయలేకపోయింది. మీ ఎంపిక ఇక్కడ అమలులోనే ఉంటుంది, solstone యాప్ దాన్ని సేవ్ చేయడానికి ప్రయత్నిస్తూనే ఉంటుంది.
+
+windows.updates.lastcheckedunknown = చివరి తనిఖీ సమయం తెలియదు

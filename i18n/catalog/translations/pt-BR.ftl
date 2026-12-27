@@ -3231,7 +3231,7 @@ windows.ui.yourjournalshowsthissamemarkbeside = o seu diário mostra esta mesma 
 
 windows.ui.yourjournalsmarkunavailablerightnow = a marca do seu diário, indisponível agora
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = o seu diário parou de aceitar este dispositivo. as importações aguardam aqui até você parear de novo.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = o seu diário parou de aceitar este dispositivo. tudo o que aguarda envio fica aqui até você parear de novo.
 
 windows.ui.yourshortcut = o seu atalho
 
@@ -3448,3 +3448,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = sair da tela inteira
 
 windows.ui.goodlateafternoon = boa tarde
+
+windows.browser.reopenfailed = depois de tentar novamente, ainda não foi possível ler as páginas do navegador neste PC.
+
+windows.local.saveretrying = este dispositivo não conseguiu salvar sua escolha ainda. ela continua valendo aqui, e o app solstone continua tentando salvá-la.
+
+windows.updates.lastcheckedunknown = horário da última verificação desconhecido

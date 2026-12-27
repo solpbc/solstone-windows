@@ -1799,7 +1799,7 @@ windows.ui.yourjournalshowsthissamemarkbeside = dein Journal zeigt dieselbe mark
 
 windows.ui.yourjournalsmarkunavailablerightnow = die mark deines Journals, gerade nicht verfügbar
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = dein Journal akzeptiert das Gerät nicht mehr. Importe warten hier bis zur neuen Kopplung.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = dein Journal akzeptiert dieses Gerät nicht mehr. alles, was auf das Senden wartet, bleibt hier, bis du erneut koppelst.
 
 windows.ui.yourshortcut = dein Tastaturkürzel
 
@@ -2944,3 +2944,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = Vollbildmodus beenden
 
 windows.ui.goodlateafternoon = guten Tag
+
+windows.browser.reopenfailed = erneut versucht, und die Browserseiten auf diesem PC konnten immer noch nicht gelesen werden.
+
+windows.local.saveretrying = dieses Gerät konnte deine Auswahl noch nicht speichern. deine Auswahl gilt hier weiter, und die solstone-App versucht weiter, sie zu speichern.
+
+windows.updates.lastcheckedunknown = letzte Prüfung unbekannt

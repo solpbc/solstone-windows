@@ -1393,7 +1393,7 @@ windows.ui.yourjournalshowsthissamemarkbeside = il tuo diario mostra questa stes
 
 windows.ui.yourjournalsmarkunavailablerightnow = la marca del tuo diario, non disponibile in questo momento
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = il tuo diario ha smesso di accettare questo dispositivo. le importazioni restano in attesa qui finché non lo abbini di nuovo.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = il tuo diario ha smesso di accettare questo dispositivo. tutto ciò che è in attesa di invio resta qui finché non lo abbini di nuovo.
 
 windows.ui.yourshortcut = la tua scorciatoia
 
@@ -3069,3 +3069,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = esci da schermo intero
 
 windows.ui.goodlateafternoon = buon pomeriggio
+
+windows.browser.reopenfailed = nuovo tentativo effettuato, ma non è stato comunque possibile leggere le pagine del browser su questo PC.
+
+windows.local.saveretrying = questo dispositivo non è ancora riuscito a salvare la tua scelta. la tua scelta resta attiva qui, e l'app di solstone continua a provare a salvarla.
+
+windows.updates.lastcheckedunknown = orario dell'ultimo controllo sconosciuto

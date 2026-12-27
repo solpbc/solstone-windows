@@ -1139,7 +1139,7 @@ windows.ui.choosethefolderyourscreenshotssaveto = 选择截图保存到的文件
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = 无法读取这台 PC 上的导入内容。未移除任何内容。
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = 你的 journal 已停止接收这台设备。重新配对前，待导入内容会留在这里。
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = 你的 journal 已停止接收这台设备。重新配对前，等待发送的内容会留在这里。
 
 windows.ui.importswaitonthisdeviceuntilyouconnectajournal = 连接 journal 之前，待导入内容会留在这台设备上。
 
@@ -2829,3 +2829,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = 退出全屏
 
 windows.ui.goodlateafternoon = 下午好
+
+windows.browser.reopenfailed = 已重试，仍无法读取这台 PC 上的浏览器页面。
+
+windows.local.saveretrying = 这台设备暂时无法保存你的选择。你的选择在这里继续生效，solstone 应用会继续尝试保存它。
+
+windows.updates.lastcheckedunknown = 上次检查时间未知

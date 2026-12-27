@@ -1163,7 +1163,7 @@ windows.ui.choosethefolderyourscreenshotssaveto = elige la carpeta donde se guar
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = no se pudieron leer las importaciones en esta PC. no se quitó nada.
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = tu diario dejó de aceptar este dispositivo. las importaciones esperan aquí hasta que vuelvas a vincular.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = tu diario dejó de aceptar este dispositivo. todo lo que espera enviarse se queda aquí hasta que vuelvas a vincular.
 
 windows.ui.importswaitonthisdeviceuntilyouconnectajournal = las importaciones esperan en este dispositivo hasta que conectes un diario.
 
@@ -3069,3 +3069,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = salir de pantalla completa
 
 windows.ui.goodlateafternoon = buenas tardes
+
+windows.browser.reopenfailed = se volvió a intentar y todavía no se pudieron leer las páginas del navegador en esta PC.
+
+windows.local.saveretrying = este dispositivo todavía no pudo guardar tu elección. tu elección sigue vigente aquí y la app de solstone sigue intentando guardarla.
+
+windows.updates.lastcheckedunknown = fecha de última búsqueda desconocida

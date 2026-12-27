@@ -3199,7 +3199,7 @@ windows.ui.yourjournalshowsthissamemarkbeside = jurnal Anda menampilkan tanda ya
 
 windows.ui.yourjournalsmarkunavailablerightnow = tanda jurnal Anda, tidak tersedia saat ini
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = jurnal Anda berhenti menerima perangkat ini. impor menunggu di sini sampai Anda memasangkan perangkat ini lagi.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = jurnal Anda berhenti menerima perangkat ini. apa pun yang menunggu dikirim tetap di sini sampai Anda memasangkan perangkat ini lagi.
 
 windows.ui.yourshortcut = pintasan Anda
 
@@ -3208,3 +3208,9 @@ windows.ui.yousaidthismarkdoesntmatch = Anda menyatakan tanda ini tidak cocok de
 windows.window.exitfullscreen = keluar dari layar penuh
 
 windows.ui.goodlateafternoon = selamat sore
+
+windows.browser.reopenfailed = sudah dicoba lagi, dan tetap tidak dapat membaca halaman browser di PC ini.
+
+windows.local.saveretrying = perangkat ini belum dapat menyimpan pilihan Anda. pilihan Anda tetap berlaku di sini, dan aplikasi solstone terus mencoba menyimpannya.
+
+windows.updates.lastcheckedunknown = waktu pemeriksaan terakhir tidak diketahui

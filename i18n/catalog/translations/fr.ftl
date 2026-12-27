@@ -1163,7 +1163,7 @@ windows.ui.choosethefolderyourscreenshotssaveto = choisir le dossier où tes cap
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = impossible de lire les importations sur ce PC. rien n’a été supprimé.
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ton journal n’accepte plus cet appareil. les importations restent en attente ici jusqu’à ce que tu associes de nouveau cet appareil.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ton journal n’accepte plus cet appareil. tout ce qui attend d’être envoyé reste ici jusqu’à ce que tu associes de nouveau cet appareil.
 
 windows.ui.importswaitonthisdeviceuntilyouconnectajournal = les importations restent en attente sur cet appareil jusqu’à ce que tu connectes un journal.
 
@@ -3069,3 +3069,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = quitter le mode plein écran
 
 windows.ui.goodlateafternoon = bonjour
+
+windows.browser.reopenfailed = nouvel essai effectué, et toujours impossible de lire les pages de navigateur sur ce PC.
+
+windows.local.saveretrying = cet appareil n’a pas encore pu enregistrer ton choix. ton choix reste en vigueur ici, et l’app solstone continue d’essayer de l’enregistrer.
+
+windows.updates.lastcheckedunknown = date de dernière vérification inconnue

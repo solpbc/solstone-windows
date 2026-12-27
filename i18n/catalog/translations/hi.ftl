@@ -1151,7 +1151,7 @@ windows.ui.choosethefolderyourscreenshotssaveto = वह फ़ोल्डर �
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = इस PC पर इंपोर्ट पढ़े नहीं जा सके। कुछ भी हटाया नहीं गया है।
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = आपके जर्नल ने इस डिवाइस को स्वीकार करना बंद कर दिया। फिर से जोड़ी बनाने तक इंपोर्ट यहीं रहते हैं।
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = आपके जर्नल ने इस डिवाइस को स्वीकार करना बंद कर दिया। फिर से जोड़ी बनाने तक भेजने की प्रतीक्षा में मौजूद सब कुछ यहीं रहता है।
 
 windows.ui.importswaitonthisdeviceuntilyouconnectajournal = इंपोर्ट इस डिवाइस पर तब तक रहते हैं जब तक आप किसी जर्नल से कनेक्ट नहीं करते।
 
@@ -2948,3 +2948,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = फ़ुल स्क्रीन से बाहर निकलें
 
 windows.ui.goodlateafternoon = शुभ दोपहर
+
+windows.browser.reopenfailed = फिर कोशिश की, पर इस PC पर ब्राउज़र पेज अब भी पढ़े नहीं जा सके।
+
+windows.local.saveretrying = यह डिवाइस अभी आपका चुनाव सहेज नहीं सका। आपका चुनाव यहाँ लागू रहता है, और solstone ऐप इसे सहेजने की कोशिश करता रहता है।
+
+windows.updates.lastcheckedunknown = आखिरी जाँच का समय मालूम नहीं

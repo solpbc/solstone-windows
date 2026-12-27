@@ -1773,7 +1773,7 @@ windows.ui.yourjournalshowsthissamemarkbeside = journal ของคุณแส
 
 windows.ui.yourjournalsmarkunavailablerightnow = ตอนนี้ยังแสดงเครื่องหมายของ journal ของคุณไม่ได้
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = journal ของคุณหยุดรับข้อมูลจากอุปกรณ์นี้ รายการนำเข้าจะรอที่นี่จนกว่าจะจับคู่อีกครั้ง
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = journal ของคุณหยุดรับอุปกรณ์นี้แล้ว สิ่งที่รอส่งจะอยู่ที่นี่จนกว่าคุณจะจับคู่อีกครั้ง
 
 windows.ui.yourshortcut = แป้นพิมพ์ลัดของคุณ
 
@@ -2829,3 +2829,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = ออกจากโหมดเต็มหน้าจอ
 
 windows.ui.goodlateafternoon = สวัสดีตอนบ่าย
+
+windows.browser.reopenfailed = ลองอีกครั้งแล้ว แต่ยังอ่านหน้าเบราว์เซอร์บนพีซีเครื่องนี้ไม่ได้
+
+windows.local.saveretrying = อุปกรณ์นี้ยังบันทึกตัวเลือกของคุณไม่ได้ ตัวเลือกนี้ยังมีผลที่นี่ และแอป solstone กำลังลองบันทึกต่อ
+
+windows.updates.lastcheckedunknown = ไม่ทราบเวลาตรวจสอบล่าสุด

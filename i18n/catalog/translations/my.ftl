@@ -1152,7 +1152,7 @@ windows.ui.choosethefolderyourscreenshotssaveto = မျက်နှာပြင
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = ဤ PC ပေါ်ရှိ ထည့်သွင်းမှုများကို ဖတ်မရပါ။ မည်သည်ကိုမျှ မဖယ်ရှားထားပါ။
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ။ ထပ်တွဲချိတ်မချင်း ထည့်သွင်းမည့်အရာများ ဤနေရာတွင်သာ စောင့်နေမည်။
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ဂျာနယ်က ဤစက်ကို လက်မခံတော့ပါ။ ထပ်တွဲချိတ်မချင်း ပို့ရန် စောင့်နေသည့်အရာအားလုံး ဤနေရာတွင်သာ ဆက်ရှိနေမည်။
 
 windows.ui.importswaitonthisdeviceuntilyouconnectajournal = ဂျာနယ် မချိတ်ဆက်မချင်း ထည့်သွင်းမည့်အရာများ ဤစက်ပေါ်တွင် စောင့်နေသည်။
 
@@ -2852,3 +2852,9 @@ windows.ui.key.win = Win
 windows.window.exitfullscreen = မျက်နှာပြင်အပြည့်မှ ထွက်
 
 windows.ui.goodlateafternoon = နေ့လယ်ခင်း မင်္ဂလာပါ
+
+windows.browser.reopenfailed = ထပ်စမ်းခဲ့သော်လည်း ဤ PC ပေါ်ရှိ ဘရောက်ဇာစာမျက်နှာများကို ဖတ်မရသေးပါ။
+
+windows.local.saveretrying = ဤစက်သည် သင့်ရွေးချယ်မှုကို မသိမ်းနိုင်သေးပါ။ သင့်ရွေးချယ်မှုသည် ဤနေရာတွင် အကျုံးဝင်နေဆဲဖြစ်ပြီး solstone အက်ပ်က သိမ်းရန် ဆက်လက် ကြိုးစားနေသည်။
+
+windows.updates.lastcheckedunknown = နောက်ဆုံး စစ်ဆေးခဲ့သည့် အချိန်ကို မသိရသေးပါ
