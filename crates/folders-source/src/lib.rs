@@ -2245,6 +2245,86 @@ mod tests {
     }
 
     #[test]
+    fn a_waiting_change_that_cant_be_read_outlasts_a_new_supported_list() {
+        for (name, text, has_transcripts) in [
+            ("a.md", "one\ntwo\n".to_owned(), true),
+            ("a.md", "one\ntwo\n".to_owned(), false),
+            ("talk.json", transcript("Hello."), true),
+            // A note until the new list says it's a chat, and those are off.
+            ("chat.txt", "user: hello\nassistant: hi\n".to_owned(), false),
+        ] {
+            let waiting = |unread: &str| {
+                let mut f = NoteFolder::new("one\n");
+                let id = f.engine.folders()[0].id.clone();
+                let kinds = FolderKinds {
+                    transcripts: has_transcripts,
+                    ..FolderKinds::default()
+                };
+                f.engine.set_kinds(&id, kinds);
+                let mut rules = SupportedList::default();
+                rules.transcript_extensions.insert("json".into());
+                f.engine.set_supported_list(rules.clone());
+                f.save(name, &text);
+                f.reopen();
+
+                let path = f.folder.join(name);
+                f.platform.lock((unread == "in use").then_some(name));
+                f.platform.set_placeholder(&path, unread == "online only");
+                rules.transcript_extensions.insert("txt".into());
+                f.engine.set_supported_list(rules);
+                f.platform.lock(None);
+                f.platform.set_placeholder(&path, false);
+                f.look();
+                let waiting = f.engine.folders()[0].pending.iter();
+                waiting
+                    .map(|ev| {
+                        let text = ev.note_payload.clone();
+                        (ev.rel_path.clone(), ev.kind, ev.delivery, text)
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let expected = waiting("");
+            assert_eq!(expected.len(), 1);
+            for unread in ["in use", "online only"] {
+                assert_eq!(waiting(unread), expected, "{name} {unread}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_transcript_in_use_at_setup_goes_in_full_and_an_older_one_stays_out() {
+        const DAY_MS: i64 = 86_400_000;
+        for in_use in ["talk.json", "old.json"] {
+            let mut f = NoteFolder::new("one\n");
+            let id = f.engine.folders()[0].id.clone();
+            let mut rules = SupportedList::default();
+            rules.transcript_extensions.insert("json".into());
+            f.engine.set_supported_list(rules);
+            let now_ms = f.platform.now_ms();
+            f.write("talk.json", transcript("Hello."), now_ms - DAY_MS);
+            f.write("old.json", transcript("Hi."), now_ms - 60 * DAY_MS);
+            // Both were left out until older files were asked for.
+            f.engine.confirm_folder(&id, Span::Nothing).unwrap();
+            assert!(f.engine.folders()[0].files["talk.json"].excluded_before_span);
+
+            f.platform.lock(Some(in_use));
+            f.engine.confirm_folder(&id, Span::ThirtyDays).unwrap();
+            f.platform.lock(None);
+            f.look();
+            let folder = &f.engine.folders()[0];
+            let waiting = folder.pending.iter();
+            let waiting: Vec<_> = waiting
+                .map(|ev| (ev.rel_path.as_str(), ev.kind, ev.delivery))
+                .collect();
+            assert_eq!(
+                waiting,
+                [("talk.json", FileKind::Transcript, DeliveryMode::Content)]
+            );
+            assert!(folder.files["old.json"].excluded_before_span);
+        }
+    }
+
+    #[test]
     fn an_edit_to_a_file_in_use_goes_once_it_can_be_read() {
         for (name, text, edited, was_sent) in [
             ("essay.md", long_note(2), long_note(2) + "more\n", false),

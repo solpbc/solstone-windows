@@ -678,7 +678,7 @@ impl Engine {
         for folder in &mut self.ledger.folders {
             let shared_photo_path = folder.uses_shared_photo_path(journal_photos);
             let folder_root = folder.path.clone();
-            let mut defer_to_cloud = Vec::new();
+            let mut look_again = BTreeSet::new();
             let mut dropped_for_release: Vec<String> = Vec::new();
             folder.pending.retain_mut(|ev| {
                 if matches!(ev.verb, ActivityVerb::Renamed | ActivityVerb::Removed)
@@ -706,14 +706,13 @@ impl Engine {
                             shared_photo_path,
                         )
                     {
-                        defer_to_cloud.push(ev.rel_path.clone());
+                        look_again.insert(ev.rel_path.clone());
                         return false;
                     }
                 }
-                let sample = if is_local
-                    && needs_text_sample(ext, &supported)
-                    && ev.metadata.size_bytes <= supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
-                {
+                let has_sample = needs_text_sample(ext, &supported)
+                    && ev.metadata.size_bytes <= supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT);
+                let sample = if is_local && has_sample {
                     self.platform
                         .read_file(
                             &folder_root,
@@ -724,6 +723,26 @@ impl Engine {
                 } else {
                     None
                 };
+                // Text that can't be read just now waits as it is. If it may now be of a
+                // kind that's switched off, or too large, the next look tells first.
+                if (!is_local || (has_sample && sample.is_none()))
+                    && ev.delivery == DeliveryMode::Content
+                    && matches!(
+                        ev.kind,
+                        FileKind::Note | FileKind::Document | FileKind::Transcript
+                    )
+                {
+                    let kinds = folder.kinds;
+                    if kinds.notes
+                        && kinds.documents
+                        && kinds.transcripts
+                        && ev.metadata.size_bytes <= supported.max_content_bytes
+                    {
+                        return true;
+                    }
+                    look_again.insert(ev.rel_path.clone());
+                    return false;
+                }
                 let (kind, delivery) = classify_file_for_photo_path(
                     ext,
                     ev.metadata.size_bytes,
@@ -745,7 +764,7 @@ impl Engine {
                     delivery
                 };
                 if delivery == DeliveryMode::Content && !is_local {
-                    defer_to_cloud.push(ev.rel_path.clone());
+                    look_again.insert(ev.rel_path.clone());
                     return false;
                 }
                 if kind != ev.kind || delivery != DeliveryMode::Content {
@@ -780,12 +799,22 @@ impl Engine {
                     );
                 }
             }
-            for rel in defer_to_cloud {
-                if folder
-                    .files
-                    .get(&rel)
-                    .is_some_and(|t| !t.delivered_to_journal)
-                {
+            for rel in look_again {
+                let Some(tracked) = folder.files.get_mut(&rel) else {
+                    continue;
+                };
+                if tracked.fetched_from_cloud {
+                    folder.cloud_requested.push(CloudRequestedFile {
+                        rel_path: rel.clone(),
+                        size_bytes: tracked.size_bytes,
+                        mtime_ns: tracked.mtime_ns,
+                    });
+                }
+                if tracked.delivered_to_journal {
+                    // Compared with what the journal has.
+                    tracked.mtime_ns = tracked.mtime_ns.wrapping_sub(1);
+                    tracked.content_hash.clone_from(&tracked.last_sent_hash);
+                } else {
                     folder.files.remove(&rel);
                 }
             }
@@ -1838,13 +1867,19 @@ impl Engine {
                         && file.size_bytes
                             <= self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT)
                     {
-                        self.platform
-                            .read_file(
-                                &root,
-                                &file.abs_path,
-                                self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
-                            )
-                            .ok()
+                        match self.platform.read_file(
+                            &root,
+                            &file.abs_path,
+                            self.supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT),
+                        ) {
+                            Ok(bytes) => Some(bytes),
+                            Err(err) if is_in_use(&err) => {
+                                // The next look takes it.
+                                folder.files.remove(&file.rel_path);
+                                continue;
+                            }
+                            Err(_) => None,
+                        }
                     } else {
                         None
                     };
