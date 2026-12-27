@@ -41,10 +41,10 @@ WIN_SCP ?= scp -o ControlMaster=auto -o ControlPath=/tmp/sw-%r@%h:%p -o ControlP
 	        test-scripts gate-minisign ci ci-full i18n-dev check-windows-target audit contract purity-check rust-notices-check check-observer-contract check-rust-release-manifest check-release-advisory-config package prove-rust-release-native publish-transparency resign-transparency-pointer publish-origin publish publish-r2 \
 	        publish-winget publish-scoop publish-packages check-channels \
 	        pull-releases require-win-remote-host sync-win-host win-host-ci \
-	        smoke screenshots journal-live brand-sync help
+	        smoke screenshots journal-live run brand-sync help
 
 help:
-	@echo "verbs: install ui-deps-update rust-toolchain provision-cargo-deny provision-advisory-cargo-home build test ci ci-full check-windows-target audit contract purity-check rust-notices-check check-observer-contract check-rust-release-manifest check-release-advisory-config package prove-rust-release-native smoke screenshots journal-live run clean"
+	@echo "verbs: install ui-deps-update rust-toolchain provision-cargo-deny provision-advisory-cargo-home build test ci ci-full check-windows-target audit contract purity-check rust-notices-check check-observer-contract check-rust-release-manifest check-release-advisory-config package prove-rust-release-native smoke screenshots journal-live clean"
 	@echo "release: package runs the source-bound provenance transaction -> target/release-candidate/<VERSION>/ (requires EXPECTED_RELEASE_COMMIT, SOLSTONE_ADVISORY_TREE_SHA256, and the signed mirror packet environment)"
 	@echo "proof: prove-rust-release-native RELEASE_DIR=<candidate> installs and smokes one exact signed candidate"
 	@echo "delivery: publish-origin CANDIDATE_DIR=<candidate> FINALIZATION_RECEIPT=<json> SOURCE_CHECKOUT=<exact-source-tree> CLEARANCE=<json> PUBLICATION_RECEIPT=<json>"
@@ -473,7 +473,6 @@ screenshots:
 journal-live:
 	$(PWSH) -File scripts/journal-window-live.ps1
 
-# Launch from the tree and tail the logs.
 run:
 	$(PWSH) -File scripts/run.ps1
 
