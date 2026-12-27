@@ -211,6 +211,7 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
                     dump.sync.actively_transferring,
                     dump.sync.syncing_lingers,
                     dump.sync.imports_ready_to_review,
+                    dump.sync.imports_held_for_journal,
                 ) {
                     crate::ConnectedPillState::Syncing(count) => {
                         counted("windows.pill.syncingcount", count)
@@ -220,6 +221,9 @@ pub fn menu_status_line(dump: &crate::HealthDump) -> String {
                     }
                     crate::ConnectedPillState::Waiting(count) => {
                         counted("windows.tray.connectedwaitingcount", count)
+                    }
+                    crate::ConnectedPillState::JournalUpdate => {
+                        message("windows.ui.waitingjournalupdate", &[])
                     }
                     crate::ConnectedPillState::ReadyToReview(count) => {
                         counted("windows.pill.readytoreviewcount", count)
@@ -1287,6 +1291,54 @@ mod tests {
         let detail = owner_fault_detail(&policy_and_mic, None, |_| true).unwrap();
         assert!(detail.contains("microphone"), "got: {detail}");
         assert!(!detail.contains("screen"), "got: {detail}");
+    }
+
+    #[test]
+    fn menu_only_reports_a_journal_update_when_other_work_is_quiet() {
+        let mut idle = dump_with(PairingPhase::Paired, Some(crate::JournalLink::Connected), 0);
+        let wire = serde_json::to_value(&idle).unwrap();
+        let caught_up = menu_status_line(&idle);
+        idle.sync.imports_held_for_journal = true;
+        assert_eq!(serde_json::to_value(&idle).unwrap(), wire);
+        let held = message("windows.ui.waitingjournalupdate", &[]);
+        assert_eq!(menu_status_line(&idle), held);
+        assert_ne!(held, caught_up);
+        assert_eq!(idle.sync.total_waiting(), 0);
+        idle.sync.imports_ready_to_review = 2;
+        assert_eq!(menu_status_line(&idle), held);
+        idle.sync.imports_held_for_journal = false;
+        assert_eq!(
+            menu_status_line(&idle),
+            counted("windows.pill.readytoreviewcount", 2)
+        );
+
+        let unchanged = |mut dump: HealthDump| {
+            let expected = menu_status_line(&dump);
+            dump.sync.imports_held_for_journal = true;
+            assert_eq!(menu_status_line(&dump), expected);
+        };
+        let mut other = idle.clone();
+        other.storage = Some(StorageHealth {
+            detail: "full".into(),
+        });
+        unchanged(other);
+        for phase in [AppPhase::Paused, AppPhase::Error] {
+            let mut other = idle.clone();
+            other.app_state = phase;
+            unchanged(other);
+        }
+        unchanged(dump_with(PairingPhase::AwaitingConfirmation, None, 0));
+        unchanged(dump_with(
+            PairingPhase::Paired,
+            Some(crate::JournalLink::Offline),
+            0,
+        ));
+        idle.sync.syncing_lingers = true;
+        unchanged(idle.clone());
+        idle.sync.other_waiting = 1;
+        unchanged(idle.clone());
+        idle.sync.actively_transferring = true;
+        unchanged(idle);
     }
 
     #[test]

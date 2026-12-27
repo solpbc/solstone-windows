@@ -27,8 +27,9 @@ pub fn import_item_journal_path(id: &str) -> Option<String> {
 /// Precedence:
 /// 1. `waiting > 0` (`Syncing(n)` when actively transferring, else `Waiting(n)`)
 /// 2. `syncing_lingers` (`SyncingLinger`)
-/// 3. `ready to review` (`ReadyToReview(n)`, orange bullseye, non-fault)
-/// 4. `connected` (`Connected`, green dot).
+/// 3. Waiting for a journal update
+/// 4. `ready to review` (`ReadyToReview(n)`, orange bullseye, non-fault)
+/// 5. `connected` (`Connected`, green dot).
 ///
 /// Import faults belong on the `import` source tile, not on Status.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +37,7 @@ pub enum ConnectedPillState {
     Syncing(u64),
     SyncingLinger,
     Waiting(u64),
+    JournalUpdate,
     ReadyToReview(u64),
     Connected,
 }
@@ -45,6 +47,7 @@ pub fn connected_pill_state(
     actively_transferring: bool,
     syncing_lingers: bool,
     imports_ready_to_review: u64,
+    imports_held_for_journal: bool,
 ) -> ConnectedPillState {
     if waiting > 0 {
         return if actively_transferring {
@@ -55,6 +58,9 @@ pub fn connected_pill_state(
     }
     if syncing_lingers {
         return ConnectedPillState::SyncingLinger;
+    }
+    if imports_held_for_journal {
+        return ConnectedPillState::JournalUpdate;
     }
     if imports_ready_to_review > 0 {
         return ConnectedPillState::ReadyToReview(imports_ready_to_review);
@@ -100,23 +106,23 @@ mod tests {
     #[test]
     fn status_pill_precedence_ranks_waiting_and_linger_then_review_then_connected() {
         assert_eq!(
-            connected_pill_state(2, true, false, 3),
+            connected_pill_state(2, true, false, 3, false),
             ConnectedPillState::Syncing(2)
         );
         assert_eq!(
-            connected_pill_state(2, false, false, 3),
+            connected_pill_state(2, false, false, 3, false),
             ConnectedPillState::Waiting(2)
         );
         assert_eq!(
-            connected_pill_state(0, false, true, 3),
+            connected_pill_state(0, false, true, 3, false),
             ConnectedPillState::SyncingLinger
         );
         assert_eq!(
-            connected_pill_state(0, false, false, 3),
+            connected_pill_state(0, false, false, 3, false),
             ConnectedPillState::ReadyToReview(3)
         );
         assert_eq!(
-            connected_pill_state(0, false, false, 0),
+            connected_pill_state(0, false, false, 0, false),
             ConnectedPillState::Connected
         );
     }

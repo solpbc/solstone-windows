@@ -206,7 +206,7 @@ pub struct TrayMenu {
     glow: Option<MenuItem<Wry>>,
     journal: MenuItem<Wry>,
     check_updates: MenuItem<Wry>,
-    attention_target: Arc<Mutex<String>>,
+    attention_target: Arc<Mutex<&'static str>>,
     slots: TraySlots,
     /// The icon's visual, and whether it carries the attention dot.
     icon_shown: Option<(TrayVisual, bool)>,
@@ -328,7 +328,7 @@ pub fn init(
         false,
     );
 
-    let attention_target = Arc::new(Mutex::new(String::new()));
+    let attention_target = Arc::new(Mutex::new("sources"));
     let attention_for_event = Arc::clone(&attention_target);
     let tray = TrayIconBuilder::with_id(observer_contract::tray::ROOT)
         .menu(&menu)
@@ -341,11 +341,11 @@ pub fn init(
             observer_contract::tray::MENU_ATTENTION => {
                 let source = attention_for_event
                     .lock()
-                    .map(|slot| slot.clone())
-                    .unwrap_or_default();
+                    .map(|slot| *slot)
+                    .unwrap_or("sources");
                 let app = app.clone();
                 std::thread::spawn(move || {
-                    let _ = crate::windows::open_settings_source(&app, &source);
+                    let _ = crate::windows::open_settings_internal(&app, source);
                 });
             }
             observer_contract::tray::MENU_UPDATE => {
@@ -383,7 +383,7 @@ pub fn init(
             observer_contract::tray::MENU_BROWSERS => {
                 let app = app.clone();
                 std::thread::spawn(move || {
-                    let _ = crate::windows::open_settings_sources(&app);
+                    let _ = crate::windows::open_settings(&app);
                 });
             }
             observer_contract::tray::MENU_OPEN_JOURNAL => {
@@ -452,10 +452,9 @@ pub fn init(
 }
 
 /// The attention row is named for the owner. The page route is the source id.
-fn attention_route(name: &str) -> &str {
+pub(crate) fn attention_route(name: &str) -> &str {
     match name {
         "Obsidian" => "obsidian",
-        "screenshots" => "screenshots",
         other => other,
     }
 }
@@ -577,7 +576,7 @@ pub fn apply_state(
             |text| attention.set_text(text).is_ok(),
         );
         if let Ok(mut slot) = menu.attention_target.lock() {
-            *slot = attention_route(name).to_string();
+            *slot = attention_route(name);
         }
     }
     if let Some(notice) = notice {

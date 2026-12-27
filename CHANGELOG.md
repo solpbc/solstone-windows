@@ -15,6 +15,9 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 - if you edited a chat export in a folder you've added, an earlier copy could go into your journal as a note even with transcripts off. the app now checks each copy against your folder settings. if another app had the file open, your journal could also miss an edit. the app now tries again when it can read the file.
 - with "choose photos with your journal" on, a photo the app couldn't open when you set up a folder could later go into your journal as a new photo. now your journal can only choose that photo if you scan older photos and the app can open it.
+- choosing "check for updates…" or the folders alert from the tray could open home on the wrong page.
+- if you tried to open your journal before connecting it, the app could ask you to connect to open a link, even when you hadn't clicked one.
+- the tray could say "all caught up" while an import was waiting for you to update your journal.
 - if this PC couldn't save the change when you turned audio off and you chose "retry", home could say audio was off while your microphone and computer sound were still on, and that audio still went into your journal. now both turn off as soon as the change is saved, and computer sound stays off when you turn audio back on, if you had it off.
 - if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.
 - with "choose photos with your journal" on for a folder, a photo could still go into your journal whole if it was already waiting when you turned that on, or if the solstone app started while your journal was offline. now only its details go, unless your journal asks for the photo.

@@ -135,14 +135,23 @@ fn record_handoff_receipt(service: &Service, id: String, row: Option<String>) {
     receipts.push_back((id, row));
 }
 
-fn should_publish_document(
+fn publish_document(
     last_published: &mut Option<Document>,
     document: &Document,
-    sync_matches: bool,
+    sync: &mut SyncSnapshot,
 ) -> bool {
-    if last_published.as_ref() == Some(document) && sync_matches {
+    if last_published.as_ref() == Some(document)
+        && sync.imports_waiting == document.waiting
+        && sync.imports_ready_to_review == document.ready_to_review
+        && sync.imports_need_owner == document.needs_owner
+        && sync.imports_held_for_journal == document.held_for_journal
+    {
         return false;
     }
+    sync.imports_waiting = document.waiting;
+    sync.imports_ready_to_review = document.ready_to_review;
+    sync.imports_need_owner = document.needs_owner;
+    sync.imports_held_for_journal = document.held_for_journal;
     *last_published = Some(document.clone());
     true
 }
@@ -170,17 +179,7 @@ fn publish(app: &tauri::AppHandle, service: &Service) {
     let changed = {
         let state = app.state::<crate::app::AppState>();
         let mut sync = state.sync.lock().unwrap_or_else(|p| p.into_inner());
-        let sync_matches = sync.imports_waiting == document.waiting
-            && sync.imports_ready_to_review == document.ready_to_review
-            && sync.imports_need_owner == document.needs_owner;
-        if !should_publish_document(&mut last, &document, sync_matches) {
-            false
-        } else {
-            sync.imports_waiting = document.waiting;
-            sync.imports_ready_to_review = document.ready_to_review;
-            sync.imports_need_owner = document.needs_owner;
-            true
-        }
+        publish_document(&mut last, &document, &mut sync)
     };
     if !changed {
         return;
@@ -2522,7 +2521,26 @@ mod tests {
         assert!(!old.needs_owner);
         assert!(old.held_for_journal);
         assert!(!old.held_for_auth);
+        let mut last = None;
+        assert!(publish_document(&mut last, &old, &mut sync));
+        assert!(sync.imports_held_for_journal);
+        assert_eq!(sync.total_waiting(), 0);
+        assert!(!publish_document(&mut last, &old, &mut sync));
+        sync.imports_held_for_journal = false;
+        assert!(publish_document(&mut last, &old, &mut sync));
+        assert!(sync.imports_held_for_journal);
+
+        sync.journal_version_fresh = false;
+        let stale = document_for(Some(&store), &sync, "one", false);
+        assert!(publish_document(&mut last, &stale, &mut sync));
+        assert!(!sync.imports_held_for_journal);
+        sync.journal_version_fresh = true;
+        assert!(publish_document(&mut last, &old, &mut sync));
         sync.journal_version = Some("2.0.52".into());
+        let supported = document_for(Some(&store), &sync, "one", false);
+        assert!(publish_document(&mut last, &supported, &mut sync));
+        assert!(!sync.imports_held_for_journal);
+        assert_eq!(sync.total_waiting(), 1);
         item.refusal = Some(Refusal {
             journal: "one".into(),
             version: "2.0.52".into(),
@@ -2545,6 +2563,8 @@ mod tests {
         assert!(!blocked.needs_owner);
         assert!(blocked.held_for_auth);
         assert!(!blocked.held_for_journal);
+        assert!(publish_document(&mut last, &blocked, &mut sync));
+        assert!(!sync.imports_held_for_journal);
     }
 
     #[test]
@@ -2554,7 +2574,7 @@ mod tests {
         store.intake = Some(Intake {
             copying: true,
             done: 1,
-            total: 2,
+            total: 3,
             ..Default::default()
         });
         let mut sync = SyncSnapshot::default();
@@ -2569,11 +2589,21 @@ mod tests {
         assert_eq!(old.waiting, 0);
         assert!(!old.needs_owner);
         assert!(old.held_for_journal);
+        let mut last = None;
+        assert!(publish_document(&mut last, &old, &mut sync));
+        assert!(sync.imports_held_for_journal);
         store.intake.as_mut().unwrap().done = 2;
+        let progress = document_for(Some(&store), &sync, "one", false);
+        assert!(progress.held_for_journal);
+        assert!(publish_document(&mut last, &progress, &mut sync));
+        assert!(!publish_document(&mut last, &progress, &mut sync));
+        store.intake.as_mut().unwrap().done = 3;
         let complete = document_for(Some(&store), &sync, "one", false);
         assert_eq!(complete.waiting, 0);
         assert!(!complete.needs_owner);
         assert!(!complete.held_for_journal);
+        assert!(publish_document(&mut last, &complete, &mut sync));
+        assert!(!sync.imports_held_for_journal);
     }
 
     #[test]
@@ -3493,34 +3523,5 @@ mod tests {
         for receipt in guard.as_ref().unwrap().recent_for("journal-a", now_ms()) {
             assert_eq!(receipt.outcome, RecentReceiptOutcome::Arrived);
         }
-    }
-
-    #[test]
-    fn should_publish_document_suppresses_duplicates_and_repairs_sync_drift() {
-        let mut last = None;
-        let doc = Document {
-            recent: String::new(),
-            recent_receipts: Vec::new(),
-            hold_reason: None,
-            rows: Vec::new(),
-            intake: None,
-            interrupted: false,
-            waiting: 0,
-            ready_to_review: 0,
-            held_for_journal: false,
-            held_for_auth: false,
-            needs_owner: false,
-            available: true,
-        };
-        assert!(should_publish_document(&mut last, &doc, true));
-        // Exact same document + matching sync is suppressed.
-        assert!(!should_publish_document(&mut last, &doc, true));
-        // Sync drift forces publish even with identical document.
-        assert!(should_publish_document(&mut last, &doc, false));
-        // Changed document publishes immediately.
-        let mut changed = doc.clone();
-        changed.waiting = 1;
-        assert!(should_publish_document(&mut last, &changed, true));
-        assert!(!should_publish_document(&mut last, &changed, true));
     }
 }

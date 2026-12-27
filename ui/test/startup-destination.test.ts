@@ -61,6 +61,7 @@ async function openWindow(
     device_older_journal?: boolean;
   } | null = null,
   unavailableImport = false,
+  navigation?: { at: string; to: string },
 ) {
   window.history.replaceState({}, "", route ? `/?route=${route}` : "/");
   const core = await import("@tauri-apps/api/core");
@@ -79,7 +80,14 @@ async function openWindow(
   let currentHello = { ...hello };
   let started = false;
   invoke.mockImplementation((cmd, args) => {
+    if (cmd === navigation?.at) {
+      const to = navigation.to;
+      navigation = undefined;
+      listeners.get("settings://navigate")!({ payload: to });
+    }
     switch (cmd) {
+      case "settings_navigation_ready":
+        return Promise.resolve(navigation?.at === "pending" ? navigation.to : null);
       case "dashboard_hello_status":
         return Promise.resolve(currentHello);
       case "dashboard_hello_set": {
@@ -191,7 +199,7 @@ describe("where the settings window opens", () => {
     expect(buttons[0].getAttribute("data-action")).toBe("dashboard-lock-turnoff");
   });
 
-  it.each([null, "sources", "audio", "screen", "browsers", "obsidian"])(
+  it.each([null, "sources", "audio", "screen", "browsers", "obsidian", "folders", "updates"])(
     "shows setup to a first-time owner when opened with route %s",
     async (route) => {
       await openWindow(route, firstRun);
@@ -767,6 +775,66 @@ describe("where the settings window opens", () => {
       expect(app.__test__.getDesk()).toEqual({ row: "home", pane: source });
     },
   );
+
+  it.each(["updates", "folders", "sources", "audio", "screen", "browsers", "obsidian", "screenshots", "import"])(
+    "shows %s from the tray on creation, before health, on Home and from lock settings",
+    async (to) => {
+      const row = to === "updates" ? "updates" : "home";
+      const pane = to === "updates" || to === "sources" ? "status" : to;
+      const check = (app: typeof import("../src/main")) => {
+        expect(document.querySelector<HTMLElement>(".desk-shell")?.dataset.row).toBe(row);
+        expect(app.__test__.getDesk()).toEqual({ row, pane });
+      };
+      const { app, listeners } = await openWindow(to, finished);
+      check(app);
+      const navigate = (payload: string) => listeners.get("settings://navigate")!({ payload });
+      navigate(to === "audio" ? "screen" : "audio");
+      navigate(to);
+      check(app);
+      navigate("dashboard-lock");
+      await vi.runAllTimersAsync();
+      expect(document.querySelector("#dashboard-lock")).not.toBeNull();
+      navigate(to);
+      check(app);
+      vi.resetModules();
+      document.body.replaceChildren(Object.assign(document.createElement("div"), { id: "app" }));
+      const early = await openWindow("dashboard-lock", finished, undefined, undefined, null, false, { at: "get_health", to });
+      check(early.app);
+    },
+  );
+
+  it("closes the narrow navigation shelf when the tray opens updates", async () => {
+    const width = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { value: 360, configurable: true, writable: true });
+      const { listeners } = await openWindow(null, finished);
+      document.querySelector<HTMLButtonElement>(".desk-shelf-button")!.click();
+      expect(document.querySelector('.desk-shell[data-shelf="open"]')).not.toBeNull();
+      listeners.get("settings://navigate")!({ payload: "updates" });
+      expect(document.querySelector('.desk-shell[data-row="updates"][data-shelf="closed"]')).not.toBeNull();
+    } finally {
+      Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true });
+    }
+  });
+
+  it("uses the latest selection made before listener registration", async () => {
+    await openWindow("folders", finished, undefined, undefined, null, false, { at: "pending", to: "updates" });
+    expect(document.querySelector<HTMLElement>(".desk-shell")?.dataset.row).toBe("updates");
+  });
+
+  it.each([["folders", "updates"], ["updates", "folders"]])(
+    "keeps the later selection during boot from %s to %s",
+    async (from, to) => {
+      const { app } = await openWindow(from, finished, undefined, undefined, null, false, { at: "browser_status", to });
+      expect(document.querySelector<HTMLElement>(".desk-shell")?.dataset.row).toBe(to === "updates" ? "updates" : "home");
+      expect(app.__test__.getDesk().pane).toBe(to === "updates" ? "status" : "folders");
+    },
+  );
+
+  it.each(["privacy", "storage", "journal", "help", "unknown"])("does not enable %s as a startup URL", async (route) => {
+    const { app } = await openWindow(route, finished);
+    expect(app.__test__.getDesk()).toEqual({ row: "home", pane: "status" });
+  });
 
   function openThisPc(): void {
     document.dispatchEvent(new KeyboardEvent("keydown", { key: ",", ctrlKey: true, bubbles: true }));

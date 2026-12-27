@@ -80,6 +80,7 @@ import {
   journalFacts,
   journalStatus,
   legacyRoute,
+  nativeSettingsRoute,
   localDescriptionKey,
   mergeStagedReviewsForImport,
   obsidianTile,
@@ -11865,18 +11866,24 @@ function renderSettings(dump: HealthDump): void {
     welcomePairedFinalizeAttempted = true;
     void enterDesktop("home");
   }
-  if (startupDestination && dump.setup?.sequence_enabled === true) {
-    if (startupDestination === "import" && (standaloneWelcome(dump) || welcomeConnectOpen || canShowWelcomeFromBack(dump))) {
-      startupDestination = null;
+  if (startupDestination) {
+    const destination = startupDestination;
+    startupDestination = null;
+    if (destination === "dashboard-lock") {
+      activeRoute = "journal";
+      focusPaneTitleOnRender = true;
+    } else if (destination === "import" && (standaloneWelcome(dump) || welcomeConnectOpen || canShowWelcomeFromBack(dump))) {
+      activeRoute = "home";
       void enterDesktop("import");
-    } else if (dump.setup.wizard === "done") {
+    } else if (dump.setup?.sequence_enabled && dump.setup.wizard === "done") {
+      activeRoute = "home";
       homeConnectOpen = false;
-      const next = settingsNavigate(startupDestination);
+      deskShelfOpen = false;
+      const next = settingsNavigate(destination);
       deskRow = next.row;
       deskPane = next.pane;
       deskPhonePane = next.row !== "home" || next.pane !== "status";
     }
-    startupDestination = null;
   }
   const showDedicatedConnect = dedicatedConnectActive(dump);
   const showFrame = !showDedicatedConnect && settingsShowsSetupFrame(dump);
@@ -14724,12 +14731,8 @@ export function start(): void {
     wizardInProgress = false;
   }
   const queriedRoute = new URLSearchParams(window.location.search).get("route");
-  if (
-    queriedRoute &&
-    ["sources", "audio", "screen", "browsers", "obsidian", "screenshots", "folders", "claude_code", "codex", "import", "dashboard-lock"].includes(queriedRoute)
-  ) {
+  if (queriedRoute && nativeSettingsRoute(queriedRoute)) {
     startupDestination = queriedRoute;
-    if (queriedRoute === "dashboard-lock") activeRoute = "journal";
     focusPaneTitleOnRender = true;
   }
 
@@ -14856,27 +14859,22 @@ export function start(): void {
     return;
   }
 
-  void listen<string>("settings://navigate", (event) => {
-    if (event.payload === "dashboard-lock") {
-      activeRoute = "journal";
-      void refreshHello();
-    }
-    if (latestHealth && event.payload === "import" && (standaloneWelcome(latestHealth) || welcomeConnectOpen || canShowWelcomeFromBack(latestHealth))) {
-      void enterDesktop("import");
-      return;
-    }
-    if (latestHealth && showsDesktopShell(latestHealth)) {
-      homeConnectOpen = false;
-      const next = settingsNavigate(event.payload);
-      deskRow = next.row;
-      deskPane = next.pane;
-      deskPhonePane = next.row !== "home" || next.pane !== "status";
+  // The URL and later selections share one slot, even during the refreshes in boot().
+  const navigate = (target: string) => {
+    startupDestination = target;
+    if (target === "dashboard-lock") void refreshHello();
+    if (latestHealth) {
+      closeNavOverlay();
       rerender();
-      return;
     }
-    // Before the first health the destination waits for it. Otherwise this is setup,
-    // and focusing the window was the whole of opening it.
-    if (!latestHealth) startupDestination = event.payload;
+  };
+  let receivedNavigation = false;
+  void listen<string>("settings://navigate", (event) => {
+    receivedNavigation = true;
+    navigate(event.payload);
+  }).then(async () => {
+    const pending = await invoke<string | null>("settings_navigation_ready");
+    if (pending && !receivedNavigation) navigate(pending);
   });
   void listen<HealthDump>("health://changed", (event) => {
     const prevPhase = latestHealth?.sync.pairing.phase;
