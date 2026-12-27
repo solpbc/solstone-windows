@@ -2384,6 +2384,15 @@ mod tests {
         let blocked = dir.join("mic.pcm");
         let saved = root.join("saved");
         fs::rename(&blocked, &saved).unwrap();
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("mic.pcm", &blocked).unwrap();
+            assert_ne!(
+                fs::metadata(&blocked).unwrap_err().kind(),
+                io::ErrorKind::NotFound
+            );
+        }
+        #[cfg(not(unix))]
         fs::create_dir(&blocked).unwrap();
         let mut recovery = LocalRecoveryFs::new(root.clone(), DEFAULT_SEGMENT_SECS);
         assert_eq!(
@@ -2391,6 +2400,9 @@ mod tests {
             [observer_recovery::RecoveryOutcome::Deferred(k)]
         );
         assert!(!root.join("quarantine").exists());
+        #[cfg(unix)]
+        fs::remove_file(&blocked).unwrap();
+        #[cfg(not(unix))]
         fs::remove_dir(&blocked).unwrap();
         fs::rename(saved, blocked).unwrap();
         LocalSegmentFs::new(root.clone()).finalize(k, None).unwrap();
