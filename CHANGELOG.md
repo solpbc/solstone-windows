@@ -4,7 +4,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.86] - 2026-12-27
 
 ### Added
 
@@ -13,18 +13,18 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
-- if you scrolled down to check your journal's sync status, the page could jump back to the top when the app refreshed.
-- if you edited a chat export in a folder you've added, an earlier copy could go into your journal as a note even with transcripts off. the app now checks each copy against your folder settings. if another app had the file open, your journal could also miss an edit. the app now tries again when it can read the file.
-- with "choose photos with your journal" on, a photo the app couldn't open when you set up a folder could later go into your journal as a new photo. now your journal can only choose that photo if you scan older photos and the app can open it.
-- choosing "check for updates…" or the folders alert from the tray could open home on the wrong page.
-- if you tried to open your journal before connecting it, the app could ask you to connect to open a link, even when you hadn't clicked one.
-- the tray could say "all caught up" while an import was waiting for you to update your journal.
 - if this PC couldn't save the change when you turned audio off and you chose "retry", home could say audio was off while your microphone and computer sound were still on, and that audio still went into your journal. now both turn off as soon as the change is saved, and computer sound stays off when you turn audio back on, if you had it off.
+- if turning audio off didn't save, a warning could say your microphone or computer sound was off while it was still on.
 - if the app couldn't save your choice when you turned off a folder, your screenshots or Obsidian, it could come back on the next time the app started. now the app tells you it couldn't save, and keeps trying while it's open.
+- if you edited a chat export in a folder you've added, an earlier copy could go into your journal as a note even with transcripts off. the app now checks each copy against your folder settings. if another app had the file open, your journal could also miss an edit. the app now tries again when it can read the file.
 - with "choose photos with your journal" on for a folder, a photo could still go into your journal whole if it was already waiting when you turned that on, or if the solstone app started while your journal was offline. now only its details go, unless your journal asks for the photo.
 - if part of a folder couldn't be reached when you turned on "choose photos with your journal", such as a drive that wasn't connected, older photos there could later come into your journal as if they were new. if you turn it on now, your journal doesn't choose from them until you scan older photos.
+- with "choose photos with your journal" on, a photo the app couldn't open when you set up a folder could later go into your journal as a new photo. if you set up a folder now, your journal can only choose such a photo if you scan older photos and the app can open it.
+- when the installer runs over an existing install, which is also what `winget upgrade` does, it can fail to put everything back. before, things still waiting to go into your journal, like audio, screen, imports, browser pages and notes, could then be deleted when the app started again later. starting the app no longer deletes them.
+- if you scrolled down to check your journal's sync status, the page could jump back to the top when the app refreshed.
+- choosing "check for updates…" or the folders alert from the tray could open home on the wrong page.
+- the tray could say "all caught up" while an import was waiting for you to update your journal.
 - if the app couldn't read its list of your folders when it started, it could start with an empty list, and you'd have to add your folders again. now your folders come back once the app can read the list. if the list is damaged, you still have to add them again.
-- if turning audio off didn't save, a warning could say your microphone or computer sound was off while it was still on.
 - if the app couldn't read browser pages on this PC, the option to try again could be missing from sources. if the store page for the solstone extension didn't open, you could get no warning.
 - the dots in the menu could fall behind while you had import or add more open.
 - after you checked Google Takeout photos, your screen reader could announce a different result from the one on screen.
@@ -37,7 +37,6 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 - a WebP picture that was cut short could stop your screenshots from syncing too.
 - when you undid an edit to a note in a folder you've added, put back an older copy, put back a note you had deleted, or edited a note around the time you renamed it, your journal could miss the change. it now gets the text that's in the file. if any of these already happened to a note, your next edit to it brings your journal up to date.
 - in a folder you've added, if you edited a picture before it had gone into your journal, or cut a long note short, that file and others saved around the same time could get stuck waiting. now they go into your journal as usual.
-- when the installer runs over an existing install, which is also what `winget upgrade` does, it can fail to put everything back. before, things still waiting to go into your journal, like audio, screen, imports, browser pages and notes, could then be deleted when the app started again later. starting the app no longer deletes them.
 - if the app closed while syncing an online-only photo, the copy it downloaded could keep taking up space on your computer.
 - after you paired again, the waiting count could leave out files that were already waiting to sync. the count now includes them while you finish setting up the folder.
 
