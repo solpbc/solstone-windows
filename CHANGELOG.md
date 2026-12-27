@@ -13,6 +13,7 @@ All notable changes to `solstone-windows` are recorded here. The format follows
 
 ### Fixed
 
+- if you scrolled down to check your journal's sync status, the page could jump back to the top when the app refreshed.
 - if you edited a chat export in a folder you've added, an earlier copy could go into your journal as a note even with transcripts off. the app now checks each copy against your folder settings. if another app had the file open, your journal could also miss an edit. the app now tries again when it can read the file.
 - with "choose photos with your journal" on, a photo the app couldn't open when you set up a folder could later go into your journal as a new photo. now your journal can only choose that photo if you scan older photos and the app can open it.
 - choosing "check for updates…" or the folders alert from the tray could open home on the wrong page.

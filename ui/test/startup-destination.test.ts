@@ -149,6 +149,41 @@ describe("where the settings window opens", () => {
     expect(document.querySelector("#dashboard-lock [role=switch]")?.getAttribute("aria-checked")).toBe("false");
   });
 
+  it("keeps the scrolled journal page across refreshes, but starts a new destination at the top", async () => {
+    const { listeners } = await openWindow(null, finished);
+    const deck = () => document.querySelector<HTMLElement>(".desk-deck")!;
+    document.querySelector<HTMLButtonElement>('[data-shelf-row="journal"]')!.click();
+    const previous = deck();
+    previous.scrollTop = 277.6;
+    listeners.get("health://changed")!({ payload: finished() });
+    flushAnimationFrames();
+    expect(deck()).not.toBe(previous);
+    expect(deck().scrollTop).toBe(277.6);
+
+    listeners.get("settings://navigate")!({ payload: "updates" });
+    expect(deck().scrollTop).toBe(0);
+    deck().scrollTop = 100;
+    document.querySelector<HTMLButtonElement>('[data-shelf-row="journal"]')!.click();
+    expect(deck().scrollTop).toBe(0);
+  });
+
+  it("does not carry Home's scroll position to a different detail or paired journal", async () => {
+    const first = finished();
+    const { listeners } = await openWindow(null, () => ({
+      ...first, sync: { ...first.sync, pairing: { ...first.sync.pairing, binding: "first-journal" } },
+    }));
+    const deck = () => document.querySelector<HTMLElement>(".desk-deck")!;
+    deck().scrollTop = 120;
+    listeners.get("settings://navigate")!({ payload: "audio" });
+    expect(deck().scrollTop).toBe(0);
+    const next = finished();
+    Object.assign(next.sync.pairing, { binding: "another-journal" });
+    deck().scrollTop = 120;
+    listeners.get("health://changed")!({ payload: next });
+    flushAnimationFrames();
+    expect(deck().scrollTop).toBe(0);
+  });
+
   it("shows guidance on Windows 11 without Hello hardware and hides the card on Windows 10 when off", async () => {
     await openWindow("dashboard-lock", finished, { availability: "unavailable", enabled: false });
     const card = document.querySelector("#dashboard-lock");

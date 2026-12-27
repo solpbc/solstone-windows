@@ -11503,7 +11503,7 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
         }
       : null,
   };
-  return renderDesk(
+  const shell = renderDesk(
     view,
     {
       deckJournalChoices: localMode(dump) ? journalChoices(openConnect, "compact-home") : undefined,
@@ -11583,6 +11583,8 @@ function renderDesktopShell(dump: HealthDump): HTMLElement {
       arrange: deskRow === "home" && tilesLit(latestTiles, pairedBinding(dump)) ? deckArrangeActions() : undefined,
     },
   );
+  if (view.row === "home") shell.dataset.detail = deskPane;
+  return shell;
 }
 
 function renderSettingsShell(dump: HealthDump): HTMLElement {
@@ -11827,6 +11829,10 @@ function renderSettings(dump: HealthDump): void {
     }
     return;
   }
+  // Navigation may already have changed deskRow and deskPane. Compare the
+  // rendered destinations on either side of the rebuild instead.
+  const previousDesk = root.querySelector<HTMLElement>(".desk-shell");
+  const deckTop = previousDesk?.querySelector<HTMLElement>(".desk-deck")?.scrollTop;
   const logText = logHelp?.querySelector("textarea");
   const logPosition = logText ? [logText.selectionStart, logText.selectionEnd, logText.scrollTop, logText.scrollLeft] : null;
   resetRoot(ids["settings.window.root"]);
@@ -11901,9 +11907,19 @@ function renderSettings(dump: HealthDump): void {
   );
   syncSetupSun((showFrame && !showCalmWelcome) || showDesk);
   if (showDesk) {
-    const binding = dump.sync.pairing.phase === "paired" ? dump.sync.pairing.binding ?? "" : "";
+    const binding = pairedBinding(dump);
     const detail = deskRow === "home" && deskPane === "obsidian" && remoteAtRest();
     const bindingChanged = binding !== sourceViewBinding;
+    if (previousDesk && deckTop && !bindingChanged) {
+      const nextDesk = root.querySelector<HTMLElement>(".desk-shell");
+      if (nextDesk && nextDesk.dataset.row === previousDesk.dataset.row &&
+          nextDesk.dataset.page === previousDesk.dataset.page &&
+          nextDesk.dataset.detail === previousDesk.dataset.detail) {
+        // Restore before focus so an explicit target can still scroll into view.
+        const deck = nextDesk.querySelector<HTMLElement>(".desk-deck");
+        if (deck) deck.scrollTop = deckTop;
+      }
+    }
     if (bindingChanged) {
       remoteRequest++;
       remoteDevices = [];
