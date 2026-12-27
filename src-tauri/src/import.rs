@@ -41,12 +41,6 @@ struct PowerState {
     suspend_epoch: u64,
 }
 
-#[cfg_attr(not(test), allow(dead_code))]
-enum DeliveryStep<T> {
-    Completed(T),
-    PausedForSleep,
-}
-
 enum ActiveStep<T> {
     Completed(T),
     PausedForSleep,
@@ -306,37 +300,6 @@ fn mark_resumed(power: &watch::Sender<PowerState>) {
     power.send_modify(|state| {
         state.suspended = false;
     });
-}
-
-/// Run one item's upload while holding an OS awake guard, cancelling the work
-/// and dropping the guard on any exit path or system-suspend transition.
-#[cfg_attr(not(test), allow(dead_code))]
-async fn run_while_awake<H, F, Fut, T>(
-    power_rx: &mut watch::Receiver<PowerState>,
-    acquire_hold: F,
-    work: Fut,
-) -> DeliveryStep<T>
-where
-    F: FnOnce() -> H,
-    Fut: std::future::Future<Output = T>,
-{
-    let start = *power_rx.borrow_and_update();
-    if start.suspended {
-        return DeliveryStep::PausedForSleep;
-    }
-    let _hold = acquire_hold();
-    let after_acquire = *power_rx.borrow();
-    if after_acquire.suspended || after_acquire.suspend_epoch != start.suspend_epoch {
-        return DeliveryStep::PausedForSleep;
-    }
-    let start_epoch = start.suspend_epoch;
-    tokio::select! {
-        biased;
-        _ = power_rx.wait_for(|state| state.suspended || state.suspend_epoch != start_epoch) => {
-            DeliveryStep::PausedForSleep
-        }
-        outcome = work => DeliveryStep::Completed(outcome),
-    }
 }
 
 /// Run one item's upload while holding an OS awake guard, aborting immediately
@@ -797,6 +760,47 @@ fn set_active_phase(service: &Service, phase: UploadPhase) {
     }
 }
 
+fn import_file<'a>(item: &'a import_store::Item, payload: &'a std::path::Path) -> ImportFile<'a> {
+    ImportFile {
+        id: &item.id,
+        name: &item.name,
+        content_type: &item.mime,
+        path: payload,
+        handoff: item.handoff.as_ref(),
+        caption: item.caption.as_deref(),
+    }
+}
+
+async fn recover_missing_upload(
+    mut session: ResumableUploadSession,
+    item: &import_store::Item,
+    payload: &std::path::Path,
+    sha256: &str,
+) -> ResumableStageOutcome {
+    let outcome = match session
+        .create_upload(&import_file(item, payload), item.size, sha256)
+        .await
+    {
+        Ok(UploadCreateReply::AlreadyStaged(saved)) => ResumableStageOutcome::Staged(saved),
+        Ok(UploadCreateReply::AlreadyImported { import_id }) => {
+            ResumableStageOutcome::AlreadyDelivered { import_id }
+        }
+        Ok(UploadCreateReply::Open(open)) => {
+            let _ = session.abort_upload(&open.upload_id).await;
+            ResumableStageOutcome::Expired
+        }
+        Ok(UploadCreateReply::AuthStop) => ResumableStageOutcome::AuthStop,
+        Ok(UploadCreateReply::Retry) | Err(_) => ResumableStageOutcome::PausedTransient,
+        Ok(
+            UploadCreateReply::Unsupported
+            | UploadCreateReply::InsufficientSpace { .. }
+            | UploadCreateReply::Refused { .. },
+        ) => ResumableStageOutcome::Expired,
+    };
+    session.close().await;
+    outcome
+}
+
 async fn stage_resumable_upload(
     app: &tauri::AppHandle,
     service: &Service,
@@ -871,46 +875,7 @@ async fn stage_resumable_upload(
                     // If all bytes had reached the journal before disconnect, a prior commit
                     // may have already succeeded whose response was lost; check via POST first.
                     if existing.next_offset >= item.size {
-                        let import_file = ImportFile {
-                            id: &item.id,
-                            name: &item.name,
-                            content_type: &item.mime,
-                            path: payload,
-                            handoff: item.handoff.as_ref(),
-                            caption: item.caption.as_deref(),
-                        };
-                        match session
-                            .create_upload(&import_file, item.size, &sha256)
-                            .await
-                        {
-                            Ok(UploadCreateReply::AlreadyStaged(saved)) => {
-                                session.close().await;
-                                return Ok(ResumableStageOutcome::Staged(saved));
-                            }
-                            Ok(UploadCreateReply::AlreadyImported { import_id }) => {
-                                session.close().await;
-                                return Ok(ResumableStageOutcome::AlreadyDelivered { import_id });
-                            }
-                            Ok(UploadCreateReply::Open(open)) => {
-                                // Journal had purged the expired session and created a brand-new
-                                // one; abort it and surface the expiry fault cleanly.
-                                let _ = session.abort_upload(&open.upload_id).await;
-                                session.close().await;
-                                return Ok(ResumableStageOutcome::Expired);
-                            }
-                            Ok(UploadCreateReply::AuthStop) => {
-                                session.close().await;
-                                return Ok(ResumableStageOutcome::AuthStop);
-                            }
-                            Ok(UploadCreateReply::Retry) | Err(_) => {
-                                session.close().await;
-                                return Ok(ResumableStageOutcome::PausedTransient);
-                            }
-                            _ => {
-                                session.close().await;
-                                return Ok(ResumableStageOutcome::Expired);
-                            }
-                        }
+                        return Ok(recover_missing_upload(session, item, payload, &sha256).await);
                     }
                     session.close().await;
                     return Ok(ResumableStageOutcome::Expired);
@@ -925,19 +890,9 @@ async fn stage_resumable_upload(
                 }
             }
         } else {
-            let create_reply = {
-                let import_file = ImportFile {
-                    id: &item.id,
-                    name: &item.name,
-                    content_type: &item.mime,
-                    path: payload,
-                    handoff: item.handoff.as_ref(),
-                    caption: item.caption.as_deref(),
-                };
-                session
-                    .create_upload(&import_file, item.size, &sha256)
-                    .await
-            };
+            let create_reply = session
+                .create_upload(&import_file(item, payload), item.size, &sha256)
+                .await;
             match create_reply {
                 Ok(UploadCreateReply::Open(open)) => {
                     if open.total_bytes != item.size {
@@ -1236,45 +1191,7 @@ async fn stage_resumable_upload(
                 });
             }
             Ok(UploadCommitReply::UploadNotFound) => {
-                // Recover a lost-response commit via idempotent POST /uploads if already staged.
-                let import_file = ImportFile {
-                    id: &item.id,
-                    name: &item.name,
-                    content_type: &item.mime,
-                    path: payload,
-                    handoff: item.handoff.as_ref(),
-                    caption: item.caption.as_deref(),
-                };
-                match session
-                    .create_upload(&import_file, item.size, &sha256)
-                    .await
-                {
-                    Ok(UploadCreateReply::AlreadyStaged(saved)) => {
-                        session.close().await;
-                        return Ok(ResumableStageOutcome::Staged(saved));
-                    }
-                    Ok(UploadCreateReply::AlreadyImported { import_id }) => {
-                        session.close().await;
-                        return Ok(ResumableStageOutcome::AlreadyDelivered { import_id });
-                    }
-                    Ok(UploadCreateReply::Open(open)) => {
-                        let _ = session.abort_upload(&open.upload_id).await;
-                        session.close().await;
-                        return Ok(ResumableStageOutcome::Expired);
-                    }
-                    Ok(UploadCreateReply::AuthStop) => {
-                        session.close().await;
-                        return Ok(ResumableStageOutcome::AuthStop);
-                    }
-                    Ok(UploadCreateReply::Retry) | Err(_) => {
-                        session.close().await;
-                        return Ok(ResumableStageOutcome::PausedTransient);
-                    }
-                    _ => {
-                        session.close().await;
-                        return Ok(ResumableStageOutcome::Expired);
-                    }
-                }
+                return Ok(recover_missing_upload(session, item, payload, &sha256).await);
             }
             Ok(UploadCommitReply::InsufficientSpace { .. }) => {
                 session.close().await;
@@ -1869,16 +1786,7 @@ async fn deliver_pass(
             },
             Box::pin(async {
                 if existing.is_none() && item.progress_for(&journal).is_none() {
-                    let reply = client
-                        .save_import_file(ImportFile {
-                            id: &item.id,
-                            name: &item.name,
-                            content_type: &item.mime,
-                            path: &payload,
-                            handoff: item.handoff.as_ref(),
-                            caption: item.caption.as_deref(),
-                        })
-                        .await;
+                    let reply = client.save_import_file(import_file(&item, &payload)).await;
                     match reply {
                         Ok(ImportReply::Saved(saved)) => {
                             if !same_client(app, &client).await {
@@ -2792,6 +2700,45 @@ mod tests {
         assert!(!has_pending_delivery_items(&service, "one"));
     }
 
+    #[test]
+    fn import_file_keeps_the_payload_path_and_shared_metadata() {
+        use pl_transport_win::import_client::{build_upload_create_body, sha256_hex};
+
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("note.txt");
+        let bytes = b"held";
+        std::fs::write(&source, bytes).unwrap();
+        let id = "a".repeat(64);
+        let store = Store::open(root.path().join("import")).unwrap();
+        let mut item = import_store::stage(store.root(), &source, id.clone(), 1).unwrap();
+        item.handoff = Some(Handoff {
+            area: "quick".into(),
+            context: [("key".into(), "value".into())].into_iter().collect(),
+        });
+        item.caption = Some("café".into());
+        let payload = store.payload(&id);
+        let file = import_file(&item, &payload);
+        assert_eq!(file.path, payload.as_path());
+        assert_eq!(std::fs::read(file.path).unwrap(), bytes);
+        let digest = sha256_hex(bytes);
+        let body = build_upload_create_body(&file, item.size, &digest).unwrap();
+        let request: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(request["client_item_id"], id);
+        assert_eq!(request["filename"], "note.txt");
+        assert_eq!(request["mime_type"], item.mime);
+        assert_eq!(request["total_bytes"], bytes.len() as u64);
+        assert_eq!(request["sha256"], digest);
+        assert_eq!(request["area"], "quick");
+        assert_eq!(request["context"]["key"], "value");
+        assert_eq!(request["caption"], "café");
+    }
+
+    fn poll_once<F: std::future::Future>(
+        future: std::pin::Pin<&mut F>,
+    ) -> std::task::Poll<F::Output> {
+        future.poll(&mut std::task::Context::from_waker(std::task::Waker::noop()))
+    }
+
     struct ProbeHold {
         active: Arc<std::sync::atomic::AtomicUsize>,
     }
@@ -2814,177 +2761,132 @@ mod tests {
     #[tokio::test]
     async fn active_delivery_acquires_power_hold_and_releases_on_normal_and_error_exits() {
         let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let (power_tx, mut power_rx) = watch::channel(PowerState::default());
+        let (_power_tx, mut power_rx) = watch::channel(PowerState::default());
+        let (_cancel_tx, mut cancel_rx) = watch::channel(BTreeSet::new());
 
-        let active_in_ok = active.clone();
-        let ok_step = run_while_awake(&mut power_rx, || ProbeHold::acquire(&active), async move {
-            assert_eq!(active_in_ok.load(Ordering::Acquire), 1);
-            Ok::<&str, &str>("delivered")
-        })
-        .await;
-        assert!(matches!(ok_step, DeliveryStep::Completed(Ok("delivered"))));
-        assert_eq!(active.load(Ordering::Acquire), 0);
-
-        let active_in_err = active.clone();
-        let err_step = run_while_awake(&mut power_rx, || ProbeHold::acquire(&active), async move {
-            assert_eq!(active_in_err.load(Ordering::Acquire), 1);
-            Err::<&str, &str>("transient")
-        })
-        .await;
-        assert!(matches!(
-            err_step,
-            DeliveryStep::Completed(Err("transient"))
-        ));
-        assert_eq!(active.load(Ordering::Acquire), 0);
-
-        drop(power_tx);
+        for result in [Ok("delivered"), Err("transient")] {
+            let step = run_while_awake_or_cancel(
+                &mut power_rx,
+                &mut cancel_rx,
+                "item",
+                || ProbeHold::acquire(&active),
+                async {
+                    assert_eq!(active.load(Ordering::Acquire), 1);
+                    result
+                },
+            )
+            .await;
+            assert!(matches!(step, ActiveStep::Completed(value) if value == result));
+            assert_eq!(active.load(Ordering::Acquire), 0);
+        }
     }
 
     #[tokio::test]
     async fn system_suspend_pauses_active_delivery_releases_hold_and_resumes_on_wake() {
         let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (power_tx, mut power_rx) = watch::channel(PowerState::default());
-        let wake = Arc::new(Notify::new());
-        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
-        let (dropped_tx, dropped_rx) = tokio::sync::oneshot::channel();
-
-        struct DropSignal(Option<tokio::sync::oneshot::Sender<()>>);
-        impl Drop for DropSignal {
-            fn drop(&mut self) {
-                if let Some(tx) = self.0.take() {
-                    let _ = tx.send(());
-                }
-            }
+        let (_cancel_tx, mut cancel_rx) = watch::channel(BTreeSet::new());
+        let (finish, work) = tokio::sync::oneshot::channel::<()>();
+        {
+            let mut step = std::pin::pin!(run_while_awake_or_cancel(
+                &mut power_rx,
+                &mut cancel_rx,
+                "item",
+                || ProbeHold::acquire(&active),
+                work,
+            ));
+            assert!(poll_once(step.as_mut()).is_pending());
+            assert_eq!(active.load(Ordering::Acquire), 1);
+            mark_suspending(&power_tx);
+            assert!(matches!(
+                poll_once(step.as_mut()),
+                std::task::Poll::Ready(ActiveStep::PausedForSleep)
+            ));
+            assert!(finish.is_closed());
+            assert_eq!(active.load(Ordering::Acquire), 0);
         }
 
-        let active_for_task = active.clone();
-        let task = tokio::spawn(async move {
-            let step = run_while_awake(
-                &mut power_rx,
-                || ProbeHold::acquire(&active_for_task),
-                async move {
-                    let _drop_guard = DropSignal(Some(dropped_tx));
-                    let _ = started_tx.send(());
-                    std::future::pending::<()>().await;
-                },
-            )
-            .await;
-            (step, power_rx)
-        });
-
-        started_rx.await.unwrap();
-        assert_eq!(active.load(Ordering::Acquire), 1);
-
-        mark_suspending(&power_tx);
-        let (step, mut power_rx) = task.await.unwrap();
-        assert!(matches!(step, DeliveryStep::PausedForSleep));
-        dropped_rx.await.unwrap();
-        assert_eq!(active.load(Ordering::Acquire), 0);
-
-        // Starting another attempt while still suspended never acquires a hold.
-        let skipped = run_while_awake(&mut power_rx, || ProbeHold::acquire(&active), async {
-            panic!("work must not run while suspended");
-        })
+        let skipped = run_while_awake_or_cancel(
+            &mut power_rx,
+            &mut cancel_rx,
+            "item",
+            || panic!("hold acquired while suspended"),
+            async { panic!("work ran while suspended") },
+        )
         .await;
-        assert!(matches!(skipped, DeliveryStep::PausedForSleep));
-        assert_eq!(active.load(Ordering::Acquire), 0);
+        assert!(matches!(skipped, ActiveStep::PausedForSleep));
 
         // Even with a pending wake permit, the wait stays parked until resume.
-        wake.notify_one();
-        let wake_for_wait = wake.clone();
-        let waiter = tokio::spawn(async move {
-            wait_for_next_pass(&mut power_rx, &wake_for_wait, Duration::from_secs(30)).await;
-            power_rx
-        });
-        tokio::time::sleep(Duration::from_millis(50)).await;
-        assert!(!waiter.is_finished());
+        {
+            let wake = Notify::new();
+            wake.notify_one();
+            let mut waiter = std::pin::pin!(wait_for_next_pass(
+                &mut power_rx,
+                &wake,
+                Duration::from_secs(30)
+            ));
+            assert!(poll_once(waiter.as_mut()).is_pending());
+            mark_resumed(&power_tx);
+            assert!(poll_once(waiter.as_mut()).is_ready());
+        }
 
-        mark_resumed(&power_tx);
-        let mut power_rx = tokio::time::timeout(Duration::from_secs(1), waiter)
-            .await
-            .expect("waiter should wake immediately on resume")
-            .unwrap();
-
-        // After wake, a new delivery acquires the hold and completes cleanly.
-        let active_after = active.clone();
-        let resumed = run_while_awake(&mut power_rx, || ProbeHold::acquire(&active), async move {
-            assert_eq!(active_after.load(Ordering::Acquire), 1);
-            42u32
-        })
+        let resumed = run_while_awake_or_cancel(
+            &mut power_rx,
+            &mut cancel_rx,
+            "item",
+            || ProbeHold::acquire(&active),
+            async {
+                assert_eq!(active.load(Ordering::Acquire), 1);
+                42u32
+            },
+        )
         .await;
-        assert!(matches!(resumed, DeliveryStep::Completed(42)));
+        assert!(matches!(resumed, ActiveStep::Completed(42)));
         assert_eq!(active.load(Ordering::Acquire), 0);
     }
 
-    #[tokio::test]
-    async fn back_to_back_suspend_and_resume_still_cancels_stale_in_flight_delivery() {
-        let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let (power_tx, mut power_rx) = watch::channel(PowerState::default());
-        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
-
-        let active_for_task = active.clone();
-        let task = tokio::spawn(async move {
-            run_while_awake(
+    #[test]
+    fn active_delivery_prioritizes_cancel_then_sleep_over_ready_work() {
+        use std::task::Poll::Ready;
+        for (cancel, suspend) in [(false, false), (false, true), (true, false), (true, true)] {
+            let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let (power_tx, mut power_rx) = watch::channel(PowerState::default());
+            let (cancel_tx, mut cancel_rx) = watch::channel(BTreeSet::new());
+            let (finish, work) = tokio::sync::oneshot::channel();
+            let mut step = std::pin::pin!(run_while_awake_or_cancel(
                 &mut power_rx,
-                || ProbeHold::acquire(&active_for_task),
-                async move {
-                    let _ = started_tx.send(());
-                    std::future::pending::<()>().await;
-                },
-            )
-            .await
-        });
+                &mut cancel_rx,
+                "item",
+                || ProbeHold::acquire(&active),
+                work,
+            ));
+            assert!(poll_once(step.as_mut()).is_pending());
+            mark_item_cancelled(&cancel_tx, "other");
+            mark_resumed(&power_tx);
+            assert!(poll_once(step.as_mut()).is_pending());
+            assert_eq!(active.load(Ordering::Acquire), 1);
 
-        started_rx.await.unwrap();
-        assert_eq!(active.load(Ordering::Acquire), 1);
-
-        // Simulates Suspending + ResumedAutomatic drained in the same pump batch.
-        mark_suspending(&power_tx);
-        mark_resumed(&power_tx);
-
-        let step = tokio::time::timeout(Duration::from_secs(1), task)
-            .await
-            .expect("stale in-flight upload must cancel across a suspend epoch")
-            .unwrap();
-        assert!(matches!(step, DeliveryStep::PausedForSleep));
-        assert_eq!(active.load(Ordering::Acquire), 0);
-    }
-
-    #[tokio::test]
-    async fn resumed_while_already_awake_does_not_abort_fresh_delivery() {
-        let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let (power_tx, mut power_rx) = watch::channel(PowerState::default());
-        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
-        let (finish_tx, finish_rx) = tokio::sync::oneshot::channel();
-
-        let active_for_task = active.clone();
-        let task = tokio::spawn(async move {
-            run_while_awake(
-                &mut power_rx,
-                || ProbeHold::acquire(&active_for_task),
-                async move {
-                    let _ = started_tx.send(());
-                    finish_rx.await.unwrap();
-                    "finished"
-                },
-            )
-            .await
-        });
-
-        started_rx.await.unwrap();
-        assert_eq!(active.load(Ordering::Acquire), 1);
-
-        // Simulates PBT_APMRESUMESUSPEND or SessionUnlocked arriving after a
-        // fresh post-wake delivery already began on PBT_APMRESUMEAUTOMATIC.
-        mark_resumed(&power_tx);
-        tokio::task::yield_now().await;
-        assert!(!task.is_finished());
-        assert_eq!(active.load(Ordering::Acquire), 1);
-
-        finish_tx.send(()).unwrap();
-        let step = task.await.unwrap();
-        assert!(matches!(step, DeliveryStep::Completed("finished")));
-        assert_eq!(active.load(Ordering::Acquire), 0);
+            if suspend {
+                mark_suspending(&power_tx);
+                mark_resumed(&power_tx);
+            }
+            if cancel {
+                mark_item_cancelled(&cancel_tx, "item");
+            }
+            finish.send("finished").unwrap();
+            let result = poll_once(step.as_mut());
+            if cancel {
+                assert!(matches!(result, Ready(ActiveStep::Cancelled)));
+            } else if suspend {
+                assert!(matches!(result, Ready(ActiveStep::PausedForSleep)));
+            } else {
+                assert!(matches!(
+                    result,
+                    Ready(ActiveStep::Completed(Ok("finished")))
+                ));
+            }
+            assert_eq!(active.load(Ordering::Acquire), 0);
+        }
     }
 
     #[tokio::test]
