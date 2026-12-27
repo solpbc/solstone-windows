@@ -490,7 +490,13 @@ async fn run_loop<T: FolderTransport>(
                 )
                 .await;
                 drain_due_cloud_releases(&mut state, &platform, &stop_cloud, &commands).await;
-                if listed {
+                // Keep looking locally, but don't send a chat as a note before
+                // this journal has told us which files can be chats.
+                if listed
+                    && state
+                        .as_ref()
+                        .is_some_and(|e| e.supported_list().from_journal)
+                {
                     // Offer queued owner actions a turn between uploads, including commands
                     // arriving while the previous receipt is being published.
                     while !wake.restart_pending() && !commands.is_closed() && commands.is_empty() {
@@ -824,6 +830,7 @@ async fn hydrate_journal_metadata<T: FolderTransport>(
     if !paired {
         return (false, false);
     }
+    let started = generation.load(Ordering::Acquire);
     let Some(listed) = before_quit(quit, cap_cache.check(&**transport, CAPABILITY_RETRY)).await
     else {
         return (false, false);
@@ -860,10 +867,13 @@ async fn hydrate_journal_metadata<T: FolderTransport>(
     }
     let photo_listed = matches!(photo_cap, Some((Capability::Supported, _)));
     if listed && supported_check.due() {
-        if let Some(sup) = before_quit(quit, transport.fetch_supported())
+        if let Some(mut sup) = before_quit(quit, transport.fetch_supported())
             .await
             .flatten()
+            && before_quit(quit, transport.pairing_unchanged()).await == Some(true)
+            && generation.load(Ordering::Acquire) == started
         {
+            sup.from_journal = true;
             let _ = folder_worker::with_state(state, move |eng| {
                 eng.set_supported_list(sup);
             })

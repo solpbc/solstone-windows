@@ -496,11 +496,16 @@ pub fn parse_supported_list(body: &[u8]) -> Option<SupportedList> {
         max_image_pixels: Option<u64>,
         #[serde(default)]
         document_revision_cooldown_seconds: Option<i64>,
-        #[serde(default)]
         kinds: WireKinds,
     }
 
     let wire: WireSupported = serde_json::from_slice(body).ok()?;
+    if wire.kinds.notes.extensions.is_empty()
+        && wire.kinds.documents.extensions.is_empty()
+        && wire.kinds.transcripts.extensions.is_empty()
+    {
+        return None;
+    }
     let mut list = SupportedList::default();
     let norm = |items: Vec<String>| -> BTreeSet<String> {
         items
@@ -604,6 +609,12 @@ pub fn parse_estimate(body: &[u8]) -> Option<BackfillEstimate> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn missing_kinds_do_not_confirm_the_builtin_list() {
+        assert!(parse_supported_list(br#"{}"#).is_none());
+        assert!(parse_supported_list(br#"{"kinds":{}}"#).is_none());
+    }
 
     #[test]
     fn parses_protocol_v3_supported_list() {

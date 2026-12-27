@@ -2245,6 +2245,232 @@ mod tests {
     }
 
     #[test]
+    fn a_chat_recognized_while_waiting_keeps_its_kind_after_a_rename() {
+        let mut f = NoteFolder::new("A");
+        f.rename("a.md", "b.txt");
+        let chat = "user: hello\nassistant: hi\n";
+        f.save("b.txt", chat);
+        let mut rules = SupportedList::default();
+        rules.transcript_extensions.insert("txt".into());
+        f.engine.set_supported_list(rules);
+        f.rename("b.txt", "c.txt");
+        f.look();
+        f.next_window();
+        let d = f.engine.next_delivery(false).unwrap();
+        let (_, parts) = stage_delivery(&d, &*f.platform).unwrap();
+        let line: serde_json::Value = serde_json::from_slice(&parts[0].bytes).unwrap();
+        assert_eq!(line["kind_hint"], "transcripts");
+        assert_eq!(parts[1].bytes, chat.as_bytes());
+    }
+
+    #[test]
+    fn ignoring_a_later_chat_keeps_the_earlier_note() {
+        let mut f = NoteFolder::new("A");
+        let id = f.engine.folders()[0].id.clone();
+        f.engine.set_kinds(
+            &id,
+            FolderKinds {
+                transcripts: false,
+                other: false,
+                ..FolderKinds::default()
+            },
+        );
+        f.save("b.txt", "ordinary");
+        f.next_window();
+        f.save("b.txt", "user: hello\nassistant: hi\n");
+        let mut rules = SupportedList::default();
+        rules.transcript_extensions.insert("txt".into());
+        f.engine.set_supported_list(rules);
+        f.look();
+        assert_eq!(f.take(), [sent("added", "b.txt", Some("ordinary"))]);
+    }
+
+    #[test]
+    fn an_online_only_note_keeps_both_windows_until_local_again() {
+        for download in [false, true] {
+            let mut f = NoteFolder::new("A");
+            f.save("a.md", "B");
+            f.next_window();
+            f.save("a.md", "A");
+            f.next_window();
+            let edit = f.engine.next_delivery(false).unwrap();
+            f.engine.record_outcome(&edit, DeliveryOutcome::Hold);
+            let path = f.folder.join("a.md");
+            f.platform.set_placeholder(&path, true);
+            f.engine.set_supported_list(SupportedList::default());
+            f.look();
+            assert!(f.take().is_empty());
+            assert!(f.platform.take_fetched().is_empty());
+            if download {
+                let id = f.engine.folders()[0].id.clone();
+                f.engine.set_downloads_from_cloud(&id, true);
+                f.look();
+                assert_eq!(f.platform.take_fetched().len(), 1);
+            } else {
+                f.platform.set_placeholder(&path, false);
+            }
+            f.look();
+            assert_eq!(
+                f.take(),
+                [
+                    sent("edited", "a.md", Some("B")),
+                    sent("edited", "a.md", Some("A"))
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn a_diff_is_never_staged_or_remembered_as_the_whole_note() {
+        let mut f = NoteFolder::new("A");
+        f.save("a.md", "B");
+        f.change_waiting(|events| {
+            events[0].note_payload = Some("+B".to_owned());
+            events[0].note_is_diff = true;
+        });
+        f.engine.set_supported_list(SupportedList::default());
+        f.next_window();
+        let d = f.engine.next_delivery(false).unwrap();
+        let (_, parts) = stage_delivery(&d, &*f.platform).unwrap();
+        assert_eq!(parts[1].bytes, b"B");
+        f.engine.record_outcome(&d, DeliveryOutcome::Delivered);
+        assert_ne!(
+            f.engine.folders()[0].files["a.md"]
+                .last_note_text
+                .as_deref(),
+            Some("+B")
+        );
+    }
+
+    #[test]
+    fn supported_list_keeps_each_window_while_the_file_is_busy() {
+        for tried in [false, true] {
+            let mut f = NoteFolder::new("A");
+            let id = f.engine.folders()[0].id.clone();
+            f.engine.set_kinds(
+                &id,
+                FolderKinds {
+                    transcripts: false,
+                    ..FolderKinds::default()
+                },
+            );
+            f.save("a.md", "B");
+            f.next_window();
+            f.save("a.md", "A");
+            f.next_window();
+            if tried {
+                let edit = f.engine.next_delivery(false).unwrap();
+                f.engine.record_outcome(&edit, DeliveryOutcome::Hold);
+            }
+            f.reopen();
+            f.platform.lock(Some("a.md"));
+            let mut rules = SupportedList::default();
+            rules.transcript_extensions.insert("txt".into());
+            f.engine.set_supported_list(rules);
+            f.platform.lock(None);
+            f.look();
+            if tried {
+                assert!(f.engine.next_delivery(false).is_none());
+            }
+            assert_eq!(
+                f.take(),
+                [
+                    sent("edited", "a.md", Some("B")),
+                    sent("edited", "a.md", Some("A"))
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn supported_list_stages_the_text_from_each_window_under_its_own_kind() {
+        for (first, hint) in [
+            ("user: hello\nassistant: hi\n", "transcripts"),
+            ("longer than the new limit", "documents"),
+        ] {
+            let mut f = NoteFolder::new("A");
+            f.save("b.txt", first);
+            f.next_window();
+            f.save("b.txt", "last");
+            f.next_window();
+            let mut rules = SupportedList::default();
+            rules.transcript_extensions.insert("txt".into());
+            if hint == "documents" {
+                rules.max_note_bytes = 10;
+            }
+            f.platform.lock(Some("b.txt"));
+            f.engine.set_supported_list(rules);
+            f.platform.lock(None);
+            f.look();
+            for (expected, kind) in [(first, hint), ("last", "notes")] {
+                let d = f.engine.next_delivery(false).unwrap();
+                let (_, parts) = stage_delivery(&d, &*f.platform).unwrap();
+                let line: serde_json::Value = serde_json::from_slice(&parts[0].bytes).unwrap();
+                assert_eq!(line["kind_hint"], kind);
+                assert_eq!(parts[1].bytes, expected.as_bytes());
+                assert_eq!(
+                    line["content_hash"],
+                    solstone_folder_sync::files::sha256_hex(expected.as_bytes())
+                );
+                f.engine.record_outcome(&d, DeliveryOutcome::Delivered);
+                assert_eq!(
+                    f.engine.folders()[0].files["b.txt"]
+                        .last_note_text
+                        .as_deref(),
+                    (kind == "notes").then_some(expected)
+                );
+            }
+            assert!(f.engine.folders()[0].pending.is_empty());
+        }
+    }
+
+    #[test]
+    fn supported_list_excludes_a_held_chat_even_after_a_rename_or_a_later_edit() {
+        for rename in [false, true] {
+            for other in [false, true] {
+                let mut f = NoteFolder::new("A");
+                let id = f.engine.folders()[0].id.clone();
+                f.engine.set_kinds(
+                    &id,
+                    FolderKinds {
+                        transcripts: false,
+                        other,
+                        ..FolderKinds::default()
+                    },
+                );
+                if rename {
+                    f.rename("a.md", "b.txt");
+                }
+                f.save("b.txt", "user: hello\nassistant: hi\n");
+                assert!(f.engine.folders()[0].pending[0].note_payload.is_some());
+                if rename {
+                    assert_eq!(f.engine.folders()[0].pending[0].verb, ActivityVerb::Renamed);
+                }
+                f.next_window();
+                f.save("b.txt", "last");
+                f.next_window();
+                let mut rules = SupportedList::default();
+                rules.transcript_extensions.insert("txt".into());
+                f.engine.set_supported_list(rules);
+                let mut texts = Vec::new();
+                let mut details = 0;
+                while let Some(d) = f.engine.next_delivery(false) {
+                    let (_, parts) = stage_delivery(&d, &*f.platform).unwrap();
+                    if parts.len() == 1 {
+                        assert_eq!(d.events[0].delivery, DeliveryMode::MetadataOnly);
+                        details += 1;
+                    }
+                    texts.extend(parts.into_iter().skip(1).map(|part| part.bytes));
+                    f.engine.record_outcome(&d, DeliveryOutcome::Delivered);
+                }
+                assert_eq!(texts, [b"last".to_vec()]);
+                assert_eq!(details, usize::from(other));
+                assert!(f.engine.folders()[0].pending.is_empty());
+            }
+        }
+    }
+
+    #[test]
     fn a_waiting_change_that_cant_be_read_outlasts_a_new_supported_list() {
         for (name, text, has_transcripts) in [
             ("a.md", "one\ntwo\n".to_owned(), true),
@@ -5853,7 +6079,7 @@ mod tests {
                 Box::pin(async { (FacetsAvailability::Ready, Vec::new()) })
             }
             fn fetch_supported(&self) -> BoxFuture<'_, Option<SupportedList>> {
-                Box::pin(async { None })
+                Box::pin(async { Some(SupportedList::default()) })
             }
             fn fetch_estimate(
                 &self,
@@ -10078,6 +10304,7 @@ mod tests {
         supported_calls: std::sync::atomic::AtomicUsize,
         facets_calls: std::sync::atomic::AtomicUsize,
         sends: std::sync::atomic::AtomicUsize,
+        texts: Mutex<Vec<String>>,
         /// Which call never gets an answer.
         unanswered: Mutex<&'static str>,
     }
@@ -10095,6 +10322,7 @@ mod tests {
                 supported_calls: std::sync::atomic::AtomicUsize::new(0),
                 facets_calls: std::sync::atomic::AtomicUsize::new(0),
                 sends: std::sync::atomic::AtomicUsize::new(0),
+                texts: Mutex::default(),
                 unanswered: Mutex::new(""),
             })
         }
@@ -10122,9 +10350,14 @@ mod tests {
             Box::pin(async { true })
         }
 
-        fn deliver<'a>(&'a self, _: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
-            Box::pin(async {
+        fn deliver<'a>(&'a self, d: &'a SegmentDelivery) -> BoxFuture<'a, Self::Reply> {
+            Box::pin(async move {
                 self.sends.fetch_add(1, Ordering::SeqCst);
+                self.texts.lock().unwrap().extend(
+                    d.content_files
+                        .iter()
+                        .filter_map(|c| c.note_payload.clone()),
+                );
                 self.answer("send").await;
                 Some(DeliveryOutcome::Delivered)
             })
@@ -10226,6 +10459,43 @@ mod tests {
             let open = Engine::open(self.f.tmp.path().join("state"), self.f.platform.clone());
             open.folders().iter().map(|folder| folder.mode).collect()
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_worker_waits_for_the_first_list_and_keeps_it_across_a_failed_refresh() {
+        use std::time::Duration;
+        let (mut w, worker) = WorkerFolder::new();
+        w.f.engine.set_kinds(
+            &w.f.id,
+            FolderKinds {
+                transcripts: false,
+                other: true,
+                ..FolderKinds::default()
+            },
+        );
+        w.f.save("b.txt", b"user: hello\nassistant: hi\n");
+        w.f.platform.advance_ms(310_000);
+        *w.transport.supported.lock().unwrap() = None;
+        tokio::spawn(worker);
+        settle_blocking().await;
+        assert!(w.transport.supported_calls.load(Ordering::SeqCst) > 0);
+        assert_eq!(w.transport.sends.load(Ordering::SeqCst), 0);
+        w.f.reopen();
+        assert_eq!(w.f.engine.folders()[0].pending.len(), 2);
+
+        let mut rules = SupportedList::default();
+        rules.transcript_extensions.insert("txt".into());
+        *w.transport.supported.lock().unwrap() = Some(rules);
+        tokio::time::sleep(Duration::from_secs(90)).await;
+        assert_eq!(*w.transport.texts.lock().unwrap(), ["note\n"]);
+
+        *w.transport.supported.lock().unwrap() = None;
+        w.f.save("c.md", b"later");
+        w.f.platform.advance_ms(310_000);
+        tokio::time::sleep(Duration::from_secs(360)).await;
+        assert!(w.transport.supported_calls.load(Ordering::SeqCst) >= 3);
+        assert_eq!(*w.transport.texts.lock().unwrap(), ["note\n", "later"]);
+        w.handle.shutdown().await;
     }
 
     #[tokio::test(start_paused = true)]

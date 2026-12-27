@@ -114,7 +114,7 @@ pub struct PendingEvent {
     pub metadata: PlatformMetadata,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub content_hash: Option<String>,
-    /// Note text when `kind == FileKind::Note` and `delivery == DeliveryMode::Content`.
+    /// Text saved with the change, including a note later recognized as a document or transcript.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note_payload: Option<String>,
     #[serde(default)]
@@ -523,6 +523,13 @@ impl Engine {
         let mut ids = Vec::new();
         for folder in &mut ledger.folders {
             folder.is_cloud_folder = platform.is_cloud_folder(&folder.path);
+            // A patch isn't a snapshot. Only the matching file can supply its bytes.
+            for event in &mut folder.pending {
+                if event.note_is_diff {
+                    event.note_payload = None;
+                    event.note_is_diff = false;
+                }
+            }
             drop_stale_documents(folder);
             date_after_removals(folder, &*platform);
             let photos = photo_states.get(&folder.id);
@@ -681,7 +688,9 @@ impl Engine {
             let mut look_again = BTreeSet::new();
             let mut dropped_for_release: Vec<String> = Vec::new();
             folder.pending.retain_mut(|ev| {
-                if matches!(ev.verb, ActivityVerb::Renamed | ActivityVerb::Removed)
+                let held = ev.note_payload.as_deref().filter(|_| !ev.note_is_diff);
+                if ev.verb == ActivityVerb::Removed
+                    || (ev.verb == ActivityVerb::Renamed && held.is_none())
                     || ev.content_refused
                 {
                     return true;
@@ -712,7 +721,7 @@ impl Engine {
                 }
                 let has_sample = needs_text_sample(ext, &supported)
                     && ev.metadata.size_bytes <= supported.max_content_bytes.min(TEXT_SAMPLE_LIMIT);
-                let sample = if is_local && has_sample {
+                let disk = if held.is_none() && is_local && has_sample {
                     self.platform
                         .read_file(
                             &folder_root,
@@ -723,9 +732,11 @@ impl Engine {
                 } else {
                     None
                 };
+                let sample = held.map(str::as_bytes).or(disk.as_deref());
                 // Text that can't be read just now waits as it is. If it may now be of a
                 // kind that's switched off, or too large, the next look tells first.
-                if (!is_local || (has_sample && sample.is_none()))
+                if held.is_none()
+                    && (!is_local || (has_sample && sample.is_none()))
                     && ev.delivery == DeliveryMode::Content
                     && matches!(
                         ev.kind,
@@ -747,7 +758,7 @@ impl Engine {
                     ext,
                     ev.metadata.size_bytes,
                     ev.kind == FileKind::Screenshot,
-                    sample.as_deref(),
+                    sample,
                     folder.kinds,
                     &supported,
                     shared_photo_path,
@@ -763,11 +774,13 @@ impl Engine {
                 } else {
                     delivery
                 };
-                if delivery == DeliveryMode::Content && !is_local {
+                if delivery == DeliveryMode::Content && !is_local && held.is_none() {
                     look_again.insert(ev.rel_path.clone());
                     return false;
                 }
-                if kind != ev.kind || delivery != DeliveryMode::Content {
+                if (kind != ev.kind && (held.is_none() || !is_text(kind)))
+                    || delivery != DeliveryMode::Content
+                {
                     ev.note_payload = None;
                     ev.note_is_diff = false;
                     if delivery != DeliveryMode::Content {
@@ -818,10 +831,17 @@ impl Engine {
                     folder.files.remove(&rel);
                 }
             }
-            folder.files.retain(|_, t| {
-                !(t.delivery == DeliveryMode::Ignore
-                    && !t.delivered_to_journal
-                    && !t.excluded_before_span)
+            // A later ignored edit can still have an earlier note waiting to go.
+            let waiting: BTreeSet<_> = folder
+                .pending
+                .iter()
+                .map(|ev| ev.rel_path.as_str())
+                .collect();
+            folder.files.retain(|rel, t| {
+                t.delivery != DeliveryMode::Ignore
+                    || t.delivered_to_journal
+                    || t.excluded_before_span
+                    || waiting.contains(rel.as_str())
             });
         }
         self.supported = supported;
@@ -2152,6 +2172,7 @@ impl Engine {
     /// active/paused folders while keeping the owner's granted folders, kinds,
     /// facet choice and previously confirmed work for the next marked journal.
     pub fn restart_setup(&mut self) {
+        self.supported = SupportedList::default();
         // Until the list is saved as asking again, it is as it was for the journal before
         // this one. A mark beside it says so, for a restart.
         self.setup_owed.set(true);
@@ -2389,11 +2410,17 @@ impl Engine {
                 }
                 continue;
             }
-            let has_pending_content = file.is_placeholder
-                && self.ledger.folders[idx]
-                    .pending
-                    .iter()
-                    .any(|ev| ev.rel_path == file.rel_path && ev.delivery == DeliveryMode::Content);
+            let mut content = self.ledger.folders[idx]
+                .pending
+                .iter()
+                .filter(|ev| ev.rel_path == file.rel_path && ev.delivery == DeliveryMode::Content);
+            let first = file.is_placeholder.then(|| content.next()).flatten();
+            // A single untried change can be read again. An earlier window or an
+            // unanswered attempt cannot be reconstructed from the file.
+            let keep_windows = first.is_some_and(|ev| {
+                ev.note_payload.is_some() && (ev.tries > 0 || content.next().is_some())
+            });
+            let has_pending_content = first.is_some();
             match self.ledger.folders[idx].files.get_mut(&file.rel_path) {
                 None => new_candidates.push(file),
                 Some(tracked) => {
@@ -2401,6 +2428,10 @@ impl Engine {
                         // Already dehydrated on disk; no longer needs release.
                         tracked.fetched_from_cloud = false;
                         changed = true;
+                    }
+                    if keep_windows {
+                        re_dehydrated_cloud.push(file);
+                        continue;
                     }
                     // If a queued Content file or pending revision got dehydrated on
                     // disk before delivery, unwedge the queue and re-evaluate as a
@@ -2598,9 +2629,8 @@ impl Engine {
                         if ev.rel_path != old_rel || ev.verb == ActivityVerb::Removed {
                             return true;
                         }
-                        let has_text = ev.kind == FileKind::Note
-                            && ev.delivery == DeliveryMode::Content
-                            && ev.note_payload.is_some();
+                        let has_text =
+                            ev.delivery == DeliveryMode::Content && ev.note_payload.is_some();
                         if has_text {
                             was_tried |= ev.tries > 0;
                             backfill |= ev.backfill;
@@ -2663,6 +2693,7 @@ impl Engine {
                             now_ms,
                             NoteChange {
                                 rel_path: cand.rel_path.clone(),
+                                kind: held.kind,
                                 text: held.note_payload,
                                 content_hash: held.content_hash,
                                 metadata: cand.metadata.clone(),
@@ -3278,6 +3309,7 @@ impl Engine {
                         now_ms,
                         NoteChange {
                             rel_path: file.rel_path.clone(),
+                            kind: FileKind::Note,
                             text: note_bytes.and_then(|bytes| String::from_utf8(bytes).ok()),
                             content_hash: new_hash,
                             metadata: file.metadata,
@@ -3434,6 +3466,7 @@ impl Engine {
                     &*self.platform,
                     now_ms,
                     NoteChange {
+                        kind: held.kind,
                         rel_path,
                         text: held.note_payload,
                         content_hash: held.content_hash,
@@ -3499,9 +3532,11 @@ impl Engine {
                     {
                         continue;
                     }
-                    if self.ledger.folders[idx].pending.iter().any(|ev| {
-                        ev.rel_path == cand.rel_path && ev.delivery == DeliveryMode::Content
-                    }) {
+                    if self.ledger.folders[idx]
+                        .pending
+                        .iter()
+                        .any(|ev| ev.rel_path == cand.rel_path && needs_its_file(ev))
+                    {
                         continue;
                     }
                     if holds_photos
@@ -3536,6 +3571,12 @@ impl Engine {
                                     (m.len(), mt)
                                 })
                                 .unwrap_or((cand.size_bytes, cand.mtime_ns));
+                            if let Some(file) =
+                                self.ledger.folders[idx].files.get_mut(&cand.rel_path)
+                            {
+                                // Revisit even an unchanged file to account for this download.
+                                file.mtime_ns = file.mtime_ns.wrapping_sub(1);
+                            }
                             self.ledger.folders[idx]
                                 .cloud_requested
                                 .retain(|r| r.rel_path != cand.rel_path);
@@ -3700,7 +3741,7 @@ impl Engine {
             if selected_events.len() >= 256 {
                 break;
             }
-            let is_note = ev.kind == FileKind::Note;
+            let is_note = ev.kind == FileKind::Note || ev.note_payload.is_some();
             let has_room = ev.delivery != DeliveryMode::Content
                 || (staged_files.len() < MAX_UPLOAD_CONTENT_PARTS
                     && staged_bytes.saturating_add(ev.metadata.size_bytes) <= MAX_CONTENT_BYTES);
@@ -3829,10 +3870,12 @@ impl Engine {
                         }
                         // The journal lets go of a note's text once it has the file as
                         // a document.
-                        if ev.delivery == DeliveryMode::Content
-                            && (ev.note_payload.is_some() || ev.kind != FileKind::Note)
-                        {
-                            tracked.last_note_text.clone_from(&ev.note_payload);
+                        if ev.delivery == DeliveryMode::Content {
+                            if ev.kind != FileKind::Note {
+                                tracked.last_note_text = None;
+                            } else if ev.note_payload.is_some() {
+                                tracked.last_note_text.clone_from(&ev.note_payload);
+                            }
                         }
                     }
                 }
@@ -5954,6 +5997,7 @@ fn drop_unreadable(folder: &mut FolderRecord, rel_path: &str) -> bool {
 
 /// A note's text as it is on disk now.
 struct NoteChange {
+    kind: FileKind,
     rel_path: String,
     text: Option<String>,
     content_hash: Option<String>,
@@ -6001,7 +6045,9 @@ fn queue_note_change(
         .chain(tracked.and_then(|t| t.last_note_ms))
         .chain(folder.left_names.get(&rel_path).copied())
         .max();
-    let baseline = tracked.and_then(|t| t.last_note_text.as_deref());
+    let baseline = tracked
+        .filter(|_| change.kind == FileKind::Note)
+        .and_then(|t| t.last_note_text.as_deref());
     let undone = baseline
         .zip(change.text.as_deref())
         .is_some_and(|(before, after)| net_line_diff(before, after).is_none());
@@ -6061,7 +6107,7 @@ fn queue_note_change(
             DeliveryMode::MetadataOnly
         };
         if carries_text {
-            rename.kind = FileKind::Note;
+            rename.kind = change.kind;
         }
         rename.observed_ms = now_ms;
         rename.metadata = change.metadata;
@@ -6080,7 +6126,7 @@ fn queue_note_change(
         rel_path,
         previous_path: None,
         verb,
-        kind: FileKind::Note,
+        kind: change.kind,
         delivery: DeliveryMode::Content,
         event_ms,
         observed_ms: now_ms,
@@ -6100,7 +6146,9 @@ fn queue_note_change(
 }
 
 fn is_ordered(ev: &PendingEvent) -> bool {
-    ev.kind == FileKind::Note || matches!(ev.verb, ActivityVerb::Removed | ActivityVerb::Renamed)
+    ev.kind == FileKind::Note
+        || ev.note_payload.is_some()
+        || matches!(ev.verb, ActivityVerb::Removed | ActivityVerb::Renamed)
 }
 
 /// A document's content replaces the note that had its name, so it goes after any
