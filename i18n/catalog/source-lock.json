@@ -6366,6 +6366,13 @@
       ]
     },
     {
+      "id": "windows.browser.reopenfailed",
+      "source": "d3216392a7747c79965b7936d20aaee09657b845abaadefae8a2ba944af87483",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
+    },
+    {
       "id": "windows.browser.storagefailed",
       "source": "88b8fcd7da4295a1d560acb22c249a167895210aa9617d84310b030b42ddb299",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
@@ -55642,6 +55649,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "windows.local.saveretrying",
+      "source": "88d3a54b3d1f776b07c2746c298ad3e43e2e7078c89632efbc8f939e92517278",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "windows.local.start",
@@ -127713,7 +127727,7 @@
     },
     {
       "id": "windows.ui.yourjournalstoppedacceptingthisdeviceimportswait",
-      "source": "cea99f832598070e0233a06b3da37ae43727c0405cab4dfe92aec26ebaa91fc9",
+      "source": "1063605960016b34485d8bbdcaf20dd8149e5ec68ff15598ad3f772b4b33a56a",
       "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
       "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
       "locales": [
@@ -127968,6 +127982,13 @@
           "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
         }
       ]
+    },
+    {
+      "id": "windows.updates.lastcheckedunknown",
+      "source": "d93a187582536463faf493222ddfc3e11ba28b24698ee03ea06d55b9d46827cc",
+      "contract": "8a5ccf516e1ddd1e6845a51578bf3090e7732eef71f84117434e952b20202586",
+      "protected": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+      "locales": []
     },
     {
       "id": "windows.window.exitfullscreen",

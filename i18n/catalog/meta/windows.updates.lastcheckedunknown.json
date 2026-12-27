@@ -1,0 +1,16 @@
+{
+  "description": "Update settings label when a previous check occurred or history exists, but its timestamp is missing.",
+  "context": "Shown in Settings > Updates when last_checked_at is null and display is not never_checked.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 80,
+  "source_revision": "d93a187582536463faf493222ddfc3e11ba28b24698ee03ea06d55b9d46827cc",
+  "risk": "routine",
+  "auto_merge": true
+}

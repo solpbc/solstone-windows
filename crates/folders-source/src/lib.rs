@@ -7159,6 +7159,12 @@ mod tests {
             .choice_unsaved
     }
 
+    fn is_add_refused(engine: &Engine) -> bool {
+        engine
+            .document(vec![], FacetsAvailability::Ready, false, true, false, None)
+            .add_refused
+    }
+
     /// A folder with photo choices on and a note waiting to go.
     fn folder_with_waiting_note() -> PhotoFolder {
         let mut f = PhotoFolder::new();
@@ -7297,7 +7303,8 @@ mod tests {
             let other = f.tmp.path().join("Other");
             fs::create_dir(&other).unwrap();
             assert!(f.engine.begin_setup(&other, None).is_err(), "{case}");
-            assert!(is_choice_unsaved(&f.engine), "{case}");
+            assert!(is_add_refused(&f.engine), "{case}");
+            assert!(!is_choice_unsaved(&f.engine), "{case}");
             if pairs {
                 f.engine.restart_setup();
             }
@@ -7315,6 +7322,7 @@ mod tests {
             } else {
                 assert!(f.engine.read_list_again(), "{case}");
             }
+            assert!(!is_add_refused(&f.engine), "{case}");
             assert!(!is_choice_unsaved(&f.engine), "{case}");
             assert_eq!(f.engine.folders()[0].pending.len(), 1, "{case}");
             assert!(f.engine.photo_state(&id).is_some(), "{case}");

@@ -1319,7 +1319,7 @@ windows.ui.choosethefolderyourscreenshotssaveto = choose the folder your screens
 
 windows.ui.couldntreadimportsonthisdevicenothinghasbeenremo = couldn't read imports on this PC. nothing has been removed.
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = your journal stopped accepting this device. imports wait here until you pair again.
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = your journal stopped accepting this device. anything waiting to send stays here until you pair again.
 
 windows.ui.importswaitonthisdeviceuntilyouconnectajournal = imports wait on this device until you connect a journal.
 
@@ -2961,6 +2961,8 @@ windows.glow.state.savefailed.generic = a glow couldn't be saved on this device.
 
 windows.browser.storagefailed = couldn't read browser pages on this PC. nothing has been removed.
 
+windows.browser.reopenfailed = tried again, and still couldn't read browser pages on this PC.
+
 windows.audio.micfaulttile = microphone intake stopped.
 
 windows.audio.micfaultdetail = microphone intake stopped after retrying. check your microphone connection, then restart intake.
@@ -3146,6 +3148,8 @@ windows.local.failed = this computer couldn't open the setup page. you can copy 
 
 windows.local.save = this device couldn't save your choice. try again.
 
+windows.local.saveretrying = this device couldn't save your choice yet. your choice stays in effect here, and the solstone app keeps trying to save it.
+
 windows.local.incomplete = audio and screen memories may be missing from this count until you connect.
 
 windows.local.waiting = { $count ->
@@ -3173,3 +3177,5 @@ windows.ui.amountsince = { $total }, since { $date }
 windows.window.exitfullscreen = exit full screen
 
 windows.ui.goodlateafternoon = good afternoon
+
+windows.updates.lastcheckedunknown = last check time unknown

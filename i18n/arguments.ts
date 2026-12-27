@@ -262,6 +262,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.audio.soundfaultdetail": [],
   "windows.audio.soundfaulttile": [],
   "windows.browser.discarded": [],
+  "windows.browser.reopenfailed": [],
   "windows.browser.storagefailed": [],
   "windows.dashboardlock.heading": [],
   "windows.dashboardlock.locked": [],
@@ -1839,6 +1840,7 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.local.pairinglink": [],
   "windows.local.pasteplaceholder": [],
   "windows.local.save": [],
+  "windows.local.saveretrying": [],
   "windows.local.start": [],
   "windows.local.wait": [],
   "windows.local.waiting": [
@@ -3899,5 +3901,6 @@ export const argumentsById: Record<string, readonly (readonly [string, string])[
   "windows.ui.yourjournalstoppedacceptingthisdeviceimportswait": [],
   "windows.ui.yourshortcut": [],
   "windows.ui.yousaidthismarkdoesntmatch": [],
+  "windows.updates.lastcheckedunknown": [],
   "windows.window.exitfullscreen": []
 };

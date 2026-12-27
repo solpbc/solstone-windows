@@ -687,7 +687,7 @@ describe("the folders page, detail view, and tile", () => {
   });
 
   it("says a choice couldn't be saved until it is, on the page and on a folder's own", async () => {
-    const line = t("windows.local.save");
+    const line = t("windows.local.saveretrying");
     const poll = (doc: Doc): Promise<void> => {
       invokeMock.mockResolvedValue(doc);
       return app.__test__.pollFoldersStatus();

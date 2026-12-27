@@ -1,0 +1,16 @@
+{
+  "description": "Unsaved source choice notice for sources that automatically retry saving in the background.",
+  "context": "Shown on folders, Obsidian, and screenshots source pages and announced once via the live region while choice_unsaved is true. The choice already applies in the running app and saving is retried automatically; do not ask the owner to try again manually.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 600,
+  "source_revision": "88d3a54b3d1f776b07c2746c298ad3e43e2e7078c89632efbc8f939e92517278",
+  "risk": "routine",
+  "auto_merge": true
+}

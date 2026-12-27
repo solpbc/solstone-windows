@@ -134,7 +134,7 @@ describe("Obsidian source rows", () => {
 
   it("says an off couldn't be saved until it is", async () => {
     const off = status({ state: "off" });
-    const line = t("windows.local.save");
+    const line = t("windows.local.saveretrying");
     for (const show of [render, renderDesk]) {
       show(status());
       expect(bodyText()).not.toContain(line);

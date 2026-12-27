@@ -419,6 +419,9 @@ describe("journal status and pause duration", () => {
     expect(journalStatus({ ...caughtUp, heldForJournal: true, waiting: 0 }).pillKind).toBe("neutral");
     expect(journalStatus({ ...caughtUp, heldForAuth: true, waiting: 0 }).lead).not.toEqual(calm);
     expect(journalStatus({ ...caughtUp, heldForAuth: true, waiting: 0 }).pillKind).toBe("neutral");
+    expect(journalStatus({ ...caughtUp, heldForAuth: true, waiting: 3 }).lead.headline).toBe(
+      journalStatus({ ...caughtUp, heldForAuth: true, waiting: 3 }).pill,
+    );
     expect(calm.headline).toBe("all caught up");
     expect(calm.lines).toContain("everything is in your journal");
     expect(calm.lines.join(" ")).not.toContain("on this device");

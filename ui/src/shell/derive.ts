@@ -599,8 +599,10 @@ export type FoldersDocumentValue = {
   offline: boolean;
   journal_lists?: boolean | null;
   journal_lists_folder_photos?: boolean | null;
-  /** A choice the owner made here isn't saved yet. */
+  /** A choice the owner made here isn't saved yet, stays in effect, and is retried. */
   choice_unsaved?: boolean;
+  /** Adding a new folder was refused because the saved list couldn't be read or replaced. */
+  add_refused?: boolean;
 };
 
 export type PhotoPrimaryStatus =
@@ -1079,7 +1081,7 @@ export function journalStatus(input: JournalPillInput): {
   if (input.refused || input.heldForAuth) {
     const pill = n === 0 ? t("windows.pill.refused") : t("windows.pill.refusedwaitingcount", { count: n });
     return result("neutral", pill, input.paired && input.heldForAuth
-      ? { headline: t("windows.pill.refused"), lines: [t("windows.ui.yourjournalstoppedacceptingthisdeviceimportswait")] }
+      ? { headline: pill, lines: [t("windows.ui.yourjournalstoppedacceptingthisdeviceimportswait")] }
       : { headline: pill, lines: [t("windows.ui.thispccantconnecttoyour")] });
   }
   if (input.held) {

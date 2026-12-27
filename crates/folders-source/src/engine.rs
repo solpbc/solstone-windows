@@ -484,6 +484,8 @@ pub struct Engine {
     unsaved_photos: RefCell<BTreeSet<String>>,
     /// One of the unsaved changes is a choice the owner made.
     choice_unsaved: Cell<bool>,
+    /// Adding a folder was refused because the saved list couldn't be read or replaced.
+    add_refused: Cell<bool>,
     /// Folders whose photo state goes once the choice that lets go of it is saved.
     let_go: RefCell<BTreeSet<String>>,
     /// A journal was paired, and the saved list doesn't have it yet.
@@ -568,6 +570,7 @@ impl Engine {
             unsaved: Cell::new(false),
             unsaved_photos: RefCell::default(),
             choice_unsaved: Cell::new(false),
+            add_refused: Cell::new(false),
             let_go: RefCell::default(),
             setup_owed: Cell::new(false),
             supported: SupportedList::default(),
@@ -1091,11 +1094,12 @@ impl Engine {
             return Ok(existing.id.clone());
         }
         if self.start_new_list().is_err() {
-            self.choice_unsaved.set(true);
+            self.add_refused.set(true);
             return Err(PathCheckResult::Refused {
                 path: raw_path.display().to_string(),
             });
         }
+        self.add_refused.set(false);
         let name = folder_name(&canonical);
         let id = make_folder_id(&name, &canonical);
         let label = folder_label(&canonical, &self.platform.home_dir());
@@ -4306,6 +4310,7 @@ impl Engine {
             journal_lists,
             journal_lists_folder_photos: self.journal_lists_folder_photos,
             choice_unsaved: self.choice_unsaved.get(),
+            add_refused: self.add_refused.get(),
         }
     }
 

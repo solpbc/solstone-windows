@@ -406,7 +406,7 @@ describe("the screenshots page and tile", () => {
   });
 
   it("says a choice couldn't be saved until it is, even once it's off", async () => {
-    const line = t("windows.local.save");
+    const line = t("windows.local.saveretrying");
     const poll = (value: Status): Promise<void> => {
       invokeMock.mockResolvedValue({ v: 1, status: value });
       return app.__test__.pollScreenshotsStatus();

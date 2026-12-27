@@ -519,9 +519,12 @@ pub struct FoldersDocument {
     pub journal_lists: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub journal_lists_folder_photos: Option<bool>,
-    /// A choice the owner made here isn't saved yet.
+    /// A choice the owner made here isn't saved yet, stays in effect, and is retried.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub choice_unsaved: bool,
+    /// Adding a new folder was refused because the saved list couldn't be read or replaced.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub add_refused: bool,
 }
 
 /// Action request sent from the settings window to the folder worker.

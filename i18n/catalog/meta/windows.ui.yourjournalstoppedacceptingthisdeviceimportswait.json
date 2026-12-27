@@ -1,5 +1,5 @@
 {
-  "description": "your journal stopped accepting this device. imports wait here until you pair again.",
+  "description": "your journal stopped accepting this device. anything waiting to send stays here until you pair again.",
   "context": "The Windows app: native dialogs and imported files. Preserve the state distinction and the exact source wording.",
   "surfaces": [
     "windows-app"
@@ -9,8 +9,8 @@
   ],
   "arguments": [],
   "format_intent": "text",
-  "max_length": 166,
-  "source_revision": "cea99f832598070e0233a06b3da37ae43727c0405cab4dfe92aec26ebaa91fc9",
+  "max_length": 200,
+  "source_revision": "1063605960016b34485d8bbdcaf20dd8149e5ec68ff15598ad3f772b4b33a56a",
   "risk": "routine",
   "auto_merge": true
 }

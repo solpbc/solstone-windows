@@ -162,6 +162,8 @@ m77696e646f77732e617564696f2e736f756e646661756c7474696c65 = se detuvo la recepci
 
 m77696e646f77732e62726f777365722e646973636172646564 = se descartó
 
+m77696e646f77732e62726f777365722e72656f70656e6661696c6564 = tried again, and still couldn't read browser pages on this PC.
+
 m77696e646f77732e62726f777365722e73746f726167656661696c6564 = no se pudieron leer las páginas del navegador en esta PC. no se quitó nada.
 
 m77696e646f77732e64617368626f6172646c6f636b2e68656164696e67 = bloqueo del panel
@@ -1443,6 +1445,8 @@ m77696e646f77732e6c6f63616c2e70616972696e676c696e6b = enlace de vinculación
 m77696e646f77732e6c6f63616c2e7061737465706c616365686f6c646572 = pega el enlace de vinculación
 
 m77696e646f77732e6c6f63616c2e73617665 = este dispositivo no pudo guardar tu elección. vuelve a intentarlo.
+
+m77696e646f77732e6c6f63616c2e736176657265747279696e67 = this device couldn't save your choice yet. your choice stays in effect here, and the solstone app keeps trying to save it.
 
 m77696e646f77732e6c6f63616c2e7374617274 = empecemos a recordar
 
@@ -3440,11 +3444,13 @@ m77696e646f77732e75692e796f75726a6f75726e616c73686f77737468697373616d656d61726b6
 
 m77696e646f77732e75692e796f75726a6f75726e616c736d61726b756e617661696c61626c6572696768746e6f77 = la marca de tu diario, no disponible ahora
 
-m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = tu diario dejó de aceptar este dispositivo. las importaciones esperan aquí hasta que vuelvas a vincular.
+m77696e646f77732e75692e796f75726a6f75726e616c73746f70706564616363657074696e6774686973646576696365696d706f72747377616974 = your journal stopped accepting this device. anything waiting to send stays here until you pair again.
 
 m77696e646f77732e75692e796f757273686f7274637574 = tu atajo
 
 m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368 = dijiste que esta marca no coincide con la que muestra tu diario, así que esta PC no está vinculada. puede que hayas pegado el enlace equivocado, o que algo no esté bien. pega un enlace nuevo de tu diario, o envía un correo a support@solstone.app y te ayudamos.
+
+m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e = last check time unknown
 
 m77696e646f77732e77696e646f772e6578697466756c6c73637265656e = salir de pantalla completa
 

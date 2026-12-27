@@ -310,7 +310,7 @@ describe("settings renderer characterization", () => {
     ["available", ["state", "lastChecked", "notes", "checkNow", "download", "autoCheck", "frequency", "autoDownload"], ["install", "retry"]],
     ["downloading", ["state", "lastChecked", "autoCheck", "frequency", "autoDownload"], ["notes", "checkNow", "download", "install", "retry"]],
     ["staged", ["state", "lastChecked", "checkNow", "install", "autoCheck", "frequency", "autoDownload"], ["notes", "download", "retry"]],
-    ["failed", ["state", "lastChecked", "checkNow", "retry", "autoCheck", "frequency", "autoDownload"], ["notes", "download", "install"]],
+    ["failed", ["state", "lastChecked", "retry", "autoCheck", "frequency", "autoDownload"], ["checkNow", "notes", "download", "install"]],
   ] as Array<[UpdateDisplayKind, string[], string[]]>)(
     "renders the %s updates emitted-id subset",
     (display, expected, excluded) => {

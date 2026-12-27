@@ -1164,6 +1164,7 @@ type BrowserStatus = {
 let latestBrowser: BrowserStatus | null = null;
 let browserDiscard: "idle" | "confirm" | "busy" | "done" | "failed" = "idle";
 let browserReopenBusy = false;
+let browserReopenFailed = false;
 let browserStoreFailure: string | null = null;
 let exclusionsResetFailed = false;
 let importReopenBusy = false;
@@ -4629,9 +4630,11 @@ function browserStorageFailed(status: BrowserStatus | null): boolean {
 function browserRetryButton(): HTMLButtonElement {
   const button = deskAction(t("windows.desktop.shared.copy.tryagain"), async () => {
     browserReopenBusy = true;
+    browserReopenFailed = false;
     requestRerender();
     const next = await invoke<BrowserStatus | null>("browser_reopen_custody").catch(() => null);
     if (next) latestBrowser = next;
+    browserReopenFailed = !next || browserStorageFailed(next);
     browserReopenBusy = false;
     requestRerender();
   });
@@ -4668,7 +4671,16 @@ function renderBrowserRows(status: BrowserStatus): HTMLElement[] {
   const failed = browserStorageFailed(status);
   const state = text("div", failed ? t("windows.browser.storagefailed") : browserStateText(status));
   const rows: HTMLElement[] = [valueRow(t("windows.desktop.shared.copy.sourcesbrowserpages"), selectable(state))];
-  if (failed) rows.push(valueRow("", browserRetryButton()));
+  if (failed) {
+    rows.push(valueRow("", browserRetryButton()));
+    if (browserReopenFailed) {
+      const err = text("div", t("windows.browser.reopenfailed"));
+      err.style.color = "var(--danger)";
+      rows.push(valueRow("", err));
+    }
+  } else {
+    browserReopenFailed = false;
+  }
   if (status.connected.length || status.capture === "not_paired") {
     browserStoreFailure = null;
   } else {
@@ -8240,7 +8252,7 @@ function deskReason(sentence: string): HTMLElement {
 /** A choice made on this page counts already, but isn't saved yet. A screen reader hears
  * it once, from the region that stays: the page is rebuilt often, at times twice in a row. */
 function unsavedChoice(source: UnsavedSource): HTMLElement {
-  const sentence = t("windows.local.save");
+  const sentence = t("windows.local.saveretrying");
   if (!unsavedAnnounced.has(source)) announceDeck(sentence);
   unsavedAnnounced.add(source);
   return deskReason(sentence);
@@ -8252,12 +8264,16 @@ function forgetSavedChoices(): void {
     obsidian: obsidianUnsaved,
     screenshots: latestScreenshots?.choice_unsaved,
   };
+  let clearedAny = false;
   for (const source of unsavedAnnounced) {
     if (unsaved[source]) continue;
     unsavedAnnounced.delete(source);
+    clearedAny = true;
+  }
+  if (clearedAny && unsavedAnnounced.size === 0) {
     // It isn't true any more, for a reader that comes to it later.
     const region = ensureLiveRegion();
-    if (region.textContent === t("windows.local.save")) region.textContent = "";
+    if (region.textContent === t("windows.local.saveretrying")) region.textContent = "";
   }
 }
 
@@ -10202,8 +10218,14 @@ function deskPaneExtra(dump: HealthDump): HTMLElement | null {
     const setup = !latestBrowser || capture === "not_paired" || capture === "unavailable" || !browsersConfigured();
     const offer = !failed && !full && setup && isPairedAndConfirmed(dump) && latestBrowser?.stores.length;
     if (!offer) browserStoreFailure = null;
+    if (!failed) browserReopenFailed = false;
     if (failed) {
       body.append(deskReason(t("windows.browser.storagefailed")), browserRetryButton());
+      if (browserReopenFailed) {
+        const err = deskReason(t("windows.browser.reopenfailed"));
+        err.style.color = "var(--danger)";
+        body.append(err);
+      }
     } else if (full) {
       body.append(deskReason(BROWSER_COPY.full));
     } else if (setup) {
@@ -12077,7 +12099,7 @@ function lastCheckedRelative(view: UpdateView, secsNow: number): string {
   const checkedAt = view.last_checked_at;
   if (checkedAt == null) {
     if (view.display !== "never_checked") {
-      return t("windows.import.discovery.repeatmeta", { when: t("windows.ui.unknown") });
+      return t("windows.updates.lastcheckedunknown");
     }
     return t("windows.desktop.shared.updates.nevercheckedforupdates");
   }
@@ -12494,10 +12516,15 @@ function renderUpdatesSection(view: UpdateView): HTMLElement {
   actions.style.margin = "14px 0 2px";
   let anyAction = false;
 
+  const showRetry =
+    (view.display === "failed" || view.display === "failed_with_available" || view.recovery === "download") &&
+    view.recovery !== "install";
+  const isDownloadRecovery = view.recovery === "download";
   const showCheck =
     view.display !== "downloading" &&
     view.display !== "unavailable" &&
-    view.activity !== "installing";
+    view.activity !== "installing" &&
+    !(showRetry && view.recovery === "check");
   if (showCheck) {
     const checkLabel = view.display === "never_checked" ? t("windows.ui.checkforupdates") : t("windows.desktop.shared.copy.checkagain");
     actions.append(
@@ -12523,8 +12550,7 @@ function renderUpdatesSection(view: UpdateView): HTMLElement {
     );
     anyAction = true;
   }
-  if ((view.display === "failed" || view.display === "failed_with_available" || view.recovery === "download") && view.recovery !== "install") {
-    const isDownloadRecovery = view.recovery === "download";
+  if (showRetry) {
     actions.append(
       actionButton(t("windows.desktop.shared.settings.textcontent"), ids["settings.updates.retry"], a.can_retry, () => {
         if (isDownloadRecovery) {
@@ -13384,7 +13410,7 @@ function pollFoldersStatus(): Promise<void> {
   if (settingsInactive() || foldersBusy) {
     return Promise.resolve();
   }
-  if (!latestFolders || (latestFolders.folders.length === 0 && !latestFolders.choice_unsaved)) {
+  if (!latestFolders || (latestFolders.folders.length === 0 && !latestFolders.choice_unsaved && !latestFolders.add_refused)) {
     return Promise.resolve();
   }
   return refreshFoldersStatus();
@@ -13643,6 +13669,7 @@ function renderFoldersPage(body: HTMLElement): HTMLElement {
     return renderFolderDetail(body, doc, selected);
   }
   if (doc.choice_unsaved) body.append(unsavedChoice("folders"));
+  if (doc.add_refused) body.append(deskReason(t("windows.local.save")));
 
   // Inline path check notices (already added / overlap warning / refusal).
   if (folderPendingCheck && historyAvailable()) {
@@ -15383,6 +15410,7 @@ export const __test__ = {
     unsavedAnnounced.clear();
     browserDiscard = "idle";
     browserReopenBusy = false;
+    browserReopenFailed = false;
     browserStoreFailure = null;
     exclusionsResetFailed = false;
     importReopenBusy = false;

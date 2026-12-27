@@ -1,0 +1,16 @@
+{
+  "description": "Browser source storage retry failure message.",
+  "context": "Shown under the try again button when reopening failed local browser custody storage fails or returns a still-failed status. Matches windows.browser.storagefailed wording.",
+  "surfaces": [
+    "windows-app"
+  ],
+  "bundles": [
+    "windows"
+  ],
+  "arguments": [],
+  "format_intent": "text",
+  "max_length": 140,
+  "source_revision": "d3216392a7747c79965b7936d20aaee09657b845abaadefae8a2ba944af87483",
+  "risk": "routine",
+  "auto_merge": true
+}

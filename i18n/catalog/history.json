@@ -1236,6 +1236,18 @@
       "selector": null
     },
     {
+      "id": "windows.browser.reopenfailed",
+      "resource": "m77696e646f77732e62726f777365722e72656f70656e6661696c6564",
+      "namespace": "windows.browser",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
       "id": "windows.browser.storagefailed",
       "resource": "m77696e646f77732e62726f777365722e73746f726167656661696c6564",
       "namespace": "windows.browser",
@@ -10522,6 +10534,18 @@
     {
       "id": "windows.local.save",
       "resource": "m77696e646f77732e6c6f63616c2e73617665",
+      "namespace": "windows.local",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.local.saveretrying",
+      "resource": "m77696e646f77732e6c6f63616c2e736176657265747279696e67",
       "namespace": "windows.local",
       "owner": "windows",
       "tombstone": false,
@@ -25507,6 +25531,18 @@
       "id": "windows.ui.yousaidthismarkdoesntmatch",
       "resource": "m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368",
       "namespace": "windows.ui",
+      "owner": "windows",
+      "tombstone": false,
+      "replacement": null,
+      "format_intent": "text",
+      "arguments": [],
+      "protected_slots": [],
+      "selector": null
+    },
+    {
+      "id": "windows.updates.lastcheckedunknown",
+      "resource": "m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e",
+      "namespace": "windows.updates",
       "owner": "windows",
       "tombstone": false,
       "replacement": null,

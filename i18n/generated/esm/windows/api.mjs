@@ -523,6 +523,12 @@ const MESSAGES = {
     arguments: [
     ],
   },
+  "windows.browser.reopenfailed": {
+    resourceKey: "m77696e646f77732e62726f777365722e72656f70656e6661696c6564",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
   "windows.browser.storagefailed": {
     resourceKey: "m77696e646f77732e62726f777365722e73746f726167656661696c6564",
     formatIntent: "text",
@@ -4202,6 +4208,12 @@ const MESSAGES = {
   },
   "windows.local.save": {
     resourceKey: "m77696e646f77732e6c6f63616c2e73617665",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.local.saveretrying": {
+    resourceKey: "m77696e646f77732e6c6f63616c2e736176657265747279696e67",
     formatIntent: "text",
     arguments: [
     ],
@@ -9593,6 +9605,12 @@ const MESSAGES = {
   },
   "windows.ui.yousaidthismarkdoesntmatch": {
     resourceKey: "m77696e646f77732e75692e796f7573616964746869736d61726b646f65736e746d61746368",
+    formatIntent: "text",
+    arguments: [
+    ],
+  },
+  "windows.updates.lastcheckedunknown": {
+    resourceKey: "m77696e646f77732e757064617465732e6c617374636865636b6564756e6b6e6f776e",
     formatIntent: "text",
     arguments: [
     ],
