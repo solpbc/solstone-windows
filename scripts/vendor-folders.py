@@ -86,6 +86,9 @@ def main():
         if PIN.is_symlink():
             raise ValueError(f"unexpected link {PIN}")
         if args.refresh:
+            for path in [PIN, *(VENDOR / name for name in files)]:
+                if path.exists() and path.stat().st_nlink > 1:
+                    raise ValueError(f"refusing to overwrite a hard link: {path}")
             rev, source = upstream(args.linux)
             extra = files.keys() - source.keys()
             if extra:
