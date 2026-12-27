@@ -454,6 +454,11 @@ namespace Solstone.Harness
             failures += Expect("audio: immediate loss", Run(active, lost) == Ok);
             failures += Expect("audio: delayed retry", Run(active, active, retry) == Ok);
             failures += Expect("audio: fault", Run(active, fault) == Ok);
+            string WithScreen(string dump) => dump.Replace("\"screen\":false", "\"screen\":true");
+            string Recording(string dump) => WithScreen(dump)
+                .Replace("\"screen\",\"status\":\"inactive\"", "\"screen\",\"status\":\"active\"");
+            failures += Expect("audio: fault while screen active", Run(Recording(active), Recording(fault)) == Ok);
+            failures += Expect("audio: screen starting", Run(WithScreen(active), WithScreen(lost).Replace("idle", "starting")) == Ok);
             failures += Expect("audio: standalone needs both states",
                 CheckAudioDrop(test => test(lost), "observing", "settings", "rendered", null) == TimeoutNotObserving);
             foreach (var before in new[] { fresh, lost, active.Replace("rendered", "pending"),
@@ -464,8 +469,7 @@ namespace Solstone.Harness
                 lost.Replace("idle", "unknown"), lost.Replace("\"system_audio\":true", "\"system_audio\":false"),
                 lost.Replace("\"mic\"", "\"system_audio\""), retry.Replace("\"starting\"", "\"error\""),
                 fault.Replace("\"storage\":null", "\"storage\":{}"), fault.Replace("unknown", "write_failed"),
-                lost.Replace("idle", "observing").Replace("\"screen\":false", "\"screen\":true")
-                    .Replace("\"screen\",\"status\":\"inactive\"", "\"screen\",\"status\":\"active\"") })
+                WithScreen(lost), Recording(retry), Recording(lost), Recording(lost.Replace("idle", "observing")) })
                 failures += Expect("audio: unproved drop", Run(active, after) == NoAudioDrop);
             foreach (var mode in new[] { "--selftest", "--tier1-only", "--open-journal-only", "--fresh-state" })
                 failures += Expect("audio: reject " + mode,
@@ -607,7 +611,8 @@ namespace Solstone.Harness
 
         private static string Next(string[] args, ref int i)
         {
-            if (i + 1 >= args.Length) throw new ArgumentException("missing value for " + args[i]);
+            if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+                throw new ArgumentException("missing value for " + args[i]);
             return args[++i];
         }
     }
@@ -1048,6 +1053,7 @@ namespace Solstone.Harness
 
             var remaining = new System.Collections.Generic.HashSet<string>(
                 new[] { "mic", "system_audio", "screen", "desktop_activity" });
+            bool otherActive = false, otherPending = false;
             Map? audio = null;
             foreach (var row in sources)
             {
@@ -1056,15 +1062,16 @@ namespace Solstone.Harness
                     !source.TryGetValue("status", out var status) ||
                     !setup.TryGetValue(kind, out var value) || !(value is bool enabled)) return false;
                 if (kind == "system_audio") audio = source;
-                else if (!(Equals(status, "inactive") || Equals(status, "no_input_device") ||
-                    (!dropped && enabled && Equals(status, "active")))) return false;
+                else if (Equals(status, "inactive")) otherPending |= enabled;
+                else if (enabled && Equals(status, "active")) otherActive = true;
+                else if (!Equals(status, "no_input_device")) return false;
             }
             if (remaining.Count != 0 || audio == null) return false;
             if (!dropped) return Equals(phase, observing) && Equals(audio["status"], "active");
             switch (audio["status"])
             {
-                case "inactive": return Equals(phase, "starting");
-                case "no_input_device": return Equals(phase, "idle");
+                case "inactive": return !otherActive && Equals(phase, "starting");
+                case "no_input_device": return !otherActive && Equals(phase, otherPending ? "starting" : "idle");
                 case "faulted": return Equals(phase, "error") &&
                     audio.TryGetValue("reason", out var reason) && Equals(reason, "unknown") &&
                     audio.TryGetValue("detail", out var detail) && detail is string;

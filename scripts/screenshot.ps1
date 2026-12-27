@@ -13,6 +13,7 @@ $ErrorActionPreference = "Stop"
 if (!$OutputDir) { $OutputDir = "$PSScriptRoot\..\target\screenshots" }
 $OutputDir = (New-Item -Path $OutputDir -ItemType Directory -Force).FullName
 $done = Join-Path $OutputDir 'DONE'
+if (Test-Path -LiteralPath $done -PathType Container) { throw "expected a file at $done" }
 if (Test-Path -LiteralPath $done) { Remove-Item -LiteralPath $done -Force }
 
 if (!$PSBoundParameters.ContainsKey('AppExe')) {
@@ -42,8 +43,9 @@ function Invoke-CaptureTask($theme) {
         $timer = [Diagnostics.Stopwatch]::StartNew()
         do {
             Start-Sleep -Milliseconds 500
-            $info = Get-ScheduledTaskInfo -TaskName $task
-            if ($info.LastRunTime.Year -gt 2000 -and (Get-ScheduledTask -TaskName $task).State -eq 'Ready') {
+            if ((Get-ScheduledTask -TaskName $task).State -eq 'Ready') {
+                $info = Get-ScheduledTaskInfo -TaskName $task
+                if ($info.LastRunTime.Year -le 2000 -or $info.LastTaskResult -in 0x41301,0x41303,0x41325) { continue }
                 if ($info.LastTaskResult -ne 0 -or (Test-Path -LiteralPath "$stage\failure")) {
                     $why = Get-Content -LiteralPath "$stage\failure" -ErrorAction SilentlyContinue
                     throw "$theme screenshot task failed ($($info.LastTaskResult)) $why"
@@ -93,11 +95,14 @@ try {
         foreach ($view in 'settings','about') {
             $file = "$view-$theme.png"
             Assert-CaptureImage "$stage\$file" $theme
-            $file
+            if (Test-Path -LiteralPath "$OutputDir\$file" -PathType Container) { throw "expected a file at $OutputDir\$file" }
+            @{ File = $file; Theme = $theme }
         }
     }
-    foreach ($file in $images) {
+    foreach ($image in $images) {
+        $file = $image.File
         Move-Item -LiteralPath "$stage\$file" -Destination "$OutputDir\$file" -Force
+        Assert-CaptureImage "$OutputDir\$file" $image.Theme
         Write-Host "$OutputDir\$file"
     }
 } finally {
