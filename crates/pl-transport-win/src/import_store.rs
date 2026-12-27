@@ -409,6 +409,14 @@ impl Store {
     fn retire(&self, id: &str) -> io::Result<()> {
         let live = self.root.join(id);
         let retired = self.root.join(format!(".retired-{id}"));
+        // Windows can replace a file at the destination when moving a
+        // directory. Never let a collision authorize deleting that file.
+        if retired.try_exists()? && live.try_exists()? {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "import retirement path occupied",
+            ));
+        }
         match fs::rename(&live, &retired) {
             Ok(()) => clean_retired(&retired),
             Err(e) if e.kind() == io::ErrorKind::NotFound && !live.try_exists()? => {}
@@ -2391,6 +2399,7 @@ mod tests {
         let retired = dir.join(format!(".retired-{}", item.id));
         fs::write(&retired, b"blocked").unwrap();
         assert!(store.remove(&item.id).is_err());
+        assert_eq!(fs::read(&retired).unwrap(), b"blocked");
         assert_eq!(fs::read(store.payload(&item.id)).unwrap(), b"held");
         fs::remove_file(&retired).unwrap();
         store
