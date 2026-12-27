@@ -153,6 +153,7 @@ windows.audio.soundfaultdetail = 再試行しましたが、コンピュータ�
 windows.audio.soundfaulttile = コンピューターの音の受け取りが停止しました。
 
 windows.browser.discarded = 破棄済み
+windows.browser.reopenfailed = もう一度試しましたが、このPCにあるブラウザのページはやはり読み取れませんでした。
 
 windows.browser.storagefailed = このPCにあるブラウザのページを読み取れませんでした。何も削除されていません。
 
@@ -1363,6 +1364,7 @@ windows.local.pairinglink = ペアリングリンク
 windows.local.pasteplaceholder = ペアリングリンクを貼り付け
 
 windows.local.save = このデバイスは選択を保存できませんでした。もう一度お試しください。
+windows.local.saveretrying = このデバイスは、まだ選択を保存できていません。選択はここでは有効なままで、solstoneアプリが保存を引き続き試みます。
 
 windows.local.start = 記憶を始める
 
@@ -3201,10 +3203,11 @@ windows.ui.yourjournalshowsthissamemarkbeside = ジャーナルでは、ペア�
 
 windows.ui.yourjournalsmarkunavailablerightnow = ジャーナルのしるし、現在は利用できません
 
-windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ジャーナルがこのデバイスを受け付けなくなりました。もう一度ペアリングするまで、インポートはここで待機します。
+windows.ui.yourjournalstoppedacceptingthisdeviceimportswait = ジャーナルがこのデバイスを受け付けなくなりました。もう一度ペアリングするまで、送信待ちのものはここに残ります。
 
 windows.ui.yourshortcut = 設定したショートカット
 
 windows.ui.yousaidthismarkdoesntmatch = このしるしはジャーナルに表示されているものと一致しないと答えたため、このPCはペアリングされていません。間違ったリンクを貼り付けたか、何か問題があるのかもしれません。ジャーナルの新しいリンクを貼り付けるか、support@solstone.appにメールで連絡してください。お手伝いします。
+windows.updates.lastcheckedunknown = 最終確認の日時: 不明
 
 windows.window.exitfullscreen = 全画面表示を終了
