@@ -252,6 +252,49 @@ fn interrupted_browser_restore_keeps_discarded_bytes_out_of_delivery() {
 }
 
 #[test]
+fn replay_with_one_missing_receipt_cannot_publish_two_periods() {
+    let sides = sides();
+    let kept = sides.kept.join("browser-intake");
+    let live = sides.root.join("browser-intake");
+    let mut original = Store::open(
+        &kept,
+        Policy::default(),
+        Box::new(|_, _| unreachable!()),
+        NOW,
+    );
+    assert!(matches!(
+        page(&mut original, "profile", 0, NOW),
+        BatchResult::Accepted { .. }
+    ));
+    drop(original);
+    // The first process stopped between committing the page and its receipt.
+    fs::remove_file(only_receipt(&kept)).unwrap();
+    let mut retry = Store::open(
+        &live,
+        Policy::default(),
+        Box::new(|_, _| unreachable!()),
+        NOW + 600_000,
+    );
+    assert!(matches!(
+        page(&mut retry, "profile", 0, NOW + 600_000),
+        BatchResult::Accepted { .. }
+    ));
+    drop(retry);
+    sides.restore();
+    let receipt = only_receipt(&live);
+    let saved = fs::read(&receipt).unwrap();
+    for _ in 0..2 {
+        let mut s = browser(&sides, LATE);
+        assert!(s.outbox().is_empty());
+        assert!(s.status(LATE).failed);
+        assert!(!s.reopen(LATE));
+        assert!(s.discard_waiting(LATE) > 0);
+        assert_eq!(fs::read_dir(live.join("open")).unwrap().count(), 2);
+        assert_eq!(fs::read(&receipt).unwrap(), saved);
+    }
+}
+
+#[test]
 fn conflicting_browser_receipts_survive_on_both_sides() {
     let sides = sides();
     let mut s = browser(&sides, NOW);

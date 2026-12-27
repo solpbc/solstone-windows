@@ -433,18 +433,32 @@ impl Store {
             }
             for (_, ih, batch) in files {
                 let key = (ih.clone(), batch.clone());
-                if let std::collections::hash_map::Entry::Vacant(entry) = active.receipts.entry(key)
-                {
-                    let receipt = ReceiptFile {
-                        period_id: meta.period_id.clone(),
-                        at_ms: now_ms,
-                        state: ReceiptState::Pending,
-                        order: None,
-                        previous: None,
-                        legacy: None,
-                    };
-                    self.write_json_atomic(&self.receipt_path(&ih, &batch), &receipt)?;
-                    entry.insert(receipt);
+                use std::collections::hash_map::Entry;
+                match active.receipts.entry(key) {
+                    Entry::Occupied(entry) => {
+                        // Setup may join an interrupted write with its retry.
+                        // A single pending receipt cannot settle two periods.
+                        let receipt = entry.get();
+                        if receipt.state == ReceiptState::Pending
+                            && receipt.period_id != meta.period_id
+                        {
+                            return Err(io::Error::other(
+                                "browser batch pending in conflicting periods",
+                            ));
+                        }
+                    }
+                    Entry::Vacant(entry) => {
+                        let receipt = ReceiptFile {
+                            period_id: meta.period_id.clone(),
+                            at_ms: now_ms,
+                            state: ReceiptState::Pending,
+                            order: None,
+                            previous: None,
+                            legacy: None,
+                        };
+                        self.write_json_atomic(&self.receipt_path(&ih, &batch), &receipt)?;
+                        entry.insert(receipt);
+                    }
                 }
             }
         }
