@@ -31,7 +31,7 @@ use spl_core::ca;
 use spl_transport::handshake::HandshakeStop;
 use tokio::sync::watch;
 
-use crate::ack::{AckFile, JournalIdentity, UploadAck};
+use crate::ack::{AckFile, AckProofKind, JournalIdentity, UploadAck};
 use crate::client::{ClientSlot, ObserverClient, RouteError, SendMetadata};
 use crate::journal_version::{JournalVersionController, JournalVersionSessionToken};
 use crate::liveness::{Liveness, MIN_CHECK_SPACING};
@@ -825,6 +825,42 @@ impl UploadCoordinator {
                 false
             }
         }
+    }
+
+    fn finish_new_ack(&self, index: u64, ack: &UploadAck, now: u64) -> bool {
+        if let Err(e) = self.store.write_ack(index, ack) {
+            match ack.proof {
+                AckProofKind::Upload => tracing::warn!(
+                    target: "pl_upload",
+                    segment = ack.local_segment.as_str(),
+                    reason = "write_ack_failed",
+                    kind = ?e.kind(),
+                    "ack write failed"
+                ),
+                AckProofKind::Listing => tracing::warn!(
+                    target: "pl_upload", index, error = %e, "listing write_ack failed"
+                ),
+            }
+            return false;
+        }
+
+        let cleanup = self.try_gate_delete(index, &ack.files);
+        match cleanup {
+            Ok(DeleteGate::Deleted) => return true,
+            Ok(DeleteGate::Stopped | DeleteGate::Partial) => return false,
+            Ok(DeleteGate::Blocked) | Err(_) => self.set_hold(index, now.saturating_add(3600)),
+        }
+        if let Err(e) = cleanup {
+            match ack.proof {
+                AckProofKind::Upload => tracing::warn!(
+                    target: "pl_upload", index, error = %e, "try_gate_delete failed"
+                ),
+                AckProofKind::Listing => tracing::warn!(
+                    target: "pl_upload", index, error = %e, "listing try_gate_delete failed"
+                ),
+            }
+        }
+        false
     }
 
     fn try_gate_delete(
@@ -1938,34 +1974,8 @@ impl UploadCoordinator {
                                     "_default",
                                     &segment_key,
                                 );
-                                if let Err(e) = self.store.write_ack(segment.index, &ack) {
-                                    tracing::warn!(
-                                        target: "pl_upload",
-                                        segment = segment_key.as_str(),
-                                        reason = "write_ack_failed",
-                                        kind = ?e.kind(),
-                                        "ack write failed"
-                                    );
-                                } else {
-                                    match self.try_gate_delete(segment.index, &ack.files) {
-                                        Ok(DeleteGate::Deleted) => {
-                                            removed_any_segment = true;
-                                        }
-                                        Ok(DeleteGate::Blocked) => {
-                                            self.set_hold(segment.index, now.saturating_add(3600));
-                                        }
-                                        Ok(_) => {}
-                                        Err(e) => {
-                                            self.set_hold(segment.index, now.saturating_add(3600));
-                                            tracing::warn!(
-                                                target: "pl_upload",
-                                                index = segment.index,
-                                                error = %e,
-                                                "try_gate_delete failed"
-                                            );
-                                        }
-                                    }
-                                }
+                                removed_any_segment |=
+                                    self.finish_new_ack(segment.index, &ack, now);
                                 UploadEvent::new(
                                     &segment_key,
                                     bytes,
@@ -2334,33 +2344,8 @@ impl UploadCoordinator {
                                         item.stream.as_deref().unwrap_or("_default"),
                                         item.original_key.as_deref().unwrap_or(&unk.segment_key),
                                     );
-                                    if let Err(e) = self.store.write_ack(unk.index, &ack) {
-                                        tracing::warn!(
-                                            target: "pl_upload",
-                                            index = unk.index,
-                                            error = %e,
-                                            "listing write_ack failed"
-                                        );
-                                    } else {
-                                        match self.try_gate_delete(unk.index, &ack.files) {
-                                            Ok(DeleteGate::Deleted) => {
-                                                removed_any_segment = true;
-                                            }
-                                            Ok(DeleteGate::Blocked) => {
-                                                self.set_hold(unk.index, now.saturating_add(3600));
-                                            }
-                                            Ok(_) => {}
-                                            Err(e) => {
-                                                self.set_hold(unk.index, now.saturating_add(3600));
-                                                tracing::warn!(
-                                                    target: "pl_upload",
-                                                    index = unk.index,
-                                                    error = %e,
-                                                    "listing try_gate_delete failed"
-                                                );
-                                            }
-                                        }
-                                    }
+                                    removed_any_segment |=
+                                        self.finish_new_ack(unk.index, &ack, now);
                                 } else {
                                     self.on_unknown_kept();
                                     self.register_segment_bound(
@@ -3398,6 +3383,11 @@ mod tests {
     struct FaultStore {
         inner: crate::sealed::LocalSealedStore,
         fail_list_entries: bool,
+        fail_save: bool,
+        saves: Arc<AtomicUsize>,
+        gate_reads: Arc<AtomicUsize>,
+        pending_scans: Arc<AtomicUsize>,
+        after_save: Option<Box<dyn Fn() + Send + Sync>>,
         fail_remove_dir: bool,
         fail_remove_marker: bool,
     }
@@ -3407,6 +3397,11 @@ mod tests {
             Self {
                 inner: crate::sealed::LocalSealedStore::new(root, 300),
                 fail_list_entries: false,
+                fail_save: false,
+                saves: Arc::default(),
+                gate_reads: Arc::default(),
+                pending_scans: Arc::default(),
+                after_save: None,
                 fail_remove_dir: false,
                 fail_remove_marker: false,
             }
@@ -3415,7 +3410,12 @@ mod tests {
 
     impl SealedStore for FaultStore {
         fn scan(&self) -> std::io::Result<Vec<SealedSegment>> {
+            self.pending_scans.fetch_add(1, Ordering::SeqCst);
             self.inner.scan()
+        }
+
+        fn scan_all(&self) -> std::io::Result<(Vec<SealedSegment>, Vec<SealedSegment>)> {
+            self.inner.scan_all()
         }
 
         fn read_file(&self, index: u64, name: &str) -> std::io::Result<Vec<u8>> {
@@ -3443,6 +3443,7 @@ mod tests {
         }
 
         fn list_entries(&self, index: u64) -> std::io::Result<Vec<DirEntryFact>> {
+            self.gate_reads.fetch_add(1, Ordering::SeqCst);
             if self.fail_list_entries {
                 return Err(std::io::Error::other("list failed"));
             }
@@ -3474,7 +3475,15 @@ mod tests {
         }
 
         fn write_ack(&self, index: u64, ack: &UploadAck) -> std::io::Result<()> {
-            self.inner.write_ack(index, ack)
+            self.saves.fetch_add(1, Ordering::SeqCst);
+            if self.fail_save {
+                return Err(std::io::Error::other("save failed"));
+            }
+            self.inner.write_ack(index, ack)?;
+            if let Some(after_save) = &self.after_save {
+                after_save();
+            }
+            Ok(())
         }
 
         fn modified(&self, index: u64, name: &str) -> std::io::Result<SystemTime> {
@@ -5458,6 +5467,268 @@ mod tests {
             ack.original_upload_key.as_deref(),
             Some(physical_segment.as_str())
         );
+    }
+
+    #[tokio::test]
+    async fn invalid_descriptors_do_not_fall_back_to_a_listing() {
+        for descriptors in [FileDescriptors::Malformed, FileDescriptors::Decoded(vec![])] {
+            let store = OneSegmentStore::new(TEST_INDEX * 300, "audio.flac", b"audio".to_vec());
+            let (mut response, metadata) = accepted_unconfirmed_ingest(1).unwrap();
+            response.file_descriptors = descriptors;
+            let client = FakeClient::new(vec![Ok((response, metadata))], vec![]);
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let coordinator =
+                coordinator_with_client(client, Box::new(store.clone()), sync.clone());
+            assert_eq!(coordinator.tick().await.unwrap(), 0);
+            assert_eq!(sync.lock().unwrap().upload.invalid_receipts, 1);
+            assert!(store.written_acks.lock().unwrap().is_empty());
+            assert!(!*store.removed_handle().lock().unwrap());
+        }
+    }
+
+    #[tokio::test]
+    async fn listing_requires_exact_written_files_even_when_submitted_names_match() {
+        let boundary = TEST_INDEX * 300;
+        let key = civil::segment_key_string_local(boundary, 0, 300);
+        let bytes = b"original";
+        let name = "audio.flac";
+        let held = SegmentFile {
+            name: name.into(),
+            submitted_name: Some(name.into()),
+            sha256: ca::sha256_hex(bytes),
+            size: bytes.len() as u64,
+            status: SegmentFileStatus::Processed,
+        };
+        let renamed = SegmentFile {
+            name: "other.flac".into(),
+            ..held.clone()
+        };
+        for (files, matches) in [
+            (vec![held.clone()], true),
+            (vec![renamed.clone()], false),
+            (vec![held.clone(), renamed], false),
+            (
+                vec![SegmentFile {
+                    size: held.size + 1,
+                    ..held.clone()
+                }],
+                false,
+            ),
+            (
+                vec![SegmentFile {
+                    sha256: ca::sha256_hex(b"replaced"),
+                    ..held
+                }],
+                false,
+            ),
+        ] {
+            let store = OneSegmentStore::new(boundary, name, bytes.to_vec());
+            let (mut listing, metadata) =
+                confirmed_segments(key.clone(), name, ca::sha256_hex(bytes), bytes.len() as u64)
+                    .unwrap();
+            listing.items[0].files = files;
+            let client = FakeClient::new(
+                vec![accepted_unconfirmed_ingest(1)],
+                vec![Ok((listing, metadata))],
+            );
+            let coordinator =
+                coordinator_with_client(client, Box::new(store.clone()), Arc::default());
+            assert_eq!(coordinator.tick().await.unwrap(), 0);
+            assert_eq!(
+                store.written_acks.lock().unwrap().len(),
+                usize::from(matches)
+            );
+            assert_eq!(*store.removed_handle().lock().unwrap(), matches);
+        }
+    }
+
+    fn audio_proof(listing: bool, key: &str, bytes: &[u8]) -> Arc<FakeClient> {
+        if listing {
+            FakeClient::new(
+                vec![accepted_unconfirmed_ingest(1)],
+                vec![confirmed_segments(
+                    key.into(),
+                    "audio.flac",
+                    ca::sha256_hex(bytes),
+                    bytes.len() as u64,
+                )],
+            )
+        } else {
+            let mut descriptor = written_descriptor("audio.flac", bytes);
+            descriptor.written = "renamed.flac".into();
+            FakeClient::new(
+                vec![scripted_ingest(
+                    "collision",
+                    Some(key),
+                    None,
+                    vec![descriptor],
+                    1,
+                )],
+                vec![],
+            )
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn failed_save_skips_cleanup_and_only_direct_proof_reports_delivery() {
+        let bytes = b"original";
+        let key = civil::segment_key_string_local(TEST_INDEX * 300, 0, 300);
+        for listing in [false, true] {
+            let root = TestRoot::new("failed-save");
+            write_sealed_audio_dir(root.path(), TEST_INDEX, bytes);
+            let mut store = FaultStore::new(root.path());
+            store.fail_save = true;
+            let saves = store.saves.clone();
+            let reads = store.gate_reads.clone();
+            let scans = store.pending_scans.clone();
+            let sync = Arc::new(Mutex::new(SyncSnapshot::default()));
+            let coordinator = coordinator_with_client(
+                audio_proof(listing, &key, bytes),
+                Box::new(store),
+                sync.clone(),
+            );
+            let witnesses = coordinator.tick_with_witness().await.unwrap();
+            assert_eq!(saves.load(Ordering::SeqCst), 1);
+            assert_eq!(reads.load(Ordering::SeqCst), 0);
+            assert!(coordinator.delete_holds.lock().unwrap().is_empty());
+            assert_eq!(scans.load(Ordering::SeqCst), usize::from(!listing));
+            assert_eq!(witnesses.len(), usize::from(!listing));
+            if !listing {
+                assert_eq!(witnesses[0].files[0].written, "renamed.flac");
+            }
+            let snapshot = sync.lock().unwrap();
+            assert_eq!(snapshot.upload.uploaded_segments, u64::from(!listing));
+            assert_eq!(snapshot.upload.pending_segments, 1);
+            assert_eq!(
+                coordinator
+                    .store
+                    .read_file(TEST_INDEX, "audio.flac")
+                    .unwrap(),
+                bytes
+            );
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn new_proof_rechecks_bytes_and_requeues_only_uncovered_files() {
+        let key = civil::segment_key_string_local(TEST_INDEX * 300, 0, 297);
+        for listing in [false, true] {
+            for changed in ["audio.flac", "screen.mp4"] {
+                let root = TestRoot::new("late-media");
+                let dir = root.path().join(TEST_INDEX.to_string());
+                write_sealed_audio_dir(root.path(), TEST_INDEX, b"original");
+                std::fs::write(dir.join(".len"), "297").unwrap();
+                let mut store = FaultStore::new(root.path());
+                let late = dir.join(changed);
+                store.after_save = Some(Box::new(move || {
+                    std::fs::write(&late, b"replaced").unwrap()
+                }));
+                let coordinator = coordinator_with_client(
+                    audio_proof(listing, &key, b"original"),
+                    Box::new(store),
+                    Arc::default(),
+                );
+                assert_eq!(coordinator.tick().await.unwrap(), usize::from(!listing));
+                assert!(coordinator.delete_holds.lock().unwrap().is_empty());
+                assert_eq!(std::fs::read(dir.join(changed)).unwrap(), b"replaced");
+                assert_eq!(dir.join("audio.flac").exists(), changed == "audio.flac");
+                assert!(!dir.join(UPLOADED_MARKER).exists());
+                assert_eq!(std::fs::read(dir.join(".len")).unwrap(), b"297");
+                drop(coordinator);
+
+                let next = FakeClient::for_journal(
+                    "other",
+                    vec![ok_receipt_for(&key, changed, b"replaced")],
+                    vec![],
+                );
+                let restarted = coordinator_with_client(
+                    next.clone(),
+                    Box::new(crate::sealed::LocalSealedStore::new(root.path(), 300)),
+                    Arc::default(),
+                );
+                assert_eq!(restarted.tick().await.unwrap(), 1);
+                let posts = next.posts.lock().unwrap();
+                assert_eq!(posts[0].segment, key);
+                assert_eq!(posts[0].files, [changed]);
+                assert!(!dir.exists());
+            }
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn new_proof_holds_only_blocked_or_failed_cleanup_for_an_hour() {
+        let key = civil::segment_key_string_local(TEST_INDEX * 300, 0, 300);
+        for listing in [false, true] {
+            for fault in ["blocked", "io", "stopped"] {
+                let root = TestRoot::new("cleanup-hold");
+                write_sealed_audio_dir(root.path(), TEST_INDEX, b"original");
+                let dir = root.path().join(TEST_INDEX.to_string());
+                let mut store = FaultStore::new(root.path());
+                store.fail_remove_marker = fault == "blocked";
+                store.fail_list_entries = fault == "io";
+                if fault == "stopped" {
+                    let child = dir.join("subdir");
+                    store.after_save = Some(Box::new(move || std::fs::create_dir(&child).unwrap()));
+                }
+                let coordinator = coordinator_with_client(
+                    audio_proof(listing, &key, b"original"),
+                    Box::new(store),
+                    Arc::default(),
+                );
+                let now = coordinator.monotonic_now_epoch_secs();
+                assert_eq!(coordinator.tick().await.unwrap(), usize::from(!listing));
+                assert!(dir.join(UPLOADED_MARKER).is_file());
+                assert_eq!(dir.join("audio.flac").exists(), fault != "blocked");
+                assert_eq!(
+                    coordinator.is_held(TEST_INDEX, now + 3599),
+                    fault != "stopped"
+                );
+                assert!(!coordinator.is_held(TEST_INDEX, now + 3600));
+            }
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn later_blocked_cleanup_does_not_hide_a_freed_quarantine_slot() {
+        for earlier in [false, true] {
+            let store = MultiSegmentStore::new(vec![(
+                2,
+                TEST_INDEX * 300,
+                "audio.flac",
+                b"later".to_vec(),
+            )])
+            .with_remove_fails_once(2);
+            store.state.lock().unwrap().quarantined.insert(1);
+            let mut ingests = vec![accepted_unconfirmed_ingest(1)];
+            if earlier {
+                store.insert_segment(3, TEST_INDEX * 300 + 300, "audio.flac", b"direct".to_vec());
+                ingests.push(ok_receipt_for("120000_300", "audio.flac", b"direct"));
+            }
+            let key = civil::segment_key_string_local(TEST_INDEX * 300, 0, 300);
+            let client = FakeClient::new(
+                ingests,
+                vec![confirmed_segments(
+                    key,
+                    "audio.flac",
+                    ca::sha256_hex(b"later"),
+                    5,
+                )],
+            );
+            let coordinator =
+                coordinator_with_client(client, Box::new(store.clone()), Arc::default());
+            let (_tx, rx) = watch::channel(SlotExit::Run);
+            let outcome = coordinator.tick_outcome_with_cancel(&rx).await.unwrap();
+            assert_eq!(store.removed(3), earlier);
+            assert!(coordinator.is_held(2, coordinator.monotonic_now_epoch_secs()));
+            assert_eq!(
+                outcome.next_sleep_secs,
+                if earlier {
+                    DEFAULT_UPLOAD_INTERVAL_SECS
+                } else {
+                    IDLE_UPLOAD_BACKSTOP_SECS
+                }
+            );
+        }
     }
 
     #[tokio::test]

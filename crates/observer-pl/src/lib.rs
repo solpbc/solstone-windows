@@ -64,7 +64,7 @@ pub mod paths {
     pub const KNOWN_SOURCES: &str = "/app/network/api/sources";
     /// Segment upload (multipart).
     pub const INGEST: &str = "/app/devices/ingest";
-    /// Root ingest manifest used for protocol-v3 custody proof.
+    /// Root ingest manifest.
     pub const INGEST_MANIFEST: &str = "/app/devices/ingest/manifest";
     /// Per-day segment list for reconciliation (append `/<YYYYMMDD>`).
     pub const INGEST_SEGMENTS: &str = "/app/devices/ingest/segments";
